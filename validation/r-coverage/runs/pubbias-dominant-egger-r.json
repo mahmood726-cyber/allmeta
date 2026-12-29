@@ -1,0 +1,24 @@
+[
+  {
+    "case": "dominant",
+    "method": "egger",
+    "raw": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000001,
+        "slope_se": null
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "NaNs produced", "NaNs produced"]
+    },
+    "scaled": {
+      "result": {
+        "p": null,
+        "stat": null,
+        "slope": 10.000000001,
+        "slope_se": null
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "NaNs produced", "NaNs produced"]
+    }
+  }
+]

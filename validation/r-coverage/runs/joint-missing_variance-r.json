@@ -1,0 +1,7 @@
+{
+  "case": "missing_variance",
+  "oracle": "metafor::rma.mv REML UN, scaled units",
+  "result": {
+    "error": "Page did not produce a joint input"
+  }
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "page": "personalised-te",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "PM",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "overall": {
+        "mu": 0.3346864441836673,
+        "se": 0.1497827832710138,
+        "ci_lo": 0.041117583468311736,
+        "ci_hi": 0.6282553048990228,
+        "pi_lo": null,
+        "pi_hi": null,
+        "k": 1,
+        "tau2": 0
+      },
+      "subgroups": {
+        "single_subgroup": {
+          "yi_pooled": 0.3346864441836673,
+          "se_pooled": 0.1497827832710138,
+          "theta_shrunk": 0.3346864441836673,
+          "se_shrunk": 0.1497827832710138,
+          "ci_lo": 0.041117583468311736,
+          "ci_hi": 0.6282553048990228,
+          "shrinkage_weight": 0,
+          "k": 5,
+          "tau2_within": 0.04461523941031753
+        }
+      },
+      "sigma2_between": 0,
+      "tau2_method": "PM",
+      "n_subgroups": 1,
+      "n_rows": 5
+    },
+    "elapsed_ms": 20
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "case": "missing_effect",
+    "method": "thompson",
+    "raw": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "1 study with NAs omitted from the test."]
+    },
+    "scaled": {
+      "result": {
+        "error": "Number of parameters to be estimated is larger than the number of observations."
+      },
+      "warnings": ["Extra argument ('control') disregarded.", "1 study with NAs omitted from the test."]
+    }
+  }
+]

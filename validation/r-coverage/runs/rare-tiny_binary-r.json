@@ -1,0 +1,11 @@
+[
+  {
+    "case": "tiny_binary",
+    "method": "UM.FS",
+    "result": {
+      "error": "Cannot fit ML model (set 'verbose=TRUE' to obtain further details)."
+    },
+    "warnings": "glm.fit: algorithm did not converge",
+    "implied_vi": [1.0000000000031251e-10, 1e-10, 1.0000000000031251e-10]
+  }
+]

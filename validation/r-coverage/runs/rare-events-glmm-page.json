@@ -1,0 +1,375 @@
+[
+  {
+    "page": "rare-events-glmm",
+    "case": "ordinary_binary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -1.3217041565088475e-16,
+      "se_theta": 0.4090380271372922,
+      "OR": 0.9999999999999999,
+      "OR_lo": 0.44856584283272755,
+      "OR_hi": 2.2293271232711867,
+      "ci_lb": -0.8016998014964101,
+      "ci_ub": 0.8016998014964098,
+      "k": 3,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 0,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 5,
+      "deviance": 4.720622057663743,
+      "params": [
+        -1.3217041565088475e-16,
+        null
+      ]
+    },
+    "elapsed_ms": 23
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "zero_cell",
+    "classes": [
+      "zero_cells"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -0.47341574240673906,
+      "se_theta": 0.8630939442109605,
+      "OR": 0.6228710634261386,
+      "OR_lo": 0.11474433627561378,
+      "OR_hi": 3.3811547850319683,
+      "ci_lb": -2.165048788334844,
+      "ci_ub": 1.2182173035213661,
+      "k": 3,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 1,
+      "tau2": 1.0517283511327815,
+      "se_method": "hessian",
+      "boundary": false,
+      "iterations": 6,
+      "deviance": 6.1858908499719245,
+      "params": [
+        -0.47341574240673906,
+        0.05043485961397167
+      ]
+    },
+    "elapsed_ms": 16
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "all_zero",
+    "classes": [
+      "zero_cells",
+      "all_zero_or_one"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": false,
+      "model": "CM.EL",
+      "error": "Need at least 2 studies after removing studies with no events (or only events) in both arms; found 0. Removed (no events, or only events, in both arms): s0, s1, s2.",
+      "k": 0,
+      "k_dropped00": 3,
+      "dropped00_labels": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "n_zero_cell_studies": 3,
+      "separated": null
+    },
+    "elapsed_ms": 5
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "all_one",
+    "classes": [
+      "zero_cells",
+      "all_zero_or_one"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": false,
+      "model": "CM.EL",
+      "error": "Need at least 2 studies after removing studies with no events (or only events) in both arms; found 0. Removed (no events, or only events, in both arms): s0, s1, s2.",
+      "k": 0,
+      "k_dropped00": 3,
+      "dropped00_labels": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "n_zero_cell_studies": 0,
+      "separated": null
+    },
+    "elapsed_ms": 2
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "one_binary",
+    "classes": [
+      "one_study"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": false,
+      "model": "CM.EL",
+      "error": "Need at least 2 studies after removing studies with no events (or only events) in both arms; found 1.",
+      "k": 1,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "separated": null
+    },
+    "elapsed_ms": 3
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "two_binary",
+    "classes": [
+      "two_studies",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -0.3295340524800638,
+      "se_theta": 0.5775080508465211,
+      "OR": 0.7192587922163849,
+      "OR_lo": 0.23190463846368797,
+      "OR_hi": 2.230801477744386,
+      "ci_lb": -1.4614290329211714,
+      "ci_ub": 0.8023609279610437,
+      "k": 2,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 8.186530135091091e-21,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 5,
+      "deviance": 2.92532532914855,
+      "params": [
+        -0.3295340524800638,
+        null
+      ]
+    },
+    "elapsed_ms": 7
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "identical_binary",
+    "classes": [
+      "identical_studies"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -1.0716805308917985,
+      "se_theta": 0.4480397381608613,
+      "OR": 0.3424325650974182,
+      "OR_lo": 0.14229935859223375,
+      "OR_hi": 0.8240378790125991,
+      "ci_lb": -1.9498222813298427,
+      "ci_ub": -0.19353878045375428,
+      "k": 4,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 1.200679956301245e-19,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 8,
+      "deviance": 4.25710134878155,
+      "params": [
+        -1.0716805308917985,
+        null
+      ]
+    },
+    "elapsed_ms": 16
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "large1000_binary",
+    "classes": [
+      "large_k",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -0.0007530978630782281,
+      "se_theta": 0.0224068130635801,
+      "OR": 0.9992471856439434,
+      "OR_lo": 0.9563133530541661,
+      "OR_hi": 1.0441085391398757,
+      "ci_lb": -0.04466964447601682,
+      "ci_ub": 0.04316344874986036,
+      "k": 1000,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 9.612255791828277e-25,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 6,
+      "deviance": 1573.8117143084526,
+      "params": [
+        -0.0007530978630782281,
+        null
+      ]
+    },
+    "elapsed_ms": 2114
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "missing_binary",
+    "classes": [
+      "missing_values"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": 0.33560246487383905,
+      "se_theta": 0.4758215539500493,
+      "OR": 1.398782848952205,
+      "OR_lo": 0.5504656932942632,
+      "OR_hi": 3.5544330597854494,
+      "ci_lb": -0.5969906439361399,
+      "ci_ub": 1.268195573683818,
+      "k": 2,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 4.880305109551245e-18,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 8,
+      "deviance": 2.6245313903353225,
+      "params": [
+        0.33560246487383905,
+        null
+      ]
+    },
+    "elapsed_ms": 11
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "tiny_binary",
+    "classes": [
+      "tiny_variances",
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "UM.FS",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "UM.FS",
+      "theta": -6.461909181186572e-13,
+      "se_theta": 0.000005773502691899265,
+      "OR": 0.9999999999993539,
+      "OR_lo": 0.9999886842060371,
+      "OR_hi": 1.0000113159207191,
+      "ci_lb": -0.00001131585798695853,
+      "ci_ub": 0.000011315856694576692,
+      "k": 3,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 0,
+      "se_method": "RX",
+      "boundary": true,
+      "iterations": 59,
+      "deviance": 0.4999555691256319,
+      "params": [
+        0,
+        -6.461909181186572e-13,
+        -0.0000024999998079954306,
+        4.1118673620334645e-13,
+        0.000002500000094878107
+      ]
+    },
+    "elapsed_ms": 1364
+  },
+  {
+    "page": "rare-events-glmm",
+    "case": "dominant_binary",
+    "classes": [
+      "dominant_weight"
+    ],
+    "cfg": {
+      "method": "UM.FS",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "UM.FS",
+      "theta": 0.5196491380085855,
+      "se_theta": 0.0063539320894834776,
+      "OR": 1.6814375936482724,
+      "OR_lo": 1.6606276942351312,
+      "OR_hi": 1.7025082691011535,
+      "ci_lb": 0.5071956599529845,
+      "ci_ub": 0.5321026160641864,
+      "k": 3,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 0.9231985923452211,
+      "se_method": "hessian",
+      "boundary": false,
+      "iterations": 7,
+      "deviance": 31.458996247090884,
+      "params": [
+        0.9608322394389257,
+        0.5196491380085855,
+        -1.9077430031920124,
+        -2.0620250509578604,
+        -1.6698143044263674
+      ]
+    },
+    "elapsed_ms": 131
+  }
+]

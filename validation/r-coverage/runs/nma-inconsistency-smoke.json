@@ -1,0 +1,17 @@
+[
+  {
+    "page": "nma-inconsistency",
+    "case": "ordinary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "DL",
+      "knha": false
+    },
+    "result": {
+      "error": "At least 3 valid contrasts are required."
+    },
+    "elapsed_ms": 12
+  }
+]

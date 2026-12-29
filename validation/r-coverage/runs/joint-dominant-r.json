@@ -1,0 +1,20 @@
+{
+  "case": "dominant",
+  "oracle": "metafor::rma.mv REML UN, scaled units",
+  "result": {
+    "mu": [4.9614572784355202, -2.5044893574997786],
+    "se": [5.0242184293468419, 2.536170499792965],
+    "lo": [-4.8858298935466866, -7.4752921957469383],
+    "hi": [14.808744450417725, 2.4663134807473814],
+    "tau2": [49.908715575152854, 12.717339404496105],
+    "rho": -0.99999999999996103,
+    "logLik": -0.063662284592333362,
+    "covariance": [
+      [25.24277082578844, -12.742274565024623],
+      [-12.742274565024623, 6.4321608040200982]
+    ],
+    "p": [0.32339352786578685, 0.32339352784647696]
+  },
+  "scale": 10,
+  "warnings": ["'V' appears to be not positive definite.", "Ratio of largest to smallest sampling variance extremely large. May not be able to obtain stable results."]
+}

@@ -1,0 +1,158 @@
+[
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "zero_cell",
+      "egger"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.4210976000003939,
+    "stdout": "zero_cell egger recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "zero_cell",
+      "begg"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.3912592999995468,
+    "stdout": "zero_cell begg recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "zero_cell",
+      "trimfill"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.5203032999997959,
+    "stdout": "zero_cell trimfill recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "zero_cell",
+      "thompson"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.4673441999993884,
+    "stdout": "zero_cell thompson recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_zero",
+      "egger"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.393670800000109,
+    "stdout": "all_zero egger recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_zero",
+      "begg"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.401636000000508,
+    "stdout": "all_zero begg recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_zero",
+      "trimfill"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.647592999999688,
+    "stdout": "all_zero trimfill recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_zero",
+      "thompson"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.5586782000000312,
+    "stdout": "all_zero thompson recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_one",
+      "egger"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.6230112000002919,
+    "stdout": "all_one egger recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_one",
+      "begg"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.5177395000000615,
+    "stdout": "all_one begg recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_one",
+      "trimfill"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.568102700000054,
+    "stdout": "all_one trimfill recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  },
+  {
+    "command": [
+      "C:/Program Files/R/R-4.6.0/bin/x64/Rscript.exe",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs\\pubbias-reference.R",
+      "S:\\cx-review-2026-12-26\\fxU\\validation\\r-coverage\\runs",
+      "all_one",
+      "thompson"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 1.5237336000000141,
+    "stdout": "all_one thompson recorded\n",
+    "stderr": "During startup - Warning messages:\n1: Setting LC_COLLATE=C.UTF-8 failed \n2: Setting LC_CTYPE=C.UTF-8 failed \n3: Setting LC_MONETARY=C.UTF-8 failed \n4: Setting LC_TIME=C.UTF-8 failed \nWarning message:\npackage 'metafor' was built under R version 4.6.1 \n"
+  }
+]

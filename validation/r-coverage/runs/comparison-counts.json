@@ -1,0 +1,11 @@
+{
+  "agree_on_exposed_fields": 253,
+  "page_refused_R_returned": 64,
+  "R_could_not_run_raw": 19,
+  "candidate_defect": 2,
+  "candidate_range_refusal": 4,
+  "documented_stopping_rule": 5,
+  "both_refused": 33,
+  "no_finite_comparable_output": 4,
+  "guarded_internal_difference": 3
+}

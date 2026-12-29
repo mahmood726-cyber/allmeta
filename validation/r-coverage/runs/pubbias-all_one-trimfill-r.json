@@ -1,0 +1,18 @@
+[
+  {
+    "case": "all_one",
+    "method": "trimfill",
+    "raw": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    },
+    "scaled": {
+      "result": {
+        "error": "Processing terminated since k = 0."
+      },
+      "warnings": "3 studies with NAs omitted from model fitting."
+    }
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "page": "rare-events-glmm",
+    "case": "ordinary_binary",
+    "classes": [
+      "mixed_sign"
+    ],
+    "cfg": {
+      "method": "CM.EL",
+      "knha": false
+    },
+    "result": {
+      "ok": true,
+      "model": "CM.EL",
+      "theta": -1.3217041565088475e-16,
+      "se_theta": 0.4090380271372922,
+      "OR": 0.9999999999999999,
+      "OR_lo": 0.44856584283272755,
+      "OR_hi": 2.2293271232711867,
+      "ci_lb": -0.8016998014964101,
+      "ci_ub": 0.8016998014964098,
+      "k": 3,
+      "k_dropped00": 0,
+      "dropped00_labels": [],
+      "n_zero_cell_studies": 0,
+      "tau2": 0,
+      "se_method": "hessian-FE",
+      "boundary": true,
+      "iterations": 5,
+      "deviance": 4.720622057663743,
+      "params": [
+        -1.3217041565088475e-16,
+        null
+      ]
+    },
+    "elapsed_ms": 25
+  }
+]

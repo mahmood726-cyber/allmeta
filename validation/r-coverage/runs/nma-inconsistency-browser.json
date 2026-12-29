@@ -1,0 +1,9 @@
+{
+  "page": "nma-inconsistency",
+  "url": "http://127.0.0.1:8000/nma-inconsistency/index.html",
+  "served_checkout_verified": true,
+  "transport": "offline route fulfillment from checkout; no listening server",
+  "browser": "147.0.7727.15",
+  "blocked_external_requests": [],
+  "page_errors": []
+}

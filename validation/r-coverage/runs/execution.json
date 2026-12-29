@@ -1,0 +1,42 @@
+[
+  {
+    "page": "analyse-my-data",
+    "exit_code": 0
+  },
+  {
+    "page": "HTA",
+    "exit_code": 0
+  },
+  {
+    "page": "review-dashboard",
+    "exit_code": 0
+  },
+  {
+    "page": "rare-events-glmm",
+    "exit_code": 0
+  },
+  {
+    "page": "forest-plot",
+    "exit_code": 0
+  },
+  {
+    "page": "nma-inconsistency",
+    "exit_code": 0
+  },
+  {
+    "page": "living-rob-pool",
+    "exit_code": 0
+  },
+  {
+    "page": "nma-meta-reg",
+    "exit_code": 0
+  },
+  {
+    "page": "personalised-te",
+    "exit_code": 0
+  },
+  {
+    "page": "multi-outcome-ma",
+    "exit_code": 0
+  }
+]

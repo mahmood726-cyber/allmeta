@@ -1,0 +1,13 @@
+{
+  "case": "large1000_binary",
+  "method": "CM.EL",
+  "result": {
+    "error": "R execution exceeded the per-case deadline"
+  },
+  "execution": {
+    "kind": "rare",
+    "case": "large1000_binary",
+    "timeout_s": 60,
+    "error": "R execution exceeded the per-case deadline"
+  }
+}

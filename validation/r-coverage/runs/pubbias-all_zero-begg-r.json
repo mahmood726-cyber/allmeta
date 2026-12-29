@@ -1,0 +1,18 @@
+[
+  {
+    "case": "all_zero",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "error": "not enough finite observations"
+      },
+      "warnings": "3 studies with NAs omitted from the test."
+    }
+  }
+]

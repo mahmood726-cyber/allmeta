@@ -1,0 +1,20 @@
+[
+  {
+    "case": "missing_variance",
+    "method": "begg",
+    "raw": {
+      "result": {
+        "tau": 0.99999999999999978,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    },
+    "scaled": {
+      "result": {
+        "tau": 0.99999999999999978,
+        "p": 1
+      },
+      "warnings": "1 study with NAs omitted from the test."
+    }
+  }
+]
