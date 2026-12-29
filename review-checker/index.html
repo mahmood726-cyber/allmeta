@@ -43,6 +43,7 @@
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
     label{font-size:.84rem;display:block}
     input{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);width:100%}
+    #out td:first-child{white-space:normal;min-width:9rem}
     tr.hit td{background:var(--ok-soft)}
   </style>
   <script src="../shared/ma-core.js"></script>
@@ -54,7 +55,7 @@
 <body>
 <header>
   <h1>Published-review checker</h1>
-  <p>Does a published meta-analysis's pooled result follow from its own study table? Paste the table and the numbers the paper reports. The answer is "matches", "matches with their method" or "does not match their own table", with the reason. It says what reproduces and what does not; it never calls a review faulty, because a table copied from a paper can hold a copying slip.</p>
+  <p>Does a published meta-analysis's pooled result follow from its own study table? Paste the table and the numbers the paper reports. The answer is whether they match, by which method, or do not match, with the reason. It says what reproduces and what does not; it never calls a review faulty, because a table copied from a paper can hold a copying slip.</p>
 </header>
 <main class="layout">
   <div>
