@@ -1,0 +1,11 @@
+rare-events-glmm ordinary_binary CM.EL false recorded
+rare-events-glmm zero_cell CM.EL false recorded
+rare-events-glmm all_zero CM.EL false Need at least 2 studies after removing studies with no events (or only events) in both arms; found 0. Removed (no events, or only events, in both arms): s0, s1, s2.
+rare-events-glmm all_one CM.EL false Need at least 2 studies after removing studies with no events (or only events) in both arms; found 0. Removed (no events, or only events, in both arms): s0, s1, s2.
+rare-events-glmm one_binary CM.EL false Need at least 2 studies after removing studies with no events (or only events) in both arms; found 1.
+rare-events-glmm two_binary CM.EL false recorded
+rare-events-glmm identical_binary CM.EL false recorded
+rare-events-glmm large1000_binary CM.EL false recorded
+rare-events-glmm missing_binary CM.EL false recorded
+rare-events-glmm dominant_binary UM.FS false recorded
+
