@@ -6,9 +6,9 @@ Method: static triage from (a) the committed R-coverage ledger behind the public
 
 ## Counts (145 pages)
 - 1, checked against saved R references, and R is also re-run in the CI browser tests: 14
-- 2, checked against saved R references, R not re-run in CI: 74 (2a, 38: parity-ledger row or recorded round-2 agreement; 2b, 36: R reference files exist but agreement is not recorded)
+- 2, checked against saved R references, R not re-run in CI: 77 (2a, 38: parity-ledger row or recorded round-2 agreement; 2b, 39: R reference files exist but agreement is not recorded)
 - 4, candidate differences recorded, partly matching: 8 (dose-response-ma, gosh, HTA, multi-outcome-ma, multilevel-ma, nma-inconsistency, prediction-interval-ma, rare-events-glmm)
-- 5, no single R method to compare: 49 (workflow, risk-of-bias and reporting instruments, search, screening, text). 11 of these hold R reference files or use a shared engine that has them; they are marked "verify" in the table and were not looked at one by one.
+- 5, no single R method to compare: 46 (workflow, risk-of-bias and reporting instruments, search, screening, text). Eleven pages first put here had reference files listed; each was then looked at by hand. Three moved to 2b (Truthcert1, review-dashboard, rob-traffic-light); the notes column says why the other eight stay.
 
 ## Key findings
 1. R is re-run in the CI browser tests for 19 pages: the site's own copy of R (webR, metafor 4.8-0) refits the page's analysis and the test fails if they differ. The table names each test in the column live_R_test. These tests use a few examples per page, not the extreme inputs of the coverage runs.
