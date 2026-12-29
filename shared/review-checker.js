@@ -98,7 +98,9 @@
   function proportionVariants(items, rows) {
     var n = items.length, hm = n / items.reduce(function (a, it) { return a + 1 / it.n; }, 0), cl = function (t) { return Math.min(Math.max(t, 0), Math.PI / 2); };
     function mk(what, f, bk, scale) { return { studies: items.map(function (it, i) { var r = f(it.x, it.n); return { yi: r[0], vi: r[1], label: it.label, row: rows ? rows[i] : undefined }; }), back: bk, scale: scale || 'proportion', what: what, auto: true, noflip: true }; }
-    function ipft(t) { t = 2 * cl(t); var st = Math.sin(t), v = 1 - Math.pow(st + (st - 1 / st) / hm, 2); if (!(st > 0) || v < 0) return Math.cos(t) > 0 ? 0 : 1; /* metafor gives NA beyond the range of the inverse; the nearest end is used here */ return 0.5 * (1 - Math.sign(Math.cos(t)) * Math.sqrt(v)); }
+    // Below the value of 0 out of hm, and above that of hm out of hm, the inverse turns back; there it is 0 and 1, as in transf.ipft.hm.
+    var ends = [0, hm].map(function (x) { return (Math.asin(Math.sqrt(x / (hm + 1))) + Math.asin(Math.sqrt((x + 1) / (hm + 1)))) / 2; });
+    function ipft(t) { if (t <= ends[0]) return 0; if (t >= ends[1]) return 1; t = 2 * t; var st = Math.sin(t), v = 1 - Math.pow(st + (st - 1 / st) / hm, 2); return 0.5 * (1 - Math.sign(Math.cos(t)) * Math.sqrt(Math.max(v, 0))); }
     return [
       mk('on the Freeman-Tukey double-arcsine scale (metafor PFT)', function (x, m) { return [(Math.asin(Math.sqrt(x / (m + 1))) + Math.asin(Math.sqrt((x + 1) / (m + 1)))) / 2, 1 / (4 * (m + 0.5))]; }, ipft),
       mk('on the arcsine square-root scale (metafor PAS)', function (x, m) { return [Math.asin(Math.sqrt(x / m)), 1 / (4 * m)]; }, function (t) { return Math.pow(Math.sin(cl(t)), 2); }),

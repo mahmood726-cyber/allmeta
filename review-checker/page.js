@@ -14,11 +14,13 @@
     var det = A.detect(table);
     if (!det.type || ["dta", "network", "dose-response"].indexOf(det.type) >= 0) { warn("This table is " + (det.type || "not recognised") + "; the checker handles pairwise data (counts, means, effects with SE or CI, correlations, proportions)."); return; }
     var chosen = $("measure").value, others = { binary: ["OR", "RR", "RD"], continuous: ["SMD", "MD"] }[det.type] || [];
-    if (chosen && others.length && others.indexOf(chosen) < 0) { warn("The measure " + chosen + " does not fit this table, which holds " + (det.type === "binary" ? "event counts" : "means and SDs") + "."); return; }
+    if (!others.length) chosen = ""; // the measure is for counts and means only
+    if (chosen && others.indexOf(chosen) < 0) { warn("The measure " + chosen + " does not fit this table, which holds " + (det.type === "binary" ? "event counts" : "means and SDs") + "."); return; }
     function effects(m) { return A.toEffects(table, det, m ? { measure: m } : {}); }
     var fx = effects(others.length ? chosen : ""), tsc = $("tscale").value;
     if (tsc) {
       if (det.type !== "effect-se") { warn("The scale of the table can be set only for effects with standard errors; for other tables it is read from the columns."); return; }
+      if (fx.scale === "log" && tsc !== "log") { warn("The effect column is named as a ratio (" + table.headers[det.mapping.est] + "), so it is read on the log scale. If it holds something else, rename the column to \"effect\"."); return; }
       fx.scale = tsc; // the effects are taken as typed, on the scale you name; results are shown back-transformed from it
     }
     (table.notes || []).forEach(warn);
@@ -42,7 +44,7 @@
     box.appendChild(el("p", "verdict", res.label));
     res.reasons.forEach(function (r) { box.appendChild(el("div", "msg " + cls, r)); });
     box.appendChild(el("p", "hint", "Read from the table: " + fx.studies.length + " studies, " + ({ binary: "event counts", continuous: "means and SDs", "effect-se": "effects with standard errors", "effect-ci": "effects with intervals" }[det.type] || det.type + "s") + (used.what ? ", pooled " + used.what : "") + "."));
-    if (res.call && used.scale === "proportion") box.appendChild(el("p", "hint", "In R the table is first turned into effects with escalc(measure = \"" + (/PFT/.test(used.what) ? "PFT" : /PAS/.test(used.what) ? "PAS" : "PR") + "\", xi = events, ni = total); the pooled value is then back-transformed (transf.ipft.hm for Freeman-Tukey, with the harmonic mean of the totals)."));
+    if (res.call && used.scale === "proportion") box.appendChild(el("p", "hint", "In R the table is first turned into effects with escalc(measure = \"" + (/PFT/.test(used.what) ? "PFT" : /PAS/.test(used.what) ? "PAS" : "PR") + "\", xi = events, ni = total); " + (/PFT/.test(used.what) ? "the pooled value is then back-transformed with transf.ipft.hm and the totals." : /PAS/.test(used.what) ? "the pooled value is then back-transformed with transf.iarcsin." : "no back-transformation is needed.")));
     if (res.call) box.appendChild(el("p", "hint", "In R (metafor)" + (used.scale === "identity" || used.scale === "proportion" ? "" : ", on the " + ({ log: "log", logit: "logit", fisher: "Fisher z", proportion: "transformed proportion" }[used.scale]) + " scale") + ": res <- " + res.call + "; res"));
     if (used.scale === "fisher" || used.scale === "logit") box.appendChild(el("p", "hint", "Results are shown back-transformed from " + (used.scale === "fisher" ? "Fisher's z" : "logit") + "; if the numbers do not reproduce, the paper may have used another transformation, which is tried when you type both limits."));
     out.appendChild(box);
@@ -60,6 +62,6 @@
   ["input", "change"].forEach(function (t) { document.querySelector("main").addEventListener(t, function () { if (out.firstChild) { out.textContent = ""; out.appendChild(el("p", "hint", "The entries changed. Press Check again.")); } }); });
   $("ex").addEventListener("click", function () {
     $("data").value = window.AlmAnalyseExamples && window.AlmAnalyseExamples["binary-bcg"] ? window.AlmAnalyseExamples["binary-bcg"].text : "";
-    $("measure").value = "RR"; $("r-est").value = "0.4896"; $("r-lo").value = "0.3449"; $("r-hi").value = "0.6950"; $("r-k").value = "13"; $("r-est-m").value = "DL"; $("r-ci").value = "z"; run();
+    $("measure").value = "RR"; $("tscale").value = ""; $("r-est").value = "0.4896"; $("r-lo").value = "0.3449"; $("r-hi").value = "0.6950"; $("r-k").value = "13"; $("r-est-m").value = "DL"; $("r-ci").value = "z"; run();
   });
 })();

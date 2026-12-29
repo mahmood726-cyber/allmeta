@@ -98,6 +98,14 @@ test('Freeman-Tukey back-transform is monotone and stays in 0..1; flip is not tr
   const v=R.proportionVariants(prop)[0]; let last=-1; for(let t=0;t<=1.5;t+=0.05){const p=v.back(t); assert.ok(p>=last-1e-12&&p<=1); last=p;}
   assert.equal(v.noflip,true);
 });
+test('Freeman-Tukey with hardly any events: the lower limit is 0, as metafor gives, not above the estimate',()=>{
+  // metafor 4.8-0, escalc PFT, rma DL, transf.ipft.hm on 0/25, 0/40, 1/33: 0.00452 (0 to 0.03695)
+  const few=[[0,25],[0,40],[1,33]].map(([x,n])=>({x,n})), all=few.map(({x,n})=>({x:n-x,n}));
+  const g=I=>{const v=R.proportionVariants(I)[0];return R.check(v.studies,{est:'0.5'},{back:v.back,scale:v.scale}).grid.find(x=>x.estimator==='DL'&&x.ci==='z');};
+  const a=g(few), b=g(all); assert.ok(Math.abs(a.est-0.00452)<1e-5&&a.lo===0&&Math.abs(a.hi-0.03695)<1e-5);
+  assert.ok(Math.abs(b.est-(1-a.est))<1e-9&&Math.abs(b.lo-(1-a.hi))<1e-9&&b.hi===1);
+  const v=R.proportionVariants(few)[0]; let last=0; for(let t=0;t<=1.5708;t+=0.001){const p=v.back(t); assert.ok(p>=last-1e-12&&p<=1); last=p;}
+});
 test('a point-only report says only the estimate was compared, not "outside every combination"',()=>{
   const r=R.check(fx.studies,{est:'0.90'},opt); assert.equal(r.verdict,'does-not-match');
   assert.ok(r.reasons.some(x=>/No interval was typed/.test(x))); assert.ok(!r.reasons.some(x=>/outside every combination/.test(x)));
