@@ -13,7 +13,7 @@
       'A common-effect inverse-variance estimate with a normal Wald interval was computed on the '+(o.sm==='RD'?'risk-difference':'log '+(o.sm==='RR'?'risk-ratio':'odds-ratio'))+' scale.'];
     if(o.method==='IMOR') methods.push('The assumed missingness odds ratios were '+o.imorE+' in the experimental arm and '+o.imorC+' in the control arm.');
     if(s.corrected.length && o.method!=='GH') methods.push('Zero-cell correction was applied in '+s.corrected.length+' trials using '+(o.incr==='standard'?'(events + 0.5) / (n + 1)':'(events + 0.5) / (n + 0.5)')+'.');
-    var text='Across '+s.k+' estimable trials, common-effect '+o.sm+' '+row(s.common)+'.';
+    var text='Across '+s.k+' estimable '+(s.k===1?'trial':'trials')+', common-effect '+o.sm+' '+row(s.common)+'.';
     if(s.random && [s.random.te,s.random.lower,s.random.upper,s.random.tau2].every(Number.isFinite)) {
       methods.push('The random-effects comparison used '+o.tau2Method+' between-study variance estimation and '+(o.hk?'unfloored Hartung-Knapp t intervals on k-1 degrees of freedom':'normal Wald intervals')+'.');
       text+=' Random-effects '+o.sm+' '+row(s.random)+'; tau-squared '+K.fmt(s.random.tau2,4)+', I-squared '+(s.I2*100).toFixed(1)+'%.';

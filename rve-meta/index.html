@@ -508,6 +508,7 @@
         for (var d = 3; d <= 8 && Number(shown) === 4; d++) shown = s.df.toFixed(d);
         return coefNames[j] + " (df " + shown + ")";
       }).filter(Boolean);
+      var inputNotes = warnings.length; // notes on how the box was read: for the reader of the page, not for the methods text
       if (lowDf.length) warnings.push("df < 4 for " + lowDf.join(", ") + ": inference may be unreliable (Tipton 2015).");
       // A coefficient that one cluster alone determines (e.g. a predictor that is non-zero in one study only).
       var levOne = (fit.leverage_one || []).map(function (l) {
@@ -554,7 +555,7 @@
       if (clusterLoo) clusterLoo.set({rows:fitRows,model:model,rho:rho,names:coefNames,fit:fit,summary:summary});
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
-      if (window.AlmPageMethods) window.AlmPageMethods.capture(frozen, undefined, {format:fmtEst});
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(frozen, undefined, {format:fmtEst, notes:warnings.slice(inputNotes).map(function (w) { return w.replace(" Centring the predictors usually fixes this.", ""); })});
       setExportsEnabled(true);
       if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
       if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }

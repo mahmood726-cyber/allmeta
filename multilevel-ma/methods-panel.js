@@ -10,7 +10,7 @@
     var methods=['The headline three-level model was fitted by restricted maximum likelihood (REML), with normal Wald confidence intervals for the pooled effect.'];
     if(r.sigma2_between_fixed) methods.push('All effects came from one study; the between-study component was fixed at zero.');
     else if(!r.variance_split_identified) methods.push('Only the total variance was identified; the within-study and between-study split was not estimated separately.');
-    return {k:r.J, measure:'GEN',coveredByExtra:['model (','how heterogeneity'],excluded:m.excluded||[],extraMethods:methods.concat(m.warnings||[]),
+    return {k:r.J, measure:'GEN',coveredByExtra:['model (','how heterogeneity'],excluded:m.excluded||[],extraMethods:methods,
       resultsText:'Across '+r.k+' effects in '+r.J+' studies, the pooled effect was '+f(r.mu)+' (95% CI '+f(r.ci_lb_z)+' to '+f(r.ci_ub_z)+').'};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;

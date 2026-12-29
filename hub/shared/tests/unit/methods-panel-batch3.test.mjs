@@ -16,6 +16,16 @@ test('RMST FE omits all inapplicable variance figures; DL and PM use saved estim
  assert.match(text('rmst-ma',r,{rejected:[{line:3,reason:'invalid SE'}]}),/line 3: invalid SE/);
  assert.ok(build('rmst-ma')({...r,mu:NaN}).blocked);
 });
+test('Text to paste never carries the page\'s advice to its user',()=>{
+ const r={k:4,method:'FE',mu:0.2,ciLo:0.1,ciHi:0.3};
+ assert.match(text('rmst-ma',r,{horizon:{status:'none',text:'No horizon column. To check it, add a header row'}}),/horizon of the trials was not recorded/);
+ assert.doesNotMatch(text('rmst-ma',r,{horizon:{status:'none',text:'No horizon column. To check it, add a header row'}}),/add a header|the page cannot/i);
+ const t=text('rmst-ma',r,{horizon:{status:'differ',text:'Horizons differ: 12 (A), 24 (B). RMST differences at different horizons are not on the same scale; restrict to one horizon before pooling. The pooled numbers do not change with the horizon column.'}});
+ assert.match(t,/Horizons differ: 12 \(A\), 24 \(B\).*not on the same scale\./);assert.doesNotMatch(t,/restrict to one|horizon column/);
+ const c={term:'Intercept',estimate:0.2,se:0.1,ci_lo:0.1,ci_hi:0.4},v={inputs:{working_model:'HIER'},model:{k_effects:12,m_clusters:6},coefficients:[c],fit:{},warnings:['No header row: add the header row cluster, yi, se.']};
+ assert.doesNotMatch(text('rve-meta',v,{notes:['df < 4 for Intercept: inference may be unreliable (Tipton 2015).']}),/header row/);
+ assert.match(text('rve-meta',v,{notes:['df < 4 for Intercept: inference may be unreliable (Tipton 2015).']}),/df < 4/);
+});
 test('Bayesian fixed/manual/one-study PM report only the actual variance strategy and prior',()=>{
  const r={k:4,mu:0.12345,lo:0.01,hi:0.23,...absentBias},m={mu0:0,tau0:2,tauMethod:'0',page:{tau2:0.25}};
  const t=text('bayesian-ma',r,m);noVariance(t);assert.match(t,/0.123.*0.010.*0.230/);assert.doesNotMatch(t,/Egger|Deeks|Wald/);

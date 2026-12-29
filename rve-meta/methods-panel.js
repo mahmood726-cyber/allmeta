@@ -13,7 +13,7 @@
     var f=m.format || format, s=r.model, o=r.inputs;
     return {k:s.m_clusters, measure:'GEN', coveredByExtra:['model (','how heterogeneity'],
       extraMethods:['Robust variance estimation used the '+(o.working_model==='HIER'?'hierarchical-effects (HIER)':'correlated-effects (CORR)')+' working model with CR2 standard errors and coefficient-specific Satterthwaite t intervals.'+(o.working_model==='CORR'?' The working correlation was '+o.rho+'.':''),
-        o.centred?'Predictors were centred at their means.':'Predictors were used as entered.'].concat(r.warnings || []),
+        o.centred?'Predictors were centred at their means.':'Predictors were used as entered.'].concat(m.notes || []),
       resultsText:s.k_effects+' effects in '+s.m_clusters+' clusters. '+r.coefficients.map(function(c){return c.term+': '+f(c.estimate,3,c.se)+' (95% CI '+f(c.ci_lo,3,c.se)+' to '+f(c.ci_hi,3,c.se)+').';}).join(' ')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;

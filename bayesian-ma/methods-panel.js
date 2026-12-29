@@ -11,7 +11,7 @@
     return {k:r.k, measure:'GEN', coveredByExtra:['model (','how heterogeneity'],
       extraMethods:['A conjugate normal analysis used a normal prior with mean '+m.mu0+' and SD '+m.tau0+'.',strategy,
         'The posterior mean and central 95% normal credible interval are reported.'+(fixed?'':' The selected variance is treated as known; uncertainty in it is not integrated.')],
-      resultsText:'Across '+r.k+' studies, the posterior mean was '+f(r.mu)+' (95% credible interval '+f(r.lo)+' to '+f(r.hi)+').'+(fixed?'':' Tau-squared '+m.page.tau2.toFixed(4)+'.')};
+      resultsText:'Across '+r.k+(r.k===1?' study':' studies')+', the posterior mean was '+f(r.mu)+' (95% credible interval '+f(r.lo)+' to '+f(r.hi)+').'+(fixed?'':' Tau-squared '+m.page.tau2.toFixed(4)+'.')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;
   if (global.document && global.AlmMethodsPanelState) global.AlmPageMethods = global.AlmMethodsPanelState.create({

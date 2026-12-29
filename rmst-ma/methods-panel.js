@@ -2,6 +2,14 @@
 (function (global) {
   'use strict';
 
+  // The page's horizon note also advises the reader; the text to paste only states what was found.
+  function horizon(h) {
+    if (!h) return [];
+    if (h.status === 'none') return ['The restriction horizon of the trials was not recorded in the data entered.'];
+    if (h.status === 'differ') return [h.text.replace(/; restrict to one horizon[^.]*\. The pooled numbers[^.]*\./, '.')];
+    if (h.status === 'missing') return [h.text.replace(/ The page cannot check[\s\S]*$/, '')];
+    return [h.text];
+  }
   function build(r, m) {
     if (!r) return {blocked:'Run a valid analysis first.'};
     m = m || {};
@@ -10,7 +18,7 @@
     return {k:r.k, measure:'MD', model:fixed?'common':'random', estimator:fixed?undefined:r.method, ci:'wald', heterogeneity:!fixed,
       coveredByExtra:fixed?['how heterogeneity']:[],
       excluded:(m.rejected || []).map(function(x){return 'line '+x.line+': '+x.reason;}),
-      extraMethods:['Restricted mean survival time differences were pooled on the entered time scale.'].concat(m.horizon?[m.horizon]:[]),
+      extraMethods:['Restricted mean survival time differences were pooled on the entered time scale.'].concat(horizon(m.horizon)),
       resultsText:'Across '+r.k+' trials, the pooled RMST difference was '+f(r.mu)+' (95% CI '+f(r.ciLo)+' to '+f(r.ciHi)+').'+(fixed?'':' Tau-squared '+r.tau2.toFixed(4)+', I-squared '+r.I2.toFixed(1)+'%.')};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = build;

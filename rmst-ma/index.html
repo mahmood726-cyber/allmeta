@@ -220,7 +220,7 @@
         page: { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, weights: w.map(function (x) { return 100 * x / sw; }) } };
       _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
       if (hc.status !== "none") _last.horizonCheck = { status: hc.status, text: hc.text };
-      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc.text});
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc});
     }
 
     function showRejected(rej, nUsed) {
