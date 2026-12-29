@@ -47,6 +47,29 @@ in R), not R's `heat.colors`.
 statistic gives, instead of using one estimate as netmeta does. No random numbers. Protocol, coverage simulation and
 checks against netmeta, PINMA and brute force: `validation/nma-prediction/`.
 
+## Ranking that allows for uncertain heterogeneity
+
+`ranking-panel.js` averages rank probabilities over the prediction panel's generalised-Q distribution of tau2,
+then reports P(best) and SUCRA. It uses the full covariance of the treatment effects and a fixed seed with
+20,000 draws. It requires at least two residual degrees of freedom and follows the chosen reference and direction
+of benefit. It always fits random effects, independently of the main table's model and tau estimator.
+
+The comparison columns use one DL estimate of tau2 with the full covariance. They are not labeled as
+`netmeta::rankogram`, whose independent-treatment model differs. No performance advantage over netmeta or NMA
+is claimed here. Existing rankings stay unchanged; changing page inputs clears the new results and CSV export.
+
+The draft's tests are adapted under `tests/ranking.test.mjs`, `tests/ranking-dom.test.mjs` and
+`tests/ranking.spec.mjs`. The R check uses four simulated networks from the draft, both benefit directions,
+a non-default reference and two hand-made two-treatment cases. R 4.6.0 agrees within 0.00781 for P(best) and SUCRA
+in both columns; DL tau2 agrees within 1e-9. The probability tolerance is 0.02 because R uses an independent seed.
+
+Run `node --test --test-isolation=none nma/tests/ranking.test.mjs nma/tests/ranking-dom.test.mjs` from the repository root.
+Regenerate the R reference with `node nma/tests/ranking-r-check.cjs <path-to-Rscript> --write`.
+Where subprocesses are blocked, use `node nma/tests/ranking-r-check.cjs --emit ranking-check.R`, run
+`Rscript --vanilla ranking-check.R` and save its stdout, then use
+`node nma/tests/ranking-r-check.cjs --read <saved-stdout> --write`.
+The browser tests use `nma/tests/ranking.config.mjs` and require Playwright and `@axe-core/playwright`.
+
 ## Rare events: Mantel-Haenszel and non-central hypergeometric network models
 
 `netmetabin-panel.js` analyses event counts per arm (study, treatment, events, total) without a continuity

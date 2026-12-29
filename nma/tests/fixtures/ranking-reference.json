@@ -1,0 +1,459 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "cases": [
+    {
+      "name": "6 trials, 2-arm",
+      "smaller": true,
+      "tau2": 1.1782891964441389,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.17582,
+          "sucra": 0.405633333333333,
+          "plainBest": 0.16385,
+          "plainSucra": 0.39487
+        },
+        {
+          "treatment": "B",
+          "best": 0.23641,
+          "sucra": 0.494043333333333,
+          "plainBest": 0.23435,
+          "plainSucra": 0.491053333333333
+        },
+        {
+          "treatment": "C",
+          "best": 0.25852,
+          "sucra": 0.51341,
+          "plainBest": 0.25733,
+          "plainSucra": 0.51222
+        },
+        {
+          "treatment": "D",
+          "best": 0.32925,
+          "sucra": 0.586913333333333,
+          "plainBest": 0.34447,
+          "plainSucra": 0.601856666666667
+        }
+      ]
+    },
+    {
+      "name": "6 trials, 2-arm",
+      "smaller": false,
+      "tau2": 1.1782891964441389,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.34825,
+          "sucra": 0.594366666666667,
+          "plainBest": 0.35726,
+          "plainSucra": 0.60513
+        },
+        {
+          "treatment": "B",
+          "best": 0.24643,
+          "sucra": 0.505956666666667,
+          "plainBest": 0.24995,
+          "plainSucra": 0.508946666666667
+        },
+        {
+          "treatment": "C",
+          "best": 0.234,
+          "sucra": 0.48659,
+          "plainBest": 0.23381,
+          "plainSucra": 0.48778
+        },
+        {
+          "treatment": "D",
+          "best": 0.17132,
+          "sucra": 0.413086666666667,
+          "plainBest": 0.15898,
+          "plainSucra": 0.398143333333333
+        }
+      ]
+    },
+    {
+      "name": "6 trials, some 3-arm",
+      "smaller": true,
+      "tau2": 0.47286578916753097,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.02368,
+          "sucra": 0.0889866666666667,
+          "plainBest": 0.00567,
+          "plainSucra": 0.0487466666666667
+        },
+        {
+          "treatment": "B",
+          "best": 0.06907,
+          "sucra": 0.466963333333333,
+          "plainBest": 0.03876,
+          "plainSucra": 0.46069
+        },
+        {
+          "treatment": "C",
+          "best": 0.09729,
+          "sucra": 0.535983333333333,
+          "plainBest": 0.06465,
+          "plainSucra": 0.53633
+        },
+        {
+          "treatment": "D",
+          "best": 0.80996,
+          "sucra": 0.908066666666667,
+          "plainBest": 0.89092,
+          "plainSucra": 0.954233333333333
+        }
+      ]
+    },
+    {
+      "name": "6 trials, some 3-arm",
+      "smaller": false,
+      "tau2": 0.47286578916753097,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.82764,
+          "sucra": 0.911013333333333,
+          "plainBest": 0.89175,
+          "plainSucra": 0.951253333333333
+        },
+        {
+          "treatment": "B",
+          "best": 0.10465,
+          "sucra": 0.533036666666667,
+          "plainBest": 0.07515,
+          "plainSucra": 0.53931
+        },
+        {
+          "treatment": "C",
+          "best": 0.05044,
+          "sucra": 0.464016666666667,
+          "plainBest": 0.03007,
+          "plainSucra": 0.46367
+        },
+        {
+          "treatment": "D",
+          "best": 0.01727,
+          "sucra": 0.0919333333333333,
+          "plainBest": 0.00303,
+          "plainSucra": 0.0457666666666667
+        }
+      ]
+    },
+    {
+      "name": "10 trials, some 3-arm",
+      "smaller": true,
+      "tau2": 0.39372448896540785,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.02903,
+          "sucra": 0.147103333333333,
+          "plainBest": 0.0272,
+          "plainSucra": 0.154843333333333
+        },
+        {
+          "treatment": "B",
+          "best": 0.06977,
+          "sucra": 0.37449,
+          "plainBest": 0.07068,
+          "plainSucra": 0.365863333333333
+        },
+        {
+          "treatment": "C",
+          "best": 0.59464,
+          "sucra": 0.831843333333333,
+          "plainBest": 0.58249,
+          "plainSucra": 0.8291
+        },
+        {
+          "treatment": "D",
+          "best": 0.30656,
+          "sucra": 0.646563333333333,
+          "plainBest": 0.31963,
+          "plainSucra": 0.650193333333333
+        }
+      ]
+    },
+    {
+      "name": "10 trials, some 3-arm",
+      "smaller": false,
+      "tau2": 0.39372448896540785,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.69385,
+          "sucra": 0.852896666666667,
+          "plainBest": 0.67178,
+          "plainSucra": 0.845156666666667
+        },
+        {
+          "treatment": "B",
+          "best": 0.22276,
+          "sucra": 0.62551,
+          "plainBest": 0.24354,
+          "plainSucra": 0.634136666666667
+        },
+        {
+          "treatment": "C",
+          "best": 0.00986,
+          "sucra": 0.168156666666667,
+          "plainBest": 0.00834,
+          "plainSucra": 0.1709
+        },
+        {
+          "treatment": "D",
+          "best": 0.07353,
+          "sucra": 0.353436666666667,
+          "plainBest": 0.07634,
+          "plainSucra": 0.349806666666667
+        }
+      ]
+    },
+    {
+      "name": "20 trials, some 3-arm",
+      "smaller": true,
+      "tau2": 0.3334240242160599,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.1774,
+          "sucra": 0.52875,
+          "plainBest": 0.16382,
+          "plainSucra": 0.52881
+        },
+        {
+          "treatment": "B",
+          "best": 0.00574,
+          "sucra": 0.0887900000000001,
+          "plainBest": 0.0035,
+          "plainSucra": 0.0761766666666667
+        },
+        {
+          "treatment": "C",
+          "best": 0.07008,
+          "sucra": 0.495253333333333,
+          "plainBest": 0.06032,
+          "plainSucra": 0.493196666666667
+        },
+        {
+          "treatment": "D",
+          "best": 0.74678,
+          "sucra": 0.887206666666667,
+          "plainBest": 0.77236,
+          "plainSucra": 0.901816666666667
+        }
+      ]
+    },
+    {
+      "name": "20 trials, some 3-arm",
+      "smaller": false,
+      "tau2": 0.3334240242160599,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.12974,
+          "sucra": 0.47125,
+          "plainBest": 0.11853,
+          "plainSucra": 0.47119
+        },
+        {
+          "treatment": "B",
+          "best": 0.79483,
+          "sucra": 0.91121,
+          "plainBest": 0.81883,
+          "plainSucra": 0.923823333333333
+        },
+        {
+          "treatment": "C",
+          "best": 0.06652,
+          "sucra": 0.504746666666667,
+          "plainBest": 0.05806,
+          "plainSucra": 0.506803333333333
+        },
+        {
+          "treatment": "D",
+          "best": 0.00891,
+          "sucra": 0.112793333333333,
+          "plainBest": 0.00458,
+          "plainSucra": 0.0981833333333334
+        }
+      ]
+    },
+    {
+      "name": "6 trials, some 3-arm",
+      "smaller": true,
+      "ref": "C",
+      "tau2": 0.472865789167531,
+      "treatments": [
+        {
+          "treatment": "C",
+          "best": 0.09804,
+          "sucra": 0.53644,
+          "plainBest": 0.06518,
+          "plainSucra": 0.53719
+        },
+        {
+          "treatment": "A",
+          "best": 0.02404,
+          "sucra": 0.0898766666666666,
+          "plainBest": 0.00542,
+          "plainSucra": 0.0485900000000001
+        },
+        {
+          "treatment": "B",
+          "best": 0.06775,
+          "sucra": 0.465386666666667,
+          "plainBest": 0.0379,
+          "plainSucra": 0.459943333333333
+        },
+        {
+          "treatment": "D",
+          "best": 0.81017,
+          "sucra": 0.908296666666667,
+          "plainBest": 0.8915,
+          "plainSucra": 0.954276666666667
+        }
+      ]
+    },
+    {
+      "name": "6 trials, some 3-arm",
+      "smaller": false,
+      "ref": "C",
+      "tau2": 0.472865789167531,
+      "treatments": [
+        {
+          "treatment": "C",
+          "best": 0.05063,
+          "sucra": 0.46356,
+          "plainBest": 0.03086,
+          "plainSucra": 0.46281
+        },
+        {
+          "treatment": "A",
+          "best": 0.82613,
+          "sucra": 0.910123333333333,
+          "plainBest": 0.89187,
+          "plainSucra": 0.95141
+        },
+        {
+          "treatment": "B",
+          "best": 0.10573,
+          "sucra": 0.534613333333333,
+          "plainBest": 0.07427,
+          "plainSucra": 0.540056666666667
+        },
+        {
+          "treatment": "D",
+          "best": 0.01751,
+          "sucra": 0.0917033333333334,
+          "plainBest": 0.003,
+          "plainSucra": 0.0457233333333333
+        }
+      ]
+    },
+    {
+      "name": "two treatments, heterogeneous",
+      "smaller": true,
+      "rows": [
+        {
+          "study": "s0",
+          "t1": "A",
+          "t2": "B",
+          "est": 0.5,
+          "se": 0.2
+        },
+        {
+          "study": "s1",
+          "t1": "A",
+          "t2": "B",
+          "est": -0.4,
+          "se": 0.25
+        },
+        {
+          "study": "s2",
+          "t1": "A",
+          "t2": "B",
+          "est": 0.9,
+          "se": 0.30000000000000004
+        },
+        {
+          "study": "s3",
+          "t1": "A",
+          "t2": "B",
+          "est": 0.1,
+          "se": 0.35000000000000003
+        }
+      ],
+      "tau2": 0.23865905469994697,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.79969,
+          "sucra": 0.79969,
+          "plainBest": 0.83553,
+          "plainSucra": 0.83553
+        },
+        {
+          "treatment": "B",
+          "best": 0.20031,
+          "sucra": 0.20031,
+          "plainBest": 0.16447,
+          "plainSucra": 0.16447
+        }
+      ]
+    },
+    {
+      "name": "two treatments, zero DL tau2",
+      "smaller": true,
+      "rows": [
+        {
+          "study": "s0",
+          "t1": "A",
+          "t2": "B",
+          "est": 0.01,
+          "se": 0.2
+        },
+        {
+          "study": "s1",
+          "t1": "A",
+          "t2": "B",
+          "est": -0.01,
+          "se": 0.2
+        },
+        {
+          "study": "s2",
+          "t1": "A",
+          "t2": "B",
+          "est": 0.02,
+          "se": 0.2
+        },
+        {
+          "study": "s3",
+          "t1": "A",
+          "t2": "B",
+          "est": 0,
+          "se": 0.2
+        }
+      ],
+      "tau2": 0,
+      "treatments": [
+        {
+          "treatment": "A",
+          "best": 0.52041,
+          "sucra": 0.52041,
+          "plainBest": 0.5223,
+          "plainSucra": 0.5223
+        },
+        {
+          "treatment": "B",
+          "best": 0.47959,
+          "sucra": 0.47959,
+          "plainBest": 0.4777,
+          "plainSucra": 0.4777
+        }
+      ]
+    }
+  ]
+}
