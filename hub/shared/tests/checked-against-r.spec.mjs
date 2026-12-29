@@ -1,0 +1,98 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+
+const root=fileURLToPath(new URL('../../../',import.meta.url));
+const summary=JSON.parse(readFileSync(join(root,'validation/r-coverage/summary.json'),'utf8'));
+const html=readFileSync(join(root,'checked-against-r/index.html'),'utf8');
+const data=JSON.parse(html.match(/<script id="coverage-data" type="application\/json">(.*?)<\/script>/s)[1]);
+const base=(process.env.ALM_BASE_URL||'http://127.0.0.1:8000').replace(/\/$/,'');
+const url=base+'/checked-against-r/';
+
+for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and layout at ${width}px`,async({page,context},testInfo)=> {
+  const errors=[], external=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',route=> {
+    if(new URL(route.request().url()).origin===new URL(base).origin) return route.continue();
+    external.push(route.request().url()); return route.abort();
+  });
+  await page.setViewportSize({width,height:900});
+  await page.goto(url);
+  await expect(page.locator('details.tool')).toHaveCount(summary.pages_mapped);
+  for(const key of ['pages_mapped','all_generic_comparison_records','after_total','fresh_attempted_total','fresh_numeric_total','candidate_defects']) {
+    await expect(page.locator(`[data-total="${key}"] strong`)).toHaveText(String(summary[key]));
+  }
+  await expect(page.locator('#regenerated')).toContainText('not recorded');
+  await expect(page.locator('#methods-text')).toContainText('1e-6 relative');
+  const totals=await page.locator('#totals').innerText();
+  await page.getByLabel('Agreement status').selectOption('differences');
+  await expect(page.locator('details.tool')).toHaveCount(summary.candidate_defects);
+  await page.getByLabel('Search tools, R references or inputs').fill('HTA');
+  await expect(page.locator('details.tool')).toHaveCount(1);
+  const hta=page.locator('details.tool[data-page="HTA"]');
+  await hta.locator('summary').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(hta).toHaveAttribute('open','');
+  await expect(hta).toContainText('fixed in PR #2297');
+  await expect(hta).toContainText('effect:0,se:1e-10');
+  await expect(hta).toContainText('Raw R values not recorded');
+  await page.keyboard.press('Space');
+  await expect(hta).not.toHaveAttribute('open','');
+  await page.getByLabel('Search tools, R references or inputs').fill('dose-response-ma');
+  const dose=page.locator('details.tool'); await dose.locator('summary').first().click();
+  await expect(dose).toContainText('Exact vectors are not included');
+  await dose.getByText('tiny / REML',{exact:true}).click();
+  const tiny=data.tools.find(t=>t.page==='dose-response-ma').defects[0].cases.find(c=>c.case==='tiny');
+  await expect(dose).toContainText(String(tiny.page_values.se));
+  await expect(dose).toContainText(String(tiny.R_values.se));
+  await expect(dose).toContainText('34f32f707f8a4842d8153ccb66590295f231ee2d6d5ba6ea2d6f6022970ef69a');
+  expect(await page.locator('#totals').innerText()).toBe(totals);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`coverage-${width}.png`),fullPage:true});
+  await page.getByLabel('Search tools, R references or inputs').fill('multi-outcome-ma');
+  await page.locator('details.tool > summary').click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('table')).toContainText('4.96145727844');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const axe=await new AxeBuilder({page}).analyze(); expect(axe.violations).toEqual([]);
+  await page.getByLabel('Agreement status').selectOption('all');
+  await page.getByLabel('Search tools, R references or inputs').fill('no-such-tool-xyz');
+  await expect(page.locator('#tools')).toHaveText('No tools match these filters.');
+  await page.getByLabel('Search tools, R references or inputs').fill('');
+  for(const [filter, expected] of [
+    ['no-oracle',data.tools.filter(t=>t.status==='no R comparison available').length],
+    ['not-covered',data.tools.filter(t=>!t.configurations&&!t.historical_inputs).length],
+    ['agreement',data.tools.filter(t=>t.agreements>0).length],
+    ['unknown',data.tools.filter(t=>t.agreements===null).length],
+    ['other',data.tools.filter(t=>Object.keys(t.decisions).some(k=>k!=='agreement')).length]
+  ]) { await page.getByLabel('Agreement status').selectOption(filter); await expect(page.locator('details.tool')).toHaveCount(expected); }
+  await page.getByLabel('Agreement status').selectOption('all');
+  await page.getByRole('combobox',{name:'Sort',exact:true}).selectOption('configurations');
+  const first=await page.locator('details.tool').first().getAttribute('data-page');
+  expect(data.tools.find(t=>t.page===first).configurations).toBe(Math.max(...data.tools.map(t=>t.configurations)));
+  await page.getByRole('combobox',{name:'Sort',exact:true}).selectOption('name-desc');
+  const order=await page.locator('details.tool').evaluateAll(nodes=>nodes.map(n=>n.dataset.page));
+  expect(order).toEqual(data.tools.map(t=>t.page).sort((a,b)=>b.localeCompare(a,'en')));
+  expect(errors).toEqual([]); expect(external).toEqual([]);
+});
+
+test('file URL renders and filters with all network access disabled',async({page,context})=> {
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(join(root,'checked-against-r/index.html')).href);
+  await expect(page.locator('details.tool')).toHaveCount(summary.pages_mapped);
+  await page.getByLabel('Search tools, R references or inputs').fill('webr-validator');
+  await page.locator('details.tool > summary').click();
+  await expect(page.locator('details.tool')).toContainText('not covered');
+  await expect(page.locator('details.tool')).toContainText('not compared');
+});
+
+test('hub lists and links the page',async({page,context})=> {
+  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
+  await page.goto(base+'/');
+  const link=page.locator('a[href*="checked-against-r"]').first();
+  await expect(link).toBeVisible(); await link.click();
+  await expect(page).toHaveURL(/checked-against-r/);
+  await expect(page.getByRole('heading',{name:'Checked against R',exact:true})).toBeVisible();
+});
