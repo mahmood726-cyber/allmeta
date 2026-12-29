@@ -102,3 +102,35 @@ def test_default_icc_applied_when_missing():
     """)
     # DEFF = 1 + 9 * 0.10 = 1.9
     assert abs(out["deff"] - 1.9) < 1e-9
+
+
+@pytest.mark.parametrize("m_bar,icc", [(1.5, 0.5), (1.5, 0), (1.5, 1), (10, 0.5)])
+def test_adjustRows_matches_design_effect_formula(m_bar, icc):
+    row = {"yi": 0, "vi": 1, "m_bar": m_bar, "icc": icc}
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const row = {json.dumps(row)};
+        console.log(JSON.stringify({{rows: M.adjustRows([row]), single: M.adjustVi(row), row}}));
+    """)
+    expected = row["vi"] * (1 + (m_bar - 1) * icc)
+    assert out["single"] == pytest.approx(expected)
+    assert out["rows"][0]["vi"] == pytest.approx(expected)
+    assert out["rows"][0]["yi"] == row["yi"]
+    assert out["row"] == row
+
+
+@pytest.mark.parametrize("icc", [-0.1, 1.1, float("inf"), float("-inf"), float("nan")])
+@pytest.mark.parametrize("use_default", [False, True])
+def test_adjustRows_rejects_out_of_range_icc(icc, use_default):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const valid = M.adjustRows([{{yi: 0, vi: 2, m_bar: 1.5, icc: 0.5}}])[0];
+        let error = null;
+        try {{
+          M.adjustRows([{{yi: 0, vi: 1, m_bar: 10{'' if use_default else ', icc: ' + json.dumps(icc)}}}],
+                       {json.dumps(icc) if use_default else 'undefined'});
+        }} catch (e) {{ error = e.message; }}
+        console.log(JSON.stringify({{valid, error}}));
+    """)
+    assert out["error"] is not None and "icc" in out["error"]
+    assert out["valid"]["vi"] == pytest.approx(2 * (1 + (1.5 - 1) * 0.5))

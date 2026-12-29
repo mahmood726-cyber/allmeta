@@ -49,20 +49,22 @@
 
   /**
    * Apply DEFF adjustment to a row-list of { yi, vi, m_bar?, icc? }.
-   * Rows with m_bar < 2 are left unadjusted. A row with a MISSING icc is left
+   * Rows with m_bar = 1 are left unadjusted. A row with a MISSING icc is left
    * unadjusted UNLESS an explicit `defaultIcc` is passed (no silent default —
    * substituting an assumed icc inflates vi ~45% without the caller's consent).
    * Returns a new array with vi inflated where appropriate; original yi unchanged.
    */
   function adjustRows(rows, defaultIcc) {
-    var hasDefault = isFinite(defaultIcc);
+    var hasDefault = defaultIcc != null;
     return rows.map(function (r) {
-      var icc = isFinite(r.icc) ? r.icc : (hasDefault ? defaultIcc : NaN);
+      var icc = r.icc == null ? (hasDefault ? defaultIcc : undefined) : r.icc;
       var mBar = isFinite(r.m_bar) ? r.m_bar : 1;
-      if (mBar < 2 || !isFinite(icc) || icc <= 0) return Object.assign({}, r);
-      var deff = 1 + (mBar - 1) * icc;
+      if (icc === undefined) return Object.assign({}, r);
+      var opts = { vi: r.vi, m_bar: mBar, icc: icc };
+      var deff = computeDeff(opts);
+      if (deff === 1) return Object.assign({}, r);
       return Object.assign({}, r, {
-        vi_unadjusted: r.vi, vi: r.vi * deff, deff: deff,
+        vi_unadjusted: r.vi, vi: adjustVi(opts), deff: deff,
       });
     });
   }
