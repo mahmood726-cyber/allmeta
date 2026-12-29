@@ -75,11 +75,19 @@ jobs:
               --benchmark --out round2-js/data 2>&1 | tee round2-js/generation.log
           python3 .github/scripts/sparse_round2_gate.py hash round2-js
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: sparse-round2-js-${{ github.run_id }}-${{ inputs.commit }}
           path: round2-js/
           if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+      # Partial output of a failed attempt keeps its own name: the name above must stay free for the re-run.
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: sparse-round2-failed-js-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-js/
+          if-no-files-found: ignore
           retention-days: 90
           compression-level: 1
 
@@ -158,11 +166,19 @@ jobs:
           cp round2-r/commit.txt round2-r/run-id.txt round2-slice/
           python3 .github/scripts/sparse_round2_gate.py hash round2-slice
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: sparse-round2-slice-${{ matrix.slice }}-${{ github.run_id }}-${{ inputs.commit }}
           path: round2-slice/
           if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+      # Partial output of a failed attempt keeps its own name: the name above must stay free for the re-run.
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: sparse-round2-failed-slice-${{ matrix.slice }}-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round2-slice/
+          if-no-files-found: ignore
           retention-days: 90
           compression-level: 1
 
@@ -237,7 +253,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sparse-round2-score-${{ github.run_id }}-${{ inputs.commit }}
+          # The attempt number lets a re-run after a technical failure save its report too.
+          name: sparse-round2-score-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
           path: |
             round2-score/
             round2-r/
