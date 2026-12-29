@@ -482,6 +482,16 @@
     }
     article.appendChild(head);
 
+    // Setup requirement stays visible on the card (first sentence of the card's own note, only
+    // when that note says something is required); the rest sits in the disclosure below.
+    const firstSentence = (project.note || "").split(/(?<=[.!?])\s/)[0];
+    if (firstSentence && /\b(requires?|install|python|local server|needs)\b/i.test(firstSentence) && !/\bno\b[^.]*requir/i.test(firstSentence)) {
+      const req = document.createElement("p");
+      req.className = "project-req";
+      req.textContent = "Setup: " + (firstSentence.length > 120 ? firstSentence.slice(0, 117) + "…" : firstSentence);
+      article.appendChild(req);
+    }
+
     const summary = document.createElement("p");
     summary.className = "project-summary";
     summary.textContent = project.summary || "";
@@ -570,15 +580,18 @@
     featuredStrip.hidden = false;
     featuredStrip.innerHTML = "";
 
-    const heading = document.createElement("h2");
+    const fbox = document.createElement("details");
+    fbox.className = "strip-box";
+    fbox.open = false;
+    const heading = document.createElement("summary");
     heading.className = "featured-strip-heading";
-    heading.textContent = "Common starting points";
-    featuredStrip.appendChild(heading);
-
+    heading.textContent = "Common starting points (" + featured.length + ")";
+    fbox.appendChild(heading);
     const sub = document.createElement("p");
     sub.className = "featured-strip-sub";
     sub.textContent = "Hand-picked entry points, not a usage ranking. Every tool is in the list below.";
-    featuredStrip.appendChild(sub);
+    fbox.appendChild(sub);
+    featuredStrip.appendChild(fbox);
 
     const row = document.createElement("div");
     row.className = "featured-strip-row";
@@ -602,7 +615,7 @@
       card.appendChild(cardBody);
       row.appendChild(card);
     });
-    featuredStrip.appendChild(row);
+    fbox.appendChild(row);
   }
 
   // Render the "Recently added" strip — top N entries by `added` date,
@@ -627,7 +640,7 @@
     // Native disclosure: open on desktop, closed on phones so it does not push the catalogue down.
     const box = document.createElement("details");
     box.className = "recent-box";
-    box.open = !window.matchMedia("(max-width: 720px)").matches;
+    box.open = false;
     const heading = document.createElement("summary");
     heading.className = "recent-strip-heading";
     heading.textContent = "Recently added (" + top.length + ")";
@@ -724,7 +737,10 @@
       grid.appendChild(frag);
     }
 
-    resultsSummary.textContent = `${visible.length} tool${visible.length === 1 ? "" : "s"} shown`;
+    const narrowed = activeFilter !== "All" || !!query;
+    resultsSummary.textContent = narrowed
+      ? `${visible.length} matching tool${visible.length === 1 ? "" : "s"}`
+      : `${visible.length} tools available`;
     // Hide featured strip when actively filtering / searching — it's a "browse" affordance.
     // V9-E13: use the .hidden attribute consistently (was previously mixing
     // .hidden in renderFeaturedStrip with style.display here, which created a
