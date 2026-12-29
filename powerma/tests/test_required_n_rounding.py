@@ -1,8 +1,8 @@
 """A required sample size must never be rounded DOWN (paper 46 validation, branch f1000/p46-tsa).
 
-Reference: RTSA 0.2.2 ris(outcome = "MD", mc = 0.5, sd_mc = 1, alpha = 0.05, beta = 0.1, side = 2): NF = 169;
-with D2 = 0.3, NR_D2 = ceiling(169 / (1 - 0.3)) = 242; with I2 = 0.2, NR_I2 = ceiling(169 / 0.8) = 212.
-The page previously printed toFixed(0) of 241.43 (= 241) for the D2-adjusted RIS.
+The normal formula needs 84.06 per arm: two whole arms of 85 give 170.
+Inflating each control arm and maintaining equal allocation gives totals 214 (I2=.2) and 244 (D2=.3).
+These allocation-preserving totals can exceed RTSA's ceiling of the aggregate requirement.
 """
 from __future__ import annotations
 
@@ -40,5 +40,6 @@ def test_adjusted_sizes_are_rounded_up():
     out = json.loads(r.stdout.strip().splitlines()[-1])
     rows = [re.findall(r"<td>(.*?)</td>", tr) for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", out["body"])]
     totals = [row[2] for row in rows]
-    assert totals == ["169", "212", "242"], totals
-    assert out["last"]["ris_total_n"] == 242
+    assert totals == ["170", "214", "244"], totals
+    assert all(int(row[2]) == 2 * int(row[1]) for row in rows)
+    assert out["last"]["ris_total_n"] == 244

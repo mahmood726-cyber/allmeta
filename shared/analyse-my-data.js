@@ -645,7 +645,7 @@
         measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";
         var a = g(r, "ev1"), n1 = g(r, "n1"), c = g(r, "ev0"), n0 = g(r, "n0");
         if (![a, n1, c, n0].every(isFinite) || a > n1 || c > n0 || a < 0 || c < 0 || n1 <= 0 || n0 <= 0) ok = false;
-        else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0) }; }
+        else { var e = escalcBinary(a, n1 - a, c, n0 - c, measure); yi = e.yi; vi = e.vi; extra = { zero: (a === 0 || c === 0 || a === n1 || c === n0), doubleZero: a === 0 && c === 0 }; }
       } else if (type === "continuous") {
         measure = opts.measure || "SMD"; scale = "identity";
         var m1 = g(r, "m1"), s1 = g(r, "sd1"), N1 = g(r, "n1"), m0 = g(r, "m0"), s0 = g(r, "sd0"), N0 = g(r, "n0");
@@ -677,7 +677,7 @@
           else { yi = est; var sy = (hi - lo) / (2 * Z975); vi = sy * sy; }
         }
       } else ok = false;
-      if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push({ label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, group: null });
+      if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push({ label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null });
       else dropped.push({ label: label, row: i + 1 });
     });
     return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };
@@ -700,6 +700,8 @@
   function analyse(fx, opts) {
     opts = opts || {}; var C = core(), k = fx.studies.length;
     if (k < 2) throw new RangeError("Need at least 2 usable studies; got " + k + ".");
+    if (fx.type === "binary" && fx.measure !== "RD" && fx.studies.every(function (s) { return s.doubleZero; }))
+      throw new RangeError("All studies have no events in either arm (double-zero): no pooled relative effect is estimable.");
     var yi = fx.studies.map(function (s) { return s.yi; }), vi = fx.studies.map(function (s) { return s.vi; });
     var knha = k >= 2 && opts.knha !== false, method = opts.method || "REML";
     var fit = C.pool(yi, vi, { method: method, knha: knha });
@@ -727,6 +729,8 @@
     if (t === "correlation") { out.primary = p("correlation-ma", "Correlations are pooled on Fisher's z scale; this page does the same with more options."); }
     else if (t === "proportion") { out.primary = p("proportion-ma", "Single-group proportions are pooled on the logit scale."); }
     else if (t === "binary" && fx && fx.studies.length) {
+      var doubleZeros = fx.studies.filter(function (s) { return s.doubleZero; }).length;
+      if (doubleZeros && fx.measure !== "RD") out.cautions.push(doubleZeros + " double-zero studies (no events in either arm) are included with a 0.5 correction. They provide no observed relative-effect information; unequal arm sizes can make the correction drive the pooled result. Check an analysis excluding them.");
       var zeroShare = fx.studies.filter(function (s) { return s.zero; }).length / fx.studies.length;
       if (zeroShare >= 0.25) { out.primary = p("exact-rare-events", zeroShare >= 0.5 ? "More than half the studies have a zero cell, so continuity corrections would drive the result; the exact method needs none." : "A quarter or more of the studies have a zero cell; the exact method needs no continuity correction."); out.also.push(p("mh-peto", "Classic alternatives for sparse 2x2 tables."), p("rare-events-glmm", "Mixed-model alternative.")); }
       else out.primary = p("forest-plot", "Binary outcome in two groups: pool the odds ratios and look at the forest plot first.");
@@ -736,7 +740,7 @@
       out.also.push(p("heterogeneity", "How much the studies disagree (tau-squared, I-squared, prediction interval)."), p("influence", "Whether one study drives the result."));
       if (fx.studies.length >= 10) out.also.push(p("funnel-plot", independenceText(fx.studies) ? countText(fx.studies) + ": small-study checks here treat the rows as independent." : "10 or more studies: small-study effects can be looked at."));
       else out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 10 effect rows" : "Fewer than 10 studies") + ": tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
-      if (fx.studies.length < 5) out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 5 effect rows" : "Fewer than 5 studies") + ": the between-study variance is very uncertain. The interval uses the Hartung-Knapp adjustment, which is wider and safer here; do not read much into I-squared.");
+      if (fx.studies.length < 5) out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 5 effect rows" : "Fewer than 5 studies") + ": the between-study variance is very uncertain. The ordinary Hartung-Knapp adjustment can give narrower intervals than the normal approximation, even a zero-width interval for identical effects; do not read much into I-squared.");
     }
     return out;
   }
@@ -797,6 +801,11 @@
   function rq(s) { return JSON.stringify(String(s)); }
   function rScript(table, det, fx, an) {
     var m = det.mapping, rows = table.rows, L = [], col = function (role) { return rv(rows.map(function (r) { return num(r[m[role]]); })); };
+    // metafor's convergence thresholds have variance units. A fixed threshold can stop
+    // before convergence when the input variances are tiny, giving a false check failure.
+    var mean = fx.studies.reduce(function (s, r) { return s + r.yi / fx.studies.length; }, 0);
+    var varianceScale = fx.studies.reduce(function (s, r) { return Math.max(s, r.vi, Math.pow(r.yi - mean, 2)); }, 0);
+    var convergence = 1e-10 * Math.min(1, varianceScale);
     var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     if (independenceText(fx.studies)) L.push("# " + countText(fx.studies) + ". " + independenceText(fx.studies));
@@ -807,14 +816,19 @@
     else if (det.type === "correlation") { L.push("ri <- " + sub("r") + "; ni <- " + sub("n")); call = 'rma(measure = "ZCOR", ri = ri, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
     else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0")'; }
     else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
+    call = call.replace("threshold = 1e-8, maxiter = 1000", "threshold = " + convergence + ", tol = " + convergence + ", maxiter = 10000");
     L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
     return L.join("\n") + "\n";
   }
   // Script for the in-browser check: prints each quantity next to the page's, then MATCH n/n or MISMATCH.
   function rCheckScript(table, det, fx, an) {
     var base = rScript(table, det, fx, an).split("\n").filter(function (l) { return !/^(print\(res\)|predict\(|forest\()/.test(l); }).join("\n");
-    var chk = ["chk <- function(name, r, page, tol = 1e-5) { d <- abs(r - page); ok <- isTRUE(is.finite(d) && d <= tol); cat(sprintf('%-22s R = %-14s page = %-14s |diff| = %-9s %s\\n', name, formatC(r, digits=8, format='g'), formatC(page, digits=8, format='g'), formatC(d, digits=2, format='g'), if (ok) 'ok' else 'DIFFERS')); ok }",
-      "oks <- c(chk('pooled (analysis scale)', as.numeric(res$b), " + an.mu + "), chk('CI lower', res$ci.lb, " + an.lo + "), chk('CI upper', res$ci.ub, " + an.hi + "), chk('tau2', res$tau2, " + an.tau2 + "), chk('I2 (%)', res$I2, " + an.I2 + ", 1e-3))",
+    var chk = ["effect_tol <- 1e-5 * max(res$se, sqrt(1 / sum(1 / (res$vi + res$tau2)))) + 32 * .Machine$double.eps * abs(as.numeric(res$b))",
+      "variance_tol <- 1e-5 * max(res$tau2, 1 / sum(1 / (res$vi + res$tau2)))",
+      "chk <- function(name, r, page, tol = effect_tol) { d <- abs(r - page); ok <- isTRUE(is.finite(d) && d <= tol); cat(sprintf('%-22s R = %-14s page = %-14s |diff| = %-9s %s\\n', name, formatC(r, digits=8, format='g'), formatC(page, digits=8, format='g'), formatC(d, digits=2, format='g'), if (ok) 'ok' else 'DIFFERS')); ok }",
+      "oks <- c(chk('pooled (analysis scale)', as.numeric(res$b), " + an.mu + "), chk('SE', res$se, " + an.se + "), chk('CI lower', res$ci.lb, " + an.lo + "), chk('CI upper', res$ci.ub, " + an.hi + "), chk('tau2', res$tau2, " + an.tau2 + ", variance_tol), chk('I2 (%)', res$I2, " + an.I2 + ", 1e-3))",
+      // Match the page's t(k-1) prediction interval, including for Wald confidence intervals.
+      an.pi ? "pi_half <- qt(.975, res$k - 1) * sqrt(res$tau2 + res$se^2)\noks <- c(oks, chk('PI lower', as.numeric(res$b) - pi_half, " + an.pi.lo + "), chk('PI upper', as.numeric(res$b) + pi_half, " + an.pi.hi + "))" : "# No prediction interval for fewer than three studies.",
       "if (all(oks)) cat(sprintf('MATCH %d/%d\\n', sum(oks), length(oks))) else cat(sprintf('MISMATCH %d/%d agree\\n', sum(oks), length(oks)))"];
     return base + "\n" + chk.join("\n") + "\n";
   }

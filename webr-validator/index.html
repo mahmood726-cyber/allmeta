@@ -432,7 +432,11 @@
 
         else {
           const diff = Math.abs(b - rv);
-          if (diff <= tol * unit(k)) { status = "✓"; cls = "match"; }
+          // HK can collapse to zero for identical effects. Allow roundoff in the effect's
+          // units without introducing an absolute floor that hides tiny genuine discrepancies.
+          const roundoff = ["estimate", "se", "ci_lb", "ci_ub", "pi_lb", "pi_ub"].includes(k)
+            ? 32 * Number.EPSILON * Math.max(Math.abs(browser.estimate), Math.abs(b), Math.abs(rv)) : 0;
+          if (diff <= tol * unit(k) + roundoff) { status = "✓"; cls = "match"; }
           else { status = "✗ Δ=" + diff.toExponential(2); cls = "mismatch"; allMatch = false; }
         }
         rows.push({ k, b, r: rv, status, cls });

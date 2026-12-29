@@ -120,7 +120,7 @@
     <section id="alm-metapower" class="panel"></section>
   </main>
   <footer>
-    Formula (continuous): N_per_arm = (z_{1-α/2} + z_{1-β})² (1 + 1/ratio) / (MD/SD)² (control arm; 2·(z_{1-α/2} + z_{1-β})² / (MD/SD)² at ratio 1). For binary with RRR: effect size d = arcsin√p1 − arcsin√p0 and N_per_arm = (z_{1-α/2} + z_{1-β})² / (d²·fractional allocation). N per arm is the control arm's; with unequal arms the total is N per arm + (ratio × N per arm, rounded up). RIS = total N × (1/(1 − D²)) when D² is the diversity inflation (Wetterslev 2008); adjusted sizes are rounded up to whole participants, as in RTSA <code>ris()</code>. Note: for binary outcomes RTSA and the TSA software use the pooled-variance normal approximation, not the arcsine formula; choose <em>Pooled variance</em> under Binary formula to get their sizes (N_per_arm = (z_{1-α/2} + z_{1-β})² p̄(1 − p̄)(1 + 1/ratio)/(p0 − p1)², p̄ the allocation-weighted mean risk; equal to RTSA <code>ris()</code> on six RTSA configurations, <code>powerma/tests/test_binary_pooled_variance.py</code>). <strong>R-parity:</strong> z-quantiles use Wichura AS241; sample sizes match the formulas evaluated with R's exact <code>qnorm</code> to 1e-6 (continuous &amp; binary arcsine; <code>hub/shared/tests/powerma-parity.spec.mjs</code>).
+    Formula (continuous): N_per_arm = (z_{1-α/2} + z_{1-β})² (1 + 1/ratio) / (MD/SD)² (control arm; 2·(z_{1-α/2} + z_{1-β})² / (MD/SD)² at ratio 1). For binary with RRR: effect size d = arcsin√p1 − arcsin√p0 and N_per_arm = (z_{1-α/2} + z_{1-β})² / (d²·fractional allocation). N per arm is the control arm's; the total is N per arm + (ratio × N per arm, rounded up). RIS = total N × (1/(1 − D²)) when D² is the diversity inflation (Wetterslev 2008); adjusted control-arm sizes are rounded up and totals sum both rounded arms. Note: for binary outcomes RTSA and the TSA software use the pooled-variance normal approximation, not the arcsine formula; choose <em>Pooled variance</em> under Binary formula to use that formula (N_per_arm = (z_{1-α/2} + z_{1-β})² p̄(1 − p̄)(1 + 1/ratio)/(p0 − p1)², p̄ the allocation-weighted mean risk; checked against six RTSA configurations; totals sum rounded arms and can exceed RTSA’s aggregate ceiling, <code>powerma/tests/test_binary_pooled_variance.py</code>). <strong>R-parity:</strong> z-quantiles use Wichura AS241; sample sizes match the formulas evaluated with R's exact <code>qnorm</code> to 1e-6 (continuous &amp; binary arcsine; <code>hub/shared/tests/powerma-parity.spec.mjs</code>).
   </footer>
   <script>
     // Wichura (1988) AS241 — the algorithm R's qnorm() uses (~1e-15).
@@ -198,9 +198,9 @@
         eventsTarget = null;
       }
       return {
-        // With unequal arms the total is the sum of two whole arms in the ratio asked for (control rounded up, then the
+        // The total is the sum of two whole arms in the ratio asked for (control rounded up, then the
         // other arm): rounding the real-valued total up instead could leave both the ratio and the power short.
-        nPerArm: Math.ceil(nPerArm), totalN: ratio === 1 ? Math.ceil(totalN) : Math.ceil(nPerArm) + Math.ceil(ratio * Math.ceil(nPerArm) - 1e-9), eventsTarget,
+        nPerArm: Math.ceil(nPerArm), totalN: Math.ceil(nPerArm) + Math.ceil(ratio * Math.ceil(nPerArm) - 1e-9), eventsTarget,
         nPerArmRaw: nPerArm, totalNRaw: totalN, za, zb,
       };
     }
@@ -264,8 +264,9 @@
       const i2Adj = i2 < 1 ? 1 / (1 - i2) : NaN;
       // Required sizes are rounded UP (never down), as in RTSA ris(): ceiling(1/(1 - D2) * N).
       const fmtN = (x) => Number.isFinite(x) ? String(Math.ceil(x)) : "—";
-      __bodyParts.push(`<tr><td><code>MA adjusted for I² (${(i2 * 100).toFixed(0)}%)</code></td><td>${fmtN(base.nPerArm * i2Adj)}</td><td>${fmtN(base.totalN * i2Adj)}</td><td>${base.eventsTarget ? fmtN(base.eventsTarget * i2Adj) : "—"}</td></tr>`);
-      __bodyParts.push(`<tr style="background:var(--accent-soft); font-weight:600"><td><code>RIS (D² = ${(d2 * 100).toFixed(0)}%)</code></td><td>${fmtN(base.nPerArm * d2Adj)}</td><td>${fmtN(base.totalN * d2Adj)}</td><td>${base.eventsTarget ? fmtN(base.eventsTarget * d2Adj) : "—"}</td></tr>`);
+      const adjustedTotal = factor => { const nc = Math.ceil(base.nPerArm * factor); return nc + Math.ceil(ratio * nc - 1e-9); };
+      __bodyParts.push(`<tr><td><code>MA adjusted for I² (${(i2 * 100).toFixed(0)}%)</code></td><td>${fmtN(base.nPerArm * i2Adj)}</td><td>${fmtN(adjustedTotal(i2Adj))}</td><td>${base.eventsTarget ? fmtN(base.eventsTarget * i2Adj) : "—"}</td></tr>`);
+      __bodyParts.push(`<tr style="background:var(--accent-soft); font-weight:600"><td><code>RIS (D² = ${(d2 * 100).toFixed(0)}%)</code></td><td>${fmtN(base.nPerArm * d2Adj)}</td><td>${fmtN(adjustedTotal(d2Adj))}</td><td>${base.eventsTarget ? fmtN(base.eventsTarget * d2Adj) : "—"}</td></tr>`);
 
       drawCurve(outcome, inputs);
       body.innerHTML = __bodyParts.join("");
@@ -273,7 +274,7 @@
         i2_pct: i2 * 100, d2_pct: d2 * 100,
         single_study_n_per_arm: base.nPerArm, single_study_total_n: base.totalN,
         events_target: base.eventsTarget || null,
-        ris_total_n: isFinite(d2Adj) ? Math.ceil(base.totalN * d2Adj) : null };
+        ris_total_n: isFinite(d2Adj) ? adjustedTotal(d2Adj) : null };
       if (inputs.binaryMethod === "pooled") _lastPowerMA.binary_method = "pooled";
     }
     var _lastPowerMA = null;
