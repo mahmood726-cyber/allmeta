@@ -26,9 +26,9 @@ Open http://localhost:8080.
 
 ## What's inside
 
-The hub lists 142 catalog entries — 136 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
+The hub lists 143 catalog entries — 137 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
 
-The hub page shows 132 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
+The hub page shows 133 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
 
 [Checked against R](checked-against-r/) is an offline snapshot of the recorded comparisons, candidate differences and coverage gaps for every page in `validation/r-coverage`. Regenerate its embedded data with `python validation/r-coverage/build_public_page.py`; `--check` verifies freshness. Missing dates, exact inputs and per-tool agreement totals remain explicitly unrecorded.
 
