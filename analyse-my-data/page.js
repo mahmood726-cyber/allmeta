@@ -234,6 +234,7 @@
   function run() { planning = false; go(); }
   function plan() { planning = true; go(); }
   function go() {
+    clearShare(); // All analysis paths, including saved outcomes and programmatic table replacements.
     gen++; var out = $("out"); out.textContent = "";
     var text = $("data").value, table = A.parseTable(text);
     if (!table.rows.length) { var p0 = panel("Nothing to analyse"); p0.appendChild(msg("warn", (table.notes[0] || "No data.") + " Paste a header row and at least two data rows, or choose an example.")); out.appendChild(p0); return; }
@@ -379,6 +380,7 @@
   function closeBook() { book = null; bookNo++; $("sheet-row").hidden = true; $("sheet-note").textContent = ""; }
   function known(t) { return !!A.detect(A.parseTable(t)).type; }
   function takeSheet(i) {
+    clearShare(); // An empty sheet returns before the shared analysis path runs.
     var s = book.sheets[i], t = window.AlmXlsx.table(s, known); $("sheet").value = String(i); V.fresh(false);
     $("sheet-note").textContent = ["Read from the sheet \"" + s.name + "\"."].concat(t ? t.notes : []).join(" ");
     if (!t) { $("data").value = ""; fileTrouble("Nothing to read in this sheet", "The sheet \"" + s.name + "\" has no table with a header row and at least one row below it."); return; }
@@ -404,5 +406,69 @@
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
   $("data").addEventListener("paste", function () { closeBook(); setTimeout(plan, 50); });
-  V.start(function (o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); });
+  // Saved outcomes and shared links enter through the same checks and plan UI.
+  function restore(o) { closeBook(); $("data").value = o.text; $("example").value = ""; $("opts").hidden = true; wanted = o.measure; saved = o.plan; plan(); }
+  var SHARE_MAX_CHARS = 200000, SHARE_MAX_PACKED = 7000, SHARE_MAX_BYTES = 1000000, shareNo = 0, incomingShare = null;
+  function shareMsg(kind, text) { var o = $("share-out"); o.textContent = ""; if (text) o.appendChild(msg(kind, text)); return o; }
+  function clearShare() { shareNo++; incomingShare = null; shareMsg("info", ""); }
+  V.start(restore);
+  $("data").addEventListener("input", clearShare);
+  ["clear", "go", "go-plan"].forEach(function (id) { $(id).addEventListener("click", clearShare); });
+  ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", clearShare); });
+  $("share").addEventListener("click", function () {
+    var text = $("data").value, mine = ++shareNo, kept = V.current(), o = kept || incomingShare;
+    shareMsg("info", "");
+    if (!text.trim()) { shareMsg("warn", "Nothing to share yet: paste data or pick an example first."); return; }
+    if (text.length > SHARE_MAX_CHARS) { shareMsg("warn", "This table is too large for a link (limit: " + SHARE_MAX_CHARS + " text characters). Share a data file instead."); return; }
+    var planText = o && o.text === text ? o.plan : null;
+    var payload = { v: 1, text: text, measure: $("opts").hidden ? null : $("mbin").value, plan: planText || null };
+    // The stored plan may choose a different measure from the quick-analysis selector.
+    if (planText) payload.measure = o.measure;
+    if (new TextEncoder().encode(JSON.stringify(payload)).length > SHARE_MAX_BYTES) { shareMsg("warn", "This table and plan are too large for a link. Share a data file instead."); return; }
+    window.AlmUrlPack.pack(payload, { maxLen: SHARE_MAX_PACKED }).then(function (s) {
+      if (mine !== shareNo) return;
+      var url = new URL(location.href); url.search = ""; url.hash = "a=" + s;
+      var host = shareMsg("ok", "Link ready. It contains your data inside the address itself, so anyone who has the link can read it. " + (planText ? kept ? "Includes the plan last saved with this outcome." : "Includes the plan from the link you opened; changes you made to it since are left out until you run the plan." : "Includes text and measure only; no saved plan is available for these data."));
+      var inp = el("input"); inp.type = "text"; inp.readOnly = true; inp.value = url.href; inp.id = "share-url"; inp.setAttribute("aria-label", "Link to this analysis"); inp.style.cssText = "width:100%;margin:.3rem 0";
+      inp.addEventListener("focus", function () { inp.select(); }); host.appendChild(inp);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url.href).catch(function () {});
+    }, function (e) { if (mine === shareNo) shareMsg("warn", e && e.code === "TOO_LARGE" ? "This table and plan are too large for a link (packed limit: " + SHARE_MAX_PACKED + " characters). Share a data file instead." : "Could not make a link: " + e.message); });
+  });
+  function openShared() {
+    if (!/^#a=/.test(location.hash)) return;
+    var mine = ++shareNo, m = /^#a=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    Promise.resolve().then(function () {
+      if (!m) throw new Error("damaged link");
+      return window.AlmUrlPack.unpack(m[1], { maxLen: SHARE_MAX_PACKED, maxBytes: SHARE_MAX_BYTES });
+    }).then(function (o) {
+      if (mine !== shareNo) return;
+      if (!o || o.v !== 1 || typeof o.text !== "string" || !o.text.trim() || o.text.length > SHARE_MAX_CHARS ||
+          (o.measure != null && ["OR", "RR", "RD", "MD", "SMD", "HR", "effect", "ratio", "ZCOR", "PLO", "DTA", "NETWORK", "DOSE-RESPONSE"].indexOf(o.measure) < 0)) throw new Error("invalid data");
+      if (o.plan != null) {
+        if (typeof o.plan !== "string") throw new Error("invalid plan");
+        var p = JSON.parse(o.plan);
+        if (!p || p.format !== "allmeta-analysis-plan" || p.type !== A.detect(A.parseTable(o.text)).type || !Array.isArray(p.items) || p.items.some(function (i) { return !i || typeof i.id !== "string"; })) throw new Error("invalid plan");
+        // Validate against this data's choices, including unticked items: loading
+        // a plan otherwise silently replaces unknown values with the suggestion.
+        var table = A.parseTable(o.text), det = A.detect(table), proposal = window.AlmPlan.propose(window.AlmPlan.design(table, det, o.measure));
+        p.items.forEach(function (i) {
+          var item = window.AlmPlan.item(proposal, i.id);
+          if (!item || (i.options != null && (typeof i.options !== "object" || Array.isArray(i.options)))) throw new Error("invalid plan options");
+          Object.keys(i.options || {}).forEach(function (key) {
+            var option = item.options.filter(function (q) { return q.id === key; })[0];
+            if (!option || !option.choices.some(function (q) { return q[0] === i.options[key]; })) throw new Error("invalid plan option");
+          });
+        });
+      }
+      V.fresh(false); restore({ text: o.text, measure: o.measure, plan: o.plan || null });
+      incomingShare = o; // Keep the validated plan for re-sharing before a run saves an outcome.
+      shareMsg("info", "Opened from a shared link. Data checks and the analysis plan are shown below. Run the plan to recompute results here; no results from the link are trusted.");
+    }).catch(function () {
+      if (mine !== shareNo) return;
+      V.fresh(false); closeBook(); $("data").value = ""; $("opts").hidden = true; wanted = undefined; saved = null; state = null; gen++;
+      fileTrouble("Link could not be opened", "This link is damaged or was not made by this page, so nothing was loaded. Paste your data above instead.");
+      shareMsg("info", "");
+    });
+  }
+  openShared(); window.addEventListener("hashchange", openShared);
 })();

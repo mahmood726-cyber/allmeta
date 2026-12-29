@@ -49,15 +49,18 @@
     return bytes;
   }
 
-  async function _readStream(stream) {
+  function tooLarge() { var e = new Error('Link exceeds the size limit'); e.code = 'TOO_LARGE'; return e; }
+
+  async function _readStream(stream, maxBytes) {
     var reader = stream.getReader();
     var chunks = [];
     var total = 0;
     while (true) {
       var r = await reader.read();
       if (r.done) break;
-      chunks.push(r.value);
       total += r.value.length;
+      if (Number.isFinite(maxBytes) && total > maxBytes) { await reader.cancel(); throw tooLarge(); }
+      chunks.push(r.value);
     }
     var out = new Uint8Array(total);
     var off = 0;
@@ -77,13 +80,13 @@
     return await _readStream(cs.readable);
   }
 
-  async function _gunzipBytes(bytes) {
+  async function _gunzipBytes(bytes, maxBytes) {
     if (typeof global.DecompressionStream !== 'function') return bytes;
     var ds = new global.DecompressionStream('gzip');
     var writer = ds.writable.getWriter();
-    writer.write(bytes);
-    writer.close();
-    return await _readStream(ds.readable);
+    writer.write(bytes).catch(function () {});
+    writer.close().catch(function () {});
+    return await _readStream(ds.readable, maxBytes);
   }
 
   function _utf8Encode(str) {
@@ -135,10 +138,14 @@
    * Unpack a URL-safe string back into a JSON-deserialised object.
    * Throws on malformed input.
    */
-  async function unpack(s) {
+  // Optional maxLen and maxBytes bound the encoded and decoded input, respectively.
+  async function unpack(s, opts) {
+    opts = opts || {};
     if (typeof s !== 'string' || s.length === 0) throw new Error('empty input');
+    if (Number.isFinite(opts.maxLen) && s.length > opts.maxLen) throw tooLarge();
     var bytes = _fromBase64Url(s);
-    var raw = await _gunzipBytes(bytes);
+    var raw = await _gunzipBytes(bytes, opts.maxBytes);
+    if (Number.isFinite(opts.maxBytes) && raw.length > opts.maxBytes) throw tooLarge();
     var json = _utf8Decode(raw);
     return JSON.parse(json);
   }

@@ -1,5 +1,7 @@
 # Analyse my data
 
+Copy link shares the entered table, effect measure and plan last saved with the outcome (within size limits); anyone with the address can read the data, and opening it repeats the checks and lets them rerun the plan.
+
 A front door for people who do not know which of the ~150 pages to open. Paste or drop a spreadsheet; the page:
 
 1. recognises the kind of data (binary events/totals, mean/SD/n, effect + SE, effect + confidence limits for OR/RR/HR, correlations, single proportions, diagnostic TP/FP/FN/TN, network arms, dose-response),

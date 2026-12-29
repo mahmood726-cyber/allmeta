@@ -127,7 +127,9 @@
         <div class="row" id="opts" hidden>
           <label class="hint" for="mbin" id="lbin">Effect measure</label><select id="mbin" style="max-width:12rem"></select>
         </div>
-        <div class="row"><button type="button" class="primary" id="go-plan">Plan my analysis</button><button type="button" id="go">Analyse</button><button type="button" id="clear">Clear</button></div>
+        <div class="row"><button type="button" class="primary" id="go-plan">Plan my analysis</button><button type="button" id="go">Analyse</button><button type="button" id="clear">Clear</button><button type="button" id="share">Copy link</button></div>
+        <p class="hint">A shared link contains your data inside the address, so anyone who has the link can read it. It includes the plan last saved with this outcome; run the plan before sharing changes to it.</p>
+        <div id="share-out" role="status"></div>
         <p class="hint">Plan my analysis proposes every analysis that fits your data before showing any result; you tick, change and run. Analyse gives the standard pooled result straight away.</p>
         <p class="hint"><label for="bundle-file">Check a reproducibility bundle (.zip from this page):</label> <input type="file" id="bundle-file" accept=".zip,application/zip"></p>
         <p class="hint" id="spec">Nothing is uploaded: the analysis runs in this page. Your data are kept in this browser, so the separate pages can use them, until you remove them. Checking against R downloads R into your browser the first time (a few minutes).</p>
@@ -143,6 +145,7 @@
   <script src="columns.js"></script>
   <script src="plan.js"></script>
   <script src="review.js"></script>
+  <script src="../shared/url-pack.js"></script>
   <script src="page.js"></script>
 </body>
 </html>
