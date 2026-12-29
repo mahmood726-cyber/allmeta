@@ -57,6 +57,10 @@
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -144,6 +148,8 @@
       return { yi: yi, vi: vi, errs: errs };
     }
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      window.__almMultiplicativeMethods = null;
       var p = parse(document.getElementById("data").value);
       var out = document.getElementById("out");
       if (window.AlmRCheck) window.AlmRCheck.set(null);
@@ -186,6 +192,8 @@
       }
       if (window.AlmRCheck) window.AlmRCheck.set({ yi: p.yi.slice(), sei: p.vi.map(Math.sqrt), exp: ratio,
         rawInput: document.getElementById("data").value, omittedLines: p.errs.slice(), page: { fe: fe, pm: re, uwls: mult }, re: rx, opts: { method: reMethod, test: reTest, details: reDetails } });
+      window.__almMultiplicativeMethods = {k:p.yi.length, mult:mult, rx:rx, method:reMethod, test:reTest, ratio:ratio, excluded:p.errs.slice()};
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(window.__almMultiplicativeMethods);
       var row = function (name, est, lo, hi, se, het, primary) {
         return "<tr" + (primary ? " class='primary'" : "") + "><td>" + name + "</td><td><code>" + f(est) + "</code> (" + f(lo) + ", " + f(hi) + ")</td><td>" + (se == null ? "—" : se.toFixed(4)) + "</td><td>" + het + "</td></tr>";
       };

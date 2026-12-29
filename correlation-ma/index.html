@@ -64,6 +64,10 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
@@ -135,6 +139,7 @@
     }
 
     function run(testOverride) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var rows = parse(document.getElementById("f-data").value);
       var method = document.getElementById("f-method").value;
       // Share the selected analysis with every renderer/export. The pinned Wald
@@ -185,6 +190,10 @@
         r: r_pool, r_lo: r_lo, r_hi: r_hi, r_pi_lo: r_piLo, r_pi_hi: r_piHi,
         studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }),
       };
+      var methodsExcluded = document.getElementById("f-data").value.split(/\r?\n/).map(function(line, i) {
+        return line.trim() && line.trim()[0] !== '#' && !parse(line).length ? 'line '+(i+1)+' (unusable label, r, n)' : null;
+      }).filter(Boolean);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, { excluded: methodsExcluded });
       var build = window.AlmBuildInfo;
       if (build) {
         _last.producedBy = { version: build.version, sha: build.sha };
@@ -238,6 +247,7 @@
       _last = s.last;
       ['headline', 'res-body', 'forest-host'].forEach(function (id, i) { document.getElementById(id).replaceChildren.apply(document.getElementById(id), s.nodes[i]); });
       replayBusy = false;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       if (window.AlmCorrHSUI) window.AlmCorrHSUI.refresh();
     };
     document.getElementById("f-data").value = EXAMPLE;

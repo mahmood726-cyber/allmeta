@@ -95,6 +95,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -803,6 +807,7 @@
     let _axisState = {};
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const state = readState();
       const parsed = parseStudies(state.data);
       _axisRefusal = null;
@@ -882,6 +887,7 @@
       }
 
       _lastResults = withInputNotes(_lastResults, parsed.warnings);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       if (_axisRefusal) extras.push(_axisRefusal);
       const all = parsed.warnings.concat(extras);
@@ -1128,6 +1134,7 @@
       s.controls.forEach(function (x) { document.getElementById(x[0]).value = x[1]; });
       s.dom.forEach(function (x) { document.getElementById(x[0]).innerHTML = x[1]; });
       warnEl.className = s.warnClass; _lastResults = s.results; _axisState = s.axes; _axisRefusal = s.axisRefusal;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       try { if (s.saved === null) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, s.saved); } catch (e) {}
     };
 
