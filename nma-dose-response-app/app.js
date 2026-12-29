@@ -7598,7 +7598,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     conditionalNPlanned: document.getElementById("conditionalNPlanned"),
 
     // 8. Subgroup Detection Methods
-    runLatentClass: document.getElementById("runLatentClass"),
+    runLatentClassMA: document.getElementById("runLatentClassMA"),
     latentClasses: document.getElementById("latentClasses"),
     runMixtureSubgroup: document.getElementById("runMixtureSubgroup"),
     runSpikeSlab: document.getElementById("runSpikeSlab"),
@@ -12150,7 +12150,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     rareEventResult: ["runExactLogistic", "runZeroInflated"],
     thresholdResult: ["runYoudenIndex", "runCostBenefit", "runROCBased"],
     powerResult: ["runAdaptivePower", "runPrecisionPower", "runConditionalPower"],
-    subgroupResult: ["runLatentClass", "runSpikeSlab", "runChangePoint"],
+    subgroupResult: ["runLatentClassMA", "runSpikeSlab", "runChangePoint"],
     biasResult: ["runWeightFunction"],
     ensembleResult: ["runStacking"],
     multilevelResult: ["runIPDMA"]
@@ -12241,7 +12241,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     runGradientBoosting: "gradient boosting fails (GradientBoostingHeterogeneity is not defined)",
     runPoissonGamma: "the Poisson-gamma rare-event model fails (model.estimate is not a function), and this data format carries no event counts",
     runBayesianPower: "the Bayesian power calculation fails (model.calculate is not a function)",
-    runMixtureSubgroup: "mixture-model subgroup detection fails (MixtureModelSubgroupDetection is not defined)",
+    runLatentClassMA: "latent-class detection is experimental and has not been validated for this page's dependent contrasts",
+    runMixtureSubgroup: "mixture-model subgroup detection is experimental and has not been validated for this page's dependent contrasts",
     runCopulaSelection: "the copula selection model fails (model.estimate is not a function)",
     runHierarchicalSelection: "hierarchical model selection fails (model.select is not a function)",
     runPredictiveSelection: "predictive model selection fails (model.select is not a function)",
@@ -17149,60 +17150,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // ============================================================================
 
     // Latent Class Meta-Analysis
-    if (dom.runLatentClass) {
-      dom.runLatentClass.addEventListener("click", () => {
-        if (!state.rawData || !state.rawData.length) {
-          showNotification("Load data first", "error");
-          return;
-        }
-        try {
-          const effects = state.rawData.map(d => d.effect);
-          const variances = state.rawData.map(d => d.se * d.se);
-          const nClasses = parseInt(dom.latentClasses?.value) || 2;
-
-          const model = new LatentClassMetaAnalysis(effects, variances, { nClasses });
-          const result = model.estimate();
-
-          state.latentClassResult = result;
-          if (dom.subgroupResult) {
-            dom.subgroupResult.textContent =
-              `Latent Class: ${nClasses} classes, BIC=${result.BIC.toFixed(2)}, entropy=${result.entropy.toFixed(3)}`;
-          }
-          showNotification(`Latent class model fitted: ${nClasses} classes`, "success");
-        } catch (e) {
-          showNotification("Latent class failed: " + e.message, "error");
-        }
+    if (dom.runLatentClassMA) {
+      dom.runLatentClassMA.addEventListener("click", () => {
+        refuseUnvalidated(dom.exportStatus, "runLatentClassMA");
       });
     }
 
     // Mixture Model Subgroup Detection
     if (dom.runMixtureSubgroup) {
       dom.runMixtureSubgroup.addEventListener("click", () => {
-        if (refuseUnvalidated(dom.exportStatus, "runMixtureSubgroup")) return;
-        if (!state.rawData || !state.rawData.length) {
-          showNotification("Load data first", "error");
-          return;
-        }
-        try {
-          const effects = state.rawData.map(d => d.effect);
-          const covariates = state.rawData.map(d => ({
-            age: d.age || 50,
-            sex: d.sex === 'F' ? 1 : 0,
-            dose: d.dose || 1
-          }));
-
-          const model = new MixtureModelSubgroupDetection(effects, covariates);
-          const result = model.detect();
-
-          state.mixtureSubgroupResult = result;
-          if (dom.subgroupResult) {
-            dom.subgroupResult.textContent =
-              `Mixture: ${result.nSubgroups} subgroups detected, p=${result.lrtPValue.toFixed(4)}`;
-          }
-          showNotification(`Mixture model: ${result.nSubgroups} subgroups`, "success");
-        } catch (e) {
-          showNotification("Mixture subgroup failed: " + e.message, "error");
-        }
+        refuseUnvalidated(dom.exportStatus, "runMixtureSubgroup");
       });
     }
 
@@ -25037,167 +24994,153 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // 8. SUBGROUP DETECTION METHODS (4 features)
   // ============================================================================
 
-  /**
-   * 8.1 Latent Class Meta-Analysis
-   * Reference: Mavridis et al. (2020) Statistics in Medicine, 39(6): 733-751
-   */
+  // Experimental independent-study Gaussian mixtures with one shared residual tau.
+  // These exports do not model the dependent contrasts used by the page UI.
   class LatentClassMetaAnalysis {
     constructor(options = {}) {
-      this.nClasses = options.nClasses || 2;
-      this.nIter = options.nIter || 5000;
+      this.nClasses = options.nClasses ?? 2;
+      this.nIter = options.nIter ?? 1000;
     }
 
     fit(effects, variances) {
-      const n = effects.length;
-      const K = this.nClasses;
-
-      // Initialize class probabilities and parameters
-      let classProbs = Array.from({length: K}, () => 1 / K);
-      let classMeans = Array.from({length: K}, (_, k) => (k + 0.5) / K);
-      let classTau = 0.1;
-
-      // EM algorithm
-      for (let iter = 0; iter < this.nIter; iter++) {
-        // E-step: calculate posterior class membership probabilities
-        const responsibilities = effects.map((e, i) => {
-          const probs = classMeans.map((mu, k) => {
-            const likelihood = this._normalPDF(e, mu, Math.sqrt(variances[i] + classTau * classTau));
-            return classProbs[k] * likelihood;
-          });
-          const sum = probs.reduce((a, b) => a + b, 0);
-          return probs.map(p => p / sum);
-        });
-
-        // M-step: update parameters
-        const Nk = responsibilities.reduce((sum, resp) => {
-          return resp.map((r, k) => sum[k] + r);
-        }, Array(K).fill(0));
-
-        classProbs = Nk.map(nk => nk / n);
-        classMeans = responsibilities.map((resp, i) => {
-          return resp.map((r, k) => r * effects[i]);
-        }).reduce((sum, arr) => {
-          return arr.map((v, k) => sum[k] + v);
-        }, Array(K).fill(0)).map((s, k) => s / Nk[k]);
-
-        // Update between-class variance
-        classTau = Math.sqrt(Math.max(0, classMeans.reduce((sum, mu, k) => {
-          return sum + Nk[k] * (mu - classMeans.reduce((s, m) => s + m, 0) / K) ** 2;
-        }, 0) / n));
-      }
-
-      // Assign studies to most likely class
-      const classAssignments = effects.map((e, i) => {
-        const probs = classMeans.map((mu, k) => {
-          const likelihood = this._normalPDF(e, mu, Math.sqrt(variances[i] + classTau * classTau));
-          return classProbs[k] * likelihood;
-        });
-        return probs.indexOf(Math.max(...probs));
-      });
-
+      const model = new MixtureModelSubgroup({ nIter: this.nIter })
+        ._fitMixtureModel(effects, variances, this.nClasses);
       return {
-        classProbabilities: classProbs,
-        classMeans: classMeans,
-        classTau: classTau,
-        classAssignments: classAssignments,
-        nClasses: K
+        classProbabilities: model.weights,
+        classMeans: model.means,
+        classTau: model.tau,
+        classAssignments: model.assignments,
+        nClasses: this.nClasses
       };
-    }
-
-    _normalPDF(x, mu, sigma) {
-      return Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2)) / (sigma * Math.sqrt(2 * Math.PI));
     }
   }
 
-  /**
-   * 8.2 Mixture Model for Subgroup Identification
-   * Reference: Wang et al. (2021) Biometrical Journal, 63(3): 538-552
-   */
   class MixtureModelSubgroup {
     constructor(options = {}) {
-      this.maxComponents = options.maxComponents || 5;
-      this.nIter = options.nIter || 10000;
+      this.maxComponents = options.maxComponents ?? 5;
+      this.nIter = options.nIter ?? 1000;
+      if (!Number.isInteger(this.maxComponents) || this.maxComponents < 1 ||
+          !Number.isInteger(this.nIter) || this.nIter < 1) {
+        throw new Error('Component and iteration counts must be positive integers');
+      }
     }
 
-    identifySubgroups(effects, variances, covariates) {
+    identifySubgroups(effects, variances) {
+      // Fit once before reading n so invalid/empty input gets a useful error.
+      let best = this._fitMixtureModel(effects, variances, 1);
       const n = effects.length;
-
-      // Fit mixture models with different numbers of components
-      let bestModel = null;
-      let bestBIC = Infinity;
-
-      for (let k = 1; k <= this.maxComponents; k++) {
+      let nComponents = 1;
+      let bic = -2 * best.logLik + 2 * Math.log(n);
+      for (let k = 2; k <= Math.min(this.maxComponents, n); k++) {
         const model = this._fitMixtureModel(effects, variances, k);
-
-        // Calculate BIC
-        const nParams = 3 * k - 1; // k means, k weights, 1 variance - 1 constraint
-        const logLik = effects.reduce((sum, e, i) => {
-          return sum + Math.log(model.responsibilities[i].reduce((s, r) => s + r, 0) + 1e-10);
-        }, 0);
-        const bic = -2 * logLik + nParams * Math.log(n);
-
-        if (bic < bestBIC) {
-          bestBIC = bic;
-          bestModel = { ...model, nComponents: k, bic: bic };
+        // k means + (k - 1) free weights + one shared tau2 = 2k.
+        const candidate = -2 * model.logLik + 2 * k * Math.log(n);
+        if (candidate < bic) {
+          best = model;
+          bic = candidate;
+          nComponents = k;
         }
       }
-
       return {
-        nComponents: bestModel.nComponents,
-        componentWeights: bestModel.weights,
-        componentMeans: bestModel.means,
-        componentTau: bestModel.tau,
-        subgroupAssignments: bestModel.assignments,
-        bic: bestBIC
+        nComponents,
+        componentWeights: best.weights,
+        componentMeans: best.means,
+        componentTau: best.tau,
+        subgroupAssignments: best.assignments,
+        bic
       };
     }
 
     _fitMixtureModel(effects, variances, k) {
-      const n = effects.length;
-
-      // Initialize parameters
-      let weights = Array.from({length: k}, () => 1 / k);
-      let means = Array.from({length: k}, (_, i) => (i + 0.5) / k);
-      let tau = 0.1;
-
-      const responsibilities = Array.from({length: n}, () => Array(k).fill(0));
-
-      for (let iter = 0; iter < 1000; iter++) {
-        // E-step
-        for (let i = 0; i < n; i++) {
-          let sum = 0;
-          for (let j = 0; j < k; j++) {
-            const likelihood = this._normalPDF(effects[i], means[j], Math.sqrt(variances[i] + tau * tau));
-            responsibilities[i][j] = weights[j] * likelihood;
-            sum += responsibilities[i][j];
-          }
-          for (let j = 0; j < k; j++) {
-            responsibilities[i][j] /= sum;
-          }
-        }
-
-        // M-step
-        const Nk = responsibilities.reduce((sum, resp) => {
-          return resp.map((r, j) => sum[j] + r);
-        }, Array(k).fill(0));
-
-        weights = Nk.map(nk => nk / n);
-        means = responsibilities.map((resp, i) => {
-          return resp.map((r, j) => r * effects[i]);
-        }).reduce((sum, arr) => {
-          return arr.map((v, j) => sum[j] + v);
-        }, Array(k).fill(0)).map((s, j) => s / Nk[j]);
+      if (!Array.isArray(effects) || !Array.isArray(variances) || !effects.length ||
+          effects.length !== variances.length || !effects.every(Number.isFinite) ||
+          !variances.every(v => Number.isFinite(v) && v > 0) ||
+          !Number.isInteger(k) || k < 1 || k > effects.length) {
+        throw new Error('Supply finite effects, matching positive variances, and 1..n components');
       }
+      const n = effects.length;
+      const sorted = [...effects].sort((a, b) => a - b);
+      const center = sorted[Math.floor(n / 2)];
+      // Work in data-relative units; likelihood below includes the Jacobian.
+      const scale = Math.max(...effects.map(e => Math.abs(e - center)), ...variances.map(Math.sqrt));
+      const y = effects.map(e => (e - center) / scale);
+      const v = variances.map(x => (x / scale) / scale);
+      const seeds = Array.from({ length: k }, (_, j) =>
+        (sorted[Math.min(n - 1, Math.floor((j + 0.5) * n / k))] - center) / scale);
+      const range2 = ((sorted[n - 1] - sorted[0]) / scale) ** 2;
+      let best = null;
 
-      const assignments = responsibilities.map(resp => {
-        return resp.indexOf(Math.max(...resp));
-      });
-
-      return { weights, means, tau, responsibilities, assignments };
-    }
-
-    _normalPDF(x, mu, sigma) {
-      return Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2)) / (sigma * Math.sqrt(2 * Math.PI));
+      // Multiple data-scaled starts help avoid a merged-class stationary point.
+      for (const start of [0, range2 / (4 * k * k), range2]) {
+        let weights = Array(k).fill(1 / k);
+        let means = [...seeds];
+        let tau2 = start;
+        const expectation = () => {
+          let logLik = 0;
+          const responsibilities = y.map((e, i) => {
+            const logs = means.map((mu, j) => Math.log(weights[j]) -
+              0.5 * (Math.log(2 * Math.PI * (v[i] + tau2)) + (e - mu) ** 2 / (v[i] + tau2)));
+            const peak = Math.max(...logs);
+            const probs = logs.map(x => Math.exp(x - peak));
+            const sum = probs.reduce((a, b) => a + b, 0);
+            logLik += peak + Math.log(sum);
+            return probs.map(p => p / sum);
+          });
+          return { logLik, responsibilities };
+        };
+        let current = expectation();
+        for (let iter = 0; iter < this.nIter; iter++) {
+          const r = current.responsibilities;
+          const mass = means.map((_, j) => r.reduce((sum, row) => sum + row[j], 0));
+          weights = mass.map(m => m / n);
+          means = means.map((mu, j) => {
+            if (mass[j] === 0) return mu;
+            let numerator = 0, denominator = 0;
+            y.forEach((e, i) => {
+              const w = r[i][j] / (v[i] + tau2);
+              numerator += w * e;
+              denominator += w;
+            });
+            return numerator / denominator;
+          });
+          // Conditional maximization of the shared within-component variance.
+          const residual = y.map((e, i) => means.reduce((s, mu, j) => s + r[i][j] * (e - mu) ** 2, 0));
+          const objective = t => v.reduce((s, vi, i) => s + Math.log(vi + t) + residual[i] / (vi + t), 0);
+          let lo = 0, hi = Math.max(...residual);
+          const ratio = (Math.sqrt(5) - 1) / 2;
+          let a = hi - ratio * (hi - lo), b = lo + ratio * (hi - lo);
+          let fa = objective(a), fb = objective(b);
+          for (let step = 0; step < 80; step++) {
+            if (fa < fb) {
+              hi = b; b = a; fb = fa;
+              a = hi - ratio * (hi - lo); fa = objective(a);
+            } else {
+              lo = a; a = b; fa = fb;
+              b = lo + ratio * (hi - lo); fb = objective(b);
+            }
+          }
+          // Include the zero boundary and previous iterate (ECM must not worsen Q).
+          tau2 = [0, tau2, (lo + hi) / 2].reduce((bestT, t) => objective(t) < objective(bestT) ? t : bestT, tau2);
+          const next = expectation();
+          const change = Math.abs(next.logLik - current.logLik);
+          current = next;
+          if (change < 1e-10 * (1 + Math.abs(current.logLik))) break;
+        }
+        if (!best || current.logLik > best.logLik) {
+          best = { weights, means, tau: Math.sqrt(tau2), ...current };
+        }
+      }
+      // Stable labels follow increasing fitted means; probabilities use the final fit.
+      const order = best.means.map((_, j) => j).sort((a, b) => best.means[a] - best.means[b]);
+      const responsibilities = best.responsibilities.map(row => order.map(j => row[j]));
+      return {
+        weights: order.map(j => best.weights[j]),
+        means: order.map(j => center + scale * best.means[j]),
+        tau: scale * best.tau,
+        logLik: best.logLik - n * Math.log(scale),
+        responsibilities,
+        assignments: responsibilities.map(row => row.indexOf(Math.max(...row)))
+      };
     }
   }
 
