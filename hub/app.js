@@ -403,6 +403,7 @@
       project.summary,
       project.note,
       project.category,
+      project.subcategory,
       project.topic,
       (project.tags || []).join(" "),
       (project.keywords || []).join(" "),
@@ -413,7 +414,8 @@
   }
   function matchesSearch(project, query) {
     if (!query) return true;
-    return _haystackFor(project).includes(query);
+    const haystack = _haystackFor(project);
+    return query.split(/\s+/).every((token) => haystack.includes(token));
   }
 
   function makeTag(text) {
@@ -570,7 +572,7 @@
 
     const sub = document.createElement("p");
     sub.className = "featured-strip-sub";
-    sub.textContent = "The most-used tools — direct entry points for the common workflows.";
+    sub.textContent = "Recommended starting points — direct entry points for the common workflows.";
     featuredStrip.appendChild(sub);
 
     const row = document.createElement("div");
@@ -709,6 +711,8 @@
       const sub = params.get("sub") || "All";
       if (q && searchInput) searchInput.value = q;
       const valid = new Set(getFilters());
+      // Keep this deep-link pending until the asynchronous triage data arrives.
+      valid.add("Needs polish");
       activeFilter = valid.has(cat) ? cat : "All";
       const validSubs = new Set(getSubcategories(activeFilter));
       activeSubcategory = validSubs.has(sub) ? sub : "All";
@@ -757,6 +761,8 @@
   }
   loadTriage().then(function () {
     // Re-render the parts that depend on tier data.
+    if (!getFilters().includes(activeFilter)) activeFilter = "All";
+    createFilterButtons();
     updateMetrics();
     renderFeaturedStrip();
     render();
