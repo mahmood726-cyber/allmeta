@@ -483,12 +483,12 @@
     article.appendChild(head);
 
     // Setup requirement stays visible on the card (first sentence of the card's own note, only
-    // when that note says something is required); the rest sits in the disclosure below.
+    // when that note opens with Requires/Needs); the rest sits in the disclosure below.
     const firstSentence = (project.note || "").split(/(?<=[.!?])\s/)[0];
-    if (firstSentence && /\b(requires?|install|python|local server|needs)\b/i.test(firstSentence) && !/\bno\b[^.]*requir/i.test(firstSentence)) {
+    if (firstSentence && /^(requires?|needs)\b/i.test(firstSentence)) {
       const req = document.createElement("p");
       req.className = "project-req";
-      req.textContent = "Setup: " + (firstSentence.length > 120 ? firstSentence.slice(0, 117) + "…" : firstSentence);
+      req.textContent = (firstSentence.length > 120 ? firstSentence.slice(0, 117) + "…" : firstSentence);
       article.appendChild(req);
     }
 
