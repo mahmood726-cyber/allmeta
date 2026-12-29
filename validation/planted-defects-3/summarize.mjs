@@ -8,6 +8,7 @@ const hash=s=>createHash('sha256').update(s.replace(/\r\n?/g,'\n')).digest('hex'
 const manifest=json('mutants.json'), verification=json('results/final-verification.json');
 const reviewed=json('classifications.json');
 const comparison=json('results/comparison.json');
+const python=json('python-kills.json').kills;
 assert.equal(verification.commit,manifest.commit);assert.deepEqual(verification.trackedChanges,[]);
 assert.equal(verification.fail,0); assert.equal(verification.skipped,0);
 assert.equal(verification.pass,verification.tests);
@@ -64,8 +65,8 @@ for (const [id,p] of Object.entries(manifest.pages)) {
     } else if (now.killed) {
       assert.ok(now.proof?.killed,`${key}: missing added-only kill`);
       assert.equal(after.addedBaseline.killed,false);
-      classification='real gap closed'; gapsClosed++;
-      evidence='Original added suite passes; mutant added-only failure: '+now.proof.failures.join('; ');
+      classification=python[key]?'gap in the Node tests only':'real gap closed'; gapsClosed++;
+      evidence=(python[key]?`Already caught by an older Python test, ${python[key]}. `:'')+'Original added suite passes; mutant added-only failure: '+now.proof.failures.join('; ');
     } else {
       const r=reviewed[key]; assert.ok(r,`${key}: unclassified survivor`);
       assert.ok(['equivalent','cosmetic'].includes(r.classification));
@@ -86,12 +87,15 @@ for (const [id,p] of Object.entries(manifest.pages)) {
     baselineTests:before.baseline.tests,afterTests:after.baseline.tests,existingFiles:p.tests.length,sourceSha256:p.sourceSha256,extraSourceSha256:p.extraSourceSha256||{}});
 }
 const fields=['planted','killedBefore','killedAfter','equivalent','cosmetic','gapsClosed','testsAdded'];
+for(const key of Object.keys(python)) assert.ok(details.some(d=>d.startsWith(`| ${key} |`)),`${key}: not an initial survivor`);
+const caughtByPython=Object.keys(python).length;
 const totals=Object.fromEntries(fields.map(k=>[k,summary.reduce((s,r)=>s+r[k],0)]));
 let out='# Planted defects, batch 3: results\n\n';
 out+='Twenty curated single-site edits on each of the first five pages; 25 on Copas (20 shared-core and 5 worst-case formula sites). Offline Node tests run one at a time. [Scope and mapping](README.md), [all-site review](REVIEW.md), [manifest](mutants.json). Production and existing tests are unchanged.\n\n';
-out+='| Page | Planted | Killed before | Killed after | Equivalent | Cosmetic | Gaps closed | Tests added |\n|---|---:|---:|---:|---:|---:|---:|---:|\n';
+out+='| Page | Planted | Killed before, recorded Node tests | Killed after | Equivalent | Cosmetic | Gaps closed in the Node tests | Tests added |\n|---|---:|---:|---:|---:|---:|---:|---:|\n';
 for(const r of summary)out+=`| ${r.page} | ${fields.map(k=>r[k]).join(' | ')} |\n`;
 out+=`| **Total** | ${fields.map(k=>`**${totals[k]}**`).join(' | ')} |\n\n`;
+out+=`The "before" column counts only the Node tests recorded in the manifest. Older Python tests already caught ${caughtByPython} of the ${totals.gapsClosed} initial survivors, all in grade-sof ([list](python-kills.json)). So the repository as a whole caught ${totals.killedBefore+caughtByPython} of ${totals.planted} before this batch, ${summary[0].killedBefore+caughtByPython} of ${summary[0].planted} in grade-sof, and ${totals.gapsClosed-caughtByPython} gaps were new to it.\n\n`;
 out+='Tests added counts Node test cases, not assertions or files. Equivalent/cosmetic cases are surviving mutants, not kills. These curated counts are not a population estimate or an aggregate with prior campaigns.\n\n';
 out+='## Every initial survivor\n\n| Page / mutant | Line | Edit | Classification | Evidence / reason |\n|---|---:|---|---|---|\n'+details.join('\n')+'\n\n';
 out+='## Direct verification and fingerprints\n\n';
