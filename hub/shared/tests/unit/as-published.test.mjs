@@ -25,3 +25,14 @@ test('prediction interval follows the R call beside it: normal quantile with z, 
   assert.ok(Math.abs(z.pi.hi-(z.mu+half))<1e-7&&Math.abs(z.pi.lo-(z.mu-half))<1e-7);
   assert.equal(n,13); assert.ok(hk.pi.hi-hk.pi.lo>z.pi.hi-z.pi.lo);
 });
+test('presets name settings the grid really has, and the few-studies note appears only with Hartung-Knapp and fewer than five studies',()=>{
+  const have=new Set(P.compare(fx.studies,{}).grid.map(g=>g.estimator+'|'+g.ci));
+  P.PRESETS.filter(x=>x[0]).forEach(x=>assert.ok(have.has(x[0]),x[0]));
+  const few=fx.studies.slice(0,3);
+  const hk=P.compare(few,{estimator:'DL',ci:'hk',back:Math.exp,scale:'log'}), z=P.compare(few,{estimator:'DL',ci:'z',back:Math.exp,scale:'log'});
+  assert.match(P.fewNote(hk).text,/2 degrees of freedom/); assert.equal(P.fewNote(z),null); assert.equal(P.fewNote(P.compare(fx.studies,{estimator:'DL',ci:'hk',back:Math.exp,scale:'log'})),null);
+});
+test('a proportion table keeps events and total on each study, other tables do not',()=>{
+  const t2=A.parseTable('study,events,total\nA,3,16\nB,6,47\nC,9,100'), f2=A.toEffects(t2,A.detect(t2),{});
+  assert.deepEqual(f2.studies.map(s=>[s.px,s.pn]),[[3,16],[6,47],[9,100]]); assert.equal(fx.studies[0].px,undefined);
+});
