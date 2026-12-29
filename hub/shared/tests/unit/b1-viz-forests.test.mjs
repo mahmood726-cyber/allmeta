@@ -24,3 +24,10 @@ test('refuses one study and unknown type; labels are escaped', () => {
   assert.throws(() => V.build([S[0]], {}), /at least 2/); assert.throws(() => V.build(S, { type: 'x' }), /Unknown/);
   const e = V.svg(V.build([{ label: '<b>', est: 0, se: 1 }, { label: 'y', est: 1, se: 1 }], { type: 'rain' })); assert.ok(!e.includes('<b>'));
 });
+test('drop height and bar thickness are proportional to the weight; the null line follows the null value', () => {
+  const d = V.build(S, { type: 'thick' }), h = [...V.svg(d).matchAll(/height="([\d.]+)" fill="#333"/g)].map(m => +m[1]), w = d.rows.map(r => r.weight);
+  h.forEach((x, i) => assert.ok(Math.abs(x / h[0] - w[i] / w[0]) < 1e-9));
+  const rise = [...V.svg(V.build(S, { type: 'rain' })).matchAll(/<path d="M([^"]*) Z" fill="#1b9e77"/g)].map(m => { const y = m[1].split(' L').map(q => +q.split(',')[1]); return Math.max(...y) - Math.min(...y); });
+  rise.forEach((x, i) => assert.ok(Math.abs(x / rise[1] - w[i] / w[1]) < 0.01));
+  const x = n => +V.svg(d, { nullValue: n }).match(/x1="([\d.]+)"/)[1]; assert.ok(x(0.2) > x(0));
+});

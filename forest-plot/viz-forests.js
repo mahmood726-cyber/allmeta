@@ -1,7 +1,8 @@
 /* forest-plot/viz-forests.js: three forest-plot variants of the studies above, additions only (nothing else changes).
  *   rain        rainforest (metaviz::viz_rainforest idea): for each study and the pooled estimate, the normal confidence
- *               density N(est, se^2) drawn as a half violin, with the point and its confidence interval.
- *   thick       thick forest (metaviz::viz_thickforest idea): the interval bar of each study is as thick as its weight.
+ *               density N(est, se^2) drawn as a half violin, with the point and its confidence interval. As in metaviz, the
+ *               height of a study's drop is scaled by its weight, so an imprecise study does not stand out most.
+ *   thick       thick forest (metaviz::viz_thickforest idea): the interval bar of each study is as thick as its weight (proportional).
  *   caterpillar studies ordered by effect size, interval only, with the pooled interval as a band.
  * Numbers: weights are the random-effects weights of pooling-options.js (percent, as metafor weights()), densities are
  * dnorm(x, est, se), intervals are est -/+ qnorm(1 - alpha/2) * se. The module draws what these numbers say; pictures
@@ -39,20 +40,20 @@
   }
   function svg(d, o) {
     o = o || {}; var W = 720, rowH = d.type === "rain" ? 46 : 30, top = 36, left = 150, right = 20, n = d.rows.length;
-    var H = top + (n + 1) * rowH + 40, xl = d.xlim, sx = function (x) { return left + (x - xl[0]) / (xl[1] - xl[0]) * (W - left - right); };
+    var H = top + (n + 1) * rowH + 40, xl = d.xlim, nul = isFinite(o.nullValue) ? Number(o.nullValue) : 0, sx = function (x) { return left + (x - xl[0]) / (xl[1] - xl[0]) * (W - left - right); };
     var maxW = Math.max.apply(null, d.rows.map(function (s) { return s.weight; }));
-    var p = ["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" role=\"img\" aria-label=\"" + esc(d.type) + " forest plot\" font-family=\"sans-serif\" font-size=\"11\">"];
-    var zeroX = sx(0); if (zeroX > left && zeroX < W - right) p.push("<line x1=\"" + zeroX + "\" x2=\"" + zeroX + "\" y1=\"" + top + "\" y2=\"" + (H - 30) + "\" stroke=\"#888\" stroke-dasharray=\"3 3\"/>");
+    var p = ["<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" role=\"img\" aria-label=\"" + esc(d.type) + " forest plot\" font-family=\"sans-serif\" font-size=\"11\">", "<rect width=\"" + W + "\" height=\"" + H + "\" fill=\"#fff\"/>"];
+    var zeroX = sx(nul); if (zeroX > left && zeroX < W - right) p.push("<line x1=\"" + zeroX + "\" x2=\"" + zeroX + "\" y1=\"" + top + "\" y2=\"" + (H - 30) + "\" stroke=\"#888\" stroke-dasharray=\"3 3\"/>");
     if (d.type === "caterpillar") p.push("<rect x=\"" + sx(d.pooled.lo) + "\" y=\"" + top + "\" width=\"" + (sx(d.pooled.hi) - sx(d.pooled.lo)) + "\" height=\"" + (n * rowH) + "\" fill=\"#cfe3f7\" opacity=\"0.6\"/>");
     d.rows.concat([{ pooled: true, label: d.pooled.label, est: d.pooled.est, se: d.pooled.se, lo: d.pooled.lo, hi: d.pooled.hi }]).forEach(function (s, i) {
       var cy = top + i * rowH + rowH / 2;
-      if (d.type !== "caterpillar" || !s.pooled) p.push("<text x=\"" + (left - 8) + "\" y=\"" + (cy + 4) + "\" text-anchor=\"end\">" + esc(s.label) + "</text>");
+      if (d.type !== "caterpillar" || !s.pooled) p.push("<text x=\"" + (left - 8) + "\" y=\"" + (cy + 4) + "\" text-anchor=\"end\"><title>" + esc(s.label) + "</title>" + esc(String(s.label).length > 24 ? String(s.label).slice(0, 23) + "\u2026" : s.label) + "</text>");
       if (d.type === "caterpillar" && s.pooled) return;
       if (d.type === "rain") {
-        var c = curve(s, xl), ymax = c.reduce(function (m, q) { return Math.max(m, q.y); }, 0), amp = rowH * 0.8;
+        var c = curve(s, xl), ymax = c.reduce(function (m, q) { return Math.max(m, q.y); }, 0), amp = rowH * 0.8 * (s.pooled ? 1 : s.weight / maxW);
         p.push("<path d=\"M" + c.map(function (q) { return sx(q.x).toFixed(1) + "," + (cy + 6 - q.y / ymax * amp).toFixed(1); }).join(" L") + " L" + sx(c[c.length - 1].x).toFixed(1) + "," + (cy + 6) + " L" + sx(c[0].x).toFixed(1) + "," + (cy + 6) + " Z\" fill=\"" + (s.pooled ? "#d95f02" : "#1b9e77") + "\" opacity=\"0.45\"/>");
       }
-      var th = d.type === "thick" && !s.pooled ? 4 + 18 * s.weight / maxW : (s.pooled ? 10 : 3);
+      var th = d.type === "thick" && !s.pooled ? Math.max(0.5, 22 * s.weight / maxW) : (s.pooled ? 10 : 3);
       p.push("<rect x=\"" + sx(s.lo) + "\" y=\"" + (cy + (d.type === "rain" ? 6 : 0) - th / 2) + "\" width=\"" + Math.max(0, sx(s.hi) - sx(s.lo)) + "\" height=\"" + th + "\" fill=\"" + (s.pooled ? "#d95f02" : "#333") + "\"/>");
       p.push("<circle cx=\"" + sx(s.est) + "\" cy=\"" + (cy + (d.type === "rain" ? 6 : 0)) + "\" r=\"" + (s.pooled ? 4 : 2.5) + "\" fill=\"#fff\" stroke=\"#000\"/>");
     });
@@ -74,14 +75,19 @@
     panel.addEventListener("toggle", function () {
       if (!panel.open || panel.dataset.ready) return; panel.dataset.ready = "1";
       var tpl = el("fvz-controls"); panel.appendChild(tpl.content.cloneNode(true)); tpl.remove();
-      var msg = el("fvz-message"), plot = el("fvz-plot");
+      var msg = el("fvz-message"), plot = el("fvz-plot"), usedSig = null;
+      var sig = function () { return JSON.stringify(["f-data", "f-scale", "f-null"].map(function (id) { return el(id) ? el(id).value : null; })); };
+      function invalidate() { if (usedSig === null) return; usedSig = null; plot.replaceChildren(); plot.hidden = true; msg.textContent = "Inputs changed. Draw again to update the plot."; }
+      ["fvz-type", "fvz-method"].forEach(function (id) { el(id).addEventListener("change", invalidate); });
+      new MutationObserver(function () { if (usedSig !== null && sig() !== usedSig) invalidate(); }).observe(el("svg-host"), { childList: true, subtree: true });
       el("fvz-run").addEventListener("click", function () {
         try {
           var studies = (window._almLastStudies ? window._almLastStudies() : []).map(function (x) { return { label: x.label, est: x.est, se: x.se, v: x.v }; });
           var d = build(studies, { type: el("fvz-type").value, method: el("fvz-method").value });
-          plot.innerHTML = svg(d, { exp: el("f-scale") && el("f-scale").value === "exp" }); plot.hidden = false;
-          msg.textContent = "Drawn for " + d.rows.length + " studies. Random effects " + d.pooled.est.toFixed(4) + ", 95% interval [" + d.pooled.lo.toFixed(4) + "; " + d.pooled.hi.toFixed(4) + "].";
-        } catch (e) { plot.hidden = true; msg.textContent = "Plot refused: " + e.message; }
+          var ex = !!el("f-scale") && el("f-scale").value === "exp", show = function (v) { return (ex ? Math.exp(v) : v).toFixed(4); };
+          plot.innerHTML = svg(d, { exp: ex, nullValue: el("f-null") ? Number(el("f-null").value) : 0 }); plot.hidden = false; usedSig = sig();
+          msg.textContent = "Drawn for " + d.rows.length + " studies. Random effects (" + el("fvz-method").value + ") " + show(d.pooled.est) + ", usual 95% z interval [" + show(d.pooled.lo) + "; " + show(d.pooled.hi) + "]. The plot at the top uses Paule-Mandel with Hartung-Knapp, so its interval can differ.";
+        } catch (e) { usedSig = null; plot.replaceChildren(); plot.hidden = true; msg.textContent = "Plot refused: " + e.message; }
       });
     });
   }

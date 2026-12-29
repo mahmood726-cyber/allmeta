@@ -2,7 +2,7 @@ suppressMessages(library(metafor)); suppressMessages(library(jsonlite))
 a <- commandArgs(TRUE); inp <- fromJSON(a[1], simplifyVector = FALSE); out <- list()
 for (d in inp$datasets) for (m in unlist(inp$methods)) {
   key <- paste0(d$id, "|", m, "|w"); yi <- unlist(d$yi); vi <- unlist(d$vi)
-  fit <- tryCatch(suppressWarnings(rma(yi, vi, method = m, control = list(threshold = 1e-10, maxiter = 1000))), error = function(e) NULL)
+  fit <- tryCatch(suppressWarnings(rma(yi, vi, method = m, control = list(threshold = 1e-12, tol = 1e-12, maxiter = 10000))), error = function(e) NULL)
   if (is.null(fit) || !is.finite(fit$beta[1])) { out[key] <- list(NULL); next }
   w <- weights(fit)  # percent
   z <- qnorm(0.975); se0 <- sqrt(vi[1])
