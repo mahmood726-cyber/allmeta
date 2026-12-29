@@ -357,7 +357,7 @@
         var Q = 0;
         for (var j3 = 0; j3 < yi.length; j3++) Q += w[j3] * (yi[j3] - muFE) * (yi[j3] - muFE);
         var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-        var denom = sw - sw2 / sw;
+        var denom = /* dl-scale:cf0502d272 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
         seedTau[k] = Math.sqrt(Math.max(0, (Q - (yi.length - 1)) / Math.max(denom, 1e-12)));
       }
     } catch (_) { /* fall through */ }

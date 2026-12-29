@@ -1,0 +1,1081 @@
+{
+  "id": "cross-network",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "47c87813e8546db4fa6040a8ebcf437f9e9729d5d7dcad7ef62f6d36d03c16c3",
+  "tests": [
+    "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+    "hub/shared/tests/unit/b12-network-review.test.mjs",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+    "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+    "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+    "hub/shared/tests/unit/cross-network-rrevfix.test.mjs",
+    "hub/shared/tests/unit/nma-pkg-bugs-b-cross-network-labels.test.mjs",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/cross-network-r-validation.test.mjs": "5fb5f7d41fe32d29326827543e8cbc454b67d3819dcb4ba7774aadd9d8a1382e",
+    "hub/shared/tests/unit/b12-network-review.test.mjs": "87f18f3d8f295009f703b544d977bca4e59a5c7cbecc2debaba1717fc53b49ed",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs": "70285586b9137e6bcb21fc11722689a1fbdd39020a5dc098a8576f56c457b78f",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs": "7c4a3da1d21a2486b2634f72f8017d41cf5d2eb5fb154e04f53399275674a274",
+    "hub/shared/tests/unit/cross-network-audit6.test.mjs": "2183f862d83d48a08cab8659501dcb6ea692fdef4e5c410d2013c33f4bb1032e",
+    "hub/shared/tests/unit/cross-network-bias-prior.test.mjs": "001606c637a0ef89329a0ab4e0904ff79598dd47adea621fbd7b51936cc1f73f",
+    "hub/shared/tests/unit/cross-network-rrevfix.test.mjs": "1785b3e231c52fa53b906eb447059ced311160cec97bc8d71d5246483c245b60",
+    "hub/shared/tests/unit/nma-pkg-bugs-b-cross-network-labels.test.mjs": "81e43ba78368a2996e3db9979c98e8970e16063a8105d67bf69bd6c948ab9509",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs": "4bf596ee0fa648e8e4d32c21ed4e753ca9cf33d94f890fb589443825016380c0"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 73,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "74e77b404a84fa0f7e88ec12b6bade4c2af460d67e19d3844592162c44575b8f"
+      },
+      {
+        "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 38,
+        "skipped": 0,
+        "tapSha256": "c706d8b3245a10e70782fd0a940db796b7e6c90f138f026abd64b491c6f00f85"
+      },
+      {
+        "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "df030acdce289f112f0dcf0de58d81d56f33a3cf35191965fdfecf74392c3539"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "b055fdbf9f1b6177033fe9ec81763006afbd8116e577ef85c086c5aac88ac266"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "e74c6dd0edb7b264be1950f074c8ee57abefb1251ed3e9004132ece8f6177c05"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "0aa33bfca232cc5d2ce46f38e2fd54e9e34f7f24290d49cbc92be4bb1e6e9121"
+      },
+      {
+        "file": "hub/shared/tests/unit/cross-network-rrevfix.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "f1f22aff9985e0fea43be4c1190f0c31535fca818cdcc7048f075cf6acd1eb8a"
+      },
+      {
+        "file": "hub/shared/tests/unit/nma-pkg-bugs-b-cross-network-labels.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "efe89da911507b78808dc1addce04f6c3a035e702b31b388fd493fa73b8e00c5"
+      },
+      {
+        "file": "hub/shared/tests/unit/pi-audit-round2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "2f8e140138f2a91fc553fd3bc951acfbd9def7a55743d8c201db1d7a14be4d82"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 30,
+  "killed": 30,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 52,
+      "context": "      var w = 1 / (rows[i].vi + tau2);",
+      "from": "rows[i].vi + tau2",
+      "to": "rows[i].vi - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "45e2a69580bfd8917a4a3aea7f588ac0f0cbabcef8e16913cd5b09dcb9805230"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 53,
+      "context": "      sw += w; swy += w * rows[i].yi;",
+      "from": "w * rows[i].yi",
+      "to": "w + rows[i].yi",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "faccae501ac2d66ef634cde29d8a778b210e178a07de1495edb25ebe002bdc95"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 55,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "37ad8f89c28b5da1dd9959220300e51aa77d5f3d66e73c6096030fd2185c21be"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 55,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+      "from": "1 / sw",
+      "to": "2 / sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "21cec688e3ad874e588479e859343b8b543545dc8808ba3fa7fa43afcfa3dfd2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 61,
+      "context": "    var w = rows.map(function (r) { return 1 / r.vi; });",
+      "from": "1 / r.vi",
+      "to": "1 * r.vi",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d0326a932f09b9042c2fe31d904c8028016ccee8541f767b944de39bbc348e75"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 65,
+      "context": "    var muFE = swy / sw;",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "e0abe826095d6ed2a2a3ab2f1690a3c128d1a4752e83ff5093468fdc881f2497"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 75,
+      "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
+      "from": "Q - (k - 1)",
+      "to": "Q + (k - 1)",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "74800c5e09f1f8122d5fb1d3a2d3a679cf40f7afeb4ee0b26c5311e01deb4baa"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 155,
+      "context": "        var resI = ipds.map(function (r) { return r.yi - anchor.mu; });",
+      "from": "r.yi - anchor.mu",
+      "to": "r.yi + anchor.mu",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a3c623e7ba341617cbd07085bdf5c243a31010a63db4e1f29b9968663a651ff9"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 158,
+      "context": "          var wI = 1 / (ipds[k].vi + tau2Rct);",
+      "from": "ipds[k].vi + tau2Rct",
+      "to": "ipds[k].vi - tau2Rct",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "67ff5c1c8bb6024582ce8c8866f9feed331ff199d950433c8754067a3ade097e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 161,
+      "context": "        deltaIpd = swyI / swI;",
+      "from": "swyI / swI",
+      "to": "swyI * swI",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d14c428402e3963bb670873310f0ec2f128cdcefd624c383e50efab6a557c040"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 170,
+      "context": "          var denomI = swI - sw2I / swI;",
+      "from": "swI - sw2I / swI",
+      "to": "swI + sw2I / swI",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "184726797ae8f7b4a547b55e28f2f001f3165668f3d152c580fc5bbec5244d1f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 171,
+      "context": "          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;",
+      "from": "ipds.length - 1",
+      "to": "ipds.length + 1",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5efe8738a0920f4c6347c1ac34812edccaf1711a1a189d83e05ca4455fe801ee"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 178,
+      "context": "        var resO = obs.map(function (r) { return r.yi - anchor.mu; });",
+      "from": "r.yi - anchor.mu",
+      "to": "r.yi + anchor.mu",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "584e5f35f0dd8f7d84fcb30c5ae3c5fb97bbfa89e8cc7aea94831eff598df14c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 181,
+      "context": "          var wO = 1 / (obs[m].vi + tau2Rct);",
+      "from": "obs[m].vi + tau2Rct",
+      "to": "obs[m].vi - tau2Rct",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f6f459c833e79378b309eb559bc51b990dbb251f5d63811f216827c97f6c5441"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 184,
+      "context": "        deltaObs = swyO / swO;",
+      "from": "swyO / swO",
+      "to": "swyO * swO",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b19fbbd420ed9442dc7eb26ae26c450672d4df517d1ee9e11da4666a04f89420"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 191,
+      "context": "          var denomO = swO - sw2O / swO;",
+      "from": "swO - sw2O / swO",
+      "to": "swO + sw2O / swO",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "bae63a4a9bf2e62b3a081bf1deba2bff61237ae6eea307bdcd72b9702bc1e5e7"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 192,
+      "context": "          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;",
+      "from": "obs.length - 1",
+      "to": "obs.length + 1",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "83756b981793f004069d810a19142fa005f1fa25a57669a63ce4f34c4913c8cf"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 214,
+      "context": "          var vEffI = ipds[rr2].vi + tau2Rct + sigma2Ipd;",
+      "from": "tau2Rct + sigma2Ipd",
+      "to": "tau2Rct - sigma2Ipd",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "275557699bcd0b95cc15c8b4001c7603e33cd7b7a1cfde0fa362f1485545d669"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 215,
+      "context": "          allYi.push(ipds[rr2].yi - deltaIpd); allVi.push(vEffI);",
+      "from": "ipds[rr2].yi - deltaIpd",
+      "to": "ipds[rr2].yi + deltaIpd",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c67423e9e8eb90fcfc219bef9b3749ec17d9183893ae5e4b27fbc39155adcb55"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 221,
+      "context": "          var vEffO = obs[rr3].vi + tau2Rct + sigma2Obs;",
+      "from": "tau2Rct + sigma2Obs",
+      "to": "tau2Rct - sigma2Obs",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "db6969cbed38eaf8dd8639e1ba42accedec6be6320ed0ddf1feff2dff48dd61d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 222,
+      "context": "          allYi.push(obs[rr3].yi - deltaObs); allVi.push(vEffO);",
+      "from": "obs[rr3].yi - deltaObs",
+      "to": "obs[rr3].yi + deltaObs",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a3b0a0bb848cea6dec6ebf602032f855e034ae5e038997cf512fc39f32d48e97"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 235,
+      "context": "        muSyn = swyA / swA;",
+      "from": "swyA / swA",
+      "to": "swyA * swA",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+            "not ok 5 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "29e1401b22278ced32e7d78b256dbb7cc91db00f79a8fe374c0a87a5efea7964"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 261,
+      "context": "          var ar = (1 / vr) * (1 + sumB / WR) / swA;",
+      "from": "1 + sumB / WR",
+      "to": "1 - sumB / WR",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f263fd6c985674124f8285fc609b9d39697aafab5f3814ecd0abced7bdecf4a1"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 267,
+      "context": "            var as = (1 / vs - st.B * (1 / (r.vi + tau2Rct)) / st.U) / swA;",
+      "from": "1 / vs - st.B",
+      "to": "1 / vs + st.B",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+            "not ok 3 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "0379e0cac6a91cd84b4d28322dfdc7cebb7630756b1e31f766433f43132e988f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 302,
+      "context": "          rr.forEach(function (r) { var D = r.vi + tau2Rct + s2; B += 1 / D; Sy += (r.yi - pr.mean) / D; });",
+      "from": "r.yi - pr.mean",
+      "to": "r.yi + pr.mean",
+      "killed": true,
+      "failures": [
+        "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "92256cc2926fc6a7b5471261c4fd0d8bc815b7e8af912e84c3825b9aa2e8042e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "9f6738347a6de5fc2046e868adf5feb723d903b3a1866cd7e5d590a240b726a4"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d57bb036b08748b6f163ab2dfa7c03870ac211070851faa808a02017033edc08"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6c95b980afea6200fcea3df2d721f565d96ae06f4c11f171e6d2338062879c8b"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e60d459816a2652239a05fac021f9ae774cfbbdcdf15a750688aa64c6377a997"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "9edccea31c483c829c0d8cdeee8a521001ec7c96939b8f11cc85d44030fcf455"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 303,
+      "context": "          var f = 1 + pr.sd * pr.sd * B;",
+      "from": "1 + pr.sd",
+      "to": "1 - pr.sd",
+      "killed": true,
+      "failures": [
+        "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5915c78b69dd3539d977307226f0eecefb26da1767e314b0c6814fc21064888d"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "3e52f64a96057384096e58ff80a4a9daad458c1c6d1225644fb2612f36bab509"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "fd8ddd1c06ff1dc840e32cd5379c531e1f53140cacae5f53af350e40d242a6a7"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "f2bd27a5e3497288ae78afeccedf2b02f827cdae49ba382e0cc2cb98541c79da"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "bc2bedc9e2ba9b0d6f76cfa50233758ae96eb75e710564ec667a0433be3f300f"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+            "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "8e833ad51b3e91fbb109748a702db79a0aef340a6c75095debc29fdc1cb325a5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 304,
+      "context": "          Wt += B / f; numT += Sy / f; used.push(nm);",
+      "from": "B / f",
+      "to": "B * f",
+      "killed": true,
+      "failures": [
+        "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "2757a8a39bb46b0904831e7de23583be88e34e484fdcdb3922af6428e5ebb4e7"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "d45d12de00a08654d9079e685a941f2f658daaae66f758a5307ba7c8cfa85e0c"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6598857874bfbfe75538fd9cf02d648388c4c6082bff2c5eb3d35a2e9721d488"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "a731c69beaa1ef6586e740ef895decc539c92b237bbef45f81d335df74597352"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4728c3105033120b8f8e7552e986f95efe6b2b50d34998e165b37b8918aba1a1"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+            "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c058a062b0cb9cc8a6ccfc370f7fe9c6df3e93797c2a83fb7ec78eeb2f782673"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M28",
+      "line": 307,
+      "context": "          muSyn = numT / Wt; seSyn = Math.sqrt(1 / Wt); priorUsed = used;",
+      "from": "numT / Wt",
+      "to": "numT * Wt",
+      "killed": true,
+      "failures": [
+        "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6882b776b9d0335996865b08b07c08a78177902ce16d8ba04194562c40a6397c"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "e58e8d7f3854f1d4a37d83b7616dba584b869e503f32af1f41ae6b459cca217c"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "0efdbfe274ce32f779e055416a447bfa549f734f9e9c6026acfd4d5130ddb8e2"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "ac51c80cb8f62e46da94958ef2a7eec20e7f049ad6b94cfbba0bdf6ae7ab81b0"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "beb4dcb76148226f322cf214ca327838d559503625ce05b438ccc650eb05b96e"
+        },
+        {
+          "file": "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+            "not ok 2 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b68e511a03bf039163f152113604bd7a51f793a430b5353ee0d0ff2c679d6064"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 320,
+      "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+      "from": "ci_lo: muSyn - Z975 * seSyn",
+      "to": "ci_lo: muSyn + Z975 * seSyn",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: synthesis limits = estimate -/+ z * SE"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "9e57453988c0fce7ef85b953f76722bd77862529561ecab9053f298e01c8c411"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "1a0e64229f8ce7641083cf1519d809dd89c44d5707facd14e718f377a80ce881"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: synthesis limits = estimate -/+ z * SE"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ea0026511d1fa512fcc6517902182da579a9d701e9aaa56b4aba966398b1ec3d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 320,
+      "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+      "from": "ci_hi: muSyn + Z975 * seSyn",
+      "to": "ci_hi: muSyn - Z975 * seSyn",
+      "killed": true,
+      "failures": [
+        "not ok 2 - cross-network: synthesis limits = estimate -/+ z * SE"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5cc5b5f92bcde01934f4a8b2aae2e23cb3ba0d3ca37ac5de02eb235c47140a04"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "ad74247982f8249f72bb41429dc3e385a4b984daec9cbf8ef4663d7c59505d38"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - cross-network: synthesis limits = estimate -/+ z * SE"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "83118bd845025578dca76809dc173e0226f6f504d6c9c3bf510d9fbff8c58df2"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

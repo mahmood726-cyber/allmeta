@@ -126,7 +126,7 @@
     let tau2;
     if (method === 'REML') tau2 = tau2Lik(y, v, true);
     else if (method === 'ML') tau2 = tau2Lik(y, v, false);
-    else tau2 = Math.max(0, (Q - df) / (sw - sw2 / sw));
+    else tau2 = Math.max(0, (function (dlScale) { return (v.map(function (x) { return 1 / x; })).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:52d37a5a5e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(v.map(function (x) { return 1 / x; }), sw)));
     // I2 and its interval (Higgins and Thompson 2002), as meta: H = max(1, sqrt(Q / df)); the first standard-error
     // formula holds when Q > k (also for two studies), the second needs more than two studies.
     const H = Math.max(1, Math.sqrt(Q / df));

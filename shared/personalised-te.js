@@ -80,9 +80,9 @@
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (!(denom > 1e-12 * sw)) return 0;   // relative to the weights, so units do not change it
-    return Math.max(0, (Q - (k - 1)) / denom);
+    var denom = /* dl-scale:28a6ed699a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
+    if (!(denom > 0)) return 0; // Positive cross-products remain valid when one weight dominates.
+    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (k - 1)) / denom));
   }
 
   // Resolve the R-verified ma-core module in either browser (global.AlmMaCore)

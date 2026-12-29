@@ -90,6 +90,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -557,6 +561,8 @@
     window._almLastLFK = function () { return _lastLFK; };
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       const state = readState();
       const parsed = parseStudies(state.data);
       const fe = poolFE(parsed.studies);
@@ -570,6 +576,7 @@
         ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
         : null;
       _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(fe, undefined, {k:parsed.studies.length, egg:egg, warnings:parsed.warnings});
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)

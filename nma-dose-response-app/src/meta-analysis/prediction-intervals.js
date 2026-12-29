@@ -304,7 +304,7 @@ function computeTau2(effects, variances, mu) {
   const w = variances.map(v => 1 / v);
   const sumW = w.reduce((a, b) => a + b, 0);
   const sumW2 = w.reduce((a, b) => a + b * b, 0);
-  return Math.max(0, (Q - df) / (sumW - sumW2 / sumW));
+  return Math.max(0, (function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:3911d343a5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW)));
 }
 
 function computeStandardError(effects, variances, tau2) {
