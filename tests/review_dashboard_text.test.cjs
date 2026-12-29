@@ -49,3 +49,30 @@ test("edits from a report are cleaned", () => {
   const c = T.cleanEdits({ 0: { methods: "ok", plain: 5, evil: "x" }, x: { methods: "no" }, 1: [] });
   assert.deepStrictEqual(c, { 0: { methods: "ok" } });
 });
+
+test("proportions: no sentence speaks of a conclusion, of a study or a method that changes it", () => {
+  const p = [0.4, 0.1, -0.2, 1.5].map((y, i) => ({ label: "P" + i, yi: y, vi: 0.05 }));
+  const t = all(T.write({ name: "All studies", measure: "PLO", scale: "logit", studies: p, method: "FE", knha: false, exclude: [], plan: null }));
+  assert.ok(!/conclusion|answer changes|answer did not|no effect/.test(t), t); assert.ok(!/\u03c4\u00b2/.test(t), "a fixed-effect model has no between-study variance to report");
+});
+test("a plan locked first still names what was added or changed afterwards", () => {
+  const plan = { ids: ["primary"], added: ["egger"], at: "2026-12-28T20:00:00.000Z", fp: "0123abcd", seen: false };
+  const t = all(T.write(Object.assign({}, base, { plan, planNotes: ["Locked before.", "The method or the studies left out were changed after the plan was locked."] })));
+  assert.ok(/other than those added later/.test(t) && /Added after the plan was locked: Egger/.test(t) && /were changed after the plan was locked/.test(t) && /decided after the plan was locked/.test(t), t);
+});
+test("narrow intervals keep enough decimals to show the side they are on; tiny p-values are not printed as 0.000", () => {
+  const s = [-0.0042, -0.0038, -0.0045, -0.0040].map((y, i) => ({ label: "R" + i, yi: y, vi: 1e-6 }));
+  const t = T.write({ name: "All studies", measure: "RD", scale: "identity", studies: s, method: "FE", knha: false, exclude: [], plan: null }).results[0].t;
+  assert.ok(/-0\.0041\d* \(95% CI -0\.005\d* to -0\.003\d*\)/.test(t), t);
+  const e = T.write(Object.assign({}, base, { egger: { p: 0.00001 } })); assert.ok(/p < 0\.001/.test(all(e)) && !/0\.000\b/.test(all(e)));
+});
+test("an unclear result is given as a number, not called small", () => {
+  const s = [30, -20, 25].map((y, i) => ({ label: "M" + i, yi: y, vi: 100 }));
+  const t = T.write({ name: "All studies", measure: "MD", scale: "identity", studies: s, method: "REML", knha: true, exclude: [], plan: null }).plain.map(x => x.t).join(" ");
+  assert.ok(!/small/.test(t) && /The average result was \d+\.\d\d, but/.test(t), t);
+});
+test("edited text is flagged once the computed text behind it changes", () => {
+  const a = T.write(base), b = T.write(Object.assign({}, base, { method: "DL" })), ed = { results: "mine", results_of: T.textKey(T.computed(a, "results")) };
+  assert.equal(T.stale(ed, a, "results"), false); assert.equal(T.stale(ed, b, "results"), true); assert.equal(T.stale({}, b, "results"), false);
+  assert.deepStrictEqual(T.cleanEdits({ 0: ed }), { 0: ed });
+});
