@@ -58,8 +58,6 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs multilevel-ma <o
 
 ### D09 - prediction-interval-ma
 
-Follow-up (2026-12-29): compiled `pimeta::pima(method="boot", B=6000, parallel=FALSE, sampling="table", nodes=400)` checked on 3 explicit synthetic cases against R 4.6.0 / pimeta 1.1.4, at scaled tolerance 1e-6 (maximum observed 2.66e-15). This adds native bootstrap evidence beyond the historical deterministic audit and R-port fixtures; it does not reclassify D09 or cover all bootstrap settings. Reference: `prediction-interval-ma/validate/pimeta-bootstrap-native.R` and `.json`; run `node --test --test-concurrency=1 hub/shared/tests/unit/pima-bootstrap-native.test.mjs`. Negative control `PIMA_BOOTSTRAP_PERTURB=1` shifts one upper endpoint by 0.01 and fails.
-
 AlmPima.pima(method=HTS), DL mean/model SE/tau2; k-2 prediction interval convention not compared to generic R default.
 
 The HTS engine was additionally called with three studies to satisfy its k>=3 guard: y=[0,10,-3], v=[1e-20,1,2]. Positive-sum DL gives tau2=34.1666666667, mean=2.35971002119, SE=3.42284989493. The page returns nonfinite values. Raw metafor can also lose precision at this weight ratio; the independent stable formula adjudicates, not the default package output. Since repaired on main (#2297): run on main at 9751351ec, the same input gives tau2=34.1667, mean=2.35971 and SE=3.42285.

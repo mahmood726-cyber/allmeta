@@ -66,6 +66,12 @@ baseline is local scratch, not part of the evidence bundle. Source provenance is
 checked against commits reachable in local Git history, including another branch
 when a report is copied onto a branch that does not descend from its audit commit.
 
+## Later checks of single pages
+
+These were written by hand after the two rounds. They are not part of the generated reports: DIFFERENCES.md is rebuilt from the ledger and must not be edited.
+
+Follow-up (2026-12-29): compiled `pimeta::pima(method="boot", B=6000, parallel=FALSE, sampling="table", nodes=400)` checked on 3 explicit synthetic cases against R 4.6.0 / pimeta 1.1.4, at scaled tolerance 1e-6 (maximum observed 2.66e-15). This adds native bootstrap evidence beyond the historical deterministic audit and R-port fixtures; it does not reclassify D09 or cover all bootstrap settings. Reference: `prediction-interval-ma/validate/pimeta-bootstrap-native.R` and `.json`; run `node --test --test-concurrency=1 hub/shared/tests/unit/pima-bootstrap-native.test.mjs`. Negative control `PIMA_BOOTSTRAP_PERTURB=1` shifts one upper endpoint by 0.01 and fails.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
