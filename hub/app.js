@@ -468,7 +468,7 @@
     const pill = document.createElement("span");
     pill.className = "pill " + (isNew ? "pill-new" : isServer ? "pill-server" : "pill-ready");
     const needsSetup = /^requires?\b[^.]*\b(install|python|server|local)/i.test((project.note || "").trim());
-    pill.textContent = isNew ? "New App" : isServer ? "Needs HTTP" : needsSetup ? "Needs setup" : "Launchable";
+    pill.textContent = isNew ? "New App" : isServer ? "Needs HTTP" : project.mode === "url" ? "Hosted elsewhere" : needsSetup ? "Needs setup" : "Launchable";
     head.appendChild(pill);
     // Triage atlas — only Tier 1 is positively badged on the main grid.
     // Tiers 2–5 stay unbadged; the improvement queue is in triage.html.
@@ -502,12 +502,14 @@
 
     // Tags and the limits/setup note sit in a native disclosure so the card stays
     // short; the setup note is NOT clipped, it is one click away (and searchable).
+    // The card shows three lines of the description, about 100 characters on the narrowest card.
+    const isLong = (project.summary || "").length > 90;
     const more = document.createElement("details");
     more.className = "card-more";
     const moreSum = document.createElement("summary");
-    moreSum.textContent = (project.note || (project.summary || "").length > 170) ? "Full description, setup and tags" : "Tags";
+    moreSum.textContent = (project.note || isLong) ? "Full description, setup and tags" : "Tags";
     more.appendChild(moreSum);
-    if ((project.summary || "").length > 170) {
+    if (isLong) {
       const full = document.createElement("p");
       full.className = "card-full";
       full.textContent = project.summary;
@@ -687,6 +689,9 @@
     box.appendChild(row);
   }
 
+  // Which stages the reader has open: render() runs again when triage.json arrives and when a search is cleared.
+  const openStages = {};
+
   function render() {
     const query = (searchInput.value || "").trim().toLowerCase();
     const visible = projects.filter((project) => matchesFilter(project) && matchesSearch(project, query));
@@ -711,7 +716,8 @@
           sec.className = "group-section";
           // Phones start with the stage list collapsed (133 cards would be ~36,000 px of scrolling);
           // tapping a stage opens it. Search and the stage chips still show everything.
-          sec.open = !(window.matchMedia && window.matchMedia("(max-width: 720px)").matches);
+          sec.open = g.id in openStages ? openStages[g.id] : !(window.matchMedia && window.matchMedia("(max-width: 720px)").matches);
+          sec.addEventListener("toggle", () => { openStages[g.id] = sec.open; });
           const hid = "group-" + g.id;
           const hd = document.createElement("summary"); hd.className = "group-head";
           const h = document.createElement("span");

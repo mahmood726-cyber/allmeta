@@ -138,3 +138,14 @@ test("prefetch obeys connection budget, preserving all targets on unrestricted c
     if (budget) assert.deepEqual(links.map(l => l.href), targets);
   }
 });
+
+test("cards say when a tool is hosted elsewhere, and a description too long for three lines is given in full", async () => {
+  const long = "A description that runs on well past the three lines a card can show, so that its end is cut off on the card itself.";
+  const h = hub("", fixture.map(p => p.name === "Alpha pooling" ? { ...p, summary: long } : p)); await h.loaded();
+  const cards = byClass(h.ids["project-grid"], "project-card");
+  const card = name => cards.find(c => walk(c).some(n => n.textContent === name && n.tagName && /^h3$/i.test(n.tagName)));
+  assert.equal(byClass(card("Alpha pooling"), "card-full")[0].textContent, long);
+  const hosted = fixture.filter(p => p.mode === "url");
+  assert.ok(hosted.length);
+  hosted.forEach(p => assert.equal(byClass(card(p.name), "pill")[0].textContent, "Hosted elsewhere"));
+});
