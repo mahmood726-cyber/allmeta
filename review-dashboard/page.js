@@ -48,6 +48,7 @@
       var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
       if (repeated.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow if they are one study reported twice.");
       if (fx.studies.length < 2) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "fewer than two usable studies; left out."); return; }
+      var noInfo = A.uninformative(fx); if (noInfo) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + noInfo); return; }
       out.push({ name: g.name, domain: g.domain, studies: fx.studies, scale: fx.scale, measure: fx.measure, type: det.type, tb: tb, det: det, fx: fx, findings: dataFindings(tb, det, fx) });
     });
     var ord = { benefit: 0, harm: 1, other: 2 }; out.forEach(function (o, i) { o.i0 = i; }); out.sort(function (a, b) { return ord[a.domain] - ord[b.domain] || a.i0 - b.i0; });
