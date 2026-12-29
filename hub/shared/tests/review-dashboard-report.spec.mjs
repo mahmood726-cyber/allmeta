@@ -86,3 +86,22 @@ test.describe('Review dashboard: plan the analyses', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: write it up', () => {
+  test('drafts four sections from the computed numbers, keeps edits in the saved report', async ({ page, context }, testInfo) => {
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    await page.click('#tab-write');
+    await expect(page.locator('#write')).toContainText('What this draft cannot know');
+    const results = page.locator('#write textarea').nth(1);
+    expect(await results.inputValue()).toMatch(/The pooled odds ratio from 13 studies was \d\.\d\d \(95% CI/);
+    await expect(page.locator('#write')).toContainText('Reading level of the computed text');
+    const plain = page.locator('#write textarea').nth(3); await plain.fill('My own plain summary: BCG helped on average.');
+    const file = await saveReport(page, testInfo), errors = [];
+    const rp = await openReport(context, file, errors);
+    await expect(rp.locator('#reportx')).toContainText('Write-up (draft)');
+    await expect(rp.locator('#reportx')).toContainText('My own plain summary: BCG helped on average.');
+    await expect(rp.locator('#reportx')).toContainText('(edited by the author)');
+    await expect(rp.locator('#reportx')).toContainText('The pooled odds ratio from 13 studies');
+    expect(errors.filter(e => !/frame-ancestors/.test(e))).toEqual([]);
+  });
+});
