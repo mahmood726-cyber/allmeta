@@ -7,7 +7,7 @@
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/heterogeneity/index.html';
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
+const BENIGN = /frame-ancestors' is ignored when delivered via (?:a <meta>|an HTML meta) element/;
 
 test('heterogeneity: prediction interval renders (t_{k-1}) and contains the pooled CI', async ({ page }) => {
   const errors = [];
