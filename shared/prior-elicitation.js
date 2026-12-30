@@ -193,7 +193,16 @@
       else if (mirror) { var f0 = base === "gamma" ? cdfOf.gamma : base === "lognormal" ? cdfOf.lognormal : function (x, t2) { return cdfOf.logt(x, t2, df); }; cdf = function (x) { return b.hi - x <= 0 ? 1 : 1 - f0(b.hi - x, th); }; params = base === "gamma" ? { shape: th[0], rate: th[1] } : base === "lognormal" ? { meanlog: th[0], sdlog: th[1] } : { locationlog: th[0], scalelog: th[1], df: df }; }
       else if (base === "beta") { cdf = function (x) { return cdfOf.beta((x - b.lo) / (b.hi - b.lo), th); }; params = { shape1: th[0], shape2: th[1] }; }
       else { var f1 = base === "gamma" ? cdfOf.gamma : base === "lognormal" ? cdfOf.lognormal : function (x, t3) { return cdfOf.logt(x, t3, df); }; cdf = function (x) { return f1(x - lowShift, th); }; params = base === "gamma" ? { shape: th[0], rate: th[1] } : base === "lognormal" ? { meanlog: th[0], sdlog: th[1] } : { locationlog: th[0], scalelog: th[1], df: df }; }
-      var quantile = function (pr) { var lo = isFinite(b.lo) ? b.lo : xs[0] - 1e3 * (xs[xs.length - 1] - xs[0]), hi = isFinite(b.hi) ? b.hi : xs[xs.length - 1] + 1e3 * (xs[xs.length - 1] - xs[0]); if (base === "normal" || base === "t") { lo = xs[0] - 1e4 * (xs[xs.length - 1] - xs[0]); hi = xs[xs.length - 1] + 1e4 * (xs[xs.length - 1] - xs[0]); } else if (!isFinite(b.hi) && !mirror && base !== "beta") hi = xs[xs.length - 1] + 1e4 * (xs[xs.length - 1] - lowShift); for (var i2 = 0; i2 < 300; i2++) { var m2 = 0.5 * (lo + hi); if (cdf(m2) < pr) lo = m2; else hi = m2; } return 0.5 * (lo + hi); };
+      // each family's own support: a gamma, log-normal or log-t is not cut at `upper` (nor a mirrored one at `lower`), as qgamma() etc.
+      var span = xs[xs.length - 1] - xs[0], qlo, qhi;
+      if (base === "beta") { qlo = b.lo; qhi = b.hi; } else if (base === "normal" || base === "t") { qlo = -Infinity; qhi = Infinity; } else if (mirror) { qlo = -Infinity; qhi = b.hi; } else { qlo = lowShift; qhi = Infinity; }
+      var quantile = function (pr) {
+        var l2 = qlo, h2 = qhi, step, i2;
+        if (!isFinite(l2)) { for (step = span, l2 = xs[0] - step, i2 = 0; cdf(l2) > pr && i2 < 1000; i2++) { step *= 2; l2 = xs[0] - step; } }
+        if (!isFinite(h2)) { for (step = span, h2 = xs[xs.length - 1] + step, i2 = 0; cdf(h2) < pr && i2 < 1000; i2++) { step *= 2; h2 = xs[xs.length - 1] + step; } }
+        for (i2 = 0; i2 < 300; i2++) { var m2 = 0.5 * (l2 + h2); if (cdf(m2) < pr) l2 = m2; else h2 = m2; }
+        return 0.5 * (l2 + h2);
+      };
       var s = sum2(xs.map(function (x, i) { return cdf(x) - ps[i]; }));
       fits[fam] = { params: params, ssq: s, cdf: cdf, quantile: quantile }; ssq[fam] = s;
     });

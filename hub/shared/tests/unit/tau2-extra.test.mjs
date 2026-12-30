@@ -51,3 +51,21 @@ test('tau2-extra: the cdf equals known chi-square values', () => {
   near(E._cdfPosChisq(3, [1, 1]), 1 - Math.exp(-1.5), 1e-10, '2 df');
   near(E._cdfPosChisq(6, [2, 2, 2, 2]), 1 - Math.exp(-1.5) * 2.5, 1e-10, '4 df, scaled');
 });
+
+// Large numbers of studies: the cdf routine used to fail from about 137 terms (Talbot inversion loses precision), giving
+// wrong tau2 (0.0148 for 0.0108 at k = 138, 0 at k = 200). Reference values from metafor, see the fixture's meta field.
+import { readFileSync } from 'node:fs';
+const BIG = JSON.parse(readFileSync(new URL('../fixtures/genqm-large-k.json', import.meta.url), 'utf8'));
+for (const [k, s] of Object.entries(BIG.sets)) {
+  test(`tau2-extra GENQM with k = ${k} studies equals metafor to 1e-8 (relative)`, () => {
+    const got = E.tau2GENQM(s.y, s.v);
+    assert.ok(Math.abs(got - s.GENQM) <= 1e-8 * Math.abs(s.GENQM), `${got} vs ${s.GENQM}`);
+  });
+}
+test('tau2-extra cdf: sum of 21..299 unit-weight chi-squares matches the chi-square cdf', () => {
+  // chi-square(m) at its median is just over 0.5 and at m itself is about 0.5 + 0.8/sqrt(m); compare with a normal-free exact value
+  const cdf = E._cdfPosChisq;
+  assert.ok(Math.abs(cdf(100, Array(100).fill(1)) - 0.518808315442) < 1e-7);
+  assert.ok(Math.abs(cdf(299, Array(299).fill(1)) - 0.510876373410) < 1e-7);
+  assert.ok(Math.abs(cdf(137, Array(137).fill(1)) - 0.516068583546) < 1e-7);
+});
