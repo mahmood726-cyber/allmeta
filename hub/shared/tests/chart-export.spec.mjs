@@ -129,7 +129,8 @@ for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synt
     await page.waitForSelector('.alm-xbar');
     await page.waitForTimeout(700);
     const bare = await page.$$eval('svg', els => els.filter(e => e.getBoundingClientRect().width >= 200 &&
-      !e.previousElementSibling?.classList.contains('alm-xbar') && !e.nextElementSibling?.classList.contains('alm-xbar')).map(e => e.id || e.getAttribute('aria-label')));
+      !e.previousElementSibling?.classList.contains('alm-xbar') && !e.nextElementSibling?.classList.contains('alm-xbar') &&
+      !(e.closest('[data-alm-bar-after]') || {}).nextElementSibling?.classList.contains('alm-xbar')).map(e => e.id || e.getAttribute('aria-label')));
     expect(bare).toEqual([]);
     // No button may be cut off by its bar or by the panel around it.
     const cut = await page.$$eval('.alm-xbar', bars => bars.flatMap(bar => { const r = bar.getBoundingClientRect();

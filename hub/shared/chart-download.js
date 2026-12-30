@@ -142,8 +142,8 @@
         <button type="button" data-fmt="png">PNG</button>
         <button type="button" data-fmt="svg">SVG</button>
         <button type="button" data-fmt="pdf">PDF</button>
-        <button type="button" data-fmt="tiff" title="TIFF, 300 dpi, 170 mm wide">TIFF</button>
-        <button type="button" data-fmt="eps" title="EPS, 300 dpi, 170 mm wide">EPS</button>
+        <button type="button" data-fmt="tiff">TIFF</button>
+        <button type="button" data-fmt="eps">EPS</button>
       </div>`;
     ['tiff', 'eps'].forEach(fmt => target.querySelector('[data-fmt="' + fmt + '"]').addEventListener('click', async () => {
       const src = getSvg(); if (!src) { console.warn('[alm.chartDownload] no SVG'); return; }

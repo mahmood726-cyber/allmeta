@@ -1014,9 +1014,14 @@ footer p{margin:.4rem 0}
     // Inside a host marked data-alm-bar-after the bar goes BELOW the chart in a box of exactly 30 px, so the chart
     // itself does not move at all (pages with frozen pixel references) and what follows moves by a whole 30 px.
     // On narrow screens the box grows instead, so that no button is cut off.
-    if (el.closest && el.closest('[data-alm-bar-after]')) {
+    // The bar goes after the HOST element, not inside it, because some pages read the host's innerHTML
+    // as the chart (multivariate-ma downloads it as SVG/PNG). One bar per host; a redraw replaces it.
+    var host = el.closest && el.closest('[data-alm-bar-after]');
+    if (host && host.parentNode) {
+      if (host.__almBar && host.__almBar.parentNode) host.__almBar.parentNode.removeChild(host.__almBar);
       bar.className += ' alm-xbar--below';
-      if (el.parentNode) el.parentNode.insertBefore(bar, el.nextSibling);
+      host.parentNode.insertBefore(bar, host.nextSibling);
+      host.__almBar = bar;
       return;
     }
     if (el.parentNode) el.parentNode.insertBefore(bar, el);
@@ -1027,6 +1032,10 @@ footer p{margin:.4rem 0}
     scanScheduled = false;
     if (!document.querySelectorAll || !document.head) return;
     ensureStyle();
+    // A host whose chart has gone (cleared or being redrawn) must not keep a bar for it.
+    document.querySelectorAll('[data-alm-bar-after]').forEach(function (h) {
+      if (h.__almBar && !h.querySelector('svg, canvas')) { if (h.__almBar.parentNode) h.__almBar.parentNode.removeChild(h.__almBar); h.__almBar = null; }
+    });
     var els = document.querySelectorAll('svg:not([data-alm-exported-done]), canvas:not([data-alm-exported-done])');
     var n = 0;
     els.forEach(function (el) {
