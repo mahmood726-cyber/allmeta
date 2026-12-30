@@ -72,6 +72,10 @@ These were written by hand after the two rounds. They are not part of the genera
 
 Follow-up (2026-12-29): `node --test gosh/tests/hsk-nine-r.test.cjs` checks the page-loaded `gosh/estimators.js` HSk enumeration on three synthetic nine-study cases against R 4.6.0 / metafor 5.2.1 `gosh(rma(..., method="HSk"), subsets=511, parallel="no")`. All 1,533 subset fits (1,398 with k>=3) agree for estimate/QE/I2/H2/tau2 at absolute 1e-6; membership/order/counts are exact. Reference and generator: `hub/shared/tests/fixtures/gosh-hsk-nine-reference.{json,R}`. This extends the prior HSk k<=8 corpus scope, not clustering coverage or the D07 DL finding. `GOSH_HSK_PLANT=1` deliberately perturbs one higher-order tau2 and must fail.
 
+### multilevel-ma singleton-cluster ridge check (2026-12-29)
+
+Checked on 3 synthetic cases against R 4.6.0 / metafor 5.2.1: `rma.uni(method="REML", test="z")` estimates the total; `rma.mv(random=~1|cluster/id, method="REML", test="z", sigma2=allocation)` evaluates between-only, within-only and equal allocations. The real `shared/multilevel-reml.js` agrees on total variance, mean, SE and log-likelihood at absolute tolerance 1e-6. Individual variance splits remain nonidentifiable; this does not extend coverage to other methods or resolve every audit limit. Reference/generator: `multilevel-ma/validate/singleton-ridge.{json,R}`; run `node --test --test-concurrency=1 multilevel-ma/tests/singleton-ridge.test.cjs`. Deliberately omitting within variance fails 2 cases; the unchanged engine passes all 3.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
