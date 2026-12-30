@@ -166,3 +166,21 @@ test.describe('Review dashboard: absolute terms', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: smallest effect that matters', () => {
+  test('reads the interval against a typed threshold, keeps it in the write-up, link and saved report', async ({ page, context }, testInfo) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    await page.fill('#importance-threshold', '0.85');
+    await expect(page.locator('#article')).toContainText('count as too small to matter');
+    await page.fill('#importance-threshold', '1');
+    await expect(page.locator('#article')).toContainText('Enter a ratio above 0');
+    await page.fill('#importance-threshold', '0.85');
+    await page.click('#tab-write');
+    expect(await page.locator('#write textarea').nth(1).inputValue()).toMatch(/smallest effect that matters \(effects between 0\.85 and 1\.18/);
+    const file = await saveReport(page, testInfo), rerrors = [];
+    const rp = await openReport(context, file, rerrors);
+    await expect(rp.locator('#reportx')).toContainText('smallest effect that matters (effects between 0.85');
+    expect(rerrors.filter(e => !/frame-ancestors/.test(e))).toEqual([]); expect(errors).toEqual([]);
+  });
+});
