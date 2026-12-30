@@ -1,0 +1,444 @@
+{
+  "id": "dta-glmm",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "ff65d99e0368c6409aa74a77f9464e521067975e3973ebd509caaa9170b51041",
+  "tests": [
+    "hub/shared/tests/unit/dta-copas-t.test.mjs"
+  ],
+  "testNamePatterns": {
+    "hub/shared/tests/unit/dta-copas-t.test.mjs": "^(?!planted defects are noticed)"
+  },
+  "testHashes": {
+    "hub/shared/tests/unit/dta-copas-t.test.mjs": "02b8a76c474f2ac4731bb24ee196525d031fd2228e2cbe6aed3173c994bc9c9d"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+    "testNamePattern": "^(?!planted defects are noticed)",
+    "tests": 13,
+    "skipped": 0,
+    "tapSha256": "8e9b6c1b61a01771731fdc68c951ef823b5d9933d414916b9faeec939c30a25d"
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 11,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 79,
+      "context": "    var s = Math.sqrt(c0 * c0 + c1 * c1); return { c0: c0 / s, c1: c1 / s };",
+      "from": "c0: c0 / s, c1: c1 / s",
+      "to": "c0: c1 / s, c1: c0 / s",
+      "review": "Swap specificity and sensitivity selection weights.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "f3a8605632ebcf21a934a7aab68e2669b7e319d9e7579ca571d678ffc682ba53",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 82,
+      "context": "    if (!tp || !fn || !fp || !tn) { tp += 0.5; fn += 0.5; fp += 0.5; tn += 0.5; }",
+      "from": "tp += 0.5; fn += 0.5; fp += 0.5; tn += 0.5;",
+      "to": "tp += 0.1; fn += 0.1; fp += 0.1; tn += 0.1;",
+      "review": "Use the wrong continuity correction in the selection statistic.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "be67adeea1f16c6be333b90aebd148b0cd1c088de9621bd59816925b25454fa0",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 83,
+      "context": "    return (c.c0 * Math.log(tn / fp) + c.c1 * Math.log(tp / fn)) / Math.sqrt(c.c0 * c.c0 * (1 / fp + 1 / tn) + c.c1 * c.c1 * (1 / tp + 1 / fn));",
+      "from": "Math.log(tn / fp)",
+      "to": "Math.log(fp / tn)",
+      "review": "Reverse specificity log odds.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "3aab56265c15bf7b3be72072031fb13eb5d850ba0e665e3e241bbae012bcca4a",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 83,
+      "context": "    return (c.c0 * Math.log(tn / fp) + c.c1 * Math.log(tp / fn)) / Math.sqrt(c.c0 * c.c0 * (1 / fp + 1 / tn) + c.c1 * c.c1 * (1 / tp + 1 / fn));",
+      "from": "Math.log(tp / fn)",
+      "to": "Math.log(fn / tp)",
+      "review": "Reverse sensitivity log odds.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "ec92823244030a9c02a213b998480ecfe119ca407bd9046fb39e2be8512971ef",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 231,
+      "context": "    if (studies.length < 5) fail(\"At least 5 studies are needed (the model has 5 parameters and the selection function adds one).\");",
+      "from": "< 5",
+      "to": "< 6",
+      "review": "Reject five valid studies.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "bd0f009ce4fd194edfaac49d3c8cb9b5f601dfd7dae276aa10b5354d1fc12c45",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 252,
+      "context": "      for (i = 0; i < e.D.length; i++) { P[i] = selectProb(e.D[i], g0, g1, false); s -= cnt[i] * Math.log(P[i]); }",
+      "from": "s -=",
+      "to": "s +=",
+      "review": "Reverse the selection denominator in the likelihood.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "d1a9ddfb16e361e0df5f8af6bf070cd5953886dd7b17179c34d6730a91375813",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 274,
+      "context": "    var sA = Math.abs(th[2]), sB = Math.sqrt(th[3] * th[3] + th[4] * th[4]), o = { sens: expit(th[0]), spec: expit(th[1]), sauc: null };",
+      "from": "sens: expit(th[0]), spec: expit(th[1])",
+      "to": "sens: expit(th[1]), spec: expit(th[0])",
+      "review": "Swap summary sensitivity and specificity.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R",
+        "not ok 5 - p = 1 is exactly the fit of the page",
+        "not ok 6 - CD64 example against the numbers printed in the paper"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "6a40687f8551f4b357cfa4f2e00b611840137e71c44295eb9c90b96ba7d7319d",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 276,
+      "context": "    var r = sA / sB;",
+      "from": "sA / sB",
+      "to": "sB / sA",
+      "review": "Invert the SROC slope.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - SAUC and the normal distribution function"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "1b60812bb3c16b20a72ebc9a2520c04677cd17089a7d467de4dc4213308c3260",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 277,
+      "context": "    o.beta = -Math.log(r); o.alpha = th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r); o.theta = 0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r));",
+      "from": "-Math.log(r)",
+      "to": "Math.log(r)",
+      "review": "Reverse the SROC beta transformation.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - p = 1 is exactly the fit of the page"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "f378974cd047c8a21b061b0e948b3ed52cc7ac58329067991a16d8d64ea7a0de",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 277,
+      "context": "    o.beta = -Math.log(r); o.alpha = th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r); o.theta = 0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r));",
+      "from": "0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r))",
+      "to": "0.5 * (th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r))",
+      "review": "Use a sum instead of a difference for HSROC theta.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "5b26dae33850e20244296029184324d83bfd31eb657baf201ba4a463762a60e7",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 278,
+      "context": "    o.a = th[0] + r * th[1]; o.slope = r; o.sauc = sauc(o.a, r);",
+      "from": "th[0] + r * th[1]",
+      "to": "th[0] - r * th[1]",
+      "review": "Reverse specificity contribution to SROC intercept.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - SAUC and the normal distribution function"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+      "tests": 4,
+      "skipped": 0,
+      "tapSha256": "f955af3d28f95aa84d6c7cae8d8cf01104c1710f2c444038daf5efa196ac1133",
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "eccb5922eab2e2aa331ceaf937f078c10ed3e832c8d1bf8e7987a639fb670111"
+      },
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "sens: expit(a + r * u)",
+      "to": "sens: expit(a - r * u)",
+      "review": "Reverse SROC plotting slope.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "0407323aaf361c283e320f23f36d89d84dbbf0bc1220c8e5e09f15939b47c8da",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "fpr: 0, sens: 0",
+      "to": "fpr: 0, sens: 1",
+      "review": "Give the ROC curve a wrong left boundary.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "9c0d14ac39b7cd7ec1d9d0e85a9be3800e6b205831e6a48eeca059d949ac1f6e",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "fpr: 1, sens: 1",
+      "to": "fpr: 1, sens: 0",
+      "review": "Give the ROC curve a wrong right boundary.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "4db6883506852c4c222f0fb5bdedc1c742cb8fc4c55e9e945c7e2bb2d27d15ae",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 383,
+      "context": "    var level = opts.level == null ? 0.95 : opts.level, z = G._dist.qnorm(1 - (1 - level) / 2), ps = (opts.ps || [1, 0.8, 0.6, 0.4, 0.2]).slice();",
+      "from": "1 - (1 - level) / 2",
+      "to": "level",
+      "review": "Use a one-sided normal quantile for fitted intervals.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - p = 1 is exactly the fit of the page"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "d384631f8188d140bf22aaafcc72afa9fbfc68e5944ab5883bb4cd1fdd35988b",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 385,
+      "context": "    ps.forEach(function (p) { if (!(typeof p === \"number\" && p >= 0.05 && p <= 1)) fail(\"Each marginal selection probability must be between 0.05 and 1.\"); });",
+      "from": "p >= 0.05",
+      "to": "p > 0.05",
+      "review": "Reject the documented minimum selection probability.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "185b3047ef59081a0f961692703e751fc5a3f21f5eb1e9b55cbf4526bd7c928f",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 393,
+      "context": "    var baseRow = { p: 1, th: th0, g0: null, g1: null, value: base.logLik, converged: base.converged, onBoundary: base.between.onBoundary, summary: bs, ci: full || (base.covarianceUsable ? { sens: base.logitSens && { lower: base.sens.lower, upper: base.sens.upper }, spec: { lower: base.spec.lower, upper: base.spec.upper }, sauc: null } : null), unpublished: 0 };",
+      "from": "unpublished: 0",
+      "to": "unpublished: 1",
+      "review": "Invent an unpublished study under full publication.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "3c96be295a588acc725838cd66eed5d9aa3c960460a74d76ef9f896900684fbe",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 411,
+      "context": "    return { k: studies.length, level: level, nAGQ: nq, c0: pb.c.c0, c1: pb.c.c1, rows: rows, tobs: pb.tobs, thinned: pb.thinned, base: base };",
+      "from": "k: studies.length",
+      "to": "k: studies.length + 1",
+      "review": "Overcount included studies.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "9b10ee16637cf159e515392ae5e7b9be1c190f711ea27c75864d872e978a25af",
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 420,
+      "context": "      var o = { y1: Math.log(a / b), y2: Math.log(f / e), v1: 1 / a + 1 / b, v2: 1 / f + 1 / e }; o.s = Math.sqrt(c.c1 * c.c1 * o.v1 + c.c0 * c.c0 * o.v2); o.t = (c.c1 * o.y1 + c.c0 * o.y2) / o.s; return o; });",
+      "from": "v1: 1 / a + 1 / b",
+      "to": "v1: 1 / a - 1 / b",
+      "review": "Subtract a within-study variance term in the normal comparator.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - CD64 example against the numbers printed in the paper",
+        "not ok 7 - normal model (Zhou et al. 2023) equals mixmeta at p = 1 and optim in R below it"
+      ],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "59358db0556b833859637da139b9421faaea28a104b2012a0d28a180b6213fa1",
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 275,
+      "context": "    if (sA < 1e-4 || sB < 1e-4) return o;                         // the slope exp(-beta) = sA / sB is not defined",
+      "from": "sA < 1e-4 || sB < 1e-4",
+      "to": "sA < 1e-4 && sB < 1e-4",
+      "review": "Fail to withhold SAUC when just one random-effect SD degenerates.",
+      "killed": false,
+      "failures": [],
+      "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "testNamePattern": "^(?!planted defects are noticed)",
+      "tests": 13,
+      "skipped": 0,
+      "tapSha256": "a83bbbaee3c6c15cbe3e4ae5baa3469b607657badcabfbe92f86444ffef2d324",
+      "proof": null
+    }
+  ]
+}
