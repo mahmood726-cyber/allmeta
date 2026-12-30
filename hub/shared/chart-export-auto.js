@@ -29,6 +29,7 @@
 
   // Resolve this script's own URL so we can lazy-load the vendored jsPDF
   // (hub/shared/vendor/jspdf.min.js) relative to it — no per-app <script> tag.
+  var SELF_NO_SCAN = !!(document.currentScript && document.currentScript.hasAttribute && document.currentScript.hasAttribute('data-no-scan'));
   var SELF_SRC = (document.currentScript && document.currentScript.src) || (function () {
     try {
       var ss = document.getElementsByTagName('script');
@@ -136,12 +137,12 @@
   var DPI = 300;
 
   function loadSvgImage(prep) {
+    // A data: URL (not a blob: URL) so that pages whose security policy allows only data: images still export.
     return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(new Blob([serialize(prep.svg)], { type: 'image/svg+xml' }));
       var img = new Image();
-      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('SVG could not be rasterized')); };
-      img.src = url;
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('SVG could not be rasterized')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialize(prep.svg));
     });
   }
 
@@ -383,8 +384,8 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Download chart');
     var fmts = isSvg ? ['SVG', 'PNG', 'TIFF', 'EPS', 'PDF', 'JPG'] : ['PNG', 'TIFF', 'EPS', 'PDF', 'JPG'];
-    // A page saved as one file has no jsPDF beside it, so do not offer a PDF there.
-    if (!SELF_SRC && !hasPdf() && typeof location !== 'undefined' && location.protocol === 'file:') fmts = fmts.filter(function (f) { return f !== 'PDF'; });
+    // A page with this script pasted inline (one self-contained file) has no jsPDF beside it, so do not offer a PDF there.
+    if (!SELF_SRC && !hasPdf()) fmts = fmts.filter(function (f) { return f !== 'PDF'; });
     var html = '<span class="alm-xbar__lbl" aria-hidden="true">⬇</span>' +
       '<select class="alm-xbar__w" aria-label="Size: screen, or journal print width at 300 dpi (TIFF and EPS always print at 300 dpi)">' +
       '<option value="screen">Screen size</option><option value="170">170 mm, 300 dpi</option><option value="85">85 mm, 300 dpi</option></select>';
@@ -480,6 +481,9 @@
   }
 
   function start() {
+    // Other shared exporters (chart-download.js, plot-export.js) load this file only for its
+    // TIFF/EPS encoders; they set this flag so no extra bars appear on their pages.
+    if (window.__almChartExportNoScan || SELF_NO_SCAN) return;
     try {
       scan();
       if (typeof MutationObserver === 'function' && document.body) {
@@ -496,5 +500,19 @@
   else start();
 
   window.alm = window.alm || {};
-  window.alm.chartExportAuto = { scan: scan, _export: rasterExport, _lzw: lzw };
+  window.alm.chartExportAuto = {
+    scan: scan, _export: rasterExport, _lzw: lzw,
+    // For the older download panels: export one live <svg> in any format ('screen' = 170 mm for TIFF/EPS).
+    exportSvg: function (svgEl, fmt, mode) {
+      if (fmt === 'svg') return Promise.resolve(new Blob([serialize(prepareSvg(svgEl).svg)], { type: 'image/svg+xml' }));
+      return rasterExport({ prep: prepareSvg(svgEl) }, fmt, mode || 'screen');
+    },
+    // Same, for SVG markup (pages that build the chart as a string, e.g. forest-plot).
+    exportSvgText: function (text, fmt, mode) {
+      var doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) return Promise.reject(new Error('Invalid SVG'));
+      return window.alm.chartExportAuto.exportSvg(document.importNode(doc.documentElement, true), fmt, mode);
+    },
+    eps: epsBlob, download: download
+  };
 })();

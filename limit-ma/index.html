@@ -139,6 +139,7 @@
 
       <!-- plot-export mount -->
       <div id="alm-plot-mount"></div>
+      <div id="alm-plot-mount-more"></div>
 
       <div class="note"><strong>Interpretation:</strong> the limit estimate is the value the random-effects model would return if all studies had zero sampling error. A large gap between the standard random-effects estimate and the limit estimate indicates small-study effects (possibly pub bias).</div>
 
@@ -929,6 +930,15 @@
       },
     });
 
+    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: '#alm-plot-mount-more', title: 'More plots', basename: 'limit-ma-funnel',
+      plots: [
+      { id: 'loo', name: 'Leave-one-out limit estimates', getSvg: function () { return almDrawn('loo-plot'); } },
+      { id: 'plus-forest', name: 'Comparison forest plot', getSvg: function () { return almDrawn('plus-forest'); } },
+      { id: 'plus-funnel', name: 'Combined sensitivity funnel', getSvg: function () { return almDrawn('plus-funnel'); } }
+      ]
+    });
     window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'limit-ma-funnel',

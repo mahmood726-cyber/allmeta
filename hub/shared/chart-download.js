@@ -18,6 +18,24 @@
     return pdfLoading;
   }
 
+  const journalUrl = selfScript && selfScript.src ? new URL('chart-export-auto.js', selfScript.src).href : null;
+  let journalLoading;
+  // TIFF/EPS encoders live in chart-export-auto.js; load it on demand without its automatic bars.
+  function loadJournal() {
+    const ready = () => window.alm && window.alm.chartExportAuto && window.alm.chartExportAuto.eps;
+    if (ready()) return Promise.resolve(window.alm.chartExportAuto);
+    if (!journalUrl) return Promise.reject(new Error('Cannot locate chart-export-auto.js'));
+    if (!journalLoading) journalLoading = new Promise((resolve, reject) => {
+      if (!(window.alm && window.alm.chartExportAuto)) window.__almChartExportNoScan = true;
+      const script = document.createElement('script');
+      script.src = journalUrl;
+      if (scriptNonce) script.nonce = scriptNonce;
+      script.onload = () => ready() ? resolve(window.alm.chartExportAuto) : reject(new Error('Journal export unavailable'));
+      script.onerror = () => { script.remove(); reject(new Error('Could not load journal export code')); };
+      document.head.appendChild(script);
+    }).catch(error => { journalLoading = null; throw error; });
+    return journalLoading;
+  }
   const _STYLE = `.alm-dl{display:inline-flex;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-dl button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer}@media (prefers-color-scheme:dark){.alm-dl button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}`;
   const PAD = 12;
   let _stylesInjected = false;
@@ -124,7 +142,16 @@
         <button type="button" data-fmt="png">PNG</button>
         <button type="button" data-fmt="svg">SVG</button>
         <button type="button" data-fmt="pdf">PDF</button>
+        <button type="button" data-fmt="tiff" title="TIFF, 300 dpi, 170 mm wide">TIFF</button>
+        <button type="button" data-fmt="eps" title="EPS, 300 dpi, 170 mm wide">EPS</button>
       </div>`;
+    ['tiff', 'eps'].forEach(fmt => target.querySelector('[data-fmt="' + fmt + '"]').addEventListener('click', async () => {
+      const src = getSvg(); if (!src) { console.warn('[alm.chartDownload] no SVG'); return; }
+      try {
+        const lib = await loadJournal();
+        _download(await lib.exportSvg(src, fmt, '170'), basename + (fmt === 'tiff' ? '.tif' : '.eps'));
+      } catch (error) { console.warn('[alm.chartDownload] ' + fmt.toUpperCase() + ' unavailable:', error); }
+    }));
     target.querySelector('[data-fmt="svg"]').addEventListener('click', async () => {
       const src = getSvg(); if (!src) { console.warn('[alm.chartDownload] no SVG'); return; }
       const prepared = _prepareSvg(src);

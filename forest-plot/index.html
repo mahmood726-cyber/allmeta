@@ -89,6 +89,7 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -203,6 +204,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       <div class="actions">
         <button type="button" id="btn-svg" class="primary">Download SVG</button>
         <button type="button" id="btn-png">Download PNG</button>
+        <button type="button" id="btn-tiff" title="TIFF, 300 dpi, 170 mm wide">Download TIFF</button>
+        <button type="button" id="btn-eps" title="EPS, 300 dpi, 170 mm wide">Download EPS</button>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
@@ -1270,6 +1273,15 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       img.src = url;
     }
 
+    async function onDownloadJournal(fmt) {
+      const r = currentSvg(); if (!r) return Toast.show("No studies parsed.", "warn");
+      const res = await buildExportReceipt(r);
+      const stamped = (res && window.AlmTruthCertExport) ? AlmTruthCertExport.stampSVG(r.svg, res) : r.svg;
+      try {
+        const blob = await window.alm.chartExportAuto.exportSvgText(stamped, fmt, "170");
+        downloadBlob(blob, "forest-" + slugify(r.state.title, "plot") + (fmt === "tiff" ? ".tif" : ".eps"));
+      } catch (e) { Toast.show(fmt.toUpperCase() + " export failed.", "error"); }
+    }
     async function onDownloadJson() {
       const r = currentSvg();
       const state = r ? r.state : readState();
@@ -1425,6 +1437,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       document.getElementById("f-measure").addEventListener("change", function () { _measureFor = null; });
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
+      document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
+      document.getElementById("btn-eps").addEventListener("click", function () { onDownloadJournal("eps"); });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
       document.getElementById("btn-example").addEventListener("click", onExample);

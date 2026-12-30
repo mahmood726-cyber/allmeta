@@ -159,6 +159,7 @@
       <div class="actions">
         <span style="font-size:0.8rem;color:var(--muted)">Download plots:</span>
         <div id="alm-plot-mount"></div>
+        <div id="alm-plot-mount-more"></div>
       </div>
 
       <!-- results-export mount -->
@@ -813,6 +814,16 @@
       },
     });
 
+    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: '#alm-plot-mount-more', title: 'More plots', basename: 'gosh-plot',
+      plots: [
+      { id: 'estimator', name: 'GOSH scatter, chosen estimator', getSvg: function () { return almDrawn('gest-plot'); } },
+      { id: 'hist-estimate', name: 'Histogram of subset estimates', getSvg: function () { return almDrawn('b2-x-plot'); } },
+      { id: 'hist-i2', name: 'Histogram of subset I squared', getSvg: function () { return almDrawn('b2-y-plot'); } },
+      { id: 'by-study', name: 'Subsets coloured by study inclusion', getSvg: function () { return almDrawn('plus-plot'); } }
+      ]
+    });
     window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'gosh-plot',

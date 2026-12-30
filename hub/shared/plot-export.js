@@ -21,6 +21,24 @@
     }).catch(error => { pdfLoading = null; throw error; });
     return pdfLoading;
   }
+  const journalUrl = selfScript && selfScript.src ? new URL('chart-export-auto.js', selfScript.src).href : null;
+  let journalLoading;
+  // TIFF/EPS encoders live in chart-export-auto.js; load it on demand without its automatic bars.
+  function loadJournal() {
+    const ready = () => window.alm && window.alm.chartExportAuto && window.alm.chartExportAuto.eps;
+    if (ready()) return Promise.resolve(window.alm.chartExportAuto);
+    if (!journalUrl) return Promise.reject(new Error('Cannot locate chart-export-auto.js'));
+    if (!journalLoading) journalLoading = new Promise((resolve, reject) => {
+      if (!(window.alm && window.alm.chartExportAuto)) window.__almChartExportNoScan = true;
+      const script = document.createElement('script');
+      script.src = journalUrl;
+      if (scriptNonce) script.nonce = scriptNonce;
+      script.onload = () => ready() ? resolve(window.alm.chartExportAuto) : reject(new Error('Journal export unavailable'));
+      script.onerror = () => { script.remove(); reject(new Error('Could not load journal export code')); };
+      document.head.appendChild(script);
+    }).catch(error => { journalLoading = null; throw error; });
+    return journalLoading;
+  }
   function _inlineStyles(srcRoot, dstRoot) {
     const srcNodes = srcRoot.querySelectorAll('*');
     const dstNodes = dstRoot.querySelectorAll('*');
@@ -228,6 +246,7 @@
       for (let i = 0, j = 0; i < rgba.length; i += 4) { rgb[j++] = rgba[i]; rgb[j++] = rgba[i + 1]; rgb[j++] = rgba[i + 2]; }
       return new Blob([tiff(rgb, canvas.width, canvas.height, dpi)], { type: 'image/tiff' });
     }
+    if (format === 'eps') return (await loadJournal()).eps(canvas, widthMm);
     if (format === 'pdf') {
       const JsPDF = await loadPdf(), heightMm = widthMm * h / w;
       const pdf = new JsPDF({ orientation: w > h ? 'l' : 'p', unit: 'mm', format: [widthMm, heightMm] });
@@ -250,7 +269,7 @@
     }
     const basename = String(opts.basename || 'chart').replace(/[^a-zA-Z0-9._-]/g, '_');
     const group = document.createElement('fieldset');
-    const legend = document.createElement('legend'); legend.textContent = 'Download plots'; group.appendChild(legend);
+    const legend = document.createElement('legend'); legend.textContent = opts.title || 'Download plots'; group.appendChild(legend);
     const help = document.createElement('p'); help.id = 'alm-plot-help-' + (++panelId);
     help.textContent = 'Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.';
     group.appendChild(help); group.setAttribute('aria-describedby', help.id);
@@ -274,14 +293,14 @@
       values.forEach(([value, text]) => { const option = document.createElement('option'); option.value = value; option.textContent = text; el.appendChild(option); });
       el.value = initial; el.setAttribute('aria-describedby', help.id); group.append(label, el); return el;
     }
-    const formats = [['png', 'PNG'], ['svg', 'SVG'], ['tiff', 'TIFF']];
+    const formats = [['png', 'PNG'], ['svg', 'SVG'], ['tiff', 'TIFF'], ['eps', 'EPS']];
     // The local vendor makes PDF available offline, loaded only when requested.
     if (pdfUrl || (window.jspdf && window.jspdf.jsPDF) || window.jsPDF) formats.push(['pdf', 'PDF']);
     const format = select('Format', formats, 'png');
     const resolution = select('Resolution', [['300', '300 dpi'], ['600', '600 dpi']], '300');
     const width = select('Physical width', [['85', '85 mm'], ['170', '170 mm']], '170');
     const status = document.createElement('p'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
-    format.addEventListener('change', () => { resolution.disabled = !['png', 'tiff'].includes(format.value); });
+    format.addEventListener('change', () => { resolution.disabled = !['png', 'tiff', 'eps'].includes(format.value); });
     // Keep the emitted message in closure state: neither arbitrary counts nor
     // edited error text can pass the validation contract.
     let emittedStatus = '';
@@ -296,13 +315,23 @@
       const disabled = controls.map(c => c.disabled); controls.forEach(c => { c.disabled = true; });
       report('Preparing downloads…');
       let count = 0;
+      const skipped = [];
       try {
+        // A plot whose getSvg returns nothing is not drawn at the moment (a hidden or empty panel): skip it and say so.
+        const ready = [];
+        for (const plot of selected) {
+          const found = await plot.getSvg();
+          // A single chosen plot is exported (or fails loudly) as before; only batches skip.
+          if (selected.length === 1 || (found && found.localName === 'svg')) ready.push(plot); else skipped.push(plot.name || plot.id);
+        }
+        if (!ready.length) { report('Nothing to download: not drawn yet - ' + skipped.join(', ')); return; }
+        selected = ready;
         for (const plot of selected) {
           const blob = await artifact(plot, fmt, dpi, mm, opts.getReceiptInput);
           _download(blob, basename + '-' + plot.id + '.' + fmt); count++;
           if (count < selected.length) await new Promise(resolve => setTimeout(resolve, 200));
         }
-        report('Downloaded ' + count + ' file(s)');
+        report('Downloaded ' + count + ' file(s)' + (skipped.length ? '. Not drawn, skipped: ' + skipped.join(', ') : ''));
       } catch (error) { report('Downloaded ' + count + ' file(s). Export failed: ' + error.message); }
       finally { controls.forEach((c, i) => { c.disabled = disabled[i]; }); busy = false; }
     }
