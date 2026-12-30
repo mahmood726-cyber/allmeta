@@ -91,6 +91,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
+  <script src="plot-options.js"></script>
   <script src="../hub/shared/results-export.js"></script>
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
@@ -194,6 +195,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         </label>
         <div id="alm-axis-mount" style="margin-top:.5rem"></div>
       </fieldset>
+      <div id="fpx-mount"></div>
 
       <p class="hint" id="forest-method-note">Both models are shown: fixed-effect inverse variance with a normal CI, and Paule–Mandel random effects with <strong>modified Hartung–Knapp (variance floor 1)</strong>, matching metafor <code>test="adhoc"</code>. I² uses τ² and the typical sampling variance; the historical Q-based I² is also retained in JSON. Prediction intervals are approximations and can be unstable with few studies. Numerical table entries remain on the input scale; exponentiation changes axis labels only.</p>
       <div id="stats-wrap"></div>
@@ -839,24 +841,55 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // wording in the accessible description and the PI row. Omitted, the plot is exactly the page's own.
     function buildSvg(state, studies, fe, re, lab) {
       lab = lab || {};
-      const RIGHT = 180, TOP = 80, BOTTOM = 110;
+      const O = (window.AlmForestOpts && window.AlmForestOpts.get()) || {};
+      const od = (k, d) => (O[k] === undefined || O[k] === "" ? d : O[k]);
+      const isExp = state.scale === "exp";
+      const toShown = v => (isExp ? Math.exp(v) : v);
+      const fromShown = s => (isExp ? (s > 0 ? Math.log(s) : NaN) : s);
+      const tau2For = re && isFinite(re.tau2) ? re.tau2 : 0;
+      const wFixed = s => 1 / s.v;
+      const wRand = s => 1 / (s.v + tau2For);
+      // Study order (a copy: the data and the pooled rows are untouched)
+      const sortBy = od("sortBy", "input");
+      if (sortBy !== "input") {
+        studies = studies.slice();
+        const cmp = {
+          "est-asc": (a, b) => a.est - b.est, "est-desc": (a, b) => b.est - a.est,
+          "se-asc": (a, b) => a.se - b.se, "se-desc": (a, b) => b.se - a.se,
+          "weight-desc": (a, b) => wRand(b) - wRand(a), "weight-asc": (a, b) => wRand(a) - wRand(b),
+          "label": (a, b) => String(a.label).localeCompare(String(b.label))
+        }[sortBy];
+        if (cmp) studies.sort(cmp);
+      }
+      const showOrder = !!O.showOrder;
+      const nameOf = (s, i) => (showOrder ? (i + 1) + ". " : "") + s.label;
+      const labSize = od("labelSize", 12), numSize = od("numSize", 11);
+      const showFE = O.showFE !== false, showRE = O.showRE !== false, showPIo = O.showPI !== false;
+      const showEst = O.showEst !== false, showW = !!O.showWeight, showSE = !!O.showSE;
+      const colGap = od("colGap", 0);
+      const TOP = od("marginTop", 80), BOTTOM = od("marginBottom", 110);
+      const EST_W = showEst ? 170 : 0, W_W = showW ? 60 + colGap : 0, SE_W = showSE ? 55 + colGap : 0;
+      const RIGHT = od("marginRight", 180) + W_W + SE_W;
       // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
       // names longer still are shortened, with the full text as a tooltip).
-      const longest = Math.max(0, ...studies.map(s => labelWidth(s.label)));
-      const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16));
+      const longest = Math.max(0, ...studies.map((s, i) => labelWidth(nameOf(s, i))));
+      const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16)) + od("leftPad", 0);
       const labelText = t => {
         if (labelWidth(t) <= LEFT - 16) return escapeXml(t);
         const c = Array.from(String(t));
         while (c.length > 1 && labelWidth(c.join("") + "\u2026") > LEFT - 16) c.pop();
         return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
       };
-      const rowH = 22;
+      const rowH = od("rowHeight", 22);
       const k = studies.length;
-      const hasPooled = !!fe;
-      const reHasPI = !!(re && isFinite(re.piLo) && isFinite(re.piHi));
-      // Pooled block: FE diamond + RE diamond + (PI band if k>=3)
-      const bodyH = k * rowH + (hasPooled ? (reHasPI ? 56 : 40) : 0);
-      const PLOT_W = 360;
+      const hasPooled = !!fe && (showFE || showRE);
+      const reHasPI = !!(re && isFinite(re.piLo) && isFinite(re.piHi)) && showRE && showPIo;
+      const pGap = od("pooledGap", 18);
+      // Pooled block: FE diamond + RE diamond + (PI band if k>=3); rows at 18, then pGap apart (PI pGap-4)
+      const nPool = (showFE ? 1 : 0) + (showRE && re ? 1 : 0);
+      const lastOff = 18 + Math.max(0, nPool - 1) * pGap + (reHasPI ? pGap - 4 : 0);
+      const bodyH = k * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0);
+      const PLOT_W = od("plotWidth", 360);
       const W = LEFT + PLOT_W + RIGHT;
       const H = TOP + bodyH + BOTTOM;
 
@@ -868,8 +901,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (ch > hi) hi = ch;
       }
       if (hasPooled) {
-        if (fe.lo < lo) lo = fe.lo; if (fe.hi > hi) hi = fe.hi;
-        if (re && re.lo < lo) lo = re.lo; if (re && re.hi > hi) hi = re.hi;
+        if (showFE) { if (fe.lo < lo) lo = fe.lo; if (fe.hi > hi) hi = fe.hi; }
+        if (showRE && re) { if (re.lo < lo) lo = re.lo; if (re.hi > hi) hi = re.hi; }
         if (reHasPI) { lo = Math.min(lo, re.piLo); hi = Math.max(hi, re.piHi); }
       }
       const nullV = parseFloat(state.nullVal);
@@ -880,18 +913,28 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       if (!isFinite(lo) || !isFinite(hi) || lo === hi) { lo = -1; hi = 1; }
       const pad = (hi - lo) * 0.1;
       lo -= pad; hi += pad;
-      // User Effect-axis override (axis-controls min/max). Applied after the
-      // auto-domain + pad so an explicit min/max wins verbatim. Guarded so a
+      // User Effect-axis override (axis-controls min/max, input scale), then the plot-options limits (as shown).
+      // Applied after the auto-domain + pad so an explicit min/max wins verbatim. Guarded so a
       // partial/inverted override cannot flip the domain.
       var _ax = window.__almAxis, clip = "";
+      const arrows = !!O.axisArrows;
+      let limited = false;
       if (_ax && Array.isArray(_ax.x)) {
         var _lo = Number.isFinite(_ax.x[0]) ? _ax.x[0] : lo;
         var _hi = Number.isFinite(_ax.x[1]) ? _ax.x[1] : hi;
-        // Intervals outside chosen limits ran over the names and numbers: keep the marks inside the plot.
-        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) clip = " clip-path=\"url(#fpclip)\""; lo = _lo; hi = _hi; }
+        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) limited = true; lo = _lo; hi = _hi; }
       }
-
-      function x(v) { return LEFT + (v - lo) / (hi - lo) * PLOT_W; }
+      {
+        const mn = O.axisMin === "" || O.axisMin == null ? NaN : fromShown(Number(O.axisMin));
+        const mx = O.axisMax === "" || O.axisMax == null ? NaN : fromShown(Number(O.axisMax));
+        const _lo = Number.isFinite(mn) ? mn : lo, _hi = Number.isFinite(mx) ? mx : hi;
+        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) limited = true; lo = _lo; hi = _hi; }
+      }
+      // Intervals outside chosen limits ran over the names and numbers: keep the marks inside the plot.
+      if (limited) clip = " clip-path=\"url(#fpclip)\"";
+      const reverse = !!O.axisReverse;
+      function x(v) { return reverse ? LEFT + (hi - v) / (hi - lo) * PLOT_W : LEFT + (v - lo) / (hi - lo) * PLOT_W; }
+      const xc = v => x(Math.min(hi, Math.max(lo, v)));   // clamped, for arrowed lines
 
       // Build accessible name + description from the actual analysis state.
       // WCAG 1.1.1 — non-text content must have a text alternative.
@@ -914,99 +957,189 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         descA11y = "Per-study confidence intervals shown without a pooled summary.";
       }
 
+      const font = od("fontFamily", "system-ui, sans-serif");
+      const axisCol = od("axisColor", "#15181d");
+      const hdrW = O.headerBold === false ? "400" : "600";
+      const estDp = O.estDecimals === "" || O.estDecimals == null ? undefined : O.estDecimals;
+      const estFmt = (e, l, h) => {
+        const f = v => fmt(v, estDp);
+        const fm = O.ciFormat || "bracket";
+        if (fm === "paren") return f(e) + " (" + f(l) + ", " + f(h) + ")";
+        if (fm === "to") return f(e) + " (" + f(l) + " to " + f(h) + ")";
+        if (fm === "semicolon") return f(e) + " [" + f(l) + "; " + f(h) + "]";
+        return f(e) + " [" + f(l) + ", " + f(h) + "]";
+      };
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" font-family=\"system-ui, sans-serif\" role=\"img\" aria-labelledby=\"fpTitle fpDesc\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" font-family=\"" + escapeXml(font) + "\" role=\"img\" aria-labelledby=\"fpTitle fpDesc\">");
       p.push("<title id=\"fpTitle\">" + escapeXml(titleA11y) + "</title>");
       p.push("<desc id=\"fpDesc\">" + escapeXml(descA11y) + "</desc>");
-      p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"#fff\"/>");
+      p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"" + (od("background", "#ffffff") === "#ffffff" ? "#fff" : O.background) + "\"/>");
 
       if (clip) p.push("<defs><clipPath id=\"fpclip\"><rect x=\"" + LEFT + "\" y=\"0\" width=\"" + PLOT_W + "\" height=\"" + H + "\"/></clipPath></defs>");
 
-      if (state.title) {
-        p.push("<text x=\"" + (W / 2) + "\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">" + escapeXml(state.title) + "</text>");
+      if (state.title && O.titleShow !== false) {
+        const left = O.titleAlign === "left";
+        p.push("<text x=\"" + (left ? 12 : W / 2) + "\" y=\"28\" text-anchor=\"" + (left ? "start" : "middle") + "\" font-size=\"" + od("titleSize", 15) + "\" font-weight=\"" + (O.titleBold === false ? "400" : "700") + "\" fill=\"" + od("titleColor", "#15181d") + "\">" + escapeXml(state.title) + "</text>");
+      }
+      if (O.subtitle) {
+        const left = O.titleAlign === "left";
+        p.push("<text x=\"" + (left ? 12 : W / 2) + "\" y=\"44\" text-anchor=\"" + (left ? "start" : "middle") + "\" font-size=\"" + od("subtitleSize", 12) + "\" fill=\"#5c6470\">" + escapeXml(O.subtitle) + "</text>");
       }
 
       // Column headers
-      p.push("<text x=\"" + (LEFT - 8) + "\" y=\"58\" text-anchor=\"end\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Study</text>");
-      p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"58\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Est [95% CI]</text>");
+      const colEst = LEFT + PLOT_W + 10;
+      const colW = colEst + EST_W - (showEst ? 0 : 0);
+      const colSE = colW + W_W;
+      p.push("<text x=\"" + (LEFT - 8) + "\" y=\"58\" text-anchor=\"end\" font-size=\"11\" font-weight=\"" + hdrW + "\" fill=\"#5c6470\">" + escapeXml(od("headerStudy", "Study")) + "</text>");
+      if (showEst) p.push("<text x=\"" + colEst + "\" y=\"58\" font-size=\"11\" font-weight=\"" + hdrW + "\" fill=\"#5c6470\">" + escapeXml(od("headerEst", "Est [95% CI]")) + "</text>");
+      if (showW) p.push("<text x=\"" + colW + "\" y=\"58\" font-size=\"11\" font-weight=\"" + hdrW + "\" fill=\"#5c6470\">" + escapeXml(od("headerWeight", "Weight")) + "</text>");
+      if (showSE) p.push("<text x=\"" + colSE + "\" y=\"58\" font-size=\"11\" font-weight=\"" + hdrW + "\" fill=\"#5c6470\">" + escapeXml(od("headerSE", "SE")) + "</text>");
+
+      // Zebra stripes and row separators (behind everything else)
+      if (O.zebra) for (let i = 0; i < k; i += 2) p.push("<rect x=\"0\" y=\"" + (TOP + i * rowH) + "\" width=\"" + W + "\" height=\"" + rowH + "\" fill=\"" + od("zebraColor", "#f3f5f8") + "\"/>");
+      if (O.rowSeparators) for (let i = 1; i < k; i++) p.push("<line x1=\"0\" y1=\"" + (TOP + i * rowH) + "\" x2=\"" + W + "\" y2=\"" + (TOP + i * rowH) + "\" stroke=\"#e3e6ea\" stroke-width=\"0.5\"/>");
+
+      // Axis ticks are computed here because gridlines are drawn first
+      const axisY = TOP + bodyH + 14; // Always below pooled diamonds and PI.
+      const custom = window.AlmForestOpts ? window.AlmForestOpts.parseList(O.axisTicks).map(fromShown).filter(v => Number.isFinite(v) && v >= lo - 1e-12 && v <= hi + 1e-12) : [];
+      const ticks = custom.length ? custom.slice().sort((a, b) => a - b) : niceTicks(lo, hi, od("axisTickCount", 5));
+      if (O.gridlines) for (const t of ticks) p.push("<line x1=\"" + x(t) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(t) + "\" y2=\"" + axisY + "\" stroke=\"" + od("gridColor", "#e3e6ea") + "\" stroke-width=\"1\"/>");
 
       // Null line (do not draw outside a user-selected domain)
-      if (Number.isFinite(nullV) && nullV >= lo && nullV <= hi) {
-        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20) + "\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\" stroke-width=\"1\"/>");
+      if (O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) {
+        const rs = O.refStyle || "dashed";
+        const dash = rs === "solid" ? "" : " stroke-dasharray=\"" + (rs === "dotted" ? "1 3" : "3 3") + "\"";
+        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20) + "\" stroke=\"" + od("refColor", "#7a8294") + "\"" + dash + " stroke-width=\"" + od("refWidth", 1) + "\"/>");
       }
 
       // Study rows
       const maxWForBox = (function () {
         let mx = 0;
-        for (const s of studies) { const w = 1/s.v; if (w > mx) mx = w; }
+        const wf = O.markerBy === "random" ? wRand : wFixed;
+        for (const s of studies) { const w = wf(s); if (w > mx) mx = w; }
         return mx;
       })();
+      const wSumFE = studies.reduce((a, s) => a + wFixed(s), 0), wSumRE = studies.reduce((a, s) => a + wRand(s), 0);
+      const mMin = od("markerMin", 4), mMax = od("markerMax", 12);
+      const ciCol = od("ciColor", "#15181d"), ciW = od("ciWidth", 1);
+      const mCol = od("markerColor", "#2c5e8a");
+      const mOut = O.markerOutline ? " stroke=\"" + escapeXml(O.markerOutline) + "\" stroke-width=\"1\"" : "";
+      const capS = od("ciCapSize", 4);
+      const numCol = od("numColor", "#15181d");
+      const arrowHead = (xe, y, dir) => "<polygon points=\"" + (xe + dir * 5) + "," + y + " " + xe + "," + (y - 3.5) + " " + xe + "," + (y + 3.5) + "\" fill=\"" + ciCol + "\"/>";
 
       for (let i = 0; i < k; i++) {
         const s = studies[i];
         const y = TOP + (i + 0.5) * rowH;
         const cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         // Label
-        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">" + labelText(s.label) + "</text>");
+        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"" + labSize + "\"" + (O.labelBold ? " font-weight=\"700\"" : "") + (O.labelItalic ? " font-style=\"italic\"" : "") + " fill=\"" + od("labelColor", "#15181d") + "\">" + labelText(nameOf(s, i)) + "</text>");
         // CI whiskers
-        p.push("<line x1=\"" + x(cl) + "\" y1=\"" + y + "\" x2=\"" + x(ch) + "\" y2=\"" + y + "\" stroke=\"#15181d\" stroke-width=\"1\"" + clip + "/>");
-        // Square proportional to weight
-        const rel = maxWForBox > 0 ? (1/s.v) / maxWForBox : 0.5;
-        const boxSize = 4 + rel * 8;
-        p.push("<rect x=\"" + (x(s.est) - boxSize/2) + "\" y=\"" + (y - boxSize/2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"#2c5e8a\"" + clip + "/>");
+        const out = arrows && (cl < lo || ch > hi);
+        const xa = out ? xc(cl) : x(cl), xb = out ? xc(ch) : x(ch);
+        p.push("<line x1=\"" + xa + "\" y1=\"" + y + "\" x2=\"" + xb + "\" y2=\"" + y + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + (out ? "" : clip) + "/>");
+        if (out) {
+          const dl = reverse ? 1 : -1;
+          if (cl < lo) p.push(arrowHead(xc(lo), y, dl));
+          if (ch > hi) p.push(arrowHead(xc(hi), y, -dl));
+        } else if (O.ciCaps) {
+          p.push("<line x1=\"" + x(cl) + "\" y1=\"" + (y - capS) + "\" x2=\"" + x(cl) + "\" y2=\"" + (y + capS) + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + clip + "/>");
+          p.push("<line x1=\"" + x(ch) + "\" y1=\"" + (y - capS) + "\" x2=\"" + x(ch) + "\" y2=\"" + (y + capS) + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + clip + "/>");
+        }
+        // Marker sized by weight
+        let rel;
+        if (O.markerBy === "equal") rel = 0.5;
+        else rel = maxWForBox > 0 ? ((O.markerBy === "random" ? wRand(s) : wFixed(s)) / maxWForBox) : 0.5;
+        const boxSize = mMin + rel * (mMax - mMin);
+        const cx = x(s.est), h2 = boxSize / 2, shape = O.markerShape || "square";
+        if (shape === "circle") p.push("<circle cx=\"" + cx + "\" cy=\"" + y + "\" r=\"" + h2 + "\" fill=\"" + mCol + "\"" + mOut + clip + "/>");
+        else if (shape === "diamond") p.push("<polygon points=\"" + [cx + "," + (y - h2), (cx + h2) + "," + y, cx + "," + (y + h2), (cx - h2) + "," + y].join(" ") + "\" fill=\"" + mCol + "\"" + mOut + clip + "/>");
+        else if (shape === "triangle") p.push("<polygon points=\"" + [cx + "," + (y - h2), (cx + h2) + "," + (y + h2), (cx - h2) + "," + (y + h2)].join(" ") + "\" fill=\"" + mCol + "\"" + mOut + clip + "/>");
+        else p.push("<rect x=\"" + (cx - h2) + "\" y=\"" + (y - h2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"" + mCol + "\"" + mOut + clip + "/>");
         // Numeric
-        const numLabel = fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]";
-        p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(numLabel) + "</text>");
+        if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(s.est, cl, ch)) + "</text>");
+        if (showW) {
+          const wp = O.weightModel === "fixed" ? wFixed(s) / wSumFE : wRand(s) / wSumRE;
+          p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + (100 * wp).toFixed(od("weightDecimals", 1)) + "%</text>");
+        }
+        if (showSE) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + s.se.toFixed(od("seDecimals", 3)) + "</text>");
       }
 
       // Pooled diamond
       if (hasPooled) {
+        if (O.pooledSeparator) p.push("<line x1=\"" + (LEFT - 8) + "\" y1=\"" + (TOP + k * rowH + 3) + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + (TOP + k * rowH + 3) + "\" stroke=\"#7a8294\" stroke-width=\"0.8\"/>");
         const diamondY = TOP + k * rowH + 18;
-        const dHalf = 6;
-        function diamond(est, l, h, y, color, label) {
+        const dHalf = od("diamondHalf", 6);
+        const pw = O.pooledBold === false ? "400" : "600";
+        function diamond(est, l, h, y, color, label, se) {
           const pts = [x(l) + "," + y, x(est) + "," + (y - dHalf), x(h) + "," + y, x(est) + "," + (y + dHalf)];
           p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\" stroke=\"" + color + "\" stroke-width=\"1\"" + clip + "/>");
-          p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" font-weight=\"600\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
-          const t = fmt(est) + " [" + fmt(l) + ", " + fmt(h) + "]";
-          p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(t) + "</text>");
+          p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" font-weight=\"" + pw + "\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
+          if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(est, l, h)) + "</text>");
+          if (showW) p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + (100).toFixed(od("weightDecimals", 1)) + "%</text>");
+          if (showSE && Number.isFinite(se)) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + se.toFixed(od("seDecimals", 3)) + "</text>");
         }
-        diamond(fe.mu, fe.lo, fe.hi, diamondY, "#b05a1c", "FE (IV)");
-        if (re) {
-          diamond(re.mu, re.lo, re.hi, diamondY + 18, "#2c5e8a", lab.re || "RE (HKSJ)");
+        let yy = diamondY;
+        if (showFE) { diamond(fe.mu, fe.lo, fe.hi, yy, od("colorFE", "#b05a1c"), od("labelFE", "FE (IV)"), fe.se); yy += pGap; }
+        if (re && showRE) {
+          const yRE = yy;
+          if (O.pooledLine) p.push("<line x1=\"" + x(re.mu) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(re.mu) + "\" y2=\"" + (TOP + k * rowH + 4) + "\" stroke=\"" + od("colorRE", "#2c5e8a") + "\" stroke-dasharray=\"2 3\" stroke-width=\"1\"" + clip + "/>");
+          diamond(re.mu, re.lo, re.hi, yRE, od("colorRE", "#2c5e8a"), od("labelRE", lab.re || "RE (HKSJ)"), re.se);
           // Prediction interval — dashed line with end-caps below the RE diamond.
           // Cochrane Handbook v6.5: PI uses t_{k-1}; undefined for k<2.
-          if (isFinite(re.piLo) && isFinite(re.piHi)) {
-            const piY = diamondY + 32;
+          if (reHasPI) {
+            const piY = yRE + pGap - 4;
+            const pc = od("colorPI", "#2c5e8a");
             const xLo = x(re.piLo), xHi = x(re.piHi);
-            p.push("<line x1=\"" + xLo + "\" y1=\"" + piY + "\" x2=\"" + xHi + "\" y2=\"" + piY +
-                   "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"" + clip + "/>");
-            // End-caps (vertical ticks)
-            p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
-            p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
-            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"#2c5e8a\">" + escapeXml(lab.pi || "95% PI") + "</text>");
-            const piT = "[" + fmt(re.piLo) + ", " + fmt(re.piHi) + "]";
-            p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"#2c5e8a\">" + escapeXml(piT) + "</text>");
+            if (O.piStyle === "diamond") {
+              p.push("<polygon points=\"" + [xLo + "," + piY, x(re.mu) + "," + (piY - dHalf / 2), xHi + "," + piY, x(re.mu) + "," + (piY + dHalf / 2)].join(" ") + "\" fill=\"none\" stroke=\"" + pc + "\" stroke-width=\"1.5\"" + clip + "/>");
+            } else {
+              p.push("<line x1=\"" + xLo + "\" y1=\"" + piY + "\" x2=\"" + xHi + "\" y2=\"" + piY +
+                     "\" stroke=\"" + pc + "\" stroke-width=\"1.5\"" + (O.piStyle === "solid" ? "" : " stroke-dasharray=\"4 3\"") + clip + "/>");
+              // End-caps (vertical ticks)
+              p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"1.5\"" + clip + "/>");
+              p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"1.5\"" + clip + "/>");
+            }
+            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"" + pc + "\">" + escapeXml(od("labelPI", lab.pi || "95% PI")) + "</text>");
+            if (showEst) {
+              const piT = "[" + fmt(re.piLo, estDp) + ", " + fmt(re.piHi, estDp) + "]";
+              p.push("<text x=\"" + colEst + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(piT) + "</text>");
+            }
           }
         }
       }
 
       // X-axis
-      const axisY = TOP + bodyH + 14; // Always below pooled diamonds and PI.
-      p.push("<line x1=\"" + LEFT + "\" y1=\"" + axisY + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + axisY + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-      const ticks = niceTicks(lo, hi, 5);
-      for (const t of ticks) {
-        p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale, ticks.length > 1 ? ticks[1] - ticks[0] : 0)) + "</text>");
+      if (O.axisShowLine !== false) p.push("<line x1=\"" + LEFT + "\" y1=\"" + axisY + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + axisY + "\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
+      const tickStep = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
+      const tdec = O.axisTickDecimals === "" || O.axisTickDecimals == null ? null : O.axisTickDecimals;
+      const tlen = od("axisTickLen", 4), afs = od("axisFont", 10);
+      if (O.axisShowTicks !== false) for (const t of ticks) {
+        p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + tlen) + "\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
+        const tl = tdec != null ? (Math.abs(toShown(t)) < 1e-12 ? 0 : toShown(t)).toFixed(tdec) : axisLabel(t, state.scale, tickStep);
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + tlen + 12) + "\" text-anchor=\"middle\" font-size=\"" + afs + "\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(tl) + "</text>");
       }
       // Axis title
-      p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
+      const atF = od("axisTitleFont", 11);
+      if (O.axisTitleShow !== false) p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"" + atF + "\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
+      if (O.axisLabelLeft) p.push("<text x=\"" + LEFT + "\" y=\"" + (axisY + 54) + "\" text-anchor=\"start\" font-size=\"" + atF + "\" fill=\"#15181d\">\u2190 " + escapeXml(O.axisLabelLeft) + "</text>");
+      if (O.axisLabelRight) p.push("<text x=\"" + (LEFT + PLOT_W) + "\" y=\"" + (axisY + 54) + "\" text-anchor=\"end\" font-size=\"" + atF + "\" fill=\"#15181d\">" + escapeXml(O.axisLabelRight) + " \u2192</text>");
 
       // Heterogeneity note
-      if (re) {
-        const note = "Q = " + fmt(re.Q, 2) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmtTau2(re.tau2) + "  |  k = " + k;
-        p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (H - 22) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(note) + "</text>");
+      if (re && O.hetShow !== false) {
+        const parts = [];
+        if (O.hetQ !== false) parts.push("Q = " + fmt(re.Q, 2));
+        if (O.hetI2 !== false) parts.push("I\u00b2 = " + fmt(re.I2, 1) + "%");
+        if (O.hetTau2 !== false) parts.push("\u03c4\u00b2 = " + fmtTau2(re.tau2));
+        if (O.hetK !== false) parts.push("k = " + k);
+        if (parts.length) {
+          const al = O.hetAlign || "center";
+          const hx = al === "left" ? LEFT - 8 : al === "right" ? LEFT + PLOT_W + EST_W : LEFT + PLOT_W / 2;
+          p.push("<text x=\"" + hx + "\" y=\"" + (H - 22) + "\" text-anchor=\"" + (al === "left" ? "start" : al === "right" ? "end" : "middle") + "\" font-size=\"" + od("hetSize", 10) + "\" fill=\"" + od("hetColor", "#5c6470") + "\">" + escapeXml(parts.join("  |  ")) + "</text>");
+        }
       }
+      if (O.footnote) p.push("<text x=\"12\" y=\"" + (H - 6) + "\" font-size=\"" + od("footnoteSize", 10) + "\" fill=\"#5c6470\">" + escapeXml(O.footnote) + "</text>");
 
       p.push("</svg>");
       return p.join("");
@@ -1581,7 +1714,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         nullVal: nv ? nv.value : '0',
         title:   ti ? ti.value : '',
         effect:  ef ? ef.value : 'Effect (log scale)',
-        measure: (document.getElementById('f-measure') || {}).value || ''
+        measure: (document.getElementById('f-measure') || {}).value || '',
+        plotOpts: window.AlmForestOpts ? JSON.stringify(window.AlmForestOpts.changed()) : '{}'
       };
     };
 
@@ -1602,6 +1736,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       var me = document.getElementById('f-measure');
       if (me)  me.value  = isEmpty ? '' : (snap.measure != null ? snap.measure : '');
       if (window.__almForestMeasureIsUsers) window.__almForestMeasureIsUsers();
+      if (window.AlmForestOpts) {
+        var po = {};
+        try { po = isEmpty || !snap.plotOpts ? {} : JSON.parse(snap.plotOpts); } catch (e) { po = {}; }
+        window.AlmForestOpts.load(po);
+        window.AlmForestOpts.sync();
+      }
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -1642,6 +1782,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         }
       },
     });
+
+    if (window.AlmForestOpts) {
+      window.AlmForestOpts.mount(document.getElementById('fpx-mount'));
+      window.AlmForestOpts.onChange(function () {
+        var ta = document.getElementById('f-data');
+        if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
 
     window.alm.axisControls({
       target: '#alm-axis-mount',
