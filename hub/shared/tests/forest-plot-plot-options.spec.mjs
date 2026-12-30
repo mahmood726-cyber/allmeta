@@ -82,3 +82,14 @@ test('typed colours cannot add markup, the largest mark is never below the small
   expect(Math.max(...r.widths)).toBe(12);
   expect(r.over).toBe(0);
 });
+
+test('a preset does not relabel the plot of the pooling options, which may use another method', async ({ page }) => {
+  await page.locator('#fpx-panel > summary').click();
+  await page.selectOption('#fpx-preset', 'RevMan 5');
+  const [own, other] = await page.evaluate(() => [document.querySelector('#svg-host').innerHTML,
+    window.__almForestPoolingSvg(window._almLastRE(), { re: 'RE (DL, Wald)', pi: '95% PI' })]);
+  expect(own).toContain('Total (95% CI, HKSJ)');
+  expect(other).toContain('RE (DL, Wald)');
+  expect(other).not.toContain('HKSJ)</text>');
+  expect(other).not.toContain('IV, Random');
+});

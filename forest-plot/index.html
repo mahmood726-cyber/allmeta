@@ -994,7 +994,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const colW = colEst + EST_W - (showEst ? 0 : 0);
       const colSE = colW + W_W;
       p.push("<text x=\"" + (LEFT - 8) + "\" y=\"58\" text-anchor=\"end\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerStudy", "Study")) + "</text>");
-      if (showEst) p.push("<text x=\"" + colEst + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerEst", "Est [95% CI]")) + "</text>");
+      if (showEst) p.push("<text x=\"" + colEst + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(lab.re ? "Est [95% CI]" : od("headerEst", "Est [95% CI]")) + "</text>");
       if (showW) p.push("<text x=\"" + colW + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerWeight", "Weight")) + "</text>");
       if (showSE) p.push("<text x=\"" + colSE + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerSE", "SE")) + "</text>");
 
@@ -1094,7 +1094,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (re && showRE) {
           const yRE = yy;
           if (O.pooledLine) p.push("<line x1=\"" + x(re.mu) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(re.mu) + "\" y2=\"" + (TOP + k * rowH + 4) + "\" stroke=\"" + od("colorRE", "#2c5e8a") + "\" stroke-dasharray=\"2 3\" stroke-width=\"1\"" + clip + "/>");
-          diamond(re.mu, re.lo, re.hi, yRE, od("colorRE", "#2c5e8a"), od("labelRE", lab.re || "RE (HKSJ)"), re.se);
+          diamond(re.mu, re.lo, re.hi, yRE, od("colorRE", "#2c5e8a"), lab.re || od("labelRE", "RE (HKSJ)"), re.se);
           // Prediction interval — dashed line with end-caps below the RE diamond.
           // Cochrane Handbook v6.5: PI uses t_{k-1}; undefined for k<2.
           if (reHasPI) {
@@ -1110,7 +1110,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
               p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + clip + "/>");
               p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + clip + "/>");
             }
-            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"" + pc + "\">" + escapeXml(od("labelPI", lab.pi || "95% PI")) + "</text>");
+            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"" + pc + "\">" + escapeXml(lab.pi || od("labelPI", "95% PI")) + "</text>");
             if (showEst) {
               const piT = "[" + fmt(re.piLo, estDp) + ", " + fmt(re.piHi, estDp) + "]";
               p.push("<text x=\"" + colEst + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(piT) + "</text>");
