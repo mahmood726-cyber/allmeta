@@ -95,10 +95,11 @@ for(const method of ['ml','hs']) {
   });
 }
 
-test('HTA PI is undefined for one study and uses t(1) for two', () => {
+test('HTA PI is reported for k >= 3 with the floored HKSJ SE and t(k-1); not reported for k <= 2 (page convention)', () => {
   const e=new MetaAnalysisMethods({method:'DL',useHKSJ:true,autoHKSJ:false});
   assert.equal(e.calculatePooledEffect([{effect:.2,se:.5}]).heterogeneity.predictionInterval,null);
-  const r=e.calculatePooledEffect([{effect:-.1,se:.5},{effect:.2,se:.5}]);
+  assert.equal(e.calculatePooledEffect([{effect:-.1,se:.5},{effect:.2,se:.5}]).heterogeneity.predictionInterval,null);
+  const r=e.calculatePooledEffect([{effect:-.1,se:.5},{effect:.2,se:.5},{effect:.3,se:.5}]);
   const p=r.heterogeneity.predictionInterval;
-  close((p.upper-p.lower)/2,core._qt(.975,1)*Math.sqrt(r.random.se**2+r.heterogeneity.tauSquared),'two-study PI');
+  close((p.upper-p.lower)/2,core._qt(.975,2)*Math.sqrt(r.random.se**2+r.heterogeneity.tauSquared),'three-study PI');
 });

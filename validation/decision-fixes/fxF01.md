@@ -1,6 +1,6 @@
 # Interval and convergence changes
 
-HTA now uses the requested modified HKSJ variance, `max(1, Q_RE/(k-1))/sum(w_RE)`, and t(k-1) confidence intervals and p-values. Its prediction interval uses that same standard error and t(k-1); it is undefined for k < 2.
+HTA now uses the requested modified HKSJ variance, `max(1, Q_RE/(k-1))/sum(w_RE)`, and t(k-1) confidence intervals and p-values. Its prediction interval uses that same standard error and t(k-1); it is reported for k >= 3 only (the page convention, unchanged).
 
 DLIT and SJIT stop when the absolute change in tau squared is at most `1e-10 * max(vi)`. The variance multiplier scales with the input units. The estimators and starting values remain the same. The iteration cap is now 10,000 instead of 100, because the finer tolerance needs more steps: with a cap of 100, 673 of 3,000 random datasets lost their SJIT value. No PM value replaces a failed iteration.
 
