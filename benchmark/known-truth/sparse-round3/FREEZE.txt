@@ -3,3 +3,27 @@ shared/pcl-re.js sha256 74e9d8f31f9bf657c99add2561a5767898f1617ccb5b22264c4958e6
 benchmark/known-truth/sparse-round3/conditions.json sha256 0a710dcb6c852ed9ea90dd186b5e935393132b148fee77a5d93b6ff440ea7b95
 benchmark/known-truth/sparse-round3/PROTOCOL-round3.md is the protocol of that commit.
 No run with seedBase 20261230 existed at this commit. Only a development check at seedBase 20260101 (see the protocol).
+
+Harness (added 30 Dec 2026, before any run with seedBase 20261230)
+Commit with the harness: a624d8480cc80b47f8eaceab0d23504402fe7a99
+Date: 2026-12-30
+No official data existed; seedBase 20261230 had never been run.
+The candidate (shared/pcl-re.js) and the grid (conditions.json) are those of the frozen commit 42b9dd12e, unchanged.
+sha256 ca7847a71bb84e0ecce11448a1af2ef1bfc680461fa5aa68ea6238ec486e592e .github/scripts/sparse_round3_gate.py
+sha256 749db9e453bc8539baac550fb72823525dce2c12b346434a9b31aabdf9af7ef6 .github/workflows/sparse-round2-benchmark.yml
+sha256 358143040875105a767330c6864e45aa448fd102c09985cb336685f06b349744 benchmark/known-truth/sparse-round3/run-round3.cjs
+sha256 a5a8275057beae1ef1b761e02f39c0c6287fd65a14f9d132125aa10c7b04ff5b benchmark/known-truth/sparse-round3/r-run-round3.cjs
+sha256 5e6e7efddf9081990bbf6467c731de1ba30ffe5febc0a800eb09e353da3a55e5 benchmark/known-truth/sparse-round3/r-run-round3.R
+sha256 a575645dd6426607d3a89e5ab8dde753d00bd122f3d13967e0833724ad60971f benchmark/known-truth/sparse-round3/native-r.cjs
+sha256 599772c6ea962210901a5c502e3f871faa3130e88a8e5ef9a652941e79be79c4 benchmark/known-truth/sparse-round3/pcl-run-round3.cjs
+sha256 709602205480b900a18e69bb57d2e714ed83438b9b34060f88e97e5acd608185 benchmark/known-truth/sparse-round3/score-round3.cjs
+sha256 fb6b97a8b13b981097652dc8de37bedb37839bc611927fa197497d4a1aba6aa8 benchmark/known-truth/sparse-round3/harness.test.cjs
+sha256 ac5df062b0d64396c00e381494563fd6a445c7382276d0ab0dca0d719bab8827 benchmark/known-truth/sparse-round3/check-r.R
+sha256 0dd62b434b6b3a7e53f4231156288558df45576f2f5cb3b5ff5981da42c5dbb6 benchmark/known-truth/sparse-round3/parity.R
+sha256 6780942f9095e1badc0d05b54a6d6d3cb2e0ce5619c20376f53a624bc5bd325f hub/shared/tests/unit/pcl-re.test.mjs
+sha256 db0f3f6504c671770f864cd05ad0a2c5ccd9df6f1658fe01f892ab1fee9f7b28 benchmark/known-truth/binary/sim.cjs
+sha256 e06a567e31cefb149b2fd9e0fd9d43b36f9597daac048490cd7d37db727f3c3a benchmark/known-truth/binary/methods.cjs
+sha256 c39272fce2a33d4f837996071cbc1da633867862ee8f429d384b9cdfe8f7a515 shared/mh-jackknife.js
+sha256 331cd69daac5f399fdb4fc57e630de025f1c77706c53a6056b6970c7cde7905b shared/analysis-plan.js
+sha256 975b6ce21d2247bf35d732965293aa59dc3251bbcbcfc89de9ed6687ea6f2ec0 shared/analysis-plan-pairwise.js
+sha256 f94a5af75dca010dd612fc48cf1bc06004e364047a551ed466af3ea73e8d0dda shared/analyse-my-data.js
