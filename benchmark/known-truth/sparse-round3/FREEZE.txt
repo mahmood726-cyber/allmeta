@@ -1,0 +1,5 @@
+Frozen candidate, protocol and grid: commit 42b9dd12e94eebce645f7f191da47bd9a315d1fb
+shared/pcl-re.js sha256 74e9d8f31f9bf657c99add2561a5767898f1617ccb5b22264c4958e696af3c39
+benchmark/known-truth/sparse-round3/conditions.json sha256 0a710dcb6c852ed9ea90dd186b5e935393132b148fee77a5d93b6ff440ea7b95
+benchmark/known-truth/sparse-round3/PROTOCOL-round3.md is the protocol of that commit.
+No run with seedBase 20261230 existed at this commit. Only a development check at seedBase 20260101 (see the protocol).
