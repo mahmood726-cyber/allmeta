@@ -255,6 +255,9 @@ test('match the paper: choose DerSimonian-Laird with the z interval, see it besi
   await page.locator('#ap-est').selectOption('PM'); await page.locator('#ap-ci').selectOption('hk');
   await expect(page.locator('#as-published')).toContainText('rma(yi, vi, method = "PM", test = "knha")');
   await expect(page.locator('#as-published tbody tr')).toHaveCount(21);
+  await page.locator('#ap-preset').selectOption('REML|hk'); await expect(page.locator('#ap-est')).toHaveValue('REML'); await expect(page.locator('#ap-ci')).toHaveValue('hk');
+  await page.locator('#ap-est').selectOption('SJ'); await expect(page.locator('#ap-preset')).toHaveValue(''); // the menu does not go on naming a setting that is no longer shown
+  await page.locator('#ap-est').selectOption('DL'); await expect(page.locator('#ap-preset')).toHaveValue('DL|hk');
   await expect(page.locator('#out')).toContainText('Pooled OR: 0.475 (95% CI 0.316 to 0.713)');
   expect(errors).toEqual([]);
 });
