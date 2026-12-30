@@ -129,13 +129,17 @@
   function _restore(elements, values) {
     if (!values || typeof values !== 'object') return 0;
     let n = 0;
-    elements.forEach(el => {
-      const k = _fieldKey(el);
-      if (Object.prototype.hasOwnProperty.call(values, k)) {
-        _writeField(el, values[k]);
-        n++;
-      }
-    });
+    // A page's own 'change' handlers (e.g. a format select that loads example rows) can tell a restore from a user edit.
+    global.__almRestoring = true;
+    try {
+      elements.forEach(el => {
+        const k = _fieldKey(el);
+        if (Object.prototype.hasOwnProperty.call(values, k)) {
+          _writeField(el, values[k]);
+          n++;
+        }
+      });
+    } finally { global.__almRestoring = false; }
     return n;
   }
 

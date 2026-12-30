@@ -118,3 +118,17 @@ test('narrow intervals of very small effects keep their digits; a width of round
   expect(out[1]).toContain('-0.40 (95% CI');
   expect(out[2]).not.toMatch(/0\.0{6}/);
 });
+
+test('publication-bias tests: "Restore draft" brings back the rows you typed, not the example rows', async ({ page }) => {
+  const rows = '0.25, 0.08\n0.40, 0.12\n0.1, 0.05\n0.3, 0.1\n0.2, 0.09';
+  await page.goto('/pubbias-tests/index.html');
+  await page.waitForTimeout(600);
+  await page.locator('#src').fill(rows);
+  await page.locator('#src').dispatchEvent('input');
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await page.waitForTimeout(800);
+  await expect(page.locator('#src')).toHaveValue(rows);
+});
