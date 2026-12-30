@@ -22,7 +22,7 @@
   function check(studies, who, needSE) {
     if (!Array.isArray(studies) || studies.length < 3) throw new RangeError(who + ': need at least 3 studies');
     for (const s of studies) {
-      if (![s.dC, s.dE, s.N].every(Number.isFinite) || !(s.N > 0)) throw new RangeError(who + ': each study needs finite dC, dE and N > 0');
+      if (![s.dC, s.dE].every(Number.isFinite) || (!needSE && !(Number.isFinite(s.N) && s.N > 0))) throw new RangeError(who + ': each study needs finite dC and dE' + (needSE ? '' : ', and N > 0'));
       if (needSE && !(s.seC > 0 && s.seE > 0)) throw new RangeError(who + ': each study needs seC > 0 and seE > 0');
     }
   }
@@ -51,22 +51,29 @@
   }
   function quadrant(dC, dE) { return (dC >= 0 ? 'N' : 'S') + (dE >= 0 ? 'E' : 'W'); }
   function quadrantCounts(studies) { const q = { NE: 0, NW: 0, SE: 0, SW: 0 }; for (const s of studies) q[quadrant(s.dC, s.dE)]++; return q; }
-  /* Bootstrap wedge for the ICER (Obenchain, as adapted by Bang): resample studies with replacement, pool, plot (dE, dC);
-   * the ICER is the slope, so the arc is described by directions (angles) around the origin. The replicates are put in angular
-   * order and the circle is cut at its largest empty gap, then the central (level) share is kept: its two ends are the
-   * counterclockwise bound (CCB) and clockwise bound (CB). Where replicates fall in all four quadrants the arc is unhelpful. */
+  /* Bootstrap wedge for the ICER (Obenchain, as adapted in section 2.3 of the paper): resample studies with replacement, pool as in the
+   * main analysis, and put the replicates (dE, dC) in angular order; the ICER is the slope.
+   *   One to three quadrants occupied: the order starts in an empty quadrant and the central (level) share is kept.
+   *   All four occupied: count outward from the pooled direction, half the level each way (the paper's 47.5th and 52.5th percentiles).
+   * Only the order of the directions is used, so the bounds do not depend on the currency unit. CCB is the counterclockwise end, CB the
+   * clockwise end, each with its quadrant, without which a slope cannot be read. */
+  const QUAD = ['NE', 'NW', 'SW', 'SE'], TAU = 2 * Math.PI;
   function icerArc(studies, opts) {
-    opts = opts || {}; const B = opts.B || 1000, level = opts.level || 0.95, method = opts.method || 'ratio', r = rng(opts.seed === undefined ? 20261230 : opts.seed), M = studies.length, pts = [];
-    for (let b = 0; b < B; b++) {
-      const bs = []; for (let i = 0; i < M; i++) bs.push(studies[Math.floor(r() * M)]);
-      const c = method === 'ratio' ? ratioOne(bs, 'dC', level).est : ratioConstantOne(bs, 'dC', level).est, e = method === 'ratio' ? ratioOne(bs, 'dE', level).est : ratioConstantOne(bs, 'dE', level).est;
-      if (Number.isFinite(c) && Number.isFinite(e)) pts.push({ c, e, a: Math.atan2(c, e) });
+    opts = opts || {}; const scen = opts.scenario || 1, B = opts.B || 1000, level = opts.level || 0.95, r = rng(opts.seed === undefined ? 20261230 : opts.seed), M = studies.length, pts = [];
+    check(studies, 'icerArc', scen === 2);
+    const wmean = (a, key) => { let sN = 0, sx = 0; for (const s of a) { sN += s.N; sx += s.N * s[key]; } return sx / sN; };
+    const pool = scen === 2 ? (a) => ({ c: ivwOne(a, 'dC', 'seC', level, opts.random !== false).est, e: ivwOne(a, 'dE', 'seE', level, opts.random !== false).est }) : (a) => ({ c: wmean(a, 'dC'), e: wmean(a, 'dE') });
+    for (let b = 0; b < B; b++) { const bs = []; for (let i = 0; i < M; i++) bs.push(studies[Math.floor(r() * M)]); const p = pool(bs); if (Number.isFinite(p.c) && Number.isFinite(p.e)) pts.push(p); }
+    const n = pts.length, count = { NE: 0, NW: 0, SE: 0, SW: 0 }; for (const p of pts) count[quadrant(p.c, p.e)]++;
+    const occupied = QUAD.filter((q) => count[q] > 0).length, p0 = pool(studies), from = (a0) => { for (const p of pts) p.a = (((Math.atan2(p.c, p.e) - a0) % TAU) + TAU) % TAU; pts.sort((p, q) => p.a - q.a); };
+    let cw, ccw;
+    if (occupied === 4) { from(Math.atan2(p0.c, p0.e)); ccw = pts[Math.ceil(level / 2 * n) - 1]; cw = pts[Math.min(n - 1, Math.floor((1 - level / 2) * n))]; }
+    else {
+      // start just after an empty quadrant, the one opposite the pooled estimate where that is empty
+      const i0 = QUAD.indexOf(quadrant(p0.c, p0.e)), at = [2, 1, 3, 0].map((k) => (i0 + k) % 4).find((i) => count[QUAD[i]] === 0);
+      from((at + 1) * Math.PI / 2); const a = (1 - level) / 2; cw = pts[Math.floor(a * n)]; ccw = pts[Math.ceil((1 - a) * n) - 1];
     }
-    pts.sort((p, q) => p.a - q.a);
-    let gap = -1, at = 0; for (let i = 0; i < pts.length; i++) { const nxt = i === pts.length - 1 ? pts[0].a + 2 * Math.PI : pts[i + 1].a; if (nxt - pts[i].a > gap) { gap = nxt - pts[i].a; at = (i + 1) % pts.length; } }
-    const lin = pts.slice(at).concat(pts.slice(0, at)), a = (1 - level) / 2, lo = lin[Math.floor(a * (lin.length - 1))], hi = lin[Math.ceil((1 - a) * (lin.length - 1))];
-    const q = { NE: 0, NW: 0, SE: 0, SW: 0 }; for (const p of pts) q[quadrant(p.c, p.e)]++;
-    return { B: pts.length, ccb: lo.c / lo.e, cb: hi.c / hi.e, ccbAngle: lo.a, cbAngle: hi.a, replicateQuadrants: q, quadrantsOccupied: Object.values(q).filter((v) => v > 0).length };
+    return { B: n, ccb: ccw.c / ccw.e, ccbQuadrant: quadrant(ccw.c, ccw.e), cb: cw.c / cw.e, cbQuadrant: quadrant(cw.c, cw.e), replicateQuadrants: count, quadrantsOccupied: occupied };
   }
   function ceMeta(studies, opts) {
     opts = opts || {}; const level = opts.level || 0.95, scen = opts.scenario || 1;
@@ -75,7 +82,7 @@
     if (scen === 1) { cost = ratioOne(studies, 'dC', level); eff = ratioOne(studies, 'dE', level); costConstant = ratioConstantOne(studies, 'dC', level); effConstant = ratioConstantOne(studies, 'dE', level); }
     else { const rnd = opts.random !== false; cost = ivwOne(studies, 'dC', 'seC', level, rnd); eff = ivwOne(studies, 'dE', 'seE', level, rnd); }
     const out = { scenario: scen, M: studies.length, cost, effectiveness: eff, costConstant, effectivenessConstant: effConstant, icer: cost.est / eff.est, quadrants: quadrantCounts(studies), denominatorNearZero: Math.abs(eff.est) < 1e-12 };
-    if (opts.arc) out.arc = icerArc(studies, { B: opts.B, seed: opts.seed, level });
+    if (opts.arc) out.arc = icerArc(studies, { B: opts.B, seed: opts.seed, level, scenario: scen, random: opts.random });
     return out;
   }
   const api = { ceMeta, icerArc, _tQuantile: tQuantile, _ratioOne: ratioOne };

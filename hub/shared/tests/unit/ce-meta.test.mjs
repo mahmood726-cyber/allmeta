@@ -46,3 +46,23 @@ test('t quantile and input checks',()=>{
   assert.throws(()=>m.ceMeta(toy,{scenario:2}),RangeError);
   assert.throws(()=>m.ceMeta([{dC:1,dE:NaN,N:5},{dC:1,dE:1,N:5},{dC:1,dE:1,N:5}]),RangeError);
 });
+// Arc: made-up studies whose replicates fill all four quadrants, and studies that stay in NE and SE
+const four=mk([[300,0.03,50],[-250,-0.04,80],[240,-0.05,60],[-210,0.04,120],[100,0.02,45],[-60,-0.01,70],[90,0.01,65]]);
+const right=mk([[-900,0.05,50],[-700,0.09,80],[500,0.06,60],[-800,0.12,120],[-300,0.08,45],[60,0.03,70]]);
+test('arc: the currency unit does not matter',()=>{
+  for(const s of [four,right]){const a=m.icerArc(s,{B:400,seed:2});
+    for(const k of [1e-5,1e-3,1e3]){const b=m.icerArc(s.map(x=>({...x,dC:x.dC*k})),{B:400,seed:2});near(b.ccb/k,a.ccb,1e-6*Math.abs(a.ccb),'ccb');near(b.cb/k,a.cb,1e-6*Math.abs(a.cb),'cb');assert.equal(b.ccbQuadrant,a.ccbQuadrant);assert.equal(b.cbQuadrant,a.cbQuadrant)}}
+  assert.equal(m.icerArc(four,{B:400,seed:2}).quadrantsOccupied,4);
+});
+test('arc in NE and SE is the ordinary percentile interval: CB is the lower slope, CCB the higher',()=>{
+  const a=m.icerArc(right,{B:1000,seed:2});assert.deepEqual([a.replicateQuadrants.NW,a.replicateQuadrants.SW],[0,0]);assert.ok(a.replicateQuadrants.NE>0);
+  const pooled=m.ceMeta(right).icer;assert.ok(a.cb<pooled&&pooled<a.ccb);
+});
+test('scenario 2 needs no N, and its arc is around the inverse-variance ICER',()=>{
+  const s=[[-100,0.1,10,0.01],[-110,0.11,12,0.01],[-95,0.09,9,0.01],[-105,0.1,11,0.012],[5000,0.9,1e6,1e3]].map(x=>({dC:x[0],dE:x[1],seC:x[2],seE:x[3]}));
+  const r=m.ceMeta(s,{scenario:2,arc:true,B:300,seed:4});assert.ok(r.arc.cb<=r.icer&&r.icer<=r.arc.ccb);assert.ok(r.arc.ccb<-900&&r.arc.cb>-1300);
+});
+test('paper arcs: same quadrants and labels as Table 2; bounds near it (its seed is not given)',{skip},()=>{
+  const t=m.icerArc(mk(T.tricco),{B:20000,seed:1});assert.deepEqual([t.ccbQuadrant,t.cbQuadrant],['SE','SE']);near(t.ccb,-498,500,'ccb');near(t.cb,-27354,1500,'cb');
+  const d=m.icerArc(mk(T.dewa),{B:20000,seed:1});assert.equal(d.quadrantsOccupied,4);assert.deepEqual([d.ccbQuadrant,d.cbQuadrant],['SW','SE']);
+});
