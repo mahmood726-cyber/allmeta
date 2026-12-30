@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
-  <meta name="description" content="Ahmadmeta — open browser-only tools for evidence synthesis: pairwise & network meta-analysis, DTA, RoB 2, GRADE, PRISMA, trial sequential analysis, HTA. No backend; data stays on your device.">
+  <meta name="description" content="Ahmadmeta — open browser-based tools for evidence synthesis: pairwise & network meta-analysis, DTA, RoB 2, GRADE, PRISMA, trial sequential analysis, HTA. Most run on your device with no backend; the few that need a local server are labelled.">
   <meta property="og:title" content="Ahmadmeta — open tools for evidence synthesis">
-  <meta property="og:description" content="Open browser-only tools for systematic reviews, meta-analysis, RoB, GRADE, PRISMA reporting, living evidence, and R/Shinylive pilots. No backend; your data stays on your device.">
+  <meta property="og:description" content="Open browser-based research tools for systematic reviews, meta-analysis, RoB, GRADE, PRISMA reporting, living evidence, and R/Shinylive pilots. Most run on your device with no backend; the few that need a local server are labelled.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mahmood726-cyber.github.io/allmeta/">
   <meta name="twitter:card" content="summary_large_image">
@@ -21,108 +21,45 @@
   <meta name="theme-color" content="#2c5e8a">
 </head>
 <body>
-  <a class="skip-link" href="#catalog">Skip to catalogue</a>
+  <a class="skip-link" href="#search-input">Skip to search</a>
+  <a class="skip-link" href="#project-grid">Skip to tool list</a>
   <div class="page-shell">
     <header class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Ahmadmeta · Ahmad Meta-analysis System (AMS)</p>
+        <p class="eyebrow">Ahmadmeta · formerly AllMeta</p>
         <h1>Open tools for evidence synthesis, in your browser.</h1>
         <p class="hero-text">
-          Ahmadmeta (formerly AllMeta) is the statistical analysis engine of AMS; PSX is its paper-based search, screening and extraction workflow. A catalog of browser-only research tools for systematic review, meta-analysis, trial design, and clinical
-          dashboards. Each app runs without a backend — data stays on your device. The source is on
-          <a href="https://github.com/mahmood726-cyber/allmeta">GitHub</a>.
+          Free tools for systematic reviews and meta-analysis: plan and search, screen and extract,
+          pool and appraise, then report. Most open from this site and compute on your device; the few that need a local
+          server or are hosted elsewhere are labelled.
         </p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="./analyse-my-data/">Analyse my data</a>
-          <a class="button button-secondary" href="#catalog">Browse the catalog</a>
-          <a class="button button-secondary" href="./workflow/">Pick a workflow</a>
-          <a class="button button-secondary" href="./courses/">Browse courses</a>
-        </div>
-      </div>
-      <div class="hero-panel">
-        <div class="metric-grid">
-          <article class="metric-card">
-            <span class="metric-label">Apps in the catalog</span>
-            <strong id="launchable-count" class="metric-value">0</strong>
-          </article>
-          <article class="metric-card">
-            <span class="metric-label">Externally hosted</span>
-            <strong id="server-count" class="metric-value">0</strong>
-          </article>
-          <article class="metric-card">
-            <span class="metric-label">Validated apps</span>
-            <strong id="validated-count" class="metric-value">0</strong>
-          </article>
-          <article class="metric-card">
-            <span class="metric-label">Categories</span>
-            <strong id="category-count" class="metric-value">0</strong>
-          </article>
-        </div>
-        <div class="tip-card">
-          <p class="tip-title">First time?</p>
-          <p class="tip-copy">
-            <a href="./workflow/">Pick a workflow</a> — systematic, rapid, prognostic, NMA, or DTA — and the right tools surface at each step.
-            Already have a method in mind? <a href="#catalog">Browse the catalog</a> directly.
-          </p>
-        </div>
+        <ul class="hero-stats" aria-label="Catalogue at a glance">
+          <li><strong id="total-count">0</strong> tools in <strong id="category-count">0</strong> groups</li>
+          <li><strong id="launchable-count">0</strong> open from this site</li>
+          <li><strong id="server-count">0</strong> hosted elsewhere</li>
+          <li><strong id="validated-count">0</strong> marked validated</li>
+        </ul>
       </div>
     </header>
 
-    <main>
-      <section class="front-door" id="front-door" aria-label="Start here">
-        <div>
-          <p class="eyebrow">Start here</p>
-          <h2><a href="./analyse-my-data/">Analyse my data</a></h2>
-          <p>Paste or drop a spreadsheet of study results. The page recognises the data, checks it, recommends the right analysis page, runs the pairwise analyses, and explains the result in plain English.</p>
-        </div>
-        <div class="front-door-actions">
-          <a class="button button-primary" href="./analyse-my-data/">Open Analyse my data</a>
-          <a class="button button-secondary" href="#search-input" id="front-door-search">Or search all tools</a>
-        </div>
-      </section>
-
-      <section class="controls-panel" id="catalog">
-        <div class="controls-row">
-          <label class="search-field" for="search-input">
-            <span>Search</span>
-            <input id="search-input" type="search" placeholder="Search by name, folder, tag, or purpose">
-          </label>
-          <a class="status-badge" href="./finder/" style="text-decoration:none;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:6px 12px;border-radius:999px;font-weight:600;" title="Walk through 2-3 questions to land on the apps that fit your data">&#129518; Method finder &rarr;</a>
-          <a class="status-badge" href="./protocols/" style="text-decoration:none;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:6px 12px;border-radius:999px;font-weight:600;" title="Pre-register a systematic-review or meta-analysis protocol — share via URL, no backend">&#128209; Protocols &rarr;</a>
-          <a class="status-badge" href="./diff/" style="text-decoration:none;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;padding:6px 12px;border-radius:999px;font-weight:600;" title="Compare two analysis JSON exports — see what changed between runs">&#9670; Snapshot diff &rarr;</a>
-          <div class="status-badge" id="results-summary" aria-live="polite">0 projects shown</div>
-        </div>
-        <nav class="filters" id="filter-bar" aria-label="Tool group filter"></nav>
-      </section>
-
-      <section class="featured-panel" id="about">
-        <article class="panel-card">
-          <h2>What's in the catalog</h2>
-          <p>
-            Tools for pairwise and network meta-analysis, dose-response modelling, diagnostic test accuracy,
-            risk-of-bias assessment, PRISMA flow diagrams, GRADE summary of findings, trial sequential analysis,
-            clinical prediction, adaptive trial design, and health technology assessment — plus a handful of
-            productivity apps for focus, triage, and planning.
-          </p>
-        </article>
-        <article class="panel-card">
-          <h2>How they work</h2>
-          <ul class="notes-list">
-            <li>Each card opens a self-contained HTML app. Some run in this tab; some open in a new tab.</li>
-            <li>All computation happens in your browser. Nothing is uploaded.</li>
-            <li>Data you enter is stored locally (browser <code>localStorage</code>) unless you export it.</li>
-            <li>The source for each app is in the linked repository.</li>
-          </ul>
-        </article>
-        <article class="panel-card">
-          <h2>Are they validated?</h2>
-          <ul class="notes-list">
-            <li><strong>Cross-checked against R</strong> — many pooling, heterogeneity, and DTA tools include parity tests against <code>metafor</code>, <code>meta</code>, <code>netmeta</code>, or <code>mada</code>; the per-tool <code>tests/</code> folder in the repository holds the validation harness.</li>
-            <li><strong>WebR Studio</strong> runs real R in the browser if you want to verify a result against canonical CRAN packages without installing anything.</li>
-            <li><strong>TruthCert receipts</strong> — selected apps emit HMAC-signed bundles so a reviewer can verify that the inputs and outputs you saw are the inputs and outputs the analysis ran on.</li>
-            <li>Sources, validation harnesses, and known limits are documented in the <a href="https://github.com/mahmood726-cyber/allmeta">repository</a>.</li>
-          </ul>
-        </article>
+    <main id="main">
+      <section class="front-door" id="front-door" aria-labelledby="front-door-title">
+        <h2 id="front-door-title" class="visually-hidden">Where to start</h2>
+        <a class="route route-primary" href="./analyse-my-data/">
+          <span class="route-eyebrow">I have study results</span>
+          <strong class="route-title">Analyse my data</strong>
+          <span class="route-copy">Paste or drop a spreadsheet. The page recognises the data, checks it, runs the pairwise analyses and explains the result in plain English.</span>
+        </a>
+        <a class="route" href="./workflow/">
+          <span class="route-eyebrow">I am running a review</span>
+          <strong class="route-title">Pick a workflow</strong>
+          <span class="route-copy">Systematic, rapid, prognostic, NMA or DTA: the right tools appear at each step.</span>
+        </a>
+        <a class="route" href="#search-input" id="front-door-search">
+          <span class="route-eyebrow">I know the method</span>
+          <strong class="route-title">Search all tools</strong>
+          <span class="route-copy">Type a method or tool name into the search box below. Not sure which method? Try the Method finder.</span>
+        </a>
       </section>
 
       <section class="featured-strip" id="featured-strip" aria-label="Recommended starting points" hidden></section>
@@ -133,8 +70,64 @@
            entry was first added to the catalog). Hidden during active search/filter. -->
       <section class="recent-strip" id="recent-strip" aria-label="Recently added" hidden></section>
 
+      <section class="controls-panel" id="catalog" aria-labelledby="catalog-title">
+        <h2 id="catalog-title" class="section-title">Find a tool</h2>
+        <div class="controls-row">
+          <label class="search-field" for="search-input">
+            <span>Search</span>
+            <input id="search-input" type="search" placeholder="Search by name, method, tag or purpose">
+          </label>
+          <div class="status-badge" id="results-summary" aria-live="polite">0 tools shown</div>
+        </div>
+        <a class="jump-link" href="#project-grid">Jump to results</a>
+        <div class="filters" id="filter-bar" role="group" aria-label="Filter tools by group"></div>
+        <p class="utility-links">
+          Also: <a href="./finder/" title="Walk through 2-3 questions to land on the apps that fit your data">Not sure which method? Method finder</a>
+          · <a href="./protocols/" title="Pre-register a systematic-review or meta-analysis protocol — share via URL, no backend">Protocols</a>
+          · <a href="./diff/" title="Compare two analysis JSON exports — see what changed between runs">Snapshot diff</a>
+          · <a href="./checked-against-r/">Checked against R</a>
+          · <a href="#about">Privacy and validation notes</a>
+          · <a href="./courses/">Courses</a>
+        </p>
+      </section>
+
+      <h2 id="results-heading" class="section-title results-heading">All tools, grouped by task and method</h2>
       <!-- WCAG 4.1.3 — count announcements live in #results-summary; keep grid quiet to avoid a catalog-card storm on every keystroke -->
-      <section class="catalog-grid" id="project-grid"></section>
+      <section class="catalog-grid" id="project-grid" aria-labelledby="results-heading" tabindex="-1"></section>
+
+      <section class="featured-panel" id="about" aria-labelledby="about-title">
+        <h2 id="about-title" class="section-title about-title">About, privacy and validation</h2>
+        <article class="panel-card">
+          <h3>What's in the catalog</h3>
+          <p>
+            Tools for pairwise and network meta-analysis, dose-response modelling, diagnostic test accuracy,
+            risk-of-bias assessment, PRISMA flow diagrams, GRADE summary of findings, trial sequential analysis,
+            clinical prediction, adaptive trial design, and health technology assessment — plus a handful of
+            productivity apps for focus, triage, and planning.
+            Ahmadmeta (formerly AllMeta) is the statistical analysis engine of the Ahmad Meta-analysis System (AMS); PSX is its paper-based search, screening and extraction workflow.
+          </p>
+        </article>
+        <article class="panel-card">
+          <h3>How they work</h3>
+          <ul class="notes-list">
+            <li>Most cards open a self-contained HTML app. Some run in this tab; some open in a new tab.</li>
+            <li>Browser apps compute on your device. Processing and storage still vary by tool (for example, search tools query public indexes), so check a tool's own notes before entering sensitive data. A few tools need a local server or are hosted elsewhere; the card says so ("Needs setup" or "Hosted elsewhere"), and the setup note on that card says what to install.</li>
+            <li>Data you enter is stored locally (browser <code>localStorage</code>) unless you export it.</li>
+            <li>The source for each app is in the linked repository.</li>
+          </ul>
+        </article>
+        <article class="panel-card">
+          <h3>Are they validated?</h3>
+          <ul class="notes-list">
+            <li><strong>Cross-checked against R</strong> — many pooling, heterogeneity, and DTA tools include parity tests against <code>metafor</code>, <code>meta</code>, <code>netmeta</code>, or <code>mada</code>; the per-tool <code>tests/</code> folder in the repository holds the validation harness.</li>
+            <li><strong>Recorded R comparisons</strong> — see <a href="./checked-against-r/">Checked against R</a> for the comparisons per tool.</li>
+            <li><strong>WebR Studio</strong> runs real R in the browser if you want to verify a result against canonical CRAN packages without installing anything.</li>
+            <li><strong>TruthCert receipts</strong> — selected apps emit HMAC-signed bundles so a reviewer can verify that the inputs and outputs you saw are the inputs and outputs the analysis ran on.</li>
+            <li>Sources, validation harnesses, and known limits are documented in the <a href="https://github.com/mahmood726-cyber/allmeta">repository</a>.</li>
+          </ul>
+        </article>
+      </section>
+
     </main>
 
     <footer class="site-footer" role="contentinfo">
