@@ -72,6 +72,8 @@ These were written by hand after the two rounds. They are not part of the genera
 
 Follow-up (2026-12-29): `node --test gosh/tests/hsk-nine-r.test.cjs` checks the page-loaded `gosh/estimators.js` HSk enumeration on three synthetic nine-study cases against R 4.6.0 / metafor 5.2.1 `gosh(rma(..., method="HSk"), subsets=511, parallel="no")`. All 1,533 subset fits (1,398 with k>=3) agree for estimate/QE/I2/H2/tau2 at absolute 1e-6; membership/order/counts are exact. Reference and generator: `hub/shared/tests/fixtures/gosh-hsk-nine-reference.{json,R}`. This extends the prior HSk k<=8 corpus scope, not clustering coverage or the D07 DL finding. `GOSH_HSK_PLANT=1` deliberately perturbs one higher-order tau2 and must fail.
 
+Follow-up (2026-12-29): `node --test --test-concurrency=1 hub/shared/tests/unit/cross-design-genq-multistudy.test.mjs` checks the page-loaded `shared/cross-design.js` power-prior fit on four synthetic dominant-weight cases with k=3..5 against R 4.6.0 / metafor 5.2.1. This extends H009's exact k=2 reference: `rma.uni(yi=y, vi=v, method="GENQ", weights=a/v)` supplies tau2, then `rma.uni(yi=y, vi=(v+tau2)/a, method="FE", test="z")` supplies the mean, SE and both confidence limits. All five fields agree at absolute 1e-6 in forward and reverse row order (40 comparisons). Generator and saved reference: `hub/shared/tests/unit/cross-design-genq-multistudy-reference.{R,json}`. `CROSS_DESIGN_GENQ_PLANT=1` sets the first returned tau2 to zero and must fail. These cases do not establish agreement at H009's more extreme variance ratios or for every cross-design method.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
