@@ -115,3 +115,18 @@ test('the p-value column matches the normal distribution', async ({ page }) => {
   for (let n = 1; n < 100; n++) { term *= -x * x / n; sum += term / (2 * n + 1); }
   expect(+ptxt).toBeCloseTo(1 - 2 / Math.sqrt(Math.PI) * sum, 6);
 });
+
+test('decimal comma: limits are parted by ";" and the prediction interval follows; z and p use the null value of the page', async ({ page }) => {
+  await setOpt(page, { decimalMark: ',', minusStyle: 'minus', showLower: true, showZ: true, showP: true, pDecimals: 6 });
+  const read = () => page.locator('#svg-host svg text').allTextContents();
+  const t = await read();
+  const pi = t.filter(x => /^\[/.test(x));
+  expect(pi).toHaveLength(1);
+  expect(pi[0]).toMatch(/^\[\u2212?\d+,\d+; \u2212?\d+,\d+\]$/);
+  expect(t.filter(x => /\d,\d+, /.test(x) && /\[/.test(x))).toEqual([]);
+  const first = await page.evaluate(() => { const s = window._almLastStudies()[0]; return [s.est, s.se]; });
+  await page.locator('#f-null').fill('0.3');
+  await page.locator('#f-null').dispatchEvent('input');
+  const z = ((first[0] - 0.3) / first[1]).toFixed(2).replace('.', ',').replace('-', '\u2212');
+  await expect.poll(read).toContain(z);
+});

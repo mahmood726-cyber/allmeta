@@ -986,17 +986,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const decMark = O.decimalMark === "," ? "," : ".";
       const minusCh = O.minusStyle === "minus" ? "\u2212" : "-";
       const N = t => String(t).replace(/-/g, minusCh).replace(/\./g, decMark);
+      const limSep = decMark === "," ? "; " : ", ";   // "[0,30, 0,70]" could not be read
       const pDp = od("pDecimals", 3);
       const pStr = pv => !Number.isFinite(pv) ? "--" : (pv < Math.pow(10, -pDp) ? "<" + Math.pow(10, -pDp).toFixed(pDp) : pv.toFixed(pDp));
       const estDp = O.estDecimals === "" || O.estDecimals == null ? undefined : O.estDecimals;
       const estFmt = (e, l, h) => {
         const f = v => fmt(v, estDp);
         const fm = O.ciFormat || "bracket";
-        if (fm === "paren") return N(f(e) + " (" + f(l) + ", " + f(h) + ")");
+        if (fm === "paren") return N(f(e) + " (" + f(l) + limSep + f(h) + ")");
         if (fm === "to") return N(f(e) + " (" + f(l) + " to " + f(h) + ")");
         if (fm === "semicolon") return N(f(e) + " [" + f(l) + "; " + f(h) + "]");
-        return N(f(e) + " [" + f(l) + ", " + f(h) + "]");
+        return N(f(e) + " [" + f(l) + limSep + f(h) + "]");
       };
+      // z and p test each effect against the page's null value (0 unless the user set another one), as the null line shows
+      const zOf = (e, se) => (e - (Number.isFinite(nullV) ? nullV : 0)) / se;
       const lx = O.labelAlign === "left" ? 12 : LEFT - 8, lAnch = O.labelAlign === "left" ? "start" : "end";
       const sc = od("figureScale", 1);
       const p = [];
@@ -1052,7 +1055,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       }
 
       if (O.plotFrame) p.push("<rect x=\"" + LEFT + "\" y=\"" + (TOP - 5) + "\" width=\"" + PLOT_W + "\" height=\"" + (bodyH + 19) + "\" fill=\"none\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
-      if (O.refLabel && O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) p.push("<text x=\"" + x(nullV) + "\" y=\"" + (TOP - 9) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(O.refLabel) + "</text>");
+      if (O.refLabel && O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) p.push("<text x=\"" + x(nullV) + "\" y=\"" + (O.headerLine ? Math.max(TOP - 9, 77) : TOP - 9) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(O.refLabel) + "</text>");
       // Study rows
       const maxWForBox = (function () {
         let mx = 0;
@@ -1105,7 +1108,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // Numeric
         if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(s.est, cl, ch)) + "</text>");
         for (const c of xcols) {
-          const zz = s.est / s.se;
+          const zz = zOf(s.est, s.se);
           const v = c.id === "lower" ? N(fmt(cl, estDp)) : c.id === "upper" ? N(fmt(ch, estDp)) : c.id === "z" ? N(zz.toFixed(2)) : pStr(pTwoSided(zz)).replace(/\./g, decMark);
           p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(v) + "</text>");
         }
@@ -1130,7 +1133,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           for (const c of xcols) {
             let v = "";
             if (c.id === "lower") v = N(fmt(l, estDp)); else if (c.id === "upper") v = N(fmt(h, estDp));
-            else if (isFE && Number.isFinite(se) && se > 0) { const zz = est / se; v = c.id === "z" ? N(zz.toFixed(2)) : pStr(pTwoSided(zz)).replace(/\./g, decMark); }
+            else if (isFE && Number.isFinite(se) && se > 0) { const zz = zOf(est, se); v = c.id === "z" ? N(zz.toFixed(2)) : pStr(pTwoSided(zz)).replace(/\./g, decMark); }
             if (v) p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(v) + "</text>");
           }
           if (showW) p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N((100).toFixed(od("weightDecimals", 1))) + "%</text>");
@@ -1160,8 +1163,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             }
             p.push("<text x=\"" + lx + "\" y=\"" + (piY + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"11\" font-style=\"italic\" fill=\"" + pc + "\">" + escapeXml(lab.pi || od("labelPI", "95% PI")) + "</text>");
             if (showEst) {
-              const piT = "[" + fmt(re.piLo, estDp) + ", " + fmt(re.piHi, estDp) + "]";
+              const piT = N("[" + fmt(re.piLo, estDp) + limSep + fmt(re.piHi, estDp) + "]");
               p.push("<text x=\"" + colEst + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(piT) + "</text>");
+            }
+            for (const c of xcols) if (c.id === "lower" || c.id === "upper") {
+              p.push("<text x=\"" + c.x + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(N(fmt(c.id === "lower" ? re.piLo : re.piHi, estDp))) + "</text>");
             }
           }
         }
