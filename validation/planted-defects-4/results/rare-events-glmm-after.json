@@ -1,0 +1,910 @@
+{
+  "id": "rare-events-glmm",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "990e73a09d150a1a641b20415dc30911b62388033c2e5ce8e286a86943b5f05f",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+    "hub/shared/tests/unit/copas-heckman-rare.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs": "90c0acb95be714500eb21db6f1f95dc2e62db39d2b1ea3cdbf20f93c5506356e",
+    "hub/shared/tests/unit/copas-heckman-rare.test.mjs": "bd17a581ec0eda30708652bebee6db4aae32c11337b965de65e47ed0d6b89beb",
+    "rare-events-glmm/tests/profile-bartlett.test.cjs": "8e89842160ae51194b155551e091f2f7f37495db83e7158fece872e618e47ec4"
+  },
+  "extraSourceSha256": {
+    "rare-events-glmm/profile-bartlett.js": "6207e6b2e65302f2a912fed6ce148a6bd7c59275f13a4f4f787d92a2d0a6559e"
+  },
+  "extraBaselines": {
+    "rare-events-glmm/profile-bartlett.js": {
+      "killed": false,
+      "failures": [],
+      "tests": 23,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6dba9e49f9babab15600c4b1643e1b52dec5e6bdf6442e941fddcdbfe67ff41a"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "21e4229ec21285943036616ce2f22cdf2e7f5348e4e4038e906b4a05dd6ed8e8"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": false,
+          "failures": [],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "b990fa4e28cb4c9ce4b7e7192442bc69be5ceec6fc0ec1eeb54f88e56caf9c86"
+        }
+      ]
+    }
+  },
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 15,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "0a36fb09bc45ede21e6847153f799610327cc65c9d1079a49c7decf35fc32d9e"
+      },
+      {
+        "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 10,
+        "skipped": 0,
+        "tapSha256": "935881b7ff73191a9bd56f8cea7de92482f12710a16eef231fc7b661fa8f4544"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 5,
+    "skipped": 0,
+    "tapSha256": "113524ab785834e575eb1b8a88fb7e0b205933da1cd017c082327740f96b0efa"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 27,
+      "context": "  C.MIN_K = 4;                                // three parameters are estimated",
+      "from": "4",
+      "to": "5",
+      "review": "Reject the four-informative-study minimum.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - unusable input is refused with a reason"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "7dc5b491ba8131897229cdfd106bd454d5d94d22457ecc85c817d397234910d7"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - unusable input is refused with a reason"
+          ],
+          "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "b1d62f5036c5308004825802307146bb6d9bea5cf852a28e9ad06951330b5a79",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+            "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+            "tests": 3,
+            "skipped": 0,
+            "tapSha256": "9e4787c11868eae49c1945227ce359289c2a2c9b6d93a43def786ae36b7e2c12"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 57,
+      "context": "      const y = s.a + s.c, off = Math.log(s.n1 / s.n2), pos = s.a;               // (9): Bin(y, plogis(log(n1 / n0) + x))",
+      "from": "s.n1 / s.n2",
+      "to": "s.n2 / s.n1",
+      "review": "Reverse the CBN arm-size offset.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - paper tables: theta, CI, tau, rho and the number of unpublished studies, both examples and both models",
+        "not ok 3 - separate base-R likelihood: estimates, standard errors, likelihood and profile limits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6070ae3ade6d6f3284979351df253b86001e283339bb01cc0ef1cc1522c516e6"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - paper tables: theta, CI, tau, rho and the number of unpublished studies, both examples and both models",
+            "not ok 3 - separate base-R likelihood: estimates, standard errors, likelihood and profile limits"
+          ],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "f05a8066072a0b0132d275e43fe347cd8a17d7d232334c8420feeb5054347ec4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 76,
+      "context": "    if (tau < 0) { tau = -tau; rho = -rho; }       // the model is unchanged when tau and rho both change sign",
+      "from": "rho = -rho",
+      "to": "rho = rho",
+      "review": "Lose the correlation reflection when tau changes sign.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - separate base-R likelihood: estimates, standard errors, likelihood and profile limits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "3fafd451191bfcaf3986be02b189d391c72fa2fc50ae024de11871954bfdae47"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - separate base-R likelihood: estimates, standard errors, likelihood and profile limits"
+          ],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "132583b56477c64c0b1600fb34c40308816341167b5a4a5287df13c7682d25ee"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 78,
+      "context": "    const q = 1 / (tau * tau), r1 = 1 - rho * rho, sl = rho / (tau * Math.sqrt(r1)), a0 = a / Math.sqrt(r1);",
+      "from": "1 - rho * rho",
+      "to": "1 + rho * rho",
+      "review": "Use the wrong conditional selection variance.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - the likelihood given publication is a probability: it sums to 1 over all possible counts"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "39160b6bf0725209d7cf913f05c30cf2f618111cd38ba775924f1b4ac44200bb"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - the likelihood given publication is a probability: it sums to 1 over all possible counts"
+          ],
+          "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "6f05a1d6f84971cf33e34bd74e456fb1c16bf75bcb3a166ac5b68b6071f5fa47",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+            "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+            "tests": 3,
+            "skipped": 0,
+            "tapSha256": "9e4787c11868eae49c1945227ce359289c2a2c9b6d93a43def786ae36b7e2c12"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 89,
+      "context": "    return -(top + Math.log(s * h / tau) - LN_SQRT_2PI) + (rho ? C.logPhi(a) : 0);",
+      "from": "+ (rho ? C.logPhi(a) : 0)",
+      "to": "- (rho ? C.logPhi(a) : 0)",
+      "review": "Reverse the publication-probability normalizer.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - the likelihood given publication is a probability: it sums to 1 over all possible counts"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a7f16eb772ae81e0725b591c312fbb0b26b85bc7c79db0269167127c9d1e7888"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - the likelihood given publication is a probability: it sums to 1 over all possible counts"
+          ],
+          "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "37be3412ac765e1763f5706a0e5bed42daf848762b2b3a0cd7edca24134fe19e",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+            "testNamePattern": "^(log Phi|the likelihood given publication|unusable input)",
+            "tests": 3,
+            "skipped": 0,
+            "tapSha256": "9e4787c11868eae49c1945227ce359289c2a2c9b6d93a43def786ae36b7e2c12"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 96,
+      "context": "    const a1 = (S.qnorm(pmax) - S.qnorm(pmin)) / (Math.sqrt(hi) - Math.sqrt(lo)), a0 = S.qnorm(pmax) - a1 * Math.sqrt(hi);",
+      "from": "S.qnorm(pmax) - S.qnorm(pmin)",
+      "to": "S.qnorm(pmin) - S.qnorm(pmax)",
+      "review": "Reverse the publication-size slope.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ffa631e7329e79a83d658bf35879435ca12df517588a5e7de85ba3af0649f6fc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 98,
+      "context": "    let M = 0; a.forEach(v => { const p = Math.exp(C.logPhi(v)); M += (1 - p) / p; });     // number of unpublished studies, section 4",
+      "from": "(1 - p) / p",
+      "to": "1 - p",
+      "review": "Count missing studies as a fraction instead of inverse odds.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "23a12b18cb44f7c8de1b22d9c6da3f31aa250977b4b512598cc85349016058f4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 99,
+      "context": "    return { a, a0, a1, M, share: n.length / (n.length + M) };",
+      "from": "n.length / (n.length + M)",
+      "to": "M / (n.length + M)",
+      "review": "Report the unpublished share as the published share.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "045cbcf9568d5d87c41443f9f7920fd0d11b6ec03469bbe98963ea43bee472bf"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "decc8f46e2f4068bc60fd07c60f7c3452d040bf11bce4661a8e64bfa32e508f9"
+      }
+    },
+    {
+      "id": "M09",
+      "line": 209,
+      "context": "  C.verdict = ci => !(ci.lo <= ci.hi) ? 'none' : ci.lo > 0 ? 'above' : ci.hi < 0 ? 'below' : 'includes';",
+      "from": "ci.lo > 0",
+      "to": "ci.lo >= 0",
+      "review": "Call exact lower-limit contact evidence above zero.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "7d2dc2d7619d1357a37597f88245b57635a9e8d7cedb31e193c81bc2fdee9553"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "99aa38e29c78d4d6457e568d43900e21f128b1410826d1e4e5158060c493c6b1"
+      }
+    },
+    {
+      "id": "M10",
+      "line": 209,
+      "context": "  C.verdict = ci => !(ci.lo <= ci.hi) ? 'none' : ci.lo > 0 ? 'above' : ci.hi < 0 ? 'below' : 'includes';",
+      "from": "ci.hi < 0",
+      "to": "ci.hi <= 0",
+      "review": "Call exact upper-limit contact evidence below zero.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c3aa1cfc566c44ca30675053612134ded702a3fa326802fd71205ca4e864616d"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 rare events: interval contact with zero includes the null on both sides"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "316c54170dc536ee96816591e723ffdf7b0a7ae9a97e47a03c2d10d98635bc90"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 29,
+      "context": "    const m1 = s.a + s.c, lo = Math.max(0, m1 - s.n2), hi = Math.min(s.n1, m1), lc = new Float64Array(hi - lo + 1);",
+      "from": "Math.min(s.n1, m1)",
+      "to": "Math.min(s.n2, m1)",
+      "review": "Use control size to bound treatment counts.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "9569fb9f54823e4c0750d4e3b79b739251a30349133a80d6105f2da5a9080d83"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "d4b8e0715bb30bfeaf048dbdb9289cce84bc07fd67032cac9dd31720b52e75ca"
+      }
+    },
+    {
+      "id": "M12",
+      "line": 47,
+      "context": "    return { l: lc[j] + j * x - best - Math.log(s0), d: j - ib - m, v: Math.max(0, s2 / s0 - m * m) };",
+      "from": "d: j - ib - m",
+      "to": "d: j - ib + m",
+      "review": "Reverse centering in the exact likelihood slope.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "775a0be17ed739dfff58c0595ef059c47b7ac62407f7922fbf63abbf1cd1f343"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 109,
+      "context": "    Ts.forEach(T => { const v = P.exact(T, b).v; if (!(v > 0)) return; const w = 1 / (1 / v + tau * tau); s1 += w; s2 += w * w; s3 += w * w * w; });",
+      "from": "1 / (1 / v + tau * tau)",
+      "to": "1 / (1 / v + tau)",
+      "review": "Use tau instead of tau squared in correction weights.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - limits agree with the separate base-R implementation"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "55190b7d5202cc92fb08f0d6007f1966197d3dfdc8943a4d7d7d7b604c4b5bc3"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "5152ce68383eeb493806829b25c073e21488c4dfef02480ec7a99bd193a2835d"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - limits agree with the separate base-R implementation"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "eed2581ac29a26b9b2cf3e7c01bb831e687294f1d941ff4b861893569655f4be"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 110,
+      "context": "    const published = s1 > 0 && s2 > 0 ? s3 / (s1 * s2) : 1;     // no information at all at b: the single-study limit",
+      "from": "s3 / (s1 * s2)",
+      "to": "s3 / (s1 * s1)",
+      "review": "Replace the second-moment denominator by the first moment.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - limits agree with the separate base-R implementation",
+        "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d97d35c9ecfbf7487940dd51a5580ef5b5d837575f7c3c3e10ddfa37d351c7ed"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "a4a5b73e6367ade898e498e525d916710ce77c69fa15a52861e73c412e0131cc"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - limits agree with the separate base-R implementation",
+            "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "1d73a2b14e21f91b43b5b69665bbd93cc2ee4f7fdbdfbac34dcba8d7d3122416"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 111,
+      "context": "    return { published, corrected: published - (s1 > 0 && s2 > 0 ? s2 / (4 * s1 * s1) : 0.25) };",
+      "from": "published -",
+      "to": "published +",
+      "review": "Add the second-order correction term instead of subtracting it.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - limits agree with the separate base-R implementation",
+        "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)",
+        "not ok 5 - intervals nest, and swapping the arms mirrors them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "491668d7d6f5d3817160194702ea59f0b67d1d4a11d48bf24ccf1679fa341269"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "00a3f7b9b3c1070d7f8cc130d08c40dc15ba1155a538daada2e72cfd3da03cec"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - limits agree with the separate base-R implementation",
+            "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)",
+            "not ok 5 - intervals nest, and swapping the arms mirrors them"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "a4ba1e95249286dec59baa9283576a4408dc16677ac88f490bc5a95070582202"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 116,
+      "context": "    return 1 + 2 * c[kind];",
+      "from": "2 * c[kind]",
+      "to": "c[kind]",
+      "review": "Drop factor two from the Bartlett divisor.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - limits agree with the separate base-R implementation",
+        "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "e87b00e8854e58f5cd771e7775766c560b01b8fbfc6328e4a2d3c665f78042f9"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "6967a1de98e6d6d38ec46569e37301e9b5122a94f989380c0bb835a2b766fa83"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - limits agree with the separate base-R implementation",
+            "not ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "52101e605305a64a813f4a7ca7b759dc796eecf018c94dc5f3b7871a4824670e"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 124,
+      "context": "    if (Ts.length < 2) throw Error('Need at least 2 studies that carry information on the odds ratio; found ' + Ts.length);",
+      "from": "< 2",
+      "to": "< 3",
+      "review": "Reject the supported two-study case.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "120021d83aba2b9aef6c8762240b338b5fa6ef73e0bcf9a601c1ec9665c5cb40"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "f70d91795de692d27af100d8ae7a11f069362ad12639e5dab6a04f8d604d2840"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 172,
+      "context": "    const S = P.setup(rows), max = P.maximum(S), z = Stats.qnorm(0.5 + L / 200), crit = z * z;",
+      "from": "0.5 + L / 200",
+      "to": "L / 100",
+      "review": "Use a one-sided confidence quantile.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 3 - limits agree with the separate base-R implementation",
+        "not ok 7 - p-value and interval agree about OR = 1"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "4d855ff269a2effcd3acf239aa202b47946907adec24f8aa2ff233bccf58d189"
+        },
+        {
+          "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "c544845b9f801703a1b6de98e5a2a76b8b1c60ef11324c6db94932d10593f610"
+        },
+        {
+          "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - limits agree with the separate base-R implementation",
+            "not ok 7 - p-value and interval agree about OR = 1"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "d2474da5b0a1711d23c0860050a9cfe3640204e5198e5586fdd3f33b82237482"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 173,
+      "context": "    const at0 = P.statistic(S, max, 0), out = { level: L, k: S.k, theta: max.theta, tau2: max.tau * max.tau, side: S.side,",
+      "from": "tau2: max.tau * max.tau",
+      "to": "tau2: max.tau",
+      "review": "Return SD as heterogeneity variance.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD4 rare events: reported tau squared reconstructs the maximized heterogeneous likelihood"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD4 rare events: reported tau squared reconstructs the maximized heterogeneous likelihood"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "dfa3e99ef68672ede07d222baddadf027d3c0865d1591a7241408dec12f2e0c3"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD4 rare events: reported tau squared reconstructs the maximized heterogeneous likelihood"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "4e14e29cf0bdefb6df00ebb553887328c3ff7e61832c4deb138678a32556f6e0"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 171,
+      "context": "    if (!Number.isFinite(L) || L < 50 || L >= 100) throw Error('Confidence level: type it in per cent, from 50 to below 100, e.g. 95');",
+      "from": "L < 50",
+      "to": "L <= 50",
+      "review": "Reject the documented 50 percent confidence boundary.",
+      "file": "rare-events-glmm/profile-bartlett.js",
+      "tests": [
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "651b9fbfcbd4a44bd4c6038937f5ea866f28f7caed1b39ab49d77f336f6ce157"
+        }
+      ],
+      "selectedTests": [
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "626cf9e4cbe9eb2fd9e6a0fa566c19a2a2242ab2e8eeed09aec0ce54660f49d8"
+      }
+    }
+  ]
+}

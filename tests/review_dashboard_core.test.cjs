@@ -36,7 +36,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, plan: {} };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, thresholds: {}, plan: {} };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -173,4 +173,29 @@ test("typed baseline risks survive a link by outcome; damaged ones are dropped",
   const D = require("../shared/review-dashboard-core.js");
   const back = D.decodeState(D.encodeState({ text: "a", baselines: { 0: 200, 1: 0.5, 2: 1000, 3: "9", x: 5, 4: null } }));
   assert.deepStrictEqual(back.baselines, { 0: 200, 1: 0.5 }); assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "a" })).baselines, {});
+});
+
+test("Smallest effect that matters: where the interval sits against the band, cleaned for links", () => {
+  const f = (lo, hi) => ({ lo: Math.log(lo), hi: Math.log(hi) });
+  assert.equal(D.importance(f(0.5, 0.7), 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(1.4, 2), 1 / 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(0.9, 0.98), 0.85, "log").kind, "small");
+  assert.equal(D.importance(f(0.9, 1.05), 0.85, "log").kind, "trivial");
+  assert.equal(D.importance(f(0.6, 1.0), 0.85, "log").kind, "straddle");
+  assert.equal(D.importance({ lo: 0.1, hi: 0.5 }, -0.3, "identity").kind, "straddle");
+  assert.equal(D.importance(f(0.5, 0.7), 1, "log"), null);
+  assert.equal(D.importance({ lo: 0, hi: 1 }, 0.5, "logit"), null);
+  assert.deepEqual(D.cleanThresholds({ 0: 0.85, 1: 0, 2: "x", 99999: 1, a: 3 }), { 0: 0.85 });
+  assert.equal(D.decodeState(D.encodeState({ text: "a,b\n1,2", method: "REML", knha: true, exclude: [], outcome: 0, excludeAll: {}, thresholds: { 0: 0.85, 1: 0 } })).thresholds[0], 0.85);
+});
+test("Smallest effect that matters: correlations are compared as correlations; the band shows the threshold as typed", () => {
+  const z = (lo, hi) => ({ lo: Math.atanh(lo), hi: Math.atanh(hi) });
+  assert.equal(D.importance(z(0.48, 0.6), 0.5, "fisher").kind, "straddle"); // 0.48 is z = 0.523, above 0.5 only on the z scale
+  assert.equal(D.importance(z(0.51, 0.6), 0.5, "fisher").kind, "beyond");
+  assert.deepEqual(D.importance(z(0.1, 0.2), 0.5, "fisher").text, ["-0.50", "0.50"]);
+  assert.equal(D.importance(z(0.1, 0.2), 1, "fisher"), null); assert.equal(D.validThreshold(-1.2, "fisher"), false);
+  const r = { lo: Math.log(0.5), hi: Math.log(0.7) };
+  assert.deepEqual(D.importance(r, 0.85, "log").text, ["0.85", "1.18"]); assert.deepEqual(D.importance(r, 0.875, "log").text, ["0.875", "1.143"]);
+  assert.deepEqual(D.importance(r, 0.995, "log").text, ["0.9950", "1.0050"]); assert.deepEqual(D.importance(r, 0.001, "identity").text, ["-0.0010", "0.0010"]);
+  assert.equal(D.importance(r, 0.85, "log").side, "below"); assert.equal(D.importance({ lo: 0.4, hi: 0.7 }, 0.85, "log").side, "above");
 });
