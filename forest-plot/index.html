@@ -620,10 +620,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
         // A minus sign copied from a PDF, Word or the web (U+2212, or an en dash) at the start of a cell is an ordinary minus.
-        const raw = lines[i].trim().replace(/(^|[,\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, "$1-");
+        const lineMinus = lines[i].replace(/(^|[,\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, "$1-");
+        const raw = lineMinus.trim();
         if (!raw || raw.startsWith("#")) continue;
         // after a tab-separated header with extra columns only tabs part the fields, so "Smith, 2001" stays one label
-        const parts = ext && ext.tabs ? lines[i].split("\t").map(c => c.trim()) : raw.split(/\s*[,\t]\s*/);
+        const parts = ext && ext.tabs ? lineMinus.split("\t").map(c => c.trim()) : raw.split(/\s*[,\t]\s*/);
         if (firstRecord && parts.length >= 4 && /^(estimate|est|effect|yi)$/i.test(parts[1].trim()) && /^(se|sei|standard[ _-]?error)$/i.test(parts[2].trim())) {
           firstRecord = false;
           const cols = parts.slice(3).map(c => c.trim());
