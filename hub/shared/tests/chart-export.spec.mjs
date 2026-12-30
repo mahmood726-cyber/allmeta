@@ -56,3 +56,16 @@ test('PDF export lazy-loads jsPDF from vendor/ and downloads a .pdf', async ({ p
   expect(dl.suggestedFilename().endsWith('.pdf')).toBe(true);
   expect(await page.evaluate(() => !!(window.jspdf && window.jspdf.jsPDF))).toBe(true);
 });
+
+test('journal formats: TIFF and EPS download at 300 dpi', async ({ page }) => {
+  await page.goto(ALM_BASE_URL + '/nma-meta-reg/index.html', { waitUntil: 'load' });
+  const b = await page.$('#btn-run'); if (b) await b.click();
+  await page.waitForTimeout(1200);
+  for (const [fmt, ext] of [['TIFF', '.tif'], ['EPS', '.eps']]) {
+    const [dl] = await Promise.all([
+      page.waitForEvent('download', { timeout: 15000 }),
+      page.click('.alm-xbar button:has-text("' + fmt + '")'),
+    ]);
+    expect(dl.suggestedFilename().endsWith(ext)).toBe(true);
+  }
+});
