@@ -659,7 +659,7 @@
       } else if (type === "proportion") {
         measure = "PLO"; scale = "logit";
         var x = g(r, "events"), nt = g(r, "total");
-        if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
+        if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { extra = { px: x, pn: nt }; var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
       } else if (type === "effect-se" || type === "effect-ci") {
         var est = g(r, "est"), hdr = norm(det.effectIs || table.headers[m.est]);
         var ratio = RATIO_NAME.test(hdr);
@@ -677,7 +677,7 @@
           else { yi = est; var sy = (hi - lo) / (2 * Z975); vi = sy * sy; }
         }
       } else ok = false;
-      if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push({ label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null });
+      if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push(extra.pn === undefined ? { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null } : { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null, px: extra.px, pn: extra.pn }); // px, pn: events and total of a proportion, for the as-published panel
       else dropped.push({ label: label, row: i + 1 });
     });
     return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };

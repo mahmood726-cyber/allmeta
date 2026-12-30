@@ -1,0 +1,839 @@
+{
+  "id": "hta",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "5c0ab94c2ad66dd6e1dcd73ddd8e929273ab5477d3c8b483492350f75556aa24",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+    "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+    "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs",
+    "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-hta.test.mjs": "ecf5f08dc39542bb5e1f352a5d3e6304a6711f6166b5d3e27db83364a3f79e22",
+    "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs": "8ede10cf95f06a1c63fb4abe453fe5f3dd8510930cdab86026c078832fcf44ce",
+    "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs": "b3c7922509343c9dadc0e9cd5cff7e0fd965a005abec5f708f018768b0eb07b1",
+    "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs": "2e602ac56f64f1632d73e513ecdabf99d21fed09c88053bf6a5f1e60eab22655"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 33,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "3fb49c87c42266295f20d3468bea9838e6edb3e967e747e8102c8f04e9ffe720"
+      },
+      {
+        "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "ace4f23bf82c2191f4d74eda899dde5cce53496947630fd0f865b5f84ec2eaf2"
+      },
+      {
+        "file": "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 10,
+        "skipped": 0,
+        "tapSha256": "bd9ce0109d12c8abd0e793c6290ca4fb5d433ec150df59ba16e9c8626761244f"
+      },
+      {
+        "file": "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 13,
+        "skipped": 0,
+        "tapSha256": "5cab50b63c3e555465abfc75ed9c32a92b23d9bfeba346c077f647a0ed61ffc9"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 4,
+    "skipped": 0,
+    "tapSha256": "78ff44ec62743ea9509f9b2e13e1b0cd5f772864c8c112f708cfd7efa8d6821c"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 58,
+      "context": "            Math.ceil(settings.time_horizon / settings.cycle_length),",
+      "from": "Math.ceil",
+      "to": "Math.floor",
+      "review": "Drop the final partial cycle instead of rounding the horizon up.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dd694deb8f019dfad4019413fab21d6f24dbe6d87ab5a6abe7d0c875333cfc60"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "e1ae60aeb283c9aeddc1959055df52cbadb542dd496308709d27b446ff78adff"
+      }
+    },
+    {
+      "id": "M02",
+      "line": 99,
+      "context": "        for (let cycle = 0; cycle <= cycles; cycle++) {",
+      "from": "<=",
+      "to": "<",
+      "review": "Omit the terminal occupancy and half-cycle contribution.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9f20256621b00fc94bbdf6f8aa9dabe4d56674271d8d421f2b066b1d22ca8c56"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 127,
+      "context": "            const progressed = osProb - pfsProb;",
+      "from": "osProb - pfsProb",
+      "to": "pfsProb - osProb",
+      "review": "Reverse progressed-state occupancy.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "fecaa3fedd5795cd9d17bdac89283d1b0724add69c43814ea2ea55dc5bb1f74c"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "48df9b156e9219f6cc2acfa9478dccf19b05984d0cbb201eb9fcac2bff37b9fd"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 123,
+      "context": "            pfsProb = Math.min(pfsProb, osProb);",
+      "from": "Math.min",
+      "to": "Math.max",
+      "review": "Allow progression-free survival to exceed overall survival.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "62ed7a16f3d13d2a7c38122aca17df058d6febdaa2bfd9764923943c2f845d56"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "49a5bcf4ffaeef57e4389b1a17764ef137513b93504d4c7886f2054d2a019148"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 145,
+      "context": "                    hccFactor = 0.5;",
+      "from": "0.5",
+      "to": "1",
+      "review": "Remove trapezoidal endpoint half weights.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6c2c2d2b26ec83d3636b919c2825b9631483db59ce9722cbbfabc2b62e56b4d9"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "749019af5acf7c99b1b5487bb88cb0a3ac4a3e1e6a0cef4cc8205e8570dfbb88"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 158,
+      "context": "            const cycleCost = (pfs * cPFS + progressed * cProgressed) * settings.cycle_length * hccFactor;",
+      "from": "pfs * cPFS + progressed * cProgressed",
+      "to": "pfs * cProgressed + progressed * cPFS",
+      "review": "Swap state costs.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d0bd877b4830b5a05f4687f9f30c3942034b8aeb491c01bfda0e143edacbe4a2"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "5d20abc54f92740e1be0ff25fa68a7192e4c694c23e46a88d6826077e00228ea"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 171,
+      "context": "            const cycleQaly = (pfs * uPFS + progressed * uProgressed) * settings.cycle_length * hccFactor;",
+      "from": "pfs * uPFS + progressed * uProgressed",
+      "to": "pfs * uProgressed + progressed * uPFS",
+      "review": "Swap state utilities.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0419aa8051b8c16c01b2619072939ac9a4d72e12fcd3eed024018fc2ba93bee1"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "04c462215389499d3dafc681e37097eb7aea1d3dee8d4ac2c44984c032b70ec5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 164,
+      "context": "                const newDeaths = dead - prevDead;",
+      "from": "dead - prevDead",
+      "to": "dead + prevDead",
+      "review": "Charge cumulative deaths again at later cycles.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "265bd303ed5af2fbdfd6d4d85b5decb26425ecbee8ac5fda71026f2c767495e7"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "21db1f2485852610bcf1e1036d47c55fd71838bc25fbf726cc651dbe54c71533"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 166,
+      "context": "                    costAccum.add(newDeaths * cDeath * discountCost);",
+      "from": "newDeaths * cDeath * discountCost",
+      "to": "newDeaths * cDeath",
+      "review": "Omit discounting of one-time death costs.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "fbea36d1bba430d20f4f3ffb25b3c172adfbd71b797bdc32d4c7d618ae1fd842"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "834aabecaebd11e70cf324299ce95ea152135cc3a768d014f36768591798b98b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 454,
+      "context": "            discount_rate_costs: s.discount_rate_costs ?? 0.035,",
+      "from": "??",
+      "to": "||",
+      "review": "Treat a zero cost discount rate as missing.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "796df2b2239a8817e9e50d404ce97e41160948bb2b3af92f2291f86c10128869"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "95a4487cf9415aa331fc3e6c991c43c5420c22ead1790bb4d0721f9131ac8ff9"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 83,
+      "context": "        const uProgressed = parameters.u_progressed ?? 0.7;",
+      "from": "??",
+      "to": "||",
+      "review": "Replace a valid zero utility with the default.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4d4118bf8dea34ce101d3b037b8441af0f148dbab5d4bc30854ccea72180a7b6"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1034ffcfca0333aeb5593192d69150197c118f75efc203a84676b708a88ace75"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 492,
+      "context": "        return Math.pow(1 + rate, -time);",
+      "from": "-time",
+      "to": "time",
+      "review": "Increase rather than discount future outcomes.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+        "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+        "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+        "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a44b3b0bce01ccf0b23b2eec415599793e49651fd80a456ad224e81d3b279dad"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - trapezoidal models with positive discount rates and utilities equal R",
+            "not ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%",
+            "not ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7",
+            "not ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "54851dfc74ebd1de04641b50a4c713248e208823184763457c889ca5ca5a78ba"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 242,
+      "context": "        const cum = [hr * H0(start)];",
+      "from": "hr * H0(start)",
+      "to": "H0(start)",
+      "review": "Lose the accumulated treatment benefit before waning.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 3 - exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 4 - os_hr 2: survival never rises and nobody returns from the dead state",
+        "not ok 5 - exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 7 - exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 8 - os_hr 1.5: survival never rises and nobody returns from the dead state",
+        "not ok 9 - a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve",
+        "not ok 11 - Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)",
+        "not ok 12 - median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "421780ef1b1f365872521594f3b31410091e3b4eecc08b529cbb4c95442eb962"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "78ac58543970c9c9618c3278fd29a7f43047829434a2ead321277495f05910b6"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "03c58288e13194316f00c1d3f40f60a5502b28c6363f278552db15548802888f"
+        },
+        {
+          "file": "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 3 - exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 4 - os_hr 2: survival never rises and nobody returns from the dead state",
+            "not ok 5 - exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 7 - exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 8 - os_hr 1.5: survival never rises and nobody returns from the dead state",
+            "not ok 9 - a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve",
+            "not ok 11 - Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)",
+            "not ok 12 - median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace"
+          ],
+          "tests": 13,
+          "skipped": 0,
+          "tapSha256": "e4aa6deb07479d8e54bf2bba313d06c96e65e44b8a235b2f802bbb924c55076a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 238,
+      "context": "            return hr + progress * (1 - hr);",
+      "from": "1 - hr",
+      "to": "hr - 1",
+      "review": "Wane the hazard ratio away from one.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 3 - exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 5 - exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 6 - os_hr 0.25: survival never rises and nobody returns from the dead state",
+        "not ok 7 - exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+        "not ok 9 - a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve",
+        "not ok 11 - Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)",
+        "not ok 12 - median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6051459aa68b28810c7372c6c9a9a8c6f2e8fb8f4a20e38d8c2b4c6331baeb74"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "afb016f96f5af9bc85107a58ca9e931df0a99c8c740974a9661346f51a9ea9ec"
+        },
+        {
+          "file": "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 10,
+          "skipped": 0,
+          "tapSha256": "416c98ceb54783a8cf57a471cd03c9614d4eed889db3d2e5318015422fdf832d"
+        },
+        {
+          "file": "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 3 - exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 5 - exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 6 - os_hr 0.25: survival never rises and nobody returns from the dead state",
+            "not ok 7 - exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle",
+            "not ok 9 - a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve",
+            "not ok 11 - Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)",
+            "not ok 12 - median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace"
+          ],
+          "tests": 13,
+          "skipped": 0,
+          "tapSha256": "e216ce7cd9f8403f40c79c5c9cbd19000bbfa86d436f99d4971e6730d337233d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 591,
+      "context": "        const incCosts = intResults.total_costs - compResults.total_costs;",
+      "from": "intResults.total_costs - compResults.total_costs",
+      "to": "compResults.total_costs - intResults.total_costs",
+      "review": "Reverse incremental costs in the comparative result.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2c5460a51e9ba03bb69f4e81f17c329ebdef7beca7017e669e3e26b497c73221"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "4116ea8aa74dcc13315355661ac3af7b178717d47d6b6883e15259e81419503a"
+      }
+    },
+    {
+      "id": "M16",
+      "line": 592,
+      "context": "        const incQalys = intResults.total_qalys - compResults.total_qalys;",
+      "from": "intResults.total_qalys - compResults.total_qalys",
+      "to": "compResults.total_qalys - intResults.total_qalys",
+      "review": "Reverse incremental QALYs.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ddcc9cd2b511503d4ea1248ead4daab654c647be6fd4f49b214b8a2cdf817174"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "5b64fe930169499570061c61ed4e2064970e90b455193754bb7cb71f81b1e8bb"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 593,
+      "context": "        const incLY = intResults.life_years - compResults.life_years;",
+      "from": "intResults.life_years - compResults.life_years",
+      "to": "compResults.life_years - intResults.life_years",
+      "review": "Reverse incremental life years.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4ad803cba5c6550f0a4a6d0a3650a1fe4ef568fcfc841142751144b0a57c597f"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "e68d912c74064a0dc112473f3f0565df63c1c243b100a804d43f35ee4f084951"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 598,
+      "context": "        if (incQalys > 0.001) {",
+      "from": "> 0.001",
+      "to": ">= 0.001",
+      "review": "Treat exact QALY threshold contact as a material gain.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 HTA: exact 0.001 QALY contact remains inside the comparative materiality tolerance"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 HTA: exact 0.001 QALY contact remains inside the comparative materiality tolerance"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a71b6f6f14c015627364d1c048c3318991d285e99e85345c078a603ab5efe243"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 HTA: exact 0.001 QALY contact remains inside the comparative materiality tolerance"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "822e90f35a20daf57258911853cd1307030f5d1e4bc43623f4ce2991410b790d"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 540,
+      "context": "        if (survFn(maxTime) > 0.5) {",
+      "from": "> 0.5",
+      "to": ">= 0.5",
+      "review": "Lose a median exactly at the time horizon.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 HTA: a median at the horizon is reached, and an unreached median stays null"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 HTA: a median at the horizon is reached, and an unreached median stays null"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "7552c6a3acf836acd55d726220ea8ca2d5b79644ac4c709bd916363fa87a822c"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 HTA: a median at the horizon is reached, and an unreached median stays null"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "e602f752d491041f9e5a14169bce62cddaa0ac020f0e341dfc84bf22ae0e5257"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 507,
+      "context": "            extrapolation_ratio: settings.time_horizon / extrapolationStart,",
+      "from": "settings.time_horizon / extrapolationStart",
+      "to": "settings.time_horizon * extrapolationStart",
+      "review": "Multiply rather than divide the extrapolation ratio.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0b8b2cca24934dbfd12aacf27e33f8cda8cb656c99a01109e221e3b6b657d997"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "06e0e9e4aff374db34d18eb52092bde1d5a7dfc5d7300fe56e48988d0d9571a5"
+      }
+    }
+  ]
+}
