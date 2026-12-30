@@ -1,0 +1,282 @@
+name: Sparse round 3 benchmark (one shot; this file replaces the round 2 workflow on the round 3 branch only)
+
+'on':
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full 40-character commit on the round 3 branch that holds the frozen protocol, candidate, grid and harness
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sparse-round3-official-one-shot
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_OPTIONS: --max-old-space-size=4096
+  BENCHMARK_COMMIT: ${{ inputs.commit }}
+
+# 192 settings * 1000 repetitions = 192000 datasets. Twelve round-robin slices
+# have 16 settings / 16000 datasets each. At 0.33 s/dataset measured on Windows,
+# Round 3: the data are generated once (fast JS arms only). PCL-RE is slow (about 0.2 to 1 s per dataset), so it runs in the
+# same 16 whole-setting slices as the native R arms (12 settings, 12000 datasets each) and is merged before scoring.
+# 16 of the free-plan 20 slots. The official run has one dispatch; a technical failure is repaired by re-running the failed
+# jobs only, never by a second dispatch, and never by changing a rule.
+# No retries. A timeout/install/artifact/validation error is execution failure,
+# never a benchmark verdict. All 1000 repetitions are required.
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the frozen protocol, candidate, grid and harness
+        run: python3 .github/scripts/sparse_round3_gate.py freeze
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-round3-freeze-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-freeze/
+          if-no-files-found: error
+          retention-days: 90
+
+  js:
+    needs: freeze
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Generate official datasets once and hash every exported file
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(node --version)" = v24.15.0
+          mkdir round3-js
+          git rev-parse HEAD > round3-js/commit.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > round3-js/run-id.txt
+          /usr/bin/time -v -o round3-js/timing.txt \
+            timeout --signal=TERM --kill-after=30s 100m \
+            node benchmark/known-truth/sparse-round3/run-round3.cjs \
+              --benchmark --out round3-js/data 2>&1 | tee round3-js/generation.log
+          python3 .github/scripts/sparse_round3_gate.py hash round3-js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-round3-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-js/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+      # Partial output of a failed attempt keeps its own name: the name above must stay free for the re-run.
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: sparse-round3-failed-js-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-js/
+          if-no-files-found: ignore
+          retention-days: 90
+          compression-level: 1
+
+  r:
+    needs: [freeze, js]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        slice: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      SLICE: ${{ matrix.slice }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sparse-round3-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-r/
+      - name: Verify dataset artifact before installing or fitting
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(cat round3-r/commit.txt)" = "$BENCHMARK_COMMIT"
+          test "$(cat round3-r/run-id.txt)" = "$GITHUB_RUN_ID"
+          python3 .github/scripts/sparse_round3_gate.py verify round3-r
+      - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 10
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 30
+        with:
+          packages: |
+            metafor@5.2-1
+            meta@8.5-0
+            jsonlite@2.0.0
+          working-directory: benchmark/known-truth/sparse-round3
+          dependencies: '"hard"'
+          cache-version: sparse-round3-v1
+      - name: Verify pinned native versions and record complete environment
+        run: |
+          set -euo pipefail
+          mkdir round3-slice
+          Rscript --vanilla - <<'RS'
+          expected <- c(metafor="5.2-1", meta="8.5-0", jsonlite="2.0.0")
+          stopifnot(as.character(getRversion()) == "4.6.0")
+          for (pkg in names(expected)) {
+            stopifnot(requireNamespace(pkg, quietly=TRUE))
+            stopifnot(packageVersion(pkg) == package_version(expected[[pkg]]))
+          }
+          writeLines(capture.output(sessionInfo()), "round3-slice/sessionInfo.txt")
+          write.csv(installed.packages()[, c("Package", "Version", "LibPath", "Built")],
+                    "round3-slice/installed-packages.csv", row.names=FALSE)
+          jsonlite::write_json(list(R=R.version.string, requested=as.list(expected),
+            actual=lapply(names(expected), function(pkg) list(package=pkg,
+              version=as.character(packageVersion(pkg))))),
+            "round3-slice/r-versions.json", auto_unbox=TRUE, pretty=TRUE)
+          RS
+      - name: Fit one whole-setting slice without regenerating data
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v -o round3-slice/timing.txt \
+            timeout --signal=TERM --kill-after=30s 150m \
+            node benchmark/known-truth/sparse-round3/r-run-round3.cjs \
+              --input round3-r/data --slice "$SLICE/16" 2>&1 | tee round3-slice/native-r.log
+          cp "round3-r/data/r-raw.slice-$SLICE-of-16.json" round3-slice/
+          cp round3-r/commit.txt round3-r/run-id.txt round3-slice/
+      - name: PCL-RE on the same slice, from the same exported datasets
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v -o round3-slice/timing-pcl.txt \
+            timeout --signal=TERM --kill-after=30s 170m \
+            node benchmark/known-truth/sparse-round3/pcl-run-round3.cjs \
+              --input round3-r/data --slice "$SLICE/16" 2>&1 | tee round3-slice/pcl-re.log
+          cp "round3-r/data/pcl-raw.slice-$SLICE-of-16.json" round3-slice/
+          python3 .github/scripts/sparse_round3_gate.py hash round3-slice
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-round3-slice-${{ matrix.slice }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-slice/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
+      # Partial output of a failed attempt keeps its own name: the name above must stay free for the re-run.
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: sparse-round3-failed-slice-${{ matrix.slice }}-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-slice/
+          if-no-files-found: ignore
+          retention-days: 90
+          compression-level: 1
+
+  score:
+    needs: [freeze, js, r]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sparse-round3-js-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-r/
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sparse-round3-slice-*-${{ github.run_id }}-${{ inputs.commit }}
+          path: round3-slices/
+          merge-multiple: false
+      - name: Verify all artifacts and collect exactly sixteen unique slices
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BENCHMARK_COMMIT"
+          test "$(cat round3-r/commit.txt)" = "$BENCHMARK_COMMIT"
+          test "$(cat round3-r/run-id.txt)" = "$GITHUB_RUN_ID"
+          python3 .github/scripts/sparse_round3_gate.py verify round3-r
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+          commit, run = os.environ['BENCHMARK_COMMIT'], os.environ['GITHUB_RUN_ID']
+          root = Path('round3-slices')
+          names = [f'sparse-round3-slice-{k}-{run}-{commit}' for k in range(16)]
+          assert set(p.name for p in root.iterdir()) == set(names), 'Missing/duplicate/unexpected artifacts'
+          for k, name in enumerate(names):
+              folder = root / name
+              subprocess.run([sys.executable, '.github/scripts/sparse_round3_gate.py', 'verify', str(folder)], check=True)
+              assert (folder / 'commit.txt').read_text().strip() == commit
+              assert (folder / 'run-id.txt').read_text().strip() == run
+              raw = f'r-raw.slice-{k}-of-16.json'
+              assert [p.name for p in folder.glob('r-raw*.json')] == [raw]
+              target = Path('round3-r/data') / raw
+              assert not target.exists(), 'Duplicate slice destination'
+              shutil.copyfile(folder / raw, target)
+              pcl = f'pcl-raw.slice-{k}-of-16.json'
+              assert [p.name for p in folder.glob('pcl-raw*.json')] == [pcl]
+              ptarget = Path('round3-r/data') / pcl
+              assert not ptarget.exists(), 'Duplicate PCL slice destination'
+              shutil.copyfile(folder / pcl, ptarget)
+          PY
+      - name: Merge then score once with unchanged rules
+        run: |
+          set -euo pipefail
+          mkdir round3-score
+          node benchmark/known-truth/sparse-round3/r-run-round3.cjs \
+            --input round3-r/data --merge 16 2>&1 | tee round3-score/merge.log
+          node benchmark/known-truth/sparse-round3/pcl-run-round3.cjs \
+            --input round3-r/data --merge 16 2>&1 | tee -a round3-score/merge.log
+          /usr/bin/time -v -o round3-score/timing.txt \
+            node benchmark/known-truth/sparse-round3/score-round3.cjs \
+              --input round3-r/data --out round3-score/report 2>&1 | tee round3-score/scorer.log
+      - name: Print the unchanged scorer verdict
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const result = JSON.parse(fs.readFileSync('round3-score/report/results-round3.json', 'utf8'));
+          console.log(result.verdict);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `Commit: ${process.env.BENCHMARK_COMMIT}\n\nRun: ${process.env.GITHUB_RUN_ID}\n\n${result.verdict}\n`);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          # The attempt number lets a re-run after a technical failure save its report too.
+          name: sparse-round3-score-attempt-${{ github.run_attempt }}-${{ github.run_id }}-${{ inputs.commit }}
+          path: |
+            round3-score/
+            round3-r/
+            round3-slices/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 1
