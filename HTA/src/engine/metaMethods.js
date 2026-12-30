@@ -78,6 +78,10 @@ class MetaAnalysisMethods {
             if (typeof s.se !== 'number' || !Number.isFinite(s.se) || s.se <= 0) {
                 throw new Error(`Study ${i + 1}: se must be a positive number`);
             }
+            const variance = s.se ** 2;
+            if (!(variance > 0) || !Number.isFinite(variance) || !Number.isFinite(1 / variance)) {
+                throw new RangeError(`Study ${i + 1}: SE is outside the supported numerical range; rescale effects and SEs together`);
+            }
         }
 
         const method = options.method || this.options.method;
