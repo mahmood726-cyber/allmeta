@@ -371,6 +371,12 @@ From:     metafor 4.8-0 (GPL (>= 2))
 Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
 
 ----------------------------------------------------------------------------
+File:     pubbias-tests/sensitivity.js
+Ported:   pubbias_meta() and pubbias_svalue(); robu() with user weights
+From:     PublicationBias 2.4.0 (GPL-2 only); robumeta 2.1 (GPL-2 only)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+
+----------------------------------------------------------------------------
 File:     pubbias-tests/selmodel-panel.js
 Ported:   selmodel.rma.uni(); R's pnorm and qnorm
 From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)

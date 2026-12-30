@@ -147,6 +147,34 @@
     return P.done() && P;
   }
 
+  function secRob() {
+    var P = section("Risk of bias", "Does risk of bias change the answer?"), p = P.text(), leaveHigh = el("button", null, "Leave out high-risk studies"), lowOnly = el("button", null, "Keep low-risk studies only"), allBack = el("button", null, "Put everything back");
+    leaveHigh.type = lowOnly.type = allBack.type = "button"; P.ctrl.appendChild(leaveHigh); P.ctrl.appendChild(lowOnly); P.ctrl.appendChild(allBack);
+    var tbl = el("table", "tbl"); P.fig.appendChild(tbl);
+    // Which studies in use a button would leave out. Studies dropped by hand stay out; at least two studies must remain.
+    function drops(keep) { var out = []; S.studies.forEach(function (s, i) { if (S.exclude.indexOf(i) < 0 && !keep(s)) out.push(i); }); return S.studies.length - S.exclude.length - out.length >= 2 ? out : []; }
+    // S.exclude is changed in place: the write-up, the saved report and the other outcomes read the same array (excludeAll in page.js).
+    function setExcl(keep) { drops(keep).forEach(function (i) { S.exclude.push(i); }); update(); }
+    function notHigh(s) { return s.rob !== "high"; } function isLow(s) { return s.rob === "low"; }
+    leaveHigh.addEventListener("click", function () { setExcl(notHigh); }); lowOnly.addEventListener("click", function () { setExcl(isLow); });
+    allBack.addEventListener("click", function () { S.exclude.length = 0; update(); });
+    P.cap.textContent = "Studies are grouped by the risk-of-bias rating in your data. Groups are observational comparisons across studies: they were not randomised to their rating, and small groups have little power.";
+    P.update = function () {
+      var kept = S.studies.filter(function (x, i) { return S.exclude.indexOf(i) < 0; }), rows = [["Studies in use", kept], ["Low risk only", kept.filter(function (x) { return x.rob === "low"; })], ["Low risk or some concerns", kept.filter(function (x) { return x.rob === "low" || x.rob === "some"; })], ["Some concerns only", kept.filter(function (x) { return x.rob === "some"; })], ["High risk only", kept.filter(function (x) { return x.rob === "high"; })]];
+      var base = fit(), lowF = D.fit(rows[1][1], { method: S.method, knha: S.knha });
+      tbl.textContent = ""; var hr = el("tr"); ["Studies", "Pooled effect (95% interval)", "τ²", "I²"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); hr.firstChild.textContent = "Group (number of studies)"; tbl.appendChild(hr);
+      rows.forEach(function (rw, j) { var g = D.fit(rw[1], { method: S.method, knha: S.knha }); if (j > 0 && (!g || (j === 2 && rw[1].length === kept.length))) return; var tr = el("tr"); tr.appendChild(el("td", null, rw[0] + " (" + rw[1].length + ")")); tr.appendChild(el("td", null, g ? ci(g) : "fewer than two studies")); tr.appendChild(el("td", null, g ? f(g.tau2, 3) : "–")); tr.appendChild(el("td", null, g ? f(g.I2, 0) + "%" : "–")); tbl.appendChild(tr); });
+      var q = D.runAnalysis("robgroups", S.studies, cfg());
+      leaveHigh.disabled = !drops(notHigh).length; lowOnly.disabled = !drops(isLow).length; allBack.disabled = !S.exclude.length;
+      var nLow = rows[1][1].length, none = kept.filter(function (x) { return !x.rob; }).length, say;
+      if (nLow === kept.length) say = ["All " + nLow + " studies in use are rated low risk, so there is nothing to compare them with. "];
+      else if (!lowF || !base) say = ["Not enough low-risk studies to pool on their own. "];
+      else say = ["With only the low-risk studies (" + nLow + ") the pooled effect is ", { n: ci(lowF) }, ", against ", { n: ci(base) }, " for all " + kept.length + " studies in use. " + (lowF.hi - lowF.lo > base.hi - base.lo ? "The interval is wider, as is usual with fewer studies, so compare the point estimates as well as the intervals. " : "Compare the point estimates as well as the intervals. ")];
+      if (none) say.push(none + (none === 1 ? " study in use has" : " studies in use have") + " no rating and " + (none === 1 ? "is" : "are") + " counted only in the first row. ");
+      num(p, say.concat([q && q.rows && q.rows.length >= 2 ? q.text : "Fewer than two risk-of-bias groups have two or more studies, so no comparison between groups is made."]));
+    };
+    return P.done() && P;
+  }
   function secLOO() {
     var P = section("Does one study carry it?", "Take each study out in turn"), p = P.text(), btn = el("button", null, "Drop the most influential study"), back = el("button", null, "Put everything back");
     btn.type = back.type = "button"; P.ctrl.appendChild(btn); P.ctrl.appendChild(back);
@@ -359,7 +387,7 @@
     var top = el("div"); var by = el("div", "byline", "Review dashboard · " + S.studies.length + " studies"); top.appendChild(by); h._by = by; var H1 = el("h1", "headline"), deck = el("p", "deck"); top.appendChild(H1); top.appendChild(deck);
     var chips = el("div", "row"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Outcome"); if (S.outcomes.length > 1) { chips.appendChild(el("span", "hint", "Outcome: ")); S.outcomes.forEach(function (o, i) { var b = el("button", null, o.name); b.type = "button"; b.dataset.i = i; b.addEventListener("click", function () { window.AlmDashPick(i); }); chips.appendChild(b); }); top.appendChild(chips); }
     h._chips = chips; h.appendChild(top);
-    parts = (S.outcomes.length > 1 ? [secReview()] : []).concat([secForest(), secCum(), secLOO(), secMethods(), secSpec(), secNext(), secFunnel()]); parts.forEach(function (x) { h.appendChild(x.sec); });
+    parts = (S.outcomes.length > 1 ? [secReview()] : []).concat([secForest(), secCum()].concat(S.studies.some(function (x) { return x.rob; }) ? [secRob()] : []).concat([secLOO(), secMethods(), secSpec(), secNext(), secFunnel()])); parts.forEach(function (x) { h.appendChild(x.sec); });
     var end = el("section", "pre"); end.appendChild(el("div", "k", "Your turn")); end.appendChild(el("h2", null, "Now try it on your own terms")); end.appendChild(el("p", null, "Everything above is live and shares one set of settings. Open the explorer for all panels side by side, or copy a link that opens exactly this view for a co-author."));
     var cta = el("div", "cta"), b1 = el("button", "primary", "Open the explorer"), b2 = el("button", null, "Copy a link to this view"); b1.type = b2.type = "button"; b1.addEventListener("click", function () { window.AlmDashGoExplore(); }); b2.addEventListener("click", function () { document.getElementById("share").click(); });
     cta.appendChild(b1); cta.appendChild(b2); end.appendChild(cta); h.appendChild(end);
