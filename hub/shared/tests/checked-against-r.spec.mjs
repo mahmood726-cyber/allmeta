@@ -94,7 +94,8 @@ test('file URL renders and filters with all network access disabled',async({page
 test('hub lists and links the page',async({page,context})=> {
   await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
   await page.goto(base+'/');
-  const link=page.locator('a[href*="checked-against-r"]').first();
+  // A visitor can only click a link they can see: the recent-additions card sits in a closed drawer.
+  const link=page.locator('a[href*="checked-against-r"]:visible').first();
   await expect(link).toBeVisible(); await link.click();
   await expect(page).toHaveURL(/checked-against-r/);
   await expect(page.getByRole('heading',{name:'Checked against R',exact:true})).toBeVisible();
