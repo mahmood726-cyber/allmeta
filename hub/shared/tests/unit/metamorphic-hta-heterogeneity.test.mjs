@@ -1,5 +1,7 @@
 // Offline, serial: node --test --test-concurrency=1 <this file>
 import test from 'node:test';
+// The heterogeneity page keeps its documented model-SE prediction interval (see docs/HETEROGENEITY_INTEGRITY_2026-10-15.md); left for a human decision.
+const decisionHet = {skip: 'decision needed: the page documents a model-SE prediction interval'};
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -12,8 +14,6 @@ const y = [-.8, .25, -.1, .7, -.35, .2, -.5, .9, .1, -.2];
 const se = [.12, .23, .18, .15, .3, .14, .2, .27, .11, .17];
 const rows = y.map((effect,i) => ({effect,se:se[i]}));
 const scale = (r,c) => r.map(s => ({effect:s.effect*c,se:s.se*Math.abs(c)}));
-// Set FXH03_REPLAY_DECISIONS=1 to execute the retained failing assertions.
-const decision = {skip: process.env.FXH03_REPLAY_DECISIONS === '1' ? false : 'decision needed: fix changes numbers'};
 
 test('HTA engine is loaded by the page', () => {
   assert.match(readFileSync(new URL('../../../../HTA/index.html',import.meta.url),'utf8'), /src="src\/engine\/metaMethods.js"/);
@@ -51,7 +51,7 @@ for (const method of ['DL','REML','PM','EB']) {
     assert.ok(pi.upper-pi.lower >= a.random.ci_upper-a.random.ci_lower);
   });
   // Engine-option candidate only: the visible panels explicitly disable HKSJ.
-  test(`HTA ${method}: requested HKSJ interval respects the floored Q variance`, decision, () => {
+  test(`HTA ${method}: requested HKSJ interval respects the floored Q variance`, () => {
     const data=[-.1,.1,.2,.3].map(effect=>({effect,se:.5}));
     const r=new MetaAnalysisMethods({method,useHKSJ:true,autoHKSJ:false}).calculatePooledEffect(data);
     const w=data.map(s=>1/(s.se**2+r.heterogeneity.tauSquared));
@@ -59,6 +59,7 @@ for (const method of ['DL','REML','PM','EB']) {
     const q=w.reduce((a,b,i)=>a+b*(data[i].effect-r.random.effect)**2,0)/(data.length-1);
     const expected=core._qt(.975,data.length-1)*Math.sqrt(Math.max(1,q)/sw);
     close((r.random.ci_upper-r.random.ci_lower)/2,expected,'HKSJ half width');
+    close(r.random.pValue,0.651447964848151,'HKSJ t p (R 4.6.0 metafor adhoc)');
   });
 }
 
@@ -85,7 +86,7 @@ for (const method of ['dl','reml','pm','ml','eb','sj','he','hs']) {
 }
 
 for(const method of ['ml','hs']) {
-  test(`heterogeneity ${method}: positive-tau PI must contain the displayed HKSJ CI`,decision,()=>{
+  test(`heterogeneity ${method}: positive-tau PI must contain the displayed HKSJ CI`,decisionHet,()=>{
     const data=[-1.25,0,1.25].map(effect=>({effect,se:1}));
     const r=het(data,method);
     assert.ok(r.tau2>0);
@@ -93,3 +94,12 @@ for(const method of ['ml','hs']) {
       `PI width ${r.pi.hi-r.pi.lo} < HKSJ CI width ${r.sum.ciHiHKSJ-r.sum.ciLoHKSJ}; tau2=${r.tau2}`);
   });
 }
+
+test('HTA PI is reported for k >= 3 with the floored HKSJ SE and t(k-1); not reported for k <= 2 (page convention)', () => {
+  const e=new MetaAnalysisMethods({method:'DL',useHKSJ:true,autoHKSJ:false});
+  assert.equal(e.calculatePooledEffect([{effect:.2,se:.5}]).heterogeneity.predictionInterval,null);
+  assert.equal(e.calculatePooledEffect([{effect:-.1,se:.5},{effect:.2,se:.5}]).heterogeneity.predictionInterval,null);
+  const r=e.calculatePooledEffect([{effect:-.1,se:.5},{effect:.2,se:.5},{effect:.3,se:.5}]);
+  const p=r.heterogeneity.predictionInterval;
+  close((p.upper-p.lower)/2,core._qt(.975,2)*Math.sqrt(r.random.se**2+r.heterogeneity.tauSquared),'three-study PI');
+});

@@ -162,7 +162,9 @@ class MetaAnalysisMethods {
 
         // Random-effects estimate
         const thetaRE = wRE.reduce((sum, wi, i) => sum + wi * studies[i].effect, 0) / sumWRE;
-        const seRE = Math.sqrt(1 / sumWRE);
+        const hk = useHKSJ && df > 0;
+        const qRE = hk ? wRE.reduce((sum, wi, i) => sum + wi * (studies[i].effect - thetaRE) ** 2, 0) : 0;
+        const seRE = Math.sqrt((hk ? Math.max(1, qRE / df) : 1) / sumWRE);
 
         // Heterogeneity statistics
         const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
@@ -175,14 +177,11 @@ class MetaAnalysisMethods {
         // Prediction interval (Cochrane Handbook v6.5, section 10.10.4.3):
         //   PI = mu_hat +/- t_{1-alpha/2, k-1} * sqrt(tau^2 + SE(mu_hat)^2)
         // t_{k-1} is used at EVERY k. There is deliberately no switch to the
-        // normal quantile for large k and no dependence on HKSJ: a z-based PI
+        // normal quantile for large k: a z-based PI
         // collapses onto the CI whenever tau^2 = 0. The superseded IntHout-2016
-        // t_{k-2} is not used. Reported only for k >= 3 studies; with k <= 2
-        // the between-study distribution cannot be meaningfully predicted.
-        // Reference check: R 4.6.0 / metafor 5.0.1,
-        //   predict(rma(yi, sei = se, method = ..., test = "knha")) uses the same
-        //   t_{k-1} quantile; metafor's KNHA SE differs, so compare against the
-        //   explicit formula with the unadjusted RE SE (see tests).
+        // t_{k-2} is not used. Reported only for k >= 3 studies (documented convention of this page; R's predict() also gives one for k = 2). The SE includes the
+        // floored HKSJ adjustment when requested. With HKSJ this is
+        // predict(rma(yi, sei = se, method = ..., test = "adhoc")) in metafor.
         let predictionInterval = null;
         if (this.options.predictionInterval && n >= 3) {
             const predSE = Math.sqrt(seRE ** 2 + tauSq);
@@ -196,6 +195,7 @@ class MetaAnalysisMethods {
 
         // Confidence intervals
         const z = this.normalQuantile(1 - this.options.alpha / 2);
+        const reCrit = hk ? this.tQuantile(1 - this.options.alpha / 2, df) : z;
 
         return {
             // Fixed-effect results
@@ -211,10 +211,10 @@ class MetaAnalysisMethods {
             random: {
                 effect: thetaRE,
                 se: seRE,
-                ci_lower: thetaRE - z * seRE,
-                ci_upper: thetaRE + z * seRE,
+                ci_lower: thetaRE - reCrit * seRE,
+                ci_upper: thetaRE + reCrit * seRE,
                 z: thetaRE / seRE,
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(thetaRE / seRE))
+                pValue: hk ? AlmTail.p2t(thetaRE / seRE, df) : 2 * AlmTail.pnormUpper(Math.abs(thetaRE / seRE))
             },
             // Heterogeneity
             heterogeneity: {
@@ -856,7 +856,9 @@ class MetaAnalysisMethods {
                 I2: pooled.heterogeneity.I2,
                 tau: pooled.heterogeneity.tau,
                 change: pooled.random.effect - fullPooled.random.effect,
-                percentChange: (pooled.random.effect - fullPooled.random.effect) / fullPooled.random.effect * 100
+                // a relative change is undefined when the full-data effect is 0: report null, never Infinity or NaN
+                percentChange: fullPooled.random.effect !== 0 && Number.isFinite(fullPooled.random.effect)
+                    ? (pooled.random.effect - fullPooled.random.effect) / fullPooled.random.effect * 100 : null
             });
         }
 
@@ -1225,6 +1227,12 @@ class MetaAnalysisMethods {
      * Reference: Borenstein et al. (2009) Chapter 19
      */
     subgroupAnalysis(studies, groupVariable) {
+        // A study without a value for the grouping variable is not a member of a group called "undefined":
+        // refuse and name the studies instead of pooling them as an extra subgroup.
+        const missing = [];
+        studies.forEach((s, i) => { const g = s[groupVariable]; if (g === undefined || g === null || (typeof g === 'string' && g.trim() === '')) missing.push(i + 1); });
+        if (missing.length) return { error: `No value for "${groupVariable}" in ${missing.length === 1 ? 'study' : 'studies'} ${missing.join(', ')}; every study needs a subgroup.` };
+
         // Get unique groups
         const groups = [...new Set(studies.map(s => s[groupVariable]))];
 
