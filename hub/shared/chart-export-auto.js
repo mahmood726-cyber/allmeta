@@ -460,6 +460,13 @@
       function () { return el.isConnected ? el : null; });
     // Insert the bar as a sibling immediately before the chart — does NOT re-parent
     // the chart, so grid/flex/positioned layouts are preserved.
+    // Inside a host marked data-alm-bar-after the bar goes BELOW the chart in a box of exactly 30 px, so the chart
+    // itself does not move at all (pages with frozen pixel references) and what follows moves by a whole 30 px.
+    if (el.closest && el.closest('[data-alm-bar-after]')) {
+      bar.style.cssText = 'display:block;box-sizing:border-box;height:30px;margin:0;padding:4px 0 0;overflow:hidden;white-space:nowrap';
+      if (el.parentNode) el.parentNode.insertBefore(bar, el.nextSibling);
+      return;
+    }
     if (el.parentNode) el.parentNode.insertBefore(bar, el);
   }
 

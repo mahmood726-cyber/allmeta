@@ -121,7 +121,7 @@ test('a dark screen gives the same file as a light one', async ({ page }) => {
 });
 
 // Pages whose plots had no download at all.
-for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synthesis-journal'], ['surrogate-validation', ['Load example']], ['bma-tau-priors', ['Run BMA', 'Show sensitivity curve and tipping points']]]) {
+for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synthesis-journal'], ['surrogate-validation', ['Load example']], ['multivariate-ma'], ['bma-tau-priors', ['Run BMA', 'Show sensitivity curve and tipping points']]]) {
   for (const width of [1280, 360]) test(`every visible plot has a download bar: ${app} at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(ALM_BASE_URL + '/' + app + '/index.html', { waitUntil: 'load' });
@@ -129,7 +129,7 @@ for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synt
     await page.waitForSelector('.alm-xbar');
     await page.waitForTimeout(700);
     const bare = await page.$$eval('svg', els => els.filter(e => e.getBoundingClientRect().width >= 200 &&
-      !e.previousElementSibling?.classList.contains('alm-xbar')).map(e => e.id || e.getAttribute('aria-label')));
+      !e.previousElementSibling?.classList.contains('alm-xbar') && !e.nextElementSibling?.classList.contains('alm-xbar')).map(e => e.id || e.getAttribute('aria-label')));
     expect(bare).toEqual([]);
   });
 }
