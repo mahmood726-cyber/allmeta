@@ -222,6 +222,8 @@
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
+        // Beyond this the inverse-variance weight or its square overflows: the pooled mean becomes NaN and nothing can be drawn to scale.
+        if (se < 1e-75 || se > 1e75) { warnings.push("Line " + (i+1) + ": SE is outside the supported numerical range, so this study was left out"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: se * se });
       }

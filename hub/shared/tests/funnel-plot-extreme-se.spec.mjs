@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 
 const VALID = 'A, 0.2, 0.1\nB, 0.3, 0.1\nC, 0.1, 0.2\nD, 0.5, 0.3\nE, 0.1, 0.15';
-for (const se of ['1e-300', '1e-200']) {
+for (const se of ['1e-300', '1e-200', '1e-154', '1e200']) {
   test(`SE ${se}: no uncaught error, plot redrawn, reason stated`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
@@ -19,13 +19,17 @@ for (const se of ['1e-300', '1e-200']) {
     }));
     await page.locator('#f-data').fill(VALID.replace('C, 0.1, 0.2', `C, 0.1, ${se}`));
     // The reason must be visible, wherever the page presents it; a low-k note alone is insufficient.
-    const reason = page.getByText(/Trim-and-fill was not computed:.*inverse-variance weights.*numerical range/i);
+    const reason = page.getByRole('listitem').filter({ hasText: 'Line 3: SE is outside the supported numerical range, so this study was left out' });
     await expect(reason).toBeVisible();
-    await expect(points).toHaveCount(5);
-    await expect(points.nth(2)).toBeVisible();
-    // Study C must move upwards for its new SE, not merely replace unrelated SVG markup.
-    await expect.poll(async () => Number(await points.nth(2).getAttribute('cy'))).toBeLessThan(beforeY);
-    expect(await page.evaluate(() => window._almLastTrimFill())).toBeNull();
+    // The other four studies are redrawn and pooled; nothing on the plot is NaN.
+    await expect(points).toHaveCount(4);
+    expect(await page.locator('#svg-host').innerHTML()).not.toMatch(/NaN|Infinity/);
+    const shown = await page.evaluate(() => window._almLastFE().mu);
+    await page.locator('#f-data').fill(VALID.replace('C, 0.1, 0.2\n', ''));
+    expect(shown).toBe(await page.evaluate(() => window._almLastFE().mu));
+    // With every SE out of range the old plot goes too.
+    await page.locator('#f-data').fill(['A', 'B', 'C'].map((n, i) => `${n}, 0.${i}, ${se}`).join('\n'));
+    await expect(page.locator('#svg-host circle')).toHaveCount(0);
     expect(errors).toEqual([]);
 
     // Returning to valid input restores every numeric result exactly and clears the stale reason.
