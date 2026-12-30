@@ -14,13 +14,13 @@ test('subgroup pooled rows and the test for differences equal meta (PM, separate
   const fx = await (await request.get('/hub/shared/tests/fixtures/subgroup-tests-reference.json')).json();
   const cases = fx.meta.filter(c => c.method === 'PM' && c.tau === 'separate' && c.ci === 'HK').slice(0, 6);
   expect(cases.length).toBeGreaterThanOrEqual(4);
-  await page.evaluate(() => window.AlmForestOpts.set({ estDecimals: 6, showLower: true, showUpper: true }));
+  await page.evaluate(() => window.AlmForestOpts.set({ subgroupCI: 'HK', estDecimals: 6, showLower: true, showUpper: true }));
   for (const c of cases) {
     const d = fx.datasets.find(x => x.id === c.id);
     await fill(page, csvOf(d));
     const texts = await page.locator('#svg-host svg text').allTextContents();
     const joined = texts.join('\n');
-    const m = joined.match(/Q = ([\d.]+), df = (\d+), p = ([<\d.]+)/);
+    const m = joined.match(/Q = ([\d.]+), df = (\d+), p [=<] ([\d.]+)/);
     expect(m, c.id).not.toBeNull();
     expect(+m[1]).toBeCloseTo(c.Qb[0], 1);   // Q is shown to 2 decimals
     expect(+m[2]).toBe(c.Qbdf[0]);
@@ -49,4 +49,42 @@ test('extra input columns appear as columns; headings and the test row are drawn
 test('a header with extra columns but a row without a subgroup is refused', async ({ page }) => {
   await fill(page, 'label, est, se, subgroup\nA, -0.2, 0.1, X\nB, -0.3, 0.12, \nC, 0.1, 0.2, Y');
   await expect(page.locator('#warn-banner')).toContainText('subgroup is empty');
+});
+
+// R 4.5.1, meta 8.3.0: metagen(y, s, subgroup = g, method.tau = "PM" | "REML", tau.common = FALSE | TRUE, method.random.ci = "HK", adhoc.hakn.ci = "se")
+const HKSE = {   // with control = list(threshold = 1e-13, tol = 1e-13, maxiter = 10000); R's default stops about 1e-5 short
+  'PM separate': { se: [0.07682212796, 0.12, 0.2081394938, 0.3], lo: [-0.77570785006, -0.92410456834, -0.83867604234, -0.53798919536], Q: 9.94566362093, p: 0.01903370654 },
+  'REML separate': { se: [0.07682212796, 0.12, 0.21347337716, 0.3], lo: [-0.77570785006, -0.92410456834, -0.86111272387, -0.53798919536], Q: 9.88156053253, p: 0.01960021463 },
+  'PM common': { se: [0.16678239962, 0.19202294417, 0.21227227066, 0.36540334037], lo: [-1.91869105772, -1.83932432958, -0.86654981092, -0.66617738696], Q: 4.60520971953, p: 0.2030956208 },
+};
+const NEAR = 'label,est,se,subgroup\nA,.2,.1,X\nB,.201,.12,X\nC,.6,.2,Y\nD,.601,.15,Y\nE,.1,.2,Z\nF,-.3,.12,Z\nG,.4,.15,Z\nH,.05,.3,W';
+test('the default subgroup interval has the floor of the overall row and equals meta adhoc.hakn.ci = "se"', async ({ page }) => {
+  for (const [key, r] of Object.entries(HKSE)) {
+    const [method, tau] = key.split(' ');
+    const got = await page.evaluate(([t, method, tau]) => {
+      const st = t.split('\n').slice(1).map(l => l.split(',')).map(a => ({ yi: +a[1], vi: a[2] * a[2], group: a[3] }));
+      const o = window.AlmSubgroupTests.analyze(st, { method, tau, ci: 'HK-se' });
+      const by = n => o.groups.find(g => g.name === n);
+      return { se: ['X', 'Y', 'Z', 'W'].map(n => by(n).se), lo: ['X', 'Y', 'Z', 'W'].map(n => by(n).lo), Q: o.between.Q, p: o.between.p };
+    }, [NEAR, method, tau]);
+    for (const f of ['se', 'lo']) got[f].forEach((v, i) => expect(Math.abs(v - r[f][i]), `${key} ${f} ${i}`).toBeLessThan(1e-7));
+    expect(Math.abs(got.Q - r.Q), key).toBeLessThan(1e-6);
+    expect(Math.abs(got.p - r.p), key).toBeLessThan(1e-7);
+  }
+  await fill(page, NEAR);
+  const t = (await page.locator('#svg-host svg text').allTextContents()).join('|');
+  expect(t).toContain('0.20 [-0.78, 1.18]');
+  expect(t).toContain('modified Hartung-Knapp): Q = 9.95, df = 3, p = 0.0190');
+});
+
+test('tab-separated labels keep their comma; two columns of one name stay two; long notes are shortened; subgroup order is that of the input', async ({ page }) => {
+  await page.evaluate(() => window.AlmForestOpts.set({ sortBy: 'est-asc', showOrder: true }));
+  await fill(page, 'label\test\tse\tsubgroup\tn\tn\nSmith, 2001\t0.5\t0.1\tX\t11\t12\nLee, 2002\t-0.3\t0.1\tY\t21\t22\nB\t0.1\t0.1\tX\t31\ta very long note about the design of this study\nC\t-0.2\t0.1\tY\t41\t42');
+  const t = await page.locator('#svg-host svg text').allTextContents();
+  expect(t).toContain('2. Smith, 2001');
+  for (const w of ['11', '12', '31']) expect(t).toContain(w);
+  expect(t.filter(x => x === 'n')).toHaveLength(2);
+  expect(t.indexOf('X')).toBeLessThan(t.indexOf('Y'));
+  const over = await page.evaluate(() => { const s = document.querySelector('#svg-host svg'); return [...s.querySelectorAll('text')].filter(e => { const b = e.getBBox(); return b.x + b.width > s.viewBox.baseVal.width; }).length; });
+  expect(over).toBe(0);
 });

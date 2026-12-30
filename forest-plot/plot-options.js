@@ -139,13 +139,13 @@
     o("subgroupShow", "Show subgroup rows when the input has a subgroup column", YN, true),
     o("subgroupMethod", "\u03c4\u00b2 estimator inside subgroups (as meta method.tau)", "sel", "PM", { opts: ["PM", "DL", "REML", "ML", "EB", "HE", "HS", "SJ"] }),
     o("subgroupTau", "\u03c4\u00b2 across subgroups", "sel", "separate", { opts: ["separate", "common"] }),
-    o("subgroupCI", "Subgroup interval", "sel", "HK", { opts: ["HK", "classic"] }),
+    o("subgroupCI", "Subgroup interval (HK-se: Hartung-Knapp with its SE never below the classic one, as in the overall row; HK: without that floor; classic: Wald)", "sel", "HK-se", { opts: ["HK-se", "HK", "classic"] }),
     o("subgroupHeadings", "Subgroup heading rows", YN, true),
     o("subgroupOrder", "Order of subgroups", "sel", "input", { opts: ["input", "alpha"] }),
     o("subgroupTest", "Test for subgroup differences under the plot", YN, true),
     o("subgroupShowTau2", "Show \u03c4\u00b2 in subgroup rows", YN, false),
     o("labelSub", "Subgroup pooled row label", "text", "Subtotal (RE)"),
-    o("userCols", "Show extra input columns (any header after the subgroup column)", YN, true),
+    o("userCols", "Show extra input columns (every column named after se)", YN, true),
     o("userColWidth", "Width of each extra column (px)", "num", 90, { min: 40, max: 400 })
   ]);
   G("Heterogeneity text", [
