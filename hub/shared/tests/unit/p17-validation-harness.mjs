@@ -92,7 +92,7 @@ export function setup({ adapterSource = read('correlation-ma/validate/adapter.js
     const host = document.getElementById('forest-host');
     if (!host.querySelector('svg') || host.querySelector('.alm-xbar')) return;
     const bar = new Element('div', { class: 'alm-xbar' });
-    bar.innerHTML = '\u2b07' + ['SVG', 'PNG', 'JPG', 'PDF'].map(s => `<button aria-label="Download chart as ${s}">${s}</button>`).join('');
+    bar.innerHTML = '\u2b07<select><option>Screen size</option><option>170 mm, 300 dpi</option><option>85 mm, 300 dpi</option></select>' + ['SVG', 'PNG', 'TIFF', 'EPS', 'PDF', 'JPG'].map(s => `<button aria-label="Download chart as ${s}">${s}</button>`).join('');
     host.insertBefore(bar, host.childNodes[0]);
   } };
   const AlmValidate = {
