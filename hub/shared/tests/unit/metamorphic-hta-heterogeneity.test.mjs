@@ -18,7 +18,7 @@ const decision = {skip: process.env.FXH03_REPLAY_DECISIONS === '1' ? false : 'de
 test('HTA engine is loaded by the page', () => {
   assert.match(readFileSync(new URL('../../../../HTA/index.html',import.meta.url),'utf8'), /src="src\/engine\/metaMethods.js"/);
 });
-for(const method of ['DL','REML','PM','EB']) for(const c of [1e160,1e-160]) {
+for(const method of ['DL','REML','PM','EB']) for(const c of [1e160,1e-160,1e-153]) {   // at 1e-153 each weight is finite but their sum is not
   test(`HTA ${method}: refuse unrepresentable squared SE after scaling by ${c}`,()=>{
     const engine=new MetaAnalysisMethods({method,autoHKSJ:false});
     assert.throws(()=>engine.calculatePooledEffect(scale(rows,c)),/numerical range|rescale|finite variances/i);

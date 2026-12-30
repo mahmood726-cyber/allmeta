@@ -116,6 +116,10 @@ class MetaAnalysisMethods {
         // Fixed-effect weights
         const w = studies.map(s => 1 / (s.se ** 2));
         const sumW = w.reduce((a, b) => a + b, 0);
+        // Each weight can be finite and their sum still overflow; every estimate would then be 0 or NaN.
+        if (!Number.isFinite(sumW)) {
+            throw new RangeError('SEs are outside the supported numerical range; rescale effects and SEs together');
+        }
         const sumW2 = w.reduce((a, b) => a + b ** 2, 0);
 
         // Fixed-effect estimate
