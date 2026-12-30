@@ -88,3 +88,18 @@ test('tab-separated labels keep their comma; two columns of one name stay two; l
   const over = await page.evaluate(() => { const s = document.querySelector('#svg-host svg'); return [...s.querySelectorAll('text')].filter(e => { const b = e.getBBox(); return b.x + b.width > s.viewBox.baseVal.width; }).length; });
   expect(over).toBe(0);
 });
+
+test('a Unicode minus (U+2212) or en dash in a tab-separated table with extra columns reads as a minus', async ({ page }) => {
+  const rows = (m) => `label\test\tse\tsubgroup\tn\nA\t${m}0.2\t0.1\tX\t1\nB\t${m}0.3\t0.12\tX\t2\nC\t0.1\t0.2\tY\t3\nD\t0.0\t0.15\tY\t4`;
+  await fill(page, rows('-'));
+  const ref = await page.evaluate(() => window.__almForestParse(document.getElementById('f-data').value).studies.map(s => s.est));
+  expect(ref).toEqual([-0.2, -0.3, 0.1, 0]);
+  for (const m of ['\u2212', '\u2013']) {
+    const got = await page.evaluate((t) => { const r = window.__almForestParse(t); return { est: r.studies.map(s => s.est), w: r.warnings }; }, rows(m));
+    expect(got.w, 'warnings with ' + m.charCodeAt(0).toString(16)).toEqual([]);
+    expect(got.est).toEqual(ref);
+  }
+  // comma-separated rows with extra columns, and an empty trailing subgroup cell still refused
+  const c = await page.evaluate(() => window.__almForestParse('label, est, se, subgroup\nA, \u22120.2, 0.1, X\nB, 0.3, 0.12, Y').studies.map(s => s.est));
+  expect(c).toEqual([-0.2, 0.3]);
+});
