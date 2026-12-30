@@ -52,7 +52,7 @@ window.HUB_GROUP_OF = {
   "poth": "network", "transitivity": "network", "transported-nma": "network",
 
   "rmst-ma": "survival", "km-reconstructor": "survival", "registry-survival": "survival",
-  "surrogate-validation": "survival", "IPD-Meta-Pro": "survival",
+  "surrogate-validation": "survival", "new-methods": "survival", "IPD-Meta-Pro": "survival",
 
   "bayesian-ma": "bayes", "bayesian-mcmc": "bayes", "mapriors": "bayes", "reverse-bayes": "bayes",
   "tsa": "bayes", "sequential-ma": "bayes", "gsdesign": "bayes", "powerma": "bayes", "mcid": "bayes",

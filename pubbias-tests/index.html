@@ -660,7 +660,9 @@
       var out = [], errors = [], lines = String(text).split(/\r?\n/);
       var num = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
+        // A minus sign copied from a PDF or Word (U+2212, or an en dash) at the start of a cell is an ordinary minus.
+        // After a space an en dash may be a range ("0.50 –0.90"), so there only U+2212 is read as a minus.
+        var line = lines[i].trim().replace(/(^|[,;\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, '$1-').replace(/(\s)\u2212(?=\.?\d)/g, '$1-');
         if (!line) continue;
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
         // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
@@ -1638,6 +1640,8 @@
     }
 
     document.getElementById('format').addEventListener('change', function () {
+      // Restoring a saved draft sets this select too: the restored rows must stay, not be replaced by the example.
+      if (window.__almRestoring) { run(); return; }
       var f = document.getElementById('format').value;
       if (f === 'binary') {
         document.getElementById('src').value = '12, 150, 18, 150\n8, 90, 14, 90\n20, 220, 35, 220\n5, 60, 10, 60\n15, 180, 22, 180\n3, 40, 9, 40\n25, 300, 32, 300';

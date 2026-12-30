@@ -159,7 +159,7 @@
     var seen=Object.create(null);S.forEach(function(s){var key=JSON.stringify([s.label,s.id]);if(seen[key]) t.problems.push('Duplicate study/effect identifiers: '+s.label+' / '+s.id+'. Choose unique effect IDs.');seen[key]=true;});
     if(t.problems.length || !S.length) return t;
     // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay as they are.
-    var quote=function(x){x=String(x);if(/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+    var quote=function(x){x=String(x);if(/^[=+@\t\r]/.test(x) || (x.charAt(0)==="-" && isNaN(Number(x)))) x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
     var headers=['study','effect_id','yi','vi','sei'].concat(t.headers.map(function(h,i){return 'source_'+(i+1)+'_'+h;}));
     var csv=[headers].concat(S.map(function(s){return [s.label,s.id,s.yi,s.vi,Math.sqrt(s.vi)].concat(t.rows[s.row-1]);})).map(function(r){return r.map(quote).join(',');}).join('\n');
     t.prepared={measure:measure,studies:S,csv:csv,rho:change?rho:null};
@@ -209,7 +209,11 @@
     cand.forEach(function (d) { var n = splitLine(lines[0], d).length; if (n > bestN && n > 1) { best = d; bestN = n; } });
     var notes = [], headers = splitLine(lines[0], best).map(function (h) { return h.trim(); });
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
+    // A minus sign copied from a PDF, Word or a web page is U+2212 (or an en dash): read it as "-" in a number cell.
+    var typoMinus = false;
+    rows = rows.map(function (r) { return r.map(function (c) { if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; return "-" + c.slice(1).trim(); } return c; }); });
     var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
+    if (typoMinus) notes.push("Typographic minus signs (\u2212) were read as ordinary minus signs.");
     if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
     // A row with a different number of fields than the header cannot be assigned to the columns (an unquoted
     // delimiter in a label, a decimal comma in a comma-separated table, a missing cell): it is never read with its
@@ -755,7 +759,7 @@
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
   function figures(lo, hi) {
-    var width = Math.abs(hi - lo), dp = width > 0 && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
+    var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
     return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
   }
   function interpret(fx, an) {
