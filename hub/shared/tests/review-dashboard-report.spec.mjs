@@ -212,3 +212,21 @@ test.describe('Review dashboard: funnel zones', () => {
     await expect(fig.locator('svg polyline')).toHaveCount(0); await expect(fig.locator('figcaption')).toContainText('No dashed lines');
   });
 });
+
+test.describe('Review dashboard: risk of bias section', () => {
+  test('appears only when the data have ratings, compares groups, and the buttons change which studies are in use', async ({ page }) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    await expect(page.locator('#article')).not.toContainText('Does risk of bias change the answer?');
+    await page.click('#ex2'); await page.waitForSelector('#article h1');
+    const sec = page.locator('#article section', { hasText: 'Does risk of bias change the answer?' });
+    await expect(sec).toContainText('Low risk only');
+    await expect(sec).toContainText('compare the point estimates as well as the intervals');
+    const before = await sec.locator('tr').first().textContent();
+    await sec.getByRole('button', { name: 'Keep low-risk studies only' }).click();
+    await expect(page.locator('#article')).toContainText('left out by you');
+    await sec.getByRole('button', { name: 'Put everything back' }).click();
+    await expect(page.locator('#article')).not.toContainText('left out by you');
+    expect(errors).toEqual([]);
+  });
+});
