@@ -3,7 +3,21 @@
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, V = window.AlmReviewUI, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
   var wanted, saved = null; // the effect measure and the plan kept with an outcome that was just opened
-  var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
+  // Which data have had a result on screen. Kept for this browser tab (sessionStorage), as a short fingerprint of the text and never the
+  // data themselves, so a reload does not make the plan say "nothing has been calculated" about results the reader has seen.
+  function RememberedSeen() {
+    var KEY = "alm-analyse-seen", mem = Object.create(null), saved = [];
+    function fp(t) { var h = 5381, i; t = String(t); for (i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h.toString(36); }
+    try { saved = JSON.parse(window.sessionStorage.getItem(KEY) || "[]"); } catch (e) { saved = []; }
+    if (!Array.isArray(saved)) saved = [];
+    saved.forEach(function (k) { mem[k] = true; });
+    var box = {};
+    return new Proxy(box, {
+      get: function (_, t) { return mem[fp(t)] === true; },
+      set: function (_, t, v) { var k = fp(t); mem[k] = !!v; try { window.sessionStorage.setItem(KEY, JSON.stringify(Object.keys(mem).filter(function (x) { return mem[x]; }).slice(-200))); } catch (e) {} return true; }
+    });
+  }
+  var state = null, gen = 0, planning = false, shown = RememberedSeen(); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
   var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
@@ -40,7 +54,7 @@
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
   // ---- how safe is the shown result: several effects per study, few studies (shared/analysis-safeguards.js). Adds numbers; changes none. ----
-  function safeguardPanels(fx, an) {
+  function safeguardPanels(fx, an, only) { // only === "cluster": the plan route, which has its own results; the cluster-robust check is the same help the quick route gives
     var G = window.AlmSafeguards, host = el("div"); if (!G) return host;
     var sc = fx.scale, back = function (v) { return sc === "log" ? Math.exp(v) : sc === "fisher" ? Math.tanh(v) : sc === "logit" ? 1 / (1 + Math.exp(-v)) : v; };
     function tbl(head, rows, label) {
@@ -52,14 +66,15 @@
     var cc = null; try { cc = G.clusterCheck(fx.studies, { back: back }); } catch (e) { cc = null; }
     if (cc) {
       var p = panel("Several results from one study: a cluster-robust check"); p.id = "cluster-check";
-      p.appendChild(el("p", "hint", cc.effects + " effects come from " + cc.studies + " studies, so they are not independent. The result above treats every row as independent, which usually makes the interval too narrow. Below, the same data are pooled with a cluster-robust (CR2, Satterthwaite) variance, which does not need the correlation between a study's effects to be known. The result depends a little on the assumed correlation, so three values are shown."));
-      var rows = [["Rows treated as independent (shown above)", fmt(an.shown.est), ci(an.shown), "-"]];
+      p.appendChild(el("p", "hint", cc.effects + " effects come from " + cc.studies + " studies, so they are not independent. " + (only ? "A pooled result that treats every row as independent" : "The result above treats every row as independent") + ", which usually makes the interval too narrow. Below, the same data are pooled with a cluster-robust (CR2, Satterthwaite) variance, which does not need the correlation between a study's effects to be known. The result depends a little on the assumed correlation, so three values are shown."));
+      var rows = [["Rows treated as independent" + (only ? "" : " (shown above)"), fmt(an.shown.est), ci(an.shown), "-"]];
       cc.fits.forEach(function (f) { rows.push(f.error ? ["Cluster-robust, correlation " + f.rho, "-", f.error, "-"] : ["Cluster-robust, correlation " + f.rho, fmt(f.est), ci(f), fmt(f.df)]); });
       p.appendChild(tbl(["Method", "Pooled", "95% CI", "Degrees of freedom"], rows, "Cluster-robust check"));
       cc.notes.forEach(function (n) { p.appendChild(msg("warn", n)); });
       p.appendChild(el("p", "hint", "Same method and numbers as robumeta (small-sample correction) and clubSandwich in R. It is a check on the interval, not a better estimate of the effect. For a full model with study-level variance use the multilevel page."));
       host.appendChild(p);
     }
+    if (only) return host;
     var fs = null; try { fs = G.fewStudies(fx.studies, { back: back, method: an.method, nullValue: sc === "logit" ? null : 0 }); } catch (e) { fs = null; }
     if (fs && !cc) {
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
@@ -322,6 +337,7 @@
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
         var modFx = pairFx(table, det, res.measure || measure);
         if (window.AlmModerators && modFx) addModerators(table, det, modFx, extra);
+        try { if (modFx) extra.appendChild(safeguardPanels(modFx, A.analyse(modFx, {}), "cluster")); } catch (e) { /* the plan's own results stand */ }
       };
       if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun, planText: saved })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
       out.appendChild(foot); out.appendChild(extra); saved = null; return;

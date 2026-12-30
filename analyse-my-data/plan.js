@@ -26,7 +26,7 @@
   // host: where to draw. o: { table, det, measure, seen: a result of these data was already on screen, onRun, planText: a saved plan to start from, onReport(plan, out, script, rcheck) }
   function mount(host, o) {
     var d = P.design(o.table, o.det, o.measure); if (!d) return null;
-    var plan = P.propose(d), box = panel("Your analysis plan"), list = el("div"), after = el("div"), n = 0, ran = false, stale = null, rcheck = null;
+    var plan = P.propose(d), box = panel("Your analysis plan"), list = el("div"), after = el("div"), n = 0, ran = false, stale = null, rcheck = null, touched = false; // touched: the reader changed a setting that no run has used yet
     if (o.seen) P.markSeen(plan, "quick"); if (o.planText) try { P.load(o.planText, plan); } catch (e) { o.planText = null; }
     box.setAttribute("aria-live", "off"); after.setAttribute("aria-live", "off"); box.id = "plan"; list.id = "plan-list"; after.id = "plan-results"; host.appendChild(box); host.appendChild(after);
     var intro = el("p", "big"), status = el("div", "hint"); intro.id = "plan-count"; status.id = "plan-status"; status.setAttribute("role", "status");
@@ -44,7 +44,7 @@
       [all, back, sv, ld, f].forEach(function (b) { r.appendChild(b); }); return r;
     }
     function count() { var on = plan.items.filter(function (i) { return i.on; }).length; intro.textContent = on + (on === 1 ? " analysis" : " analyses") + " ticked, for " + (d.countText || d.k + (d.k === 1 ? " study" : " studies")) + ". Change anything, then run."; }
-    function changed() { count(); status.textContent = ""; if (ran && !stale) { stale = msg("warn", "The plan was changed after these results were made. Press Run the plan to update them; the plan will record the change as made after seeing results."); stale.id = "plan-stale"; after.insertBefore(stale, after.firstChild); } n++; }
+    function changed() { touched = true; count(); status.textContent = ""; if (ran && !stale) { stale = msg("warn", "The plan was changed after these results were made. Press Run the plan to update them; the plan will record the change as made after seeing results."); stale.id = "plan-stale"; after.insertBefore(stale, after.firstChild); } n++; }
     function row(i) {
       var r = el("div", "plan-item" + (i.state === "no" ? " no" : "")), id = "pl-" + i.id.replace(/[^A-Za-z0-9]/g, function (c) { return "_" + c.charCodeAt(0); }), top = el("div", "plan-top"), c = el("input"), l = el("label", null, i.title), b = el("span", "badge " + i.state, BADGE[i.state]);
       c.type = "checkbox"; c.id = id; c.checked = i.on; c.disabled = i.state === "no" || plan.primary === i.id; l.htmlFor = id; r.dataset.id = i.id; c.setAttribute("aria-describedby", id + "-why");
@@ -99,7 +99,7 @@
       out.results.filter(function (r) { return r.primary; }).forEach(function (r) { after.appendChild(show(r, out)); });
       if (out.overview.total) { var ov = panel("Does the answer hold up?"); ov.id = "plan-overview"; out.overview.say.forEach(function (s, i) { ov.appendChild(el("p", i === 0 ? "big" : null, s)); }); var g = figure(F.overview(out), "Does the answer hold up"); if (out.overview.rows.length > 14) { var dt = el("details"); dt.appendChild(el("summary", null, "Show all " + out.overview.total + " next to the main analysis")); dt.appendChild(g); ov.appendChild(dt); } else ov.appendChild(g); ov.appendChild(el("p", "hint", "Counting analyses is a way to see how much the choices matter. It is not a vote: they use the same studies.")); after.appendChild(ov); }
       out.results.filter(function (r) { return !r.primary; }).forEach(function (r) { after.appendChild(show(r, out)); });
-      after.appendChild(words()); after.appendChild(inR(out, n)); ran = true; P.markSeen(plan, "run");
+      after.appendChild(words()); after.appendChild(inR(out, n)); ran = true; touched = false; P.markSeen(plan, "run"); P.markRun(plan);
       status.textContent = "Done: " + out.results.filter(function (r) { return !r.error; }).length + " of " + out.results.length + " analyses run."; if (o.onRun) o.onRun(out, plan, function () { return { plan: plan, table: o.table, det: o.det, out: out, script: P.rScript(plan, out), rcheck: rcheck }; }); after.firstChild.tabIndex = -1; after.firstChild.focus({ preventScroll: false });
     }
     function words() { var p = panel("The plan in words"), t = P.protocolText(plan, o.table, o.det), h = el("div"), c = btn("Copy"); h.id = "plan-words"; t.forEach(function (s) { h.appendChild(el("p", null, s)); }); c.addEventListener("click", function () { copy(t.join("\n\n"), c); }); p.appendChild(h); p.appendChild(el("p", "hint", "For a protocol or a methods section. The page knows only what was done here; add anything you did elsewhere.")); p.appendChild(c); return p; }
@@ -120,7 +120,9 @@
       p.appendChild(pre); [dl, cp, ck].forEach(function (b) { r.appendChild(b); }); p.appendChild(r); p.appendChild(st); p.appendChild(ro); return p;
     }
     box.appendChild(bar(false)); box.appendChild(status); box.appendChild(list); draw();
-    return { plan: function () { return plan; }, run: go };
+    current = { plan: function () { return plan; }, run: go, unrun: function () { return box.isConnected && touched; } };
+    return current;
   }
-  window.AlmPlanUI = { mount: mount, dependenceHint: dependenceHint };
+  var current = null; // the plan on screen, if any
+  window.AlmPlanUI = { mount: mount, dependenceHint: dependenceHint, unrun: function () { return !!(current && current.unrun()); } };
 })();
