@@ -222,6 +222,8 @@
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
+        // Beyond this the inverse-variance weight or its square overflows: the pooled mean becomes NaN and nothing can be drawn to scale.
+        if (se < 1e-75 || se > 1e75) { warnings.push("Line " + (i+1) + ": SE is outside the supported numerical range, so this study was left out"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: se * se });
       }
@@ -312,7 +314,7 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
-    function fmt(x, d) { if (!isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
+    function fmt(x, d) { if (!Number.isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
     // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
@@ -568,13 +570,21 @@
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
       // Trim-and-fill (Duval-Tweedie L0, FE) — sensitivity analysis for funnel asymmetry.
-      const tf = (window.AlmTrimFill && parsed.studies.length >= 3)
-        ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
-        : null;
+      // A study with an SE so small or large that its inverse-variance weight is out of range makes the shared
+      // pool throw a RangeError; that used to abort render() after the data box was updated, leaving the PREVIOUS
+      // plot and statistics on screen with no message. The add-ons are skipped with a stated reason instead.
+      let tf = null, lfk = null;
+      try {
+        tf = (window.AlmTrimFill && parsed.studies.length >= 3)
+          ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
+          : null;
+      } catch (e) { tf = null; parsed.warnings.push("Trim-and-fill was not computed: " + e.message + "."); }
       // Doi plot / LFK index (Furuya-Kanamori) — verified vs metasens::lfkindex.
-      const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
-        ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
-        : null;
+      try {
+        lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
+          ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
+          : null;
+      } catch (e) { lfk = null; parsed.warnings.push("The Doi plot / LFK index was not computed: " + e.message + "."); }
       _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
       if (window.AlmPageMethods) window.AlmPageMethods.capture(fe, undefined, {k:parsed.studies.length, egg:egg, warnings:parsed.warnings});
       renderWarnings(parsed.warnings);
