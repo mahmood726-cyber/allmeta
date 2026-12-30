@@ -297,6 +297,9 @@
           vSe: vSe, vFPR: vFPR,
         });
       }
+      // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+      // reduced set of studies reads as the user's data.
+      if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
       return { studies: studies, warnings: warnings };
     }
 

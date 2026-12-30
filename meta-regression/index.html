@@ -297,6 +297,9 @@
         const label = parts.slice(0, parts.length-3).join(split.semi ? "; " : ", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, x, v: se*se });
       }
+      // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+      // reduced set of studies reads as the user's data. The rows are listed so they can be fixed or removed.
+      if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
       return { studies, warnings };
     }
 
