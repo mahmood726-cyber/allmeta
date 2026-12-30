@@ -80,9 +80,10 @@ jobs:
       # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
       # 26 Dec 2026: 83, measured on this job. The 12 new ones are the one-limit intervals of evalue/tests/test_r_check.py,
       # which compare with R's EValue package like the 9 before them.
+      # 84 with test_rmst_panel.py::test_r_script_matches_survrm2, which needs Rscript (not measured on this job).
       - name: Playwright-for-Python test files
         run: >-
-          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 83
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 84
           --fail-on-skip-reason "could not import 'playwright"
 
   node:
