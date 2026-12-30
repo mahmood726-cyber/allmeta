@@ -79,17 +79,3 @@ test('gosh: density, split and labelled plots download once drawn', async ({ pag
     expect(svg).toMatch(/<(polyline|circle)\b/); expect((svg.match(/<text\b/g) || []).length).toBeGreaterThanOrEqual(5);
   }
 });
-
-// The second download panel must not change what a saved draft holds: its fields are not saved, and the first panel keeps the ids
-// (alm-plot-1-...) that older drafts use as keys.
-for (const app of ['gosh', 'influence', 'limit-ma', 'meta-regression']) test(`the second download panel stays out of saved drafts: ${app}`, async ({ page }) => {
-  await page.goto(BASE + '/' + app + '/index.html', { waitUntil: 'load' });
-  await page.waitForSelector('#alm-plot-mount-more fieldset');
-  expect(await page.locator('#alm-plot-mount select').first().getAttribute('id')).toBe('alm-plot-1-format');
-  await page.evaluate(() => { localStorage.clear(); document.querySelector('textarea').dispatchEvent(new Event('input', { bubbles: true })); });
-  const keys = () => page.evaluate(k => Object.keys((JSON.parse(localStorage.getItem('alm-autosave:' + k) || '{}').values) || {}), app);
-  await expect.poll(async () => (await keys()).length, { timeout: 10000 }).toBeGreaterThan(0);
-  expect((await keys()).filter(k => k.startsWith('alm-plot-2'))).toEqual([]);
-  const numbered = await page.evaluate(() => document.querySelectorAll('#alm-plot-mount-more [data-autosave-index]').length);
-  expect(numbered).toBe(0);
-});

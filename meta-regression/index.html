@@ -160,7 +160,7 @@
 
       <div class="actions">
         <div id="alm-plot-mount"></div>
-        <div id="alm-plot-mount-more" data-alm-noautosave></div>
+        <div id="alm-plot-mount-more"></div>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
@@ -1026,18 +1026,17 @@
     function attach() {
       document.getElementById("btn-run").addEventListener("click", render);
       window.alm.plotExport({
+        target: "#alm-plot-mount-more", title: "More plots", basename: "meta-regression",
+        plots: [
+        { id: "ml-bubble", name: "ML bubble plot with confidence band", getSvg: function () { return (function () { var e = document.querySelector("#plus-plot svg"); return e && e.getClientRects().length ? e : null; })(); } }
+        ]
+      });
+      window.alm.plotExport({
         target: "#alm-plot-mount", basename: "meta-regression",
         plots: [
           { id: "bubble", name: "Bubble plot", getSvg: function () { return document.querySelector("#svg-host svg"); } }
         ],
         getReceiptInput: function () { const r = currentSvg(); return r ? exportReceiptInput(r) : null; }
-      });
-      // after the first panel: the field ids of that panel (alm-plot-1-...) are keys of saved drafts
-      window.alm.plotExport({
-        target: "#alm-plot-mount-more", title: "More plots", basename: "meta-regression",
-        plots: [
-        { id: "ml-bubble", name: "ML bubble plot with confidence band", getSvg: function () { return (function () { var e = document.querySelector("#plus-plot svg"); return e && e.getClientRects().length ? e : null; })(); } }
-        ]
       });
       for (const id of Object.values(fields)) { const el = document.getElementById(id); if (el) el.addEventListener("input", render); }
       document.getElementById("f-scale").addEventListener("change", render);
@@ -1362,7 +1361,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *):not([data-alm-noautosave] *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *)'; }) });
     }
   });
 })();
