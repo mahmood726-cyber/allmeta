@@ -1,14 +1,35 @@
 # R/page differences and formula adjudication
 
+Re-run on **2026-12-29** at commit `c32b31b98fa2e38934f5ce2491cff749c6099b40` in **R 4.6.0**, metafor 5.2-1 (Ubuntu 26.04.1). Page sources match main `e9fe806d96cf62f8b2467d01758d0b089736fc7d`; the execution commit differs only in the workflow. These are recorded comparisons, not a declaration of numerical correctness.
+
+| Generic disposition | Old | Re-run |
+|---|---:|---:|
+| agree_on_exposed_fields | 253 | 246 |
+| page_refused_R_returned | 64 | 72 |
+| R_could_not_run_raw | 19 | 24 |
+| candidate_defect | 2 | 0 |
+| candidate_range_refusal | 4 | 0 |
+| documented_stopping_rule | 5 | 5 |
+| both_refused | 33 | 33 |
+| no_finite_comparable_output | 4 | 4 |
+| guarded_internal_difference | 3 | 3 |
+
+The current raw ledger has no candidate-labelled records. The five candidate sections below preserve findings at `d091fe8`; they are historical, with subsequent repairs noted. Round-two old/new changes and all 24 R failures are in [RENEWAL.md](RENEWAL.md). The original raw bundle is unavailable; historical numerical passages refer to that old run, not the new manifest.
+
+
+Inventory renewal: 175 tracked index pages = 172 historical rows plus assumption-sliders, checked-against-r and review-checker, copied from the new raw inventory. No R execution is credited to these three pages. Historical rank values and new-page rank values belong to different snapshots; the original run selection is retained, not re-ranked.
+
+## Historical first-round narrative at d091fe8
+
 **Five candidate page defects; no fixes made here (D01 has since been repaired on main).** These are grouped by affected page/implementation, not by every differing output field. Raw disagreements caused by R numerics, documented choices, invalid internal calls, and unavailable oracles are separate below.
 
 All numeric values below come from the recorded runs. The generic inputs are `runs/inputs.json` (regenerated, not committed); native count inputs are `runs/rare-events-glmm-inputs.json` (regenerated, not committed). Full raw and adjudicated differences, including nonfinite values and every R failure, are in `runs/all-differences.json` (regenerated, not committed).
 
 ## Round 2 — deterministic synthetic boundary checks
 
-328 configurations across 30 pages. Dispositions: agreement: 183, documented choice: 88, oracle unavailable: 32, R numerics: 18, page defect: 7.
+328 configurations across 30 pages. Dispositions: agreement: 186, documented choice: 88, oracle unavailable: 34, R numerics: 20.
 
-Every raw mismatch, refusal, formula comparison and unavailable oracle is retained in [round2-ledger.jsonl](round2-ledger.jsonl). Candidate engine defects below require source/UI follow-up before a user-visible defect is asserted; no page code was changed. The pages were run as they were at commit d091fe82b; later repairs are named where known. Unresolved specialized likelihood discrepancies are labelled oracle unavailable, not silently resolved in favour of R.
+Every raw mismatch, refusal, formula comparison and unavailable oracle is retained in [round2-ledger.jsonl](round2-ledger.jsonl). Candidate engine defects below require source/UI follow-up before a user-visible defect is asserted; no page code was changed. The pages were run as they were at commit c32b31b98; later repairs are named where known. Unresolved specialized likelihood discrepancies are labelled oracle unavailable, not silently resolved in favour of R.
 
 Formula adjudication uses positive-sum DL C (no catastrophic subtraction), scaled PM Q-root, and a scalar profile ML/REML likelihood including the zero boundary. k=2 REML has tau2=max(0,((y2−y1)^2−v1−v2)/2). UWLS uses the fixed-effect weighted mean and residual Q/(k−1) overdispersion. Generic effects are independently reconstructed from count inputs in R.
 
@@ -16,53 +37,6 @@ Formula adjudication uses positive-sum DL C (no catastrophic subtraction), scale
 
 | Page | Input / method | Field | Page | R | Independent formula |
 |---|---|---|---:|---:|---:|
-| dose-response-ma | tiny / REML | se | 1.76381863053e-05 | 1.76383420738e-05 | 1.76383419867e-05 |
-| dose-response-ma | tiny / REML | tau2 | 8.33316848425e-10 | 8.33333333333e-10 | 8.33333324123e-10 |
-| dose-response-ma | huge10 / REML | se | 57735.0269218 | Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. | 176383.419867 |
-| dose-response-ma | huge10 / REML | tau2 | 1.00000001 | Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. | 83333332412.3 |
-| dose-response-ma | huge150 / REML | se | 5.7735026919e+74 | 1.76383420738e+75 | 1.76383419867e+75 |
-| dose-response-ma | huge150 / REML | tau2 | 0.001 | 8.33333333333e+150 | 8.33333324123e+150 |
-| dose-response-ma | dominant / REML | se | 4.99968404708 | 4.99974999375 | 4.99974999375 |
-| dose-response-ma | dominant / REML | tau2 | 49.4986812731 | 49.5 | 49.5 |
-| gosh | dominant / DL | mu | Analysis refused: effect/SE arithmetic is outside the preview's supported numerical range. | 4.96644295302 | 4.95 |
-| multilevel-ma | dominant / REML | mu | 0.251965566024 | 4.95 | 4.95 |
-| multilevel-ma | dominant / REML | se | 0.160826346544 | 4.99974999375 | 4.99974999375 |
-| multilevel-ma | dominant / REML | tau2 | 0.026533670883 | 49.5 | 49.5 |
-| prediction-interval-ma | dominant_three / HTS | mu | NaN | 2.34836064747 | 2.35971002119 |
-| prediction-interval-ma | dominant_three / HTS | se | Infinity | 4.61441412872 | 3.42284989493 |
-| prediction-interval-ma | dominant_three / HTS | tau2 | Infinity | 62.8888888889 | 34.1666666667 |
-
-### D06 - dose-response-ma
-
-AlmDoseResponse.fitDR, two-stage linear REML, independent covariance, reference dose 0 and one contrast at dose 1 per study.
-
-The independent-covariance two-stage linear model has one dose-1 slope per study, so it reduces exactly to univariate REML on the supplied effects and variances. With equal variances, tau2=max(0, sample_variance(y)-v). With two studies, tau2=max(0,((y2-y1)^2-v1-v2)/2). The executed fitDR returns materially different uncertainty/heterogeneity at the tiny, huge and dominant boundaries; the table retains both raw R and formula values.
-
-Reproduce with `node validation/r-coverage/runs/round2-node.cjs dose-response-ma <output-directory>`. Exact vectors, normalized outputs and R warnings are regenerated by the root run_all.py command; the compact ledger records their input hashes.
-
-### D07 - gosh
-
-Actual inline pool(rows, RE), DL full-set/subset kernel; subset enumeration/displays not covered.
-
-The actual inline DL pooling kernel refuses y=[0,10], v=[1e-20,1] when its subtraction-based C denominator cancels. Positive cross-products or the two-study DL formula give tau2=49.5 and mean=4.95. The refusal is fail-closed; it is a candidate numerical-range limitation, not a fabricated displayed estimate. Subset enumeration was not claimed as covered. Since repaired on main (#2297): run on main at 9751351ec, the same input gives tau2=49.5 and mean=4.95.
-
-Reproduce with `node validation/r-coverage/runs/round2-node.cjs gosh <output-directory>`. Exact vectors, normalized outputs and R warnings are regenerated by the root run_all.py command; the compact ledger records their input hashes.
-
-### D08 - multilevel-ma
-
-AlmMultilevelREML.fit, one observation per independent cluster; sum of variance components compared because components cannot be separated.
-
-With one effect per independent cluster, the two variance components are not separately identifiable, but their sum is the ordinary univariate REML tau2. For y=[0,10], v=[1e-20,1], that sum is 49.5; the mean is 4.95. The engine returns a much smaller variance sum and uncertainty. This is a total-variance error, not a disagreement about how to split unidentifiable components.
-
-Reproduce with `node validation/r-coverage/runs/round2-node.cjs multilevel-ma <output-directory>`. Exact vectors, normalized outputs and R warnings are regenerated by the root run_all.py command; the compact ledger records their input hashes.
-
-### D09 - prediction-interval-ma
-
-AlmPima.pima(method=HTS), DL mean/model SE/tau2; k-2 prediction interval convention not compared to generic R default.
-
-The HTS engine was additionally called with three studies to satisfy its k>=3 guard: y=[0,10,-3], v=[1e-20,1,2]. Positive-sum DL gives tau2=34.1666666667, mean=2.35971002119, SE=3.42284989493. The page returns nonfinite values. Raw metafor can also lose precision at this weight ratio; the independent stable formula adjudicates, not the default package output. Since repaired on main (#2297): run on main at 9751351ec, the same input gives tau2=34.1667, mean=2.35971 and SE=3.42285.
-
-Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-interval-ma <output-directory>`. Exact vectors, normalized outputs and R warnings are regenerated by the root run_all.py command; the compact ledger records their input hashes.
 
 ### Every round-two disagreement / refusal
 
@@ -74,6 +48,7 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | rve-meta | dominant / CORR | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. RVE: non-finite weights infinite or missing values in 'x' |
 | multivariate-ma | one / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. multivariate MA requires k>=2 studies (between-study covariance G is unidentifiable with k<2)  |
 | multivariate-ma | huge10 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
+| multivariate-ma | huge150 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | multivariate-ma | missing_effect / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Outcomes must be finite and covariance matrices conformable.  |
 | multivariate-ma | missing_variance / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Outcomes must be finite and covariance matrices conformable.  |
 | prediction-model-ma | missing_effect / DL | mu, se, tau2 | mu, se, tau2 | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.   |
@@ -91,9 +66,9 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | beta-binomial-ma | large1000 / BB | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Lapack routine dgesv: system is exactly singular: U[1,1] = 0 |
 | beta-binomial-ma | missing_effect / BB | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. s0: events_T is not a number. Counts missing |
 | beta-binomial-ma | dominant / BB | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. s0: events_T = 200000000000 is larger than 10,000,000, the largest arm this page fits.  |
-| rate-glmm | ordinary / IRLN | se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
+| rate-glmm | ordinary / IRLN | mu, se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | rate-glmm | two / IRLN | se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
-| rate-glmm | tiny / IRLN | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms Downdated VtV is not positive definite |
+| rate-glmm | tiny / IRLN | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Downdated VtV is not positive definite |
 | rate-glmm | zero_cell / IRLN | mu, se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | rate-glmm | all_zero / IRLN | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. No events in any study: the rate cannot be estimated. Response is constant |
 | rate-glmm | identical / IRLN | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Response is constant |
@@ -103,14 +78,12 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | cross-design | missing_effect / DL | mu, se, tau2 | mu, se, tau2 | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.   |
 | cross-design | missing_variance / DL | mu, se, tau2 | mu, se, tau2 | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
 | cross-design | dominant / DL | mu, se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
-| dose-response-ma | tiny / REML | se, tau2 | se, tau2 | page defect; Independent stable pooling formula disagrees with the executed engine. Candidate limited to this configuration.   |
-| dose-response-ma | huge10 / REML | unavailable | se, tau2 | page defect; Raw R is not decisive: independent stable formula identifies an engine discrepancy.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
-| dose-response-ma | huge150 / REML | se, tau2 | se, tau2 | page defect; Independent stable pooling formula disagrees with the executed engine. Candidate limited to this configuration.   |
+| dose-response-ma | huge10 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
+| dose-response-ma | huge150 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | dose-response-ma | missing_effect / REML | mu, se, tau2 | mu, se, tau2 | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
-| dose-response-ma | dominant / REML | se, tau2 | se, tau2 | page defect; Independent stable pooling formula disagrees with the executed engine. Candidate limited to this configuration.   |
 | gosh | missing_effect / DL | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Analysis refused: effect/SE arithmetic is outside the preview's supported numerical range.  |
 | gosh | missing_variance / DL | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Analysis refused: effect/SE arithmetic is outside the preview's supported numerical range.  |
-| gosh | dominant / DL | unavailable | none | page defect; Candidate engine range/refusal limitation on finite valid input; independent formula yields a finite pool. UI reachability not established. Analysis refused: effect/SE arithmetic is outside the preview's supported numerical range.  |
+| gosh | dominant / DL | mu, se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | meta-regression | one / FE-regression | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. engine returned no fit  |
 | meta-regression | identical / FE-regression | slope | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | meta-regression | missing_effect / FE-regression | mu, slope | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.   |
@@ -118,12 +91,11 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | proportion-ma | tiny / DL | mu | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | proportion-ma | missing_effect / DL | mu, se, tau2 | mu, se, tau2 | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.   |
 | multilevel-ma | huge10 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
-| multilevel-ma | large1000 / REML | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
+| multilevel-ma | huge150 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | multilevel-ma | missing_effect / REML | mu, se, tau2 | mu, se, tau2 | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
 | multilevel-ma | missing_variance / REML | mu, se, tau2 | mu, se, tau2 | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
-| multilevel-ma | dominant / REML | mu, se, tau2 | mu, se, tau2 | page defect; Independent stable pooling formula disagrees with the executed engine. Candidate limited to this configuration.   |
 | everything-model | one / ML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. need ≥ 2 valid rows  |
-| everything-model | huge150 / ML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
+| everything-model | huge10 / ML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | everything-model | missing_effect / ML | tau2 | none | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
 | everything-model | missing_variance / ML | tau2 | none | documented choice; Direct engine missing-input contract differs from R complete-case omission; UI parsing/guards not covered, not a demonstrated page defect.   |
 | gosh-metareg | one / DL-regression | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. engine returned no fit  |
@@ -134,6 +106,7 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | gosh-metareg | dominant / DL-regression | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Number of parameters to be estimated is larger than the number of observations. |
 | crossed-ma | one / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Random-effects term "study" has one level only: its variance cannot be estimated.  |
 | crossed-ma | huge10 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
+| crossed-ma | huge150 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | crossed-ma | missing_effect / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Row 2: the effect size is not a number.  |
 | crossed-ma | missing_variance / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Row 2: the sampling variance must be greater than 0.  |
 | heterogeneity | ordinary / PM | tau2, mu, se | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
@@ -163,12 +136,9 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | prediction-interval-ma | missing_effect / HTS | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. study 2: the estimate is not a finite number  |
 | prediction-interval-ma | missing_variance / HTS | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. study 2: the standard error must be above 0  |
 | prediction-interval-ma | dominant / HTS | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. At least 3 studies are needed for this method.  |
-| prediction-interval-ma | dominant_three / HTS | mu, se, tau2 | mu, se, tau2 | page defect; Candidate engine range/refusal limitation on finite valid input; independent formula yields a finite pool. UI reachability not established.   |
-| exact-rare-events | ordinary / EXACT | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
+| prediction-interval-ma | dominant_three / HTS | mu, se, tau2 | none | R numerics; Stable independent formula supports the page; default R loses precision or stops at a boundary tolerance.   |
 | exact-rare-events | one / EXACT | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. R gmeta stops with one study (its code drops the matrix dimension); give at least two studies incorrect number of dimensions |
-| exact-rare-events | two / EXACT | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
 | exact-rare-events | tiny / EXACT | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms Negative parameter |
-| exact-rare-events | zero_cell / EXACT | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
 | exact-rare-events | all_zero / EXACT | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.  object 'combined.cd.adj' not found |
 | exact-rare-events | all_one / EXACT | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. function cannot be evaluated at initial parameters non-finite value supplied by optim |
 | exact-rare-events | identical / EXACT | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. function cannot be evaluated at initial parameters non-finite value supplied by optim |
@@ -186,6 +156,7 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | missing-outcome-ma | all_one / DL | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.  Processing terminated since k = 0. |
 | missing-outcome-ma | missing_effect / DL | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. s0: events (experimental) must be a whole number of 0 or more  |
 | influence | huge10 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
+| influence | huge150 / REML | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies. |
 | influence | missing_effect / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. REML needs finite effects and strictly positive finite variances  |
 | influence | missing_variance / REML | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. REML needs finite effects and strictly positive finite variances  |
 | vibration-of-effects | one / DL | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised.   |
@@ -199,15 +170,15 @@ Reproduce with `node validation/r-coverage/runs/round2-node.cjs prediction-inter
 | dta-sroc | dominant / reml | mu, mu2 | mu, mu2 | documented choice; Independent Reitsma score refinement differs from the ported mada single-start stopping rule (sqrt(epsilon), 100 iterations, shared/dta-bivariate.js). No higher-precision default is claimed; raw/default and formula differences remain visible.   |
 | dta-glmm | ordinary / GLMM | mu, mu2 | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
 | dta-glmm | one / GLMM | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. At least two studies with diseased participants and two with non-diseased participants are needed. grouping factors must have > 1 sampled level |
-| dta-glmm | two / GLMM | mu, mu2 | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
+| dta-glmm | two / GLMM | mu | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
 | dta-glmm | tiny / GLMM | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms (maxstephalfit) PIRLS step-halvings failed to reduce deviance in pwrssUpdate |
 | dta-glmm | zero_cell / GLMM | mu, mu2 | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
-| dta-glmm | all_zero / GLMM | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
+| dta-glmm | all_zero / GLMM | mu, mu2 | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
 | dta-glmm | all_one / GLMM | mu, mu2 | none | oracle unavailable; Raw numerical disagreement retained; no independent matched formula established for these fields. Unresolved, not a page pass.   |
 | dta-glmm | identical / GLMM | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  pwrssUpdate did not converge in (maxit) iterations |
 | dta-glmm | large1000 / GLMM | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms  |
 | dta-glmm | missing_effect / GLMM | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. Study 1: TP must be a whole number of 0 or more.  |
-| dta-glmm | dominant / GLMM | unavailable | none | oracle unavailable; Page engine exceeded deterministic 20-second execution deadline; no result credited. Script execution timed out after 20000ms pwrssUpdate did not converge in (maxit) iterations |
+| dta-glmm | dominant / GLMM | unavailable | none | oracle unavailable; R refusal/failure retained; no agreement claimed.  pwrssUpdate did not converge in (maxit) iterations |
 | hsroc | ordinary / reml | unavailable | mu | documented choice; Independent Reitsma score refinement differs from the ported mada single-start stopping rule (sqrt(epsilon), 100 iterations, shared/dta-bivariate.js). No higher-precision default is claimed; raw/default and formula differences remain visible.   |
 | hsroc | one / reml | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. dta-bivariate: the bivariate model needs k >= 4 studies (got k=1); the between-study covariance is not identifiable below k=4.  |
 | hsroc | two / reml | unavailable | none | documented choice; Engine refusal/no exposed finite estimate; not numerical agreement. UI transport was not exercised. dta-bivariate: the bivariate model needs k >= 4 studies (got k=2); the between-study covariance is not identifiable below k=4.  |
@@ -240,6 +211,9 @@ Page: tau2=0, mu=8.5e-20, SE=1e-10. Stable R/formula: tau2=34.1666666667, mu=2.3
 
 For this one-contrast model, C = 2·sum(i<j, wi·wj)/sum(wi), Q = sum(wi·(yi−mu_FE)^2), and tau2 = max(0,(Q−(k−1))/C). The positive-cross-product calculation avoids cancellation. `nma-inconsistency/index.html:403` subtracts large nearly equal traces, then treats the rounded result as zero. **The page is wrong; the stable formula is right.** PM agrees on the pooled fit; default R Q/I2 also suffer cancellation and are separately adjudicated. This is another current reproduction in the historical H003 family.
 
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
+
 ## D03 — forest-plot: valid huge variances abort the full analysis
 
 `AlmForestPooling.analyze([{est:-2e75,se:1e75},{est:0,se:1e75},{est:4e75,se:1e75}], {method:"DL",ci:"classic",pi:"V"})` in the actual forest page. PM/REML and HK variants also record the refusal.
@@ -247,6 +221,9 @@ For this one-contrast model, C = 2·sum(i<j, wi·wj)/sum(wi), Q = sum(wi·(yi−
 The page throws `Q-profile search could not bracket the confidence bound`, preventing the pool from being returned. In equal variances, Q(tau2)=sum((yi−mean(yi))^2)/(v+tau2), so each variance bound is max(0,sumSquares/qchisq(prob,k−1)−v).
 
 Independent R evaluation gives lower=1.53012695303e+150, upper=3.67646975249e+152. The current bracketing loop stops at 1.60693804426e+60, far below those finite bounds. See `shared/heterogeneity-ci.js:86` and `runs/formula-checks.json` (regenerated, not committed). **The formula/R bound is finite and correct; this is a page numerical-range limitation.** It fails closed, not by publishing a fabricated interval. It is a candidate defect because a secondary interval search blocks an otherwise finite primary analysis; it is not a documented estimator choice.
+
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
 
 ## D04 — multi-outcome-ma: bivariate precision loss under a dominant study
 
@@ -265,6 +242,9 @@ For two complete studies, let d=y2−y1 and D=V1+V2. When s=dᵀD⁻¹d>1, the R
 
 **Neither default numerical fit reaches the 1e-6 relative criterion on all fields.** The page is substantially closer than R, but its tau2 and uncertainty still differ from the closed form; record this as a precision candidate, not evidence that R is automatically right. Other identifiable bivariate configurations with formula references agree at the screening tolerance. Ordinary/large-k formula checks use the profile REML objective and analytic score; equal-variance and two-study checks have closed forms. See [runs/joint-formula-checks.py](runs/joint-formula-checks.py) and `runs/joint-comparisons.json` (regenerated, not committed).
 
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
+
 ## D05 — rare-events-glmm: one very large study, two likelihood maxima
 
 The `dominant_binary` / `UM.FS` record is not reproducible. The recorded Windows run gives a log odds ratio of 0.520 (OR 1.68, tau2 0.923); the same page and input in Chromium on Linux gives -0.230 (OR 0.79, tau2 0.259). R could not fit it, so the table below lists it only as unavailable.
@@ -280,6 +260,9 @@ With one large study the likelihood can have two maxima. A realistic input, even
 | R rma.glmm UM.RS | -1.0936 | 0.0286 | 0 | |
 
 A lower deviance is a higher likelihood, so page and R both stop at the lesser maximum for UM.FS. For UM.RS the page and R choose different maxima. **Candidate defect:** the page should compare its fit with tau2 = 0 and say when two maxima exist.
+
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
 
 ## Differences resolved without a page defect
 

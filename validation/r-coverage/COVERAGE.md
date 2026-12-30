@@ -1,5 +1,26 @@
 # R-comparison coverage audit
 
+Re-run on **2026-12-29** at commit `c32b31b98fa2e38934f5ce2491cff749c6099b40` in **R 4.6.0**, metafor 5.2-1 (Ubuntu 26.04.1). Page sources match main `e9fe806d96cf62f8b2467d01758d0b089736fc7d`; the execution commit differs only in the workflow. These are recorded comparisons, not a declaration of numerical correctness.
+
+| Generic disposition | Old | Re-run |
+|---|---:|---:|
+| agree_on_exposed_fields | 253 | 246 |
+| page_refused_R_returned | 64 | 72 |
+| R_could_not_run_raw | 19 | 24 |
+| candidate_defect | 2 | 0 |
+| candidate_range_refusal | 4 | 0 |
+| documented_stopping_rule | 5 | 5 |
+| both_refused | 33 | 33 |
+| no_finite_comparable_output | 4 | 4 |
+| guarded_internal_difference | 3 | 3 |
+
+The current raw ledger has no candidate-labelled records. The five candidate sections below preserve findings at `d091fe8`; they are historical, with subsequent repairs noted. Round-two old/new changes and all 24 R failures are in [RENEWAL.md](RENEWAL.md). The original raw bundle is unavailable; historical numerical passages refer to that old run, not the new manifest.
+
+
+Inventory renewal: 175 tracked index pages = 172 historical rows plus assumption-sliders, checked-against-r and review-checker, copied from the new raw inventory. No R execution is credited to these three pages. Historical rank values and new-page rank values belong to different snapshots; the original run selection is retained, not re-ranked.
+
+## Historical first-round narrative at d091fe8
+
 **Answer: the breadth of R comparisons is substantial, but it is not enough to claim numerical reliability across boundary inputs.** The new runs found five candidate page defects (one since repaired on main), and also cases where the page is more accurate than the default R result. No page code was changed.
 
 Mapped **172 tracked index pages** at `d091fe82baaa3bdbbb8ed03275397e61c8d5e324`. This includes nested landing pages, archives and aliases; they remain individually labelled. The engines each page loads are recorded in the CSV and dependency evidence. The root landing page loads `hub/projects.js`; `hub/index.html` does not exist in this checkout.
@@ -8,23 +29,23 @@ Mapped **172 tracked index pages** at `d091fe82baaa3bdbbb8ed03275397e61c8d5e324`
 
 Remaining study-level engines in descending existing gap priority, then DTA. Stop after 30 pages this round; NMA, survival, Bayesian and bias queue retained explicitly.
 
-**30 pages; 328 deterministic engine/R configurations. Page × class coverage: 388 before → 550 after.** Fresh attempts: 279 cells; finite paired comparisons: 203. These are coverage cells, not pass rates.
+**30 pages; 328 deterministic engine/R configurations. Page × class coverage: 388 before → 550 after.** Fresh attempts: 279 cells; finite paired comparisons: 204. These are coverage cells, not pass rates.
 
 The first-round narrative and its five candidates are preserved below verbatim. Its totals and per-page table are historical; the current combined map is [coverage.csv](coverage.csv). This round uses unchanged page engines in Node VM contexts, not a browser E2E test. Only the explicitly stated engine/configuration is covered; other panels retain their gaps.
 
 | Class | Before round 2 | After round 2 | Round 2 attempts | Round 2 numeric |
 |---|---:|---:|---:|---:|
 | one_study | 50 | 63 | 30 | 12 |
-| two_studies | 67 | 73 | 30 | 25 |
+| two_studies | 67 | 73 | 30 | 26 |
 | tiny_variances | 17 | 45 | 30 | 26 |
-| huge_variances | 36 | 48 | 19 | 19 |
-| zero_cells | 14 | 17 | 10 | 9 |
+| huge_variances | 36 | 48 | 19 | 14 |
+| zero_cells | 14 | 17 | 10 | 10 |
 | all_zero_or_one | 6 | 14 | 10 | 4 |
 | identical_studies | 45 | 60 | 30 | 27 |
-| large_k | 15 | 44 | 30 | 23 |
+| large_k | 15 | 44 | 30 | 24 |
 | missing_values | 25 | 50 | 30 | 8 |
-| mixed_sign | 64 | 74 | 30 | 29 |
-| dominant_weight | 49 | 62 | 30 | 21 |
+| mixed_sign | 64 | 74 | 30 | 30 |
+| dominant_weight | 49 | 62 | 30 | 23 |
 
 | Page (execution priority) | Exact engine scope | Attempted classes |
 |---|---|---|

@@ -1,5 +1,31 @@
 # R coverage report bundle
 
+The 2026-12-29 renewal is documented in [RENEWAL.md](RENEWAL.md), including
+every changed disposition, old/new counts, exact R errors and local reproductions.
+It records execution commit `c32b31b98` and source-equivalent main `e9fe806d9` in
+R 4.6.0. The artifact's original reports retain stale first-round counts; the
+renewed reports here must be paired with that artifact's `raw/` and manifest.
+The five retained first-round candidate groups are historical findings, with
+repair notes; the new raw ledger has zero candidate-labelled records. This is
+a re-run report, not a numerical-correctness certification.
+
+The public page `checked-against-r/index.html` is rebuilt from these files by
+`python validation/r-coverage/build_public_page.py`; a unit test fails when it is not.
+
+The round-two candidates D06 (dose-response-ma) and D08 (multilevel-ma), repaired in
+#2336, and D07 (gosh) and D09 (prediction-interval-ma), repaired in #2297, no longer
+occur in the re-run, so their sections are gone from DIFFERENCES.md. Their old text is
+in that file at commit `e9fe806d9`. Later notes below still use those numbers.
+
+Use the script commands below as written. Direct `python -I verify.py` currently
+omits the sibling-module import directory and fails with `ModuleNotFoundError`;
+this packaging issue is separate from report verification. An isolated invocation
+can explicitly add only this known script directory before executing it:
+
+```text
+python -I -c "import pathlib,runpy,sys; p=pathlib.Path('validation/r-coverage/verify.py').resolve(); sys.path.insert(0,str(p.parent)); sys.argv=[str(p)]+sys.argv[1:]; runpy.run_path(str(p),run_name='__main__')" --reports
+```
+
 The committed files contain reviewed reports, a compact ledger, provenance, code,
 synthetic fixture specifications and a raw manifest. Raw executions are artifacts,
 not repository content. Raw-only references in the reports are plain paths marked
