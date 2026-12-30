@@ -6,11 +6,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const root = path.resolve(__dirname, '../..');
+const root = path.resolve(__dirname, '../../../..');
 const html = fs.readFileSync(path.join(root, 'multilevel-ma/index.html'), 'utf8');
 assert.match(html, /<script src="\.\.\/shared\/multilevel-reml\.js"><\/script>/);
 const engine = require(path.join(root, 'shared/multilevel-reml.js'));
-const ref = JSON.parse(fs.readFileSync(path.join(__dirname, '../validate/singleton-ridge.json'), 'utf8'));
+const ref = JSON.parse(fs.readFileSync(path.join(root, 'multilevel-ma/validate/singleton-ridge.json'), 'utf8'));
 const cases = [
   { id: 'equal_variances', y: [-1, 0, 2, 3], v: [0.1, 0.1, 0.1, 0.1] },
   { id: 'unequal_variances', y: [-0.8, 0.1, 0.7, 1.5], v: [0.04, 0.09, 0.16, 0.25] },
