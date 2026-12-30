@@ -52,19 +52,21 @@
 /* Pasted minus signs. A negative number copied from a PDF, Word or a web page often carries U+2212 (or an en dash) in
  * place of "-", which looks identical on screen but which no page's number reader accepts ("-0.25 is not a number").
  * This file is already on every app page, so the one fix lives here: when text is pasted into a text box, a U+2212 or
- * en dash that starts a cell (line start, or after a comma, semicolon, tab or space) and is followed by a digit becomes
- * an ordinary "-". Nothing else in the pasted text is touched. */
+ * en dash that starts a cell (line start, or after a comma, semicolon or tab) and is followed by a digit becomes an
+ * ordinary "-". After a space only U+2212 does: "0.50 \u20130.90" is a range, not a negative number. Nothing else in the
+ * pasted text is touched. The listener runs after the page's own
+ * paste listeners and leaves the paste alone when one of them has handled it. */
 (function () {
   'use strict';
   if (window.__almPasteMinus) return;
   window.__almPasteMinus = true;
-  var RE = /(^|[,;\t \n])[\u2212\u2012\u2013](?=\.?\d)/g;
+  var RE = /(^|[,;\t\n] *)[\u2212\u2012\u2013](?=\.?\d)|( )\u2212(?=\.?\d)/g;
   document.addEventListener('paste', function (e) {
     var t = e.target;
-    if (!t || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|)$/.test(t.type)))) return;
+    if (e.defaultPrevented || !t || t.readOnly || t.disabled || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|)$/.test(t.type)))) return;
     var text = e.clipboardData && e.clipboardData.getData('text/plain');
     if (!text || !/[\u2212\u2012\u2013]/.test(text)) return;
-    var fixed = text.replace(RE, '$1-');
+    var fixed = text.replace(RE, function (m, a, b) { return (a || b || '') + '-'; });
     if (fixed === text) return;
     e.preventDefault();
     if (!document.execCommand || !document.execCommand('insertText', false, fixed)) {
@@ -73,5 +75,5 @@
       t.selectionStart = t.selectionEnd = s + fixed.length;
       t.dispatchEvent(new Event('input', { bubbles: true }));
     }
-  }, true);
+  });
 })();

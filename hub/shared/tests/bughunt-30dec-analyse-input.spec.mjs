@@ -94,3 +94,27 @@ test('HSROC: identical studies show 0.000, not -0.000', async ({ page }) => {
   await page.waitForTimeout(1500);
   expect(await page.locator('body').innerText()).not.toMatch(/-0\.000/);
 });
+
+const paste = (page, id, t) => page.evaluate(([id, t]) => {
+  const dt = new DataTransfer(); dt.setData('text/plain', t);
+  document.getElementById(id).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+}, [id, t]);
+
+test('pasting: an en dash after a space is a range and stays, U+2212 after a space is a minus', async ({ page }) => {
+  await page.goto('/pubbias-tests/index.html');
+  await page.locator('#src').fill('');
+  await page.locator('#src').focus();
+  await paste(page, 'src', 'A, 0.70, 0.50 \u20130.90\n\u22120.25 0.08\n\u20130.3, \u2212.4');
+  await expect(page.locator('#src')).toHaveValue('A, 0.70, 0.50 \u20130.90\n-0.25 0.08\n-0.3, -.4');
+});
+
+test('narrow intervals of very small effects keep their digits; a width of rounding size does not add any', async ({ page }) => {
+  await page.goto('/analyse-my-data/index.html');
+  const out = await page.evaluate(() => {
+    const r = (e, w) => window.AlmMethodsText.write({ k: 3, measure: 'MD', model: 'random', result: { estimate: e, lo: e - w, hi: e + w } });
+    return [r(2e-10, 1e-10), r(-0.4, 1e-16), r(0, 1e-17)].map((x) => JSON.stringify(x));
+  });
+  expect(out[0]).toContain('0.00000000020');
+  expect(out[1]).toContain('-0.40 (95% CI');
+  expect(out[2]).not.toMatch(/0\.0{6}/);
+});

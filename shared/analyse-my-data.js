@@ -211,7 +211,7 @@
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
     // A minus sign copied from a PDF, Word or a web page is U+2212 (or an en dash): read it as "-" in a number cell.
     var typoMinus = false;
-    rows = rows.map(function (r) { return r.map(function (c) { if (/^[\u2212\u2012\u2013]\s*\d+([.,]\d+)?([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; return "-" + c.slice(1).trim(); } return c; }); });
+    rows = rows.map(function (r) { return r.map(function (c) { if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; return "-" + c.slice(1).trim(); } return c; }); });
     var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
     if (typoMinus) notes.push("Typographic minus signs (\u2212) were read as ordinary minus signs.");
     if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
@@ -759,7 +759,7 @@
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
   function figures(lo, hi) {
-    var width = Math.abs(hi - lo), dp = width > 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
+    var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
     return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
   }
   function interpret(fx, an) {
