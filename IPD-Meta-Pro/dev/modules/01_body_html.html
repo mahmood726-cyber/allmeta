@@ -2597,7 +2597,7 @@ cat("========================================================================\n"
 
                             <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
 
-                            <li><strong>Prediction intervals:</strong> the main analysis uses t with k − 1 df (as metafor <code>predict()</code> with <code>test = "t"</code>). The Enhanced prediction-interval panel and the HKSJ prediction interval in the advanced-methods module use t with k − 2 df (Riley et al. 2011), so they can be slightly wider.</li>
+                            <li><strong>Prediction intervals:</strong> the main analysis uses t with k − 1 df (as metafor <code>predict()</code> with <code>test = "t"</code>, and meta <code>method.predict = "V"</code>). The Enhanced prediction-interval panel (standard row, Higgins, Thompson &amp; Spiegelhalter 2009) and the HKSJ prediction interval in the advanced-methods module (Partlett &amp; Riley 2017) use t with k − 2 df because they follow those published methods; they reproduce meta <code>method.predict = "HTS"</code> and <code>method.predict = "HK-PR"</code> (R, meta 8.3), so they are slightly wider than the k − 1 interval. The Enhanced panel's Hartung–Knapp row uses k − 1 df.</li>
 
                             <li><strong>Numerical precision:</strong> Current precision claims require fresh benchmark artifacts.</li>
 

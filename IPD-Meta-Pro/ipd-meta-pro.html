@@ -2554,7 +2554,7 @@ cat("This static copy does not compare anything with the page's results.
 
                             <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
 
-                            <li><strong>Prediction intervals:</strong> the main analysis uses t with k − 1 df (as metafor <code>predict()</code> with <code>test = "t"</code>). The Enhanced prediction-interval panel and the HKSJ prediction interval in the advanced-methods module use t with k − 2 df (Riley et al. 2011), so they can be slightly wider.</li>
+                            <li><strong>Prediction intervals:</strong> the main analysis uses t with k − 1 df (as metafor <code>predict()</code> with <code>test = "t"</code>, and meta <code>method.predict = "V"</code>). The Enhanced prediction-interval panel (standard row, Higgins, Thompson &amp; Spiegelhalter 2009) and the HKSJ prediction interval in the advanced-methods module (Partlett &amp; Riley 2017) use t with k − 2 df because they follow those published methods; they reproduce meta <code>method.predict = "HTS"</code> and <code>method.predict = "HK-PR"</code> (R, meta 8.3), so they are slightly wider than the k − 1 interval. The Enhanced panel's Hartung–Knapp row uses k − 1 df.</li>
 
                             <li><strong>Numerical precision:</strong> Current precision claims require fresh benchmark artifacts.</li>
 
@@ -70458,7 +70458,7 @@ const MATHEMATICAL_FORMULAE = {
 
         formula: "\\hat{\\theta} \\pm t_{k-1, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
 
-        where: "t = critical value from t-distribution with k-1 df (main analysis; the Enhanced and HKSJ prediction-interval panels use k-2, Riley et al. 2011)",
+        where: "t = critical value from t-distribution with k-1 df (main analysis; metafor predict(test = \"t\"), meta method.predict = \"V\"). The Enhanced panel (Higgins, Thompson & Spiegelhalter 2009) and the HKSJ panel (Partlett & Riley 2017) use k-2 df, as meta method.predict = \"HTS\" and \"HK-PR\" do; the Enhanced Hartung-Knapp row uses k-1",
 
         citation: "Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. BMJ. 2011;342:d549."
 
