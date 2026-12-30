@@ -45,5 +45,7 @@ test('390 px: the panel stays inside the screen, and axe finds nothing in it', a
   await page.click('#rk-run'); await expect(page.locator('#rk-out')).toBeVisible();
   await page.locator('#rk-out details summary').click();
   expect(await page.evaluate(() => document.getElementById('alm-ranking').getBoundingClientRect().right <= innerWidth + 1)).toBe(true);
+  // the wide table scrolls inside its own box; it must not stick out of it
+  expect(await page.locator('#alm-ranking .table-wrap').evaluate((e) => getComputedStyle(e).overflowX === 'auto' && e.getBoundingClientRect().right <= innerWidth + 1)).toBe(true);
   expect((await new AxeBuilder({ page }).include('#alm-ranking').analyze()).violations.map((v) => v.id)).toEqual([]);
 });
