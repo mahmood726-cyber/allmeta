@@ -70,6 +70,8 @@
       'border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;' +
       'font:inherit;display:inline-block}.alm-xbar button:hover{filter:brightness(.95)}' +
       '@media (prefers-color-scheme:dark){.alm-xbar button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}' +
+      '.alm-xbar--below{box-sizing:border-box;height:30px;margin:0;padding:4px 0 0;white-space:nowrap}' +
+      '@media (max-width:700px){.alm-xbar--below{height:auto;white-space:normal}}' +
       '@media print{.alm-xbar{display:none}}';
     document.head.appendChild(s);
   }
@@ -462,8 +464,9 @@
     // the chart, so grid/flex/positioned layouts are preserved.
     // Inside a host marked data-alm-bar-after the bar goes BELOW the chart in a box of exactly 30 px, so the chart
     // itself does not move at all (pages with frozen pixel references) and what follows moves by a whole 30 px.
+    // On narrow screens the box grows instead, so that no button is cut off.
     if (el.closest && el.closest('[data-alm-bar-after]')) {
-      bar.style.cssText = 'display:block;box-sizing:border-box;height:30px;margin:0;padding:4px 0 0;overflow:hidden;white-space:nowrap';
+      bar.className += ' alm-xbar--below';
       if (el.parentNode) el.parentNode.insertBefore(bar, el.nextSibling);
       return;
     }

@@ -65,3 +65,17 @@ test('B1 interactive page (one file, strict security rule): TIFF and EPS downloa
   expect(isTiff((await grab(page, () => page.click('.alm-xbar [data-xfmt=tiff]'))).bytes)).toBe(true);
   expect(isEps((await grab(page, () => page.click('.alm-xbar [data-xfmt=eps]'))).bytes)).toBe(true);
 });
+
+test('gosh: density, split and labelled plots download once drawn', async ({ page }) => {
+  await page.goto(`${BASE}/gosh/index.html`);
+  await page.click('#btn-run'); await page.waitForTimeout(1500);
+  await page.$$eval('details', d => d.forEach(x => { x.open = true; }));
+  for (const s of ['p32', 'p33', 'p34']) { await page.click(`#${s}-run`); await expect(page.locator(`#${s}-plot${s === 'p34' ? '' : 's'} svg, svg#${s}-plot`).first()).toBeVisible(); }
+  const more = page.locator('#alm-plot-mount-more');
+  await more.getByLabel('Format', { exact: true }).selectOption('svg');
+  for (const name of ['Density of subset estimates', 'Density of subset heterogeneity', 'Estimates split by study', 'Heterogeneity split by study', 'GOSH scatter with chosen axis labels']) {
+    const f = await grab(page, () => more.getByRole('button', { name: 'Download ' + name, exact: true }).click());
+    const svg = f.bytes.toString();
+    expect(svg).toMatch(/<(polyline|circle)\b/); expect((svg.match(/<text\b/g) || []).length).toBeGreaterThanOrEqual(5);
+  }
+});

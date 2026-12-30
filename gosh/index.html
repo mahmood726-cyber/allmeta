@@ -815,14 +815,19 @@
       },
     });
 
-    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    function almDrawn(id, i) { var e = document.getElementById(id); if (e && i !== undefined && e.localName !== 'svg') e = e.querySelectorAll('svg')[i]; return e && e.childNodes.length && e.getClientRects().length ? e : null; }
     window.alm.plotExport({
       target: '#alm-plot-mount-more', title: 'More plots', basename: 'gosh-plot',
       plots: [
       { id: 'estimator', name: 'GOSH scatter, chosen estimator', getSvg: function () { return almDrawn('gest-plot'); } },
       { id: 'hist-estimate', name: 'Histogram of subset estimates', getSvg: function () { return almDrawn('b2-x-plot'); } },
       { id: 'hist-i2', name: 'Histogram of subset I squared', getSvg: function () { return almDrawn('b2-y-plot'); } },
-      { id: 'by-study', name: 'Subsets coloured by study inclusion', getSvg: function () { return almDrawn('plus-plot'); } }
+      { id: 'by-study', name: 'Subsets coloured by study inclusion', getSvg: function () { return almDrawn('plus-plot'); } },
+      { id: 'density-estimate', name: 'Density of subset estimates', getSvg: function () { return almDrawn('p32-plots', 0); } },
+      { id: 'density-heterogeneity', name: 'Density of subset heterogeneity', getSvg: function () { return almDrawn('p32-plots', 1); } },
+      { id: 'split-estimate', name: 'Estimates split by study', getSvg: function () { return almDrawn('p33-plots', 0); } },
+      { id: 'split-heterogeneity', name: 'Heterogeneity split by study', getSvg: function () { return almDrawn('p33-plots', 1); } },
+      { id: 'labelled', name: 'GOSH scatter with chosen axis labels', getSvg: function () { return almDrawn('p34-plot', 0); } }
       ]
     });
     window.alm.plotExport({
