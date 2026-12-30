@@ -75,6 +75,10 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
 <script src="../shared/ma-core.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -454,6 +458,7 @@
     }
 
     function refuse(message) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       _lastPi = null;
       document.getElementById('re-pi').textContent = '';
@@ -468,6 +473,7 @@
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src");
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
       if (!_validationRun && window.AlmLimitPlusUI) window.AlmLimitPlusUI.sync();
       if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
@@ -553,6 +559,7 @@
         : '';
 
       drawFunnel(rows, re, lim);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp});
     }
 
     function drawFunnel(rows, re, lim) {
@@ -799,11 +806,21 @@
 
     // Validation uses the page engine and preserves pending input separately from rendered results.
     window.__almLimitValidationSnapshot = function () {
-      return structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
-        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
+      return Object.assign(structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
+        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])}),
+        {methodsResult:_lastResults,methodsDecimals:_effectDp});
     };
     window.__almLimitValidationRestore = function (s) {
-      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      document.getElementById('src').value=s.src;
+      var result=structuredClone(s.result);
+      // Replays mutate attached analyses; restore their fields while retaining the reporting snapshot's identity.
+      if (s.methodsResult && result) {
+        Object.keys(s.methodsResult).forEach(function (key) { delete s.methodsResult[key]; });
+        _lastResults=Object.assign(s.methodsResult,result);
+      } else _lastResults=result;
+      _lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      if (s.methodsDecimals !== undefined) _effectDp=s.methodsDecimals;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       s.dom.forEach(([id,html])=>{document.getElementById(id).innerHTML=html;});
       if (window.AlmLimitLoo) window.AlmLimitLoo.restore(_lastResults);
     };

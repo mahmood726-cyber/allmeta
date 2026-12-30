@@ -73,6 +73,10 @@
   <script src="../shared/pima.js"></script>
   <script src="../shared/gmeta-exact.js"></script>
   <script src="page-kit.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -163,6 +167,7 @@
     function f(o) { return o.exp ? Math.exp : function (x) { return x; }; }
     function iv(fn, lo, hi) { return lo !== lo || hi !== hi ? "not available" : K.fmt(fn(lo), 4) + " to " + K.fmt(fn(hi), 4); }
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var inp = readInputs(); $("input-issues").innerHTML = "";
       function none(msg) { $("result").innerHTML = '<p class="msg err">' + K.esc(msg) + "</p>"; $("studies").innerHTML = '<p class="hint">No result.</p>'; ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almExact = null; return false; }
       if (inp.issues.length) {
@@ -195,6 +200,7 @@
       $("studies").innerHTML = K.table("Studies: exact interval of each study and weight in the combination", ["Study", "Events (treatment)", "Events (control)", "Median odds ratio", pct + " interval", "Weight"],
         S.map(function (s, i) { return [s.label, s.x + " / " + s.n, s.y + " / " + s.m, K.fmt(fn(g.indiv[i].median), 4), iv(fn, g.indiv[i].ci[0], g.indiv[i].ci[1]), K.fmt(g.weight[i], 4)]; }), { id: "tbl-studies" });
       last = { studies: S, opts: o, result: g }; window.__almExact = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last, undefined, {fullPrecision:G.toleranceGap(g)>0.01});
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }

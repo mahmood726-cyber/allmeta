@@ -90,6 +90,12 @@ baseline is local scratch, not part of the evidence bundle. Source provenance is
 checked against commits reachable in local Git history, including another branch
 when a report is copied onto a branch that does not descend from its audit commit.
 
+## Later checks of single pages
+
+These were written by hand after the two rounds. They are not part of the generated reports: DIFFERENCES.md is rebuilt from the ledger and must not be edited.
+
+Follow-up (2026-12-29): `node --test gosh/tests/hsk-nine-r.test.cjs` checks the page-loaded `gosh/estimators.js` HSk enumeration on three synthetic nine-study cases against R 4.6.0 / metafor 5.2.1 `gosh(rma(..., method="HSk"), subsets=511, parallel="no")`. All 1,533 subset fits (1,398 with k>=3) agree for estimate/QE/I2/H2/tau2 at absolute 1e-6; membership/order/counts are exact. Reference and generator: `hub/shared/tests/fixtures/gosh-hsk-nine-reference.{json,R}`. This extends the prior HSk k<=8 corpus scope, not clustering coverage or the D07 DL finding. `GOSH_HSK_PLANT=1` deliberately perturbs one higher-order tau2 and must fail.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
