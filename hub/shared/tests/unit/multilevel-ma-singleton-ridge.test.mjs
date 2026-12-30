@@ -1,12 +1,15 @@
 // One effect per cluster: compare identifiable quantities, never an arbitrary split.
-// Reference: ../validate/singleton-ridge.R (metafor::rma.uni and rma.mv).
+// Reference: multilevel-ma/validate/singleton-ridge.R (metafor::rma.uni and rma.mv).
 // Fail-first mode deliberately omits the within component from the reported total:
 // MULTILEVEL_RIDGE_MUTATION=omit-within node --test this-file (set env per shell).
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const root = path.resolve(__dirname, '../../../..');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const html = fs.readFileSync(path.join(root, 'multilevel-ma/index.html'), 'utf8');
 assert.match(html, /<script src="\.\.\/shared\/multilevel-reml\.js"><\/script>/);
 const engine = require(path.join(root, 'shared/multilevel-reml.js'));

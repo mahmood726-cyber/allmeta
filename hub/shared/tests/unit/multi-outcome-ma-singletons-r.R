@@ -38,7 +38,7 @@ cases <- lapply(seq_along(singletons), function(i) {
     mods = ~ 0 + outcome, random = ~ outcome | study, struct = "UN",
     method = "REML", test = "z", data = d[observed, ], control = control)
   # BFGS alone stops about 1.6e-6 short of the REML maximum on these inputs;
-  # nlm started from its answer reaches it to about 1.6e-8.
+  # nlm started from its answer reaches it to within about 4e-7.
   start <- reml(list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-14, maxit = 10000))
   fit <- reml(list(optimizer = "nlm", gradtol = 1e-10, steptol = 1e-10, iterlim = 1000,
     tau2.init = start$tau2, rho.init = start$rho))

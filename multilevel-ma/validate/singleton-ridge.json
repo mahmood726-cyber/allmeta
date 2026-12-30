@@ -8,7 +8,7 @@
     "calls": ["metafor::rma.uni(yi=y, vi=v, data=d, method=\"REML\", test=\"z\", control=list(threshold=1e-12, maxiter=10000))", "metafor::rma.mv(yi=y, V=v, random=~1|cluster/id, data=d, method=\"REML\", test=\"z\", sigma2=allocation, control=list(rel.tol=1e-12))"],
     "allocation_order": "between, within",
     "tolerance_absolute": 1e-06,
-    "data": "Three synthetic inputs written in singleton-ridge.R and singleton-ridge.test.cjs"
+    "data": "Three synthetic inputs written in singleton-ridge.R and multilevel-ma-singleton-ridge.test.mjs"
   },
   "cases": [
     {

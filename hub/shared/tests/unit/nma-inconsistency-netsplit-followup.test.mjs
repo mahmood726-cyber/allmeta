@@ -1,5 +1,5 @@
 // Offline, signed FE node-split comparison against freshly generated native R.
-// Run: node --test nma-inconsistency/tests/netsplit-followup.test.mjs
+// Run: node --test hub/shared/tests/unit/nma-inconsistency-netsplit-followup.test.mjs
 // Reference: Rscript --vanilla nma-inconsistency/validate/netsplit-followup-reference.R
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';

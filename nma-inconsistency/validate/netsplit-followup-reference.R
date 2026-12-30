@@ -4,7 +4,7 @@ for (p in c("netmeta", "meta", "jsonlite")) {
   if (!requireNamespace(p, quietly = TRUE)) stop("Required installed package missing: ", p)
 }
 invisible(Sys.setlocale("LC_COLLATE", "C"))
-test_file <- "nma-inconsistency/tests/netsplit-followup.test.mjs"
+test_file <- "hub/shared/tests/unit/nma-inconsistency-netsplit-followup.test.mjs"
 out_file <- "nma-inconsistency/validate/netsplit-followup-reference.json"
 stopifnot(file.exists(test_file), dir.exists(dirname(out_file)))
 input_file <- tempfile(fileext = ".json")

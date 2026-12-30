@@ -1,9 +1,9 @@
-'use strict';
 // Same engine that index.html loads. Reference: metafor:::.dnchg, not a JS copy.
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 const E = require('../../../../shared/rare-events-glmm.js');
 const ref = require('../../../../rare-events-glmm/tests/fixtures/cmel-one-event-oracle.json');
 const TOL = 1e-6; // Absolute NLL tolerance; fixed parameters, no optimizer allowance.
@@ -15,7 +15,7 @@ const cases = [
   { id: 'varying-allocation', ridge: false, beta: -0.4,
     rows: [[1,30,0,60],[0,100,1,50],[1,75,0,100],[0,150,1,60]] },
 ];
-assert.match(fs.readFileSync(path.join(__dirname, '../../../../rare-events-glmm/index.html'), 'utf8'),
+assert.match(fs.readFileSync(new URL('../../../../rare-events-glmm/index.html', import.meta.url), 'utf8'),
   /<script src="\.\.\/shared\/rare-events-glmm\.js"><\/script>/);
 assert.equal(ref.cases.length, cases.length);
 assert.equal(ref.tolerance_absolute, TOL);

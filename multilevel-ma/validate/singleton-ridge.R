@@ -39,7 +39,7 @@ jsonlite::write_json(list(provenance = list(R = R.version.string,
   packages = list(metafor = as.character(packageVersion("metafor")),
                   jsonlite = as.character(packageVersion("jsonlite"))),
   calls = calls, allocation_order = "between, within", tolerance_absolute = 1e-6,
-  data = "Three synthetic inputs written in singleton-ridge.R and singleton-ridge.test.cjs"),
+  data = "Three synthetic inputs written in singleton-ridge.R and multilevel-ma-singleton-ridge.test.mjs"),
   cases = results), output, auto_unbox = TRUE, pretty = TRUE, digits = NA)
 cat(R.version.string, "\nmetafor", as.character(packageVersion("metafor")),
     "\nWrote", output, "\n")
