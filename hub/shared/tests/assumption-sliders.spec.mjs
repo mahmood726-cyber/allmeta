@@ -69,7 +69,7 @@ test('local file URL runs without a server or external requests',async({page})=>
  await page.locator('#slider-prior').fill('0.2');await expect(page.locator('#active-result')).toContainText('Pooled estimate');expect(errors).toEqual([]);
 });
 test('hub registers the new page with recent pages',async({page})=>{
- await page.goto('/');await expect(page.getByRole('link',{name:'Open Assumption sliders',exact:true}).first()).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('link',{name:'Open App: Assumption sliders',exact:true}).first()).toBeVisible();
 });
 test('k=50 fit and DOM slider updates remain under 100 ms',async({page})=>{
  const text='study,yi,sei,rob\n'+Array.from({length:50},(_,i)=>`Artificial ${i},${i%3===0?.5:i%3===1?-.1:.2},${.1+(i%5)*.03},low`).join('\n');
