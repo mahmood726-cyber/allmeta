@@ -43,8 +43,7 @@ test('publication-bias tests: a typographic minus in the pasted studies is read 
   expect(body).not.toContain('is not a number');
 });
 
-test('network meta-analysis: pasting estimates with a typographic minus gives a result', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('network meta-analysis: pasting estimates with a typographic minus gives a result', async ({ page }) => {
   await page.goto('/nma/index.html');
   const text = 's1,A,B,\u22120.2,0.1\ns2,A,C,\u22120.5,0.12\ns3,B,C,\u22120.28,0.1\ns4,A,C,\u22120.3,0.2';
   // a real paste event, as from the clipboard
