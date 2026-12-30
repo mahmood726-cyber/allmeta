@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 // Subgroup rows and extra input columns on the forest plot. The subgroup pooled rows and the test for subgroup
-// differences are checked against the R reference of the cumulative-subgroup module (meta 8.3 metagen(subgroup =,
+// differences are checked against the R reference of the cumulative-subgroup module (stored from meta 8.3 metagen(subgroup =,
 // method.tau = "PM", tau.common = FALSE, method.random.ci = "HK") on metadat datasets; fixtures/subgroup-tests-reference.json).
 test.beforeEach(async ({ page }) => {
   await page.goto('/forest-plot/index.html');
