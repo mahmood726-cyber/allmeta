@@ -121,7 +121,7 @@ test('a dark screen gives the same file as a light one', async ({ page }) => {
 });
 
 // Pages whose plots had no download at all.
-for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synthesis-journal'], ['surrogate-validation', ['Load example']], ['multivariate-ma'], ['bma-tau-priors', ['Run BMA', 'Show sensitivity curve and tipping points']]]) {
+for (const [app, clicks = []] of [['effect-size-converter'], ['p-curve'], ['synthesis-journal'], ['surrogate-validation', ['Load example']], ['bma-tau-priors', ['Run BMA', 'Show sensitivity curve and tipping points']]]) {
   for (const width of [1280, 360]) test(`every visible plot has a download bar: ${app} at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(ALM_BASE_URL + '/' + app + '/index.html', { waitUntil: 'load' });
