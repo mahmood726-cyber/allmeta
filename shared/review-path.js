@@ -128,6 +128,8 @@
         var v = !m.common && !m.own; return { set: [["#f-tau2", v ? m.est.toLowerCase() : "reml"]], say: v ? "This page is set to " + EST[m.est] + ", as you chose. It shows a Wald interval and a Hartung-Knapp interval that is never narrower than Wald" + (m.ci === "hk" ? ", so that one can be wider than yours." : ".") : "This page measures how much the studies differ, so it always uses random effects (here REML) and its pooled number can differ." };
       }, label: "Heterogeneity", group: RESULT, why: "How much the studies disagree, and which ones cause it.", when: pair,
       fill: function (o) { return { set: [["#f-grade-scale", o.scale === "log" ? "ratio" : "linear"], ["#f-data", les(o)]], run: "#btn-run", logs: true }; } },
+    "assumption-sliders": { names: "raw", model: function () { return { say: "The cards start from this page's own reference model; set its tau-squared method and interval at the top of the page to match yours." }; }, label: "Assumption sliders", group: RESULT, why: "What if an assumption is wrong? Where does the conclusion tip?", when: pair,
+      fill: function (o) { return { set: [["#data", "study,yi,sei\n" + lines(o, function (s) { return ["\"" + String(s.label).replace(/"/g, "\"\"") + "\"", s.est, s.se]; })]], run: "#load", logs: true }; } },
     "influence": { names: "quoted", model: function (m) {
         if (m.own) return own(m); var w = m.ci === "z" ? "" : " Its intervals are Wald intervals, so they can differ from yours.";
         if (m.est === "REML") return { say: "This page uses REML, as you chose." + w };

@@ -102,3 +102,11 @@ test("the package tells what was done in the past tense, with figures that stand
     assert.ok(f["report.html"].includes("A &lt;b&gt;")); assert.doesNotMatch(f["report.html"], /<b>"name"/); assert.equal(f["data.txt"], EX[k].text); P.load(f["analysis-plan.json"], P.propose(P.design(table, det)));
   }
 });
+test("the assumption-sliders page is offered for pooled-effect data and receives the studies on the log scale for counts", () => {
+  const { o } = make(BIN), ids = R.pagesFor(o).groups.flatMap((x) => x.links.map((l) => l.page));
+  assert.ok(ids.includes("assumption-sliders"), "offered");
+  const f = R.fill("assumption-sliders", o), data = Object.fromEntries(f.set)["#data"];
+  assert.match(data, /^study,yi,sei\n/); assert.equal(data.trim().split("\n").length, o.studies.length + 1);
+  assert.equal(f.run, "#load");
+  assert.equal(R.fill("assumption-sliders", make(DTA).o), null);
+});

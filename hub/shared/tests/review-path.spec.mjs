@@ -112,3 +112,11 @@ test('the chosen model is what the separate pages show', async ({ page, context 
   o = await open(context, at('gosh')); await expect(o.p.locator('#model')).toHaveValue('FE'); await expect(o.p.locator('#alm-review-bar')).toContainText('common effect, 0.291 (0.172 to 0.411)'); await o.p.close();
   o = await open(context, at('influence')); await expect(o.p.locator('#infest-full')).toContainText('0.2912'); await o.p.close();
 });
+
+test('the assumption sliders open with the review studies loaded and analysed', async ({ page, context }) => {
+  test.setTimeout(120000); const links = await run(page, BCG, 'Tuberculosis'), l = links.find((x) => x.page === 'assumption-sliders');
+  expect(l, 'offered').toBeTruthy();
+  const { p, errs } = await open(context, l);
+  await expect(p.locator('#input-note')).toContainText('Loaded 13 effect rows', { timeout: 20000 });
+  await expect(p.locator('#cards .card, #cards > *').first()).toBeVisible(); expect(errs).toEqual([]);
+});
