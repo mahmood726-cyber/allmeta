@@ -15,8 +15,11 @@ Bootstrap (B = 2000, seed 7, 92 s): O-values below 0.05 for ARB vs CT on psi, MD
 ## Not reproduced / limits
 - The paper's Table 2 p-values are bootstrap; ours depend on B and seed (default B = 0 gives only the chi-square p).
 - Its simulation study (true/false positive rates) was not re-run.
-- O-value direction: the paper's printed formula is the lower tail for every statistic, which contradicts its text; here psi, MDFFITS and W use the upper tail, phi and xi the lower tail. This is my reading.
-- A design whose removal leaves one of its treatments unconnected is skipped (the paper also leaves out AB vs DD).
+- O-value direction: the paper prints the upper-tail share (the realised value is at most the bootstrap value) for psi and says the others are defined similarly. psi, MDFFITS and W use it here. phi and xi use the lower tail, which is a reading: the paper calls a value below 1 the sign of inconsistency, and only this direction gives its result (DD vs Placebo alone below 0.05).
+- Wald statistic of the two three-arm designs differs from the paper's Table 2: ACE vs CCB vs CT 0.80 (paper 0.474) and ACE vs CCB vs DD 0.016 (paper 0.007). Each has one study, so its own tau2 cannot be estimated; with tau2 = 0 (used here) an independent calculation also gives 0.80 and 0.016, and with the tau2 of the other studies it gives 0.476 and 0.007. For the two-arm designs with one study the paper's values are those for tau2 = 0. The odds ratios agree, and no design changes side of 0.05.
+- With tau2 = 0 for a one-study design the chi-square p-value is too small when there is heterogeneity; prefer the bootstrap p-value.
+- phi and xi have no O-value when the whole network shows no heterogeneity (0/0).
+- A design whose treatments are no longer joined to each other after its removal is skipped (the paper also leaves out AB vs DD).
 - A design-only fit with one study uses tau2 = 0 (REML is flat); the paper does not say what it does.
 - Speed: about 5 ms per bootstrap sample per design in node; B = 2000 takes about 90 s. Not made faster.
 - Library only, no page. Do not describe it as more accurate than anything in R: it adds a diagnostic that R's packages do not give.

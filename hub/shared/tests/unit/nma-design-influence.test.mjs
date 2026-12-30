@@ -50,3 +50,20 @@ test('paper example (antihypertensive NMA, 26 trials): tau, I2, no-bootstrap sta
   near(Math.exp(g('ARB vs CT').estDesign[0]),E.orDesignARBvsCT,0.002,'OR design');near(Math.exp(g('ARB vs CT').estRest[0]),E.orRestARBvsCT,0.002,'OR rest');
   assert.deepEqual(r.designs.filter(d=>!d.skipped).sort((a,b)=>b.psi-a.psi).slice(0,3).map(d=>d.design),E.psiTop3);
 });
+const two=(study,a,b,pa,pb,n=2000)=>({study,arms:[{trt:a,d:Math.round(n*pa),n},{trt:b,d:Math.round(n*pb),n}]});
+test('no heterogeneity at all: phi and xi are undefined and get no O-value (not 0, which would read as influential)',()=>{
+  const h=[];for(let i=0;i<3;i++)h.push(two('a'+i,'A','P',.07,.1),two('b'+i,'B','P',.08,.1),two('c'+i,'A','B',.07,.08));
+  const r=m.nmaDesignInfluence(h,{ref:'P',B:20,seed:1});assert.equal(r.tau,0);
+  for(const d of r.designs){assert.ok(Number.isNaN(d.O.phi)&&Number.isNaN(d.O.xi));assert.ok(d.O.psi>0.5)}
+});
+test('a design that is the only link between two parts of the network is skipped',()=>{
+  const r=m.nmaDesignInfluence([two('1','A','P',.07,.1),two('2','B','P',.08,.1),two('3','A','B',.07,.09),two('4','B','C',.08,.2),two('5','C','D',.2,.15),two('6','C','D',.2,.16)],{ref:'P'});
+  assert.deepEqual(r.designs.filter(d=>d.skipped).map(d=>d.design),['B vs C','C vs D']);
+});
+test('tau above 1 is found; an empty arm and a repeated treatment are refused',()=>{
+  const w=[];[-3,3,-2.5,2.5,-3,3].forEach((l,i)=>{const p=1/(1+Math.exp(-l));w.push(two('w'+i,i%2?'A':'B','P',p,.5),two('v'+i,'A','B',1-p,p))});
+  const t=m.nmaDesignInfluence(w,{ref:'P'}).tau;assert.ok(t>1.5&&t<10,String(t));
+  const bad=arm=>[{study:'z',arms:[{trt:'A',d:5,n:100},arm]},...w];
+  assert.throws(()=>m.nmaDesignInfluence(bad({trt:'P',d:0,n:0}),{ref:'P'}),RangeError);
+  assert.throws(()=>m.nmaDesignInfluence(bad({trt:'A',d:9,n:100}),{ref:'P'}),RangeError);
+});

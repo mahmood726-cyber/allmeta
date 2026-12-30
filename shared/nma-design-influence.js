@@ -6,9 +6,11 @@
  *   design Td against the rest (W); and parametric-bootstrap O-values (Algorithms 1-4).
  * Model: multivariate random-effects NMA on log OR vs a reference treatment, equal tau2, correlation 0.5, REML for tau2.
  *   Studies without the reference arm get pseudo-data (0.001 events in 0.01 patients) as in the paper.
- * Choices that are mine, not the paper's: O-value is the upper-tail share P(stat* >= stat) for psi, MDFFITS and W and the lower-tail
- *   share P(stat* <= stat) for phi and xi (the printed formula O = mean(I(stat* <= stat)) contradicts its own text "small O = extreme");
- *   tau2 is set to 0 for a design-only fit with one study (REML is flat there). Designs not joined to the rest after removal are skipped.
+ * O-value: the paper prints O = mean(I(stat <= stat*)), the upper-tail share, for psi and says the others are defined similarly; psi, MDFFITS
+ *   and W follow it. Choices that are mine, not the paper's: the lower-tail share P(stat* <= stat) for phi and xi, because there small values
+ *   (heterogeneity falls when the design is left out) are the sign of inconsistency; phi and xi are 0/0 when the whole network shows no
+ *   heterogeneity, so no O-value is given then, and a bootstrap sample with 0/0 counts as "no change" (1); tau2 is set to 0 for a design-only
+ *   fit with one study (REML is flat there). Designs whose treatments are not joined to each other by the remaining studies are skipped.
  * Existing R: netmeta::decomp.design (global design-by-treatment test) and netsplit (side-splitting) give tests; no package was found
  *   that gives these influence measures.
  */
@@ -37,14 +39,21 @@
     const studies = [];
     for (const s of data) {
       if (!s.arms.some(a => comp.has(a.trt))) continue;
+      if (new Set(s.arms.map(a => a.trt)).size !== s.arms.length) throw new RangeError('nmaDesignInfluence: study ' + s.study + ' has the same treatment in two arms');
       if (s.arms.length < 2) throw new RangeError('nmaDesignInfluence: study ' + s.study + ' needs at least 2 arms');
-      const arms = s.arms.map(a => { if (!Number.isFinite(a.d) || !Number.isFinite(a.n) || a.d < 0 || a.n <= a.d - 0 && a.d > 0 && a.n < a.d) throw new RangeError('nmaDesignInfluence: bad counts in ' + s.study); const z = a.d === 0 || a.d === a.n; return { t: a.trt, d: a.d + (z ? 0.5 : 0), n: a.n + (z ? 1 : 0) }; });
+      const arms = s.arms.map(a => { if (!Number.isFinite(a.d) || !Number.isFinite(a.n) || a.d < 0 || !(a.n > 0) || a.d > a.n) throw new RangeError('nmaDesignInfluence: bad counts in ' + s.study); const z = a.d === 0 || a.d === a.n; return { t: a.trt, d: a.d + (z ? 0.5 : 0), n: a.n + (z ? 1 : 0) }; });
       const rf = arms.find(a => a.t === ref), hasRef = !!rf, r = hasRef ? { l: lo(rf.d, rf.n), v: vr(rf.d, rf.n) } : { l: lo(0.001, 0.01), v: vr(0.001, 0.01) };
       const oth = arms.filter(a => a.t !== ref), Y = oth.map(a => lo(a.d, a.n) - r.l), S = oth.map((a, i) => oth.map((b, j) => (i === j ? vr(a.d, a.n) : 0) + r.v));
       const k = oth.length, C = hasRef ? oth.map((_, i) => oth.map((_, j) => +(i === j))) : oth.slice(1).map((_, i) => oth.map((_, j) => j === 0 ? -1 : (j === i + 1 ? 1 : 0)));
-      studies.push({ study: s.study, design: arms.map(a => a.t).sort().join(' vs '), idx: oth.map(a => tIdx.get(a.t)), Y, S, C, hasRef, k });
+      studies.push({ study: s.study, trts: arms.map(a => a.t), design: arms.map(a => a.t).sort().join(' vs '), idx: oth.map(a => tIdx.get(a.t)), Y, S, C, hasRef, k });
     }
     return { studies, others, ref, dropped };
+  }
+  // Are these treatments joined to each other by the studies in st?
+  function joined(st, trts) {
+    const seen = new Set([trts[0]]); let grew = true;
+    while (grew) { grew = false; for (const s of st) if (s.trts.some(t => seen.has(t)) && s.trts.some(t => !seen.has(t))) { s.trts.forEach(t => seen.add(t)); grew = true; } }
+    return trts.every(t => seen.has(t));
   }
   const activeOf = st => [...new Set(st.flatMap(s => s.idx))].sort((a, b) => a - b);
   function gls(st, tau2, p) {
@@ -56,7 +65,7 @@
   function reml(st, p, forceZero) {
     const f = t2 => { const m = fitAt(st, t2, p); let q = 0; st.forEach((s, si) => { const r = s.Y.map((y, i) => y - m.mu[s.idx[i]]); q += quad(r, m.F.Ws[si]); }); return m.F.lds + q + logdet(m.Ar); };
     let t2 = 0;
-    if (!forceZero && st.length > 1) { let a = 0, b = 1, g = (Math.sqrt(5) - 1) / 2, c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d); for (let i = 0; i < 50; i++) { if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); } } t2 = (a + b) / 2; if (f(0) <= f(t2)) t2 = 0; }
+    if (!forceZero && st.length > 1) { let a = 0, b = 1; while (b < 1e4 && f(b) < f(b / 2)) b *= 4; let g = (Math.sqrt(5) - 1) / 2, c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d); for (let i = 0; i < 60; i++) { if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); } } t2 = (a + b) / 2; if (t2 < 1e-8 || f(0) <= f(t2)) t2 = 0; }
     return Object.assign({ tau2: t2 }, fitAt(st, t2, p));
   }
   function i2Of(st, R, p) { const F0 = fitAt(st, 0, p), q = R.ix.length, Rr2 = Math.exp((logdet(R.V) - logdet(F0.V)) / q); return Math.max(0, (Rr2 - 1) / Rr2); }
@@ -64,8 +73,8 @@
   function oneDesign(st, d, p, full) {
     const Td = st.filter(s => s.design === d), rest = st.filter(s => s.design !== d), comps = activeOf(Td);
     const ra = activeOf(rest);
-    if (!rest.length || comps.some(i => ra.indexOf(i) < 0)) return null;
-    // the rest must be connected enough that all of the full network's other treatments stay identified is not required; only the design's own.
+    if (!rest.length || comps.some(i => ra.indexOf(i) < 0) || !joined(rest, Td[0].trts)) return null;
+    // Without a real path the pseudo-data would still give an estimate, with a variance near 1000, and the design would look harmless.
     let loo; try { loo = reml(rest, p); } catch (e) { return null; }
     const out = { design: d, studies: Td.map(s => s.study), nStudies: Td.length };
     // psi
@@ -104,9 +113,9 @@
       for (let b = 0; b < B; b++) {
         const sb = st.map((s, i) => { const z = s.idx.map(() => norm()), e = Ls[i].map(row => row.reduce((a, c, j) => a + c * z[j], 0)); return Object.assign({}, s, { Y: s.idx.map((t, j) => obs.full.mu[t] + e[j]) }); });
         let ob; try { ob = analyse(sb, p); } catch (e) { continue; }
-        ob.designs.forEach(r => { const o = ok.find(x => x.design === r.design); if (!o || r.skipped) return; const c = cnt.get(r.design); c.n++; for (const k of STATS) { const v = r[k], x = o[k]; if (!Number.isFinite(v) || !Number.isFinite(x)) continue; if (LOWER[k] ? v <= x : v >= x) c[k]++; } });
+        ob.designs.forEach(r => { const o = ok.find(x => x.design === r.design); if (!o || r.skipped) return; const c = cnt.get(r.design); c.n++; for (const k of STATS) { const v = LOWER[k] && !Number.isFinite(r[k]) ? 1 : r[k], x = o[k]; if (!Number.isFinite(v) || !Number.isFinite(x)) continue; if (LOWER[k] ? v <= x : v >= x) c[k]++; } });
       }
-      ok.forEach(o => { const c = cnt.get(o.design); o.O = {}; for (const k of STATS) o.O[k] = c.n ? c[k] / c.n : NaN; o.pBoot = o.O.W; o.B = c.n; });
+      ok.forEach(o => { const c = cnt.get(o.design); o.O = {}; for (const k of STATS) o.O[k] = c.n && Number.isFinite(o[k]) ? c[k] / c.n : NaN; o.pBoot = o.O.W; o.B = c.n; });
     }
     return out;
   }
