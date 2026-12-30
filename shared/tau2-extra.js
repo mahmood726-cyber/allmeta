@@ -9,11 +9,11 @@
  *         With a_i = 1/v_i this is exactly DerSimonian-Laird.
  *   GENQM the tau2 at which the observed Q_a is the MEDIAN of its null distribution
  *         Q_a ~ sum_j lambda_j chi2_1 (lambda = eigenvalues of D^1/2 P D^1/2, D = diag(v+tau2)).
- *         The cdf is evaluated by Imhof's (1961) integral, not by Monte Carlo, so the result
- *         is deterministic.
+ *         The cdf is evaluated by numerical Laplace inversion (Talbot contour), not by Monte
+ *         Carlo, so the result is deterministic.
  *
  * Checked against metafor::rma(method = "HSk" | "GENQ" | "GENQM", weights = a) in
- * shared/tests/tau2-extra.spec.mjs (reference values produced with metafor 4.8-0 in webR;
+ * hub/shared/tests/unit/tau2-extra.test.mjs (reference values produced with metafor 4.8-0 in webR;
  * GENQM uses control = list(tol = 1e-10) there). Written from the published definitions and the
  * metafor documentation, not from any package's source code.
  * Browser: window.AlmTau2Extra; Node: module.exports.
@@ -86,36 +86,24 @@
     var ev = []; for (p = 0; p < n; p++) ev.push(A[p][p]); return ev;
   }
 
-  // P(sum lambda_j chi2_1 <= q) for lambda_j > 0, by Imhof's integral
-  //   P(Q > q) = 1/2 + (1/pi) int_0^inf sin(theta(u)) / (u rho(u)) du,
-  //   theta = (1/2) sum atan(lambda u) - q u / 2,  rho = prod (1 + lambda^2 u^2)^(1/4).
+  // P(sum lambda_j chi2_1 <= q) for lambda_j > 0: inverse Laplace transform of prod (1 + 2 lambda_j z)^(-1/2) / z.
+  // All singularities lie on the real axis at z <= 0, so Talbot's contour (fixed-Talbot rule of Abate and Valko 2004,
+  // Int J Numer Methods Eng 60:979) converges geometrically for any number of terms. The absolute error is about 1e-12.
+  // (Imhof's real integral has an integrand that decays only like u^(-1-m/2), which fails for two or three studies.)
   function _cdfPosChisq(q, lam) {
-    var m = lam.length, j;
     if (!(q > 0)) return 0;
-    var lsum = 0, lmax = 0; for (j = 0; j < m; j++) { lsum += lam[j]; if (lam[j] > lmax) lmax = lam[j]; }
-    function f(u) {
-      if (u === 0) { return 0.5 * lsum - 0.5 * q; }       // limit of sin(theta)/u (rho -> 1)
-      var th = -0.5 * q * u, lr = 0;
-      for (var i = 0; i < m; i++) { th += 0.5 * Math.atan(lam[i] * u); lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u); }
-      return Math.sin(th) / (u * Math.exp(lr));
+    var M = 24, r = 2 * M / 5, m = lam.length, acc = 0;
+    for (var n = 0; n < M; n++) {
+      var th = n * Math.PI / M, zr, zi, sig;                       // z = contour point times q
+      if (n === 0) { zr = r; zi = 0; sig = 0; }
+      else { var ct = Math.cos(th) / Math.sin(th); zr = r * th * ct; zi = r * th; sig = th + (th * ct - 1) * ct; }
+      var lr = 0, ar = 0;                                          // log modulus and argument of the transform
+      for (var i = 0; i < m; i++) { var c = 2 * lam[i] / q, x = 1 + c * zr, y = c * zi; lr -= 0.25 * Math.log(x * x + y * y); ar -= 0.5 * Math.atan2(y, x); }
+      lr -= 0.5 * Math.log(zr * zr + zi * zi); ar -= Math.atan2(zi, zr);
+      var e = Math.exp(zr + lr), a2 = zi + ar;
+      acc += (n === 0 ? 0.5 : 1) * e * (Math.cos(a2) - sig * Math.sin(a2));
     }
-    // Upper limit: tail bound (1/pi) int_U^inf du / (u rho) <= 1e-13. Decay is polynomial of order m/2+1
-    // in u, so an exponentially growing U is cheap to find by doubling.
-    var lmin = lam[0]; for (j = 1; j < m; j++) if (lam[j] < lmin) lmin = lam[j];
-    var U = 1 / lmax;
-    function tail(u) { var lr = 0; for (var i = 0; i < m; i++) lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u);
-      // int_u^inf dv/(v rho(v)) ~ 1/(order * u^order * prod lam^(1/2)) in the asymptotic regime
-      var ord = m / 2; return Math.exp(-lr) / (ord > 0 ? ord : 1) / Math.PI; }
-    var guard = 0; while (tail(U) > 1e-13 && guard++ < 80) U *= 2;
-    // Composite Simpson with step small enough for the oscillation (angular rate <= (q + lsum)/2 + m/2*...).
-    var rate = 0.5 * q + 0.5 * lsum;
-    var h = Math.min(0.05 / Math.max(rate, 1e-12), 0.05 / lmax);
-    var n = Math.ceil(U / h); if (n % 2) n++; if (n > 4e6) n = 4e6; h = U / n;
-    var s = f(0) + f(U);
-    for (var i = 1; i < n; i++) s += f(i * h) * (i % 2 ? 4 : 2);
-    var integral = s * h / 3;
-    var upper = 0.5 + integral / Math.PI;
-    return Math.min(1, Math.max(0, 1 - upper));
+    return Math.min(1, Math.max(0, acc * r / M));
   }
 
   function _lambdas(vi, a, tau2) {

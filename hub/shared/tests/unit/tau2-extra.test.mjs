@@ -37,3 +37,17 @@ test('tau2-extra: degenerate input gives 0, no NaN', () => {
     assert.equal(f([0.1, 0.5], [0, 0.05]), 0);
   }
 });
+
+// Three and two studies (made-up data), metafor 4.8-0 in webR with control = list(tol = 1e-11).
+const SMALL = [
+  { y: [1.6680607342608544, 1.4736842767353266, 0.616456198863071], v: [0.09918935706678281, 0.013825416159121917, 0.04022991043774347], a: [10.081726805898278, 72.33055327164287, 24.857127175252316], GENQM: 0.4149998411 },
+  { y: [0.2274528461969878, 0.8689808816439537], v: [0.05, 0.05], a: [1.4977971069514753, 2.5410640485119074], GENQM: 0.402324983613 },
+];
+test('tau2-extra: GENQM with three and with two studies equals metafor to 1e-8', () => {
+  for (const s of SMALL) near(E.tau2GENQM(s.y, s.v, s.a), s.GENQM, 1e-8, `k = ${s.y.length}`);
+});
+test('tau2-extra: the cdf equals known chi-square values', () => {
+  near(E._cdfPosChisq(0.454936423119572, [1]), 0.5, 1e-10, 'median, 1 df');
+  near(E._cdfPosChisq(3, [1, 1]), 1 - Math.exp(-1.5), 1e-10, '2 df');
+  near(E._cdfPosChisq(6, [2, 2, 2, 2]), 1 - Math.exp(-1.5) * 2.5, 1e-10, '4 df, scaled');
+});
