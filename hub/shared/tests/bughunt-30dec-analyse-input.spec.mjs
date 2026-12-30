@@ -42,3 +42,21 @@ test('publication-bias tests: a typographic minus in the pasted studies is read 
   expect(body).toContain('Egger');
   expect(body).not.toContain('is not a number');
 });
+
+test('network meta-analysis: pasting estimates with a typographic minus gives a result', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/nma/index.html');
+  const text = 's1,A,B,\u22120.2,0.1\ns2,A,C,\u22120.5,0.12\ns3,B,C,\u22120.28,0.1\ns4,A,C,\u22120.3,0.2';
+  // a real paste event, as from the clipboard
+  await page.locator('#f-data').fill('');
+  await page.locator('#f-data').focus();
+  await page.evaluate((t) => {
+    const dt = new DataTransfer(); dt.setData('text/plain', t);
+    document.getElementById('f-data').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, text);
+  await expect(page.locator('#f-data')).toHaveValue(/^s1,A,B,-0\.2,0\.1/);
+  await page.locator('#btn-run').click();
+  await page.waitForTimeout(1000);
+  await expect(page.locator('body')).not.toContainText('must be a finite number');
+  await expect(page.locator('body')).toContainText('vs A (95% CI)');
+});
