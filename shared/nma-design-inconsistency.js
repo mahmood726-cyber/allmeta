@@ -263,7 +263,7 @@
       try { lt = localTests(sim, { alpha: alpha }); } catch (e) { continue; }
       done++; if (lt.nFlagged > 0) flaggedLocal++; if (lt.global && lt.global.pChi2 < alpha) flaggedGlobalChi2++; if (lt.global && lt.global.pF != null && lt.global.pF < alpha) flaggedGlobalF++;
     }
-    function ci(k) { var p = k / done, se = Math.sqrt(p * (1 - p) / done); return { rate: p, lo: Math.max(0, p - 1.96 * se), hi: Math.min(1, p + 1.96 * se) }; }
+    function ci(k) { var z2 = 1.959963984540054 * 1.959963984540054, p = k / done, m = (p + z2 / (2 * done)) / (1 + z2 / done), h = Math.sqrt(z2 * (p * (1 - p) / done + z2 / (4 * done * done))) / (1 + z2 / done); return { rate: p, lo: k === 0 ? 0 : Math.max(0, m - h), hi: k === done ? 1 : Math.min(1, m + h) }; }  // Wilson interval: 0 of n does not mean 0 to 0
     return { reps: done, alpha: alpha, tau2Used: tau2, dfInc: model.dfInc, localAnyFlag: ci(flaggedLocal), globalChi2: ci(flaggedGlobalChi2), globalF: ci(flaggedGlobalF) };
   }
 

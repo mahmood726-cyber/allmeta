@@ -73,7 +73,7 @@
           "fixedR <- getSampleSizeRates(design = fixd, pi1 = p1, pi2 = p0, allocationRatioPlanned = r)$nFixed", "gsDesign_n <- nBinomial(p1 = p0, p2 = p1, alpha = alpha / " + cfg.sided + ", beta = 1 - power, ratio = r, sided = 1)",
           "cat(\"Fixed subjects (pooled): rpact\", fixedR, \" gsDesign\", gsDesign_n, \" page\", " + K.r17(res.fx.pooled) + ", \"\\n\")");
         if (type) L.push("gs <- getSampleSizeRates(design = gsd, pi1 = p1, pi2 = p0, allocationRatioPlanned = r)", "cat(\"Maximum subjects (rpact fixed x inflation): rpact\", gs$maxNumberOfSubjects, \" page\", " + K.r17(res.gs.nMaxApprox) + ", \"\\n\")",
-          "pw <- getPowerRates(design = gsd, maxNumberOfSubjects = gs$maxNumberOfSubjects, pi1 = p1, pi2 = p0, allocationRatioPlanned = r, directionUpper = FALSE)", "cat(\"power at that size: rpact\", pw$overallReject, \" page \", " + K.r17(res.gs.powerAtApprox) + ", \"\\n\")");
+          "pw <- getPowerRates(design = gsd, maxNumberOfSubjects = gs$maxNumberOfSubjects, pi1 = p1, pi2 = p0, allocationRatioPlanned = r, directionUpper = p1 > p0)", "cat(\"power at that size: rpact\", pw$overallReject, \" page \", " + K.r17(res.gs.powerAtApprox) + ", \"\\n\")");
       } else {
         L.push("delta <- " + K.r17(cfg.delta), "sd <- " + K.r17(cfg.sd), "fixedR <- getSampleSizeMeans(design = fixd, alternative = delta, stDev = sd, allocationRatioPlanned = r, normalApproximation = TRUE)$nFixed", "gsDesign_n <- nNormal(delta1 = delta, sd = sd, alpha = alpha / " + cfg.sided + ", beta = 1 - power, sided = 1, ratio = r)",
           "cat(\"Fixed subjects: rpact\", fixedR, \" gsDesign\", gsDesign_n, \" page\", " + K.r17(res.fx.n) + ", \"\\n\")");

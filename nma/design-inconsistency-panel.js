@@ -66,7 +66,7 @@
       if (lt.contrasts.length) {
         parts.push(K.table("Local tests of design contrasts (residual from the consistency model; p multiplied by " + lt.nDistinct + " distinct test" + (lt.nDistinct === 1 ? "" : "s") + ")", ["Design", "Contrast", "z", "p", "Adjusted p", "Flag"],
           lt.contrasts.map(function (x) { return [x.design, x.treat1 + " vs " + x.treat2, K.fmt(x.z, 3), p(x.p), p(x.pAdjusted), x.flagged ? "flagged" : ""]; }), { id: "di-local" }));
-        parts.push(el("p", "Scale for the tests: τ² = " + K.fmt(lt.tau2, 5) + " (" + lt.mode + "). Flags are screening, not proof: use the calibration below to see how often this rule fires on a consistent network of this shape.", { "class": "note" }));
+        parts.push(el("p", "Scale for the tests: τ² = " + K.fmt(lt.tau2, 5) + " (" + lt.mode + "). " + (lt.mode === "within" && lt.dfHet > 0 ? "p-values refer z to a t distribution with " + lt.dfHet + " degree" + (lt.dfHet === 1 ? "" : "s") + " of freedom (the within-design df)" + (lt.dfHet < 5 ? "; with so few, even a large z is rarely flagged, so no flag is not evidence of consistency" : "") + "." : "p-values are normal.") + " Flags are screening, not proof: use the calibration below to see how often this rule fires on a consistent network of this shape.", { "class": "note" }));
       } else parts.push(el("p", lt.note || "No testable design contrast.", { "class": "note", id: "di-noloop" }));
       if (d.excluded && d.excluded.length) parts.push(el("p", "Not used (not connected to the network or single-arm): " + d.excluded.join(", ") + ".", { "class": "note" }));
       out.replaceChildren.apply(out, parts);

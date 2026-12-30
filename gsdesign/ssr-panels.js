@@ -134,7 +134,7 @@
       return s.join("\n") + "\n";
     }
     go.addEventListener("click", function () {
-      var o, d, th, rule;
+      var o;
       try {
         var t = K.numList(looks.input.value, "Information fractions");
         o = { infoFracs: t, alpha: K.num(alpha.input.value, "α"), power: K.num(power.input.value, "Power"), spend: spend.input.value };
@@ -142,6 +142,15 @@
         if (!(o.power > 0.5 && o.power < 0.999)) throw new Error("Power must be between 0.5 and 0.999.");
         if (t.length < 2 || t.length > 10) throw new Error("Two to ten looks.");
         if (fut.input.value !== "none") o.futility = { spend: fut.input.value, binding: bind.input.value === "1" };
+      } catch (e) { clear("Cannot compute: " + e.message); return; }
+      // many looks with a binding wedge take seconds: say so before the page is busy
+      if (!(o.futility && o.futility.binding && o.infoFracs.length > 4)) { finish(o); return; }
+      clear("Computing. This can take several seconds."); go.disabled = true;
+      setTimeout(function () { try { finish(o); } finally { go.disabled = false; } }, 30);
+    });
+    function finish(o) {
+      var d, th, rule, t = o.infoFracs;
+      try {
         d = T.design(o);
         th = thetas.input.value.trim() === "" ? [0, d.drift] : K.numList(thetas.input.value, "Drift list");
         if (th.length > 20) throw new Error("At most 20 drift values.");
@@ -165,7 +174,7 @@
         K.table("Operating characteristics by exact integration", heads, orows, { id: "ts-oc" }));
       status.textContent = "Inflation factor " + K.fmt(d.inflation, 4) + " × the fixed design; drift for the target power " + K.fmt(d.drift, 4) + "; type I error " + K.fmt(d.typeIError, 6) + "; expected information H0 " + K.fmt(d.asnH0, 4) + ", H1 " + K.fmt(d.asnH1, 4) + " (fixed-design units).";
       rb.disabled = false;
-    });
+    }
     rb.addEventListener("click", function () { if (last) K.download("two-sided-design-check.R", rScript(last), "text/plain"); });
     global.__almTsLast = function () { return last; };
   }

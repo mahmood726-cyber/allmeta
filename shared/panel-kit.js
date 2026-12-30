@@ -40,9 +40,15 @@
     if (a !== 0 && (a >= 1e6 || a < Math.pow(10, -d))) return x.toExponential(3);
     return x.toFixed(d);
   }
+  // some pages give bare tables no cell padding, so neighbouring numbers touch; :where() has no weight, so a page's own rule wins
+  function cellSpacing() {
+    if (!document.head || document.getElementById("alm-pk-style")) return;
+    document.head.appendChild(el("style", ":where(table[data-alm-pk]) :where(th,td){padding:.2rem .6rem}", { id: "alm-pk-style" }));
+  }
   function table(caption, headers, rows, attrs) {
+    cellSpacing();
     var wrap = el("div", null, { style: "overflow-x:auto", role: "region", tabindex: "0", "aria-label": caption });
-    var t = el("table", null, attrs), cap = el("caption", caption); t.appendChild(cap);
+    var t = el("table", null, attrs); t.setAttribute("data-alm-pk", ""); var cap = el("caption", caption); t.appendChild(cap);
     var th = el("tr"); headers.forEach(function (h) { th.appendChild(el("th", h, { scope: "col" })); });
     var thead = el("thead"); thead.appendChild(th); t.appendChild(thead);
     var tb = el("tbody");

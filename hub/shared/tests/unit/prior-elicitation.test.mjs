@@ -87,3 +87,12 @@ test('gamma far from the lower limit equals R (shape near 190,000), and two valu
   const two = Y.fitdist({ vals: [2, 5], probs: [.25, .75], lower: 0, upper: 20 });
   assert.ok(two.tied.includes('normal') && two.tied.includes('gamma'));
 });
+
+test('fitted quantiles are not cut at a limit the family does not have', () => {
+
+  const r = P.fitdist({ ...P.fromRoulette([0, 10, 20, 30, 40, 50, 60], [1, 3, 6, 5, 3, 2]), lower: 0, upper: 60 });
+  // R: qgamma(0.975, 5.087809896388816, 0.15938955358463566) and qlnorm(0.975, 3.384090824747681, 0.4478771454988137)
+  assert.ok(Math.abs(r.fits.gamma.quantile(0.975) - 65.05169253) < 1e-6);
+  assert.ok(Math.abs(r.fits.lognormal.quantile(0.975) - 70.94563641) < 1e-6);
+  for (const k of Object.keys(r.fits)) for (const q of [0.001, 0.025, 0.5, 0.975, 0.999]) assert.ok(Math.abs(r.fits[k].cdf(r.fits[k].quantile(q)) - q) < 1e-6, k + ' ' + q);
+});

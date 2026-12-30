@@ -59,9 +59,11 @@
       var order = Object.keys(res.fits).filter(function (k) { return res.fits[k]; }).sort(function (a, b) { return res.ssq[a] - res.ssq[b]; });
       last = { v: v, p: p, lo: lo, hi: hi, tdf: df, res: res, order: order };
       var qs = [0.025, 0.5, 0.975];
-      out.replaceChildren(K.table("Fitted priors, best first (residual = sum of squared errors on the probability scale)", ["Family", "Parameters", "Residual", "2.5%", "Median", "97.5%"],
+      out.replaceChildren(K.table((res.tied.length ? "Fitted priors, tied" : "Fitted priors, best first") + " (residual = sum of squared errors on the probability scale)", ["Family", "Parameters", "Residual", "2.5%", "Median", "97.5%"],
         order.map(function (k) { var f = res.fits[k]; return [LABEL[k] || k, pstr(f.params), res.ssq[k].toExponential(3)].concat(qs.map(function (q) { return K.fmt(f.quantile(q), 4); })); }), { id: "el-table" }));
-      status.textContent = "Best fit: " + (LABEL[res.best] || res.best) + " (" + pstr(res.fits[res.best].params) + "), residual " + res.ssq[res.best].toExponential(3) + ".";
+      // two values fix two parameters: every family fits exactly and the order is rounding error, so none is called best
+      if (res.tied.length) status.textContent = "No best fit: " + res.tied.length + " families fit these values equally well. Give a third value to compare them.";
+      else status.textContent = "Best fit: " + (LABEL[res.best] || res.best) + " (" + pstr(res.fits[res.best].params) + "), residual " + res.ssq[res.best].toExponential(3) + ".";
       rb.disabled = false;
     });
     rb.addEventListener("click", function () { if (last) K.download("prior-elicitation-check.R", rScript(last), "text/plain"); });

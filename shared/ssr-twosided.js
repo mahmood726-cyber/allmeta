@@ -92,6 +92,9 @@
 
   /* ---- exact stage-wise probabilities ---- */
   /* t: information fractions (I_K = 1 scaled by R), b[], a[]: bounds on |Z|; theta: drift per unit information (S ~ N(theta*I, I)) */
+  // The searches in design() change only the bound of the last look, so the density before that look is kept (one entry per
+  // look, exact inputs as the key): the same numbers without repeating the integration of the earlier looks.
+  var densityCache = [];
   function operating(t, a, b, theta, o) {
     o = o || {};
     var K = t.length, nPer = o.nPer || 14, res = { rejectUpper: [], rejectLower: [], futility: [], futRaw: [], reach: [] };
@@ -99,7 +102,14 @@
     var reach = 1;
     for (var k = 0; k < K; k++) {
       var I = t[k], sI = Math.sqrt(I), lo = a[k] * sI, hi = b[k] * sI, dI = k ? I - t[k - 1] : I, sD = Math.sqrt(dI);
-      var up = 0, dn = 0, fu = 0, mass = 1, one = !!o.oneSided;   // oneSided: continuation (a_k, b_k) with a_k possibly < 0, no lower rejection (gsDesign type-4 layout); used to check the recursion against gsProbability
+      var up = 0, dn = 0, fu = 0, mass = 1, one = !!o.oneSided, key = null, hit = null;   // oneSided: continuation (a_k, b_k) with a_k possibly < 0, no lower rejection (gsDesign type-4 layout); used to check the recursion against gsProbability
+      if (k < K - 1) {
+        key = [theta, nPer, one ? 1 : 0].concat(t.slice(0, k + 1), a.slice(0, k + 1), b.slice(0, k + 1)).join(",");
+        hit = densityCache[k];
+        if (hit && hit.key === key) {
+          res.rejectUpper.push(hit.up); res.rejectLower.push(hit.dn); res.futility.push(hit.fu); res.futRaw.push(hit.fu); prev = hit.density; continue;
+        }
+      }
       if (k === 0) {
         up = pnormUpper((hi - theta * I) / sI); dn = one ? 0 : pnorm((-hi - theta * I) / sI); fu = one ? pnorm((lo - theta * I) / sI) : pnorm((lo - theta * I) / sI) - pnorm((-lo - theta * I) / sI);
       } else {
@@ -122,6 +132,7 @@
         g[q] = v;
       }
       prev = { x: nd.x, w: nd.w, g: g };
+      densityCache[k] = { key: key, up: up, dn: dn, fu: fu, density: prev };
     }
     var rej = 0; for (var i = 0; i < K; i++) rej += res.rejectUpper[i] + res.rejectLower[i];
     res.powerEither = rej; res.powerUpper = res.rejectUpper.reduce(function (s, v) { return s + v; }, 0);
@@ -131,6 +142,29 @@
   }
 
   function expectedInfo(t, op) { var e = 0; for (var k = 0; k < t.length; k++) e += t[k] * op.stop[k]; return e; }
+
+  // Root of a continuous f that rises from negative to positive on [lo, hi] (Brent). Without a sign change it returns the
+  // end the bisection used before would have run to. About 8 evaluations instead of 45; the searches in design() are nested.
+  function root(f, lo, hi, tol) {
+    var a = lo, b = hi, fa = f(a), fb = f(b);
+    if (!(fa < 0)) return a;
+    if (!(fb > 0)) return b;
+    var c = a, fc = fa, d = b - a, e = d;
+    for (var it = 0; it < 200; it++) {
+      if ((fb > 0) === (fc > 0)) { c = a; fc = fa; d = b - a; e = d; }
+      if (Math.abs(fc) < Math.abs(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+      var tl = 2 * 2.220446049250313e-16 * Math.abs(b) + 0.5 * tol, m = 0.5 * (c - b);
+      if (Math.abs(m) <= tl || fb === 0) break;
+      if (Math.abs(e) >= tl && Math.abs(fa) > Math.abs(fb)) {
+        var s = fb / fa, p, q, r;
+        if (a === c) { p = 2 * m * s; q = 1 - s; } else { q = fa / fc; r = fb / fc; p = s * (2 * m * q * (q - r) - (b - a) * (r - 1)); q = (q - 1) * (r - 1) * (s - 1); }
+        if (p > 0) q = -q; else p = -p;
+        if (2 * p < Math.min(3 * m * q - Math.abs(tl * q), Math.abs(e * q))) { e = d; d = p / q; } else { d = m; e = m; }
+      } else { d = m; e = m; }
+      a = b; fa = fb; b += Math.abs(d) > tl ? d : (m > 0 ? tl : -tl); fb = f(b);
+    }
+    return b;
+  }
 
   /* ---- design ---- */
   function design(o) {
@@ -148,19 +182,13 @@
       var b = [], inc = [];
       for (var k = 0; k < K; k++) inc.push(spend(t[k]) - (k ? spend(t[k - 1]) : 0));
       for (k = 0; k < K; k++) {
-        var lo = 0, hi = 9, target = inc[k];
-        for (var it = 0; it < 80; it++) {
-          var mid = 0.5 * (lo + hi), bb = b.concat([mid]), aa = (aVec ? aVec.slice(0, k) : new Array(k).fill(0)).concat([0]);
-          var op = operating(t.slice(0, k + 1), aa, bb, 0, { nPer: nPer }), got = op.rejectUpper[k] + op.rejectLower[k];
-          if (got > target) lo = mid; else hi = mid;
-          if (hi - lo < 1e-13) break;
-        }
-        b.push(0.5 * (lo + hi));
+        var aa = (aVec ? aVec.slice(0, k) : new Array(k).fill(0)).concat([0]);
+        b.push(root(function (x) { var op = operating(t.slice(0, k + 1), aa, b.concat([x]), 0, { nPer: nPer }); return inc[k] - op.rejectUpper[k] - op.rejectLower[k]; }, 0, 9, 1e-13));
       }
       return b;
     }
     function powerAt(b, a, psi) { var op = operating(t, a, b, psi, { nPer: nPer }); return powerType === "upper" ? op.powerUpper : op.powerEither; }
-    function solvePsi(b, a) { var lo = 0, hi = 14; for (var it = 0; it < 80; it++) { var m = 0.5 * (lo + hi); if (powerAt(b, a, m) < power) lo = m; else hi = m; if (hi - lo < 1e-13) break; } return 0.5 * (lo + hi); }
+    function solvePsi(b, a) { return root(function (m) { return powerAt(b, a, m) - power; }, 0, 14, 1e-13); }
 
     var b = efficacy(null), a = new Array(K).fill(0), psi;
     if (!fut) psi = solvePsi(b, a);
@@ -172,26 +200,15 @@
           var target = fut.spend(t[k]) - (k ? fut.spend(t[k - 1]) : 0), lo = 0, hi = bVec[k];
           var atMax = operating(t.slice(0, k + 1), aVec.concat([bVec[k]]), bVec.slice(0, k + 1), psi, { nPer: nPer }).futRaw[k];
           if (atMax <= target) { aVec.push(bVec[k]); continue; }
-          for (var it = 0; it < 70; it++) {
-            var mid = 0.5 * (lo + hi), op = operating(t.slice(0, k + 1), aVec.concat([mid]), bVec.slice(0, k + 1), psi, { nPer: nPer });
-            if (op.futRaw[k] > target) hi = mid; else lo = mid;
-            if (hi - lo < 1e-13) break;
-          }
-          aVec.push(0.5 * (lo + hi));
+          aVec.push(root(function (x) { return operating(t.slice(0, k + 1), aVec.concat([x]), bVec.slice(0, k + 1), psi, { nPer: nPer }).futRaw[k] - target; }, lo, hi, 1e-13));
         }
         aVec.push(bVec[K - 1]); return aVec;
       }
       var bCur = b, aCur;
       for (var round = 0; round < (fut.binding ? 60 : 1); round++) {
         // solve psi so that P_psi(no rejection) = beta with the wedge in force
-        var lo2 = 0.5, hi2 = 14;
-        for (var it2 = 0; it2 < 70; it2++) {
-          var mp = 0.5 * (lo2 + hi2); aCur = wedgeFor(mp, bCur);
-          var opn = operating(t, aCur, bCur, mp, { nPer: nPer }), pw = powerType === "upper" ? opn.powerUpper : opn.powerEither;
-          if (pw < power) lo2 = mp; else hi2 = mp;
-          if (hi2 - lo2 < 1e-12) break;
-        }
-        psi = 0.5 * (lo2 + hi2); aCur = wedgeFor(psi, bCur);
+        psi = root(function (mp) { var opn = operating(t, wedgeFor(mp, bCur), bCur, mp, { nPer: nPer }); return (powerType === "upper" ? opn.powerUpper : opn.powerEither) - power; }, 0.5, 14, 1e-12);
+        aCur = wedgeFor(psi, bCur);
         if (!fut.binding) break;
         var bNew = efficacy(aCur), dmax = 0; for (i = 0; i < K; i++) dmax = Math.max(dmax, Math.abs(bNew[i] - bCur[i])); bCur = bNew; if (dmax < 1e-11) break;
       }

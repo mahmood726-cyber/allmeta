@@ -48,6 +48,9 @@ test("gsdesign: effect-scale sizing equals rpact / gsDesign; existing summary un
   await page.selectOption("#es-endpoint", "binary"); await page.fill("#es-effect", "0.6"); await page.click("#es-run");
   const bn = await page.evaluate(() => window.__almEffectScaleLast().res.fx.pooled);
   expect(Math.abs(bn - 865.95290167)).toBeLessThan(1e-5);                // rpact getSampleSizeRates nFixed = gsDesign nBinomial
+  // the R script asks rpact for power in the direction of the effect
+  await page.fill("#es-effect", "1.8"); await page.click("#es-run");
+  expect(await downloadText(page, "#es-r")).toContain("directionUpper = p1 > p0");
   await page.selectOption("#es-endpoint", "continuous"); await page.fill("#es-effect", "0.3"); await page.fill("#es-sd", "1"); await page.click("#es-run");
   const mn = await page.evaluate(() => window.__almEffectScaleLast().res.fx.n);
   expect(Math.abs(mn - 466.99658051)).toBeLessThan(1e-4);                // rpact getSampleSizeMeans nFixed
@@ -80,6 +83,12 @@ test("gsdesign: two-sided design equals rpact; promising zone keeps the type I e
   expect(pw.chw).toBeGreaterThan(pw.none);                                             // enlarging cannot lose power in the zone
   expect(await downloadText(page, "#pz-r")).toContain("uniroot");
   expect(await downloadText(page, "#ts-r")).toContain("getDesignGroupSequential");
+  // five looks with a binding wedge: used to freeze the page for minutes
+  await page.fill("#ts-t", "0.2, 0.4, 0.6, 0.8, 1"); await page.selectOption("#ts-fut", "obf"); await page.selectOption("#ts-bind", "1"); await page.click("#ts-run");
+  await expect(page.locator("#ts-status")).toContainText("Inflation factor", { timeout: 20_000 });
+  const five = await page.evaluate(() => window.__almTsLast().d);
+  expect(Math.abs(five.typeIError - 0.05)).toBeLessThan(1e-6);
+  await page.selectOption("#ts-fut", "none"); await page.fill("#ts-t", "0.5, 1");
   // keyboard: the run button is reachable and activates with Enter
   await page.focus("#ts-run"); await page.keyboard.press("Enter");
   await expect(page.locator("#ts-status")).toContainText("Inflation factor");
@@ -100,6 +109,8 @@ test("nma: design decomposition equals netmeta decomp.design on the example; no 
   expect(Math.abs(c.pInc - 0.999757741634)).toBeLessThan(1e-9);
   await page.fill("#di-reps", "60"); await page.click("#di-cal");
   await page.waitForSelector("#di-cal-table");
+  await expect(page.locator("#di-out")).toContainText("t distribution with");
+  expect(await page.locator("#di-decomp td").first().evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft))).toBeGreaterThan(4);
   expect(await downloadText(page, "#di-r")).toContain("decomp.design");
   expect(errs).toEqual([]);
 });
@@ -142,5 +153,12 @@ test("mapriors: elicitation reproduces SHELF fitdist (E05) and exports R", async
   // roulette input
   await page.selectOption("#el-mode", "roulette"); await page.click("#el-run");
   await expect(page.locator("#el-status")).toContainText("Best fit");
+  // a gamma is not cut at the last bin edge: R qgamma(0.975, 5.087809896, 0.1593895536) = 65.0517, not 60
+  const g = await page.evaluate(() => window.__almElicitLast().res.fits.gamma.quantile(0.975));
+  expect(Math.abs(g - 65.0517)).toBeLessThan(1e-3);
+  // two values fit every family exactly: none may be called best
+  await page.selectOption("#el-mode", "quantiles"); await page.fill("#el-vals", "1.2, 3.1"); await page.fill("#el-probs", "0.05, 0.95"); await page.click("#el-run");
+  await expect(page.locator("#el-status")).toContainText("No best fit");
+  await expect(page.locator("#el-status")).not.toContainText("Best fit:");
   expect(errs).toEqual([]);
 });
