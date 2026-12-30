@@ -873,7 +873,8 @@ else if(significantLocal>0){overall='Localized inconsistency';interpretation='So
 if(designByTreatment&&designByTreatment.pValue!=null&&Number.isFinite(Number(designByTreatment.pValue))){const pDt=Number(designByTreatment.pValue);if(pDt<0.05){overall='Global signal detected';interpretation=`${interpretation} Design-by-treatment test is also significant (p=${pDt<0.001?'<0.001':pDt.toFixed(3)}).`}else{interpretation=`${interpretation} Design-by-treatment p=${pDt.toFixed(3)}.`}}
 return{nTests,significantLocal,bonferroniSignificant,minP,fisherChi2,fisherDf,fisherP,overall,interpretation,bonferroniAlpha:bonfAlpha,designByTreatment}
 },
-buildLeagueTable(effectsResult,treatments,reference,effectMeasure){const{effects,vcov,correctionFactor}=effectsResult;const n=treatments.length,table=[];for(let i=0;i<n;i++){const row=[];for(let j=0;j<n;j++){if(i===j)row.push({treatment:treatments[i],isRef:true});else{const ei=effects[treatments[i]],ej=effects[treatments[j]],diff=ei.estimate-ej.estimate;const idxI=treatments.indexOf(treatments[i])-1,idxJ=treatments.indexOf(treatments[j])-1;let varDiff;if(idxI<0)varDiff=vcov[idxJ][idxJ];else if(idxJ<0)varDiff=vcov[idxI][idxI];else varDiff=vcov[idxI][idxI]+vcov[idxJ][idxJ]-2*vcov[idxI][idxJ];const se=Math.sqrt(Math.max(0,varDiff)*correctionFactor),ci_lower=diff-getCritVal(0.95)*se,ci_upper=diff+getCritVal(0.95)*se,significant=ci_lower>0||ci_upper<0;let displayEst,displayLower,displayUpper;if(['OR','RR','HR'].includes(effectMeasure)){displayEst=Math.exp(diff);displayLower=Math.exp(ci_lower);displayUpper=Math.exp(ci_upper)}else{displayEst=diff;displayLower=ci_lower;displayUpper=ci_upper}row.push({estimate:diff,se,ci_lower,ci_upper,displayEst,displayLower,displayUpper,significant,benefit:['OR','RR','HR'].includes(effectMeasure)?displayEst<1:diff<0})}}table.push(row)}return{table,treatments}}};
+// Same interval as the effects table: the t distribution when a small-study correction is on, and the chosen level.
+buildLeagueTable(effectsResult,treatments,reference,effectMeasure){const{effects,vcov,correctionFactor}=effectsResult;const level=AppState.confLevel??0.95,crit=effectsResult.tDf!=null?Stats.qt(1-(1-level)/2,effectsResult.tDf):getCritVal(level),higher=AppState.direction==='higher';const n=treatments.length,table=[];for(let i=0;i<n;i++){const row=[];for(let j=0;j<n;j++){if(i===j)row.push({treatment:treatments[i],isRef:true});else{const ei=effects[treatments[i]],ej=effects[treatments[j]],diff=ei.estimate-ej.estimate;const idxI=treatments.indexOf(treatments[i])-1,idxJ=treatments.indexOf(treatments[j])-1;let varDiff;if(idxI<0)varDiff=vcov[idxJ][idxJ];else if(idxJ<0)varDiff=vcov[idxI][idxI];else varDiff=vcov[idxI][idxI]+vcov[idxJ][idxJ]-2*vcov[idxI][idxJ];const se=Math.sqrt(Math.max(0,varDiff)*correctionFactor),ci_lower=diff-crit*se,ci_upper=diff+crit*se,significant=ci_lower>0||ci_upper<0;let displayEst,displayLower,displayUpper;if(['OR','RR','HR'].includes(effectMeasure)){displayEst=Math.exp(diff);displayLower=Math.exp(ci_lower);displayUpper=Math.exp(ci_upper)}else{displayEst=diff;displayLower=ci_lower;displayUpper=ci_upper}row.push({estimate:diff,se,ci_lower,ci_upper,displayEst,displayLower,displayUpper,significant,benefit:higher?diff>0:diff<0})}}table.push(row)}return{table,treatments}}};
 
 const BayesianNMA={
 analyze(studies,options={}){
@@ -6217,7 +6218,6 @@ const ComparisonHeatmap={
     const isRatio=['OR','RR','HR'].includes(em);
     const treatments=results.treatments;
     const T=treatments.length;
-    const z=getCritVal(AppState.confLevel??0.95);
     const pairwise=typeof buildPairwiseFromResults==='function'?buildPairwiseFromResults(results):[];
     const matrix=Array.from({length:T},()=>Array(T).fill(null));
     const textMatrix=Array.from({length:T},()=>Array(T).fill(''));
@@ -6228,10 +6228,11 @@ const ComparisonHeatmap={
         if(i===j)continue;
         const pw=pairwise.find(p=>(p.t1===treatments[i]&&p.t2===treatments[j])||(p.t1===treatments[j]&&p.t2===treatments[i]));
         if(!pw)continue;
-        const eff=pw.t1===treatments[i]?pw.effect:-pw.effect;
+        const same=pw.t1===treatments[i],eff=same?pw.effect:-pw.effect; // interval as in the league table
+        const low=same?pw.ci_lower:-pw.ci_upper,high=same?pw.ci_upper:-pw.ci_lower;
         const display=isRatio?Math.exp(eff):eff;
-        const lo=isRatio?Math.exp(eff-z*pw.se):eff-z*pw.se;
-        const hi=isRatio?Math.exp(eff+z*pw.se):eff+z*pw.se;
+        const lo=isRatio?Math.exp(low):low;
+        const hi=isRatio?Math.exp(high):high;
         matrix[i][j]=eff;
         textMatrix[i][j]=display.toFixed(2)+' ('+lo.toFixed(2)+', '+hi.toFixed(2)+')';
       }
@@ -6241,9 +6242,9 @@ const ComparisonHeatmap={
       text:textMatrix,
       hovertemplate:'%{y} vs %{x}<br>%{text}<extra></extra>',
       type:'heatmap',
-      colorscale:[[0,'#22c55e'],[0.5,'#f5f5f5'],[1,'#ef4444']],
+      colorscale:AppState.direction==='higher'?[[0,'#ef4444'],[0.5,'#f5f5f5'],[1,'#22c55e']]:[[0,'#22c55e'],[0.5,'#f5f5f5'],[1,'#ef4444']], // green = row better
       zmid:0,showscale:true,
-      colorbar:{title:{text:em,font:{color:colors.text}},tickfont:{color:colors.text}}
+      colorbar:{title:{text:isRatio?'log '+em:em,font:{color:colors.text}},tickfont:{color:colors.text}}
     }],{
       title:{text:'Pairwise Effect Heatmap',font:{size:14,color:colors.text}},
       xaxis:{tickfont:{color:colors.text},tickangle:-45},
@@ -9072,7 +9073,7 @@ arrayminus:data.map(d=>d.est-d.lo),
 color:colors.accent,thickness:2,width:6
 },
 type:'scatter',mode:'markers',
-marker:{size:10,color:data.map(d=>d.raw<0?colors.success:colors.danger),symbol:'diamond'},
+marker:{size:10,color:data.map(d=>(AppState.direction==='higher'?d.raw>0:d.raw<0)?colors.success:colors.danger),symbol:'diamond'}, // green = better than the reference
 hovertemplate:'%{y}<br>'+Security.escapeHtml(em)+': %{x:.3f}<extra></extra>'
 }],{
 title:{text:'Caterpillar Plot (sorted by effect)',font:{size:14,color:colors.text}},
