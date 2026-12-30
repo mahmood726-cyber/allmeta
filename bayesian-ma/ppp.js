@@ -591,7 +591,7 @@
       '<tr><th scope="row">Statistic</th><td>' + escapeHtml(r.statistic === 'q' ? 'Cochran Q' : r.statistic) + ', observed ' + fmt(r.observed) + '</td></tr>' +
       '<tr><th scope="row">Rejection region</th><td>' + tails[r.rejection] + '</td></tr>' +
       '<tr><th scope="row">Monte Carlo replicates</th><td>' + r.n + ' (seed ' + r.seed + ')</td></tr>' +
-      '<tr><th scope="row">p-value</th><td><strong>' + fmt(r.p) + '</strong> (' + r.nTail + ' of ' + r.n + ' replicates in the rejection region; Monte Carlo SE about ' + fmt(r.mcse) + ')</td></tr></tbody></table>' +
+      '<tr><th scope="row">p-value</th><td><strong>' + (r.nTail ? fmt(r.p) : 'below ' + fmt((r.rejection === 'two.tailed' ? 2 : 1) / r.n)) + '</strong> (' + r.nTail + ' of ' + r.n + ' replicates in the rejection region' + (r.nTail ? '; Monte Carlo SE about ' + fmt(r.mcse) : '; more replicates are needed for a smaller value') + ')</td></tr></tbody></table>' +
       '<p>Replicates are random, so the p-value is reproducible for a fixed seed on this page but is not the same stream as R. Use at least 1000 replicates.</p>';
   }
   function mount(d) {
@@ -600,7 +600,7 @@
     var inp = function (id, label, val, extra) { return '<label>' + escapeHtml(label) + ' <input id="ppp-' + id + '" type="number" step="any" value="' + val + '"' + (extra || '') + '></label> '; };
     var sel = function (id, label, opts) { return '<label>' + escapeHtml(label) + ' <select id="ppp-' + id + '">' + opts.map(function (o) { return '<option value="' + o + '">' + escapeHtml(o) + '</option>'; }).join('') + '</select></label> '; };
     s.innerHTML = '<details><summary>Predictive p-values (bayesmeta pppvalue)</summary>' +
-      '<p>Tests a value of the effect mu or of the heterogeneity tau by simulation: data sets are drawn under the hypothesis (from the posterior, or the prior), re-analysed, and the observed statistic is compared with the simulated ones. It uses the tau prior and effect prior set in the Full Bayesian panel above. Study-specific effects are not covered.</p>' +
+      '<p>Tests a value of the effect mu or of the heterogeneity tau by simulation: data sets are drawn under the hypothesis (from the posterior, or the prior), re-analysed, and the observed statistic is compared with the simulated ones. It uses the tau prior and effect prior set in the Full Bayesian panel above. Study-specific effects are not covered. With 1000 replicates it can take several seconds, and longer with more; the page does not respond meanwhile.</p>' +
       sel('param', 'Parameter', ['mu', 'tau']) + inp('value', 'Hypothesised value', '0') +
       sel('alt', 'Alternative', ['two.sided', 'less', 'greater']) + sel('stat', 'Statistic', STATS) +
       inp('n', 'Replicates', '1000', ' min="1" max="20000"') + inp('seed', 'Seed', '1') +
@@ -610,7 +610,12 @@
     var get = function (id) { return d.getElementById('ppp-' + id); }, out = get('result');
     var last = null;
     get('run').addEventListener('click', function () {
-      out.textContent = ''; last = null;
+      out.textContent = 'Running\u2026'; last = null; api.last = null; get('run').disabled = true;
+      // let the message paint before the simulation holds the page
+      var go = function () { try { runNow(); } finally { get('run').disabled = false; } };
+      if (root.document) root.setTimeout(go, 20); else go();
+    });
+    function runNow() {
       try {
         var BFm = root.BayesFull || BF, g = function (id) { return d.getElementById('bf-' + id); };
         var parsed = root.BayesInput.parseStudies(d.getElementById('f-data').value);
@@ -623,11 +628,11 @@
         last = r; api.last = r;
         out.innerHTML = renderResult(r);
       } catch (e) { api.last = null; out.textContent = e.message; }
-    });
+    }
     var invalidate = function () { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run the predictive p-value again.'; } };
     s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
     var fd = d.getElementById('f-data'); if (fd) fd.addEventListener('input', invalidate);
-    d.addEventListener('click', function (e) { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
+    d.addEventListener('click', function (e) { if (e.target && /^btn-(?!r-)/.test(e.target.id || '')) invalidate(); });
     d.addEventListener('change', function (e) { if (e.target && e.target.id === 'file-import') invalidate(); });
     var bp = d.getElementById('bf-panel'); if (bp) { bp.addEventListener('input', invalidate); bp.addEventListener('change', invalidate); }
   }
