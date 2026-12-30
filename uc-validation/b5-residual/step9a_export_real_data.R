@@ -1,0 +1,11 @@
+# Real published trial-level datasets shipped with the mvmeta package, written as the page's 6-column rows
+suppressPackageStartupMessages(library(mvmeta))
+args <- commandArgs(FALSE); here <- dirname(sub("--file=", "", args[grep("--file=", args)])); out <- file.path(here, "out")
+g <- function(x) sprintf("%.17g", x)
+b <- berkey98   # Berkey et al. 1998, periodontal trials: surrogate = probing-depth change (PD), final = attachment-level change (AL)
+lines_b <- paste("trial", seq_len(nrow(b)), g(b$PD), g(b$AL), g(sqrt(b$var_AL)), g(sqrt(b$var_PD)), g(b$cov_PD_AL / sqrt(b$var_PD * b$var_AL)), sep = ", ")
+lines_b <- sub("^trial, ", "Trial ", sub("^trial, (\\d+), ", "Trial \\1, ", lines_b))
+h <- hyp        # Riley? hypertension trials shipped with mvmeta: surrogate sbp, final dbp (used here as a second real dataset)
+lines_h <- paste0("Hyp", seq_len(nrow(h)), ", ", g(h$sbp), ", ", g(h$dbp), ", ", g(h$dbp_se), ", ", g(h$sbp_se), ", ", g(h$rho))
+writeLines(lines_b, file.path(out, "surrogate_berkey98.txt")); writeLines(lines_h, file.path(out, "surrogate_hyp.txt"))
+cat(head(lines_b, 2), sep = "\n"); cat(nrow(b), nrow(h), "\n")

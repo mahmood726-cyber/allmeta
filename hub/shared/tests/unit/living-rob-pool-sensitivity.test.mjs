@@ -68,7 +68,7 @@ test('overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required info
   const series = M.poolOverTime(rows, c.snapshots.map(s => s.date));
   const ov = M.sequentialOverlay(series, { requiredInfo: 1000 });
   assert.ok(ov.looks.length >= 3);
-  const ref = S.computeBoundary(ov.looks.map(l => ({ t: l.I / 1000, z: l.z })), { alpha: 0.05, family: 'OBF', sided: 2 });
+  const ref = S.computeBoundary(ov.looks.map(l => ({ t: l.I / 1000, z: l.z })), { alpha: 0.05, family: 'OBF', sided: 2, spendingConvention: 'per-side' });
   ov.looks.forEach((l, i) => {
     assert.equal(l.boundary, ref.looks[i].alpha_boundary);
     assert.ok(rel(l.z, series.find(s => s.date === l.date).mu / series.find(s => s.date === l.date).se) < 1e-15);
@@ -79,7 +79,7 @@ test('overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required info
 
 test('overlay boundaries equal the archived exact R solution at the same information fractions (1e-6 in z)', () => {
   let n = 0;
-  for (const e of SEQ.exact.filter(x => x.sided === 2 && x.family === 'OBF' && x.convention === 'total' && x.t.length >= 2 && x.t.every(t => t <= 1))) {
+  for (const e of SEQ.exact.filter(x => x.sided === 2 && x.family === 'OBF' && x.convention === 'per-side' && x.t.length >= 2 && x.t.every(t => t <= 1))) {
     // series whose snapshots have information t * 500 and z = 3
     const series = e.t.map((t, i) => ({ date: `2024-01-${String(i + 1).padStart(2, '0')}`, mu: 3 / Math.sqrt(500 * t), se: 1 / Math.sqrt(500 * t) }));
     const ov = M.sequentialOverlay(series, { requiredInfo: 500, alpha: e.alpha });
@@ -134,4 +134,27 @@ test('the page shows the sensitivity table, the tipping sentence and the boundar
   const seq = [...p.el('qs:#seq tbody').innerHTML.matchAll(/<tr>(.*?)<\/tr>/g)];
   assert.ok(seq.length >= 3, 'boundary rows');
   assert.match(text(p.el('seq-note').textContent), /independent increments/);
+});
+
+test('overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, timing as below) to 5e-4 (the R output is printed to 3 dp)', () => {
+  // gsDesign(k=6, test.type=1, alpha=0.025, sfu=sfLDOF, timing=fr)$upper$bound, R 4.5.1 on pc2 (validation/uc-b8-b12-f/b11_robpool.R).
+  // Before: the overlay defaulted to the 'total' convention and gave 3.256 2.859 2.482 2.334 2.098 2.139.
+  const fr = [0.362, 0.480, 0.647, 0.765, 0.963, 1], gs = [3.547, 3.048, 2.581, 2.378, 2.076, 2.100];
+  const series = fr.map((t, i) => ({ date: `2024-01-${String(i + 1).padStart(2, '0')}`, mu: 3 / Math.sqrt(1000 * t), se: 1 / Math.sqrt(1000 * t) }));
+  const ov = M.sequentialOverlay(series, { requiredInfo: 1000 });
+  ov.looks.forEach((l, k) => assert.ok(Math.abs(l.boundary - gs[k]) <= 5e-4, `look ${k}: page ${l.boundary} vs gsDesign ${gs[k]}`));
+  assert.equal(ov.looks.length, 6);
+});
+
+test('without a target effect the note states the last boundary that was calculated, not "the usual 1.96"', () => {
+  const se = [0.05, 0.036, 0.03], series = se.map((s, i) => ({ date: `2024-0${i + 1}-01`, mu: 0.25, se: s }));
+  const ov = M.sequentialOverlay(series, {}), last = ov.looks[2].boundary;
+  assert.equal(ov.source, 'last-snapshot'); assert.equal(ov.looks[2].t, 1); assert.ok(last > 1.97, String(last));
+  assert.ok(ov.warning.includes(`Its boundary is ${last.toFixed(3)}, above the 1.96 of a single analysis`), ov.warning);
+  const one = M.sequentialOverlay(series.slice(0, 1), {});   // one look: nothing was spent before it
+  assert.ok(one.warning.includes('Its boundary is 1.960, as in a single analysis'), one.warning);
+  const p = loadPage('living-rob-pool/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js', 'shared/living-rob-pool.js'] });
+  p.el('src').value = readFileSync(new URL('../../../../living-rob-pool/index.html', import.meta.url), 'utf8').match(/<textarea[^>]*id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+  p.fire('btn-run');
+  assert.match(text(p.el('seq-note').textContent), /Its boundary is 2\.100, above the 1\.96 of a single analysis/);
 });

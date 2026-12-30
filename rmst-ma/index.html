@@ -36,10 +36,14 @@
   <script src="qnorm-as241.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← Ahmadmeta</a>
 <header>
   <h1>RMST Meta-Analysis</h1>
   <p>Pool <strong>restricted mean survival time (RMST) differences</strong> (treatment − control, at a common horizon τ*) across trials. RMST differences are on the natural time scale — no proportional-hazards assumption — and pool additively. Pair with the KM-reconstructor to obtain per-trial RMST from published curves.</p>
@@ -47,13 +51,14 @@
 <main id="main">
   <section class="panel">
     <h2>Studies</h2>
-    <label>One row per trial: <code>label, RMST difference, SE</code> &mdash; exactly three comma-separated fields, decimal points (same time units, same horizon τ*).
+    <label>One row per trial: <code>label, RMST difference, SE</code> &mdash; exactly three comma-separated fields, decimal points (same time units, same horizon τ*). Optional: start with the header row <code>label, RMST difference, SE, horizon</code> and add each trial's horizon as a fourth column; the page then warns if horizons differ or are missing (it never changes the pooled numbers). Quote a label that contains a comma.
       <textarea id="f-data" spellcheck="false" aria-label="Study data" aria-describedby="parse-notes"></textarea>
     </label>
     <div id="parse-notes" class="note" role="status" aria-live="polite" hidden style="margin-top:.4rem;color:#9a3b1b"></div>
     <label style="margin-top:.6rem">Model
       <select id="f-method" aria-label="Model"><option value="REML" selected>Random-effects (REML)</option><option value="PM">Random-effects (PM)</option><option value="DL">Random-effects (DL)</option><option value="FE">Fixed-effect</option></select>
     </label>
+    <div id="horizon-note" class="note" role="status" aria-live="polite" hidden style="margin-top:.4rem"></div>
     <p class="note" style="margin-top:.5rem">Inverse-variance pooling on the RMST-difference scale via the audited ma-core; 95% prediction interval (t<sub>k−1</sub>, Cochrane v6.5). State τ* (the horizon) in the report — RMST is only comparable across trials at the same τ*.</p>
   </section>
   <section class="panel">
@@ -102,7 +107,7 @@
         f.push(wasQ ? cur : cur.trim()); q.push(wasQ);
         return { f: f, q: q };
       }
-      var YEAR = /^(19|20)\d\d$/, seenData = false;
+      var YEAR = /^(19|20)\d\d$/, seenData = false, hcol = false;   // hcol: the first data line is a 4-field header ending in "horizon"
       String(text || "").split(/\r?\n/).forEach(function (line, i) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
         function refuse(reason) { rejected.push({ line: i + 1, text: t, reason: reason }); }
@@ -112,6 +117,19 @@
         // Header row: only the first data line, 3 fields, and no digit at all in the difference and SE fields
         // ("label, RMST difference, SE", "study,rmst_diff,se"). It is ignored, not counted as a refused row.
         if (first && p.length === 3 && !/\d/.test(p[1]) && !/\d/.test(p[2])) return;
+        // Optional fourth column: a header row "label, RMST difference, SE, horizon" turns it on. Without that
+        // header the input is read exactly as before (three fields; "A, 12, 1.2, 0.4" is still refused).
+        if (first && p.length === 4 && !/\d/.test(p[1] + p[2] + p[3]) && /horizon|tau|\u03c4/i.test(p[3])) { hcol = true; return; }
+        var hz = null;
+        if (hcol && p.length >= 4) {
+          if (p.length === 4 && !sp.q[0] && YEAR.test(p[1])) { refuse("looks like a label with a comma (\"" + p[0] + ", " + p[1] + "\"): put it in double quotes when the horizon column is used"); return; }
+          var hraw = p[p.length - 1];
+          if (hraw !== "") {
+            hz = strictNum(hraw);
+            if (!(isFinite(hz) && hz > 0)) { refuse("horizon \"" + hraw + "\" is not a positive decimal number (leave it empty if unknown)"); return; }
+          }
+          p = p.slice(0, p.length - 1);
+        }
         // Field count. The last two fields are difference and SE; everything before them is the label.
         // A double-quoted label is one field, so exactly 3 fields are then required. An UNQUOTED label may
         // contain commas, but a horizon column ("A, 12, 1.2, 0.4") or decimal commas ("C, 1,2, 0,4") must not
@@ -136,9 +154,24 @@
         // either of which made ma-core's weights throw (or go non-finite) for the whole analysis.
         var v = se * se;
         if (!(isFinite(v) && v > 0)) { refuse("SE " + p[2] + " squared is outside the numerical range; rescale the time units"); return; }
-        rows.push({ label: label, diff: diff, se: se, v: v });
+        var row = { label: label, diff: diff, se: se, v: v };
+        if (hcol) row.horizon = hz;   // only with the horizon column; never used in pooling
+        rows.push(row);
       });
       return rows;
+    }
+
+    // Checks the optional horizon column. Display only: no pooled number depends on it.
+    function horizonCheck(rows) {
+      if (!rows.length || !rows.some(function (r) { return "horizon" in r; }))
+        return { status: "none", text: "No horizon column, so the page cannot check that every trial uses the same horizon. To check it, add a header row \"label, RMST difference, SE, horizon\" and a fourth column." };
+      var miss = rows.filter(function (r) { return r.horizon == null; }).map(function (r) { return r.label; });
+      var groups = {}, order = [];
+      rows.forEach(function (r) { if (r.horizon == null) return; var k = String(r.horizon); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(r.label); });
+      var list = order.map(function (k) { return k + " (" + groups[k].join(", ") + ")"; }).join("; ");
+      if (order.length > 1) return { status: "differ", text: "Horizons differ: " + list + ". RMST differences at different horizons are not on the same scale; restrict to one horizon before pooling. The pooled numbers do not change with the horizon column." + (miss.length ? " Missing for: " + miss.join(", ") + "." : "") };
+      if (miss.length) return { status: "missing", text: "Horizon missing for: " + miss.join(", ") + ". The page cannot check that these trials use the horizon of the others" + (order.length ? " (" + order[0] + ")" : "") + "." };
+      return { status: "same", text: "All " + rows.length + " trials use the same horizon, " + order[0] + "." };
     }
 
     // Pooled Wald limits with R's normal quantile (rmst-ma/qnorm-as241.js, AS 241). shared/ma-core.js keeps its
@@ -151,6 +184,7 @@
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // Clear first: if this run fails (e.g. the pooling throws), neither the R check nor the export may
       // offer the previous analysis as if it were the current one.
       _last = null; _rstate = null;
@@ -158,6 +192,8 @@
       var rejected = [];
       var rows = parse(document.getElementById("f-data").value, rejected);
       showRejected(rejected, rows.length);
+      var hc = horizonCheck(rows), hn = document.getElementById("horizon-note");
+      hn.hidden = !rows.length; hn.textContent = hc.text; hn.style.color = (hc.status === "differ" || hc.status === "missing") ? "#9a3b1b" : "";
       var method = document.getElementById("f-method").value;
       var head = document.getElementById("headline"), body = document.getElementById("res-body");
       if (rows.length < 2) { head.textContent = "Enter at least 2 trials."; body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; _rstate = null; return; }
@@ -182,7 +218,9 @@
       document.getElementById("forest-host").innerHTML = forest(rows, r);
       _rstate = { method: method, rows: rows.map(function (s) { return { label: s.label, diff: s.diff, se: s.se }; }),
         page: { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, weights: w.map(function (x) { return 100 * x / sw; }) } };
-      _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { return { label: s.label, diff: s.diff, se: s.se }; }) };
+      _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
+      if (hc.status !== "none") _last.horizonCheck = { status: hc.status, text: hc.text };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc});
     }
 
     function showRejected(rej, nUsed) {

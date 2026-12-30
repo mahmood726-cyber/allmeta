@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  *
- * km-guyot-v1.js - part of allmeta (https://github.com/mahmood726-cyber/allmeta).
+ * km-guyot-v1.js - part of Ahmadmeta (https://github.com/mahmood726-cyber/allmeta).
  *
  * LICENCE: THIS FILE IS LICENSED UNDER THE GNU GENERAL PUBLIC LICENSE, VERSION 2 (GPL-2.0-only), NOT under the
- * MIT licence that covers the rest of allmeta. It is a derivative work of the R package IPDfromKM:
+ * MIT licence that covers the rest of Ahmadmeta. It is a derivative work of the R package IPDfromKM:
  *
  *   IPDfromKM: Map Digitized Survival Curves Back to Individual Patient Data, version 0.1.10 (2020-10-20),
  *   by Na Liu [aut, cre], J. Jack Lee [aut, ths] and Yanhong Zhou [ctb]; https://CRAN.R-project.org/package=IPDfromKM
@@ -11,7 +11,7 @@
  *
  * The functions preprocess() and getIPD() below are a line-by-line JavaScript translation of IPDfromKM's
  * preprocess() and getIPD(). Translation and modifications (JavaScript port, input validation, refusals that
- * clear the previous result): Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+ * clear the previous result): Copyright (C) 2026 Mahmood Ahmad and Ahmadmeta contributors.
  *
  * This program is free software; you can redistribute it and/or modify it under the terms of the GNU General
  * Public License version 2 as published by the Free Software Foundation. This program is distributed in the hope

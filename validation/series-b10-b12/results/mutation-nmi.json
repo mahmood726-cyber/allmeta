@@ -1,0 +1,466 @@
+{
+ "id": "nmi",
+ "file": "shared/nmi.js",
+ "candidateSites": 435,
+ "mutants": [
+  {
+   "line": 142,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (j = 0; j < p; j++) { var s = 0; for (i = 0; i < n; i++) { var d = (+rows[i][cols[j]]) - means[j]; s += d * d; } sd[j] = Math.sqrt(s / (",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 121,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) { var a = Math.abs(S[p][q]); off += a * a; if (a > mx) { mx = a; mp = p; mq = q; } }",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 220,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { al += W[i][a] * W[i][a]; be += W[i][b] * W[i][b]; ga += W[i][a] * W[i][b]; }",
+   "reached": true
+  },
+  {
+   "line": 264,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) Xs[i][j] = 0;",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 126,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (off <= 1e-30 * (dg + 2 * off)) break;",
+   "reached": true
+  },
+  {
+   "line": 226,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < k; i++) { x = V[i][a]; y = V[i][b]; V[i][a] = c * x - sn * y; V[i][b] = sn * x + c * y; }",
+   "reached": true
+  },
+  {
+   "line": 81,
+   "change": "const 0.02425 -> 0.026675",
+   "status": "survived",
+   "text": "d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416], pl = 0.02425, x, q, r;",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 343,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var T = zeros(k, k); T[0][0] = 1;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 225,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { x = W[i][a]; y = W[i][b]; W[i][a] = c * x - sn * y; W[i][b] = sn * x + c * y; }",
+   "reached": true
+  },
+  {
+   "line": 215,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < k; i++) V[i][i] = 1;",
+   "reached": true
+  },
+  {
+   "line": 268,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "xt[j] = (xTarget[j] - c) / sp;",
+   "reached": true
+  },
+  {
+   "line": 144,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var cov = 0; for (i = 0; i < n; i++) cov += ((+rows[i][cols[j]]) - means[j]) * ((+rows[i][cols[k]]) - means[k]);",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 180,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (i = 0; i < K - 1; i++) for (j = i + 1; j < K; j++) { C[i][j] = sigma[t]; C[j][i] = sigma[t]; t++; }",
+   "reached": true
+  },
+  {
+   "line": 327,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (j = 0; j < r; j++) { var pr = 0; for (i = 0; i < k; i++) pr += d.V[i][j] * xu[i]; for (i = 0; i < k; i++) res[i] -= pr * d.V[i][j]; }",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 168,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "row[j] = Math.max(0, Math.min(1, temp));",
+   "reached": true
+  },
+  {
+   "line": 108,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var inv = 1 / M[i][i];",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 224,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var c = 1 / Math.sqrt(1 + tt * tt), sn = c * tt, x, y;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 180,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (i = 0; i < K - 1; i++) for (j = i + 1; j < K; j++) { C[i][j] = sigma[t]; C[j][i] = sigma[t]; t++; }",
+   "reached": true
+  },
+  {
+   "line": 232,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var ord = sv.map(function (_, j) { return j; }).sort(function (x, y) { return sv[y] - sv[x]; });",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 219,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var al = 0, be = 0, ga = 0;",
+   "reached": true
+  },
+  {
+   "line": 130,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var phi = 0.5 * Math.atan2(2 * apq, aqq - app), c = Math.cos(phi), s = Math.sin(phi);",
+   "reached": true
+  },
+  {
+   "line": 90,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "function transpose(A) { var m = A.length, n = A[0].length, B = zeros(n, m), i, j; for (i = 0; i < m; i++) for (j = 0; j < n; j++) B[j][i] = ",
+   "reached": true
+  },
+  {
+   "line": 358,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (j = 0; j < rm; j++) { var s3 = 0; for (i = 0; i < M2.length; i++) s3 += dm.U[i][j] * s2[i]; h[j] = s3 / dm.s[j]; }",
+   "reached": true
+  },
+  {
+   "line": 142,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (j = 0; j < p; j++) { var s = 0; for (i = 0; i < n; i++) { var d = (+rows[i][cols[j]]) - means[j]; s += d * d; } sd[j] = Math.sqrt(s / (",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 381,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 120,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var off = 0, mp = 0, mq = 1, mx = 0;",
+   "reached": true
+  },
+  {
+   "line": 381,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var Sbar = xbar.map(function (x) { return Math.sqrt(x * (1 - x) / n); });",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 191,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (j = 0; j < p; j++) for (k = j + 1; k < p; k++) r.push(2 * xi[j] * xi[k]); // slope-slope",
+   "reached": true
+  },
+  {
+   "line": 93,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (i = 0; i < m; i++) for (j = 0; j < p; j++) { s = 0; for (k = 0; k < n; k++) s += A[i][k] * B[k][j]; C[i][j] = s; }",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 168,
+   "change": "Math.min( -> Math.max(",
+   "status": "killed",
+   "text": "row[j] = Math.max(0, Math.min(1, temp));",
+   "reached": true
+  },
+  {
+   "line": 131,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) { var sip = S[i][p], siq = S[i][q]; S[i][p] = c * sip - s * siq; S[i][q] = s * sip + c * siq; }",
+   "reached": true
+  },
+  {
+   "line": 327,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (j = 0; j < r; j++) { var pr = 0; for (i = 0; i < k; i++) pr += d.V[i][j] * xu[i]; for (i = 0; i < k; i++) res[i] -= pr * d.V[i][j]; }",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 327,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "for (j = 0; j < r; j++) { var pr = 0; for (i = 0; i < k; i++) pr += d.V[i][j] * xu[i]; for (i = 0; i < k; i++) res[i] -= pr * d.V[i][j]; }",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 370,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (a = 0; a < k; a++) for (b2 = 0; b2 < k; b2++) { var s4 = 0; for (i = 0; i < n; i++) s4 += B[a][i] * se[i] * se[i] * B[b2][i]; Cu[a][b2]",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 113,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) for (j = 0; j < n; j++) Inv[i][j] = M[i][n + j];",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 329,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "if (!(Math.sqrt(nr) <= 1e-9 * Math.sqrt(nx)))",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 231,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (a = 0; a < k; a++) { var ss = 0; for (i = 0; i < n; i++) ss += W[i][a] * W[i][a]; sv.push(Math.sqrt(ss)); }",
+   "reached": true
+  },
+  {
+   "line": 96,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "function matvec(A, v) { return A.map(function (row) { var s = 0, j; for (j = 0; j < v.length; j++) s += row[j] * v[j]; return s; }); }",
+   "reached": true
+  },
+  {
+   "line": 132,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) { var spi = S[p][i], sqi = S[q][i]; S[p][i] = c * spi - s * sqi; S[q][i] = s * spi + c * sqi; }",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 267,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "for (i = 0; i < n; i++) Xs[i][j] = (X[i][j] - c) / sp;",
+   "reached": true
+  },
+  {
+   "line": 80,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783],",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 362,
+   "change": "const 6 -> 7",
+   "status": "killed",
+   "text": "if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);",
+   "reached": true
+  },
+  {
+   "line": 142,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (j = 0; j < p; j++) { var s = 0; for (i = 0; i < n; i++) { var d = (+rows[i][cols[j]]) - means[j]; s += d * d; } sd[j] = Math.sqrt(s / (",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 110,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (r = 0; r < n; r++) if (r !== i) { var f = M[r][i]; if (f !== 0) for (j = 0; j < 2 * n; j++) M[r][j] -= f * M[i][j]; }",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 83,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "else if (p <= 1 - pl) { q = p - 0.5; r = q * q; x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * ",
+   "reached": false,
+   "kind": "line not run by the archived check (or coverage unavailable)"
+  },
+  {
+   "line": 113,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (i = 0; i < n; i++) for (j = 0; j < n; j++) Inv[i][j] = M[i][n + j];",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 368,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(vInd > 0) || !isFinite(vInd)) return refuse;",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 164,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (xbar[j] === 1) temp = 1;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 223,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var ze = (be - al) / (2 * ga), tt = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 165,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "else if (xbar[j] === 0) temp = 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 144,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var cov = 0; for (i = 0; i < n; i++) cov += ((+rows[i][cols[j]]) - means[j]) * ((+rows[i][cols[k]]) - means[k]);",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 359,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < m; i++) for (j = 0; j < rm; j++) vech[i] += dm.V[i][j] * h[j];",
+   "reached": true
+  },
+  {
+   "line": 142,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (j = 0; j < p; j++) { var s = 0; for (i = 0; i < n; i++) { var d = (+rows[i][cols[j]]) - means[j]; s += d * d; } sd[j] = Math.sqrt(s / (",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 223,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "var ze = (be - al) / (2 * ga), tt = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 245,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (j = 0; j < r; j++) { var s = 0; for (i = 0; i < x.length; i++) s += d.V[i][j] * x[i]; g[j] = s / d.s[j]; }",
+   "reached": true
+  },
+  {
+   "line": 362,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);",
+   "reached": true
+  },
+  {
+   "line": 429,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var z = _qnorm(1 - alpha / 2);",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 96,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function matvec(A, v) { return A.map(function (row) { var s = 0, j; for (j = 0; j < v.length; j++) s += row[j] * v[j]; return s; }); }",
+   "reached": true
+  },
+  {
+   "line": 341,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (a = 0; a < k; a++) for (i = 0; i < n; i++) { var s1 = 0; for (j = 0; j < k; j++) s1 += d.V[a][j] * d.U[i][j] / d.s[j]; B[a][i] = s1; }",
+   "reached": true
+  },
+  {
+   "line": 362,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);",
+   "reached": true
+  }
+ ],
+ "killed": 27,
+ "survived": 33,
+ "syntax": 0,
+ "survivedReached": 13,
+ "survivedUnreached": 20,
+ "coverageKnown": true
+}

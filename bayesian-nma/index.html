@@ -61,7 +61,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Network Meta-Analysis — contrast-based, with SUCRA</h1>
     <p>Fit a consistency model over contrasts via weighted least squares. Treatment rankings and SUCRA come from the multivariate-normal (flat-prior approximation) posterior of the fitted effects, computed exactly: no random draws, so the same data always give the same ranking. This quick analysis is not a full MCMC; for the full Bayesian model fitted to the data of each arm (as R's gemtc with JAGS) use the <a href="#alm-mcmc">MCMC panel below</a>. <strong>Two-arm contrasts only:</strong> each row is treated independently, so multi-arm trials (correlated contrasts that share a common arm) are not modelled — their shared-arm correlation (τ²/2) is ignored; interpret multi-arm networks with caution.</p>
@@ -94,6 +94,7 @@ A, B, -0.32, 0.08</textarea>
         </select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit</div>
     </section>
     <section class="panel">
       <h2>Relative effects vs reference</h2>
@@ -280,7 +281,7 @@ A, B, -0.32, 0.08</textarea>
       // Refit with random-effects weights
       const wRE = rows.map(r => 1 / (r.se * r.se + tau2));
       const res2 = fit(wRE);
-      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };
+      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rounding residue, no heterogeneity information
     }
 
     // --- exact ranking under the multivariate-normal posterior ---
@@ -290,7 +291,17 @@ A, B, -0.32, 0.08</textarea>
     // P-score of netmeta::netrank(). The page used to estimate this from 5,000 random draws (Monte Carlo error about
     // 0.7 percentage points, so the printed first decimal was noise); it is now the exact value.
     function pUpper(z) { return window.AlmTail.pnormUpper(z); }
+    // The preferred direction as "negative" (lower is better) or "positive". Read as given by this panel, by the MCMC
+    // panel below (low / high) or by gemtc (-1 / 1); anything else is refused. It used to be read as "positive", so
+    // "low" or -1 returned the mirror-image ranking without a word.
+    function rankDirection(d) {
+      const t = typeof d === "number" || typeof d === "string" ? String(d).trim().toLowerCase() : null;
+      if (t === "negative" || t === "low" || t === "lower" || t === "-1") return "negative";
+      if (t === "positive" || t === "high" || t === "higher" || t === "1" || t === "+1") return "positive";
+      throw new Error('Ranking direction not recognised: choose "Lower is better" or "Higher is better".');
+    }
     function ranking(beta, cov, direction) {
+      direction = rankDirection(direction);
       const n = beta.length + 1, d = [0, ...beta];
       const C = (i, j) => (i && j) ? cov[i - 1][j - 1] : 0;
       const pBetter = Array.from({ length: n }, () => Array(n).fill(null));
@@ -319,11 +330,14 @@ A, B, -0.32, 0.08</textarea>
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       clearOutputs();
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
-      const direction = document.getElementById("direction").value;
+      let direction;
+      try { direction = rankDirection(document.getElementById("direction").value); }
+      catch (e) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(e.message)}</td></tr>`; return; }
       // V9-D-2 — DL k<10 banner.
       const kw = document.getElementById("k-warn");
       if (kw) {
@@ -346,11 +360,23 @@ A, B, -0.32, 0.08</textarea>
         return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
+      // A reference that is typed but is not a treatment of the table used to be replaced by the first treatment by
+      // name without a word, and every effect was then reported against a comparator the user had not chosen. As the
+      // other network pages do (nmi): refuse, name the treatments, and calculate nothing. A blank box means "A", or the first by name without an A.
+      const typedRef = document.getElementById("ref").value.trim();
+      if (typedRef) {
+        const names = [...new Set(rows.flatMap(r => [r.A, r.B]))].sort();
+        if (!names.includes(typedRef)) {
+          if (kw) kw.style.display = "none";
+          document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: the reference \u201c${escapeHtml(typedRef)}\u201d is not one of the treatments in the table (${names.map(escapeHtml).join(", ")}). Names must match exactly, capitals included; leave the reference box empty to use ${names.includes("A") ? "A" : escapeHtml(names[0]) + ", the first treatment by name"}.</td></tr>`;
+          return;
+        }
+      }
       // Disconnected-network guard: every treatment must reach the reference through
       // the comparison graph, else the design matrix is singular and NMA is undefined
       // (advanced-stats.md: disconnected networks cannot be pooled). Without this the
       // matrix inversion threw an uncaught exception, leaving the table un-rendered.
-      const adj = {};
+      const adj = Object.create(null);   // no inherited keys: a treatment named "constructor" or "__proto__" threw here, with no message
       rows.forEach(r => { (adj[r.A] = adj[r.A] || []).push(r.B); (adj[r.B] = adj[r.B] || []).push(r.A); });
       const allTrts = Object.keys(adj);
       const start = (refTrt in adj) ? refTrt : allTrts[0];
@@ -392,11 +418,13 @@ A, B, -0.32, 0.08</textarea>
       drawNetwork(rows, fit.trts);
 
       const summaryEl = document.getElementById("fit-summary");
-      if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
+      // With no repeated comparison and no loop (df = 0) there is nothing to estimate heterogeneity from.
+      const noHet = rows.length <= fit.trts.length - 1;
+      if (summaryEl) summaryEl.innerHTML = noHet ? `<strong>Fit:</strong> τ² and I² cannot be estimated: no comparison is repeated and there is no loop. The analysis takes τ² as 0, so it treats heterogeneity as absent and overstates certainty.` : `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
       body.innerHTML = __bodyParts.join("");
       _lastBNMA = { _schema: "bayesian-nma-results-v1", reference: fit.refTrt, direction: direction,
         parse_warnings: parsed.warnings.map(w => ({ line: w.line, reason: w.reason })),
-        n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
+        n_contrasts: rows.length, tau2: noHet ? null : fit.tau2, I2: noHet ? null : fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
         sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };
@@ -434,13 +462,14 @@ A, B, -0.32, 0.08</textarea>
       // Tally comparisons between pairs
       const tally = new Map();
       for (const r of rows) {
-        const [A, B] = [r.A, r.B].sort();
-        const key = A + "|" + B;
+        // Keyed by the JSON of the pair, never by "A|B": a name containing | split into the wrong pieces, the lookup
+        // below failed and the run stopped half-written (new ranking beside the previous effects table).
+        const key = JSON.stringify([r.A, r.B].sort());
         tally.set(key, (tally.get(key) || 0) + 1);
       }
       // Edges
       for (const [key, count] of tally) {
-        const [a, b] = key.split("|");
+        const [a, b] = JSON.parse(key);
         const na = nodes.find(n => n.t === a);
         const nb = nodes.find(n => n.t === b);
         const w = 1 + Math.log2(count + 1) * 1.2;
@@ -456,6 +485,8 @@ A, B, -0.32, 0.08</textarea>
     // Pure-compute hook for R-parity tests. Point estimates (WLS beta,
     // cov, DL tau2) are deterministic -> tight netmeta parity; SUCRA is
     // Exact under the MVN (Laplace approx) posterior: equals the netrank P-score.
+    // The parser, for the MCMC panel's "Copy the contrasts above": it copies what this analysis reads, or nothing.
+    window.__almBNMAParse = parse;
     window.__almBNMA = function (text, refTrt, direction) {
       const parsed = parse(text);
       if (parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason);
@@ -467,18 +498,23 @@ A, B, -0.32, 0.08</textarea>
           : { est: fit.beta[i - 1],
               se: Math.sqrt(Math.max(0, fit.cov[i - 1][i - 1])) };
       });
-      const sc = ranking(fit.beta, fit.cov, direction || "negative");
+      const sc = ranking(fit.beta, fit.cov, direction === undefined || direction === null || direction === "" ? "negative" : direction);
       const sucraByTrt = {};
       fit.trts.forEach((t, i) => { sucraByTrt[t] = sc.sucra[i]; });
       return { trts: fit.trts, refTrt: fit.refTrt, estimates: est,
                tau2: fit.tau2, I2: fit.I2, sucra: sucraByTrt };
     };
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "ref", "direction"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
 <script src="mcmc-engine.js"></script>
 <script src="mcmc-panel.js"></script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="src ref direction" data-results="eff-body"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

@@ -1,0 +1,711 @@
+{
+  "audited_commit": "d091fe82baaa3bdbbb8ed03275397e61c8d5e324",
+  "node": "v24.15.0",
+  "selected_pages": [
+    "rve-meta",
+    "multivariate-ma",
+    "prediction-model-ma",
+    "fragility",
+    "beta-binomial-ma",
+    "rate-glmm",
+    "cross-design",
+    "dose-response-ma",
+    "gosh",
+    "meta-regression",
+    "proportion-ma",
+    "multilevel-ma",
+    "everything-model",
+    "gosh-metareg",
+    "crossed-ma",
+    "heterogeneity",
+    "correlation-ma",
+    "multiplicative-ma",
+    "multivariate-outcomes",
+    "spec-collapse",
+    "prediction-interval-ma",
+    "exact-rare-events",
+    "mh-peto",
+    "quantile-ma",
+    "missing-outcome-ma",
+    "influence",
+    "vibration-of-effects",
+    "dta-sroc",
+    "dta-glmm",
+    "hsroc"
+  ],
+  "page_count": 30,
+  "before_by_class": {
+    "one_study": 50,
+    "two_studies": 67,
+    "tiny_variances": 17,
+    "huge_variances": 36,
+    "zero_cells": 14,
+    "all_zero_or_one": 6,
+    "identical_studies": 45,
+    "large_k": 15,
+    "missing_values": 25,
+    "mixed_sign": 64,
+    "dominant_weight": 49
+  },
+  "after_by_class": {
+    "one_study": 63,
+    "two_studies": 73,
+    "tiny_variances": 45,
+    "huge_variances": 48,
+    "zero_cells": 17,
+    "all_zero_or_one": 14,
+    "identical_studies": 60,
+    "large_k": 44,
+    "missing_values": 50,
+    "mixed_sign": 74,
+    "dominant_weight": 62
+  },
+  "before_total": 388,
+  "after_total": 550,
+  "attempted_by_class": {
+    "one_study": 30,
+    "two_studies": 30,
+    "tiny_variances": 30,
+    "huge_variances": 19,
+    "zero_cells": 10,
+    "all_zero_or_one": 10,
+    "identical_studies": 30,
+    "large_k": 30,
+    "missing_values": 30,
+    "mixed_sign": 30,
+    "dominant_weight": 30
+  },
+  "numeric_by_class": {
+    "one_study": 12,
+    "two_studies": 25,
+    "tiny_variances": 26,
+    "huge_variances": 19,
+    "zero_cells": 9,
+    "all_zero_or_one": 4,
+    "identical_studies": 27,
+    "large_k": 23,
+    "missing_values": 8,
+    "mixed_sign": 29,
+    "dominant_weight": 21
+  },
+  "attempted_total": 279,
+  "numeric_total": 203,
+  "records": 328,
+  "decisions": {
+    "agreement": 183,
+    "documented choice": 88,
+    "oracle unavailable": 32,
+    "R numerics": 18,
+    "page defect": 7
+  },
+  "candidate_pages": [
+    "dose-response-ma",
+    "gosh",
+    "multilevel-ma",
+    "prediction-interval-ma"
+  ],
+  "pages": {
+    "rve-meta": {
+      "scope": "AlmRVE.fitCORR, intercept only, one effect per independent study, rho=0.8; robust SE.",
+      "engine": "rve",
+      "method": "CORR",
+      "input_type": "generic"
+    },
+    "multivariate-ma": {
+      "scope": "AlmMultivariate.fitUnivariate, REML (the univariate engine panel); joint outcomes not covered.",
+      "engine": "multivariate-ma",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "prediction-model-ma": {
+      "scope": "AlmPredictionModel.pool, supplied analysis-scale effect/SE, DL/z; c-statistic reconstruction not covered.",
+      "engine": "prediction-model",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "fragility": {
+      "scope": "AlmFragility.fragility, OR, mh-peto-v1 convention; compare initial pooled estimate/CI; FI search not independently validated.",
+      "engine": "fragility",
+      "method": "DL",
+      "input_type": "binary"
+    },
+    "beta-binomial-ma": {
+      "scope": "AlmBetaBinomialMA.fit on two-arm counts, common rho, Wald fit, profile=false.",
+      "engine": "beta-binomial-ma",
+      "method": "BB",
+      "input_type": "binary"
+    },
+    "rate-glmm": {
+      "scope": "AlmRateGlmm.single, Poisson lognormal rate, nAGQ=7; event/person-time input.",
+      "engine": "rate-glmm",
+      "method": "IRLN",
+      "input_type": "rate"
+    },
+    "cross-design": {
+      "scope": "AlmCrossDesign.fit_naive, all studies labelled RCT, DL; design-bias/power-prior branches not covered.",
+      "engine": "cross-design",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "dose-response-ma": {
+      "scope": "AlmDoseResponse.fitDR, two-stage linear REML, independent covariance, reference dose 0 and one contrast at dose 1 per study.",
+      "engine": "dose-response",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "gosh": {
+      "scope": "Actual inline pool(rows, RE), DL full-set/subset kernel; subset enumeration/displays not covered.",
+      "engine": "inline:pool",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "meta-regression": {
+      "scope": "Actual inline fit(studies,0), known-variance WLS with alternating 0/1 moderator; intercept/slope.",
+      "engine": "inline:fit",
+      "method": "FE-regression",
+      "input_type": "generic"
+    },
+    "proportion-ma": {
+      "scope": "Actual inline logitTransform then pool(DL), native event/total input.",
+      "engine": "inline:pool,logitTransform",
+      "method": "DL",
+      "input_type": "proportion"
+    },
+    "multilevel-ma": {
+      "scope": "AlmMultilevelREML.fit, one observation per independent cluster; sum of variance components compared because components cannot be separated.",
+      "engine": "multilevel-reml",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "everything-model": {
+      "scope": "AlmEverythingModel.fit, one outcome/time, independent studies, biasScale=0; ML marginal model.",
+      "engine": "everything-model",
+      "method": "ML",
+      "input_type": "generic"
+    },
+    "gosh-metareg": {
+      "scope": "Actual inline wls, generalized DL with alternating moderator; full-set kernel, not exhaustive subset search.",
+      "engine": "inline:wls",
+      "method": "DL-regression",
+      "input_type": "generic"
+    },
+    "crossed-ma": {
+      "scope": "AlmCrossedMa.fit, one study random-intercept term, REML, profile=false; crossed multi-factor designs not covered.",
+      "engine": "crossed-ma",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "heterogeneity": {
+      "scope": "Actual inline computeAll(studies, pm), including Q-profile/leave-one-out; primary PM pool compared.",
+      "engine": "inline:computeAll",
+      "method": "PM",
+      "input_type": "generic"
+    },
+    "correlation-ma": {
+      "scope": "Page-loaded AlmMaCore.pool, DL on Fisher-z and 1/(n-3) from valid correlations/sample sizes; engine panel only.",
+      "engine": "ma-core",
+      "method": "DL",
+      "input_type": "correlation"
+    },
+    "multiplicative-ma": {
+      "scope": "AlmUWLS.uwls, unfloored multiplicative overdispersion; intercept and SE compared to weighted lm.",
+      "engine": "uwls",
+      "method": "UWLS",
+      "input_type": "generic"
+    },
+    "multivariate-outcomes": {
+      "scope": "AlmMultivariateOutcomes.fit, two opposite outcomes with diagonal within-study covariance, REML; first outcome mean/SE.",
+      "engine": "multivariate-outcomes",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "spec-collapse": {
+      "scope": "AlmSpecCollapse.analyze runs full specification grid; first DL/z/no-exclusion/unfilled specification compared; mixture aggregation not covered.",
+      "engine": "spec-collapse",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "prediction-interval-ma": {
+      "scope": "AlmPima.pima(method=HTS), DL mean/model SE/tau2; k-2 prediction interval convention not compared to generic R default.",
+      "engine": "pima",
+      "method": "HTS",
+      "input_type": "generic"
+    },
+    "exact-rare-events": {
+      "scope": "AlmGmetaExact.exact1 on native two-arm counts; confidence-distribution point estimate; oracle availability recorded.",
+      "engine": "gmeta-exact",
+      "method": "EXACT",
+      "input_type": "binary"
+    },
+    "mh-peto": {
+      "scope": "Actual inline mhOR, Mantel-Haenszel common OR and SE; Peto/RR/RD not covered.",
+      "engine": "inline:mhOR",
+      "method": "MH",
+      "input_type": "binary"
+    },
+    "quantile-ma": {
+      "scope": "AlmQuantileMA.analyze at two quantiles with identical supplied effects; first quantile DL pool; profile Wald test not compared.",
+      "engine": "quantile-ma-v1",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "missing-outcome-ma": {
+      "scope": "AlmMissingOutcome.availableCase, OR/DL, missing outcome counts zero; native count missingness/refusal exercised.",
+      "engine": "missing-outcome",
+      "method": "DL",
+      "input_type": "binary"
+    },
+    "influence": {
+      "scope": "Actual inline pool, REML full-set/leave-one-out kernel; plot/navigation not covered.",
+      "engine": "inline:pool",
+      "method": "REML",
+      "input_type": "generic"
+    },
+    "vibration-of-effects": {
+      "scope": "AlmVoE.run, one RE/DL/Wald specification; supplied generic vectors; factor expansion not covered.",
+      "engine": "vibration-of-effects",
+      "method": "DL",
+      "input_type": "generic"
+    },
+    "dta-sroc": {
+      "scope": "AlmDTABivariate.fit, Reitsma REML, all-study 0.5 correction if any zero; logit sensitivity/FPR.",
+      "engine": "dta-bivariate",
+      "method": "reml",
+      "input_type": "dta"
+    },
+    "dta-glmm": {
+      "scope": "AlmDtaGlmm.fit, bivariate binomial GLMM, default Laplace nAGQ=1; logit sensitivity/specificity.",
+      "engine": "dta-glmm",
+      "method": "GLMM",
+      "input_type": "dta"
+    },
+    "hsroc": {
+      "scope": "Page-loaded AlmDTABivariate.fit, Reitsma REML parameterization; logit sensitivity/FPR, not a separate HSROC likelihood.",
+      "engine": "dta-bivariate",
+      "method": "reml",
+      "input_type": "dta"
+    }
+  },
+  "provenance": {
+    "rve-meta": {
+      "sources": {
+        "rve-meta/index.html": "51443e7fb615256f2680661dde93445d96a81caca9cbf0546fbc59b0f6842b2a",
+        "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
+        "shared/rve-eigen.js": "1ba59267012094be448bf54747f7fd6d2231244d5b1a3aae6f73b123c4b15877",
+        "shared/rve.js": "d4198d022a516e6c055cf08f0b40c3ada46efa2302e1e0ac48a4e771a0a88ff1"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "multivariate-ma": {
+      "sources": {
+        "multivariate-ma/index.html": "c5d6377f4addb8092051ce4b7f0d2193c998fafdeb9c0f7c540afc2c5b375591",
+        "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
+        "shared/multivariate-ma.js": "af3c61a8f02986bd4e8112b1e3186292f747a7045b3598f2c73554f3ace43093"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "prediction-model-ma": {
+      "sources": {
+        "prediction-model-ma/index.html": "758df41e852a195eadec25b70fdb43722dab5383836568e2ec81befe4b177ada",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7",
+        "shared/prediction-model.js": "b3802e2856a9321eda462e3caf362745ce24955e2f821fd4a0c24150838e4347"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "fragility": {
+      "sources": {
+        "fragility/index.html": "4f085911e7333138b739f6434a6095f16da2c2b896c915cf88175f104dc9506f",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/fragility.js": "9ed67db77890e1657f16cd6dac8e44f2af073a069c2804de20487257a9b22bf8"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "beta-binomial-ma": {
+      "sources": {
+        "beta-binomial-ma/index.html": "7d57d4bad7d0e969e93409e88fb60cd6402aba11e0242a2084f4ffe08dab03e7",
+        "shared/beta-binomial-ma.js": "323b421c029192a3aa88e4fd85b17e58aee925d10c323f7deeaccf5ebb8839b0"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "rate-glmm": {
+      "sources": {
+        "rate-glmm/index.html": "8dfc5a8d3fcb12afd13d43e83af5d9cfae02f357ba4bdca50b052888f19b99db",
+        "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "cross-design": {
+      "sources": {
+        "cross-design/index.html": "24bfea2d15a538e50937b97c538791947469b672b90a04b61c4ad4a63941014f",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/cross-design.js": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "dose-response-ma": {
+      "sources": {
+        "dose-response-ma/index.html": "ea9f3469cadd276fd3393af0649598395e3c9518cf1090c5152546f37945913b",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/dose-response.js": "6bc450f76d6f011248e2935bdff71e3e05b4f87ace6c0841b405d0436f732b1e"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "gosh": {
+      "sources": {
+        "gosh/index.html": "35e0e914b1fe4a3ec21a89aac762a591395908ddd56e28b0c56f882c604d1c9d",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "meta-regression": {
+      "sources": {
+        "meta-regression/index.html": "76c3831f8233e14fabdcbfe958d09c7555f6abbcbf47dab7e9d8b171ff095e48",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "proportion-ma": {
+      "sources": {
+        "proportion-ma/index.html": "36faf9342937fc95c6c97d69c13fe30fbc12431a019da89f4e6288091b85995d",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "multilevel-ma": {
+      "sources": {
+        "multilevel-ma/index.html": "86eab045d34703325766919923a4536b7c35adca52b1ed927c75a00b791283d3",
+        "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/multilevel-reml.js": "a07da289a9d341866d8fdb69cf83434bc815805f06fa8f27e908ad5aae200364"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "everything-model": {
+      "sources": {
+        "everything-model/index.html": "45b8f57958b2c4279340532ebd209b721c529ff662e87abfd8ebd169e26e63af",
+        "shared/everything-model.js": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "gosh-metareg": {
+      "sources": {
+        "gosh-metareg/index.html": "701e25368bd117402708c985f4f7fd3a90e515c9ad40c96fa130950a5d9d857f"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "crossed-ma": {
+      "sources": {
+        "crossed-ma/index.html": "d77fb58db442084f564104a61658ee8699ee9e11ccc1ab5415c8f42b58f0bc74",
+        "shared/crossed-ma.js": "94b6f8712882a1fc156843245ca8dbdda3fec388364c45476283987493ccb3cc"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "heterogeneity": {
+      "sources": {
+        "heterogeneity/index.html": "e4616b8a8b29f91b9a763b8d967a34f608d1da1b7d1517eb251c5565bc5af114",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "correlation-ma": {
+      "sources": {
+        "correlation-ma/index.html": "16d5124bc46f986f2daf3b6ddd32963661836cee019247ea7807eddffe555b60",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "multiplicative-ma": {
+      "sources": {
+        "multiplicative-ma/index.html": "0dc270a6837659c3eaad1966a10756ca41c5a323e49a09bc1a85bcd6d432e93d",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/uwls.js": "7c63ec59385fe1214e1c0b01c14ef90273c8781dceed38a52b4ceb5cccc5e75e"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "multivariate-outcomes": {
+      "sources": {
+        "multivariate-outcomes/index.html": "62dfc66e007b1eb73be0a839c22ab1151d5c3d98da4c60c801ce5b2f3e4d13e5",
+        "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
+        "shared/multivariate-outcomes.js": "a688b46f40c4bee9112176c37e5abec4f9a15efcb9f72eab320cd2ee2dad3fad"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "spec-collapse": {
+      "sources": {
+        "spec-collapse/index.html": "453ab3a46569cc5a814bbda46b175782942393a9da9b564b4a6466d3fbe74b7f",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/trimfill.js": "d41248f77d4f7d60892b0f28f483c816b7e6a182c4888f183af95b926001dcdc",
+        "shared/spec-collapse.js": "0388120b6b07312f8423d1246eb972982643e65ddab6ff59ed853a73018a71dd"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "prediction-interval-ma": {
+      "sources": {
+        "prediction-interval-ma/index.html": "62927c5563ae808a4632ac8d61b0131db72c41115dc886a8926f2aea84341f80",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7",
+        "shared/pima.js": "25be685992d04cdbe0d6b4a9df26a362466b0a909e3fec0201ae7b0dcb5aabf7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "exact-rare-events": {
+      "sources": {
+        "exact-rare-events/index.html": "1d63a08b4f4c8f82ee195df5ca37007dfb46b4d9f86b9cdf775cc008027a7044",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7",
+        "shared/pima.js": "25be685992d04cdbe0d6b4a9df26a362466b0a909e3fec0201ae7b0dcb5aabf7",
+        "shared/gmeta-exact.js": "ff7686a617accce70f3c4de61483f7f22705a8687a7fa9784555315ad17fb07c"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "mh-peto": {
+      "sources": {
+        "mh-peto/index.html": "c436673665a728699e36d39b937ff50a79c83847f5eff62d098d268ec5a9bad0",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "quantile-ma": {
+      "sources": {
+        "quantile-ma/index.html": "0da2c7d997f00ce1b11a9f5d1176fbe2ac195c40e0c15c7a5c2608fc1cb5be90",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/quantile-ma-v1.js": "d8035d4611f9302e111e290bbec687b20c960e4d1c243d3d38a3a795892f184f"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "missing-outcome-ma": {
+      "sources": {
+        "missing-outcome-ma/index.html": "98a99e50973208c5521b4ac2c25631553818702e076dbc6b7cb577f17f8f6b29",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/missing-outcome.js": "49642fa3996cf00a0ce67677f934cd8e5d6ca97ed8a01c2e9fa7db98db431117"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "influence": {
+      "sources": {
+        "influence/index.html": "62575445d88c3ec5eb419b3e536a2cf47c9233363f729d53dc06168cc2ea8010",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "vibration-of-effects": {
+      "sources": {
+        "vibration-of-effects/index.html": "5fb0e05d6b6296dfde6e6f0cf8a6ecfe9286f302fcea2d067314d28d94ff95f9",
+        "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
+        "shared/vibration-of-effects.js": "f356bca2561a87a1df5868671f906d6cd6f9e776628b8cd5a9d963abeeb5e74e"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "dta-sroc": {
+      "sources": {
+        "dta-sroc/index.html": "1cd6bf3e57b29b7f6497965a82cdd1675b8d9a015b59e2a80417ce7f54d58f45",
+        "shared/dta-bivariate.js": "6c6e7446c28a1b028823514997344ccfa97e2f2eaeec7fd0678f8567183f873a"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "dta-glmm": {
+      "sources": {
+        "dta-glmm/index.html": "415ec9a74abdf72cfc84e393dfce8a1d6b30f68fd553db542451f7d3efac1649",
+        "shared/dta-glmm.js": "8e585bd177dc717a2895db84d2d0291ecb52fc270a9f7397fe667525aa0e38a5"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    },
+    "hsroc": {
+      "sources": {
+        "hsroc/index.html": "0e87ea53fbf7f4b4b1a4368061621e8c5ac64db108fb6e40c4d8639cd512d47c",
+        "shared/dta-bivariate.js": "6c6e7446c28a1b028823514997344ccfa97e2f2eaeec7fd0678f8567183f873a"
+      },
+      "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
+      "startup_error": null
+    }
+  },
+  "skipped": {
+    "parity": "Comparison catalogue, no study synthesis input.",
+    "IPD-Meta-Pro": "Root is a product landing page; embedded asset applications are separate engines.",
+    "Pairwiseai": "Root is a landing page; no study synthesis engine at this index.",
+    "courses": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "workflow": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "prisma-flow": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "prospero-templater": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "search-translator": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "citation-chaser": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "robins-i": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "robins-e": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "quadas-2": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "cerqual": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "local-install": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "amstar-2": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "r-shiny/annualised-plot": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "r-shiny/dta-diagnostic": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "IPD-Meta-Pro/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "IPD-Meta-Pro/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "HTA/Submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "Pairwiseai/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "Pairwiseai/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "workflow/prognostic-review": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "workflow/rapid-review": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "Truthcert1/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "nma-dose-response-app/Submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "nma-dose-response-app/backup_2026_01_13": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "nma-dose-response-app/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "nma-dose-response-app/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "r-shiny/annualised-plot/edit": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "r-shiny/dta-diagnostic/edit": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "r-shiny/mean-single-group/edit": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "dosehtml/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "dosehtml/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "kanban-lab/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "kanban-lab/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "workflow/diagnostic-test-accuracy": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "workflow/network-meta-analysis": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "workflow/systematic-review": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "evidence-board/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "evidence-board/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "focus-studio/e156-submission": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "focus-studio/e156-submission/assets": "Inventory scope: archive/alias (own dependencies only); no independent synthesis engine selected.",
+    "triage/tests/fixtures/clean-app": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    "triage/tests/fixtures/stub-app": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected.",
+    ".": "Inventory scope: utility/landing; no R evidence located; no independent synthesis engine selected."
+  },
+  "deferred": [
+    "bma-tau-priors",
+    "rob-traffic-light",
+    "pet-peese",
+    "multi-outcome-nma",
+    "mapriors",
+    "registry-survival",
+    "nma-global-inconsistency",
+    "transported-nma",
+    "bayesian-nma",
+    "component-nma",
+    "copas",
+    "cross-network",
+    "nma-survival-nph",
+    "multiplicative-nma",
+    "nma-dose-response-app",
+    "bayesian-ma",
+    "limit-ma",
+    "rmst-ma",
+    "nma-pro-v2",
+    "robma",
+    "bucher",
+    "funnel-plot",
+    "nma"
+  ],
+  "environment": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "packages": [
+      {
+        "package": "metafor",
+        "loaded": true,
+        "version": "5.2.1",
+        "error": null
+      },
+      {
+        "package": "meta",
+        "loaded": true,
+        "version": "8.5.0",
+        "error": null
+      },
+      {
+        "package": "mada",
+        "loaded": true,
+        "version": "0.5.12",
+        "error": null
+      },
+      {
+        "package": "netmeta",
+        "loaded": true,
+        "version": "3.6.1",
+        "error": null
+      },
+      {
+        "package": "jsonlite",
+        "loaded": true,
+        "version": "2.0.0",
+        "error": null
+      },
+      {
+        "package": "metasens",
+        "loaded": true,
+        "version": "1.5.3",
+        "error": null
+      },
+      {
+        "package": "lme4",
+        "loaded": true,
+        "version": "2.0.1",
+        "error": null
+      },
+      {
+        "package": "mvtnorm",
+        "loaded": true,
+        "version": "1.4.1",
+        "error": null
+      },
+      {
+        "package": "dosresmeta",
+        "loaded": true,
+        "version": "2.2.0",
+        "error": null
+      },
+      {
+        "package": "robumeta",
+        "loaded": true,
+        "version": "2.1",
+        "error": null
+      },
+      {
+        "package": "clubSandwich",
+        "loaded": true,
+        "version": "0.7.0",
+        "error": null
+      },
+      {
+        "package": "gmeta",
+        "loaded": true,
+        "version": "2.3.1",
+        "error": null
+      },
+      {
+        "package": "numDeriv",
+        "loaded": true,
+        "version": "2016.8.1.1",
+        "error": null
+      }
+    ]
+  },
+  "selection_rule": "Remaining study-level engines in descending existing gap priority, then DTA. Stop after 30 pages this round; NMA, survival, Bayesian and bias queue retained explicitly.",
+  "raw_output": "Regenerate with run_all.py; large raw files are local scratch/CI artifacts, not tracked site files."
+}

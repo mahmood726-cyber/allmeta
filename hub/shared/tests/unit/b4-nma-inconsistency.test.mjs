@@ -135,7 +135,7 @@ test('(a) exported self-verifying R script passes in R for " vs " names', { skip
     const script = P.buildRScript({ rows, base: P.fitAll(engine(c), rows, model) }, { date: '2026-12-04' });
     const run = spawnSync(RSCRIPT, ['-'], { input: script, encoding: 'utf8', timeout: 120000 });
     assert.equal(run.status, 0, `${model} R script failed:\n${(run.stdout || '').split('\n').filter(l => /check|Mismatch|: app/.test(l)).join('\n')}\n${run.stderr}`);
-    assert.match(run.stdout, /allmeta check: (\d+)\/\1 quantities match/);
+    assert.match(run.stdout, /Ahmadmeta check: (\d+)\/\1 quantities match/);
   }
 });
 

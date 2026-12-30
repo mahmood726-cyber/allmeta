@@ -4,7 +4,7 @@
  * modification path: fragility::frag.ma(method = "DL") (the R reference of paper 33,
  * fragility 2.0 / metafor 5.2-1). It prints each quantity next to the page's value, the
  * absolute difference and a final "MATCH n/n" or "MISMATCH" line. The fragility package is
- * not in the allmeta WebR bundle: in WebR the script says so and checks only the pooled part. Tolerance = half a unit of the page's displayed
+ * not in the Ahmadmeta WebR bundle: in WebR the script says so and checks only the pooled part. Tolerance = half a unit of the page's displayed
  * last decimal (never looser than what the page shows). The in-page check runs the SAME
  * script in WebR via the unchanged ../shared/webr-runner.js.
  */
@@ -38,7 +38,7 @@
     var col = function (k) { return vec(S.map(function (s) { return s[k]; })); };
     var mods = p.mods || [];
     var L = [
-      "# allmeta fragility: R check of the analysis currently on the page",
+      "# Ahmadmeta fragility: R check of the analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
       "# R reference: metafor::rma(method = \"DL\") for the pooled estimate and",
       "# fragility::frag.ma(method = \"DL\", defaults) for FI / FQ / direction / path",
@@ -87,7 +87,7 @@
       "  }",
       "  verdict()",
       "} else {",
-      "  cat(\"PACKAGE NOT AVAILABLE: 'fragility' is not installed in this R (it is not in the allmeta WebR bundle).\n\")",
+      "  cat(\"PACKAGE NOT AVAILABLE: 'fragility' is not installed in this R (it is not in the Ahmadmeta WebR bundle).\n\")",
       "  cat(\"FI, FQ, direction and the modification path were NOT checked. Download the R script and run it in\n\")",
       "  cat(\"desktop R after install.packages(\\\"fragility\\\") for the full check.\n\")",
       "  if (.alm$ok == .alm$n) cat(sprintf(\"MATCH %d/%d (partial: pooled estimate only; FI/FQ NOT checked, package fragility unavailable)\n\", .alm$ok, .alm$n))",

@@ -394,8 +394,14 @@ test('multilevel-ma-plus the extras stay out of the original autosave', async ({
     }, selectors);
   };
   const withDefaults = await measure(PLUS_SELECTORS);
-  // The page's own selector set: #alm-plus and the #alm-lik likelihood panel are both excluded.
-  const withExclusion = await measure(PLUS_SELECTORS.map(s => s + ':not(#alm-plus *):not(#alm-lik *)'));
+  // The page's own selector set, read from the page so that a panel added later with its own
+  // exclusion is covered: #alm-plus and the #alm-lik likelihood panel must both be excluded.
+  const source = await (await page.request.get(url)).text();
+  const exclusion = /return s \+ '((?::not\(#[\w-]+ \*\))+)'/.exec(source);
+  expect(exclusion, 'the autosave install excludes the self-contained panels').not.toBeNull();
+  expect(exclusion[1]).toContain(':not(#alm-plus *)');
+  expect(exclusion[1]).toContain(':not(#alm-lik *)');
+  const withExclusion = await measure(PLUS_SELECTORS.map(s => s + exclusion[1]));
   expect(withExclusion).toEqual(MAIN_AUTOSAVE_KEYS);
   expect(withDefaults).toContain('plus-data');
   expect(withDefaults).toContain('plus-interaction');

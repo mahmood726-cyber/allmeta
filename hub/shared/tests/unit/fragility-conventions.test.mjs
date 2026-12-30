@@ -1,7 +1,7 @@
 // shared/fragility.js serves two papers with two different, separately validated conventions:
 //  - the fragility page (paper 33) follows fragility::frag.ma defaults: double-zero studies kept (drop00 = FALSE,
 //    +1/2), candidates scanned control arms first then treatment arms, a single study refused;
-//  - the MH/Peto page (paper 10, validated at allmeta 7433ef7 / 1cb3f84) reports a DL fragility index whose stored
+//  - the MH/Peto page (paper 10, validated at Ahmadmeta 7433ef7 / 1cb3f84) reports a DL fragility index whose stored
 //    oracle (mh-peto/validate/corpus/fragility-reference.json) drops double-zero studies and scans study by study.
 // Requirement: the MH/Peto page keeps reproducing its stored oracle exactly, and the default stays frag.ma.
 import test from 'node:test';

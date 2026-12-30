@@ -120,7 +120,7 @@ multivariate/multilevel/meta-regression engines.
   estimator; metafor supplies only the quantities conditional on it.
 - Native metafor check: `tests/reml_native_reference.R` runs metafor's own
   REML iteration (no `tau2=` supplied; `stepadj=0.5`, `threshold=1e-14`) on
-  the three real-review fixtures with native R 4.6.0 / metafor 5.0.1. AllMeta
+  the three real-review fixtures with native R 4.6.0 / metafor 5.0.1. Ahmadmeta
   matches it to 1e-12 relative (`tests/fixtures/reml_native_metafor.json`):
   CD005566 0.0330421359225505, CD006536 0.0449546737015453, CD016031
   0.364808594777756.

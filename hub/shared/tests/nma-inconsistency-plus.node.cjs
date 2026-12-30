@@ -61,7 +61,7 @@ test('parseIssues explains exactly the rows parse() drops',()=>{
 for(const model of ['FE','DL','PM'])test('self-verifying '+model+' R script embeds every displayed quantity and fails closed',()=>{
  const {c}=harness(),P=c.AlmIncoPlusCore,E=engine(c),rows=c.parse(c.AlmIncoExamples[0].text),L=P.loo(E,rows,model);
  const s=P.buildRScript({rows,loo:L},{loo:true,date:'test'});
- assert.match(s,/allmeta check: %d\/%d quantities match/);assert.match(s,/quit\(status = 1\)/);assert.match(s,/packageVersion\("netmeta"\)/);
+ assert.match(s,/Ahmadmeta check: %d\/%d quantities match/);assert.match(s,/quit\(status = 1\)/);assert.match(s,/packageVersion\("netmeta"\)/);
  assert.match(s,/\.QE\.func/);assert.match(s,/tau\.preset/);
  const n=(s.match(/^check\(/gm)||[]).length;assert.ok(n>=L.drops.length*10,'checks '+n);
  assert.equal((s.match(/without .*: status/g)||[]).length,L.drops.length);

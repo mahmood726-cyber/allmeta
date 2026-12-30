@@ -1,12 +1,12 @@
 /*
  * shared/maif.js — Meta-Analysis Interchange Format (MAIF) v1.0 adapter.
  *
- * Maps allmeta's internal study objects to/from the MAIF interchange JSON
- * (schema/ma-interchange.schema.json), so allmeta can exchange study-level data
+ * Maps Ahmadmeta's internal study objects to/from the MAIF interchange JSON
+ * (schema/ma-interchange.schema.json), so Ahmadmeta can exchange study-level data
  * with the methodssuite tool ecosystem. Only {id, yi, sei} are required per
  * study; everything else is additive/optional.
  *
- * allmeta study objects appear in several shapes across the engines; this reads
+ * Ahmadmeta study objects appear in several shapes across the engines; this reads
  * the effect from yi|te|est|effect and the SE from sei|se, or derives it from
  * a variance vi|var. Round-trips: toStudies(fromStudies(s)) preserves yi/sei.
  */
@@ -27,7 +27,7 @@
     return (v != null && v >= 0) ? Math.sqrt(v) : null;
   }
 
-  // Build a MAIF document from allmeta studies. `meta` (optional) → metadata.
+  // Build a MAIF document from Ahmadmeta studies. `meta` (optional) → metadata.
   // Studies missing a finite effect+SE are dropped (MAIF requires yi/sei).
   function fromStudies(studies, meta) {
     var out = [];
@@ -48,7 +48,7 @@
     return doc;
   }
 
-  // Parse a MAIF document → allmeta study objects ({id, yi, sei, vi, ...}).
+  // Parse a MAIF document → Ahmadmeta study objects ({id, yi, sei, vi, ...}).
   function toStudies(maif) {
     if (!maif || !Array.isArray(maif.studies)) throw new Error("MAIF: missing studies[]");
     var errs = validate(maif);

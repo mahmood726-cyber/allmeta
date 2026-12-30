@@ -1,7 +1,7 @@
 /* correlation-ma/plus-ui.js — the "plus" panel (body-level <section id="alm-plus">) and usability helpers
  * (#f-tools, #f-notice, live summary, forest accessibility). All numbers come from AlmCorrPlus (plus-core.js),
  * which calls AlmMaCore.pool on the rows the page itself accepted (window._almLastCorrMA().studies).
- * The page's own parser, estimator, headline, table and forest are untouched.
+ * CI changes rerun the main analysis so its headline, forest and exports use the same selection.
  */
 (function () {
   "use strict";
@@ -235,7 +235,11 @@
       "<div id='alm-plus-prose'></div><div id='alm-plus-export'></div>" +
       "<div id='alm-live' class='plus-sr' aria-live='polite'></div>";
     sec.addEventListener("change", function (e) {
-      if (e.target.name === "alm-plus-test") { state.test = e.target.value; renderSensitivity(); if (state.loo) renderLoo(); }
+      if (e.target.name === "alm-plus-test") {
+        state.test = e.target.value;
+        window.AlmCorrMain.run(); labelForest(); onHeadline();
+        renderSensitivity(); if (state.loo) renderLoo();
+      }
       if (e.target.name === "alm-plus-bench") { state.benchmark = e.target.value; renderProse(); }
     });
     $("alm-plus-loo-btn").addEventListener("click", function () { if (!$("f-data").disabled) renderLoo(); });

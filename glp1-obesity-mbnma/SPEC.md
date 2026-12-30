@@ -13,7 +13,7 @@ surface per agent within one connected network.
 | ≥40 RCTs | **CLEARED** | 795 next-gen GLP-1/GIP interventional NCTs; **108 with arm-level weight/BMI results posted** on CT.gov |
 | All treatments post-2010 | **CLEARED by construction** | node set = placebo + {semaglutide ~2012, tirzepatide ~2018, retatrutide ~2022, orforglipron ~2020, survodutide, mazdutide, cagrilintide}. Dulaglutide (~2008) intentionally EXCLUDED to keep the claim unimpeachable |
 | All RCTs on CT.gov | **CLEARED by construction** | AACT *is* the CT.gov mirror; the 108 have results posted there |
-| Method available | **CLEARED** | allmeta MBNMA engine: linear/quadratic/Emax/Hill/exponential/power dose models + exact/composite-likelihood NMA; `shared/dose-response.js` R-validated vs `dosresmeta` |
+| Method available | **CLEARED** | Ahmadmeta MBNMA engine: linear/quadratic/Emax/Hill/exponential/power dose models + exact/composite-likelihood NMA; `shared/dose-response.js` R-validated vs `dosresmeta` |
 
 ## Static vs dynamic (anti-overclaim disclosure)
 
@@ -21,13 +21,13 @@ surface per agent within one connected network.
 |---|---|
 | Trial supply counts (795 / 108) | DYNAMIC — live AACT query, reproducible |
 | Node-set = post-2010 only | STATIC — curated drug list (this file) |
-| MBNMA engine | REUSED, static — allmeta `nma-dose-response-app/` |
-| Dose-response pooling | REUSED, R-validated — allmeta `shared/dose-response.js` |
+| MBNMA engine | REUSED, static — Ahmadmeta `nma-dose-response-app/` |
+| Dose-response pooling | REUSED, R-validated — Ahmadmeta `shared/dose-response.js` |
 | Arm-level extraction layer | NET-NEW — to build (this project) |
 | Timepoint/outcome harmonization | NET-NEW — the genuine hard part |
 
 ## Portfolio recon (rules.md compliance)
-- **Reused:** allmeta `nma-dose-response-app/` (MBNMA engine), `shared/dose-response.js`
+- **Reused:** Ahmadmeta `nma-dose-response-app/` (MBNMA engine), `shared/dose-response.js`
   (RCS + linear, dosresmeta-verified), `shared/poth.js` (rank-uncertainty, required by
   advanced-stats rule), `shared/multiplicative-nma.js`; `aact-kit` (CT.gov data access).
 - **Related prior repos:** `Obesity_NMA_LivingMeta` (finerenone living-metas) — pairwise,
@@ -52,14 +52,14 @@ surface per agent within one connected network.
   `malaria_arm_data.py`) + a built-in dual-validator screening — so it covers stage 1 screening AND
   stage 2 publication-side extraction. Quality targets already encoded: coverage ≥95%, FP ≤2%,
   point-within-10% ≥98%. An obesity profile must hit those before trusted.
-- **allmeta screening is browser-based** (`prisma-screen/index.html`); dual-LLM screening over-includes
+- **Ahmadmeta screening is browser-based** (`prisma-screen/index.html`); dual-LLM screening over-includes
   (92% of residual errors), so size downstream human triage accordingly.
 
 ## Data contract (per arm, what extraction must yield)
 `{ studyId(NCT), agent, dose(mg, numeric), n, response(mean % weight change),
    responseVar(sd^2/n or from CI), timepointWeeks }`
 - Reference arm: placebo, dose = 0.
-- Engine input schema (allmeta dose-response): `{ dose, response, n, responseVar }` per arm,
+- Engine input schema (Ahmadmeta dose-response): `{ dose, response, n, responseVar }` per arm,
   grouped by study + agent. ≥3 dose groups per agent enables Emax/Hill; else linear.
 
 ## Known hard parts (where "large-scale" is won/lost)
@@ -74,7 +74,7 @@ surface per agent within one connected network.
 
 ## Done = (this feasibility phase)
 - [x] Feasibility verified at all 4 layers
-- [x] Isolated worktree off allmeta (rapidmeta untouched)
+- [x] Isolated worktree off Ahmadmeta (rapidmeta untouched)
 - [x] **Extraction layer built + unit-tested (2026-06-09):**
   `rct-extractor-v2/src/specialties/obesity_arm_data.py` — per-arm % weight-change
   extractor (agent node + numeric mg dose with negation guard, SD-recovery from
@@ -91,5 +91,5 @@ surface per agent within one connected network.
   `C:\Users\mahmo\AACT\YYYY-MM-DD\`). Wire the 2026-06-01 snapshot, then: pull the
   108 weight-result NCTs from AACT `outcome_measurements`, run the extractor on
   publication text for the rest, validate vs the gold set, harmonize timepoints.
-- [ ] Full extraction → ≥40-trial table → MBNMA fit (allmeta dose-response) →
+- [ ] Full extraction → ≥40-trial table → MBNMA fit (Ahmadmeta dose-response) →
   POTH-reported ranking.

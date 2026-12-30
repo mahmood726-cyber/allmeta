@@ -28,14 +28,14 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 30rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.75rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; font-weight: 600; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.15rem; }
-    textarea, input, select { width: 100%; padding: 0.4rem 0.6rem; border: 1px solid var(--border);
+    textarea, input, select { width: 100%; max-width: 100%; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     textarea { min-height: 3rem; font-family: inherit; }
     .question { background: var(--accent-soft); padding: 1rem; border-radius: 8px; margin-top: 0.75rem; font-size: 0.95rem; }
@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>PICO Formulator</h1>
@@ -148,8 +148,32 @@
       document.getElementById("q-sentence").textContent = sentence;
 
       // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
-      const tokenize = s => (s || "").split(/\s*(?:\bor\b|;|\/|,)\s*/i).filter(Boolean)
-                               .map(t => t.includes(" ") ? `"${t}"` : t);
+      // Split on "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
+      // stays one term and the generated query keeps balanced brackets.
+      // A bracket that is never closed does not hold terms together (paren = false).
+      const splitTerms = (s, paren = true) => {
+        s = s.replace(/[\u201C\u201D\u201E]/g, '"');
+        const out = []; let depth = 0, quoted = false, cur = "";
+        const sep = /^\s*(?:\bor\b|;|\/|,)\s*/i;
+        for (let i = 0; i < s.length;) {
+          const ch = s[i];
+          if (ch === '"') quoted = !quoted && s.indexOf('"', i + 1) > 0;   // a phrase the user quoted is one term
+          else if (!quoted && ch === "(" && paren) depth++;
+          else if (!quoted && ch === ")" && depth > 0) depth--;
+          if (depth === 0 && !quoted) {
+            const m = sep.exec(s.slice(i));
+            // "or" must be a word of its own: not the end of "factor", "tumor" or "inhibitor".
+            if (m && m[0].trim() && !(/^or/i.test(m[0]) && /\w$/.test(s.slice(0, i)))) {
+              out.push(cur); cur = ""; i += m[0].length; continue;
+            }
+          }
+          cur += ch; i++;
+        }
+        if (depth > 0) return splitTerms(s, false);
+        out.push(cur);
+        return out.map(t => t.trim()).filter(Boolean);
+      };
+      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") && !t.includes('"') ? `"${t}"` : t);
       const boolBlocks = [];
       boolBlocks.push(`(${tokenize(P).join(" OR ") || "[P]"})`);
       boolBlocks.push(`(${tokenize(IorE).join(" OR ") || `[${ioeLabel}]`})`);

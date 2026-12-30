@@ -38,7 +38,7 @@
     var inp = snap.input, res = snap.result;
     var C = inp.criteria, T = inp.treatments;
     var L = [];
-    L.push("# Benefit-risk MCDA (SMAA + EVPI) - independent R check of the allmeta benefit-risk page.");
+    L.push("# Benefit-risk MCDA (SMAA + EVPI) - independent R check of the Ahmadmeta benefit-risk page.");
     L.push("# Generated from the page's CURRENT inputs. Runs in base R (no packages needed).");
     L.push("# Method (published formulas, written out in base R): linear partial value functions on each");
     L.push("# criterion's range (benefit: higher better; harm: lower better; equal endpoints -> +-0.5). Where worst and");

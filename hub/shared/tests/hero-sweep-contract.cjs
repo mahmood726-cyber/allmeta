@@ -23,8 +23,8 @@ const cases = [
   {app:'pet-peese', result:'#res-body tr', run:true, kind:'effect'},
   {app:'pubbias-tests', result:'#body tr', run:true, kind:'effect', deps:['parseLines'], se:'full'},
   {app:'rare-events-glmm', result:'#compare tbody tr', run:true, kind:'glmm'},
-  {app:'sequential-ma', result:'#plot-host circle', run:true, kind:'sequential'},
-  {app:'tsa', result:'#svg-host svg', kind:'effect'},
+  {app:'sequential-ma', result:'#plot-host circle', run:true, kind:'sequential', deps:['NUMBER_CELL', 'cell']},
+  {app:'tsa', result:'#svg-host svg', kind:'effect', deps:['NUMBER_CELL']},
 ];
 const writers = { forest:'toForestPlotText', bma:'toLabelEffectVarianceText', 'effect-se-label':'toEffectSeLabelText',
   'cross-design':'toCrossDesignText', 'meta-regression':'toMetaRegressionText', 'cross-network':'toCrossNetworkText', personalised:'toPersonalisedTeText',
@@ -93,8 +93,10 @@ function contract(c, suppliedText) {
     expected = dataset.effect_se.map(r => [r.yi, c.se === 'full' ? Math.sqrt(r.vi) : Number(Math.sqrt(r.vi).toFixed(4))]);
   } else if (c.kind === 'moderator') {
     // meta-regression reads "label, estimate, SE, moderator"; BCG's moderator is latitude.
-    actual = rows.map(r => [r.est, r.se, r.x]);
-    expected = dataset.effect_se.map(r => [r.yi, Number(Math.sqrt(r.vi).toFixed(4)), r.latitude]);
+    // The page writes BCG at full precision; the canonical effects and variances are rounded to 4 dp.
+    const dp4 = v => Number(v.toFixed(4));
+    actual = rows.map(r => [dp4(r.est), dp4(r.se * r.se), r.x]);
+    expected = dataset.effect_se.map(r => [r.yi, r.vi, r.latitude]);
   } else if (c.kind === 'variance') {
     actual = rows.map(r => [r.yi, r.vi]); expected = dataset.effect_se.map(r => [r.yi, r.vi]);
   } else if (c.kind === 'network') {

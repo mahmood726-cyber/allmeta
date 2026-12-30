@@ -1,0 +1,72 @@
+{
+  "pages": [
+    {
+      "page": "nmi",
+      "planted": 30,
+      "killedBefore": 18,
+      "killedAfter": 30,
+      "equivalent": 0,
+      "cosmetic": 0,
+      "testsAdded": 7,
+      "gapsClosed": 12
+    },
+    {
+      "page": "multi-outcome-nma",
+      "planted": 30,
+      "killedBefore": 26,
+      "killedAfter": 28,
+      "equivalent": 2,
+      "cosmetic": 0,
+      "testsAdded": 2,
+      "gapsClosed": 2
+    },
+    {
+      "page": "cross-network",
+      "planted": 30,
+      "killedBefore": 30,
+      "killedAfter": 30,
+      "equivalent": 0,
+      "cosmetic": 0,
+      "testsAdded": 0,
+      "gapsClosed": 0
+    },
+    {
+      "page": "living-rob-pool",
+      "planted": 30,
+      "killedBefore": 30,
+      "killedAfter": 30,
+      "equivalent": 0,
+      "cosmetic": 0,
+      "testsAdded": 0,
+      "gapsClosed": 0
+    },
+    {
+      "page": "everything-model",
+      "planted": 30,
+      "killedBefore": 23,
+      "killedAfter": 23,
+      "equivalent": 2,
+      "cosmetic": 5,
+      "testsAdded": 0,
+      "gapsClosed": 0
+    },
+    {
+      "page": "cross-design",
+      "planted": 30,
+      "killedBefore": 29,
+      "killedAfter": 30,
+      "equivalent": 0,
+      "cosmetic": 0,
+      "testsAdded": 1,
+      "gapsClosed": 1
+    }
+  ],
+  "totals": {
+    "planted": 180,
+    "killedBefore": 156,
+    "killedAfter": 171,
+    "equivalent": 4,
+    "cosmetic": 5,
+    "testsAdded": 10
+  }
+}

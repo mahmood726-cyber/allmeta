@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2)).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* quantile-ma/pool-medians.js
  * Meta-analysis of medians, the page's version of the R package metamedian (McGrath et al. 2019, 2020, 2024;
  * Ozturk and Balakrishnan 2020):
@@ -148,7 +152,7 @@
     var w = vi.map(function (v) { return 1 / v; }), fe = wmeanR(yi, w), est, v2 = vi, tau = null;
     if (method === "FE") est = fe;
     else { var Qs = 0, A1 = 0, A2 = 0; for (i = 0; i < k; i++) { Qs += (yi[i] - fe) * (yi[i] - fe) / vi[i]; A1 += w[i]; A2 += w[i] * w[i]; }
-      tau = Math.max((Qs - (k - 1)) / (A1 - A2 / A1), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
+      tau = Math.max((function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Qs - (k - 1)) / dlScale; })(/* dl-scale:4de469ae0c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, A1)), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
     var jv = jackknife(yi, v2, est), tq = qtUpper((1 - level) / 2, k - 1), se = Math.sqrt(jv);
     var lb = est - tq * se, ub = est + tq * se;
     if (![est, jv, se, lb, ub].every(finite) || (tau !== null && !finite(tau))) refuse("The confidence-distribution calculation exceeds the supported numerical range. Rescale the input units and try again.");
@@ -285,7 +289,7 @@
     return L.join("\n");
   };
   api.csv = function (r) {
-    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
+    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));

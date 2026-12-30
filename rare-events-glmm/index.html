@@ -26,13 +26,14 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     textarea { width: 100%; min-height: 12rem; padding: 0.5rem 0.65rem;
                border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
                border-radius: 6px; font: 0.84rem/1.4 "SF Mono", Consolas, monospace; }
+    select, label { max-width: 100%; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
     .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
@@ -52,7 +53,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Rare-events GLMM</h1>
     <p>Odds-ratio meta-analysis of rare events with the binomial-normal GLMMs of metafor's <code>rma.glmm</code> (UM.FS, CM.EL and CM.AL fitted in your browser by maximum likelihood; UM.RS as an R script here and fitted in the optional UM.RS panel at the end of the page). As in metafor, studies with no events, or only events, in both arms are removed; this page names them. The fits are iterative and were compared with metafor 5.2.1 on a test corpus, where they agreed in most but not all configurations within the pre-registered tolerances: use <strong>Check in R</strong> below to verify a result.</p>
@@ -159,7 +160,7 @@ Trial 8, 1, 210, 3, 215</textarea>
       var Q = 0;
       for (var k2 = 0; k2 < yi.length; k2++) Q += w[k2] * (yi[k2] - muFE) * (yi[k2] - muFE);
       var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-      var denom = sw - sw2 / sw;
+      var denom = /* dl-scale:a08edd34c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
       var tau2 = denom > 1e-12 ? Math.max(0, (Q - (yi.length - 1)) / denom) : 0;
       // RE pool
       var w_re = vi.map(function (v) { return 1 / (v + tau2); });
@@ -195,6 +196,10 @@ Trial 8, 1, 210, 3, 215</textarea>
       document.getElementById("summary").insertAdjacentHTML("beforeend",
         '<div class="card" id="header-note" style="grid-column:1/-1">Line ' + header.line + ' (“' + esc(header.text) +
         '”) has no number in its count columns: it was read as a row of column names and is not a study.</div>');
+    }
+    function commonEventsNote(model, rows) {
+      var note = AlmRareEventsGLMM.commonEventsNote(model, rows);
+      return note ? '<div class="card" id="cmal-note" role="note" style="grid-column:1/-1;color:var(--bad)">' + note + '</div>' : "";
     }
     function runFit() {
       _rstate = null;
@@ -243,7 +248,9 @@ Trial 8, 1, 210, 3, 215</textarea>
         '<div class="card"><span class="k">0-event studies</span><span class="v">' + glmm.n_zero_cell_studies + '</span></div>' +
         '<div class="card"><span class="k">Removed (both arms 0 or all events)</span><span class="v">' + glmm.k_dropped00 + '</span></div>' +
         (glmm.k_dropped00 ? '<div class="card" id="drop00-note" style="grid-column:1/-1">Not used by the GLMM (no events, or only events, in both arms; metafor <code>drop00 = TRUE</code>): ' +
-          glmm.dropped00_labels.map(escH).join(", ") + '. The inverse-variance comparison below keeps them, with ½ added to each cell.</div>' : '');
+          glmm.dropped00_labels.map(escH).join(", ") + '. The inverse-variance comparison below keeps them, with ½ added to each cell.</div>' : '') +
+        (glmm.multiple_maxima ? '<div class="card" role="note" style="grid-column:1/-1">Two or more likelihood maxima were found. The fit with the highest likelihood is shown, after comparing several starts and the zero-heterogeneity fit. R (<code>rma.glmm</code>) can stop at the other one and then prints a different result.</div>' : '') +
+        commonEventsNote(model, rows);
 
       document.querySelector("#compare tbody").innerHTML =
         '<tr><td>GLMM ' + model + '</td><td>' + fmt(glmm.OR, 3) + '</td><td>' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</td><td>' + fmt(glmm.tau2, 4) + '</td></tr>' +
@@ -385,5 +392,8 @@ Trial 8, 1, 210, 3, 215</textarea>
 <script src="parity-b4.js"></script>
 <!-- P30-PARITY-END -->
 <script src="umrs.js"></script>
+<script src="profile-bartlett.js"></script>
+<script src="copas-heckman.js"></script>
+<script src="copas-heckman-ui.js"></script>
 </body>
 </html>

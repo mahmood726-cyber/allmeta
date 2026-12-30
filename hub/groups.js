@@ -29,7 +29,7 @@ window.HUB_GROUP_OF = {
   "amstar-2": "appraise", "cerqual": "appraise", "inspect-sr": "appraise", "grade-sof": "appraise",
   "reporting-bias": "appraise", "thematic-synthesis": "appraise",
 
-  "analyse-my-data": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",
+  "analyse-my-data": "pairwise", "review-dashboard": "pairwise", "review-checker": "pairwise", "assumption-sliders": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",
   "beta-binomial-ma": "pairwise", "exact-rare-events": "pairwise", "rate-glmm": "pairwise",
   "prediction-interval-ma": "pairwise", "bma-tau-priors": "pairwise", "rve-meta": "pairwise",
   "forest-plot": "pairwise", "influence": "pairwise", "gosh": "pairwise", "cumulative-subgroup": "pairwise",
@@ -68,7 +68,7 @@ window.HUB_GROUP_OF = {
   "prisma-checklist": "platform", "prisma-screen": "platform", "prisma-nma": "platform", "paper": "platform",
   "workbench": "platform", "project": "platform", "review-project": "platform", "synthesis-journal": "platform",
   "webr-validator": "platform", "webr-studio": "platform", "parity": "platform", "local-install": "platform",
-  "local-ai": "platform"
+  "local-ai": "platform", "checked-against-r": "platform"
 };
 
 /* Retired standalone pages: not listed in the hub (folders stay, URLs still work). */

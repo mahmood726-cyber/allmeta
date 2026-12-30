@@ -1,16 +1,16 @@
-# Dose Response Pro v18.1 - Peer Review Fixes Summary
+# Dose Response Pro v18.1 - Internal Review Fixes Summary
 
 **Date:** 2025-01-14
-**Reviewer:** Editor, Research Synthesis Methods
-**Status:** ✅ ALL FIXES COMPLETED + POST-PUBLICATION ENHANCEMENTS
+**Review:** internal; no journal took part
+**Status:** ✅ ALL FIXES COMPLETED + LATER ENHANCEMENTS
 
 ---
 
 ## Overview
 
-All critical issues identified in the peer review have been corrected. The implementation now properly implements the Greenland & Longnecker two-stage GLS method for dose-response meta-analysis.
+All critical issues identified in the internal review have been corrected. The implementation now properly implements the Greenland & Longnecker two-stage GLS method for dose-response meta-analysis.
 
-**Post-Publication Enhancements (v18.1+):**
+**Later Enhancements (v18.1+):**
 - ✅ True REML implementation via iterative optimization (Fisher scoring)
 - ✅ Restricted cubic spline model for flexible dose-response modeling
 - ✅ Exponential model for saturation effects
@@ -353,8 +353,6 @@ Organizes directory structure:
 - [x] Validation against R packages documented
 - [x] References to primary literature included
 - [x] Code is well-documented with JSDoc comments
-
-**Status:** ✅ **READY FOR PUBLICATION**
 
 ---
 

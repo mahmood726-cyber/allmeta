@@ -2,7 +2,7 @@
 
 Conjugate Normal–Normal Bayesian random-effects meta-analysis with a plug-in (Paule–Mandel) between-study variance — empirical Bayes, no MCMC. Produces the posterior mean and 95 % credible interval (with a k&lt;10 caveat that the plug-in CrI is too narrow).
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/bayesian-ma/
 
@@ -16,7 +16,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/bayesian-ma/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 
@@ -85,3 +85,18 @@ status 1 only on genuine failures.
 `tests/fixtures/bayes-full-edge-reference.json`: log Bayes factors far from 1
 integrated on the log scale, and the analytic tail exponents (checked against
 the measured log-log slope of p(tau | y)) that decide which moments exist.
+
+## R script
+
+"Download R script" repeats the plug-in result. When the full Bayesian panel has been run on the same studies, the
+script repeats the panel too, with the same priors and credible level: in base R (Simpson's rule on log tau, always
+counted) and with bayesmeta where that package is installed. bayesmeta is not part of the R that runs in the browser,
+so there the output says that the panel was not repeated with it. The modes and the shortest intervals of tau, mu and
+theta new, and the shortest intervals of the study effects, are checked with bayesmeta only.
+
+bayesmeta finds modes and shortest intervals with absolute tolerances, so its answer depends on the unit of the
+outcome. The script runs it on the estimates divided by a power of 2 that brings the median standard error near 0.1,
+and multiplies the results back. It compares to 0.002 posterior SDs (SDs to 1%, modes to 0.01 SDs) and states what it
+cannot compare: the Bayes factor for tau = 0 with a flat effect prior (bayesmeta gives NA), moments that do not exist,
+modes of a posterior with several modes, and a fit that bayesmeta stops.
+R works out by itself which means and SDs exist, so one that is missing on the page is reported too.

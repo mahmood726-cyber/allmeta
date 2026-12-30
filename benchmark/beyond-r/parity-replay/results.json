@@ -1,0 +1,291 @@
+{
+ "base": "http://localhost:8107",
+ "ranAt": "2026-12-23T08:41:16.008Z",
+ "results": [
+  {
+   "page": "heterogeneity",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 12.1,
+   "verdict": "18/18 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "pubbias-tests",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 37.7,
+   "verdict": "11/11 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "nma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 51.3,
+   "verdict": "31/31 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "dta-sroc",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 13.6,
+   "verdict": "25/25 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "gosh",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 14.1,
+   "verdict": "2566/2566 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "influence",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 13.7,
+   "verdict": "177/177 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "limit-ma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 39.3,
+   "verdict": "32/32 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "meta-regression",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 10.7,
+   "verdict": "291/291 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "mh-peto",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 12.1,
+   "verdict": "16/16 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "multilevel-ma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 12.2,
+   "verdict": "7/7 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "proportion-ma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 12.1,
+   "verdict": "16/16 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "correlation-ma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "12/12 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "cumulative-subgroup",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "151/151 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "dose-response-ma",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 4.6,
+   "verdict": "21/21 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "nma-inconsistency",
+   "kind": "validate",
+   "clicks": 1,
+   "seconds": 49.7,
+   "verdict": "87/87 live R quantities passed.",
+   "status": "match",
+   "note": "",
+   "failRows": 0
+  },
+  {
+   "page": "multivariate-ma",
+   "kind": "validate",
+   "clicks": null,
+   "seconds": null,
+   "verdict": "no live R button; widget says: Current-analysis comparison runs reference software on your data. Corpus replay runs the shipped JavaScript on published benchmark inputs against stored reference values; it does not run R or Python or validate your current data. Live reference-software compar",
+   "status": "no-control",
+   "note": ""
+  },
+  {
+   "page": "screen",
+   "kind": "validate",
+   "clicks": null,
+   "seconds": null,
+   "verdict": "no live R button; widget says: Screen benchmark scope: Full: 19 datasets, 10 seeds (190 simulations, 29 comparisons) Quick: antihistamines, estrogens, NSAIDs, urinary incontinence; seed 101 (4 comparisons) Full replay may take several minutes. Remaining time is estimated after the first see",
+   "status": "no-control",
+   "note": ""
+  },
+  {
+   "page": "bayesian-ma",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "R says: MATCH 7/7",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "bayesian-mcmc",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "R says: MATCH 16/16",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "bma-tau-priors",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 4.6,
+   "verdict": "R says: MATCH 30/30",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "robma",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 3.1,
+   "verdict": "R says: MATCH 13/13",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "fragility",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 9.1,
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 4/4 (partial: pooled estimate only; FI/FQ NOT checked, package fragility unavailable)",
+   "status": "partial-match",
+   "note": ""
+  },
+  {
+   "page": "inspect-sr",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 1.5,
+   "verdict": "Nothing to check: enter an effect and SE for at least one trial (the re-pool table is empty).",
+   "status": "refused-or-error",
+   "note": ""
+  },
+  {
+   "page": "rare-events-glmm",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 21.1,
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0, lme4 2.0-1): MATCH 11/11",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "rmst-ma",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 14/14",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "tsa",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 10.6,
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0, mvtnorm 1.2-4): MATCH 12/12",
+   "status": "match",
+   "note": ""
+  },
+  {
+   "page": "effect-size-converter",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 9.1,
+   "verdict": "MATCH 13/13 (2 more NOT CHECKED: see above)",
+   "status": "partial-match",
+   "note": ""
+  },
+  {
+   "page": "evalue",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 1.5,
+   "verdict": "Verify in R cannot run in this browser: the R package EValue, which this check uses (as the P22 validation did), is not in this site's pinned WebR package repository, so nothing was run in the browser. Use \"Download R script\" and run it in R with EValue installed; its last line is MATCH n/n or MISMA",
+   "status": "unavailable",
+   "note": ""
+  },
+  {
+   "page": "median-to-mean",
+   "kind": "button",
+   "clicks": 1,
+   "seconds": 9.1,
+   "verdict": "PARTIAL MATCH 13/13 (2 more NOT CHECKED: see above)",
+   "status": "partial-match",
+   "note": ""
+  },
+  {
+   "page": "analyse-my-data",
+   "kind": "analyse",
+   "clicks": 2,
+   "seconds": 9,
+   "verdict": "R (WebR 0.5.5, metafor 4.8-0): MATCH 5/5",
+   "status": "match",
+   "note": ""
+  }
+ ]
+}

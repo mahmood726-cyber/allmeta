@@ -85,7 +85,9 @@ class AdvancedMetaAnalysis {
         const totalVar = tau2Between + tau2Within;
         const fw = data.map(d => 1 / d[opts.viVar]);
         const sumFw = fw.reduce((a, b) => a + b, 0);
-        const typicalV = (n - 1) * sumFw / (sumFw * sumFw - fw.reduce((a, w) => a + w * w, 0));
+        let prefix = 0, cross = 0;
+        for (const w of fw) { cross += w * prefix; prefix += w; }
+        const typicalV = (n - 1) / (2 * (cross / sumFw));
         const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
         const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
         const I2Total = I2Level2 + I2Level3;
@@ -393,6 +395,15 @@ class AdvancedMetaAnalysis {
         }
         treatIndex[reference] = -1; // Reference
 
+        // A study with no number for a covariate is refused (study[covariate] || 0 used to enter it at 0).
+        for (const cov of covariates) {
+            const bad = data.map((d, i) => (typeof d[cov] === 'number' && Number.isFinite(d[cov]) ? null : (d.study !== undefined ? String(d.study) : 'row ' + (i + 1)))).filter(x => x !== null);
+            if (bad.length) {
+                throw new Error(`Network meta-regression: covariate "${cov}" is missing or not a number for ${bad.length} of ${data.length} studies (${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing covariate is not treated as 0.');
+            }
+        }
+
         // Build design matrix including covariates
         const X = [];
         const y = [];
@@ -410,7 +421,7 @@ class AdvancedMetaAnalysis {
 
             // Add covariate interactions
             for (let c = 0; c < nCov; c++) {
-                const covValue = study[covariates[c]] || 0;
+                const covValue = study[covariates[c]];
                 const offset = (nTreat - 1) + c * (nTreat - 1);
 
                 if (opts.covariateType === 'study') {
@@ -1002,8 +1013,8 @@ class AdvancedMetaAnalysis {
         // Tau² estimation
         let tau2;
         if (method === 'DL') {
-            const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
-            tau2 = Math.max(0, (Q - df) / c);
+            const c = /* dl-scale:1a344bbe27 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
+            tau2 = Math.max(0, ((wi).length < 2 || !(c > 0) ? 0 : (Q - df) / c));
         } else if (method === 'REML') {
             tau2 = this.estimateTauREML(yi, vi, muFE);
         } else if (method === 'PM') {

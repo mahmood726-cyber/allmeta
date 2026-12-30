@@ -56,7 +56,6 @@ ENTRIES = [
 TARGETS = [
     "IPD-Meta-Pro/IPD_Meta_Pro_PLOS_ONE_Manuscript.md",
     "IPD-Meta-Pro/IPD_Meta_Analysis_Pro_PLOS_ONE_Paper.md",
-    "IPD-Meta-Pro/EDITORIAL_REVIEW_RSM.md",
     "dosehtml/Dose_Response_Pro_Complete_Documentation.md",
     "dosehtml/docs/Complete_Documentation.md",
     "dosehtml/docs/Validation_Results_v18.1_Corrected.md",
@@ -66,7 +65,6 @@ TARGETS = [
     "Pairwiseai/PLOS_ONE_Paper_Draft.md",
     "Pairwiseai/PLOS_ONE_Paper_Draft_R2.md",
     "Pairwiseai/PLOS_ONE_Paper_Draft_REVISED.md",
-    "Pairwiseai/EDITORIAL_REVIEW.md",
     "HTA/paper/F1000_HTA_Artifact_Standard.md",
     "HTA/Submission/F1000_HTA_Artifact_Standard.md",
 ]

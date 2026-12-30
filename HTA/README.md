@@ -8,11 +8,11 @@
 
 **Core Economic Modeling**
 - Markov Cohort Simulation -- state-transition with Kahan summation, half-cycle correction
-- Decision Tree Analysis -- rollback with expression evaluation
-- Partitioned Survival Analysis -- area-under-curve for oncology
+- Decision Tree Analysis -- rollback with expression evaluation (engine code only; the app cannot run this model type)
+- Partitioned Survival Analysis -- area-under-curve for oncology (engine code only; the app cannot run this model type)
 - Discrete Event Simulation -- priority-queue event processing
 - Microsimulation -- individual patient-level stochastic modeling
-- Budget Impact Analysis -- ISPOR-compliant, undiscounted primary output
+- Budget Impact Analysis -- ISPOR-compliant, undiscounted primary output (engine code only; the app cannot run this model type)
 - Probabilistic BIA -- Monte Carlo parameter uncertainty
 
 **Meta-Analysis & Evidence Synthesis**
@@ -22,7 +22,7 @@
 - IPD Meta-Analysis -- one-stage and two-stage
 - DTA Meta-Analysis -- bivariate GLMM, HSROC
 - Publication Bias -- Egger, Begg, Copas, PET-PEESE, trim-and-fill, RoBMA
-- Mendelian Randomization -- IVW, MR-Egger, weighted median, MR-PRESSO
+- Mendelian Randomization -- IVW, MR-Egger, weighted median, and a simplified outlier-removed IVW (MR-PRESSO-style, not MR-PRESSO)
 
 **Survival & Clinical Modeling**
 - Competing Risks -- CIF, Aalen-Johansen, Fine-Gray, Gray's test
@@ -115,8 +115,8 @@ hta-artifact-standard/
 - `markov_simple/` -- 2-state disease progression (R-validated)
 - `markov_age_dependent/` -- age-dependent transitions
 - `psa_demo/` -- PSA with parameter distributions
-- `bia_basic/` -- 3-year budget impact (Type 2 Diabetes)
-- `partsa_imported/` -- Partitioned survival (NSCLC)
+- `bia_basic/` -- 3-year budget impact (Type 2 Diabetes); file example only, not runnable in the app
+- `partsa_imported/` -- Partitioned survival (NSCLC); file example only, not runnable in the app
 
 ## Quality Gates
 
@@ -136,4 +136,9 @@ See `CITATION.cff` and `paper/F1000_HTA_Artifact_Standard.md`.
 
 ## License
 
-MIT
+MIT, except the files listed in the repository's [`NOTICE`](../NOTICE). In this folder they are
+ports of GPL-licensed R packages:
+
+- `src/engine/nmaThreshold.js`: GPL-3.0-only (nmathresh 0.1.6)
+- `src/engine/markov.js`: GPL-3.0-only (dampack 1.0.x)
+- `src/engine/editorialRevisions.js`: GPL-2.0-or-later (metafor 4.8-0)

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Ported in part or in full from: IPDfromKM 0.1.10 (GPL-2 only).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # Reference for HTA guyotIPD.js: the Guyot et al. (2012) algorithm as implemented in IPDfromKM 0.1.10 (getIPD).
 # IPDfromKM needs dplyr and survival, which do not load in webR, so the two functions are transcribed to base R:
 #   prep_base  = IPDfromKM::preprocess without its outlier-removal step (a digitising aid that is not part of

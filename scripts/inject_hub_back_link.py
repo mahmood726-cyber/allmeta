@@ -1,4 +1,4 @@
-"""One-shot codemod: inject a `← allmeta` back-link partial into every
+"""One-shot codemod: inject a `← Ahmadmeta` back-link partial into every
 inner-app `index.html` so users aren't stranded after clicking "Open App".
 
 Idempotent: skips files that already contain the marker `id="hub-back"`.
@@ -31,14 +31,14 @@ MARKER_ID = 'id="hub-back"'
 
 # The injected partial. Inline styles + ARIA so the partial is self-sufficient
 # regardless of the host app's CSS.
-PARTIAL = '''<a id="hub-back" href="../" aria-label="Back to allmeta hub" \
+PARTIAL = '''<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" \
 style="position:fixed;top:12px;left:12px;z-index:99999;\
 padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;\
 text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;\
 letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);\
 transition:opacity .15s ease;opacity:.85" \
 onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">\
-← allmeta</a>'''
+← Ahmadmeta</a>'''
 
 # Capture <body...> opening tag (single-line or with attributes).
 BODY_OPEN_RE = re.compile(r"(<body\b[^>]*>)", re.IGNORECASE)

@@ -33,7 +33,7 @@ function fn(f, name) {
 }
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange',
-  'pwDroppedNote', 'pwGradeInput', 'formatEffect'];
+  'pwDroppedNote', 'pwGradeInput', 'formatEffect', 'pwHKSJDescription'];
 function page(names, extra = {}, f = A) {
   const els = {}, calls = { toast: [], alert: [], rows: [] };
   const el = id => els[id] ??= { id, innerHTML: '', textContent: '', value: '', style: {}, click() {} };

@@ -1,0 +1,1285 @@
+{
+ "id": "cross-design",
+ "file": "shared/cross-design.js",
+ "sourceSha256": "1fcbc52a5620a7f36b5ee1a7ba6116e794e2d375e068eb584e38530e19adf1af",
+ "candidateSites": 182,
+ "mutants": [
+  {
+   "line": 123,
+   "col": 45,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 63,
+   "col": 15,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = 1 / (vi[i] + tau2);"
+  },
+  {
+   "line": 130,
+   "col": 50,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;"
+  },
+  {
+   "line": 123,
+   "col": 69,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 167,
+   "col": 43,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 53,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;"
+  },
+  {
+   "line": 114,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;"
+  },
+  {
+   "line": 296,
+   "col": 54,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (!prior || !isFinite(prior.mean) || !(prior.sd >= 0) || !isFinite(prior.sd)) {"
+  },
+  {
+   "line": 57,
+   "col": 37,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 316,
+   "col": 24,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;"
+  },
+  {
+   "line": 93,
+   "col": 95,
+   "change": "const 0.95 -> 1.045",
+   "status": "killed",
+   "text": "var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;"
+  },
+  {
+   "line": 313,
+   "col": 95,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var yiO = obs.map(function (r) { return r.yi; }), viO = obs.map(function (r) { return r.vi + tau2; });"
+  },
+  {
+   "line": 259,
+   "col": 134,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "else if (k < MIN_OBS) { level = \"unstable\"; reasons.push(\"only \" + k + \" observational studies: the bias variance rests on \" + (k - 1) + \" d"
+  },
+  {
+   "line": 61,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;"
+  },
+  {
+   "line": 259,
+   "col": 161,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "else if (k < MIN_OBS) { level = \"unstable\"; reasons.push(\"only \" + k + \" observational studies: the bias variance rests on \" + (k - 1) + \" d"
+  },
+  {
+   "line": 43,
+   "col": 43,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = vi.map(function (v) { return 1 / v; });"
+  },
+  {
+   "line": 138,
+   "col": 41,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);"
+  },
+  {
+   "line": 123,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 270,
+   "col": 83,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {"
+  },
+  {
+   "line": 317,
+   "col": 16,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;"
+  },
+  {
+   "line": 295,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "survived",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 216,
+   "col": 28,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "deltaObs = poolO.mu - poolR.mu;"
+  },
+  {
+   "line": 232,
+   "col": 43,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,"
+  },
+  {
+   "line": 114,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;"
+  },
+  {
+   "line": 232,
+   "col": 16,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,"
+  },
+  {
+   "line": 57,
+   "col": 12,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 69,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(sw > 0)) return { mu: null, se: null, warning: \"no poolable studies (empty input or all weights zero)\" };"
+  },
+  {
+   "line": 117,
+   "col": 19,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "w[i] = ai[i] / vi[i];"
+  },
+  {
+   "line": 130,
+   "col": 61,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;"
+  },
+  {
+   "line": 203,
+   "col": 19,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (obs.length > 0) {"
+  },
+  {
+   "line": 299,
+   "col": 51,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (prior.sigma2 != null && !(prior.sigma2 >= 0 && isFinite(prior.sigma2))) {"
+  },
+  {
+   "line": 47,
+   "col": 19,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var muFE = swy / sw;"
+  },
+  {
+   "line": 97,
+   "col": 18,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,"
+  },
+  {
+   "line": 70,
+   "col": 21,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return { mu: swy / sw, se: Math.sqrt(1 / sw) };"
+  },
+  {
+   "line": 319,
+   "col": 52,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (!isFinite(wO)) { mu = muO; se = 0; share = 1; }"
+  },
+  {
+   "line": 167,
+   "col": 30,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 259,
+   "col": 69,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "else if (k < MIN_OBS) { level = \"unstable\"; reasons.push(\"only \" + k + \" observational studies: the bias variance rests on \" + (k - 1) + \" d"
+  },
+  {
+   "line": 56,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;"
+  },
+  {
+   "line": 123,
+   "col": 18,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 126,
+   "col": 12,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);"
+  },
+  {
+   "line": 319,
+   "col": 41,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!isFinite(wO)) { mu = muO; se = 0; share = 1; }"
+  },
+  {
+   "line": 42,
+   "col": 13,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (k < 2) return 0;"
+  },
+  {
+   "line": 45,
+   "col": 15,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var swy = 0;"
+  },
+  {
+   "line": 140,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < activeRows.length; i++) {"
+  },
+  {
+   "line": 126,
+   "col": 26,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);"
+  },
+  {
+   "line": 124,
+   "col": 25,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var denom = sw - sw2 / sw;"
+  },
+  {
+   "line": 57,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 114,
+   "col": 51,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;"
+  },
+  {
+   "line": 203,
+   "col": 22,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (obs.length > 0) {"
+  },
+  {
+   "line": 321,
+   "col": 86,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu,"
+  },
+  {
+   "line": 317,
+   "col": 24,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;"
+  },
+  {
+   "line": 123,
+   "col": 60,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 226,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 56,
+   "col": 16,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;"
+  },
+  {
+   "line": 149,
+   "col": 13,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (!(sw > 0)) {"
+  },
+  {
+   "line": 167,
+   "col": 56,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 114,
+   "col": 42,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;"
+  },
+  {
+   "line": 317,
+   "col": 53,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;"
+  },
+  {
+   "line": 126,
+   "col": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);"
+  },
+  {
+   "line": 124,
+   "col": 19,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var denom = sw - sw2 / sw;"
+  },
+  {
+   "line": 125,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (denom <= 1e-12 * sw) return 0;"
+  },
+  {
+   "line": 139,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;"
+  },
+  {
+   "line": 57,
+   "col": 26,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 263,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) {"
+  },
+  {
+   "line": 116,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) {"
+  },
+  {
+   "line": 258,
+   "col": 13,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (k < 2) { level = \"not-estimable\"; reasons.push(\"one observational study: the bias variance cannot be estimated (it is set to 0) and the "
+  },
+  {
+   "line": 53,
+   "col": 29,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;"
+  },
+  {
+   "line": 232,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * sePost, ci_hi: mu + Z975 * sePost,"
+  },
+  {
+   "line": 320,
+   "col": 58,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }"
+  },
+  {
+   "line": 63,
+   "col": 25,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var w = 1 / (vi[i] + tau2);"
+  },
+  {
+   "line": 321,
+   "col": 63,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu,"
+  },
+  {
+   "line": 42,
+   "col": 10,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (k < 2) return 0;"
+  },
+  {
+   "line": 54,
+   "col": 28,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 161,
+   "col": 16,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 126,
+   "col": 40,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (swv - sw2v / sw)) / denom);"
+  },
+  {
+   "line": 145,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 157,
+   "col": 17,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mu = swy / sw, se = Math.sqrt(1 / sw);"
+  },
+  {
+   "line": 46,
+   "col": 44,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var i = 0; i < k; i++) swy += w[i] * yi[i];"
+  },
+  {
+   "line": 116,
+   "col": 18,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) {"
+  },
+  {
+   "line": 70,
+   "col": 42,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return { mu: swy / sw, se: Math.sqrt(1 / sw) };"
+  },
+  {
+   "line": 44,
+   "col": 49,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var sw = w.reduce(function (a, b) { return a + b; }, 0);"
+  },
+  {
+   "line": 43,
+   "col": 42,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = vi.map(function (v) { return 1 / v; });"
+  },
+  {
+   "line": 69,
+   "col": 13,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(sw > 0)) return { mu: null, se: null, warning: \"no poolable studies (empty input or all weights zero)\" };"
+  },
+  {
+   "line": 275,
+   "col": 82,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (Math.min.apply(null, zeroSet) === 0 && Math.max.apply(null, zeroSet) > 0) {"
+  },
+  {
+   "line": 125,
+   "col": 14,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "if (denom <= 1e-12 * sw) return 0;"
+  },
+  {
+   "line": 80,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 167,
+   "col": 14,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 44,
+   "col": 58,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = w.reduce(function (a, b) { return a + b; }, 0);"
+  },
+  {
+   "line": 97,
+   "col": 45,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,"
+  },
+  {
+   "line": 57,
+   "col": 34,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 167,
+   "col": 27,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 256,
+   "col": 15,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (k === 0) return { k_obs: 0, unstable: false, level: \"none\", reasons: [], loo: null, min_obs: MIN_OBS };"
+  },
+  {
+   "line": 130,
+   "col": 34,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;"
+  },
+  {
+   "line": 121,
+   "col": 13,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(sw > 0)) return 0;"
+  },
+  {
+   "line": 270,
+   "col": 71,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "if (deltaSE !== null && ds.some(function (d) { return Math.abs(d - deltaObs) > deltaSE; })) {"
+  },
+  {
+   "line": 316,
+   "col": 53,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;"
+  },
+  {
+   "line": 142,
+   "col": 28,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var w = mult / (vi[i] + tau2);"
+  },
+  {
+   "line": 252,
+   "col": 63,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return { biasVar: bv, delta: pO.mu === null ? null : pO.mu - poolR.mu };"
+  },
+  {
+   "line": 316,
+   "col": 14,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;"
+  },
+  {
+   "line": 42,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (k < 2) return 0;"
+  },
+  {
+   "line": 52,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var denom = 0, before = 0;"
+  },
+  {
+   "line": 328,
+   "col": 53,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "var alpha = isFinite(opts.alpha) ? opts.alpha : 0.5;"
+  },
+  {
+   "line": 217,
+   "col": 48,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);"
+  },
+  {
+   "line": 259,
+   "col": 137,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "else if (k < MIN_OBS) { level = \"unstable\"; reasons.push(\"only \" + k + \" observational studies: the bias variance rests on \" + (k - 1) + \" d"
+  },
+  {
+   "line": 121,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(sw > 0)) return 0;"
+  },
+  {
+   "line": 121,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!(sw > 0)) return 0;"
+  },
+  {
+   "line": 263,
+   "col": 20,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) {"
+  },
+  {
+   "line": 248,
+   "col": 17,
+   "change": "const 5 -> 6",
+   "status": "survived",
+   "text": "var MIN_OBS = 5;"
+  },
+  {
+   "line": 316,
+   "col": 15,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var wR = 1 / (pR.se * pR.se), vO = pO.se * pO.se + prior.sd * prior.sd;"
+  },
+  {
+   "line": 64,
+   "col": 24,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sw += w; swy += w * yi[i];"
+  },
+  {
+   "line": 321,
+   "col": 70,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "return Object.assign(base, { mu: mu, sePost: se, ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se, biasVar: bv, obs_share: share, mu_rct: pR.mu,"
+  },
+  {
+   "line": 309,
+   "col": 83,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: nu"
+  },
+  {
+   "line": 140,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < activeRows.length; i++) {"
+  },
+  {
+   "line": 97,
+   "col": 25,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,"
+  },
+  {
+   "line": 167,
+   "col": 17,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {"
+  },
+  {
+   "line": 54,
+   "col": 63,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 157,
+   "col": 39,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var mu = swy / sw, se = Math.sqrt(1 / sw);"
+  },
+  {
+   "line": 161,
+   "col": 39,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 217,
+   "col": 37,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "deltaSE = Math.sqrt(poolO.se * poolO.se + poolR.se * poolR.se);"
+  },
+  {
+   "line": 63,
+   "col": 16,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = 1 / (vi[i] + tau2);"
+  },
+  {
+   "line": 317,
+   "col": 23,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;"
+  },
+  {
+   "line": 138,
+   "col": 26,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);"
+  },
+  {
+   "line": 320,
+   "col": 80,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }"
+  },
+  {
+   "line": 114,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;"
+  },
+  {
+   "line": 46,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < k; i++) swy += w[i] * yi[i];"
+  },
+  {
+   "line": 304,
+   "col": 25,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (rcts.length === 0) return { method: \"DESIGN_BIAS_PRIOR\", mu: null, sePost: null, ci_lo: null, ci_hi: null, warning: \"No RCTs: the bias h"
+  },
+  {
+   "line": 125,
+   "col": 21,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "if (denom <= 1e-12 * sw) return 0;"
+  },
+  {
+   "line": 142,
+   "col": 19,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = mult / (vi[i] + tau2);"
+  },
+  {
+   "line": 122,
+   "col": 17,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mu = swy / sw, Q = 0;"
+  },
+  {
+   "line": 275,
+   "col": 79,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (Math.min.apply(null, zeroSet) === 0 && Math.max.apply(null, zeroSet) > 0) {"
+  },
+  {
+   "line": 250,
+   "col": 95,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var yiO = obs.map(function (r) { return r.yi; }), viO = obs.map(function (r) { return r.vi + tau2; });"
+  },
+  {
+   "line": 143,
+   "col": 24,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sw += w; swy += w * yi[i];"
+  },
+  {
+   "line": 261,
+   "col": 10,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (k >= 2) {"
+  },
+  {
+   "line": 49,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);"
+  },
+  {
+   "line": 134,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var activeRows = alpha === 0 ? rows.filter(function (r) { return r.design === \"rct\"; }) : rows;"
+  },
+  {
+   "line": 149,
+   "col": 16,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(sw > 0)) {"
+  },
+  {
+   "line": 54,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 130,
+   "col": 47,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;"
+  },
+  {
+   "line": 55,
+   "col": 76,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 141,
+   "col": 59,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var mult = activeRows[i].design === \"obs\" ? alpha : 1;"
+  },
+  {
+   "line": 320,
+   "col": 38,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }"
+  },
+  {
+   "line": 119,
+   "col": 19,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];"
+  },
+  {
+   "line": 258,
+   "col": 10,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (k < 2) { level = \"not-estimable\"; reasons.push(\"one observational study: the bias variance cannot be estimated (it is set to 0) and the "
+  },
+  {
+   "line": 55,
+   "col": 59,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 161,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 309,
+   "col": 76,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: nu"
+  },
+  {
+   "line": 53,
+   "col": 32,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;"
+  },
+  {
+   "line": 55,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 139,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;"
+  },
+  {
+   "line": 309,
+   "col": 133,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: nu"
+  },
+  {
+   "line": 52,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var denom = 0, before = 0;"
+  },
+  {
+   "line": 256,
+   "col": 34,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (k === 0) return { k_obs: 0, unstable: false, level: \"none\", reasons: [], loo: null, min_obs: MIN_OBS };"
+  },
+  {
+   "line": 296,
+   "col": 58,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!prior || !isFinite(prior.mean) || !(prior.sd >= 0) || !isFinite(prior.sd)) {"
+  },
+  {
+   "line": 48,
+   "col": 13,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var Q = 0;"
+  },
+  {
+   "line": 189,
+   "col": 25,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (rcts.length === 0) {"
+  },
+  {
+   "line": 320,
+   "col": 23,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "else { var sw = wR + wO; mu = (wR * pR.mu + wO * muO) / sw; se = Math.sqrt(1 / sw); share = wO / sw; }"
+  },
+  {
+   "line": 309,
+   "col": 105,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var z0 = Object.assign(base, { mu: pR.mu, sePost: pR.se, ci_lo: pR.mu - Z975 * pR.se, ci_hi: pR.mu + Z975 * pR.se, obs_share: 0, biasVar: nu"
+  },
+  {
+   "line": 275,
+   "col": 45,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (Math.min.apply(null, zeroSet) === 0 && Math.max.apply(null, zeroSet) > 0) {"
+  },
+  {
+   "line": 122,
+   "col": 28,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var mu = swy / sw, Q = 0;"
+  },
+  {
+   "line": 202,
+   "col": 36,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var deltaObs = null, biasVar = 0, deltaSE = null;"
+  },
+  {
+   "line": 259,
+   "col": 15,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "else if (k < MIN_OBS) { level = \"unstable\"; reasons.push(\"only \" + k + \" observational studies: the bias variance rests on \" + (k - 1) + \" d"
+  },
+  {
+   "line": 62,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < yi.length; i++) {"
+  },
+  {
+   "line": 55,
+   "col": 48,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 125,
+   "col": 37,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (denom <= 1e-12 * sw) return 0;"
+  },
+  {
+   "line": 54,
+   "col": 23,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 209,
+   "col": 51,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var viO = obs.map(function (r) { return r.vi + tau2; });"
+  },
+  {
+   "line": 299,
+   "col": 47,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (prior.sigma2 != null && !(prior.sigma2 >= 0 && isFinite(prior.sigma2))) {"
+  },
+  {
+   "line": 261,
+   "col": 14,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (k >= 2) {"
+  },
+  {
+   "line": 55,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 317,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var wO = vO > 0 ? 1 / vO : Infinity, muO = pO.mu - prior.mean;"
+  },
+  {
+   "line": 49,
+   "col": 42,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);"
+  },
+  {
+   "line": 130,
+   "col": 37,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;"
+  },
+  {
+   "line": 49,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);"
+  },
+  {
+   "line": 61,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;"
+  },
+  {
+   "line": 123,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);"
+  },
+  {
+   "line": 46,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < k; i++) swy += w[i] * yi[i];"
+  },
+  {
+   "line": 62,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < yi.length; i++) {"
+  },
+  {
+   "line": 56,
+   "col": 19,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(denom > 0)) return 0;"
+  },
+  {
+   "line": 118,
+   "col": 30,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sw += w[i]; swy += w[i] * yi[i]; swv += w[i] * vi[i];"
+  },
+  {
+   "line": 49,
+   "col": 51,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);"
+  },
+  {
+   "line": 54,
+   "col": 20,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 137,
+   "col": 80,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var ai = activeRows.map(function (r) { return r.design === \"obs\" ? alpha : 1; });"
+  }
+ ],
+ "killed": 140,
+ "survived": 42,
+ "syntax": 0
+}

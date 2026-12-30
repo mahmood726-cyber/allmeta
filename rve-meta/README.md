@@ -2,7 +2,7 @@
 
 Cluster-robust SEs for dependent effects.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/rve-meta/
 
@@ -27,7 +27,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/rve-meta/
 
 ## Reproducibility
 
-- JSON exports include the allmeta version and build SHA from `shared/build-info.js`.
+- JSON exports include the Ahmadmeta version and build SHA from `shared/build-info.js`.
 - To check a result in R, use the **R script (.R)** export and run it with robumeta and clubSandwich installed.
 
 <!-- ALM-AUTO-README-END -->

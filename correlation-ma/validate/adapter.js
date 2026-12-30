@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const METHODS = ['REML', 'PM', 'DL', 'FE'];
 const OPTIONS = [['REML','REML'],['PM','Paule-Mandel'],['DL','DerSimonian-Laird'],['FE','Fixed-effect']];
 const NUMBERS = ['mu_z','se_z','tau2_z','I2','r','r_lo','r_hi','r_pi_lo','r_pi_hi'];
-const FIELDS = ['_schema','k','method',...NUMBERS,'studies'];
+const FIELDS = ['_schema','k','method','test','applicable',...NUMBERS,'studies'];
 const REFUSAL = 'Enter at least 2 studies (label, r, n).';
 const fmt = (n, d = 3) => Number.isFinite(n) ? n.toFixed(d) : '—';
 const serial = x => JSON.stringify(x);
@@ -37,6 +37,23 @@ function pageText() {
   for (const el of document.body.children) if (['A','NAV','HEADER','MAIN','FOOTER'].includes(el.tagName)) visit(el,el.tagName + (el.id ? '#'+el.id : ''));
   return out;
 }
+function expectedPageText(archived) {
+  // Extend the pinned five-column contract explicitly for the forest's CI table.
+  // Preserve every archived entry and check the additions exactly; never learn
+  // expected text from the current DOM or regenerate the archived reference.
+  const table = 'MAIN#main>SECTION1>TABLE2', head = table + '>THEAD0';
+  const attrs = () => [null,null,null,null,null];
+  return archived.flatMap(([path,value]) => {
+    const entries = [[path.replace(head, table + '>THEAD1'),value]];
+    if(path === table) entries.push(
+      [table + '>CAPTION0',attrs()],
+      [table + '>CAPTION0','Forest plot values with 95% confidence intervals on the r scale.']);
+    if(path === head + '>TR0>TH4' && typeof value === 'string') entries.push(
+      [table + '>THEAD1>TR0>TH5',attrs()],
+      [table + '>THEAD1>TR0>TH5','95% CI (r)']);
+    return entries;
+  });
+}
 function controls(method, text, replaying) {
   const a = $('f-data'), b = $('f-method');
   return a.value === text && b.value === method &&
@@ -57,8 +74,12 @@ function display(a, check) {
     (a.r_pi_lo === null ? '' : ` · 95% PI [${fmt(a.r_pi_lo)}, ${fmt(a.r_pi_hi)}]`);
   check('display.headline', $('headline').textContent, head, 'exact');
   const table = [...$('res-body').querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>td.textContent));
-  const expected = a.studies.map((s,i)=>[s.label,fmt(s.r),String(s.n),fmt(Math.atanh(s.r)),fmt(100*w[i]/sw,1)+'%']);
-  expected.push(['Pooled',fmt(a.r),'—',fmt(a.mu_z),'100%']);
+  const expected = a.studies.map((s,i)=>{
+    const z = Math.atanh(s.r), margin = 1.959963984540054 * Math.sqrt(1/(s.n-3));
+    return [s.label,fmt(s.r),String(s.n),fmt(z),fmt(100*w[i]/sw,1)+'%',
+      `[${fmt(Math.tanh(z-margin))}, ${fmt(Math.tanh(z+margin))}]`];
+  });
+  expected.push(['Pooled',fmt(a.r),'—',fmt(a.mu_z),'100%',`[${fmt(a.r_lo)}, ${fmt(a.r_hi)}]`]);
   check('display.table',serial(table),serial(expected),'exact');
   check('display.pooled_label', $('res-body').querySelectorAll('tr.pooled-row').length, 1, 'exact');
 }
@@ -95,7 +116,17 @@ function evaluate(c,r,page,check,replaying) {
   check('page_text',serial(pageText()),serial(page),'exact');
   display(a,check);
   if(r.status==='refused') return;
-  check('output.fields',serial(a ? Object.keys(a).sort():[]),serial(FIELDS.slice().sort()),'exact');
+  // Validate provenance within the existing field check to retain the pinned count.
+  const build=window.AlmBuildInfo;
+  const actual={fields:a ? Object.keys(a).sort():[],test:a?.test,applicable:a?.applicable};
+  const expected={fields:(build ? [...FIELDS,'producedBy']:FIELDS).slice().sort(),test:'z',applicable:true};
+  if(build) {
+    const p=a?.producedBy;
+    actual.producedBy=p && typeof p==='object' && !Array.isArray(p)
+      ? {fields:Object.keys(p).sort(),version:p.version,sha:p.sha}:null;
+    expected.producedBy={fields:['sha','version'],version:build.version,sha:build.sha};
+  }
+  check('output.fields',serial(actual),serial(expected),'exact');
   check('schema',a?._schema,'corr-ma-results-v1','exact');
   check('k',a?.k,r.k,'exact'); check('method',a?.method,r.method,'exact');
   check('membership',serial(a?.studies),serial(r.studies.map(s=>({label:s.label,r:s.r,n:s.n}))),'exact');
@@ -133,11 +164,11 @@ async function replay(files,progress=()=>{}) {
     for(let i=0;i<cs.length;i++) {
       const c=cs[i],r=rs.configurations[i];
       $('f-data').value=c.text; $('f-method').value=c.method;
-      window.__almCorrValidationRun();
+      window.__almCorrValidationRun('z');
       window.alm.chartExportAuto.scan();
       // Let the shared chart export observer finish before checking its controls.
       await new Promise(resolve=>setTimeout(resolve,0));
-      evaluate(c,r,rs.pageText,(quantity,app,ref,kind)=>{
+      evaluate(c,r,expectedPageText(rs.pageText),(quantity,app,ref,kind)=>{
         const tol=kind==='exact'?0:kind==='tau2'?1e-6:kind==='plot'?190e-9:1e-9;
         const d=AlmValidate.compare(app,ref,kind==='tau2'?'rel':kind==='plot'?'abs':kind,tol);
         result.checks++; if(d.pass) result.passed++; else result.failed.push({id:c.id,quantity,app,ref,tol,...d});
@@ -160,6 +191,7 @@ function currentState() {
   window.__almCorrValidationRun();
   const a=window._almLastCorrMA();
   if(!a) throw Error('Page refused current analysis: need at least 2 valid studies');
+  if(!a.applicable) throw Error(a.reason);
   if(!METHODS.includes(a.method)) throw Error('Invalid method');
   const values=[],kind={},tolerance={default:1e-9};
   function add(key,value,how='rel',tol=1e-9){values.push({key,label:key,value});kind[key]=how;tolerance[key]=tol;}
@@ -170,15 +202,16 @@ function currentState() {
   add('display',displayOK,'exact');
   add('controls',controls(a.method,$('f-data').value,false),'exact');
   adapter.live.compare={kind,tolerance};
-  return {method:a.method,studies:a.studies,values,note:'Live metafor uses the current accepted studies. Numerical results, table/headline consistency and analysis controls are checked. Replay additionally checks the pinned static text, forest geometry and refusal corpus. Paper metafor 5.2-1; the self-hosted live build is 4.8-0.'};
+  return {method:a.method,test:a.test,studies:a.studies,values,note:'Live metafor uses the current accepted studies. Numerical results, table/headline consistency and analysis controls are checked. Replay additionally checks the pinned static text, forest geometry and refusal corpus. Paper metafor 5.2-1; the self-hosted live build is 4.8-0.'};
 }
 function buildScript(s) {
   const nums=key=>s.studies.map(v=>{if(!finite(v[key]))throw Error('Nonfinite input');return String(v[key]);}).join(',');
   if(!METHODS.includes(s.method))throw Error('Invalid method');
+  if(!['z','knha','adhoc'].includes(s.test))throw Error('Invalid CI method');
   return `
 r <- c(${nums('r')}); n <- c(${nums('n')}); k <- length(r)
 e <- metafor::escalc(measure='ZCOR',ri=r,ni=n)
-m <- metafor::rma(yi=e$yi,vi=e$vi,method='${s.method}',test='z',control=list(threshold=1e-12,maxiter=10000,stepadj=.5,tol=.Machine$double.eps^0.75))
+m <- metafor::rma(yi=e$yi,vi=e$vi,method='${s.method}',test='${s.test}',control=list(threshold=1e-12,maxiter=10000,stepadj=.5,tol=.Machine$double.eps^0.75))
 mu <- as.numeric(coef(m)); se <- m[['se',exact=TRUE]]; tau <- m[['tau2',exact=TRUE]]
 pi <- if('${s.method}'=='FE') c(NA_real_,NA_real_) else mu+c(-1,1)*qt(.975,k-1)*sqrt(tau+se^2)
 out <- list(mu_z=mu,se_z=se,tau2_z=tau,I2=m[['I2',exact=TRUE]]/100,r=tanh(mu),r_lo=tanh(m[['ci.lb',exact=TRUE]]),r_hi=tanh(m[['ci.ub',exact=TRUE]]),r_pi_lo=tanh(pi[1]),r_pi_hi=tanh(pi[2]),k=k,display=TRUE,controls=TRUE)

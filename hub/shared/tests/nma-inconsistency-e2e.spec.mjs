@@ -18,7 +18,7 @@
 //            data = smokingcessation, sm = "OR")
 // (24 studies, 2 of them three-arm, 28 contrasts). The scripts the page exports ("Download R script",
 // "R script with leave-one-out refits") were also run through the same R and ended with
-// "allmeta check: 53/53 quantities match" (default data, FE; smoking DL), 54/54 (smoking REML) and
+// "Ahmadmeta check: 53/53 quantities match" (default data, FE; smoking DL), 54/54 (smoking REML) and
 // 631/631 (default data, FE, leave-one-out); names with hyphens, spaces, commas, " vs " and ":" gave 53/53.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';

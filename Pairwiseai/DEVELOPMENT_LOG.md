@@ -45,10 +45,10 @@
 - Fixed `betainc()` using jstat's Lentz continued fraction algorithm
 - R validation: 100% pass rate (17/17 tests)
 
-### Session 3: Editorial Review & Cleanup (Current)
+### Session 3: Internal Review & Cleanup (Current)
 
-#### Initial Editorial Review (Rating: 8.5/10)
-Reviewed as editor of Research Synthesis Methods journal.
+#### Initial Internal Review
+A role-play review. No journal took part.
 
 **Required Revisions Identified:**
 1. Benchmark datasets for validation
@@ -130,8 +130,7 @@ winnersCurseCorrection(yi, vi, alpha)
 // - Adjustment for publication selection
 ```
 
-#### Re-Review After Implementation (Rating: 9.2/10)
-Recommendation: ACCEPT with Minor Revisions
+#### Internal Re-Review After Implementation
 
 **Minor Revisions Required:**
 1. Remove duplicate function definitions

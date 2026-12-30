@@ -1,0 +1,73 @@
+R version 4.6.0 (2026-04-24 ucrt) | rpact 5.0.0 | metafor 5.2.1 | gsDesign 4.0.0 
+dat.egger2001 columns: id study year ai n1i ci n2i 
+input check: max|yi_page - yi_escalc| = 4.44e-15 ; max|se_page - sqrt(vi)| = 3.11e-15
+
+[DL_all14] max|cum P(cross upper by look j; gsProbability) - spend(t_j)/2| over 14 looks = 2.17e-09  (last look: 1.065494e-04 vs 1.065472e-04)
+   final-look bound +1e-4 gives cum 1.065074e-04, -1e-4 gives 1.065914e-04; target 1.065472e-04 (brackets: TRUE)
+
+== DL_all14 (model DL, k=14, delta=0.2877, alpha=0.05, power=0.8) ==
+RIS                        page=257.910997993807       R=257.910997993808       |diff|=1.71e-13 ok
+info                       page=72.2548253635754       R=72.2548253635754       |diff|=0.00e+00 ok
+info pct                   page=28.0154107136254       R=28.0154107136254       |diff|=1.78e-14 ok
+cumulative Z               page=-3.90573691308295      R=-3.90573691308295      |diff|=4.44e-16 ok
+pooled mu                  page=-0.757728200566419     R=-0.757728200566419     |diff|=1.11e-16 ok
+95% CI lo                  page=-1.13796886096673      R=-1.13796886096673      |diff|=2.22e-16 ok
+95% CI hi                  page=-0.37748754016611      R=-0.377487540166111     |diff|=5.55e-17 ok
+tau2 DL                    page=0.113041617834789      R=0.113041617834789      |diff|=1.39e-17 ok
+D2                         page=0.63228426419558       R=0.63228426419558       |diff|=2.22e-16 ok
+boundary now (page ob vs state) page=3.70296518113641       R=3.70296518113641       |diff|=0.00e+00 ok
+crossed: page=TRUE R=TRUE
+TSA-adj CI lo              page=-1.47611789395922      R=-1.47611789395922      |diff|=2.22e-16 ok
+TSA-adj CI hi              page=-0.0393385071736215    R=-0.0393385071736214    |diff|=1.11e-16 ok
+
+[FE_all14] max|cum P(cross upper by look j; gsProbability) - spend(t_j)/2| over 14 looks = 9.54e-08  (last look: 1.236934e-02 vs 1.236925e-02)
+   final-look bound +1e-4 gives cum 1.236615e-02, -1e-4 gives 1.237254e-02; target 1.236925e-02 (brackets: TRUE)
+
+== FE_all14 (model FE, k=14, delta=0.2877, alpha=0.05, power=0.8) ==
+RIS                        page=94.8379323993452       R=94.8379323993452       |diff|=0.00e+00 ok
+info                       page=72.2548253635754       R=72.2548253635754       |diff|=0.00e+00 ok
+info pct                   page=76.1876851757201       R=76.1876851757201       |diff|=0.00e+00 ok
+cumulative Z               page=-4.34136815449304      R=-4.34136815449304      |diff|=8.88e-16 ok
+pooled mu                  page=-0.5107321397873       R=-0.5107321397873       |diff|=1.11e-16 ok
+95% CI lo                  page=-0.741308438342905     R=-0.741308438342906     |diff|=1.11e-16 ok
+95% CI hi                  page=-0.280155841231695     R=-0.280155841231695     |diff|=1.11e-16 ok
+boundary now (page ob vs state) page=2.24661798359925       R=2.24661798359925       |diff|=0.00e+00 ok
+crossed: page=TRUE R=TRUE
+TSA-adj CI lo              page=-0.77503131212558      R=-0.77503131212558      |diff|=2.22e-16 ok
+TSA-adj CI hi              page=-0.246432967449021     R=-0.246432967449021     |diff|=1.11e-16 ok
+
+[DL_first8] max|cum P(cross upper by look j; gsProbability) - spend(t_j)/2| over 8 looks = 9.77e-12  (last look: 8.609753e-09 vs 8.601985e-09)
+   final-look bound +1e-4 gives cum 8.606725e-09, -1e-4 gives 8.612782e-09; target 8.601985e-09 (brackets: FALSE)
+
+== DL_first8 (model DL, k=8, delta=0.2877, alpha=0.05, power=0.8) ==
+RIS                        page=120.886233375077       R=120.886233375077       |diff|=2.84e-14 ok
+info                       page=14.6090971903764       R=14.6090971903764       |diff|=1.78e-15 ok
+info pct                   page=12.0849965976261       R=12.0849965976261       |diff|=3.55e-15 ok
+cumulative Z               page=-2.67386032696569      R=-2.67386032696569      |diff|=4.44e-16 ok
+pooled mu                  page=-0.789813245351237     R=-0.789813245351236     |diff|=3.33e-16 ok
+95% CI lo                  page=-1.36875355116661      R=-1.36875355116661      |diff|=4.44e-16 ok
+95% CI hi                  page=-0.21087293953586      R=-0.21087293953586      |diff|=2.22e-16 ok
+tau2 DL                    page=0.0774336544347672     R=0.0774336544347672     |diff|=1.39e-17 ok
+D2                         page=0.21547781123191       R=0.21547781123191       |diff|=2.50e-16 ok
+boundary now (page ob vs state) page=5.68196682128438       R=5.68196682128438       |diff|=0.00e+00 ok
+crossed: page=FALSE R=FALSE
+TSA-adj CI lo              page=-2.46817041675567      R=-2.46817041675567      |diff|=8.88e-16 ok
+TSA-adj CI hi              page=0.888543926053193      R=0.888543926053193      |diff|=1.11e-16 ok
+
+[DL_all14_a01_p90] max|cum P(cross upper by look j; gsProbability) - spend(t_j)/2| over 14 looks = 1.02e-24  (last look: 2.771034e-22 vs 2.760819e-22)
+   final-look bound +1e-4 gives cum 2.768337e-22, -1e-4 gives 2.773734e-22; target 2.760819e-22 (brackets: FALSE)
+
+== DL_all14_a01_p90 (model DL, k=14, delta=0.2000, alpha=0.01, power=0.9) ==
+RIS                        page=1011.60935747679       R=1011.60935747679       |diff|=5.68e-13 ok
+info                       page=72.2548253635754       R=72.2548253635754       |diff|=0.00e+00 ok
+info pct                   page=7.14256198101978       R=7.14256198101977       |diff|=3.55e-15 ok
+cumulative Z               page=-3.90573691308295      R=-3.90573691308295      |diff|=4.44e-16 ok
+pooled mu                  page=-0.757728200566419     R=-0.757728200566419     |diff|=1.11e-16 ok
+95% CI lo                  page=-1.13796886096673      R=-1.13796886096673      |diff|=2.22e-16 ok
+95% CI hi                  page=-0.37748754016611      R=-0.377487540166111     |diff|=5.55e-17 ok
+tau2 DL                    page=0.113041617834789      R=0.113041617834789      |diff|=1.39e-17 ok
+D2                         page=0.63228426419558       R=0.63228426419558       |diff|=2.22e-16 ok
+boundary now (page ob vs state) page=9.63806987804411       R=9.63806987804411       |diff|=0.00e+00 ok
+crossed: page=FALSE R=FALSE
+TSA-adj CI lo              page=-2.62755136278735      R=-2.62755136278735      |diff|=8.88e-16 ok
+TSA-adj CI hi              page=1.11209496165451       R=1.11209496165451       |diff|=6.66e-16 ok

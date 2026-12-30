@@ -26,7 +26,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(340px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -58,7 +58,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Component NMA</h1>
     <p>Additive model for multi-component interventions (Welton et al., Am J Epidemiol 2009). Each intervention is a set of components (e.g., "drug + exercise + education"). The random-effects model (default; a common-effect model can be selected) uses a generalized DerSimonian–Laird estimator or a preset τ, with normal confidence intervals (95% by default). It estimates one effect per component; any combination's effect is the sum of its components.</p>
@@ -266,14 +266,18 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
       return C;
     }
     function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => checkedNumber(s + x * v[j]), 0)); }
+    // Inverse of a symmetric positive-definite matrix (X'WX). X'WX is in inverse-variance units, so the matrix is first
+    // scaled to unit diagonal, D^-1/2 M D^-1/2: the pivot floor below is then free of the unit of the outcome. Applied
+    // to the raw matrix, the fixed 1e-14 floor refused identifiable components as "singular" once SEs reached about
+    // 3e7 (every entry of X'WX below the floor), and a floor relative to the largest entry would refuse a network that
+    // mixes very precise and very imprecise contrasts.
     function invert(M) {
       const n = M.length;
-      const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      const d = M.map((r, i) => checkedNumber(Math.sqrt(Math.abs(r[i])), true));
+      const A = M.map((r, i) => [...r.map((x, j) => x / d[i] / d[j]), ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
       for (let i = 0; i < n; i++) {
         let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
-        }
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(piv)) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; }
         if (Math.abs(piv) < 1e-14) throw new Error("singular — check that components are identifiable from the contrasts");
         for (let j = 0; j < 2 * n; j++) A[i][j] = checkedNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
@@ -281,7 +285,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           for (let j = 0; j < 2 * n; j++) A[k][j] = checkedNumber(A[k][j] - f * A[i][j]);
         }
       }
-      return A.map(r => r.slice(n));
+      return A.map((r, i) => r.slice(n).map((x, j) => checkedNumber(x / d[i] / d[j])));
     }
 
     // --- distribution functions (z/p values, Q p-value, I² interval, non-default levels) ---
@@ -450,6 +454,15 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
       if (!Number.isFinite(x)) return "—";
       return (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
     }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more), set by each run: with three
+    // decimals every effect, SE and limit of such data was shown as 0.000.
+    let MORE = 0;
+    function moreDigits(ses) {
+      const e = Math.floor(Math.log10(Math.min.apply(null, ses)));
+      return Number.isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    function fmtE(x, d = 3) { return fmt(x, d + MORE); }                                                       // effects
+    function fmtVar(x) { return MORE && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, 4); }   // τ²: squared units
 
     let _lastCnma = null;
 
@@ -540,7 +553,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           if (b > 0) x[b - 1] -= 1;
           return x;
         });
-        // Same inverse-variance weights and solver as fit() (no rescaling: invert() has an absolute pivot floor).
+        // Same inverse-variance weights and solver as fit() (invert() scales the matrix to unit diagonal first).
         const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
         const dfs = m - (n - 1);
         let Qs = 0; // a spanning tree (df 0) fits exactly: Q.standard = 0 without a solve
@@ -671,13 +684,13 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
     function levelLabel(level) { return String(Number((100 * level).toPrecision(12))) + "%"; }
     function heterogeneityText(res) {
       const modelName = res.model === "common" ? "Common-effect model" : "Random-effects model";
-      const tauText = res.tauPreset !== null ? `τ = ${fmt(res.tau, 4)} (preset)` : null;
+      const tauText = res.tauPreset !== null ? `τ = ${fmtE(res.tau, 4)} (preset)` : null;
       if (res.df === 0) {
         return `${modelName}. Additive Q = ${fmt(res.Q)}, df = 0: heterogeneity is not estimable (no residual degrees of freedom)` +
           (tauText ? `; ${tauText}.` : ".");
       }
       return `${modelName}. Additive Q = ${fmt(res.Q)}, df = ${res.df}, p = ${fmtP(res.pval_Q)}; ` +
-        (tauText ? `${tauText}, τ² = ${fmt(res.tau2, 4)}` : `τ² = ${fmt(res.tau2, 4)}, τ = ${fmt(res.tau, 4)}`) +
+        (tauText ? `${tauText}, τ² = ${fmtVar(res.tau2)}` : `τ² = ${fmtVar(res.tau2)}, τ = ${fmtE(res.tau, 4)}`) +
         `; I² = ${fmtPct(res.I2)} (${levelLabel(res.level)} CI ${fmtPct(res.I2_lower)} to ${fmtPct(res.I2_upper)}).`;
     }
     function additivityText(res) {
@@ -720,6 +733,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
           complex: parseCombinationText(requestText("complex-src")), compare: parseComparisonText(requestText("compare-src")) }));
         f = res.f;
         const compRows = res.compRows, intRows = res.intRows;
+        MORE = moreDigits(rows.map(r => r.se));
         const cBody = document.getElementById("comp-body");
         const iBody = document.getElementById("int-body");
         cBody.innerHTML = "";
@@ -734,17 +748,17 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
         if (compHead) compHead.innerHTML = `<th>Component</th><th>Effect</th><th>SE</th><th>${ciHead}</th>${testHead}`;
         if (intHead) intHead.innerHTML = `<th>Intervention</th><th>Effect</th><th>${ciHead}</th>${testHead}`;
         for (const r of compRows) {
-          cBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+          cBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmtE(r.e)}</td><td>${fmtE(r.se)}</td><td>[${fmtE(r.lo)}, ${fmtE(r.hi)}]</td>${testCells(r)}</tr>`;
         }
         for (const r of intRows) {
-          iBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+          iBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmtE(r.e)}</td><td>[${fmtE(r.lo)}, ${fmtE(r.hi)}]</td>${testCells(r)}</tr>`;
         }
         const het = document.getElementById("het-summary");
         if (het) het.textContent = heterogeneityText(res);
         const additivity = document.getElementById("additivity-summary"), network = document.getElementById("network-summary");
         if (additivity) additivity.textContent = additivityText(res);
         if (network) network.textContent = networkText(res);
-        const requestRow = r => `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+        const requestRow = r => `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmtE(r.e)}</td><td>${fmtE(r.se)}</td><td>[${fmtE(r.lo)}, ${fmtE(r.hi)}]</td>${testCells(r)}</tr>`;
         for (const [block, head, body, first, list] of [["complex-block", "complex-head", "complex-body", "Combination", res.complexRows],
           ["compare-block", "compare-head", "compare-body", "Comparison", res.compareRows]]) {
           const headEl = document.getElementById(head), bodyEl = document.getElementById(body), blockEl = document.getElementById(block);
@@ -814,7 +828,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
       // axis
       __svgParts.push(`<line x1="${padL}" y1="${y0 + items.length * 26}" x2="${padL + plotW}" y2="${y0 + items.length * 26}" stroke="currentColor" opacity="0.5"/>`);
       for (const t of [lo, 0, hi]) {
-        __svgParts.push(`<text x="${X(t)}" y="${y0 + items.length * 26 + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">${fmt(t, 2)}</text>`);
+        __svgParts.push(`<text x="${X(t)}" y="${y0 + items.length * 26 + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">${fmtE(t, 2)}</text>`);
       }
       svg.innerHTML = __svgParts.join("");
       // Row labels are right-aligned at x = 210: a label wider than that ran off the left edge and was cut off
@@ -852,6 +866,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
   </script>
   <script src="cnma-multiarm.js"></script>
   <script src="cnma-interactions.js" defer></script>
+  <script src="cnma-contributions.js" defer></script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
@@ -888,7 +903,7 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
   });
 })();
 </script>
-<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"component-nma",getResults:function(){var f=window._almLastCnma;var r=f&&f();return r||{};}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
+<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"component-nma",getResults:function(){var f=window._almLastCnma;var r=f&&f();return r||null;}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
 
 <script>
 // ma-comparisons-v1 reader: import the shared arm-level network as this app's

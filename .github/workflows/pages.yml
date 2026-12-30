@@ -29,7 +29,7 @@ jobs:
                    --exclude='*/archive/' --exclude='*/archive' \
                    --exclude='*/backup_*' --exclude='*.backup-*' \
                    --exclude='*/dev/' --exclude='*/dev' \
-                   --exclude='STUCK_FAILURES.*' --exclude='sentinel-findings.*' \
+                   --exclude='validation/r-coverage/runs/' --exclude='validation/r-coverage/evidence.json' --exclude='STUCK_FAILURES.*' --exclude='sentinel-findings.*' \
                    --exclude='review-findings*.md' --exclude='review-findings*.jsonl' \
                    --exclude='*/Submission/' --exclude='*/e156-submission/' \
                    --exclude='*/__pycache__/' --exclude='*.pyc' \
@@ -37,6 +37,9 @@ jobs:
                    --include='README.md' \
                    ./ _site/
           touch _site/.nojekyll
+      # Older copies of the Pairwise page give wrong numbers: the deployed ones send people to the current page.
+      - name: Send visitors of the old Pairwise copies to the current page
+        run: bash scripts/redirect_old_pairwise.sh _site
       # The copy in git is unstamped because a commit cannot contain its own SHA.
       # Stamp only the deployed copy, so exports name the commit actually served
       # and no commit is needed. Fails the deploy if the stamp is not in the site.

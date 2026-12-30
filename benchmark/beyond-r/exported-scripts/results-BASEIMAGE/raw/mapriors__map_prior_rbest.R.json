@@ -1,0 +1,13 @@
+{
+ "app": "mapriors",
+ "file": "map_prior_rbest.R",
+ "via": "download",
+ "button": "Export R Code",
+ "sha256": "4db3b50842c726824901f738a33a31ecb1fe6f2bc9337edd629b6e7325ab55e4",
+ "seconds": 8.6,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "      mean         sd       2.5%      50.0%      97.5% \r\n0.17783477 0.02287613 0.13228853 0.17710181 0.22817906 \r\n     mean        sd      2.5%     50.0%     97.5% \r\n0.2422678 0.1835532 0.1063342 0.1806782 0.8750000 \r\n[1] 0.1063342 0.1806782 0.8750000\r\n[1] 4.448631\r\n[1] 438.7271\r\n[1] 305.864\r\n",
+ "stderr": "This is RBesT version 1.12.2 (released 2026-12-09, git-sha )\r\nWarning message:\r\npackage 'RBesT' was built under R version 4.6.2 \r\n"
+}

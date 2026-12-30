@@ -211,7 +211,9 @@
     opts = opts || {};
     var method = String(opts.method || "REML").toUpperCase(), level = opts.level == null ? 95 : Number(opts.level);
     if (["REML", "ML", "FIXED"].indexOf(method) < 0) return { status: "refused", reason: "Unknown method " + method + "." };
-    if (!(level > 0 && level < 100)) return { status: "refused", reason: "Confidence level must be between 0 and 100 (exclusive)." };
+    // The level is a percentage. The field declares 1 to 99.9, as the two sibling panels (inference.js, estimators.js)
+    // enforce; here 0.95, a proportion typed into the per cent field, was accepted and gave a 0.95% interval.
+    if (!(level >= 1 && level <= 99.9)) return { status: "refused", reason: "Confidence level must be a number from 1 to 99.9 (percent)." };
     var st = standardize(data);
     if (typeof st === "string") return { status: "refused", reason: st };
     var k = st.k, q = st.q, p = 2 * q, n = st.n, npsi = method === "FIXED" ? 0 : 3;
@@ -341,7 +343,7 @@
     var col = function (a) { return "c(" + a.map(function (v) { return String(v); }).join(", ") + ")"; };
     var S = data.S.map(function (M) { return Array.isArray(M[0]) ? [M[0][0], M[0][1], M[1][1]] : M; });
     var lines = [
-      "# Bivariate meta-regression from the allmeta multivariate-ma page, reproduced with mvmeta.",
+      "# Bivariate meta-regression from the Ahmadmeta multivariate-ma page, reproduced with mvmeta.",
       "# Outcomes: 1 = " + JSON.stringify(String((outcomes || [])[0] || "outcome 1")).replace(/[^\x20-\x7e]/g, "?") + ", 2 = " + JSON.stringify(String((outcomes || [])[1] || "outcome 2")).replace(/[^\x20-\x7e]/g, "?") + "; moderators x1.. are in the page's order: " + data.names.map(function (s) { return JSON.stringify(String(s)).replace(/[^\x20-\x7e]/g, "?"); }).join(", "),
       "library(mvmeta)",
       "dat <- data.frame(y1 = " + col(data.y.map(function (r) { return r[0]; })) + ",",

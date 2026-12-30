@@ -68,7 +68,7 @@
   <script src="result-export.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Fragility index — meta-analysis</h1>
     <p>How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches <code>metafor</code> DL; the greedy search follows <code>fragility::frag.ma</code> (its FI and FQ were reproduced on the validated inputs; the modification path can differ after floating-point near-ties). It gives a count of greedy changes, not a guaranteed minimum.</p>
@@ -142,9 +142,14 @@
         var m = /^([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)(?:[,\t]([\s\S]*))?$/.exec(t);
         var f = m ? m.slice(1, 5).map(function (s) { return s.trim(); }) : [];
         var lab = m && m[5] != null ? m[5].trim() : "";
+        // An unquoted label that starts with two more numbers is the rest of counts split at their thousands separators:
+        // "1,200, 5,500, 1,100, 4,800" was read as 1/200 vs 5/500 with the label "1,100, 4,800".
+        if (/^\d+\s*[,\t]\s*\d+\s*(?:[,\t]|$)/.test(lab)) { errs.push("line " + (i + 1)); return; }
         if (/^"[\s\S]*"$/.test(lab)) lab = lab.slice(1, -1).replace(/""/g, '"').trim();
         // counts must be complete non-negative integers ("" must not read as 0, 2.5 is not a count)
-        if (!f.slice(0, 4).every(function (s) { return /^\d+$/.test(s); }) || f.length < 4) {
+        // A leading zero ("000", "005") is the tail of a thousands separator ("1,000" split into 1 and 000), never a count:
+        // "1, 1,000, 2, 1,000" was read as 1/1 vs 0/2 with the label "1,000" instead of being refused.
+        if (!f.slice(0, 4).every(function (s) { return /^(0|[1-9]\d*)$/.test(s); }) || f.length < 4) {
           errs.push("line " + (i + 1)); return;
         }
         var e1 = +f[0], n1 = +f[1], e0 = +f[2], n0 = +f[3];
@@ -209,6 +214,7 @@
         + "<tr><th>95% prediction interval (t, k−1 df)</th><td>" + (r.pooled && r.pooled.piLo != null && isFinite(r.pooled.piLo)
             ? "<code>" + fmt(tx(r.pooled.piLo)) + "</code>–<code>" + fmt(tx(r.pooled.piHi)) + "</code>"
             : "— (needs at least 2 studies with an estimable effect)") + "</td></tr>"
+        + (FragilityPagePolicy.rdRangeNote(measure, r.pooled) ? "<tr id='rd-range-note'><th>Note</th><td>" + esc(FragilityPagePolicy.rdRangeNote(measure, r.pooled)) + "</td></tr>" : "")
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
         + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
@@ -273,5 +279,6 @@
 <!-- BEGIN FRAGILITY EXACT -->
 <script src="exact-fi.js"></script>
 <!-- END FRAGILITY EXACT -->
+<script src="../shared/review-path.js" data-page="fragility"></script>
 </body>
 </html>

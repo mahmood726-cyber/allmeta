@@ -125,8 +125,6 @@ C:/Users/user/
 | v1.0.1 | Jan 2026 | Added 43 Beyond R functions |
 | v1.0.2 | Jan 2026 | Editorial revisions, cleanup |
 
-## Editorial Review Status
+## Review Status
 
-**Rating:** 9.2/10
-**Recommendation:** ACCEPT (Research Synthesis Methods)
-**Status:** All required revisions complete
+No journal has reviewed or accepted this app.

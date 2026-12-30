@@ -26,7 +26,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(330px, 28rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -48,6 +48,8 @@
     .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
     .borrow-bar { display:inline-block; height:0.6rem; background:#2c5e8a; border-radius:3px; vertical-align:middle; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/ma-core.js"></script>
@@ -57,7 +59,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Multi-outcome meta-analysis (bivariate and multivariate REML)</h1>
     <p>Pool two or more correlated outcomes jointly. The multivariate random-effects model uses REML to estimate an unstructured between-study covariance matrix Σ_RE and incorporates the supplied within-study correlation ρ_within. Studies with missing outcomes contribute through their observed outcomes. The side-by-side panel compares per-outcome univariate REML with the joint fit and shows how confidence-interval widths change.</p>
@@ -82,6 +84,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         <span style="display:block;color:var(--muted);font-size:0.78rem">Set this from IPD or a published meta-analytic estimate. Typical 0.4–0.7 for related continuous outcomes; 0 if outcomes are clinically independent.</span>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multivariate REML</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit multivariate REML</div>
       <div class="note">
         <strong>Borrowing-of-strength:</strong> when ρ_between is non-zero, the bivariate model uses information from outcome 2 to refine the pooled estimate of outcome 1 (and vice-versa). Studies that report only one outcome still contribute through this correlation channel — that's the Riley 2008 gain.
       </div>
@@ -118,13 +121,19 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
     // Rows are "label, y1, se1, y2, se2[, y3, se3 ...]": K = (fields - 1) / 2 outcomes, the same
     // K on every row. A row of another width is refused by name rather than read against the
     // wrong outcome columns.
+    // The first row may be a header: every field after the label is a column name ("y1", "se1", "logOR 2"). "NR",
+    // "not estimable" and the like are a study without numbers, not a header.
+    var COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     function parse(text) {
-      var rows = [], K = null, errors = [];
+      var rows = [], K = null, errors = [], first = true;
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
-        var parts = line.split(/\s*,\s*/);
+        var parts = line.split(/\s*[,\t]\s*/);
+        var header = first && parts.length > 1 && parts.slice(1).every(function (x) { return COLUMN_NAME.test(x); });
+        first = false;
+        if (header) continue;
         if (parts.length < 5 || parts.length % 2 === 0) { errors.push('line ' + (i + 1) + ' ("' + parts[0] + '") has ' + parts.length + ' fields; expected label then a y, se pair per outcome'); continue; }
         var k = (parts.length - 1) / 2;
         if (K === null) K = k;
@@ -145,8 +154,9 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
           y.push(p(parts[1 + 2 * j], j + 1, "effect"));
           var sv = p(parts[2 + 2 * j], j + 1, "SE");
           se.push(isFinite(sv) && sv > 0 ? sv : NaN);
+          if (isFinite(sv) && !isFinite(y[j])) errors.push('line ' + (i + 1) + ' ("' + label + '"), outcome ' + (j + 1) + ' has an SE but no effect; give both or NA for both');
         }
-        if (!y.some(isFinite)) continue;
+        if (!y.some(isFinite)) { errors.push('line ' + (i + 1) + ' ("' + label + '") has no outcome with a number'); continue; }
         rows.push({ label: label, y: y, se: se });
       }
       rows.K = K || 2;
@@ -215,6 +225,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
     }
 
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       reject("Fit has not completed");
       try { fitInput(); } catch (e) { reject(e.message); }
     }
@@ -317,6 +328,10 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       window.__almLastMultiOutcome = function () { return { studies: studies, bivariate: bivOut, univariate: uni }; };
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-rho-within"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-rho-within").addEventListener("input", run);
     run();

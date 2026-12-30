@@ -69,8 +69,9 @@ function createProject() {
         strategies: {
             comparator: {
                 label: 'Comparator',
-                is_comparator: true,
-                parameter_overrides: { p_death: 0.1 }
+                is_comparator: true
+                // no override of p_death: a fixed override would hide the parameter being calibrated,
+                // and calibrate() refuses a parameter that moves no target
             }
         }
     };

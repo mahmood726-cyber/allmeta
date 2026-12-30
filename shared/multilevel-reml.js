@@ -33,7 +33,9 @@
     var S1 = 0, Sy = 0, Syy = 0, logdetD = 0, i;
     for (i = 0; i < grp.length; i++) { var D = s2w + grp[i].v; if (D <= 0) D = 1e-12; var d = 1 / D; S1 += d; Sy += grp[i].y * d; Syy += grp[i].y * grp[i].y * d; logdetD += Math.log(D); }
     var denom = 1 + s2b * S1;
-    return { S1: S1, Sy: Sy, Syy: Syy, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
+    var mean = Sy / S1, scatter = 0;
+    for (i = 0; i < grp.length; i++) { var residual = grp[i].y - mean; scatter += residual * residual / (s2w + grp[i].v); }
+    return { S1: S1, Sy: Sy, Syy: Syy, mean: mean, scatter: scatter, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
   }
 
   // GLS μ across clusters given (σ²₂, σ²₃).
@@ -43,12 +45,12 @@
     return { mu: num / den, infoMu: den }; // 1'V⁻¹1 summed = den
   }
 
-  // (y−μ)'Σ_c⁻¹(y−μ) for one block, μ scalar. Using Σ⁻¹ = diag(1/D) − σ²₃ d dᵀ/denom:
-  //   q = Σ(y−μ)²/D − σ²₃·[Σ(y−μ)/D]² / denom.  Expand with S1,Sy,Syy.
+  // Split the residual into within-block scatter and the block mean offset.
+  // Both terms are nonnegative; the expanded Sherman-Morrison subtraction can
+  // cancel an entire singleton block when one sampling variance is tiny.
   function _quad(b, mu, s2b) {
-    var r1 = b.Sy - mu * b.S1;            // Σ(y−μ)/D
-    var rss = b.Syy - 2 * mu * b.Sy + mu * mu * b.S1; // Σ(y−μ)²/D
-    return rss - s2b * r1 * r1 / b.denom;
+    var delta = b.mean - mu;
+    return b.scatter + delta * delta * (b.S1 / b.denom);
   }
 
   function _nelderMead(f, x0, step, maxit) {

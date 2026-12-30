@@ -166,13 +166,13 @@
   function footerLine(res) {
     if (res.signed) {
       var r = res.receipt;
-      var by = r.producedBy ? (r.producedBy.app + "@" + String(r.producedBy.sha).slice(0, 7)) : "allmeta";
+      var by = r.producedBy ? (r.producedBy.app + "@" + String(r.producedBy.sha).slice(0, 7)) : "Ahmadmeta";
       return "TruthCert HMAC-SHA-256 key:" + (r.keyHint || "?")
         + " sig:" + String(r.signature || "").slice(0, 12) + "… · " + by;
     }
     var m = res.manifest || {};
     var pb = m.producedBy;
-    var by = pb ? (pb.app + "@" + String(pb.sha).slice(0, 7)) : "allmeta";
+    var by = pb ? (pb.app + "@" + String(pb.sha).slice(0, 7)) : "Ahmadmeta";
     if (m.tamperEvident && typeof m.contentHash === "string") {
       return "TruthCert: SHA-256 content-sealed (keyless, tamper-evident) "
         + m.contentHash.slice(0, 19) + "… · " + by;

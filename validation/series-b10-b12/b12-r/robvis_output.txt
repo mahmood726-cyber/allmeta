@@ -1,0 +1,70 @@
+Warning in ggplot2::geom_point(shape = 1, colour = "black", size = psize,  :
+  All aesthetics have length 1, but the data has 24 rows.
+ℹ Please consider using `annotate()` or provide this layer with data containing
+  a single row.
+colour values:
+NULL
+shape values:
+NULL
+labels:
+              h               s               l 
+         "High" "Some concerns"           "Low" 
+   Study  domain judgement
+1      A      D1         l
+5      A      D2         l
+9      A      D3         l
+13     A      D4         l
+17     A      D5         l
+21     A Overall         s
+2      B      D1         l
+6      B      D2         s
+10     B      D3         l
+14     B      D4         l
+18     B      D5         l
+22     B Overall         s
+3      C      D1         h
+7      C      D2         s
+11     C      D3         l
+15     C      D4         l
+19     C      D5         s
+23     C Overall         h
+4      D      D1         l
+8      D      D2         l
+12     D      D3         s
+16     D      D4         l
+20     D      D5         l
+24     D Overall         s
+Warning: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+   x    fill ymin ymax
+1  1 #BF0000 0.75 1.00
+2  1 #E2DF07 0.00 0.75
+3  2 #E2DF07 0.75 1.00
+4  2 #02C100 0.00 0.75
+5  3 #02C100 0.00 1.00
+6  4 #E2DF07 0.75 1.00
+7  4 #02C100 0.00 0.75
+8  5 #E2DF07 0.50 1.00
+9  5 #02C100 0.00 0.50
+10 6 #BF0000 0.75 1.00
+11 6 #02C100 0.00 0.75
+   x    fill ymin ymax
+1  1 #BF0000 0.75 1.00
+2  1 #E2DF07 0.00 0.75
+3  2 #E2DF07 0.75 1.00
+4  2 #02C100 0.00 0.75
+5  3 #02C100 0.00 1.00
+6  4 #E2DF07 0.75 1.00
+7  4 #02C100 0.00 0.75
+8  5 #E2DF07 0.50 1.00
+9  5 #02C100 0.00 0.50
+10 6 #BF0000 0.75 1.00
+11 6 #02C100 0.00 0.75
+                                                    
+                                                     h s l
+  Overall risk of bias                               1 3 0
+  Bias in selection of the reported result           0 1 3
+  Bias in measurement of the outcome                 0 0 4
+  Bias due to missing outcome data                   0 1 3
+  Bias due to deviations from intended interventions 0 2 2
+  Bias arising from the randomization process        1 0 3

@@ -8,7 +8,10 @@
   // as the search bound itself. See plus-engine.js (SEARCH_DOUBLINGS, the searchBound option)
   // and validate/README-plus.md.
   const NOT_ESTIMABLE='not estimable (> upper search bound)';
-  const display=value=>value===null?NOT_ESTIMABLE:String(value);
+  // A robust p-value below the smallest positive double is stored as 0 (e.g. 320 studies, t = 758). It is not 0:
+  // print a bound, as the likelihood and correlated-effects panels do. The JSON export keeps the stored number.
+  const P_BOUND='< 1e-300';
+  const display=(value,key)=>value===null?NOT_ESTIMABLE:value===0&&key==='robust.p'?P_BOUND:String(value);
   function quantities(r){
     const out={rows:r.rows,clusters:r.clusters,logLik:r.logLik};
     if(r.robust.status!=='unavailable')for(const [key,v] of Object.entries(r.robust))out['robust.'+key]=v;
@@ -38,11 +41,11 @@
     if(r.robust.status==='unavailable'){const p=node('p',r.robust.reason,target);p.dataset.robustUnavailable='';}
     const wrap=node('div',undefined,target);wrap.style.overflowX='auto';const table=node('table',undefined,wrap);node('caption',r.robust.status==='unavailable'?'REML variance profiles (full precision)':'CR2 cluster-robust inference for the pooled effect (full precision)',table);const head=node('tr',undefined,node('thead',undefined,table));for(const h of ['Quantity','Value'])node('th',h,head).scope='col';
     const tbody=node('tbody',undefined,table);
-    for(const [key,value] of Object.entries(quantities(r)).filter(([k])=>!/^profile\.[01]\.(x|ll)\./.test(k))){const tr=node('tr',undefined,tbody);node('th',label(key),tr).scope='row';const td=node('td',display(value),tr);td.dataset.quantity=key;}
+    for(const [key,value] of Object.entries(quantities(r)).filter(([k])=>!/^profile\.[01]\.(x|ll)\./.test(k))){const tr=node('tr',undefined,tbody);node('th',label(key),tr).scope='row';const td=node('td',display(value,key),tr);td.dataset.quantity=key;}
     r.profiles.forEach((p,j)=>{const figure=node('figure',undefined,target);figure.style.margin='1rem 0';figure.append(plot(document,p,j));node('figcaption',names[j]+': the other component is re-estimated at each point. The interval uses the profile likelihood-ratio cutoff.',figure);});
     const details=node('details',undefined,target);node('summary','Profile coordinates',details);
     const pwrap=node('div',undefined,details);pwrap.style.overflowX='auto';const pt=node('table',undefined,pwrap);
-    for(const [key,value] of Object.entries(quantities(r)).filter(([k])=>/^profile\.[01]\.(x|ll)\./.test(k))){const tr=node('tr',undefined,pt);node('th',label(key),tr).scope='row';const td=node('td',display(value),tr);td.dataset.quantity=key;}
+    for(const [key,value] of Object.entries(quantities(r)).filter(([k])=>/^profile\.[01]\.(x|ll)\./.test(k))){const tr=node('tr',undefined,pt);node('th',label(key),tr).scope='row';const td=node('td',display(value,key),tr);td.dataset.quantity=key;}
   }
   function rows(){
     // Strict parsing for extras: do not silently discard malformed input rows.
@@ -53,14 +56,31 @@
     // Fields are split, refused and warned on as the page's own parser does (index.html splitRows, the same code
     // below): a row the page warns on is computed as the page reads it, with the warning beside the extras' status.
     warnings=[];
-    const split=splitRows(lines);
+    const split=splitRows(lines), commas=decimalCommas(split);
     return lines.map((line,i)=>{
       const {sep,other}=split[i]; let a=split[i].parts;
       if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
+      if(a[0]&&DECIMAL.test(a[1])&&commas[i])throw Error(`Row ${i+1}: ${a.length} columns: numbers split at a decimal comma (effect ${a[1]}, SE ${a[2]}, then "${a.slice(3).join(', ')}"); use "." for decimals or separate the fields with ";"`);
       if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
       if(other)warnings.push(`row ${i+1} read as study "${a[0]}", effect ${a[1]}, SE ${a[2]}; it could also be study "${other[0]}", effect ${other[1]}, SE ${other[2]}; use one separator that is not in the labels`);
       else if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
       return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+  }
+  // As index.html commaSigns and decimalCommas: rows whose numbers were split at a decimal comma.
+  function commaSigns(p) {
+    const digits = x => /^\d+$/.test(x || '');
+    if (/^[-+]?0$/.test(p[1]) && /^0\d+$/.test(p[2]) && /^\d*\.\d+$/.test(p[3] || '')) return 2;
+    if (!digits(p[2]) || !digits(p[3])) return 0;
+    if (Number(p[2]) === 0) return 2;
+    if (!/^[-+]?\d+$/.test(p[1])) return 0;
+    const zeroEffect = Number(p[1]) === 0, zeroSe = p[2][0] === '0', pair = p.length === 5 && digits(p[4]), zeroPair = pair && p[3] === '0';
+    if (zeroSe ? zeroEffect || pair : zeroEffect && zeroPair) return 2;
+    return zeroSe || zeroPair ? 1 : 0;
+  }
+  function decimalCommas(split) {
+    const s = split.map(x => x.parts[0] === '' && x.parts.length === 1 ? null : x.sep === ',' ? commaSigns(x.parts) : 0);
+    const rows = s.filter(x => x !== null), settled = rows.includes(2) || (rows.length > 1 && !rows.includes(0));
+    return s.map(x => x === 2 || (x === 1 && settled));
   }
   function splitRows(lines) {
     var cut = function (line, s) { return line.split(s).map(function (x) { return x.trim(); }); };
@@ -113,7 +133,7 @@
   run.onclick=()=>{status.textContent='Calculating extras… large inputs can take a minute or more.';run.disabled=true;setTimeout(()=>{try{calculate();}catch{}finally{run.disabled=false;}},0);};
   // One click: restore the page's built-in example rows, refit the original analysis, then the extras.
   example.onclick=()=>{const src=document.getElementById('src');src.value=src.defaultValue;src.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('btn-run')?.click();run.onclick();};
-  function exportText(){if(!result||source!==document.getElementById('src').value)throw Error('Extras out of date — calculate again');return JSON.stringify({model:'Three-level REML; diagonal sampling V',inference:result.robust.status==='unavailable'?result.robust.reason:'CR2; Satterthwaite; 95% confidence',...result},null,2)+'\n';}
+  function exportText(){if(!result||source!==document.getElementById('src').value)throw Error('Extras out of date — calculate again');return JSON.stringify({model:'Three-level REML; diagonal sampling V',inference:result.robust.status==='unavailable'?result.robust.reason:'CR2; Satterthwaite; 95% confidence',...result,producedBy:window.AlmBuildInfo||null},null,2)+'\n';}
   download.onclick=()=>{try{const url=URL.createObjectURL(new Blob([exportText()],{type:'application/json'}));const a=node('a');a.href=url;a.download='multilevel-extras.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),0);}catch(e){status.textContent=e.message;}};
   function stale(){if(source!==null&&source!==document.getElementById('src').value){result=null;source=null;download.disabled=true;document.getElementById('alm-plus-output').replaceChildren();status.textContent='Extras out of date — calculate again';}}
   document.getElementById('src').addEventListener('input',stale);setInterval(stale,150);
