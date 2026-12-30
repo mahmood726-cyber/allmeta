@@ -26,7 +26,7 @@
     return out;
   }
 
-  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
+  var NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
   // A whole-field number, else null. With decimalComma, "1,5" is 1.5.
   function parseNumber(text, decimalComma) {
     var t = String(text == null ? "" : text).trim().replace(/\u2212/g, "-");

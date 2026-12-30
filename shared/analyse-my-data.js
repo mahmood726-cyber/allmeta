@@ -159,7 +159,7 @@
     var seen=Object.create(null);S.forEach(function(s){var key=JSON.stringify([s.label,s.id]);if(seen[key]) t.problems.push('Duplicate study/effect identifiers: '+s.label+' / '+s.id+'. Choose unique effect IDs.');seen[key]=true;});
     if(t.problems.length || !S.length) return t;
     // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay as they are.
-    var quote=function(x){x=String(x);if(/^[=+\-@\t\r]/.test(x) && isNaN(Number(x))) x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
+    var quote=function(x){x=String(x);if(/^[=+@\t\r]/.test(x) || (x.charAt(0)==="-" && isNaN(Number(x)))) x="'"+x;return /[",\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;};
     var headers=['study','effect_id','yi','vi','sei'].concat(t.headers.map(function(h,i){return 'source_'+(i+1)+'_'+h;}));
     var csv=[headers].concat(S.map(function(s){return [s.label,s.id,s.yi,s.vi,Math.sqrt(s.vi)].concat(t.rows[s.row-1]);})).map(function(r){return r.map(quote).join(',');}).join('\n');
     t.prepared={measure:measure,studies:S,csv:csv,rho:change?rho:null};
