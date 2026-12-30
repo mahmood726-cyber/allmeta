@@ -179,11 +179,11 @@ class MetaAnalysisMethods {
         // t_{k-1} is used at EVERY k. There is deliberately no switch to the
         // normal quantile for large k: a z-based PI
         // collapses onto the CI whenever tau^2 = 0. The superseded IntHout-2016
-        // t_{k-2} is not used. Undefined for k < 2. The SE includes the
+        // t_{k-2} is not used. Reported only for k >= 3 studies (documented convention of this page; R's predict() also gives one for k = 2). The SE includes the
         // floored HKSJ adjustment when requested. With HKSJ this is
         // predict(rma(yi, sei = se, method = ..., test = "adhoc")) in metafor.
         let predictionInterval = null;
-        if (this.options.predictionInterval && n >= 2) {
+        if (this.options.predictionInterval && n >= 3) {
             const predSE = Math.sqrt(seRE ** 2 + tauSq);
             const critValue = this.tQuantile(1 - this.options.alpha / 2, n - 1);
             predictionInterval = {

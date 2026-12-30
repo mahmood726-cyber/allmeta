@@ -247,9 +247,20 @@ describe('MetaAnalysisMethods', () => {
             const pi = result.heterogeneity.predictionInterval;
             expect(pi).not.toBeNull();
 
+            // These five studies have tau^2 = 0 and the interval uses the same t(k-1) and SE as the
+            // requested HKSJ interval, so the two widths are equal (as in metafor test = "adhoc");
+            // a z-based interval would be narrower. Strictly wider needs heterogeneity: see next test.
             const ciWidth = result.random.ci_upper - result.random.ci_lower;
             const piWidth = pi.upper - pi.lower;
-            expect(piWidth).toBeGreaterThan(ciWidth);
+            expect(piWidth).toBeGreaterThanOrEqual(ciWidth - 1e-12);
+        });
+
+        test('prediction interval is strictly wider than the confidence interval when tau^2 > 0', () => {
+            const ma = new MetaAnalysisMethods({ method: 'DL', predictionInterval: true });
+            const result = ma.calculatePooledEffect(studies.slice(0, 3));
+            expect(result.heterogeneity.tauSquared).toBeGreaterThan(0);
+            const pi = result.heterogeneity.predictionInterval;
+            expect(pi.upper - pi.lower).toBeGreaterThan(result.random.ci_upper - result.random.ci_lower);
         });
 
         test('prediction interval is centered near the pooled estimate', () => {
@@ -282,9 +293,9 @@ describe('MetaAnalysisMethods', () => {
             expect(pi.method).toBe('t-distribution (df=12)');
         });
 
-        test('prediction interval is null for k < 2', () => {
+        test('prediction interval is null for k <= 2', () => {
             const ma = new MetaAnalysisMethods({ method: 'DL', predictionInterval: true });
-            const result = ma.calculatePooledEffect(studies.slice(0, 1));
+            const result = ma.calculatePooledEffect(studies.slice(0, 2));
 
             expect(result.heterogeneity.predictionInterval).toBeNull();
         });
@@ -467,7 +478,7 @@ describe('MetaAnalysisMethods', () => {
             // No heterogeneity with one study
             expect(result.heterogeneity.Q).toBeCloseTo(0, 10);
             expect(result.heterogeneity.I2).toBe(0);
-            // Prediction interval requires k >= 2
+            // Prediction interval requires k > 2
             expect(result.heterogeneity.predictionInterval).toBeNull();
         });
 
