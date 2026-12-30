@@ -155,8 +155,8 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: HTA
       # The full HTA Jest suite. tests/browser/ is excluded as in HTA/package.json.
-      # ea9452f3 removed "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, EVPPICalculator,
-      # NetworkMetaAnalysis, Environment) that only resolve as browser globals. HTA/tests/setup/browserGlobals.js
+      # ea9452f3 removed "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, Environment)
+      # that only resolve as browser globals. HTA/tests/setup/browserGlobals.js
       # (jest setupFiles) now defines them, so benchmark, robustness, evppi, performanceWrapper, mathUtils,
       # metaMethods2 and headroomAnalysis run here again. Still excluded, by name: editorialRevisions (12 tests) and
       # advancedStatistics (11 tests) call methods of the OLD EVPPICalculator, EVSICalculator and

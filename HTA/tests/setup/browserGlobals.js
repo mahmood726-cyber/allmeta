@@ -9,7 +9,7 @@ global.KahanSum = KahanSum;
 global.NeumaierSum = NeumaierSum;
 // canonical in src/engine/thresholdAnalysis.js (const, not exported)
 global.DEFAULT_BISECTION_MAX_ITER = 100;
-// canonical in src/engine/evppi.js and src/engine/performanceEngine.js (loaded first by the page)
-global.EVPPICalculator = require('../../src/engine/evppi').EVPPICalculator;
+// canonical in src/engine/performanceEngine.js (loaded first by the page)
 global.Environment = require('../../src/engine/performanceEngine').Environment;
-global.NetworkMetaAnalysis = require('../../src/engine/nma').NetworkMetaAnalysis;
+// Deliberately NOT defined here: EVPPICalculator, NetworkMetaAnalysis. tests/ui/advancedUI.test.js relies on them being
+// absent ("engine references are null when unavailable"); the two suites that need them stay excluded in the workflow.
