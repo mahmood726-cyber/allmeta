@@ -1677,12 +1677,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       var fe = window._almLastFE ? window._almLastFE() : null;
       var re = window._almLastRE ? window._almLastRE() : null;
       var studies = window._almLastStudies ? window._almLastStudies() : [];
+      var state = window._almForestState ? window._almForestState() : null;
+      var measure = state && state.measure || "";
+      var inputUnits = ["OR", "RR", "HR"].indexOf(measure) >= 0 ? "log " + measure
+        : state && state.scale === "exp" ? "log effect" : measure || "input effect";
       var out = { _schema: 'forest-plot-results-v1', k: studies.length,
         re_method: 'PM', re_test: 'adhoc', confidence_level: 0.95,
         inference: 'Modified Hartung-Knapp: variance factor max(1,Qstar/(k-1)); t_(k-1)',
         I2_definition: '100*tau2/(tau2+v_typical)',
         prediction_interval: 't_(k-1)*sqrt(tau2+SE_modified_HK^2); an approximation',
-        analysis_scale: 'input', studies: studies.map(function (x) { return Object.assign({}, x); }) };
+        analysis_scale: 'input', effect_measure: measure || null, input_units: inputUnits,
+        studies: studies.map(function (x) { return Object.assign({}, x); }) };
       if (fe) {
         out.fe_mu = fe.mu;
         out.fe_ci_lb = fe.lo;
@@ -1936,6 +1941,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             ? (AlmCitation.CITATIONS["forest-plot"] || []) : [];
           var pool = s.pool || {};
           var opts = s.opts || {};
+          var isRatio = ["OR", "RR", "HR"].indexOf(s.measure) >= 0;
+          var inputScale = isRatio ? "log " + s.measure : s.scale === "exp" ? "log effect" : s.measure || "input effect";
           var rScript =
             "# Reproduce the displayed PM + modified Hartung-Knapp model\n" +
             "# R metafor: test='adhoc' is the q >= 1 floor, NOT raw test='knha'.\n" +
@@ -1953,7 +1960,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             appKey: "forest-plot",
             title: "Random-effects meta-analysis (forest plot)",
             subtitle: "k=" + (pool.k || 0) + ", method=" + (opts.method || "REML") + ", test=" + (opts.test || "knha"),
-            inputs: { options: opts, studies: s.studies || [] },
+            inputs: { options: Object.assign({}, opts, {
+              analysis_scale: inputScale,
+              display_scale: s.scale === "exp" ? "exponentiated axis; estimates and intervals remain on the analysis scale" : "analysis scale",
+            }), studies: s.studies || [] },
             results: {
               "effect (mu)": pool.mu != null ? pool.mu.toFixed(6) : "NA",
               "SE": pool.se != null ? pool.se.toFixed(6) : "NA",
