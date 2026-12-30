@@ -76,3 +76,22 @@ test('meta-regression: the new-study sentence does not claim to be wider than th
   const cardWidth = Number(c[2]) - Number(c[1]);
   if (own < cardWidth) expect(text).not.toContain('usually wider');
 });
+
+const DTA6 = 'S1,45,8,5,92\nS2,38,12,9,101\nS3,60,15,7,118\nS4,29,5,6,60\nS5,51,20,4,125\nS6,33,9,8,70';
+test('HSROC: a correlation stuck at 1.000 is not called a threshold effect', async ({ page }) => {
+  await page.goto('/hsroc/index.html'); await page.waitForTimeout(700);
+  await page.locator('#f-data').fill(DTA6); await page.locator('#f-data').dispatchEvent('input');
+  await page.locator('#btn-run').click();
+  await page.waitForTimeout(1500);
+  const t = await page.locator('body').innerText();
+  expect(t).toContain('not evidence of a threshold effect');
+  expect(t).not.toContain('threshold effect likely');
+});
+test('HSROC: identical studies show 0.000, not -0.000', async ({ page }) => {
+  await page.goto('/hsroc/index.html'); await page.waitForTimeout(700);
+  await page.locator('#f-data').fill('S1,45,8,5,92\nS2,45,8,5,92\nS3,45,8,5,92\nS4,45,8,5,92\nS5,45,8,5,92');
+  await page.locator('#f-data').dispatchEvent('input');
+  await page.locator('#btn-run').click();
+  await page.waitForTimeout(1500);
+  expect(await page.locator('body').innerText()).not.toMatch(/-0\.000/);
+});
