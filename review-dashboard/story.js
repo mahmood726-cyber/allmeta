@@ -70,6 +70,17 @@
     var pAbs = P.text(), absIn = el("input"); absIn.type = "number"; absIn.min = "0.1"; absIn.max = "999"; absIn.step = "any"; absIn.id = "baseline-risk"; absIn.setAttribute("aria-label", "Assumed baseline risk, events per 1,000 without treatment");
     var absLab = el("label", null, "Assumed baseline risk (events per 1,000 without treatment): "); absLab.appendChild(absIn); absLab.hidden = true; P.ctrl.appendChild(absLab);
     absIn.addEventListener("input", function () { var v = Number(absIn.value); window.AlmDashBaseline(absIn.value !== "" && v >= 0.1 && v < 1000 ? v : undefined); P.absUpdate(); });
+    var pThr = P.text(), thrIn = el("input"); thrIn.type = "number"; thrIn.step = "any"; thrIn.id = "importance-threshold"; thrIn.setAttribute("aria-label", "Smallest effect that matters");
+    var thrLab = el("label", null, "Smallest effect that matters (optional, " + (S.scale === "log" ? "e.g. 0.85 for a ratio" : S.scale === "fisher" ? "a correlation, e.g. 0.1" : "in the units of the effect") + "): "); thrLab.appendChild(thrIn); thrLab.hidden = true; P.ctrl.appendChild(thrLab);
+    thrIn.addEventListener("input", function () { var v = Number(thrIn.value); window.AlmDashThreshold(thrIn.value !== "" && D.validThreshold(v, S.scale) ? v : undefined); P.thrUpdate(); });
+    P.thrUpdate = function () {
+      var r = fit(), ok = D.nullOf(S.scale) !== null; pThr.hidden = thrLab.hidden = !ok; if (!ok) { pThr.textContent = ""; return; }
+      if (document.activeElement !== thrIn) thrIn.value = D.validThreshold(S.threshold, S.scale) ? String(S.threshold) : "";
+      var bad = thrIn.value !== "" && !D.validThreshold(S.threshold, S.scale); if (bad) { pThr.textContent = S.scale === "log" ? "Enter a ratio above 0 and not equal to 1, such as 0.85." : S.scale === "fisher" ? "Enter a correlation between -1 and 1 that is not 0." : "Enter a number that is not 0."; return; }
+      var im = D.importance(r, S.threshold, S.scale); if (!im) { pThr.textContent = ""; return; }
+      var b = im.text.join(" and "), msg = { beyond: "The whole 95% interval lies " + im.side + " the band of trivial effects, so the effect is large enough to matter on this threshold.", small: "The interval does not contain the no-effect value, but it lies entirely inside the band of trivial effects: statistically clear, yet smaller than the effect you said matters.", trivial: "The interval contains the no-effect value and lies entirely inside the band of trivial effects, so it rules out effects as large as the one you said matters.", straddle: "The interval reaches both trivial values and values that would matter, so these data cannot say which side of the threshold the effect is on." }[im.kind];
+      num(pThr, ["Against your threshold, effects between ", { n: b }, " count as too small to matter. " + msg]);
+    };
     P.absUpdate = function () {
       var r = fit(), cr = D.controlRisk(S.studies, S.exclude), ok = (S.measure === "OR" || S.measure === "RR") && cr; pAbs.hidden = absLab.hidden = !ok; if (!ok) { pAbs.textContent = ""; return; }
       var base = S.baseline !== undefined ? S.baseline : Math.round(cr.median * 1000 * 10) / 10, a = D.absoluteRisk(S.measure, r, base / 1000); if (document.activeElement !== absIn) absIn.value = S.baseline !== undefined ? S.baseline : String(base);
@@ -83,7 +94,7 @@
     };
     var W = 680, rowH = 25, left = 190, right = 20, n = S.studies.length, top = 34, H = top + (n + 2) * rowH + 40, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Forest plot; click a study to leave it out" }); P.fig.appendChild(svg);
     P.cap.textContent = "Squares: one study each, larger when it counts for more. Lines: 95% intervals. Click or press Enter on any study to leave it out and watch the number above change." + (S.studies.some(function (s) { return s.rob; }) ? " Square colour shows risk of bias: blue low, grey some concerns, orange high." : "");
-    P.update = function () { P.absUpdate();
+    P.update = function () { P.absUpdate(); P.thrUpdate();
       var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
       num(p, ["Taken together, the ", { n: String(r.k) }, " studies give a pooled effect"+(S.measure ? " (" + S.measure + ")" : "")+" of ", { n: f(show(r.mu)) }, " (95% interval ", { n: f(show(r.lo)) + " to " + f(show(r.hi)) }, ")." + (S.exclude.length ? " That is with " + S.exclude.length + " left out by you." : "")]);
       svg.textContent = ""; var lo = Infinity, hi = -Infinity, wsum = 0;
@@ -219,14 +230,25 @@
   function secFunnel() {
     var P = section("Small studies", "Do the small studies tell a different story?"), p = P.text();
     var W = 680, H = 340, svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Funnel plot" }); P.fig.appendChild(svg);
-    P.cap.textContent = "Each dot is a study: precise ones near the top. With no bias and no real differences between studies, dots scatter evenly inside the funnel. Click a dot to leave it out.";
+    var capBase = "Each dot is a study: precise ones near the top. With no bias and no real differences between studies, dots scatter evenly inside the funnel. Click a dot to leave it out.", showZ = false, showRE = false;
+    function tog(txt, id, set) { var l = el("label", null, " " + txt), c = el("input"); c.type = "checkbox"; c.id = id; l.insertBefore(c, l.firstChild); c.addEventListener("change", function () { set(c.checked); P.update(); }); P.ctrl.appendChild(l); return l; }
+    var zLab = tog("Show significance zones", "funnel-zones", function (v) { showZ = v; }); tog("Show the random-effects funnel", "funnel-re", function (v) { showRE = v; });
+    P.cap.textContent = capBase;
     P.update = function () {
-      var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; });
+      var r = fit(), ex = {}; S.exclude.forEach(function (i) { ex[i] = 1; }); var canZ = D.nullOf(S.scale) !== null; zLab.hidden = !canZ;
       var pts = S.studies.filter(function (s, i) { return !ex[i]; }).map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), eg = (pts.length >= 10 && window.AlmEgger) ? window.AlmEgger.eggerTest(pts) : null;
       num(p, [eg === null ? "With " + pts.length + " studies a test for lopsidedness would have too little power to say anything, so none is run. Look at the picture, and treat any pattern as a question rather than an answer." : eg.p < 0.1 ? "The funnel looks lopsided (Egger test p = " + f(eg.p, 3) + "): small studies give different effects from large ones. That can mean selective reporting, or simply that small studies differ from large ones." : "The funnel looks reasonably balanced (Egger test p = " + f(eg.p, 2) + ")."]);
       svg.textContent = ""; var maxSe = 0, lo = Infinity, hi = -Infinity; S.studies.forEach(function (s) { var se = Math.sqrt(s.vi); maxSe = Math.max(maxSe, se); lo = Math.min(lo, s.yi); hi = Math.max(hi, s.yi); });
-      lo = Math.min(lo, r.mu - 1.96 * maxSe, 0); hi = Math.max(hi, r.mu + 1.96 * maxSe, 0); var L = 30, T = 16, B = 44, X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - 20); }, Y = function (se) { return T + se / maxSe * (H - T - B); };
+      lo = Math.min(lo, r.mu - 1.96 * maxSe, 0); hi = Math.max(hi, r.mu + 1.96 * maxSe, 0); if (showRE && r.tau2 > 0) { var w2 = 1.96 * Math.sqrt(maxSe * maxSe + r.tau2); lo = Math.min(lo, r.mu - w2); hi = Math.max(hi, r.mu + w2); } var L = 30, T = 16, B = 44, X = function (v) { return L + (v - lo) / (hi - lo) * (W - L - 20); }, Y = function (se) { return T + se / maxSe * (H - T - B); };
       svg.appendChild(sv("polygon", { points: X(r.mu) + "," + Y(0) + " " + X(r.mu - 1.96 * maxSe) + "," + Y(maxSe) + " " + X(r.mu + 1.96 * maxSe) + "," + Y(maxSe), fill: "var(--accent-soft)" })); svg.appendChild(sv("line", { x1: X(r.mu), x2: X(r.mu), y1: Y(0), y2: Y(maxSe), stroke: "var(--ink)" }));
+      var zoneNote = "";
+      if (showZ && canZ) { // where a study's own result would be clear on its own: |effect| above 1.96 SE (p<0.05) or 2.576 SE (p<0.01), against no effect
+        [[1.96, .09], [2.576, .13]].forEach(function (zz) { [1, -1].forEach(function (sd) { var edge = sd > 0 ? hi : lo, seE = Math.min(maxSe, Math.abs(edge) / zz[0]); svg.appendChild(sv("polygon", { points: X(0) + "," + Y(0) + " " + X(sd * zz[0] * seE) + "," + Y(seE) + " " + X(edge) + "," + Y(seE) + " " + X(edge) + "," + Y(0), fill: "var(--warn)", opacity: zz[1] })); }); });
+        zoneNote = " Shaded: the study's own result would be statistically clear (p below 0.05, darker below 0.01); the pale middle is where it would not be. If small studies sit mostly in the shaded zones and the pale middle is nearly empty, that fits selective reporting, but a large true effect or real differences between studies can look the same.";
+      }
+      if (showRE && r.tau2 > 0) { [1, -1].forEach(function (sd) { var pts2 = []; for (var q = 0; q <= 24; q++) { var se = maxSe * q / 24; pts2.push(X(r.mu + sd * 1.96 * Math.sqrt(se * se + r.tau2)) + "," + Y(se)); } svg.appendChild(sv("polyline", { points: pts2.join(" "), fill: "none", stroke: "var(--ink)", "stroke-dasharray": "4 3", "stroke-width": 1.2 })); }); zoneNote += " Dashed: where 95% of studies would fall if true effects differ by the estimated between-study spread (wider than the plain triangle, which allows for chance only)."; }
+      else if (showRE) zoneNote += " No dashed lines: this analysis has no between-study spread (it is estimated as zero, or a common effect is assumed), so the random-effects funnel is the plain triangle.";
+      P.cap.textContent = capBase + zoneNote;
       zeroLine(svg, X, T, H - B, "");
       S.studies.forEach(function (s, i) { var off = !!ex[i], c = sv("circle", { cx: X(s.yi), cy: Y(Math.sqrt(s.vi)), r: 5.5, fill: off ? "none" : "var(--accent)", stroke: off ? "var(--off)" : "var(--accent)", "stroke-width": 1.6, tabindex: 0, role: "button", "aria-label": s.label, style: "cursor:pointer" });
         c.addEventListener("click", function () { toggle(i); }); c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(i); } });

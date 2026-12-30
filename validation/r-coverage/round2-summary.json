@@ -1,6 +1,6 @@
 {
-  "audited_commit": "d091fe82baaa3bdbbb8ed03275397e61c8d5e324",
-  "node": "v24.15.0",
+  "audited_commit": "c32b31b98fa2e38934f5ce2491cff749c6099b40",
+  "node": "v20.20.2",
   "selected_pages": [
     "rve-meta",
     "multivariate-ma",
@@ -77,33 +77,27 @@
   },
   "numeric_by_class": {
     "one_study": 12,
-    "two_studies": 25,
+    "two_studies": 26,
     "tiny_variances": 26,
-    "huge_variances": 19,
-    "zero_cells": 9,
+    "huge_variances": 14,
+    "zero_cells": 10,
     "all_zero_or_one": 4,
     "identical_studies": 27,
-    "large_k": 23,
+    "large_k": 24,
     "missing_values": 8,
-    "mixed_sign": 29,
-    "dominant_weight": 21
+    "mixed_sign": 30,
+    "dominant_weight": 23
   },
   "attempted_total": 279,
-  "numeric_total": 203,
+  "numeric_total": 204,
   "records": 328,
   "decisions": {
-    "agreement": 183,
+    "agreement": 186,
     "documented choice": 88,
-    "oracle unavailable": 32,
-    "R numerics": 18,
-    "page defect": 7
+    "oracle unavailable": 34,
+    "R numerics": 20
   },
-  "candidate_pages": [
-    "dose-response-ma",
-    "gosh",
-    "multilevel-ma",
-    "prediction-interval-ma"
-  ],
+  "candidate_pages": [],
   "pages": {
     "rve-meta": {
       "scope": "AlmRVE.fitCORR, intercept only, one effect per independent study, rho=0.8; robust SE.",
@@ -289,10 +283,10 @@
   "provenance": {
     "rve-meta": {
       "sources": {
-        "rve-meta/index.html": "51443e7fb615256f2680661dde93445d96a81caca9cbf0546fbc59b0f6842b2a",
+        "rve-meta/index.html": "034efb3476dd2fcbbec8a18f33034fe72af1ab296bf1f83e5b23cce4e14f459a",
         "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
         "shared/rve-eigen.js": "1ba59267012094be448bf54747f7fd6d2231244d5b1a3aae6f73b123c4b15877",
-        "shared/rve.js": "d4198d022a516e6c055cf08f0b40c3ada46efa2302e1e0ac48a4e771a0a88ff1"
+        "shared/rve.js": "7bc9b73d7549ebcc10f724f567d45bca15ff445b1c30ddf34a8175503ce8e782"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
       "startup_error": null
@@ -327,7 +321,7 @@
     },
     "beta-binomial-ma": {
       "sources": {
-        "beta-binomial-ma/index.html": "7d57d4bad7d0e969e93409e88fb60cd6402aba11e0242a2084f4ffe08dab03e7",
+        "beta-binomial-ma/index.html": "dee4d33d3e2a8c2a4ed7d7cb6a0c855665dede95a7e1444630ac649ee44a667b",
         "shared/beta-binomial-ma.js": "323b421c029192a3aa88e4fd85b17e58aee925d10c323f7deeaccf5ebb8839b0"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -352,16 +346,16 @@
     },
     "dose-response-ma": {
       "sources": {
-        "dose-response-ma/index.html": "ea9f3469cadd276fd3393af0649598395e3c9518cf1090c5152546f37945913b",
+        "dose-response-ma/index.html": "8145805692f139f749f9d845c7661511353938ddb60ff9d979cc00b016445f97",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
-        "shared/dose-response.js": "6bc450f76d6f011248e2935bdff71e3e05b4f87ace6c0841b405d0436f732b1e"
+        "shared/dose-response.js": "556d2361cfec56d22ad34911c2b8574124605fc6ae466f5f85bf407a48cb0eeb"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
       "startup_error": null
     },
     "gosh": {
       "sources": {
-        "gosh/index.html": "35e0e914b1fe4a3ec21a89aac762a591395908ddd56e28b0c56f882c604d1c9d",
+        "gosh/index.html": "8f3e1685265a9931c3f2190f9cf29af05156116af18085652cfd3b6072faa76c",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -378,7 +372,7 @@
     },
     "proportion-ma": {
       "sources": {
-        "proportion-ma/index.html": "36faf9342937fc95c6c97d69c13fe30fbc12431a019da89f4e6288091b85995d",
+        "proportion-ma/index.html": "12f68fa274bcdab25e8066f70326a676aa64fba9072660c3b76a2f0293cc5676",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -386,10 +380,10 @@
     },
     "multilevel-ma": {
       "sources": {
-        "multilevel-ma/index.html": "86eab045d34703325766919923a4536b7c35adca52b1ed927c75a00b791283d3",
+        "multilevel-ma/index.html": "c2478ed76bdb5d3f3634760a496f6e7de56e3976ef8de7b4fa0e4b8312834233",
         "shared/stats-qt.js": "34a8e3986f158587d42957d6601880fe7b256e1d387d8d3395205775d136c3c7",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
-        "shared/multilevel-reml.js": "a07da289a9d341866d8fdb69cf83434bc815805f06fa8f27e908ad5aae200364"
+        "shared/multilevel-reml.js": "8ad3e5cc3c4839a94bff2d6f47a56ee52006b8a6f48e0187aa1446ec9dc8c458"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
       "startup_error": null
@@ -411,7 +405,7 @@
     },
     "crossed-ma": {
       "sources": {
-        "crossed-ma/index.html": "d77fb58db442084f564104a61658ee8699ee9e11ccc1ab5415c8f42b58f0bc74",
+        "crossed-ma/index.html": "8119380a8ab8699d15b788f564f7e8a283ba776aee925e00aee234e84fb1fc32",
         "shared/crossed-ma.js": "94b6f8712882a1fc156843245ca8dbdda3fec388364c45476283987493ccb3cc"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -463,10 +457,10 @@
     },
     "prediction-interval-ma": {
       "sources": {
-        "prediction-interval-ma/index.html": "62927c5563ae808a4632ac8d61b0131db72c41115dc886a8926f2aea84341f80",
+        "prediction-interval-ma/index.html": "929eb8789ca345afc33819637ed7113951dc74dcbec33c01af329d64be28735f",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
         "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7",
-        "shared/pima.js": "25be685992d04cdbe0d6b4a9df26a362466b0a909e3fec0201ae7b0dcb5aabf7"
+        "shared/pima.js": "54b8a0aefb7fab594b0f1573ce21e0e2e70c61bdf50dd71293999fbcbad1d63c"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
       "startup_error": null
@@ -476,7 +470,7 @@
         "exact-rare-events/index.html": "1d63a08b4f4c8f82ee195df5ca37007dfb46b4d9f86b9cdf775cc008027a7044",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
         "shared/rate-glmm.js": "b449ccb119eb140f5196635b7bea222bd2be4099c1f0a0e205d81b4f53cae5f7",
-        "shared/pima.js": "25be685992d04cdbe0d6b4a9df26a362466b0a909e3fec0201ae7b0dcb5aabf7",
+        "shared/pima.js": "54b8a0aefb7fab594b0f1573ce21e0e2e70c61bdf50dd71293999fbcbad1d63c",
         "shared/gmeta-exact.js": "ff7686a617accce70f3c4de61483f7f22705a8687a7fa9784555315ad17fb07c"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -501,7 +495,7 @@
     },
     "missing-outcome-ma": {
       "sources": {
-        "missing-outcome-ma/index.html": "98a99e50973208c5521b4ac2c25631553818702e076dbc6b7cb577f17f8f6b29",
+        "missing-outcome-ma/index.html": "73040abe90727f10eeb460b6458910b2adc71a6de585eb12f0785e64b0783bd7",
         "shared/ma-core.js": "a26ef988813c3accad6937defeb4f6535fbbd5962a1a0a948832bf1cab0425b7",
         "shared/missing-outcome.js": "49642fa3996cf00a0ce67677f934cd8e5d6ca97ed8a01c2e9fa7db98db431117"
       },
@@ -527,7 +521,7 @@
     },
     "dta-sroc": {
       "sources": {
-        "dta-sroc/index.html": "1cd6bf3e57b29b7f6497965a82cdd1675b8d9a015b59e2a80417ce7f54d58f45",
+        "dta-sroc/index.html": "1253dbdf6e97fc7866e4f874b3ec8e59c067f13d609017683c30a8221e084ac4",
         "shared/dta-bivariate.js": "6c6e7446c28a1b028823514997344ccfa97e2f2eaeec7fd0678f8567183f873a"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -535,7 +529,7 @@
     },
     "dta-glmm": {
       "sources": {
-        "dta-glmm/index.html": "415ec9a74abdf72cfc84e393dfce8a1d6b30f68fd553db542451f7d3efac1649",
+        "dta-glmm/index.html": "b7f6674141666f9aa2d1d639e9ff1fd257c8dd9e759b72b521560fb66a795c2a",
         "shared/dta-glmm.js": "8e585bd177dc717a2895db84d2d0291ecb52fc270a9f7397fe667525aa0e38a5"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -543,7 +537,7 @@
     },
     "hsroc": {
       "sources": {
-        "hsroc/index.html": "0e87ea53fbf7f4b4b1a4368061621e8c5ac64db108fb6e40c4d8639cd512d47c",
+        "hsroc/index.html": "1e13e93f998b27ffa6fee100657f55cd160af3a034c7f72995adba0d62a9cea4",
         "shared/dta-bivariate.js": "6c6e7446c28a1b028823514997344ccfa97e2f2eaeec7fd0678f8567183f873a"
       },
       "transport": "Node vm; unchanged page engine, inert DOM; no UI coverage",
@@ -624,7 +618,7 @@
     "nma"
   ],
   "environment": {
-    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "R": "R version 4.6.0 (2026-04-24)",
     "packages": [
       {
         "package": "metafor",
@@ -635,7 +629,7 @@
       {
         "package": "meta",
         "loaded": true,
-        "version": "8.5.0",
+        "version": "9.0.0",
         "error": null
       },
       {
@@ -647,13 +641,13 @@
       {
         "package": "netmeta",
         "loaded": true,
-        "version": "3.6.1",
+        "version": "3.9.0",
         "error": null
       },
       {
         "package": "jsonlite",
         "loaded": true,
-        "version": "2.0.0",
+        "version": "2.1.0",
         "error": null
       },
       {
@@ -665,13 +659,13 @@
       {
         "package": "lme4",
         "loaded": true,
-        "version": "2.0.1",
+        "version": "2.1.0",
         "error": null
       },
       {
         "package": "mvtnorm",
         "loaded": true,
-        "version": "1.4.1",
+        "version": "1.5.0",
         "error": null
       },
       {
@@ -689,7 +683,7 @@
       {
         "package": "clubSandwich",
         "loaded": true,
-        "version": "0.7.0",
+        "version": "0.7.1",
         "error": null
       },
       {

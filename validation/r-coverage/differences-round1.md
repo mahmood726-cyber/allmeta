@@ -1,5 +1,26 @@
 # R/page differences and formula adjudication
 
+Re-run on **2026-12-29** at commit `c32b31b98fa2e38934f5ce2491cff749c6099b40` in **R 4.6.0**, metafor 5.2-1 (Ubuntu 26.04.1). Page sources match main `e9fe806d96cf62f8b2467d01758d0b089736fc7d`; the execution commit differs only in the workflow. These are recorded comparisons, not a declaration of numerical correctness.
+
+| Generic disposition | Old | Re-run |
+|---|---:|---:|
+| agree_on_exposed_fields | 253 | 246 |
+| page_refused_R_returned | 64 | 72 |
+| R_could_not_run_raw | 19 | 24 |
+| candidate_defect | 2 | 0 |
+| candidate_range_refusal | 4 | 0 |
+| documented_stopping_rule | 5 | 5 |
+| both_refused | 33 | 33 |
+| no_finite_comparable_output | 4 | 4 |
+| guarded_internal_difference | 3 | 3 |
+
+The current raw ledger has no candidate-labelled records. The five candidate sections below preserve findings at `d091fe8`; they are historical, with subsequent repairs noted. Round-two old/new changes and all 24 R failures are in [RENEWAL.md](RENEWAL.md). The original raw bundle is unavailable; historical numerical passages refer to that old run, not the new manifest.
+
+
+Inventory renewal: 175 tracked index pages = 172 historical rows plus assumption-sliders, checked-against-r and review-checker, copied from the new raw inventory. No R execution is credited to these three pages. Historical rank values and new-page rank values belong to different snapshots; the original run selection is retained, not re-ranked.
+
+## Historical first-round narrative at d091fe8
+
 **Five candidate page defects; no fixes made here (D01 has since been repaired on main).** These are grouped by affected page/implementation, not by every differing output field. Raw disagreements caused by R numerics, documented choices, invalid internal calls, and unavailable oracles are separate below.
 
 All numeric values below come from the recorded runs. The generic inputs are `runs/inputs.json` (regenerated, not committed); native count inputs are `runs/rare-events-glmm-inputs.json` (regenerated, not committed). Full raw and adjudicated differences, including nonfinite values and every R failure, are in `runs/all-differences.json` (regenerated, not committed).
@@ -28,6 +49,9 @@ Page: tau2=0, mu=8.5e-20, SE=1e-10. Stable R/formula: tau2=34.1666666667, mu=2.3
 
 For this one-contrast model, C = 2·sum(i<j, wi·wj)/sum(wi), Q = sum(wi·(yi−mu_FE)^2), and tau2 = max(0,(Q−(k−1))/C). The positive-cross-product calculation avoids cancellation. `nma-inconsistency/index.html:403` subtracts large nearly equal traces, then treats the rounded result as zero. **The page is wrong; the stable formula is right.** PM agrees on the pooled fit; default R Q/I2 also suffer cancellation and are separately adjudicated. This is another current reproduction in the historical H003 family.
 
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
+
 ## D03 — forest-plot: valid huge variances abort the full analysis
 
 `AlmForestPooling.analyze([{est:-2e75,se:1e75},{est:0,se:1e75},{est:4e75,se:1e75}], {method:"DL",ci:"classic",pi:"V"})` in the actual forest page. PM/REML and HK variants also record the refusal.
@@ -35,6 +59,9 @@ For this one-contrast model, C = 2·sum(i<j, wi·wj)/sum(wi), Q = sum(wi·(yi−
 The page throws `Q-profile search could not bracket the confidence bound`, preventing the pool from being returned. In equal variances, Q(tau2)=sum((yi−mean(yi))^2)/(v+tau2), so each variance bound is max(0,sumSquares/qchisq(prob,k−1)−v).
 
 Independent R evaluation gives lower=1.53012695303e+150, upper=3.67646975249e+152. The current bracketing loop stops at 1.60693804426e+60, far below those finite bounds. See `shared/heterogeneity-ci.js:86` and `runs/formula-checks.json` (regenerated, not committed). **The formula/R bound is finite and correct; this is a page numerical-range limitation.** It fails closed, not by publishing a fabricated interval. It is a candidate defect because a secondary interval search blocks an otherwise finite primary analysis; it is not a documented estimator choice.
+
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
 
 ## D04 — multi-outcome-ma: bivariate precision loss under a dominant study
 
@@ -53,6 +80,9 @@ For two complete studies, let d=y2−y1 and D=V1+V2. When s=dᵀD⁻¹d>1, the R
 
 **Neither default numerical fit reaches the 1e-6 relative criterion on all fields.** The page is substantially closer than R, but its tau2 and uncertainty still differ from the closed form; record this as a precision candidate, not evidence that R is automatically right. Other identifiable bivariate configurations with formula references agree at the screening tolerance. Ordinary/large-k formula checks use the profile REML objective and analytic score; equal-variance and two-study checks have closed forms. See [runs/joint-formula-checks.py](runs/joint-formula-checks.py) and `runs/joint-comparisons.json` (regenerated, not committed).
 
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
+
 ## D05 — rare-events-glmm: one very large study, two likelihood maxima
 
 The `dominant_binary` / `UM.FS` record is not reproducible. The recorded Windows run gives a log odds ratio of 0.520 (OR 1.68, tau2 0.923); the same page and input in Chromium on Linux gives -0.230 (OR 0.79, tau2 0.259). R could not fit it, so the table below lists it only as unavailable.
@@ -68,6 +98,9 @@ With one large study the likelihood can have two maxima. A realistic input, even
 | R rma.glmm UM.RS | -1.0936 | 0.0286 | 0 | |
 
 A lower deviance is a higher likelihood, so page and R both stop at the lesser maximum for UM.FS. For UM.RS the page and R choose different maxima. **Candidate defect:** the page should compare its fit with tau2 = 0 and say when two maxima exist.
+
+
+Repaired on main in #2328, commit `6082537ec`; the 2026-12-29 raw run contains no candidate-labelled record for this page. The numbers above are historical. See [RENEWAL.md](RENEWAL.md) for scope and reproduction limits.
 
 ## Differences resolved without a page defect
 

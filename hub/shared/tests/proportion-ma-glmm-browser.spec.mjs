@@ -12,7 +12,7 @@ test('keyboard user gets the GLMM without R; main table and R panel untouched', 
   const plusBefore = await page.locator('#alm-plus').innerHTML();
   await run(page).focus(); await page.keyboard.press('Enter');
   await expect(page.locator('#gb-status')).toContainText('Fitted in the browser (7-point adaptive Gauss-Hermite quadrature), k = 7.');
-  await expect(page.locator('#gb-body tr')).toHaveCount(11);
+  await expect(page.locator('#gb-body tr')).toHaveCount(12);
   const expected = await page.evaluate(() => {
     const r = AlmPropGlmmBrowser.fit(AlmPropPlusCore.parse(document.getElementById('src').value), { nAGQ: 7 });
     return r.mu.toFixed(4) + ' [' + r.ciLo.toFixed(4) + '; ' + r.ciHi.toFixed(4) + ']';
@@ -41,7 +41,7 @@ test('studies with 0 events are kept; numbers equal what metaprop(method = "GLMM
 
 test('changing the input or the quadrature clears stale results; Laplace is available', async ({ page }) => {
   await run(page).click();
-  await expect(page.locator('#gb-body tr')).toHaveCount(11);
+  await expect(page.locator('#gb-body tr')).toHaveCount(12);
   await page.selectOption('#gb-nagq', '1');
   await expect(page.locator('#gb-body tr')).toHaveCount(0);
   await expect(page.locator('#gb-status')).toHaveText('Not fitted for the current input.');
@@ -78,7 +78,7 @@ test('every study with 0 events is refused with a reason and no numbers', async 
 // effect: TE.random 0.47075295303669318 (proportion 0.6156), seTE.random 0.0042240486332238113, tau^2 = 0.
 test('a CSV upload with CRLF line ends clears the fit; two studies of 118,417 are fitted as metaprop gives them', async ({ page }) => {
   await run(page).click();
-  await expect(page.locator('#gb-body tr')).toHaveCount(11);
+  await expect(page.locator('#gb-body tr')).toHaveCount(12);
   const csv = 'events,total,label\r\n72893,118417,A\r\n72893,118417,B\r\n';
   await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'large.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await expect(page.locator('#src')).toHaveValue('72893, 118417, A\n72893, 118417, B');
@@ -112,4 +112,18 @@ test('a blank line between studies is read as the main table reads it', async ({
   await run(page).click();
   await expect(page.locator('#gb-status')).toContainText('k = 4.');
   await expect(page.locator('#gb-body tr[data-key="random"] td').nth(1)).toHaveText('0.1286 [0.0348; 0.3765]');
+});
+
+test('few-study row: PLSBC interval equals the module, contains the Wald interval of the GLMM row, and the Wald row is unchanged', async ({ page }) => {
+  await page.fill('#src', '0, 20, A\n3, 40, B\n10, 50, C\n25, 60, D');
+  await run(page).click();
+  const cell = (key, i = 0) => page.locator(`#gb-body tr[data-key="${key}"] td`).nth(i);
+  await expect(cell('random', 1)).toHaveText('0.1286 [0.0348; 0.3765]');   // unchanged Wald row
+  const got = await page.evaluate(() => {
+    const rows = AlmPropGlmmBrowser.parse(document.getElementById('src').value), b = AlmGlmmPlsbc.plsbc(rows, { nAGQ: 7 }), w = AlmPropGlmmBrowser.fit(rows, { nAGQ: 7 });
+    return { txt: b.mu.toFixed(4) + ' [' + b.ciLo.toFixed(4) + '; ' + b.ciHi.toFixed(4) + ']', wider: b.ciLo < w.ciLo && b.ciHi > w.ciHi };
+  });
+  await expect(cell('plsbc', 0)).toHaveText(got.txt);
+  expect(got.wider).toBe(true);
+  await expect(page.locator('#gb-body tr[data-key="plsbc"] th')).toContainText('simplified Bartlett correction');
 });

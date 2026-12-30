@@ -76,19 +76,36 @@
       ap.appendChild(el("p", "hint", "Papers differ in how they estimate the between-study variance and the interval, and the answer moves with it. Choose what the paper used to see this data analysed that way; the result above is not changed. The table shows every combination."));
       var row = el("div", "row"), se = el("select"), sc2 = el("select"), out2 = el("div"); se.id = "ap-est"; sc2.id = "ap-ci"; se.setAttribute("aria-label", "Between-study variance estimator"); sc2.setAttribute("aria-label", "Interval");
       AP.ESTIMATORS.forEach(function (e) { var o = el("option", null, e[1]); o.value = e[0]; se.appendChild(o); }); AP.INTERVALS.forEach(function (c) { var o = el("option", null, c[1]); o.value = c[0]; sc2.appendChild(o); });
-      se.value = "DL"; sc2.value = "z"; row.appendChild(se); row.appendChild(sc2); ap.appendChild(row); ap.appendChild(out2);
+      se.value = "DL"; sc2.value = "z"; row.appendChild(se); row.appendChild(sc2);
+      var pre = el("select"); pre.id = "ap-preset"; pre.setAttribute("aria-label", "Settings a paper may have used"); AP.PRESETS.forEach(function (x) { var o = el("option", null, x[1]); o.value = x[0]; pre.appendChild(o); });
+      pre.addEventListener("change", function () { if (!pre.value) return; var v = pre.value.split("|"); se.value = v[0]; sc2.value = v[1]; drawAP(); });
+      function own() { pre.value = [se.value, sc2.value].join("|"); if (pre.selectedIndex < 0) pre.value = ""; drawAP(); } // the preset menu follows the two menus
+      row.appendChild(pre);
+      // Proportions: papers also pool on other scales. Shown beside, never replacing the page's logit result.
+      var tr = null, RCk = window.AlmReviewChecker, pv = null;
+      if (RCk && fx.type === "proportion" && fx.studies.every(function (s) { return s.pn !== undefined; })) {
+        pv = RCk.proportionVariants(fx.studies.map(function (s) { return { x: s.px, n: s.pn, label: s.label }; }));
+        tr = el("select"); tr.id = "ap-scale"; tr.setAttribute("aria-label", "Scale the proportions are pooled on");
+        [["logit", "Pooled on the logit scale (as above)"]].concat(pv.map(function (v, i) { return [String(i), "Pooled " + v.what]; })).forEach(function (x) { var o = el("option", null, x[1]); o.value = x[0]; tr.appendChild(o); });
+        tr.addEventListener("change", function () { drawAP(); }); row.appendChild(tr);
+      }
+      ap.appendChild(row); ap.appendChild(out2);
       function drawAP() {
-        out2.textContent = ""; var r = AP.compare(fx.studies, { estimator: se.value, ci: sc2.value, back: back, scale: sc });
+        out2.textContent = ""; var V = tr && tr.value !== "logit" ? pv[Number(tr.value)] : null;
+        var r = AP.compare(V ? V.studies : fx.studies, { estimator: se.value, ci: sc2.value, back: V ? V.back : back, scale: V ? "proportion" : sc });
+        if (V) out2.appendChild(msg("warn", "These are proportions pooled " + V.what + ", the way some papers do. The result above, on the logit scale, is not changed. In R the table is first turned into effects with escalc(measure = \"" + (/PFT/.test(V.what) ? "PFT" : /PAS/.test(V.what) ? "PAS" : "PR") + "\", xi, ni)."));
+        var prd = V ? (/PFT/.test(V.what) ? "predict(res, transf = transf.ipft.hm, targs = list(ni = ni))" : /PAS/.test(V.what) ? "predict(res, transf = transf.iarcsin)" : "predict(res)") : sc === "log" ? "predict(res, transf = exp)" : sc === "logit" ? "predict(res, transf = transf.ilogit)" : sc === "fisher" ? "predict(res, transf = transf.ztor)" : "predict(res)";
+        var fn = AP.fewNote(r); if (fn) out2.appendChild(msg("warn", fn.text));
         if (!r || !r.chosen || r.chosen.error) { out2.appendChild(msg("warn", "This setting could not be fitted for these data.")); return; }
         var c = r.chosen; out2.appendChild(el("p", "big", "With these settings (" + se.options[se.selectedIndex].text + ", " + sc2.options[sc2.selectedIndex].text + "): " + fmt(c.est) + " (95% CI " + ci(c) + ")"));
-        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + ci(c.pi) : "") + ". In R: res <- " + r.rCall + "; predict(res)"));
+        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + ci(c.pi) : "") + ". In R: res <- " + r.rCall + "; " + prd));
         if (cc) out2.appendChild(msg("warn", "Some studies give several effects. This panel, like the R call, treats every row as a separate study, so its intervals can be too narrow; see the panel on several effects per study."));
         if (r.spread && r.spread.excludesNull !== null && r.spread.excludesNull > 0 && r.spread.excludesNull < r.spread.n) out2.appendChild(msg("warn", "The conclusion depends on the method: the interval excludes no effect in " + r.spread.excludesNull + " of the " + r.spread.n + " combinations and includes it in the rest."));
         else if (r.spread && r.spread.excludesNull !== null) out2.appendChild(el("p", "hint", "The conclusion about no effect is the same in all " + r.spread.n + " combinations."));
         var rows = r.grid.filter(function (g) { return !g.error; }).map(function (g) { return [AP.ESTIMATORS.filter(function (e) { return e[0] === g.estimator; })[0][1], AP.INTERVALS.filter(function (i) { return i[0] === g.ci; })[0][1], fmt(g.est), ci(g)]; });
         out2.appendChild(tbl(["Variance estimator", "Interval", "Pooled", "95% CI"], rows, "All combinations of estimator and interval"));
       }
-      se.addEventListener("change", drawAP); sc2.addEventListener("change", drawAP); drawAP(); host.appendChild(ap);
+      se.addEventListener("change", own); sc2.addEventListener("change", own); own(); host.appendChild(ap);
     }
     return host;
   }

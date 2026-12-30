@@ -1,0 +1,79 @@
+name: Validation sweep (sliced R comparisons)
+
+# Synthetic, seeded inputs only. Never put Cochrane data, keys or private files in this workflow.
+# Dispatch needs this file on the default branch; until then it runs on pull_request for its own paths (smoke slice only).
+'on':
+  workflow_dispatch:
+    inputs:
+      slice:
+        description: Slice to run (smoke, engine, plots)
+        required: true
+        default: smoke
+        type: choice
+        options: [smoke, engine, plots]
+      n:
+        description: Number of synthetic datasets (blank = slice default)
+        required: false
+        type: string
+      seed:
+        description: Seed
+        required: false
+        default: '20261230'
+        type: string
+  pull_request:
+    paths:
+      - 'validation/sweep/**'
+      - '.github/workflows/validation-sweep.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-sweep-${{ github.ref }}-${{ inputs.slice || 'pr' }}
+  cancel-in-progress: true
+
+jobs:
+  slice:
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: ${{ github.event_name == 'pull_request' && fromJSON('["smoke","plots"]') || fromJSON(format('["{0}"]', inputs.slice)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::metafor
+            any::jsonlite
+          dependencies: '"hard"'
+          cache-version: validation-sweep-v1
+      - name: Run slice
+        env:
+          SLICE: ${{ matrix.slice }}
+          N: ${{ inputs.n }}
+          SEED: ${{ inputs.seed || '20261230' }}
+        run: |
+          set -euo pipefail
+          R --version | head -1
+          Rscript -e 'cat("metafor", as.character(packageVersion("metafor")), "\n")'
+          args=(--slice "$SLICE" --seed "$SEED" --out "$RUNNER_TEMP/sweep")
+          if [ -n "${N:-}" ]; then args+=(--n "$N"); fi
+          python validation/sweep/run_slice.py "${args[@]}"
+      - name: Upload raw outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-sweep-${{ matrix.slice }}-${{ github.sha }}
+          path: ${{ runner.temp }}/sweep
