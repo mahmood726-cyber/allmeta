@@ -21,14 +21,16 @@
  */
 (function () {
   "use strict";
-  if (window.__almChartExportAuto) return;           // singleton
+  if (typeof window === "undefined" || typeof document === "undefined" || window.__almChartExportAuto) return;           // singleton
   window.__almChartExportAuto = true;
 
   // Resolve this script's own URL so we can lazy-load the vendored jsPDF
   // (hub/shared/vendor/jspdf.min.js) relative to it — no per-app <script> tag.
   var SELF_SRC = (document.currentScript && document.currentScript.src) || (function () {
-    var ss = document.getElementsByTagName('script');
-    for (var i = ss.length - 1; i >= 0; i--) if (/chart-export-auto\.js(\?|$)/.test(ss[i].src)) return ss[i].src;
+    try {
+      var ss = document.getElementsByTagName('script');
+      for (var i = ss.length - 1; i >= 0; i--) if (/chart-export-auto\.js(\?|$)/.test(ss[i].src)) return ss[i].src;
+    } catch (e) { /* stub DOM */ }
     return '';
   })();
   var _pdfState = 0; // 0 = not requested, 1 = loading, 2 = ready, -1 = failed
@@ -418,7 +420,7 @@
     } catch (e) { /* the export bar is optional; never break the host page (or a headless test DOM) */ }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  if (document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', start);
   else start();
 
   window.alm = window.alm || {};
