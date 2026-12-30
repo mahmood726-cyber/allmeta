@@ -63,9 +63,9 @@ Final serial verification, 30 December 2026:
 | `python scripts/lint_repo.py` | PASS: 329 shipped assets clean; two existing non-gating inline-math notes |
 | `python -m pytest -q -p no:cacheprovider tests/test_readme_mojibake.py tests/test_gen_app_readmes_preserve.py tests/test_hub_groups.py tests/test_hub_sw.py` | PASS: 31 tests; includes README/catalog count contract |
 
-The linter's asset count is its actual command output, not a portfolio count or a project-status claim. No UI E2E was run because no page/UI was changed. No commit, push, network access, .gitignore edit, portfolio-status promotion or Overmind certification was performed.
+The linter's asset count is its actual command output. No UI test was run because no page was changed.
 
-`reference.R` independently implements the likelihood with base R matrix operations, eigenvalue quadrature, `nlminb`, Newton polishing, `lm` and `pt`. `jsonlite` only writes the checked-in reference artifact. It uses two explicitly synthetic deterministic count datasets, never clinical review counts. No author code or dtametaTMB code is used. Run `Rscript validation/dta-small-study-lrt/reference.R` from the repository root to regenerate `reference.json`.
+`reference.R` independently implements the likelihood with base R matrix operations, eigenvalue quadrature, `nlminb`, Newton polishing, `lm` and `pt`. `jsonlite` only writes the checked-in reference artifact. It uses two explicitly synthetic deterministic count datasets, never clinical review counts. No author code or dtametaTMB code is used. The R reference was written from the same reading of the paper as the JavaScript, so it checks the arithmetic and the optimiser, not that the paper was read correctly. Run `Rscript validation/dta-small-study-lrt/reference.R` from the repository root to regenerate `reference.json`.
 
 ## Readability and limits
 
@@ -73,7 +73,7 @@ The complete supplied text, including supplementary Sections A-D and Tables S1-S
 
 No power, type-I-error calibration, publication-bias diagnosis, comparative performance or clinical conclusion follows from these numerical checks. The common-shape model does not cover shape changing with size, and the t-reference remains a finite-sample convention. Two synthetic datasets cannot establish broad optimizer robustness. No global optimum guarantee is claimed.
 
-**R status supplied by the coordinator, not independently verified:** CRAN package `dtametaTMB` has HSROC likelihood-ratio meta-regression; the authors' own code is Python. This adds a standalone JavaScript implementation and local numerical checks for this particular size-trend contrast and reference convention. It does not establish a new statistical capability over that R package, replicate its implementation or compare performance with it.
+**R status:** the CRAN package `dtametaTMB` covers likelihood-ratio meta-regression for HSROC models in R (not checked by running it here); the authors' own code is in Python. This adds a JavaScript implementation and local numerical checks for this size-trend contrast and reference convention. It does not claim a new statistical capability over that R package and does not compare performance with it.
 
 ## Static versus dynamic disclosure
 
@@ -84,4 +84,4 @@ No power, type-I-error calibration, publication-bias diagnosis, comparative perf
 | References | Two labelled synthetic designs; printed rounded paper summaries | R-generated JSON; JavaScript comparison results |
 | Clinical examples | Printed summary inputs only | No claimed review refits or fabricated clinical tables |
 
-Requested `shared/poisson-tte.js`, its unit test/results and `shared/ce-meta.js` were absent from this checkout, available local git history and direct sibling worktrees. Available beta-binomial and DTA-Copas library conventions and location-scale-LRT tests/results were inspected instead. `tests/lint_repo.py` is absent; the repository's actual linter is `scripts/lint_repo.py`.
+`tests/lint_repo.py` does not exist; the repository linter is `scripts/lint_repo.py`.
