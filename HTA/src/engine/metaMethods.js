@@ -856,7 +856,9 @@ class MetaAnalysisMethods {
                 I2: pooled.heterogeneity.I2,
                 tau: pooled.heterogeneity.tau,
                 change: pooled.random.effect - fullPooled.random.effect,
-                percentChange: (pooled.random.effect - fullPooled.random.effect) / fullPooled.random.effect * 100
+                // a relative change is undefined when the full-data effect is 0: report null, never Infinity or NaN
+                percentChange: fullPooled.random.effect !== 0 && Number.isFinite(fullPooled.random.effect)
+                    ? (pooled.random.effect - fullPooled.random.effect) / fullPooled.random.effect * 100 : null
             });
         }
 
@@ -1225,6 +1227,12 @@ class MetaAnalysisMethods {
      * Reference: Borenstein et al. (2009) Chapter 19
      */
     subgroupAnalysis(studies, groupVariable) {
+        // A study without a value for the grouping variable is not a member of a group called "undefined":
+        // refuse and name the studies instead of pooling them as an extra subgroup.
+        const missing = [];
+        studies.forEach((s, i) => { const g = s[groupVariable]; if (g === undefined || g === null || (typeof g === 'string' && g.trim() === '')) missing.push(i + 1); });
+        if (missing.length) return { error: `No value for "${groupVariable}" in ${missing.length === 1 ? 'study' : 'studies'} ${missing.join(', ')}; every study needs a subgroup.` };
+
         // Get unique groups
         const groups = [...new Set(studies.map(s => s[groupVariable]))];
 

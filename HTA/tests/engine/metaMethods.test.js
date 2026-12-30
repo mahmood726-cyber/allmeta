@@ -555,3 +555,25 @@ describe('MetaAnalysisMethods', () => {
         });
     });
 });
+
+describe('Input faults found by review (subgroups without a value; leave-one-out at effect 0)', () => {
+    test('subgroupAnalysis refuses a study with no grouping value instead of making a group called "undefined"', () => {
+        const three = [
+            { effect: 0.5, se: 0.2, group: 'A' },
+            { effect: 0.3, se: 0.245, group: 'B' },
+            { effect: 0.8, se: 0.224 }
+        ];
+        const r = new MetaAnalysisMethods({ method: 'DL' }).subgroupAnalysis(three, 'group');
+        expect(r.error).toMatch(/study 3/);
+        expect(JSON.stringify(r)).not.toMatch(/undefined/);
+    });
+
+    test('leaveOneOut percentChange is null, not Infinity or NaN, when the pooled effect is 0', () => {
+        const zero = [
+            { effect: 0.5, se: 0.2 }, { effect: -0.5, se: 0.2 }, { effect: 0.3, se: 0.2 }, { effect: -0.3, se: 0.2 }
+        ];
+        const r = new MetaAnalysisMethods({ method: 'DL' }).leaveOneOut(zero);
+        expect(Math.abs(r.fullEffect)).toBeLessThan(1e-12);
+        r.results.forEach(x => expect(x.percentChange === null || Number.isFinite(x.percentChange)).toBe(true));
+    });
+});
