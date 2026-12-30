@@ -160,7 +160,7 @@
 
       <div class="actions">
         <div id="alm-plot-mount"></div>
-        <div id="alm-plot-mount-more"></div>
+        <div id="alm-plot-mount-more" data-alm-noautosave></div>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
@@ -1026,7 +1026,7 @@
     function attach() {
       document.getElementById("btn-run").addEventListener("click", render);
       window.alm.plotExport({
-        target: "#alm-plot-mount-more", title: "More plots", basename: "meta-regression",
+        target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "meta-regression",
         plots: [
         { id: "ml-bubble", name: "ML bubble plot with confidence band", getSvg: function () { return (function () { var e = document.querySelector("#plus-plot svg"); return e && e.getClientRects().length ? e : null; })(); } }
         ]
@@ -1361,7 +1361,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

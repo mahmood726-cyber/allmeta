@@ -230,7 +230,7 @@
       </section>
 
       <div id="alm-plot-mount"></div>
-      <div id="alm-plot-mount-more"></div>
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <details id="par-panel">
         <summary>Index plots and Baujat options</summary>
         <p class="hint">The diagnostics of the table above, for the same REML model (z test), drawn one study at a time. Influential studies (the table's rule) are red diamonds; dashed lines are the reference values: residuals 0 and &plusmn;1.96 (97.5% normal quantile), DFFITS 0 and &plusmn;3/&radic;(k&minus;1), Cook's D median &chi;&sup2;(1), covariance ratio 1, full-data &tau;&sup2;, full-data Q and its df, hat 1/k and 3/k, weight 100/k, DFBETAS 0 and &plusmn;1. These options change nothing above.</p>
@@ -1106,7 +1106,7 @@
 
     function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
     window.alm.plotExport({
-      target: "#alm-plot-mount-more", title: "More plots", basename: "influence",
+      target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "influence",
       plots: [
       { id: "radre-radial", name: "Radial plot, chosen model", getSvg: function () { return almDrawn("radre-radial"); } },
       { id: "radre-baujat", name: "Baujat plot, chosen model", getSvg: function () { return almDrawn("radre-baujat"); } },

@@ -270,7 +270,9 @@
     const basename = String(opts.basename || 'chart').replace(/[^a-zA-Z0-9._-]/g, '_');
     const group = document.createElement('fieldset');
     const legend = document.createElement('legend'); legend.textContent = opts.title || 'Download plots'; group.appendChild(legend);
-    const help = document.createElement('p'); help.id = 'alm-plot-help-' + (++panelId);
+    // Field ids are keys of saved drafts (shared/autosave.js): a further panel names its own, so that the first keeps alm-plot-1-...
+    const panelKey = opts.idKey ? String(opts.idKey).replace(/[^a-zA-Z0-9_-]/g, '_') : ++panelId;
+    const help = document.createElement('p'); help.id = 'alm-plot-help-' + panelKey;
     help.textContent = 'Choose plots and a format. Each plot downloads as a separate file. Resolution applies to raster exports; width is the printed width.';
     group.appendChild(help); group.setAttribute('aria-describedby', help.id);
     const checks = plots.map(plot => {
@@ -288,7 +290,7 @@
     function select(labelText, values, initial) {
       const label = document.createElement('label'), el = document.createElement('select');
       label.textContent = labelText;
-      el.id = 'alm-plot-' + panelId + '-' + labelText.replace(/ /g, '-').toLowerCase();
+      el.id = 'alm-plot-' + panelKey + '-' + labelText.replace(/ /g, '-').toLowerCase();
       label.htmlFor = el.id;
       values.forEach(([value, text]) => { const option = document.createElement('option'); option.value = value; option.textContent = text; el.appendChild(option); });
       el.value = initial; el.setAttribute('aria-describedby', help.id); group.append(label, el); return el;

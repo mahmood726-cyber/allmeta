@@ -184,7 +184,7 @@
       </div>
 </section>
 <!-- Placed last on purpose: a panel above the pixel-checked plots would move them. -->
-<div id="alm-plot-mount-more" style="grid-column:1/-1;margin-top:1rem"></div>
+<div id="alm-plot-mount-more" data-alm-noautosave style="grid-column:1/-1;margin-top:1rem"></div>
 <section id="alm-parity-b2"></section>
 </main>
   <footer>
@@ -817,7 +817,7 @@
 
     function almDrawn(id, i) { var e = document.getElementById(id); if (e && i !== undefined && e.localName !== 'svg') e = e.querySelectorAll('svg')[i]; return e && e.childNodes.length && e.getClientRects().length ? e : null; }
     window.alm.plotExport({
-      target: '#alm-plot-mount-more', title: 'More plots', basename: 'gosh-plot',
+      target: '#alm-plot-mount-more', title: 'More plots', idKey: 'more', basename: 'gosh-plot',
       plots: [
       { id: 'estimator', name: 'GOSH scatter, chosen estimator', getSvg: function () { return almDrawn('gest-plot'); } },
       { id: 'hist-estimate', name: 'Histogram of subset estimates', getSvg: function () { return almDrawn('b2-x-plot'); } },
