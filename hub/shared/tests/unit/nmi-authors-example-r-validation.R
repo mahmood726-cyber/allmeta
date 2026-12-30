@@ -4,7 +4,7 @@
 # Example_AgD_NMI_3D.csv + Example_IPD_3D.csv (three modifiers), the data NMI_Script.R runs. The files carry no licence
 # and are not copied here: point NMI_DIR at a local copy of that folder. The fixture holds the numbers the pages
 # receive (study rows and the reference's imputed contrasts), not the files.
-# Each example is run at the target the authors' script uses and at 5-6 more targets, one outside the range of the data.
+# Each example is run at the target the authors' script uses and at 19 more targets per example (seeded, 13 and 14 of them uniform in [-0.1, 1.1] so some lie outside the range of the data).
 #   NMI_DIR=/path/to/"Code and Data" Rscript nmi-authors-example-r-validation.R > nmi-authors-example-r-validation.json
 suppressMessages({ library(metafor); library(netmeta) })
 num <- function(x) { x <- as.numeric(x); ifelse(is.na(x), "null", sprintf("%.17g", x)) }
@@ -64,11 +64,15 @@ for (e in ex) if (is.call(e) && as.character(e[[1]]) %in% c("=", "<-") && as.cha
 stopifnot(all(sapply(want, exists)))
 assign("outcome_col", "Y", envir = globalenv())
 cases <- character(0)
+set.seed(20261223)
+extra2 <- NULL; extra3 <- NULL
+T2 <- c(list(c(.675, .475), c(.5, .5), c(.2, .8), c(.9, .1), c(.3, .3), c(1.2, .5), c(.05, .95)), lapply(1:13, function(i) round(runif(2, -.1, 1.1), 3)))
+T3 <- c(list(c(.675, .475, .4), c(.5, .5, .5), c(.2, .7, .1), c(.9, .3, .6), c(.1, .1, .9), c(1.1, .5, .5)), lapply(1:14, function(i) round(runif(3, -.1, 1.1), 3)))
 cfgs <- list(
   list(id = "E2", ipd = "Example_IPD.csv", agd = "Example_AgD_NMI.csv", ems = c("x1", "x2"),
-       targets = list(c(.675, .475), c(.5, .5), c(.2, .8), c(.9, .1), c(.3, .3), c(1.2, .5), c(.05, .95))),
+       targets = T2),
   list(id = "E3", ipd = "Example_IPD_3D.csv", agd = "Example_AgD_NMI_3D.csv", ems = c("x1", "x2", "x3"),
-       targets = list(c(.675, .475, .4), c(.5, .5, .5), c(.2, .7, .1), c(.9, .3, .6), c(.1, .1, .9), c(1.1, .5, .5))))
+       targets = T3))
 for (cf in cfgs) {
   IPD <- read.csv(file.path(dir, cf$ipd)); AgD <- read.csv(file.path(dir, cf$agd)); ems <- cf$ems; p <- length(ems)
   K <- length(unique(AgD$Study)); ns <- rep(600, K)
