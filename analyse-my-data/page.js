@@ -65,7 +65,7 @@
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
       q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
       var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp (shown above)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
-      if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", ci(fs.pi)]);
+      if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", A.piText(fs.pi, sc === "log" ? 1 : sc === "logit" ? null : 0)]);
       q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
       fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
       host.appendChild(q);
@@ -98,7 +98,7 @@
         var fn = AP.fewNote(r); if (fn) out2.appendChild(msg("warn", fn.text));
         if (!r || !r.chosen || r.chosen.error) { out2.appendChild(msg("warn", "This setting could not be fitted for these data.")); return; }
         var c = r.chosen; out2.appendChild(el("p", "big", "With these settings (" + se.options[se.selectedIndex].text + ", " + sc2.options[sc2.selectedIndex].text + "): " + fmt(c.est) + " (95% CI " + ci(c) + ")"));
-        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + ci(c.pi) : "") + ". In R: res <- " + r.rCall + "; " + prd));
+        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + A.piText(c.pi, null) : "") + ". In R: res <- " + r.rCall + "; " + prd));
         if (cc) out2.appendChild(msg("warn", "Some studies give several effects. This panel, like the R call, treats every row as a separate study, so its intervals can be too narrow; see the panel on several effects per study."));
         if (r.spread && r.spread.excludesNull !== null && r.spread.excludesNull > 0 && r.spread.excludesNull < r.spread.n) out2.appendChild(msg("warn", "The conclusion depends on the method: the interval excludes no effect in " + r.spread.excludesNull + " of the " + r.spread.n + " combinations and includes it in the rest."));
         else if (r.spread && r.spread.excludesNull !== null) out2.appendChild(el("p", "hint", "The conclusion about no effect is the same in all " + r.spread.n + " combinations."));
@@ -355,7 +355,7 @@
     var p4 = panel("Result", 4), S = an.shown;
     var fp = A.figures(S.lo, S.hi);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
-    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fp(S.pi.lo) + " to " + fp(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
+    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
     ["Study", "Effect", "95% CI", "Weight %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);
