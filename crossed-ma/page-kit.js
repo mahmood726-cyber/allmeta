@@ -56,7 +56,7 @@
     var delim = detectDelimiter(lines.map(function (l) { return l.text; }));
     res.delimiter = delim;
     var decimalComma = delim !== ",";
-    var cols = spec.columns, byName = {};
+    var cols = spec.columns, byName = Object.create(null); // no inherited names: a header may be "constructor"
     var extraColumns = spec.allowExtra ? (spec.extraColumns || []).map(function (nm) { return String(nm).trim().toLowerCase(); }) : [];
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
 
@@ -66,7 +66,7 @@
       var numericCells = first.filter(function (f) { return parseNumber(f, decimalComma) != null; }).length;
       if (hits >= 2 || (spec.allowExtra && numericCells === 0 && first.length > 1)) {
         map = []; res.header = first.slice(); start = 1;
-        var seen = {}, seenHeaders = Object.create(null);
+        var seen = Object.create(null), seenHeaders = Object.create(null);
         first.forEach(function (f, j) {
           // Extra/grouping/coordinate lookup is trimmed and case-insensitive too.
           // Reject collisions before row.extra can overwrite a value.
@@ -103,7 +103,7 @@
         continue;
       }
       if (f.length < (res.header ? map.length : nRequired)) { bad(f.length + " fields, expected " + (res.header ? map.length : nRequired)); continue; }
-      var row = { line: L.n, values: {}, extra: {} }, ok = true;
+      var row = { line: L.n, values: {}, extra: Object.create(null) }, ok = true;
       for (var j = 0; j < f.length && ok; j++) {
         var m = map[j]; if (!m) continue;
         if (m.extra != null) { row.extra[m.extra] = f[j]; continue; }

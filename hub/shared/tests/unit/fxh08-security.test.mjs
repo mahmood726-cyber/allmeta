@@ -45,8 +45,7 @@ test('fxh08 URL: __proto__ cannot supply inherited form fields', () => {
 });
 
 for (const page of kits) {
-  if (page === 'crossed-ma') test(`fxh08 ${page}: reserved pasted headers are data, not inherited dictionary entries`,
-    { skip: 'decision needed: fix changes numbers' }, () => {
+  if (page === 'crossed-ma') test(`fxh08 ${page}: reserved pasted headers are data, not inherited dictionary entries`, () => {
     const K = require(`../../../../${page}/page-kit.js`);
     const t = K.parseTable('study,yi,vi,constructor,__proto__\nA,-0.5,0.1,group-a,group-b', spec);
     assert.deepEqual(t.issues, []);

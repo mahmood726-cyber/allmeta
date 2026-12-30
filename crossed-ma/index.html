@@ -198,7 +198,7 @@
 
     function readInputs() {
       var known = {}, t = K.parseTable($("f-data").value, SPEC), issues = t.issues.slice(), yi = [], vi = [], columns = {}, mods = {}, terms = list("f-terms"), modNames = list("f-mods"), factors = [];
-      var header = t.header || [], names = t.extraNames || [], lower = {};
+      var header = t.header || [], names = t.extraNames || [], lower = Object.create(null);
       names.forEach(function (nm) { lower[nm.trim().toLowerCase()] = nm; });
       var find = function (nm) { return names.indexOf(nm) >= 0 ? nm : lower[nm.toLowerCase()]; };
       if (!issues.length) {
