@@ -50,7 +50,7 @@ Table 1 definitions are checked with synthetic trend vectors over shapes 1/4, 1/
 
 Both R `nlminb` full fits returned convergence code 0; subsequent numerical gradient maxima were 7.2e-9 and 1.4e-8. These values are synthetic numerical checks, not research findings.
 
-**Fail-first:** an in-memory mutation changed only the LRT reference from k-2 to k-1. For k=3 and D=4 it returned .18350341907226994 instead of R's .2951672353008664; the dedicated assertion exited 1 as intended. The unchanged engine passed that same oracle, and the permanent suite includes the mutation check. Scratch evidence: `.codex-scratch/fxW13/fail-first.cjs` and `fail-first.log`; production source was never left mutated.
+**Fail-first:** an in-memory mutation changed only the LRT reference from k-2 to k-1. For k=3 and D=4 it returned .18350341907226994 instead of R's .2951672353008664; the dedicated assertion exited 1 as intended. The unchanged engine passed that same oracle, and the permanent suite includes the mutation check. The permanent test suite repeats the mutation check.
 
 The first unmodified unit run passed 14 and failed 1: an overlong BFGS trial caused quadrature mode nonconvergence. After adding explicit trial rejection/backtracking, the second run passed all 15. No tolerances were relaxed. The initial slow R attempt was interrupted; vectorized evaluation completed the replacement run. R emitted startup locale warnings, but exited 0 and produced the reference artifact.
 
