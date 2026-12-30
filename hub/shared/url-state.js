@@ -17,9 +17,10 @@
     if (!obj || typeof obj !== 'object') return null;
     if (obj.v !== _version) return null;  // version-mismatch: fail-open with null
     var rest = {};
-    for (var k in obj) {
-      if (k !== 'v') rest[k] = obj[k];
-    }
+    // Define own data properties: assigning __proto__ would otherwise change rest's prototype.
+    Object.keys(obj).forEach(function (k) {
+      if (k !== 'v') Object.defineProperty(rest, k, { value: obj[k], enumerable: true, writable: true, configurable: true });
+    });
     return rest;
   };
 
