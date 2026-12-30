@@ -211,7 +211,7 @@
     }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
@@ -268,8 +268,13 @@
         // Only the documented header may be skipped, before any data record.
         const isHeader = firstRecord && parts.length === 4 &&
           parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
+        // Other column names in the first line (study, yi, sei, year) are named in the Notes and do not block; a missing-value
+        // word or a number in any of the three places means a study, not a heading.
+        const otherHeader = firstRecord && !isHeader && !split.unbalanced && !split.badQuote && parts.length === 4 &&
+          parts.slice(1).every(t => /^[a-z]/i.test(t) && !/^(na|n\/a|nan|nr|null|none|nil|missing|inf|infinity)$/i.test(t));
         firstRecord = false;
         if (isHeader) continue;
+        if (otherHeader) { notes.push("Line "+(i+1)+" was read as column names, not as a study"); continue; }
         if (split.unbalanced) { warnings.push("Line "+(i+1)+": unbalanced double quote"); continue; }
         if (split.badQuote) { warnings.push("Line "+(i+1)+": text after a closing double quote (e.g. \"0.1\"2); put the whole field inside the quotes"); continue; }
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
@@ -297,10 +302,14 @@
         const label = parts.slice(0, parts.length-3).join(split.semi ? "; " : ", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, x, v: se*se });
       }
-      // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
-      // reduced set of studies reads as the user's data. The rows are listed so they can be fixed or removed.
-      if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
-      return { studies, warnings };
+      return { studies, warnings, notes };
+    }
+    // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+    // reduced set of studies reads as the user's data. The rows are listed so they can be fixed or removed.
+    function readStudies(text) {
+      const p = parseStudies(text);
+      if (!p.warnings.length) return { studies: p.studies, warnings: p.notes };
+      return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(p.warnings, p.notes) };
     }
 
     function fit(studies, tau2) {
@@ -698,7 +707,7 @@
 
     function render() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       const fitted = fitPM(parsed.studies);
 
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
@@ -888,7 +897,7 @@
     function slugify(t,f) { const s=String(t||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); return s||f; }
     function currentSvg() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (parsed.studies.length < 3) return null;
       const fitted = fitPM(parsed.studies);
       return { state, studies: parsed.studies, fitted: fitted, svg: buildSvg(state, parsed.studies, fitted, window.__almAxis) };
@@ -938,7 +947,7 @@
     }
     function onExportR() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies to export.", "warn");
       downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "metareg-validate.R");
     }
@@ -1001,7 +1010,7 @@
     // writes), so the validator always opens with the analysis on screen and never
     // with whatever an earlier dataset or another app left on the bus.
     function busStudies() {
-      return parseStudies(document.getElementById("f-data").value).studies.map(s => ({
+      return readStudies(document.getElementById("f-data").value).studies.map(s => ({
         label: s.label, est: s.est, se: s.se,
         moderator: s.x == null ? null : s.x, group: null, year: null
       }));
@@ -1012,12 +1021,12 @@
     // no tau2). Pure: no page state changes. [] -> the validator is not opened.
     window.__almValidatorStudies = function () {
       try {
-        const parsed = parseStudies(document.getElementById("f-data").value);
+        const parsed = readStudies(document.getElementById("f-data").value);
         return fitPM(parsed.studies) ? busStudies() : [];
       } catch (_) { return []; }
     };
     function onBusSave() {
-      const parsed = parseStudies(document.getElementById("f-data").value);
+      const parsed = readStudies(document.getElementById("f-data").value);
       if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
       const ok = MaStudies.write(busStudies());
