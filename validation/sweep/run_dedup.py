@@ -46,6 +46,7 @@ def build(n, seed):
 def pairs(groups):
     s = set()
     for g in groups:
+        g = g if isinstance(g, list) else [g]  # jsonlite writes a one-element group as a bare number
         for a, b in itertools.combinations(sorted(set(g)), 2): s.add((a, b))
     return s
 
