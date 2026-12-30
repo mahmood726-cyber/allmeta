@@ -119,8 +119,8 @@ function makeDocument(html) {
   return doc;
 }
 
-async function loadPage(pageDir) {
-  const pageFile = path.join(pageDir, 'index.html');
+async function loadPage(pageDir, entry = 'index.html') {
+  const pageFile = path.join(pageDir, entry);
   const html = fs.readFileSync(pageFile, 'utf8');
   const document = makeDocument(html);
   const consoleErrors = [];
@@ -182,8 +182,8 @@ async function loadPage(pageDir) {
     }
   }
   // init() is async (WASM instantiation); wait for it to finish
-  for (let i = 0; i < 20000 && !(sandbox.__p61 && sandbox.__p61.state.wasm); i++) await new Promise(r => (i < 200 ? setImmediate(r) : setTimeout(r, 1)));
-  if (!sandbox.__p61 || !sandbox.__p61.state.wasm) throw new Error('page init did not complete (WASM not ready)');
+  for (let i = 0; i < 20000 && !sandbox._nmaState?.wasm; i++) await new Promise(r => (i < 200 ? setImmediate(r) : setTimeout(r, 1)));
+  if (!sandbox._nmaState?.wasm) throw new Error('page init did not complete (WASM not ready)');
   return { ctx: sandbox, document, consoleErrors, loaded };
 }
 

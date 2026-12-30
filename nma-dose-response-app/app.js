@@ -8881,7 +8881,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
     const { randomEffects = false, useCovariate = false, tau2Method = "dl" } = options;
-    let adjusted = baseData.map(row => ({ ...row, value: row.effect }));
+    // Choose initial curve shapes relative to each study's lowest-dose arms.
+    // Otherwise an outcome offset can change FP powers before the joint fit has
+    // estimated the study offsets. Zero-placebo examples retain their initial values.
+    const startOffsets = new Map();
+    const byStudy = new Map();
+    baseData.forEach(row => {
+      if (!byStudy.has(row.study)) byStudy.set(row.study, []);
+      byStudy.get(row.study).push(row);
+    });
+    byStudy.forEach((rows, study) => {
+      const usable = rows.filter(r => Number.isFinite(r.effect) && Number.isFinite(r.dose));
+      if (!usable.length) return;
+      const minDose = Math.min(...usable.map(r => r.dose));
+      const low = usable.filter(r => r.dose === minDose);
+      const weight = r => Number.isFinite(r.baseWeight) && r.baseWeight > 0 ? r.baseWeight
+        : Number.isFinite(r.weight) && r.weight > 0 ? r.weight : 1;
+      const sumWeight = low.reduce((sum, r) => sum + weight(r), 0);
+      startOffsets.set(study, low.reduce((sum, r) => sum + weight(r) * r.effect, 0) / sumWeight);
+    });
+    let adjusted = baseData.map(row => ({ ...row, value: row.effect - (startOffsets.get(row.study) || 0) }));
     let fits = {};
     let treatments = [];
     let candidateFits = {};
