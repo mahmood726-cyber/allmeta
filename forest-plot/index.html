@@ -614,7 +614,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const lines = String(text || "").split(/\r?\n/);
       let firstRecord = true;
       for (let i = 0; i < lines.length; i++) {
-        const raw = lines[i].trim();
+        // A minus sign copied from a PDF, Word or the web (U+2212, or an en dash) at the start of a cell is an ordinary minus.
+        const raw = lines[i].trim().replace(/(^|[,\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, "$1-");
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         const estStr = (parts[parts.length - 2] || "").trim();
