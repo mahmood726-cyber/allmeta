@@ -11,7 +11,7 @@ BASE = 'benchmark/known-truth/sparse-round3/'
 FROZEN = '42b9dd12e94eebce645f7f191da47bd9a315d1fb'   # protocol + candidate + grid, written before any run
 FREEZE_RECORD = '83db181124679a7d8f90852d18d6aa83e20b929f'   # first FREEZE.txt (its lines must remain)
 CANDIDATE = '74e9d8f31f9bf657c99add2561a5767898f1617ccb5b22264c4958e696af3c39'
-GRID = '0a710dcb6c852ed9ea90dd186b5e935393132b148fee77a5d93b6ff440ea7b95'
+GRID = 'dcf432c9e24f4f8cb1054c073d128da41b8866f85f8036ef619e3037b6aa4227'   # sha256 of the committed (LF) bytes; FREEZE.txt first recorded 0a710dcb..., the CRLF working copy
 RULES_FROM, RULES_TO = '## The candidate (one, fixed): PCL-RE', '## Division of labour'
 PINS = dict(node='24.15.0', R='4.6.0', metafor='5.2-1', meta='8.5-0', jsonlite='2.0.0')
 
