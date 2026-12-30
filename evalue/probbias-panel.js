@@ -97,7 +97,9 @@
     cb.addEventListener("click", function () {
       if (!last) return; var r = last.res, rows2 = [["measure", "error", "median", "lo95", "hi95"]];
       [["RR", "systematic", r.rrSystematic], ["RR", "total", r.rrTotal], ["OR", "systematic", r.orSystematic], ["OR", "total", r.orTotal]].forEach(function (x) { rows2.push([x[0], x[1], x[2].median, x[2].lo, x[2].hi]); });
-      K.download("probabilistic-bias.csv", rows2.map(function (r2) { return r2.join(","); }).join("\n") + "\n", "text/csv");
+      // every cell is a fixed label or a number; the guard keeps it that way (spreadsheet formula injection, as elsewhere in the suite)
+      var cell = function (v) { return typeof v === "number" ? String(v) : String(v).replace(/^([=+@\t\r])/, "'$1"); };
+      K.download("probabilistic-bias.csv", rows2.map(function (r2) { return r2.map(cell).join(","); }).join("\n") + "\n", "text/csv");
     });
     global.__almProbBiasLast = function () { return last; };
   }
