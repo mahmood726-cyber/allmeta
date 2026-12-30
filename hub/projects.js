@@ -454,7 +454,7 @@ window.HTML_APPS_PROJECTS = [
     draft: true,
     category: "7. Time-to-event, IPD & surrogates",
     summary: "Five method interfaces: cost-effectiveness, Poisson time-to-event, NMA design influence, fiducial few-study intervals and surrogate ROC. Local calculations, reproducible examples and JSON/CSV export.",
-    note: "Draft; known limits are always visible for the selected method. Scope: does not show these specific faults on the tested inputs. Examples are made up or CC BY.",
+    note: "Draft; known limits are always visible for the selected method. Examples are made up or CC BY.",
     tags: ["new-methods", "cost-effectiveness", "poisson", "design-influence", "fiducial", "surrogate", "offline"]
   },
   {

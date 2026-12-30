@@ -8,6 +8,10 @@
   const string = name => ({ name, type: 'string' });
   const setting = (id, label, value, min, max) => ({ id, label, value, min, max, type: 'number' });
   const row = (key, label, value) => ({ key, label, value });
+  const INFLUENCE_LABEL = {
+    psi: 'averaged studentized residual (psi)', mdffits: 'change in pooled effects (MDFFITS)', phi: 'tau² without / with this design (phi)',
+    xi: 'I² without / with this design (xi)', W: 'Wald statistic, this design against the rest (W)', pWald: 'Wald p-value'
+  };
   const interval = (prefix, label, r, estimate = 'est') => [
     row(prefix, label, r[estimate]), row(prefix + '_lo', label + ': 95% lower limit', r.lo),
     row(prefix + '_hi', label + ': 95% upper limit', r.hi)
@@ -59,7 +63,7 @@
       id: 'poisson-tte', title: 'Poisson time-to-event', libraryScript: '../shared/poisson-tte.js',
       columns: [number('d1'), number('d0'), number('b', true), number('se', true), number('p1', true), number('p0', true)],
       example: 'd1,d0,b,se,p1,p0\n10,40,' + Math.log(.25) + ',' + Math.sqrt(.125) + ',,\n60,60,0,' + Math.sqrt(2 / 60) + ',,',
-      source: 'White et al., CC BY 4.0 hypothetical Table 1 example; source and printed targets: ../validation/poisson-tte/RESULTS.md. Values also appear in the existing library unit test.',
+      source: 'White et al., CC BY 4.0 hypothetical Table 1 example; source and printed targets: validation/poisson-tte/RESULTS.md in the repository. Values also appear in the existing library unit test.',
       description: 'White aggregate time-to-event approximation. d1/d0 are treatment/control event counts; b is the log hazard ratio, se its standard error. Single-zero rows need positive person-times p1/p0 instead of b/se. Double-zero rows are excluded and counted below.',
       limits: 'common-effect only; arms with zero events use person-time; all-zero arm refused; base R glm on the same pseudo-data gives the same fit, so this is convenience not a new estimator.',
       settings: [{ id: 'weighted', label: 'Use SE-based weights', type: 'checkbox', value: false }],
@@ -95,14 +99,16 @@
         const r = libs.AlmNmaDesignInfluence.nmaDesignInfluence(studies, opts);
         const rows = [row('studies', 'Studies', studies.length), row('tau', 'Network tau (log OR scale)', r.tau), row('i2', 'Network I² (fraction)', r.i2)];
         const notes = opts.B === 0 ? ['B=0: no bootstrap O-values were computed. Wald p-values are chi-square approximations.'] : [];
+        const zero = studies.filter(st => st.arms.some(x => x.d === 0 || x.d === x.n)).map(st => st.study);
+        if (zero.length) notes.push('0.5 was added to the events and non-events of each arm with no events, or with events in everyone, in: ' + zero.join(', ') + '.');
         for (const m of r.mu) rows.push(row('logOR_' + m.trt, m.trt + ' versus ' + r.ref + ': pooled log OR', m.logOR));
         r.designs.forEach((d, i) => {
           if (d.skipped) { rows.push(row('design_' + i + '_skipped', d.design + ': skipped', d.skipped)); return; }
-          for (const k of ['psi', 'mdffits', 'phi', 'xi', 'W', 'pWald']) rows.push(row('design_' + i + '_' + k, d.design + ': ' + k, d[k]));
+          for (const k of ['psi', 'mdffits', 'phi', 'xi', 'W', 'pWald']) rows.push(row('design_' + i + '_' + k, d.design + ': ' + INFLUENCE_LABEL[k], d[k]));
           if (d.O) {
             rows.push(row('design_' + i + '_B', d.design + ': usable bootstrap replicates', d.B));
             if (d.B < opts.B) notes.push(d.design + ': only ' + d.B + ' of ' + opts.B + ' bootstrap replicates were usable.');
-            for (const [k, v] of Object.entries(d.O)) rows.push(row('design_' + i + '_O_' + k, d.design + ': O(' + k + ')' + (isBorderline(v) ? ' — borderline' : ''), v));
+            for (const [k, v] of Object.entries(d.O)) rows.push(row('design_' + i + '_O_' + k, d.design + ': bootstrap O-value, ' + INFLUENCE_LABEL[k] + (isBorderline(v) ? ' — borderline' : ''), v));
           }
         });
         notes.push('Undefined phi/xi (0/0 when the full network has no heterogeneity) and their O-values are shown as not estimable.');

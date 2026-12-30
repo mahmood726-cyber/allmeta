@@ -133,19 +133,30 @@ test('local assets, shared wiring, no restricted wording, BOM, placeholders or i
   const html = text('new-methods/index.html');
   for (const asset of ['results-export.js', 'build-info.js', 'autosave.js', 'methods-text.js', 'methods-panel.js', 'a11y-landmarks.js']) assert.ok(html.includes(asset));
   for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) if (!m[1].startsWith('#')) {
+    // Evidence notes are .md files, which the live site leaves out: they are linked on GitHub. Nothing is loaded from there.
+    if (m[1] === 'https://github.com/mahmood726-cyber/allmeta/blob/main/validation/new-methods-page/RESULTS.md') { assert.ok(existsSync(new URL('validation/new-methods-page/RESULTS.md', root))); continue; }
     assert.doesNotMatch(m[1], /^https?:/); assert.ok(existsSync(new URL('new-methods/' + m[1], root)), m[1]);
   }
   for (const p of ['index.html', 'app.js', 'tabs.js', 'worker.js', 'style.css']) {
     const s = text('new-methods/' + p);
     assert.notEqual(s.charCodeAt(0), 0xfeff); assert.doesNotMatch(s, /better than R|\bvalidated\b|no R equivalent|\{\{[\w.]+\}\}/i);
   }
-  assert.match(html, /does not show these specific faults on the tested inputs/);
+  assert.match(html, /compared with stored values and basic checks only/);
 });
-
 
 test('future registry entries can declare continuous settings without renderer changes', () => {
   const tab = { settings: [{ id: 'w', label: 'Weight', type: 'number', value: .5, min: 0, max: 1, integer: false }] };
   assert.deepEqual(page.options(tab, { w: '.25' }), { w: .25 });
   assert.deepEqual(page.options(tab), { w: .5 });
   for (const w of ['', 'NaN', '-.01', '1.01']) assert.throws(() => page.options(tab, { w }));
+});
+
+test('NMA: a zero cell is reported with the correction used; readable influence labels', () => {
+  const plain = run('nma-design-influence'), zero = run('nma-design-influence', get('nma-design-influence').example.replace(/^AP0,A,\d+/m, 'AP0,A,0'));
+  assert.doesNotMatch(plain.notes.join(' '), /0\.5 was added/);
+  assert.match(zero.notes.join(' '), /0\.5 was added .* in: AP0\./);
+  assert.ok(plain.rows.some(r => r.label === 'B vs C: Wald p-value'));
+});
+test('evidence link works on the live site, which leaves .md files out', () => {
+  assert.doesNotMatch(text('new-methods/index.html'), /href="\.\.\/[^"]*\.md"/);
 });
