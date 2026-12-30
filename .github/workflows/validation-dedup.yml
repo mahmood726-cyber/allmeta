@@ -37,15 +37,9 @@ jobs:
         with:
           r-version: '4.6.0'
           use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: |
-            any::synthesisr
-            any::stringdist
-            any::jsonlite
-            github::camaradesuk/ASySD
-          cache-version: validation-dedup-v1
-          needs: check
+      - name: Install R packages (repo DESCRIPTION is not used)
+        run: |
+          Rscript -e 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest")); install.packages(c("synthesisr", "stringdist", "jsonlite", "remotes")); remotes::install_github("camaradesuk/ASySD", dependencies = TRUE); stopifnot(requireNamespace("ASySD"), requireNamespace("synthesisr"))'
       - name: Run
         env:
           N: ${{ inputs.n || '2000' }}
