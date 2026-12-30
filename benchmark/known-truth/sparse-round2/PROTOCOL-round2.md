@@ -74,3 +74,24 @@ The simulations and R runs are done by Codex from `run-round2.cjs` (written agai
 
 ## Additions
 (none yet)
+
+### 2026-12-29 ? execution-only R slicing amendment
+
+Before any official data existed (seedBase 20261229 had never been run), the owner authorized
+an amended freeze solely to distribute the native-R step across GitHub Actions jobs. The
+measured 0.33 seconds per dataset gives 17.6 hours for 192,000 datasets, exceeding the
+6-hour hosted-job limit. `r-run-round2.cjs --slice K/N` assigns whole settings by their
+zero-based position in the manifest's conditions order modulo N. It passes only the original
+CSV rows for those settings to the unchanged `r-run-round2.R`; data are never regenerated.
+Empty slices execute the same R script and contain zero records. `--merge N` requires exactly
+one of each slice, matching manifest/CSV hashes, repetition limits, versions and startup text,
+and correct within-slice record order. It restores the unsliced R order (numeric repetition,
+numeric setting ID, then the six arms in their existing order), writes `r-raw.json`, and uses
+the unchanged validation and serialization to produce `r-results.json`.
+
+Development-only native-R checks at seedBase 20260101 demonstrated byte-identical
+`r-results.json` for unsliced versus 2, 3 and 4 slices on both the four-setting/16-dataset
+smoke set and an eight-setting/64-dataset development set; five smoke slices also checked
+an empty slice. These are implementation identity checks, not official benchmark findings.
+The candidate, protocol rules, conditions, seeds, grids, generator, R calls, scorer and bars
+are unchanged. Original freeze lines remain; amended file hashes are in `FREEZE.txt`.
