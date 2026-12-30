@@ -185,7 +185,12 @@
     });
     return L.length ? '\n# Exploratory analyses of all candidate extra columns (separate from the main analysis).\n'+L.join('\n')+'\n' : '';
   }
-  var api = { rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
+  // A column that holds an effect size, its standard error, variance, interval, weight or another number the page derived is the
+  // outcome itself or built from it: comparing studies by it is circular, so the page never offers it as a moderator.
+  function circularName(name) {
+    return /(^|[^a-z])(se|sei|sem|std\.? ?err\w*|standard ?errors?|variances?|var|yi|vi|effects?( ?sizes?)?|es|smd|md|hedges\W*g|cohen\W*d|log\W*(or|rr|hr)|ln\W*(or|rr|hr)|derived|lower|upper|lcl|ucl|ci|weights?|z|p|pvalue)([^a-z]|$)/i.test(String(name).replace(/_/g, " "));
+  }
+  var api = { circularName: circularName, rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
   global.AlmModerators = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
