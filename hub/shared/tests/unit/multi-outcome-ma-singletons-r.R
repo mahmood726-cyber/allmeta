@@ -17,7 +17,8 @@ rho <- 0.35
 exact_call <- paste0('metafor::rma.mv(y, V = V[observed, observed, drop = FALSE], ',
   'mods = ~ 0 + outcome, random = ~ outcome | study, struct = "UN", ',
   'method = "REML", test = "z", data = d[observed, ], ',
-  'control = list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-14, maxit = 10000))')
+  'control = list(optimizer = "nlm", gradtol = 1e-10, steptol = 1e-10, iterlim = 1000, tau2.init = start$tau2, rho.init = start$rho)); ',
+  'start is the same call with control = list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-14, maxit = 10000)')
 cases <- lapply(seq_along(singletons), function(i) {
   Y <- rbind(base, singletons[[i]])
   S <- matrix(rep(se, nrow(Y)), ncol = 3, byrow = TRUE)
@@ -33,10 +34,14 @@ cases <- lapply(seq_along(singletons), function(i) {
   observed <- !is.na(d$y)
   stopifnot(sum(observed) == 25L, all(is.finite(V[observed, observed])))
   # Drop only missing outcome rows and matching covariance rows/columns.
-  fit <- metafor::rma.mv(y, V = V[observed, observed, drop = FALSE],
+  reml <- function(control) metafor::rma.mv(y, V = V[observed, observed, drop = FALSE],
     mods = ~ 0 + outcome, random = ~ outcome | study, struct = "UN",
-    method = "REML", test = "z", data = d[observed, ],
-    control = list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-14, maxit = 10000))
+    method = "REML", test = "z", data = d[observed, ], control = control)
+  # BFGS alone stops about 1.6e-6 short of the REML maximum on these inputs;
+  # nlm started from its answer reaches it to about 1.6e-8.
+  start <- reml(list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-14, maxit = 10000))
+  fit <- reml(list(optimizer = "nlm", gradtol = 1e-10, steptol = 1e-10, iterlim = 1000,
+    tau2.init = start$tau2, rho.init = start$rho))
   stopifnot(all(is.finite(c(fit$b, fit$se, fit$vb, fit$G, fit$ci.lb, fit$ci.ub))))
   list(name = paste0("only_outcome_", i), K = 3L, rho_within = rho,
     studies = lapply(seq_len(nrow(Y)), function(j) list(y = Y[j, ], se = S[j, ])),

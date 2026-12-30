@@ -1,5 +1,5 @@
 // K=3, one-outcome-only studies: fresh R reference in the adjacent .R/.json.
-// Absolute tolerance 1e-6 for mu, 2e-6 for the variance-dependent outputs (see below); normal (z) CIs, no HKSJ or PI.
+// Absolute tolerance 1e-6; normal (z) CIs, no HKSJ or PI.
 // Fail-first: MULTI_OUTCOME_DROP_SINGLETONS=1 mutates only an in-memory engine copy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,9 +30,9 @@ const base = [
 ];
 const singletons = [[1.0, null, null], [null, -0.5, null], [null, null, 1.5]];
 const se = [0.12, 0.18, 0.15], rho = 0.35;
-// Sigma_RE and the quantities that follow from it (cov, se, ci_lo, ci_hi): 2e-6, because R's own REML answer moves by 1.1e-7 to 2.8e-6 between optimizers (BFGS, Nelder-Mead, nlminb, nlm) on these
-// inputs; the page's restricted log-likelihood is higher than the R BFGS reference by about 1.3e-10 in all three cases. See the README note.
-const tolerances = { Sigma_RE: 2e-6, cov: 2e-6, se: 2e-6, ci_lo: 2e-6, ci_hi: 2e-6 }, defaultTolerance = 1e-6;
+// Absolute, for every output. The R reference is BFGS followed by nlm: BFGS alone
+// stops about 1.6e-6 short of the REML maximum on these inputs.
+const tolerance = 1e-6;
 assert.equal(reference.cases.length, 3);
 
 for (const [index, singleton] of singletons.entries()) {
@@ -54,11 +54,11 @@ for (const [index, singleton] of singletons.entries()) {
     assert.equal(result.K, 3);
     assert.equal(result.k_studies, 9);
     let maxError = 0;
-    function compare(actual, expected, path, tolerance = defaultTolerance) {
+    function compare(actual, expected, path) {
       if (Array.isArray(expected)) {
         assert.ok(Array.isArray(actual), path);
         assert.equal(actual.length, expected.length, path);
-        expected.forEach((v, j) => compare(actual[j], v, `${path}[${j}]`, tolerance));
+        expected.forEach((v, j) => compare(actual[j], v, `${path}[${j}]`));
       } else {
         const error = Math.abs(actual - expected);
         assert.ok(Number.isFinite(actual) && Number.isFinite(expected) && error <= tolerance,
@@ -66,7 +66,7 @@ for (const [index, singleton] of singletons.entries()) {
         maxError = Math.max(maxError, error);
       }
     }
-    for (const field of ['mu', 'se', 'cov', 'Sigma_RE', 'ci_lo', 'ci_hi']) compare(result[field], ref[field], field, tolerances[field] ?? defaultTolerance);
+    for (const field of ['mu', 'se', 'cov', 'Sigma_RE', 'ci_lo', 'ci_hi']) compare(result[field], ref[field], field);
     console.log(`${ref.name}: max_abs_error=${maxError}`);
   });
 }
