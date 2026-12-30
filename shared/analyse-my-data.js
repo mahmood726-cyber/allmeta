@@ -541,7 +541,7 @@
     });
     // labels
     if (m.label !== undefined && type !== "network" && type !== "dose-response") {
-      var seen = {}, dups = [];
+      var seen = Object.create(null), dups = [];
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
     }
