@@ -9,8 +9,21 @@ import argparse, json, math, os, random, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 METHODS = ['DL', 'REML', 'PM', 'ML', 'HE', 'HS', 'SJ', 'EB']
 FIELDS = ['tau2', 'mu', 'se', 'ciLo', 'ciHi', 'Q']
-SLICES = {'smoke': dict(n=10, methods=['DL', 'REML']), 'engine': dict(n=200, methods=METHODS), 'plots': dict(n=60, methods=['DL', 'REML', 'PM'], kind='plots')}
+SLICES = {'smoke': dict(n=10, methods=['DL', 'REML']), 'engine': dict(n=200, methods=METHODS), 'edge': dict(n=0, methods=['DL', 'REML', 'PM', 'HE', 'SJ', 'EB'], edge=True), 'plots': dict(n=60, methods=['DL', 'REML', 'PM'], kind='plots')}
 PFIELDS = ['weight', 'lo', 'hi', 'est', 'dens']
+
+def make_edge():
+    # The coverage runs' input classes, as synthetic data (one study, two studies, tiny and huge variances, identical
+    # studies, mixed signs, one dominant weight, large k, all equal effects, zero effects).
+    c = lambda yi, vi: dict(yi=yi, vi=vi)
+    cases = [c([0.3], [0.04]), c([0.3, 0.5], [0.04, 0.09]), c([0.1, 0.4, 0.2], [1e-10, 2e-10, 1.5e-10]),
+             c([0.1, 0.4, 0.2], [1e8, 2e8, 1.5e8]), c([0.25] * 5, [0.04] * 5), c([0.25] * 5, [0.01, 0.02, 0.03, 0.04, 0.05]),
+             c([-1.2, 0.9, -0.4, 1.1], [0.05, 0.04, 0.06, 0.05]), c([0.2, 0.3, 0.25, 0.28], [1e-6, 1.0, 1.0, 1.0]),
+             c([0.0, 0.0, 0.0], [0.1, 0.2, 0.3]), c([1e-9, -1e-9, 2e-9], [0.01, 0.02, 0.03]),
+             c([0.1 * (i % 7) - 0.3 for i in range(200)], [0.02 + 0.001 * (i % 11) for i in range(200)]),
+             c([5.0, 5.1, 4.9, 5.05], [0.001, 0.001, 0.001, 0.001]), c([0.3, 0.3000001], [0.04, 0.04])]
+    for i, d in enumerate(cases): d['id'] = i
+    return cases
 
 def make(n, seed):
     rnd = random.Random(seed); out = []
@@ -36,7 +49,7 @@ def main():
     ap.add_argument('--rscript', default='Rscript'); ap.add_argument('--skip-r', action='store_true')
     a = ap.parse_args(); cfg = SLICES[a.slice]; n = a.n or cfg['n']
     os.makedirs(a.out, exist_ok=True)
-    data = dict(methods=cfg['methods'], datasets=make(n, a.seed))
+    data = dict(methods=cfg['methods'], datasets=make_edge() if cfg.get('edge') else make(n, a.seed))
     p = lambda f: os.path.join(a.out, f)
     json.dump(data, open(p('inputs.json'), 'w'))
     kind = cfg.get('kind', 'engine'); FIELDS_ = PFIELDS if kind == 'plots' else FIELDS
