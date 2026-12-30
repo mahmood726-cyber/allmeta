@@ -16,6 +16,7 @@ export function methodsContract(o) {
     });
     const errors=[]; page.on('pageerror',e=>errors.push(e.message));
     await page.goto('/'+o.slug+'/');
+    if(o.empty) await o.empty(page);
     if(o.slug==='bayesian-mcmc') await expect(page.locator('#btn-run')).toBeEnabled();
     await page.locator(o.data).fill('');
     if(o.run) await page.locator(o.run).click();

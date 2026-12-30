@@ -26,7 +26,7 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   for(const key of ['pages_mapped','all_generic_comparison_records','after_total','fresh_attempted_total','fresh_numeric_total','candidate_defects']) {
     await expect(page.locator(`[data-total="${key}"] strong`)).toHaveText(String(summary[key]));
   }
-  await expect(page.locator('#regenerated')).toContainText('not recorded');
+  await expect(page.locator('#regenerated')).toContainText(summary.last_regenerated);
   await expect(page.locator('#methods-text')).toContainText('1e-6 relative');
   const totals=await page.locator('#totals').innerText();
   await page.getByLabel('Agreement status').selectOption('differences');
@@ -42,14 +42,6 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   await expect(hta).toContainText('Raw R values not recorded');
   await page.keyboard.press('Space');
   await expect(hta).not.toHaveAttribute('open','');
-  await page.getByLabel('Search tools, R references or inputs').fill('dose-response-ma');
-  const dose=page.locator('details.tool'); await dose.locator('summary').first().click();
-  await expect(dose).toContainText('Exact vectors are not included');
-  await dose.getByText('tiny / REML',{exact:true}).click();
-  const tiny=data.tools.find(t=>t.page==='dose-response-ma').defects[0].cases.find(c=>c.case==='tiny');
-  await expect(dose).toContainText(String(tiny.page_values.se));
-  await expect(dose).toContainText(String(tiny.R_values.se));
-  await expect(dose).toContainText('34f32f707f8a4842d8153ccb66590295f231ee2d6d5ba6ea2d6f6022970ef69a');
   expect(await page.locator('#totals').innerText()).toBe(totals);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:testInfo.outputPath(`coverage-${width}.png`),fullPage:true});
@@ -80,6 +72,23 @@ for(const width of [390,1280]) test(`recorded coverage, filters, keyboard and la
   expect(errors).toEqual([]); expect(external).toEqual([]);
 });
 
+test('a round-two candidate shows its outputs and input hash, and says that vectors are missing',async({page})=> {
+  // The current records hold no such candidate, so one is put into the page that is served.
+  const changed=structuredClone(data), tool=changed.tools.find(t=>t.page==='dose-response-ma');
+  const record=readFileSync(join(root,'validation/r-coverage/round2-ledger.jsonl'),'utf8').trim().split(/\r?\n/).map(JSON.parse).find(r=>r.page==='dose-response-ma' && r.case==='tiny');
+  tool.defects=[{id:'D06',status:'open',input:null,cases:[record]}];
+  const island=JSON.stringify(changed).replaceAll('<','\\u003c');
+  await page.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:html.replace(/(<script id="coverage-data" type="application\/json">).*?(<\/script>)/s,(_,a,b)=>a+island+b)}));
+  await page.goto(url);
+  await page.getByLabel('Search tools, R references or inputs').fill('dose-response-ma');
+  const dose=page.locator('details.tool[data-page="dose-response-ma"]'); await dose.locator('summary').first().click();
+  await expect(dose).toContainText('Exact vectors are not included');
+  await dose.getByText('tiny / REML',{exact:true}).click();
+  await expect(dose).toContainText(String(record.page_values.se));
+  await expect(dose).toContainText(String(record.R_values.se));
+  await expect(dose).toContainText('34f32f707f8a4842d8153ccb66590295f231ee2d6d5ba6ea2d6f6022970ef69a');
+});
+
 test('file URL renders and filters with all network access disabled',async({page,context})=> {
   // WebKit cannot open a file address while it is set offline, so web requests are blocked instead.
   await context.route(/^https?:/,route=>route.abort());
@@ -94,7 +103,8 @@ test('file URL renders and filters with all network access disabled',async({page
 test('hub lists and links the page',async({page,context})=> {
   await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(base).origin?route.continue():route.abort());
   await page.goto(base+'/');
-  const link=page.locator('a[href*="checked-against-r"]').first();
+  // A visitor can only click a link they can see: the recent-additions card sits in a closed drawer.
+  const link=page.locator('a[href*="checked-against-r"]:visible').first();
   await expect(link).toBeVisible(); await link.click();
   await expect(page).toHaveURL(/checked-against-r/);
   await expect(page.getByRole('heading',{name:'Checked against R',exact:true})).toBeVisible();

@@ -14,7 +14,7 @@
 <details><summary>Input details and optional columns</summary><p>For effects use <code>study,yi,sei</code>; for binary arms use <code>study,events1,n1,events0,n0</code> (odds ratios). Ratios are analysed on the log scale. All displayed estimates and thresholds use the analysis scale: the null is 0, including log ratios.</p>
 <p>Add <code>rob</code> (low / some / high) for RoB weighting; <code>cluster</code> for repeated outcomes from the same study; or <code>me,mc</code> for missing outcomes in the treatment and control arms. For missing-outcome analysis, n1 and n0 are observed participants and me and mc are additional missing participants. Each repeated-outcome row must have a label and a cluster ID. The rho model pools a common effect across outcomes on a comparable scale; it does not estimate separate outcome effects.</p><p>Use explicit reading lines from Analyse my data for custom column mappings. Diagnostic, network and dose-response models belong on their existing pages.</p></details></section>
 <section aria-labelledby="settings-heading"><h2 id="settings-heading">2. Set your decision</h2><div class="settings">
-<label for="method">Reference tau² method<select id="method"><option>REML</option><option>DL</option><option>PM</option><option>ML</option><option>HE</option><option>HS</option><option>SJ</option></select></label>
+<label for="method">Reference tau² method<select id="method"><option value="REML">REML</option><option value="DL">DL</option><option value="PM">PM</option><option value="ML">ML</option><option value="HE">HE</option><option value="HS">HS</option><option value="SJ">SJ</option></select></label>
 <label for="hk">Reference interval<select id="hk"><option value="0">Wald (z)</option><option value="1">Knapp–Hartung</option><option value="2">Knapp–Hartung with floor</option></select></label>
 <label for="threshold">Clinically important threshold (analysis scale)<input id="threshold" type="number" step="any" value="0.2"></label>
 <label for="favor">Publication selection favours<select id="favor"><option value="positive">Positive effects</option><option value="negative">Negative effects</option></select></label></div>
@@ -34,4 +34,5 @@
 <script src="../shared/living-rob-pool.js"></script><script src="../shared/missing-outcome.js"></script><script src="../shared/fragility.js"></script>
 <script src="../shared/rve-eigen.js"></script><script src="../shared/rve.js"></script>
 <script src="../shared/methods-text.js"></script><script src="../shared/methods-panel.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script src="../shared/review-path.js" data-page="assumption-sliders"></script>
 </body></html>
