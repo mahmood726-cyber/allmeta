@@ -119,4 +119,8 @@ test('the assumption sliders open with the review studies loaded and analysed', 
   const { p, errs } = await open(context, l);
   await expect(p.locator('#input-note')).toContainText('Loaded 13 effect rows', { timeout: 20000 });
   await expect(p.locator('#cards .card, #cards > *').first()).toBeVisible(); expect(errs).toEqual([]);
+  // the page works with the plan's own model, and selection favours the side of the pooled effect (benefit is below 1 here)
+  await expect(p.locator('#method')).toHaveValue('REML'); await expect(p.locator('#favor')).toHaveValue('negative'); await expect(p.locator('#error')).toHaveText('');
+  await expect(p.locator('#result-method')).toContainText('Pooled estimate -0.745'); await expect(p.locator('#result-method')).toContainText('-1.152');
+  await expect(p.locator('#card-selection')).toContainText('affirmative negative results');
 });
