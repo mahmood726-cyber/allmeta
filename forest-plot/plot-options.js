@@ -148,7 +148,7 @@
 
   var PRESETS = {
     "Ahmadmeta (default)": {},
-    "RevMan 5": { markerColor: "#2e7d32", markerShape: "square", markerBy: "fixed", colorFE: "#000000", colorRE: "#000000", showFE: false, showPI: false, showWeight: true, ciFormat: "bracket", headerEst: "IV, Random, 95% CI", labelRE: "Total (95% CI)", refStyle: "solid", refColor: "#000000", ciColor: "#000000", gridlines: false, axisShowTicks: true, pooledLine: false },
+    "RevMan 5": { markerColor: "#2e7d32", markerShape: "square", markerBy: "fixed", colorFE: "#000000", colorRE: "#000000", showFE: false, showPI: false, showWeight: true, ciFormat: "bracket", headerEst: "IV, Random, 95% CI", labelRE: "Total (95% CI, HKSJ)", refStyle: "solid", refColor: "#000000", ciColor: "#000000", gridlines: false, axisShowTicks: true, pooledLine: false },
     "JAMA": { markerColor: "#000000", markerShape: "square", colorFE: "#000000", colorRE: "#000000", colorPI: "#000000", ciColor: "#000000", refStyle: "solid", refColor: "#000000", fontFamily: "Arial, Helvetica, sans-serif", showWeight: true, titleBold: false, titleAlign: "left", ciFormat: "paren", showFE: false, labelRE: "Overall" },
     "BMJ": { markerColor: "#1d3f6e", markerShape: "square", colorFE: "#1d3f6e", colorRE: "#1d3f6e", colorPI: "#1d3f6e", ciColor: "#1d3f6e", refStyle: "solid", refColor: "#555555", fontFamily: "Arial, Helvetica, sans-serif", showWeight: true, ciFormat: "to", showFE: false, zebra: true, labelRE: "Pooled estimate" },
     "Black and white (print)": { markerColor: "#000000", colorFE: "#555555", colorRE: "#000000", colorPI: "#000000", ciColor: "#000000", refColor: "#000000", axisColor: "#000000", labelColor: "#000000", numColor: "#000000", hetColor: "#000000", fontFamily: "'Times New Roman', Times, serif" },
