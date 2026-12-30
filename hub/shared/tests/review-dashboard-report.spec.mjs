@@ -184,3 +184,31 @@ test.describe('Review dashboard: smallest effect that matters', () => {
     expect(rerrors.filter(e => !/frame-ancestors/.test(e))).toEqual([]); expect(errors).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: funnel zones', () => {
+  test('significance zones and the random-effects funnel can be switched on and off', async ({ page }) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    const fig = page.locator('#article section', { hasText: 'Do the small studies tell a different story?' });
+    const before = await fig.locator('svg polygon').count();
+    await page.check('#funnel-zones');
+    expect(await fig.locator('svg polygon').count()).toBe(before + 4);
+    await expect(fig.locator('figcaption')).toContainText('Shaded: the study');
+    await page.check('#funnel-re');
+    expect(await fig.locator('svg polyline').count()).toBe(2);
+    await expect(fig.locator('figcaption')).toContainText('Dashed:');
+    await page.uncheck('#funnel-zones'); await page.uncheck('#funnel-re');
+    expect(await fig.locator('svg polygon').count()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+  test('zone edges are at 1.96 and 2.576 standard errors from no effect; no spread is said, not shown as nothing', async ({ page }) => {
+    await page.goto(PAGE); await page.fill('#data', 'study,yi,sei\nA,0.30,0.10\nB,0.31,0.20\nC,0.29,0.30\nD,0.30,0.15'); await page.click('#go'); await page.waitForSelector('#article h1');
+    const fig = page.locator('#article section', { hasText: 'Do the small studies tell a different story?' });
+    await page.check('#funnel-zones'); await page.check('#funnel-re');
+    // the triangle gives the scale: its base is 2 x 1.96 x the largest SE wide
+    const P = await fig.locator('svg polygon').evaluateAll((a) => a.map((x) => x.getAttribute('points').split(' ').map((q) => q.split(',').map(Number))));
+    const unit = (P[0][2][0] - P[0][1][0]) / (2 * 1.96), edge = (q) => (q[1][0] - q[0][0]) / unit / ((q[1][1] - q[0][1]) / (P[0][1][1] - P[0][0][1]));
+    expect(edge(P[1])).toBeCloseTo(1.96, 6); expect(edge(P[2])).toBeCloseTo(-1.96, 6); expect(edge(P[3])).toBeCloseTo(2.576, 6); expect(edge(P[4])).toBeCloseTo(-2.576, 6);
+    await expect(fig.locator('svg polyline')).toHaveCount(0); await expect(fig.locator('figcaption')).toContainText('No dashed lines');
+  });
+});
