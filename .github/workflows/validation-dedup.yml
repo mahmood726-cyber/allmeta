@@ -41,7 +41,7 @@ jobs:
         env:
           GITHUB_PAT: ${{ github.token }}
         run: |
-          Rscript -e 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest")); install.packages(c("synthesisr", "stringdist", "jsonlite", "remotes")); remotes::install_github("camaradesuk/ASySD", dependencies = TRUE); stopifnot(requireNamespace("ASySD"), requireNamespace("synthesisr"))'
+          Rscript -e 'install.packages(c("synthesisr", "stringdist", "jsonlite", "remotes")); remotes::install_github("camaradesuk/ASySD", dependencies = TRUE); stopifnot(requireNamespace("ASySD"), requireNamespace("synthesisr"))'
       - name: Run
         env:
           N: ${{ inputs.n || '2000' }}
