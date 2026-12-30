@@ -6,11 +6,11 @@ name: Validation sweep (sliced R comparisons)
   workflow_dispatch:
     inputs:
       slice:
-        description: Slice to run (smoke, engine)
+        description: Slice to run (smoke, engine, plots)
         required: true
         default: smoke
         type: choice
-        options: [smoke, engine]
+        options: [smoke, engine, plots]
       n:
         description: Number of synthetic datasets (blank = slice default)
         required: false
@@ -29,11 +29,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: validation-sweep-${{ github.ref }}-${{ inputs.slice || 'smoke' }}
+  group: validation-sweep-${{ github.ref }}-${{ inputs.slice || 'pr' }}
   cancel-in-progress: true
 
 jobs:
   slice:
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: ${{ github.event_name == 'pull_request' && fromJSON('["smoke","plots"]') || fromJSON(format('["{0}"]', inputs.slice)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -57,7 +61,7 @@ jobs:
           cache-version: validation-sweep-v1
       - name: Run slice
         env:
-          SLICE: ${{ inputs.slice || 'smoke' }}
+          SLICE: ${{ matrix.slice }}
           N: ${{ inputs.n }}
           SEED: ${{ inputs.seed || '20261230' }}
         run: |
@@ -71,5 +75,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: validation-sweep-${{ inputs.slice || 'smoke' }}-${{ github.sha }}
+          name: validation-sweep-${{ matrix.slice }}-${{ github.sha }}
           path: ${{ runner.temp }}/sweep

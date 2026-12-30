@@ -9,7 +9,8 @@ import argparse, json, math, os, random, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 METHODS = ['DL', 'REML', 'PM', 'ML', 'HE', 'HS', 'SJ', 'EB']
 FIELDS = ['tau2', 'mu', 'se', 'ciLo', 'ciHi', 'Q']
-SLICES = {'smoke': dict(n=10, methods=['DL', 'REML']), 'engine': dict(n=200, methods=METHODS)}
+SLICES = {'smoke': dict(n=10, methods=['DL', 'REML']), 'engine': dict(n=200, methods=METHODS), 'plots': dict(n=60, methods=['DL', 'REML', 'PM'], kind='plots')}
+PFIELDS = ['weight', 'lo', 'hi', 'est', 'dens']
 
 def make(n, seed):
     rnd = random.Random(seed); out = []
@@ -38,9 +39,11 @@ def main():
     data = dict(methods=cfg['methods'], datasets=make(n, a.seed))
     p = lambda f: os.path.join(a.out, f)
     json.dump(data, open(p('inputs.json'), 'w'))
-    subprocess.run(['node', os.path.join(ROOT, 'validation/sweep/page_engine.cjs'), p('inputs.json'), p('page.json')], check=True)
+    kind = cfg.get('kind', 'engine'); FIELDS_ = PFIELDS if kind == 'plots' else FIELDS
+    pe = 'plots_page.cjs' if kind == 'plots' else 'page_engine.cjs'; re_ = 'plots_r.R' if kind == 'plots' else 'r_engine.R'
+    subprocess.run(['node', os.path.join(ROOT, 'validation/sweep/' + pe), p('inputs.json'), p('page.json')], check=True)
     if a.skip_r: print('R skipped'); return
-    subprocess.run([a.rscript, '--vanilla', os.path.join(ROOT, 'validation/sweep/r_engine.R'), p('inputs.json'), p('r.json')], check=True)
+    subprocess.run([a.rscript, '--vanilla', os.path.join(ROOT, 'validation/sweep/' + re_), p('inputs.json'), p('r.json')], check=True)
     page, r = json.load(open(p('page.json'))), json.load(open(p('r.json')))
     cnt = dict(compared=0, agree=0, differ=0, both_refused=0, page_refused_R_answered=0, R_refused_page_answered=0, page_higher_likelihood=0)
     diffs, higher = [], []; byid = {str(d["id"]): d for d in data["datasets"]}
@@ -51,7 +54,7 @@ def main():
         if pv is None: cnt['page_refused_R_answered'] += 1; diffs.append((key, 'page refused')); continue
         if rv is None: cnt['R_refused_page_answered'] += 1; continue
         cnt['compared'] += 1
-        bad = [f for f in FIELDS if not (num(pv[f]) and num(rv[f]) and abs(pv[f] - rv[f]) <= a.tol * max(1.0, abs(rv[f])))]
+        bad = [f for f in FIELDS_ if not (num(pv[f]) and num(rv[f]) and abs(pv[f] - rv[f]) <= a.tol * max(1.0, abs(rv[f])))]
         i, m, _ = key.split('|')
         if 'tau2' in bad and 'Q' not in bad and m in ('ML', 'REML') and all(num(pv[f]) for f in FIELDS) and num(rv['tau2']) and pv['tau2'] >= 0:
             (lp, mu), (lr, _) = loglik(byid[i], pv['tau2'], m == 'REML'), loglik(byid[i], rv['tau2'], m == 'REML')
