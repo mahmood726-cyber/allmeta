@@ -98,7 +98,7 @@
     <div id="stats" class="stats"></div>
     <p id="likelihood-diagnostic" class="note" role="status" hidden></p>
     <h2 style="margin-top:1rem">Joint outcome plot</h2>
-    <div id="plot-host"></div>
+    <div id="plot-host" data-alm-bar-after></div>
     <div class="toolbar"><button type="button" id="btn-plot-svg">Download plot (SVG)</button><button type="button" id="btn-plot-png">Download plot (PNG)</button></div>
   </section>
   <section id="alm-inf" class="panel" aria-labelledby="inf-title">
@@ -133,7 +133,7 @@
       <button type="button" id="plus-run">Run &rho;w sweep</button>
     </div>
     <p id="plus-status" class="note" role="status" aria-live="polite">Sweep not run yet.</p>
-    <div id="plus-sweep-plot"></div>
+    <div id="plus-sweep-plot" data-alm-bar-after></div>
     <table aria-describedby="plus-sweep-note"><caption class="note">Sweep results (one row per &rho;w)</caption>
       <thead id="plus-sweep-head"></thead><tbody id="plus-sweep-body"></tbody></table>
     <h3>Interpretation</h3>
@@ -443,6 +443,7 @@ Trial 5, 1988</textarea>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

@@ -230,6 +230,7 @@
       </section>
 
       <div id="alm-plot-mount"></div>
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <details id="par-panel">
         <summary>Index plots and Baujat options</summary>
         <p class="hint">The diagnostics of the table above, for the same REML model (z test), drawn one study at a time. Influential studies (the table's rule) are red diamonds; dashed lines are the reference values: residuals 0 and &plusmn;1.96 (97.5% normal quantile), DFFITS 0 and &plusmn;3/&radic;(k&minus;1), Cook's D median &chi;&sup2;(1), covariance ratio 1, full-data &tau;&sup2;, full-data Q and its df, hat 1/k and 3/k, weight 100/k, DFBETAS 0 and &plusmn;1. These options change nothing above.</p>
@@ -1103,6 +1104,24 @@
       if (csvTa && !csvTa.getAttribute('aria-label')) csvTa.setAttribute('aria-label', 'Paste CSV with columns study, yi, vi');
     })();
 
+    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "influence",
+      plots: [
+      { id: "radre-radial", name: "Radial plot, chosen model", getSvg: function () { return almDrawn("radre-radial"); } },
+      { id: "radre-baujat", name: "Baujat plot, chosen model", getSvg: function () { return almDrawn("radre-baujat"); } },
+      { id: "par-idx-rstudent", name: "Studentized residuals index plot", getSvg: function () { return almDrawn("par-idx-rstudent"); } },
+      { id: "par-idx-dffits", name: "DFFITS index plot", getSvg: function () { return almDrawn("par-idx-dffits"); } },
+      { id: "par-idx-cook", name: "Cook's distance index plot", getSvg: function () { return almDrawn("par-idx-cook"); } },
+      { id: "par-idx-covr", name: "Covariance ratio index plot", getSvg: function () { return almDrawn("par-idx-covr"); } },
+      { id: "par-idx-tau2del", name: "Leave-one-out tau-squared index plot", getSvg: function () { return almDrawn("par-idx-tau2del"); } },
+      { id: "par-idx-qedel", name: "Leave-one-out Q index plot", getSvg: function () { return almDrawn("par-idx-qedel"); } },
+      { id: "par-idx-hat", name: "Hat values index plot", getSvg: function () { return almDrawn("par-idx-hat"); } },
+      { id: "par-idx-weight", name: "Weights index plot", getSvg: function () { return almDrawn("par-idx-weight"); } },
+      { id: "par-idx-dfbetas", name: "DFBETAS index plot", getSvg: function () { return almDrawn("par-idx-dfbetas"); } },
+      { id: "par-baujat", name: "Baujat plot, chosen symbols", getSvg: function () { return almDrawn("par-baujat"); } }
+      ]
+    });
     window.alm.plotExport({
       target: "#alm-plot-mount", basename: "influence",
       plots: [

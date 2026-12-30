@@ -29,6 +29,7 @@
 
   // Resolve this script's own URL so we can lazy-load the vendored jsPDF
   // (hub/shared/vendor/jspdf.min.js) relative to it — no per-app <script> tag.
+  var SELF_NO_SCAN = !!(document.currentScript && document.currentScript.hasAttribute && document.currentScript.hasAttribute('data-no-scan'));
   var SELF_SRC = (document.currentScript && document.currentScript.src) || (function () {
     try {
       var ss = document.getElementsByTagName('script');
@@ -69,6 +70,8 @@
       'border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;' +
       'font:inherit;display:inline-block}.alm-xbar button:hover{filter:brightness(.95)}' +
       '@media (prefers-color-scheme:dark){.alm-xbar button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}' +
+      '.alm-xbar--below{box-sizing:border-box;height:30px;margin:0;padding:4px 0 0;white-space:nowrap}' +
+      '@media (max-width:700px){.alm-xbar--below{height:auto;white-space:normal}}' +
       '@media print{.alm-xbar{display:none}}';
     document.head.appendChild(s);
   }
@@ -136,12 +139,12 @@
   var DPI = 300;
 
   function loadSvgImage(prep) {
+    // A data: URL (not a blob: URL) so that pages whose security policy allows only data: images still export.
     return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(new Blob([serialize(prep.svg)], { type: 'image/svg+xml' }));
       var img = new Image();
-      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('SVG could not be rasterized')); };
-      img.src = url;
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('SVG could not be rasterized')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialize(prep.svg));
     });
   }
 
@@ -383,8 +386,8 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Download chart');
     var fmts = isSvg ? ['SVG', 'PNG', 'TIFF', 'EPS', 'PDF', 'JPG'] : ['PNG', 'TIFF', 'EPS', 'PDF', 'JPG'];
-    // A page saved as one file has no jsPDF beside it, so do not offer a PDF there.
-    if (!SELF_SRC && !hasPdf() && typeof location !== 'undefined' && location.protocol === 'file:') fmts = fmts.filter(function (f) { return f !== 'PDF'; });
+    // A page with this script pasted inline (one self-contained file) has no jsPDF beside it, so do not offer a PDF there.
+    if (!SELF_SRC && !hasPdf()) fmts = fmts.filter(function (f) { return f !== 'PDF'; });
     var html = '<span class="alm-xbar__lbl" aria-hidden="true">⬇</span>' +
       '<select class="alm-xbar__w" aria-label="Size: screen, or journal print width at 300 dpi (TIFF and EPS always print at 300 dpi)">' +
       '<option value="screen">Screen size</option><option value="170">170 mm, 300 dpi</option><option value="85">85 mm, 300 dpi</option></select>';
@@ -459,6 +462,19 @@
       function () { return el.isConnected ? el : null; });
     // Insert the bar as a sibling immediately before the chart — does NOT re-parent
     // the chart, so grid/flex/positioned layouts are preserved.
+    // Inside a host marked data-alm-bar-after the bar goes BELOW the chart in a box of exactly 30 px, so the chart
+    // itself does not move at all (pages with frozen pixel references) and what follows moves by a whole 30 px.
+    // On narrow screens the box grows instead, so that no button is cut off.
+    // The bar goes after the HOST element, not inside it, because some pages read the host's innerHTML
+    // as the chart (multivariate-ma downloads it as SVG/PNG). One bar per host; a redraw replaces it.
+    var host = el.closest && el.closest('[data-alm-bar-after]');
+    if (host && host.parentNode) {
+      if (host.__almBar && host.__almBar.parentNode) host.__almBar.parentNode.removeChild(host.__almBar);
+      bar.className += ' alm-xbar--below';
+      host.parentNode.insertBefore(bar, host.nextSibling);
+      host.__almBar = bar;
+      return;
+    }
     if (el.parentNode) el.parentNode.insertBefore(bar, el);
   }
 
@@ -467,6 +483,10 @@
     scanScheduled = false;
     if (!document.querySelectorAll || !document.head) return;
     ensureStyle();
+    // A host whose chart has gone (cleared or being redrawn) must not keep a bar for it.
+    document.querySelectorAll('[data-alm-bar-after]').forEach(function (h) {
+      if (h.__almBar && !h.querySelector('svg, canvas')) { if (h.__almBar.parentNode) h.__almBar.parentNode.removeChild(h.__almBar); h.__almBar = null; }
+    });
     var els = document.querySelectorAll('svg:not([data-alm-exported-done]), canvas:not([data-alm-exported-done])');
     var n = 0;
     els.forEach(function (el) {
@@ -480,6 +500,9 @@
   }
 
   function start() {
+    // Other shared exporters (chart-download.js, plot-export.js) load this file only for its
+    // TIFF/EPS encoders; they set this flag so no extra bars appear on their pages.
+    if (window.__almChartExportNoScan || SELF_NO_SCAN) return;
     try {
       scan();
       if (typeof MutationObserver === 'function' && document.body) {
@@ -496,5 +519,19 @@
   else start();
 
   window.alm = window.alm || {};
-  window.alm.chartExportAuto = { scan: scan, _export: rasterExport, _lzw: lzw };
+  window.alm.chartExportAuto = {
+    scan: scan, _export: rasterExport, _lzw: lzw,
+    // For the older download panels: export one live <svg> in any format ('screen' = 170 mm for TIFF/EPS).
+    exportSvg: function (svgEl, fmt, mode) {
+      if (fmt === 'svg') return Promise.resolve(new Blob([serialize(prepareSvg(svgEl).svg)], { type: 'image/svg+xml' }));
+      return rasterExport({ prep: prepareSvg(svgEl) }, fmt, mode || 'screen');
+    },
+    // Same, for SVG markup (pages that build the chart as a string, e.g. forest-plot).
+    exportSvgText: function (text, fmt, mode) {
+      var doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) return Promise.reject(new Error('Invalid SVG'));
+      return window.alm.chartExportAuto.exportSvg(document.importNode(doc.documentElement, true), fmt, mode);
+    },
+    eps: epsBlob, download: download
+  };
 })();

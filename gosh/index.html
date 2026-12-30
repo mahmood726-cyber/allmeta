@@ -183,6 +183,8 @@
         <span id="r-script-hint" role="status" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that fits every subset with metafor (<code>rma</code>) and compares the subset count and the median, quartiles, minimum and maximum estimate and the median I&#178; with this page; its last line says PASS or FAIL. Up to 15 studies (every subset is fitted).</span>
       </div>
 </section>
+<!-- Placed last on purpose: a panel above the pixel-checked plots would move them. -->
+<div id="alm-plot-mount-more" data-alm-noautosave style="grid-column:1/-1;margin-top:1rem"></div>
 <section id="alm-parity-b2"></section>
 </main>
   <footer>
@@ -813,6 +815,21 @@
       },
     });
 
+    function almDrawn(id, i) { var e = document.getElementById(id); if (e && i !== undefined && e.localName !== 'svg') e = e.querySelectorAll('svg')[i]; return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: '#alm-plot-mount-more', title: 'More plots', idKey: 'more', basename: 'gosh-plot',
+      plots: [
+      { id: 'estimator', name: 'GOSH scatter, chosen estimator', getSvg: function () { return almDrawn('gest-plot'); } },
+      { id: 'hist-estimate', name: 'Histogram of subset estimates', getSvg: function () { return almDrawn('b2-x-plot'); } },
+      { id: 'hist-i2', name: 'Histogram of subset I squared', getSvg: function () { return almDrawn('b2-y-plot'); } },
+      { id: 'by-study', name: 'Subsets coloured by study inclusion', getSvg: function () { return almDrawn('plus-plot'); } },
+      { id: 'density-estimate', name: 'Density of subset estimates', getSvg: function () { return almDrawn('p32-plots', 0); } },
+      { id: 'density-heterogeneity', name: 'Density of subset heterogeneity', getSvg: function () { return almDrawn('p32-plots', 1); } },
+      { id: 'split-estimate', name: 'Estimates split by study', getSvg: function () { return almDrawn('p33-plots', 0); } },
+      { id: 'split-heterogeneity', name: 'Heterogeneity split by study', getSvg: function () { return almDrawn('p33-plots', 1); } },
+      { id: 'labelled', name: 'GOSH scatter with chosen axis labels', getSvg: function () { return almDrawn('p34-plot', 0); } }
+      ]
+    });
     window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'gosh-plot',
