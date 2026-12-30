@@ -1,0 +1,3 @@
+# Notes: beyond-R repo methods (branch claude/beyond-r-repo-methods-30dec)
+
+- **shared/reml-profile-diagnostic.js** (MIT, new): lists every local maximum of the REML profile likelihood of tau2 and flags multi-modal / flat profiles. Profile log-likelihood equals `logLik(rma(yi, vi, tau2 = t, method = "REML"))` (metafor 5.2.1, R 4.6.0) to 1.6e-13 on 801-point grids for dat.bcg, dat.normand1999, dat.hackshaw1998, dat.raudenbush1985, two sparse sets and one searched k=6 set whose profile has two maxima (tau2 = 0 and 0.3396). Test: hub/shared/tests/unit/reml-profile-diagnostic.test.mjs (18 tests). Diagnostic only, no estimator changed.
