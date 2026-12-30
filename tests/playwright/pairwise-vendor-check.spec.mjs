@@ -6,7 +6,7 @@
 import { test, expect } from '@playwright/test';
 
 // Benign on every meta-CSP page: frame-ancestors can only be set via HTTP header.
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
+const BENIGN = /frame-ancestors' is ignored when delivered via (?:a <meta>|an HTML meta) element/;
 
 // Paths, not URLs: the page is loaded from the config's baseURL (the server that config starts), so a run can
 // never test a page served by some other process on a hard-coded port (lane pwrest4, review rrevpw2).
