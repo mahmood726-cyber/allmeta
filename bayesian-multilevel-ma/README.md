@@ -38,7 +38,7 @@ Warnings: fewer than 5 clusters, or fewer than 3 clusters with 2+ effects (an SD
 
 ## Validation
 
-Pre-registered in `VALIDATION_PROTOCOL.md` (amendments A1-A3 in the same file). Results and the beats-R tests are in
+Pre-registered in `VALIDATION_PROTOCOL.md` (amendments A1-A3 in the same file). Checked against R on the stated cases only (metafor, MCMCglmm and an independent exact reference; no general claim of being better than R). Results and the comparison tests are in
 the PR description and `tests/fixtures/scorecard.json` (written by `tests/parity.test.cjs`).
 
 - Frequentist parity: metafor 5.2.1 `rma.mv(method = "REML")` and `predict()`.
