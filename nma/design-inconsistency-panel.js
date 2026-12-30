@@ -14,8 +14,8 @@
   "use strict";
   function mount() {
     var K = global.AlmPanelKit, D = global.AlmNmaDesignInconsistency, host = global.document && document.getElementById("alm-designinc");
-    if (!host || host.dataset.ready || !K || !D) return;
-    host.dataset.ready = "1";
+    if (!host || host.__almReady || !K || !D || typeof host.replaceChildren !== "function" || typeof document.createTextNode !== "function") return;  // needs a real DOM (offline stub harnesses skip it)
+    host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Design-based inconsistency: decomposition, local tests, calibration", { id: "di-title" }));
     host.appendChild(el("p", "Studies are grouped into designs (the set of treatments compared); only disagreement between designs counts as inconsistency. The global numbers (Q total, within and between designs, Q after detaching each design, τ² within designs) are those of netmeta 3.6.1 decomp.design() and netheat(), reproduced on 8 networks. The local contrast tests (p multiplied by the number of distinct tests) and the calibration of how often they fire on consistent data have no netmeta counterpart and are checked by theory and simulation only. Uses the data above; nothing above changes. A network with no closed loop has nothing to test.", { "class": "note" }));

@@ -26,8 +26,8 @@
   // ------------------------------------------------------------------ (1) promising zone, one-sided two-look
   function pzPanel(K, host) {
     var S = global.AlmSsrPromising;
-    if (!host || host.dataset.ready || !S) return;
-    host.dataset.ready = "1";
+    if (!host || host.__almReady || !S || typeof host.replaceChildren !== "function" || typeof document.createTextNode !== "function") return;  // needs a real DOM
+    host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Promising-zone re-estimation (exact, two looks)", { id: "pz-heading" }));
     host.setAttribute("aria-labelledby", "pz-heading");
@@ -96,8 +96,8 @@
   // ------------------------------------------------------------------ (2) two-sided design, futility wedge, SSR
   function tsPanel(K, host) {
     var T = global.AlmSsrTwoSided;
-    if (!host || host.dataset.ready || !T) return;
-    host.dataset.ready = "1";
+    if (!host || host.__almReady || !T || typeof host.replaceChildren !== "function" || typeof document.createTextNode !== "function") return;  // needs a real DOM
+    host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Two-sided design with futility wedge and sample-size re-estimation", { id: "ts-heading" }));
     host.setAttribute("aria-labelledby", "ts-heading");

@@ -13,8 +13,8 @@
   "use strict";
   function mount() {
     var K = global.AlmPanelKit, E = global.AlmEffectScaleDesign, host = global.document && document.getElementById("es-mount");
-    if (!host || host.dataset.ready || !K || !E) return;
-    host.dataset.ready = "1";
+    if (!host || host.__almReady || !K || !E || typeof host.replaceChildren !== "function" || typeof document.createTextNode !== "function") return;  // needs a real DOM (offline stub harnesses skip it)
+    host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Effect-scale sizing (hazard ratio, odds ratio, mean difference)", { id: "es-heading" }));
     host.setAttribute("aria-labelledby", "es-heading");

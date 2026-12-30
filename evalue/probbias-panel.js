@@ -20,8 +20,8 @@
   };
   function mount() {
     var K = global.AlmPanelKit, Q = global.AlmQuantBias, host = global.document && document.getElementById("probbias-panel");
-    if (!host || host.dataset.ready || !K || !Q) return;
-    host.dataset.ready = "1";
+    if (!host || host.__almReady || !K || !Q || typeof host.replaceChildren !== "function" || typeof document.createTextNode !== "function") return;  // needs a real DOM (offline stub harnesses skip it)
+    host.__almReady = true;
     var el = K.el;
     host.appendChild(el("summary", "Probabilistic bias analysis (selection, misclassification, confounding)"));
     var body = el("div", null, { style: "padding:.5rem 0" });
@@ -83,6 +83,7 @@
         if (!(nrep >= 100 && nrep <= 200000 && Math.floor(nrep) === nrep)) throw new Error("Draws must be a whole number from 100 to 200000.");
         if (!(Math.floor(sd) === sd && sd >= 0)) throw new Error("The seed must be a whole number, 0 or more.");
         res = Q.monteCarlo(k, t, specs, { reps: nrep, seed: sd });
+        if (!(res.rrSystematic.n > 0)) throw new Error("none of the " + res.reps + " draws gave a valid correction (" + res.discarded + " discarded): check the bias parameters, e.g. sensitivity + specificity must exceed 1 and the corrected cells must stay positive.");
       } catch (e) { clear("Cannot compute: " + (e.message || e)); return; }
       last = { t: t, kind: k, specs: specs, reps: nrep, seed: sd, res: res };
       var o = res.observed, f = function (s) { return K.fmt(s.median, 4) + " (" + K.fmt(s.lo, 4) + " to " + K.fmt(s.hi, 4) + ")"; };
