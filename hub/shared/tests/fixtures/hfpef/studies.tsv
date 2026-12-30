@@ -1,0 +1,19 @@
+case	study	scale	effect	lower	upper	source
+weight	SUMMIT	MD	-11.6	-12.9	-10.4	Article Table 2 and Appendix 4
+weight	STEP-HFpEF	MD	-10.7	-11.9	-9.4	Article Table 2 and Appendix 4
+weight	STEP-HFpEF DM	MD	-6.4	-7.6	-5.2	Article Table 2 and Appendix 4
+weight_plot_labels	SUMMIT	MD	-11.6	-12.8	-10.4	Appendix 6 Figure S4 displayed study row
+weight_plot_labels	STEP-HFpEF	MD	-10.7	-11.9	-9.5	Appendix 6 Figure S4 displayed study row
+weight_plot_labels	STEP-HFpEF DM	MD	-6.4	-7.6	-5.2	Appendix 6 Figure S4 displayed study row
+kccq	SUMMIT	MD	6.9	3.3	10.6	Article Table 2 and Appendix 4
+kccq	STEP-HFpEF	MD	7.8	4.8	10.9	Article Table 2 and Appendix 4
+kccq	STEP-HFpEF DM	MD	7.3	4.1	10.4	Article Table 2 and Appendix 4
+walk	SUMMIT	MD	18.3	9.9	26.7	Article Table 2 and Appendix 4
+walk	STEP-HFpEF	MD	20.3	8.6	32.1	Article Table 2 and Appendix 4
+walk	STEP-HFpEF DM	MD	14.3	3.7	24.9	Article Table 2 and Appendix 4
+hospitalization	SUMMIT	HR	0.44	0.22	0.87	Article Table 2 and Appendix 4
+hospitalization	SELECT HFpEF	HR	0.59	0.31	1.06	Article Table 2 and Appendix 4
+mortality	SUMMIT	HR	1.25	0.63	2.45	Article Table 2 and Appendix 4
+mortality	SELECT HFpEF	HR	0.83	0.59	1.16	Article Table 2 and Appendix 4
+composite	SUMMIT	HR	0.62	0.41	0.95	Article Table 2 and Appendix 4
+composite	SELECT HFpEF	HR	0.75	0.52	1.07	Article Table 2 and Appendix 4
