@@ -1,0 +1,348 @@
+{
+  "cleanOutcome": {
+    "trials": 2000,
+    "flagsByCode": {},
+    "anyFlag": {
+      "x": 0,
+      "n": 2000,
+      "pct": 0
+    }
+  },
+  "grim": {
+    "planted": 500,
+    "caught": {
+      "x": 140,
+      "n": 500,
+      "pct": 28
+    },
+    "trulyImpossibleByBruteForce": 140,
+    "caughtOfTrulyImpossible": {
+      "x": 140,
+      "n": 140,
+      "pct": 100
+    },
+    "caughtByExistingDataChecksGRIM": {
+      "x": 140,
+      "n": 500,
+      "pct": 28
+    },
+    "caughtByGrimOrGrimmer": {
+      "x": 153,
+      "n": 500,
+      "pct": 30.6
+    },
+    "byN": {
+      "n<10": {
+        "planted": 69,
+        "caught": {
+          "x": 49,
+          "n": 69,
+          "pct": 71
+        },
+        "trulyImpossible": 49
+      },
+      "10-99": {
+        "planted": 268,
+        "caught": {
+          "x": 91,
+          "n": 268,
+          "pct": 34
+        },
+        "trulyImpossible": 91
+      },
+      ">=100": {
+        "planted": 163,
+        "caught": {
+          "x": 0,
+          "n": 163,
+          "pct": 0
+        },
+        "trulyImpossible": 0
+      }
+    }
+  },
+  "grimmer": {
+    "planted": 500,
+    "caught": {
+      "x": 45,
+      "n": 500,
+      "pct": 9
+    },
+    "byN": {
+      "n<10": {
+        "planted": 59,
+        "caught": {
+          "x": 22,
+          "n": 59,
+          "pct": 37.3
+        }
+      },
+      "10-99": {
+        "planted": 285,
+        "caught": {
+          "x": 23,
+          "n": 285,
+          "pct": 8.1
+        }
+      },
+      ">=100": {
+        "planted": 156,
+        "caught": {
+          "x": 0,
+          "n": 156,
+          "pct": 0
+        }
+      }
+    },
+    "smallNExhaustive": {
+      "planted": 500,
+      "trulyImpossibleByBruteForce": 500,
+      "caughtOfTrulyImpossible": {
+        "x": 500,
+        "n": 500,
+        "pct": 100
+      },
+      "falseRejectionsOfPossible": 0
+    }
+  },
+  "seSdSwap": {
+    "bothArmsSwapped": {
+      "planted": 500,
+      "caught": {
+        "x": 500,
+        "n": 500,
+        "pct": 100
+      }
+    },
+    "bothArmsSwappedN_lt_30": {
+      "planted": 170,
+      "caught": {
+        "x": 170,
+        "n": 170,
+        "pct": 100
+      }
+    },
+    "oneArmSwapped": {
+      "planted": 500,
+      "caught": {
+        "x": 0,
+        "n": 500,
+        "pct": 0
+      }
+    },
+    "existingDataChecksSD_TOO_SMALL_in_review_of_10_bothArms": {
+      "x": 98,
+      "n": 500,
+      "pct": 19.6
+    }
+  },
+  "signFlip": {
+    "planted": 500,
+    "caughtSignFlip": {
+      "x": 395,
+      "n": 500,
+      "pct": 79
+    },
+    "caughtSignOrMismatch": {
+      "x": 497,
+      "n": 500,
+      "pct": 99.4
+    },
+    "byAbsStandardisedEffect": {
+      "|d|<0.1": {
+        "planted": 79,
+        "caught": {
+          "x": 8,
+          "n": 79,
+          "pct": 10.1
+        }
+      },
+      "0.1-0.3": {
+        "planted": 141,
+        "caught": {
+          "x": 107,
+          "n": 141,
+          "pct": 75.9
+        }
+      },
+      ">=0.3": {
+        "planted": 280,
+        "caught": {
+          "x": 280,
+          "n": 280,
+          "pct": 100
+        }
+      }
+    },
+    "cleanAdjustedAnalyses": {
+      "trials": 2000,
+      "falseAlarmAnyEffectFlag_adjustedSwitchOff": {
+        "x": 1613,
+        "n": 2000,
+        "pct": 80.7
+      },
+      "falseAlarmSignFlipOnly_adjustedSwitchOff": {
+        "x": 0,
+        "n": 2000,
+        "pct": 0
+      },
+      "falseAlarm_adjustedSwitchOn": {
+        "x": 0,
+        "n": 2000,
+        "pct": 0
+      }
+    }
+  },
+  "carlisle": {
+    "k=4": {
+      "cleanFalseAlarm_independent_alpha01": {
+        "x": 7,
+        "n": 2000,
+        "pct": 0.4
+      },
+      "cleanFalseAlarm_independent_alpha05": {
+        "x": 69,
+        "n": 2000,
+        "pct": 3.5
+      },
+      "cleanFalseAlarm_rho05_alpha01": {
+        "x": 51,
+        "n": 2000,
+        "pct": 2.6
+      },
+      "planted_differences_shrunk_to_0p1_of_expected_caught": {
+        "x": 243,
+        "n": 500,
+        "pct": 48.6
+      },
+      "planted_shrunk_to_0p3_caught": {
+        "x": 21,
+        "n": 500,
+        "pct": 4.2
+      }
+    },
+    "k=8": {
+      "cleanFalseAlarm_independent_alpha01": {
+        "x": 10,
+        "n": 2000,
+        "pct": 0.5
+      },
+      "cleanFalseAlarm_independent_alpha05": {
+        "x": 43,
+        "n": 2000,
+        "pct": 2.2
+      },
+      "cleanFalseAlarm_rho05_alpha01": {
+        "x": 98,
+        "n": 2000,
+        "pct": 4.9
+      },
+      "planted_differences_shrunk_to_0p1_of_expected_caught": {
+        "x": 500,
+        "n": 500,
+        "pct": 100
+      },
+      "planted_shrunk_to_0p3_caught": {
+        "x": 115,
+        "n": 500,
+        "pct": 23
+      }
+    },
+    "k=12": {
+      "cleanFalseAlarm_independent_alpha01": {
+        "x": 12,
+        "n": 2000,
+        "pct": 0.6
+      },
+      "cleanFalseAlarm_independent_alpha05": {
+        "x": 55,
+        "n": 2000,
+        "pct": 2.8
+      },
+      "cleanFalseAlarm_rho05_alpha01": {
+        "x": 152,
+        "n": 2000,
+        "pct": 7.6
+      },
+      "planted_differences_shrunk_to_0p1_of_expected_caught": {
+        "x": 500,
+        "n": 500,
+        "pct": 100
+      },
+      "planted_shrunk_to_0p3_caught": {
+        "x": 293,
+        "n": 500,
+        "pct": 58.6
+      }
+    },
+    "k=20": {
+      "cleanFalseAlarm_independent_alpha01": {
+        "x": 3,
+        "n": 2000,
+        "pct": 0.2
+      },
+      "cleanFalseAlarm_independent_alpha05": {
+        "x": 57,
+        "n": 2000,
+        "pct": 2.9
+      },
+      "cleanFalseAlarm_rho05_alpha01": {
+        "x": 195,
+        "n": 2000,
+        "pct": 9.8
+      },
+      "planted_differences_shrunk_to_0p1_of_expected_caught": {
+        "x": 500,
+        "n": 500,
+        "pct": 100
+      },
+      "planted_shrunk_to_0p3_caught": {
+        "x": 473,
+        "n": 500,
+        "pct": 94.6
+      }
+    },
+    "tooDifferent_k8_x2p5": {
+      "x": 445,
+      "n": 500,
+      "pct": 89
+    }
+  },
+  "sdScale": {
+    "planted": 500,
+    "caught": {
+      "x": 273,
+      "n": 500,
+      "pct": 54.6
+    },
+    "trulyAboveBound": 276,
+    "caughtOfTrulyAboveBound": {
+      "x": 273,
+      "n": 276,
+      "pct": 98.9
+    }
+  },
+  "realBinaryFixtures": {
+    "source": "shared/canonical-datasets.js binary_2x2 (published 2x2 tables)",
+    "trialsTotal": 7,
+    "trialsWithNoZeroCellAndOR_not_1": 4,
+    "cleanFalseAlarm": {
+      "x": 0,
+      "n": 7,
+      "pct": 0
+    },
+    "plantedSignFlip_OR_to_1_over_OR": {
+      "x": 500,
+      "n": 500,
+      "pct": 100
+    },
+    "plantedEstimateInflated_x1p3_to_x2": {
+      "x": 500,
+      "n": 500,
+      "pct": 100
+    }
+  },
+  "N": 500,
+  "cleanTrials": 2000,
+  "generator": "integer-scale trials (scale 0-10/27/40/100, n 6-400 per arm, d ~ N(0.3, 0.25), 1-2 decimals); seeds fixed"
+}
