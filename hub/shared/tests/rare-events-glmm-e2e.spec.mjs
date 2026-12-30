@@ -75,6 +75,18 @@ function rVec(script, name) {
   return m[1].split(',').map((s) => Number(s.trim()));
 }
 
+// metafor's results for the benchmark dataset (metadat dat.nissen2007), rounded as the page displays them.
+function nissenRef() {
+  const out = readFileSync(new globalThis.URL('./fixtures/hero-nissen2007-reference.out', import.meta.url), 'utf8');
+  const ref = {};
+  for (const m of out.matchAll(/^(UM\.FS|CM\.AL) drop00=TRUE (.*)$/gm)) {
+    const v = Object.fromEntries(m[2].trim().split(/\s+/).map((kv) => kv.split('=')).map(([k, x]) => [k, Number(x)]));
+    const lim = (sign) => Math.exp(v.theta + sign * 1.959963984540054 * v.se).toFixed(3);
+    ref[m[1]] = { k: v.k, or: Math.exp(v.theta).toFixed(3), ci: lim(-1) + ', ' + lim(1), theta: v.theta.toFixed(4), tau2: v.tau2.toFixed(4) };
+  }
+  return ref;
+}
+
 test('models: UM.FS, CM.AL and CM.EL give the metafor numbers; the comparison row follows the selected model', async ({ page }) => {
   await open(page);
   for (const [model, r] of Object.entries(R_BUILTIN)) {
@@ -112,20 +124,26 @@ test('heterogeneous data: between-study variance of each model and of the DL com
   await expect(page.locator('#compare tbody tr').nth(0).locator('td')).toHaveText(['GLMM CM.AL', '0.662', '0.343, 1.280', '0.3793']);
 });
 
-test('benchmark dataset: picking Eltrombopag fills the box and fits at once with the selected model', async ({ page }) => {
+test('benchmark dataset: picking Nissen 2007 fills the box and fits at once with the selected model', async ({ page }) => {
   await open(page);
   await page.locator('#f-model').selectOption('CM.AL');
-  await page.locator('#alm-hero-mount select').selectOption('eltrombopag');
-  await expect(page.locator('#src')).toHaveValue(/^TRA-100773A, 0, 38, 4, 35\n/);
-  expect((await page.locator('#src').inputValue()).trim().split('\n')).toHaveLength(7);
-  // R: rma.glmm(measure="OR", ai=c(0,0,2,4,2,0,1), n1i=c(38,35,73,135,100,65,84), ci=c(4,4,8,19,9,4,3),
-  //             n2i=c(35,31,36,62,50,32,42), model="CM.AL"): OR=0.0907 [0.0446, 0.1845]; UM.FS: OR=0.0712 [0.0341, 0.1485]
-  await expect(card(page, 'OR (GLMM)')).toHaveText('0.091');
-  await expect(card(page, '95% CI')).toHaveText('0.045, 0.184');
-  await expect(card(page, 'k studies')).toHaveText('7');
-  await page.locator('#f-model').selectOption('UM.FS');
-  await expect(card(page, 'OR (GLMM)')).toHaveText('0.071');
-  await expect(card(page, '95% CI')).toHaveText('0.034, 0.149');
+  await page.locator('#alm-hero-mount select').selectOption('nissen2007');
+  await expect(page.locator('#src')).toHaveValue(/^49653\/011, 2, 357, 0, 176\n/);
+  expect((await page.locator('#src').inputValue()).trim().split('\n')).toHaveLength(42);
+  // Stored R values: fixtures/hero-nissen2007-reference.out (R 4.6.0, metafor 5.2.1; drop00=TRUE, k=38), read here so
+  // that the page is compared with R and never with a copy of its own output. OR and CI are exp(theta) and
+  // exp(theta -/+ qnorm(.975) * se), metafor's default (test = "z"): CM.AL 1.421 [1.027, 1.964], UM.FS 1.427 [1.030, 1.977].
+  const ref = nissenRef();
+  expect(ref['CM.AL']).toMatchObject({ k: 38, or: '1.421', ci: '1.027, 1.964' });
+  expect(ref['UM.FS']).toMatchObject({ k: 38, or: '1.427', ci: '1.030, 1.977' });
+  for (const model of ['CM.AL', 'UM.FS']) {
+    await page.locator('#f-model').selectOption(model);
+    await expect(card(page, 'OR (GLMM)')).toHaveText(ref[model].or);
+    await expect(card(page, '95% CI')).toHaveText(ref[model].ci);
+    await expect(card(page, 'log-OR θ̂')).toHaveText(ref[model].theta);
+    await expect(card(page, 'τ²')).toHaveText(ref[model].tau2);
+    await expect(card(page, 'k studies')).toHaveText('38'); // metafor drops the 4 studies with no events in either arm
+  }
 });
 
 test('editing the studies clears every result until Fit GLMM is pressed; keyboard reaches the main controls', async ({ page }) => {
@@ -352,9 +370,27 @@ test('UM.RS panel: fitted numbers equal metafor, the level relabels the interval
   await expect(page.locator('#umrs-out')).toHaveText('The Studies box changed: press Copy current Studies, then Fit UM.RS.');
 });
 
-test('UM.RS panel on the benchmark data: sigma² > 0 and the tests equal metafor with a tight glmer control', async ({ page }) => {
+test('UM.RS panel on the benchmark data: the studies are copied and fitted', async ({ page }) => {
   await open(page);
-  await page.locator('#alm-hero-mount select').selectOption('eltrombopag');
+  await page.locator('#alm-hero-mount select').selectOption('nissen2007');
+  await page.locator('#umrs-panel summary').click();
+  await page.locator('#umrs-copy-src').click();
+  await page.locator('#umrs-run').click();
+  // k = 38 as in the stored R reference. NEEDS R: metafor's UM.RS estimates for dat.nissen2007 are not stored in this
+  // repository, so no estimate is pinned here. The R-pinned UM.RS numbers are in the next test.
+  await expect(page.locator('#umrs-out caption')).toHaveText('UM.RS (k = 38)');
+  const logOR = page.locator('#umrs-out tr').filter({ has: page.locator('th', { hasText: 'log OR (estimate)' }) }).locator('td');
+  await expect(logOR).toHaveText(/^-?\d+\.\d{4}$/);
+});
+
+// Counts only, typed in as a numerical case (fixtures/rare-events-umrs-reference.json, id app_eltrombopag). These were the
+// page's former benchmark rows, withdrawn because no source was found: they are not trial data.
+const UMRS_SIGMA = [[0, 38, 4, 35], [0, 35, 4, 31], [2, 73, 8, 36], [4, 135, 19, 62], [2, 100, 9, 50], [0, 65, 4, 32], [1, 84, 3, 42]]
+  .map((r, i) => `S${i + 1}, ${r.join(', ')}`).join('\n');
+
+test('UM.RS panel, a case with sigma² > 0: the estimates and the tests equal metafor with a tight glmer control', async ({ page }) => {
+  await open(page);
+  await page.locator('#src').fill(UMRS_SIGMA);
   await page.locator('#umrs-panel summary').click();
   await page.locator('#umrs-copy-src').click();
   await page.locator('#umrs-level').fill('90');
@@ -726,7 +762,7 @@ test('no page errors while every control is used', async ({ page }) => {
   page.on('pageerror', (e) => errors.push('PAGE: ' + e.message));
   await open(page);
   for (const m of ['CM.EL', 'CM.AL', 'UM.RS', 'UM.FS']) await page.locator('#f-model').selectOption(m);
-  await page.locator('#alm-hero-mount select').selectOption('eltrombopag');
+  await page.locator('#alm-hero-mount select').selectOption('nissen2007');
   await page.locator('#alm-cite-btn').click();
   await expect(page.locator('#alm-cite-overlay')).toContainText('Stijnen T, Hamza TH, Ozdemir P');
   await page.locator('#alm-cite-close').click();
