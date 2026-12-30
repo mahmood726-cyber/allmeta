@@ -63,8 +63,11 @@ test('unknown counts do not become passes, and existing R checks are not called 
   }
   for(const t of data.tools) assert.ok(!t.references.some(r=>/^(base|tools|jsonlite)::|inspect source/.test(r)),t.page);
   assert.doesNotMatch(html,/never run|never checked/i);
-  assert.equal(data.last_regenerated,null,'R release date is not the regeneration date');
-  assert.equal(tool('exact-rare-events').agreements,0);
+  assert.equal(data.last_regenerated,summary.last_regenerated);
+  assert.match(data.last_regenerated,/^\d{4}-\d{2}-\d{2}$/);
+  // The page text names the commit of the records; it must be the one in the data.
+  assert.ok(html.includes(`on commit ${summary.round2.audited_commit.slice(0,7)}`),'the page text names another commit than its data');
+  assert.equal(tool('exact-rare-events').agreements,ledger.filter(r=>r.page==='exact-rare-events' && r.decision==='agreement').length);
   assert.equal(tool('exact-rare-events').decisions['oracle unavailable'],
     ledger.filter(r=>r.page==='exact-rare-events' && r.decision==='oracle unavailable').length);
 });
@@ -88,7 +91,24 @@ test('candidates retain source precision, input hashes, refusals and the recorde
     assert.equal(c.status,['gosh','prediction-interval-ma'].includes(record.page) ? 'fixed in PR #2297' : 'open');
     for(const key of Object.keys(r)) assert.deepEqual(r[key],record[key]);
   }
-  assert.equal(candidate('dose-response-ma').input,null,'do not invent vectors from a case name');
+  // The 29 December re-run has no round-two candidate, so put one back to test how the builder shows it.
+  const built=isolated(dir=> {
+    const changed=structuredClone(ledger), s=structuredClone(summary);
+    const record=changed.find(r=>r.page==='dose-response-ma' && r.case==='tiny');
+    s.round2.decisions[record.decision]--; record.decision='page defect';
+    s.round2.decisions['page defect']=(s.round2.decisions['page defect']||0)+1;
+    s.candidate_pages.push('dose-response-ma'); s.candidate_defects++;
+    writeFileSync(join(dir,'summary.json'),JSON.stringify(s));
+    writeFileSync(join(dir,'round2-ledger.jsonl'),changed.map(x=>JSON.stringify(x)).join('\n'));
+    writeFileSync(join(dir,'DIFFERENCES.md'),readFileSync(join(dir,'DIFFERENCES.md'),'utf8')+'\n### D06 - dose-response-ma\n\nText without vectors.\n');
+  });
+  assert.equal(built.status,0,built.stderr);
+  const dose=JSON.parse(built.stdout).tools.find(t=>t.page==='dose-response-ma').defects[0];
+  assert.equal(dose.status,'open');
+  assert.equal(dose.input,null,'do not invent vectors from a case name');
+  assert.deepEqual(dose.cases.map(c=>c.case),['tiny']);
+  const source=ledger.find(r=>r.page==='dose-response-ma' && r.case==='tiny');
+  for(const key of Object.keys(dose.cases[0])) assert.deepEqual(dose.cases[0][key],source[key]);
 });
 
 test('builder rejects source drift instead of emitting plausible totals',()=> {
