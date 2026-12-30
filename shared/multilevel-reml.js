@@ -166,6 +166,14 @@
     var obj = function (p) { return _negLL(clusters, p[0] * p[0], p[1] * p[1]).negLL; };
     var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
     var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
+    // The restricted likelihood can have several maxima (a very imprecise outlying effect makes the DL start tiny):
+    // also start from the spread of the raw effects, all at one level or split, and keep the best.
+    var ym = 0, vy = 0; for (i = 0; i < k; i++) ym += rows[i].y / k; for (i = 0; i < k; i++) vy += (rows[i].y - ym) * (rows[i].y - ym) / Math.max(1, k - 1);
+    var sy = Math.sqrt(vy);
+    if (sy > 0) [[sy, sy / 10], [sy / 10, sy], [sy, sy]].forEach(function (st) {
+      var alt = _nelderMead(obj, st, sy / 4, 300);
+      if (alt.f < opt.f - 1e-6) opt = alt;
+    });
     opt = _nelderMead(obj, opt.x, 0.01, 1000);
     // A single interior start can miss a better boundary (even with one repeated
     // cluster). Fit both axes explicitly, include the origin, then restart the
