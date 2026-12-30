@@ -225,8 +225,19 @@ test.describe('Review dashboard: risk of bias section', () => {
     const before = await sec.locator('tr').first().textContent();
     await sec.getByRole('button', { name: 'Keep low-risk studies only' }).click();
     await expect(page.locator('#article')).toContainText('left out by you');
+    // The same left-out set must reach the write-up and survive a look at another outcome.
+    await expect(sec).toContainText('All 4 studies in use are rated low risk');
+    await page.click('#tab-write'); await expect(page.locator('#write textarea').first()).toHaveValue(/^We pooled 4 studies/); await page.click('#tab-story');
+    const chips = page.locator('#article [aria-label=Outcome] button'); await chips.nth(1).click(); await chips.nth(0).click();
+    await expect(sec).toContainText('Studies in use (4)');
+    await expect(sec.getByRole('button', { name: 'Keep low-risk studies only' })).toBeDisabled();
     await sec.getByRole('button', { name: 'Put everything back' }).click();
     await expect(page.locator('#article')).not.toContainText('left out by you');
+    await expect(sec).toContainText('Studies in use (7)');
+    // one low-risk study: the button that would leave a single study is off, and unrated studies are counted aloud
+    await page.fill('#data', 'study,yi,vi,rob\nA,.3,.02,low\nB,.1,.03,high\nC,.2,.04,high\nD,.5,.03,'); await page.click('#go');
+    await expect(sec).toContainText('1 study in use has no rating'); await expect(sec.getByRole('button', { name: 'Keep low-risk studies only' })).toBeDisabled();
+    await sec.getByRole('button', { name: 'Leave out high-risk studies' }).click(); await expect(sec).toContainText('Studies in use (2)');
     expect(errors).toEqual([]);
   });
 });

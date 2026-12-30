@@ -148,13 +148,16 @@
   }
 
   function secRob() {
-    var P = section("Study quality", "Does risk of bias change the answer?"), p = P.text(), leaveHigh = el("button", null, "Leave out high-risk studies"), lowOnly = el("button", null, "Keep low-risk studies only"), allBack = el("button", null, "Put everything back");
+    var P = section("Risk of bias", "Does risk of bias change the answer?"), p = P.text(), leaveHigh = el("button", null, "Leave out high-risk studies"), lowOnly = el("button", null, "Keep low-risk studies only"), allBack = el("button", null, "Put everything back");
     leaveHigh.type = lowOnly.type = allBack.type = "button"; P.ctrl.appendChild(leaveHigh); P.ctrl.appendChild(lowOnly); P.ctrl.appendChild(allBack);
     var tbl = el("table", "tbl"); P.fig.appendChild(tbl);
-    function setExcl(keep) { var ex = []; S.studies.forEach(function (s, i) { if (!keep(s)) ex.push(i); }); if (S.studies.length - ex.length >= 2) { S.exclude = ex; update(); } }
-    leaveHigh.addEventListener("click", function () { setExcl(function (s) { return s.rob !== "high"; }); });
-    lowOnly.addEventListener("click", function () { setExcl(function (s) { return s.rob === "low"; }); });
-    allBack.addEventListener("click", function () { S.exclude = []; update(); });
+    // Which studies in use a button would leave out. Studies dropped by hand stay out; at least two studies must remain.
+    function drops(keep) { var out = []; S.studies.forEach(function (s, i) { if (S.exclude.indexOf(i) < 0 && !keep(s)) out.push(i); }); return S.studies.length - S.exclude.length - out.length >= 2 ? out : []; }
+    // S.exclude is changed in place: the write-up, the saved report and the other outcomes read the same array (excludeAll in page.js).
+    function setExcl(keep) { drops(keep).forEach(function (i) { S.exclude.push(i); }); update(); }
+    function notHigh(s) { return s.rob !== "high"; } function isLow(s) { return s.rob === "low"; }
+    leaveHigh.addEventListener("click", function () { setExcl(notHigh); }); lowOnly.addEventListener("click", function () { setExcl(isLow); });
+    allBack.addEventListener("click", function () { S.exclude.length = 0; update(); });
     P.cap.textContent = "Studies are grouped by the risk-of-bias rating in your data. Groups are observational comparisons across studies: they were not randomised to their rating, and small groups have little power.";
     P.update = function () {
       var kept = S.studies.filter(function (x, i) { return S.exclude.indexOf(i) < 0; }), rows = [["Studies in use", kept], ["Low risk only", kept.filter(function (x) { return x.rob === "low"; })], ["Low risk or some concerns", kept.filter(function (x) { return x.rob === "low" || x.rob === "some"; })], ["Some concerns only", kept.filter(function (x) { return x.rob === "some"; })], ["High risk only", kept.filter(function (x) { return x.rob === "high"; })]];
@@ -162,7 +165,13 @@
       tbl.textContent = ""; var hr = el("tr"); ["Studies", "Pooled effect (95% interval)", "τ²", "I²"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); hr.firstChild.textContent = "Group (number of studies)"; tbl.appendChild(hr);
       rows.forEach(function (rw, j) { var g = D.fit(rw[1], { method: S.method, knha: S.knha }); if (j > 0 && (!g || (j === 2 && rw[1].length === kept.length))) return; var tr = el("tr"); tr.appendChild(el("td", null, rw[0] + " (" + rw[1].length + ")")); tr.appendChild(el("td", null, g ? ci(g) : "fewer than two studies")); tr.appendChild(el("td", null, g ? f(g.tau2, 3) : "–")); tr.appendChild(el("td", null, g ? f(g.I2, 0) + "%" : "–")); tbl.appendChild(tr); });
       var q = D.runAnalysis("robgroups", S.studies, cfg());
-      num(p, [lowF && base ? "With only the low-risk studies (" + rows[1][1].length + ") the pooled effect is " : "Not enough low-risk studies to pool on their own. ", lowF && base ? { n: ci(lowF) } : "", lowF && base ? ", against " : "", lowF && base ? { n: ci(base) } : "", lowF && base ? " for all " + kept.length + " studies in use. Fewer studies usually widen the interval, so compare the point estimates as well as the intervals. " : "", q && q.rows && q.rows.length >= 2 ? q.text : "Fewer than two risk-of-bias groups have two or more studies, so no comparison between groups is made."]);
+      leaveHigh.disabled = !drops(notHigh).length; lowOnly.disabled = !drops(isLow).length; allBack.disabled = !S.exclude.length;
+      var nLow = rows[1][1].length, none = kept.filter(function (x) { return !x.rob; }).length, say;
+      if (nLow === kept.length) say = ["All " + nLow + " studies in use are rated low risk, so there is nothing to compare them with. "];
+      else if (!lowF || !base) say = ["Not enough low-risk studies to pool on their own. "];
+      else say = ["With only the low-risk studies (" + nLow + ") the pooled effect is ", { n: ci(lowF) }, ", against ", { n: ci(base) }, " for all " + kept.length + " studies in use. " + (lowF.hi - lowF.lo > base.hi - base.lo ? "The interval is wider, as is usual with fewer studies, so compare the point estimates as well as the intervals. " : "Compare the point estimates as well as the intervals. ")];
+      if (none) say.push(none + (none === 1 ? " study in use has" : " studies in use have") + " no rating and " + (none === 1 ? "is" : "are") + " counted only in the first row. ");
+      num(p, say.concat([q && q.rows && q.rows.length >= 2 ? q.text : "Fewer than two risk-of-bias groups have two or more studies, so no comparison between groups is made."]));
     };
     return P.done() && P;
   }
