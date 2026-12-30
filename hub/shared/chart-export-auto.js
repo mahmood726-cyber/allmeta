@@ -23,6 +23,9 @@
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined" || window.__almChartExportAuto) return;           // singleton
   window.__almChartExportAuto = true;
+  // Page scripts are also run in small stand-in documents by the Node tests. The bar needs a real browser.
+  if (typeof location === 'undefined' || typeof MutationObserver === 'undefined' ||
+      typeof document.getElementsByTagName !== 'function') return;
 
   // Resolve this script's own URL so we can lazy-load the vendored jsPDF
   // (hub/shared/vendor/jspdf.min.js) relative to it — no per-app <script> tag.
@@ -59,13 +62,14 @@
     if (styleInjected) return; styleInjected = true;
     var s = document.createElement('style');
     s.textContent =
-      '.alm-xbar{display:block;text-align:right;margin:.1rem 0 .3rem;' +
-      'font:600 11px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+      '.alm-xbar{display:block;text-align:right;margin:2px 0 5px;' +
+      'font:600 11px/18px system-ui,-apple-system,"Segoe UI",sans-serif}' +
       '.alm-xbar__lbl{color:var(--muted,#5c6470);font-weight:600;letter-spacing:.03em;margin-right:.2rem}' +
-      '.alm-xbar button{padding:.22rem .5rem;margin-left:.3rem;border:1px solid var(--border,#cbd5e1);' +
+      '.alm-xbar button{padding:3px .5rem;margin-left:.3rem;border:1px solid var(--border,#cbd5e1);' +
       'border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;' +
       'font:inherit;display:inline-block}.alm-xbar button:hover{filter:brightness(.95)}' +
-      '@media (prefers-color-scheme:dark){.alm-xbar button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}';
+      '@media (prefers-color-scheme:dark){.alm-xbar button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}' +
+      '@media print{.alm-xbar{display:none}}';
     document.head.appendChild(s);
   }
 
@@ -84,9 +88,32 @@
     }
   }
 
+  // The file has a white background, so read the colours of the page's light theme, also when
+  // the reader's screen is dark: pale dark-theme text is hard to read on white paper.
+  function withLightTheme(fn) {
+    var undo = [];
+    [document.documentElement, document.body].forEach(function (el) {
+      var t = el && el.getAttribute('data-theme');
+      if (t && /dark/i.test(t)) { el.setAttribute('data-theme', 'light'); undo.push(function () { el.setAttribute('data-theme', t); }); }
+    });
+    function walk(rules) {
+      for (var i = 0; rules && i < rules.length; i++) {
+        var m = rules[i].media;
+        if (m && /prefers-color-scheme:\s*dark/i.test(m.mediaText)) (function (m, old) {
+          m.mediaText = 'not all'; undo.push(function () { m.mediaText = old; });
+        })(m, m.mediaText);
+        else if (rules[i].cssRules) walk(rules[i].cssRules);
+      }
+    }
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      try { walk(document.styleSheets[i].cssRules); } catch (e) { /* a sheet from another site cannot be read */ }
+    }
+    try { fn(); } finally { undo.forEach(function (f) { f(); }); }
+  }
+
   function prepareSvg(src) {
     var clone = src.cloneNode(true);
-    inlineStyles(src, clone);
+    withLightTheme(function () { inlineStyles(src, clone); });
     var vb = src.getAttribute('viewBox'), x, y, w, h;
     if (vb) { var p = vb.split(/[\s,]+/).map(Number); x = p[0]; y = p[1]; w = p[2]; h = p[3]; }
     else { var r = src.getBoundingClientRect(); x = 0; y = 0; w = r.width; h = r.height; }
@@ -263,7 +290,11 @@
       out.push(String.fromCharCode(c[0] + 33, c[1] + 33, c[2] + 33, c[3] + 33, c[4] + 33).slice(0, rem + 1));
     }
     var s = out.join(''), lines = [];
-    for (var k = 0; k < s.length; k += 76) lines.push(s.slice(k, k + 76));
+    for (var k = 0; k < s.length; k += 76) {
+      var line = s.slice(k, k + 76);
+      // A line that starts with % looks like a comment to programs that scan the file (%%...). Spaces are ignored by the decoder.
+      lines.push(line.charAt(0) === '%' ? ' ' + line : line);
+    }
     return lines.join('\n') + '~>';
   }
 
@@ -352,6 +383,8 @@
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Download chart');
     var fmts = isSvg ? ['SVG', 'PNG', 'TIFF', 'EPS', 'PDF', 'JPG'] : ['PNG', 'TIFF', 'EPS', 'PDF', 'JPG'];
+    // A page saved as one file has no jsPDF beside it, so do not offer a PDF there.
+    if (!SELF_SRC && !hasPdf() && typeof location !== 'undefined' && location.protocol === 'file:') fmts = fmts.filter(function (f) { return f !== 'PDF'; });
     var html = '<span class="alm-xbar__lbl" aria-hidden="true">⬇</span>' +
       '<select class="alm-xbar__w" aria-label="Size: screen, or journal print width at 300 dpi (TIFF and EPS always print at 300 dpi)">' +
       '<option value="screen">Screen size</option><option value="170">170 mm, 300 dpi</option><option value="85">85 mm, 300 dpi</option></select>';
@@ -361,7 +394,7 @@
     }
     bar.innerHTML = html;
     var sel = bar.querySelector('select');
-    sel.style.cssText = 'font:inherit;padding:.18rem .3rem;margin-left:.2rem;border:1px solid var(--border,#cbd5e1);border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d)';
+    sel.style.cssText = 'width:auto;min-width:0;max-width:none;display:inline-block;font:inherit;height:26px;box-sizing:border-box;padding:0 .3rem;margin-left:.2rem;border:1px solid var(--border,#cbd5e1);border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d)';
     var note = document.createElement('span'); note.setAttribute('role', 'status'); note.style.cssText = 'margin-left:.4rem;font-weight:400';
     bar.appendChild(note);
 
@@ -404,6 +437,8 @@
       var vb = el.getAttribute('viewBox');
       if (vb) { var p = vb.split(/[\s,]+/).map(Number); w = p[2]; h = p[3]; }
     }
+    // On a phone a wide plot is drawn less than MIN_H high; go by the size it was drawn for.
+    if (h && h < MIN_H && el.viewBox && el.viewBox.baseVal) h = Math.max(h, el.viewBox.baseVal.height || 0);
     return w >= MIN_W && h >= MIN_H;
   }
 
