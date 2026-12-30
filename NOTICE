@@ -347,6 +347,12 @@ From:     metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2))
 Licence:  GNU General Public License, version 3 or any later version (GPL-3.0-or-later)
 
 ----------------------------------------------------------------------------
+File:     shared/robma-psma.js
+Ported:   R's pnorm (pnorm_both)
+From:     R itself (GPL-2-or-later)
+Licence:  GNU General Public License, version 2 or any later version (GPL-2.0-or-later)
+
+----------------------------------------------------------------------------
 File:     pubbias-tests/fsn.js
 Ported:   fsn(); R's zeroin
 From:     metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later)
