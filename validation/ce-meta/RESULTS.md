@@ -2,7 +2,7 @@
 
 Method: Bang et al., Meta-Analysis of Cost-Effectiveness, Stat Med 2026, doi:10.1002/sim.70352 (open access, PMC12999371; full text read). Code: `shared/ce-meta.js` (library only, no page). The authors provide SAS and Excel code (not read); pc2's check on 30 Dec found no CRAN or GitHub implementation named in the paper; that is "none found", not proof. Implemented independently from the paper's description.
 
-## Reproduced from the paper's Table 1 inputs (unit test `hub/shared/tests/unit/ce-meta.test.mjs`, 5 pass)
+## Reproduced from the paper's Table 1 inputs (unit test `hub/shared/tests/unit/ce-meta.test.mjs`; the three paper tests read the table from a JSON path in `CE_TABLE1`, default `/mnt/project-files/ce-meta-bang2026-table1.json`, and skip when it is absent, so CI runs only the made-up-number tests; 7 pass with the file)
 | quantity | paper | ours |
 |---|---|---|
 | Tricco, cost difference, Ratio | -1973 (-4492, 547) | -1973 (-4492, 547) |
@@ -23,4 +23,4 @@ Paper (500 replicates, seed not given): Tricco CCB -498, CB -27354; Dewa CCB 639
 - The paper contradicts itself in places (Tricco QALY 0.21 in the table vs 0.20 in the text; Dewa 0.016 vs 0.02), so the table values were the targets.
 - It pools means on their original scale: currencies, years and effectiveness units must be harmonised by the user, which the paper itself stresses. Studies pooled for the demonstration mix QALY, ulcer-free time and days: "statistical demonstration only".
 - The pooled ICER is unstable when the pooled effectiveness is near zero (Dewa).
-- Table 1 inputs (numbers only) are in the unit test; the paper is CC BY-NC-ND, so whether to keep them in the repository is the owner's call.
+- The paper is CC BY-NC-ND, so its Table 1 numbers are not in the repository; they sit outside it and are read from a path (the earlier commit of this branch did contain them, so squash-merge to keep them out of main).
