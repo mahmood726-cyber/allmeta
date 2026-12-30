@@ -372,7 +372,12 @@
       const no = (why) => ({ text: null, why: why });
       const type = o.effectType, per = (x, d) => Math.round(x * (d || 1000)).toLocaleString("en-US") + " per " + (d || 1000).toLocaleString("en-US");
       if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
-      if (/^\s*[-\u2212]/.test(String(o.assumed == null ? "" : o.assumed))) return no("Cannot compute: the assumed risk cannot be negative.");
+      const assumed = String(o.assumed == null ? "" : o.assumed);
+      // Free-text risks may start with a label. Check the first numeric token's
+      // sign before the unsigned risk parser can discard it (keep exponent signs inside the token).
+      const firstNumber = assumed.match(/[-+\u2212]?\s*(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/);
+      if (/^\s*[-\u2212]/.test(assumed) || (firstNumber && /^[-\u2212]/.test(firstNumber[0]))) return no("Cannot compute: the assumed risk cannot be negative.");
+      if (/\bper\s*[-\u2212]/i.test(assumed)) return no("Cannot compute: the assumed-risk denominator must be positive.");
       const typed = joinSpacedThousands(o.assumed), p = parseAssumedRisk(typed);
       if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
       const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
