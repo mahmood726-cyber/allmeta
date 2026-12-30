@@ -60,3 +60,19 @@ test('network meta-analysis: pasting estimates with a typographic minus gives a 
   await expect(page.locator('body')).not.toContainText('must be a finite number');
   await expect(page.locator('body')).toContainText('vs A (95% CI)');
 });
+
+test('meta-regression: the new-study sentence does not claim to be wider than the card when it is narrower', async ({ page }) => {
+  await page.goto('/meta-regression/index.html');
+  await page.locator('#f-data').fill('A,-0.5,0.2,10\nB,-0.4,0.15,20\nC,-0.3,0.25,30\nD,-0.1,0.2,40\nE,0.0,0.3,50\nF,0.2,0.2,60');
+  await page.locator('#btn-run').click();
+  await page.waitForTimeout(1200);
+  const text = await page.locator('#new-study').innerText();
+  const m = text.match(/range (-?[\d.]+) to (-?[\d.]+)/);
+  expect(m, text).toBeTruthy();
+  const own = Number(m[2]) - Number(m[1]);
+  const card = await page.locator('body').innerText();
+  const c = card.match(/95% PI AT X̄=[\d.]+\s*\n?\s*\[(-?[\d.]+), (-?[\d.]+)\]/i);
+  expect(c, 'card PI').toBeTruthy();
+  const cardWidth = Number(c[2]) - Number(c[1]);
+  if (own < cardWidth) expect(text).not.toContain('usually wider');
+});

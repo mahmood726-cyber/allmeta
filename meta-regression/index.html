@@ -689,7 +689,7 @@
       if (!isFinite(x0)) return say("Enter a number, or leave the box empty for the mean of the studies.");
       try { _newStudy = window.AlmMetaregPrediction.interval(studies.map(s => s.est), studies.map(s => s.v), x, x0); } catch (e) { return say("No prediction interval: " + e.message + "."); }
       say("In a new study with moderator value " + (t === "" ? fmt(x0, 2) + " (the mean of the studies)" : t) + ", the true effect is expected in the range " + fmt(_newStudy.lo, 3) + " to " + fmt(_newStudy.hi, 3) + " (95%). " +
-        "This carries the uncertainty in τ², which the card “95% PI” above and metafor's predict() take as known, so it is usually wider." +
+        "This carries the uncertainty in τ² and uses the normal distribution; the card “95% PI” above, like metafor's predict(), takes τ² as known and uses a t distribution, so the two can differ in either direction (with few studies this one is often the narrower)." +
         (_newStudy.outside ? " This value is outside the range of the studies (" + Math.min.apply(null, x) + " to " + Math.max.apply(null, x) + "), so the prediction extends the line beyond the data." : ""));
     }
 
