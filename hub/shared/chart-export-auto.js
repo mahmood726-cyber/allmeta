@@ -348,7 +348,7 @@
   }
 
   function appName() {
-    var segs = location.pathname.split('/').filter(Boolean);
+    var segs = (typeof location !== 'undefined' && location.pathname ? location.pathname : '').split('/').filter(Boolean);
     var i = segs.length - 1;
     if (/\.html?$/i.test(segs[i] || '')) i--;          // drop index.html
     return (segs[i] || 'chart').replace(/[^a-z0-9_-]/gi, '') || 'chart';
@@ -391,10 +391,14 @@
   var scanScheduled = false;
   function scan() {
     scanScheduled = false;
+    if (!document.querySelectorAll || !document.head) return;
     ensureStyle();
     var els = document.querySelectorAll('svg:not([data-alm-exported-done]), canvas:not([data-alm-exported-done])');
     var n = 0;
-    els.forEach(function (el) { if (!el.__almExported) wire(el, n++); });
+    els.forEach(function (el) {
+      if (el.__almExported) return;
+      try { wire(el, n++); } catch (e) { /* export bar is optional; never break the page */ }
+    });
   }
   function scheduleScan() {
     if (scanScheduled) return; scanScheduled = true;
@@ -402,11 +406,16 @@
   }
 
   function start() {
-    scan();
-    var obs = new MutationObserver(function () { scheduleScan(); });
-    obs.observe(document.body, { childList: true, subtree: true });
-    // also rescan shortly after load for async-rendered charts
-    setTimeout(scan, 600); setTimeout(scan, 1800);
+    try {
+      scan();
+      if (typeof MutationObserver === 'function' && document.body) {
+        var obs = new MutationObserver(function () { scheduleScan(); });
+        obs.observe(document.body, { childList: true, subtree: true });
+      }
+      // also rescan shortly after load for async-rendered charts
+      setTimeout(function () { try { scan(); } catch (e) { /* optional */ } }, 600);
+      setTimeout(function () { try { scan(); } catch (e) { /* optional */ } }, 1800);
+    } catch (e) { /* the export bar is optional; never break the host page (or a headless test DOM) */ }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
