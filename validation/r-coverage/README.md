@@ -72,6 +72,16 @@ These were written by hand after the two rounds. They are not part of the genera
 
 Follow-up (2026-12-29): `node --test gosh/tests/hsk-nine-r.test.cjs` checks the page-loaded `gosh/estimators.js` HSk enumeration on three synthetic nine-study cases against R 4.6.0 / metafor 5.2.1 `gosh(rma(..., method="HSk"), subsets=511, parallel="no")`. All 1,533 subset fits (1,398 with k>=3) agree for estimate/QE/I2/H2/tau2 at absolute 1e-6; membership/order/counts are exact. Reference and generator: `hub/shared/tests/fixtures/gosh-hsk-nine-reference.{json,R}`. This extends the prior HSk k<=8 corpus scope, not clustering coverage or the D07 DL finding. `GOSH_HSK_PLANT=1` deliberately perturbs one higher-order tau2 and must fail.
 
+Focused follow-up (29 Dec 2026): `node --test hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs`
+checks sparse one-stage fixed-effect four-knot splines on 3 synthetic cases against R 4.6.0,
+`dosresmeta` 2.2.0 + `Hmisc` 5.3.0 (independent covariance; coefficient, vcov, log-likelihood,
+prediction and prediction SE absolute tolerance 1e-6). All agree; each study alone is underdetermined
+and both engines refuse two-stage fitting. Reference/generator: `dose-response-ma/validate/sparse-one-stage-spline.{json,R}`.
+Deliberately adding 0.01 to a returned coefficient (`node hub/shared/tests/unit/dose-response-sparse-one-stage-r.test.mjs --mutate`) fails all 3 checks.
+This adds a narrow spline/one-stage check to the historical audit limits; it does not resolve D06 or cover random effects/FP.
+
+Follow-up (2026-12-29): compiled `pimeta::pima(method="boot", B=6000, parallel=FALSE, sampling="table", nodes=400)` checked on 3 explicit synthetic cases against R 4.6.0 / pimeta 1.1.4, at scaled tolerance 1e-6 (maximum observed 2.66e-15). This adds native bootstrap evidence beyond the historical deterministic audit and R-port fixtures; it does not reclassify D09 or cover all bootstrap settings. Reference: `prediction-interval-ma/validate/pimeta-bootstrap-native.R` and `.json`; run `node --test --test-concurrency=1 hub/shared/tests/unit/pima-bootstrap-native.test.mjs`. Negative control `PIMA_BOOTSTRAP_PERTURB=1` shifts one upper endpoint by 0.01 and fails.
+
 | Component | Static input | Derived / checked |
 |---|---|---|
 | Reports | Reviewed first-round prose and baseline | Combined tables from the compact ledger |
