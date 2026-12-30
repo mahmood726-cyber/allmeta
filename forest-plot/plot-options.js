@@ -135,6 +135,19 @@
     o("diamondOutlineColor", "Diamond outline colour (empty = same as fill)", "text", ""),
     o("piWidth", "Prediction interval line width", "num", 1.5, { min: 0.5, max: 6, step: 0.5 })
   ]);
+  G("Subgroups and extra columns (header: label, est, se, subgroup, ...)", [
+    o("subgroupShow", "Show subgroup rows when the input has a subgroup column", YN, true),
+    o("subgroupMethod", "\u03c4\u00b2 estimator inside subgroups (as meta method.tau)", "sel", "PM", { opts: ["PM", "DL", "REML", "ML", "EB", "HE", "HS", "SJ"] }),
+    o("subgroupTau", "\u03c4\u00b2 across subgroups", "sel", "separate", { opts: ["separate", "common"] }),
+    o("subgroupCI", "Subgroup interval (HK-se: Hartung-Knapp with its SE never below the classic one, as in the overall row; HK: without that floor; classic: Wald)", "sel", "HK-se", { opts: ["HK-se", "HK", "classic"] }),
+    o("subgroupHeadings", "Subgroup heading rows", YN, true),
+    o("subgroupOrder", "Order of subgroups", "sel", "input", { opts: ["input", "alpha"] }),
+    o("subgroupTest", "Test for subgroup differences under the plot", YN, true),
+    o("subgroupShowTau2", "Show \u03c4\u00b2 in subgroup rows", YN, false),
+    o("labelSub", "Subgroup pooled row label", "text", "Subtotal (RE)"),
+    o("userCols", "Show extra input columns (every column named after se)", YN, true),
+    o("userColWidth", "Width of each extra column (px)", "num", 90, { min: 40, max: 400 })
+  ]);
   G("Heterogeneity text", [
     o("hetShow", "Show heterogeneity line", YN, true),
     o("hetQ", "Q", YN, true),
