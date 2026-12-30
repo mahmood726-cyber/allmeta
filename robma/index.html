@@ -66,7 +66,7 @@
   </section>
   <section class="panel" id="psma-panel" style="grid-column:1/-1">
     <h2>Publication-bias ensemble (RoBMA-PSMA, optional)</h2>
-    <p class="note">The view above is the default 4-model ensemble and is unchanged. Choosing the 36-model ensemble adds publication-bias models: six weight-function selection models and PET/PEESE (Bartoš, Maier, Quintana &amp; Wagenmakers 2022; Maier, Bartoš &amp; Wagenmakers 2023), with the published default priors on the Cohen's d scale: effect μ ~ Normal(0, 1), heterogeneity τ ~ InvGamma(1, 0.15), weights ~ cumulative unit Dirichlet, PET ~ Cauchy<sup>+</sup>(0, 1), PEESE ~ Cauchy<sup>+</sup>(0, 5); prior probability ½ each for effect, heterogeneity and bias. Marginal likelihoods are computed deterministically (adaptive Gauss–Hermite quadrature, no MCMC) with a per-model error estimate. This is not the RoBMA R package and was not checked against it (RoBMA needs JAGS); it was checked against an independent R cubature reference.</p>
+    <p class="note">The view above is the default 4-model ensemble and is unchanged. Choosing the 36-model ensemble adds publication-bias models: six weight-function selection models and PET/PEESE (Bartoš, Maier, Quintana &amp; Wagenmakers 2022; Maier, Bartoš &amp; Wagenmakers 2023), with the published default priors on the Cohen's d scale: effect μ ~ Normal(0, 1), heterogeneity τ ~ InvGamma(1, 0.15), weights ~ cumulative unit Dirichlet, PET ~ Cauchy<sup>+</sup>(0, 1), PEESE ~ Cauchy<sup>+</sup>(0, 5); prior probability ½ each for effect, heterogeneity and bias. Marginal likelihoods are computed deterministically (nested trapezoid rules and Gauss–Hermite quadrature, no MCMC) with a per-model error estimate. This is not the RoBMA R package. It was checked against an independent R cubature reference; the bias models and their priors were also compared with RoBMA 5.0.0 on one example, with a different heterogeneity prior.</p>
     <label for="ens-mode">Ensemble</label>
     <select id="ens-mode"><option value="core" selected>4-model effect × heterogeneity (default)</option><option value="psma">RoBMA-PSMA: 36 models with publication bias</option></select>
     <label for="psma-scale" style="margin-top:.4rem">Scale of the effects for the bias ensemble (the priors are on Cohen's d)</label>
@@ -83,7 +83,7 @@
   </section>
 </main>
 <footer>
-  Robust Bayesian model-averaging via <code>shared/robma.js</code>: marginal likelihoods of the four effect×heterogeneity models on the log scale, μ in closed form and τ by adaptive quadrature (verified vs R <code>integrate()</code> to ~1e-6 — <code>robma-parity.spec.mjs</code>). This is RoBMA's effect/heterogeneity sub-ensemble; the <strong>full RoBMA</strong> (Maier, Bartoš &amp; Wagenmakers 2023) adds publication-bias weight-function &amp; PET-PEESE models via MCMC — use the downloadable R script with the <code>RoBMA</code> package for that, or the optional in-browser RoBMA-PSMA ensemble (<code>shared/robma-psma.js</code>; deterministic quadrature, validated against an independent R cubature reference, not against RoBMA itself).
+  Robust Bayesian model-averaging via <code>shared/robma.js</code>: marginal likelihoods of the four effect×heterogeneity models on the log scale, μ in closed form and τ by adaptive quadrature (verified vs R <code>integrate()</code> to ~1e-6 — <code>robma-parity.spec.mjs</code>). This is RoBMA's effect/heterogeneity sub-ensemble; the <strong>full RoBMA</strong> (Maier, Bartoš &amp; Wagenmakers 2023) adds publication-bias weight-function &amp; PET-PEESE models via MCMC — use the downloadable R script with the <code>RoBMA</code> package for that, or the optional in-browser RoBMA-PSMA ensemble (<code>shared/robma-psma.js</code>; deterministic quadrature, validated against an independent R cubature reference).
 </footer>
 <script>
   (function () {
@@ -158,7 +158,7 @@
       catch (e) { document.getElementById("r-note").textContent = e.message; return; }
       var a = document.createElement("a"); a.href = "data:text/x-r;charset=utf-8," + encodeURIComponent(code); a.download = "robma-analysis.R";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 or later (checked with 4.0.0) and JAGS. This script runs the RoBMA package (MCMC); the optional in-browser RoBMA-PSMA panel is a deterministic re-implementation that was not compared with RoBMA.";
+      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 or later (checked with 4.0.0) and JAGS. This script runs the RoBMA package (MCMC); the optional in-browser RoBMA-PSMA panel is a deterministic re-implementation. The script uses a half-normal heterogeneity prior and the panel an inverse-gamma one, so their results differ.";
     });
     run();
     if (window.RobmaPSMAUI) window.RobmaPSMAUI.init(function () { return { ok: !!_last, yi: _yi.slice(), sei: _sei.slice() }; });

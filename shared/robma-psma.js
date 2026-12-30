@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: R itself (GPL-2-or-later), the normal distribution function pnorm_both().
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/robma-psma.js - RoBMA-PSMA publication-bias ensemble, computed deterministically.
  *
  * The 36-model robust Bayesian meta-analysis ensemble of Bartos, Maier, Quintana & Wagenmakers (2022,
@@ -30,7 +34,8 @@
  *
  * This is NOT the RoBMA R package: RoBMA fits by MCMC (JAGS) with bridge sampling. Here the same models
  * and priors are integrated deterministically; results were validated against an independent R adaptive
- * cubature reference (robma/tests/oracle-psma.R), not against RoBMA itself (RoBMA needs a system JAGS).
+ * cubature reference (robma/tests/oracle-psma.R). The same models and priors were compared with the RoBMA
+ * package once (robma/README.md, "One comparison with the RoBMA package").
  * Effects must be on the Cohen's d scale (the priors are d-scale priors); RoBMA's own default rescaling
  * through Fisher's z is not reproduced.
  */

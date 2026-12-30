@@ -52,14 +52,32 @@ Citations:
 
 ## What it does not do
 
-- It is **not the RoBMA R package** and was **not compared with RoBMA**: RoBMA needs a system JAGS install, which
-  was not available. Agreement is with an independent R cubature reference of the same models and priors.
+- It is **not the RoBMA R package**. The validation below is against an independent R cubature reference of the same
+  models and priors; there is only one comparison with the package (next section).
 - RoBMA's own default transformation of effect sizes through Fisher's z (with rescaled priors) is not reproduced;
   the model is fitted on the d scale as the priors are stated.
 - No credible intervals (posterior mean and SD only), no moderators, no custom priors in the page, no
   multilevel/clustered data.
 - Speed: about 10-20 s for k = 8 on a desktop; k = 81 takes a few minutes. The page computes one model at a time
   and stays responsive.
+
+## One comparison with the RoBMA package
+
+RoBMA 5.0.0 (JAGS) was run on the page's example (8 studies, `measure = "SMD"`) with its default bias models and the
+page's R script, whose heterogeneity prior is half-normal(0, 1), not the InvGamma(1, 0.15) of this panel. So the panel
+itself was not compared. The same 36 models and priors, with that one prior changed, were integrated by plain simulation
+from the priors (300,000 draws per model), written separately from `shared/robma-psma.js`:
+
+| | RoBMA 5.0.0 (its Monte Carlo error) | simulation |
+|---|---|---|
+| inclusion BF, effect | 0.528 (2.4%) | 0.528 |
+| inclusion BF, heterogeneity | 1.166 (3.4%) | 1.184 |
+| inclusion BF, publication bias | 5.324 (2.9%) | 5.478 |
+| model-averaged effect, mean (SD) | 0.072 (0.191) | 0.072 (0.188) |
+
+This supports the set of bias models, their priors and their prior weights. With the panel's own heterogeneity prior the
+same simulation agreed with `shared/robma-psma.js` on the log marginal likelihood of all 36 models for another set of 8
+studies (largest difference 2.4 simulation standard errors).
 
 ## Validation
 

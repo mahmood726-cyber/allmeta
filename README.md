@@ -80,7 +80,7 @@ Ahmadmeta is released under the [MIT License](LICENSE), except for the files tha
 code ported from R packages, one file of compiled libraries, and the third-party material
 listed below.
 
-54 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+55 files contain code ported from GPL-licensed R packages (for example metafor, meta,
 netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
 GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
 first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The
