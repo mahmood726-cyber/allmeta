@@ -1,0 +1,10 @@
+{"batch 4, #2364 at 6c85e3606": {"survivors tried": "all 56 (and the equivalent one)", "already caught by older tests": {
+ "hta/M16": "HTA/tests/engine/partitioned_survival.test.js (Jest; run here through a small stand-in for Jest)",
+ "pubbias-tests/M14": "hub/shared/tests/pubbias-clustered-selection.spec.mjs (browser)",
+ "p-curve/M09": "hub/shared/tests/hmp.spec.mjs (browser; repeated twice clean and twice planted)",
+ "p-curve/M13": "hub/shared/tests/hmp.spec.mjs (browser)", "p-curve/M14": "hub/shared/tests/hmp.spec.mjs (browser)", "p-curve/M15": "hub/shared/tests/hmp.spec.mjs (browser)"},
+ "browser tests run": ["pubbias-clustered-selection", "copas-heckman-rare", "rare-events-bartlett-profile", "dta-copas-t", "exact-rare-events", "hmp"],
+ "python": "no Python test names any of the seven source files",
+ "corrected": {"caught before by any existing test found": 69, "real gaps": 50, "Node-only figure, unchanged": 63}},
+ "batch 2, #2365 at afebe7f5e": {"cross-design/M07 with webr-validator/tests/test_refused_input_handoff.py -k cross-design": "survives (2 passed, before and after planting, Chromium on Linux)",
+ "main Python test file of each page re-run on all 24 survivors": "0 caught", "result": "15 real gaps stands"}}

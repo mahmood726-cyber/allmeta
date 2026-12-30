@@ -93,10 +93,14 @@
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>DTA SROC Explorer</h1>
     <p>Diagnostic test accuracy: enter 2×2 counts per study (<abbr data-gloss="TP">TP</abbr>, <abbr data-gloss="FP">FP</abbr>, <abbr data-gloss="FN">FN</abbr>, <abbr data-gloss="TN">TN</abbr>). Fits the bivariate random-effects model (Reitsma 2005) with the estimators of the R package mada, optionally with a study-level covariate, and plots each study, the summary point, the <abbr data-gloss="SROC">SROC</abbr> curve and the 95% confidence and prediction regions in <abbr data-gloss="ROC">ROC</abbr> space.</p>
@@ -218,6 +222,7 @@
 
     const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
     let renderedHash = null;
+    let bestStart = false;  // set by the button in the notes; mada's single start otherwise
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
     const EXAMPLE_TITLE = "Example SROC - diagnostic test";  // ASCII-safe for btoa/url-state
@@ -457,7 +462,7 @@
     function analyse(state) {
       const B = window.AlmDTABivariate;
       const parsed = parseStudies(state.data, state.cov);
-      const opts = { method: state.method || "reml", correctionControl: state.cc || "all" };
+      const opts = { method: state.method || "reml", correctionControl: state.cc || "all", highestStart: typeof bestStart !== "undefined" && bestStart };
       const rows = parsed.studies.map(s => ({ tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn }));
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
@@ -480,6 +485,16 @@
         try { out.bivar = B.fit(rows, opts); } catch (e) { errors.push("Bivariate model: " + e.message); }
         const b = out.bivar;
         if (b && b.negeigen) out.warnings.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
+        // A second look from other starting values. The fit shown stays mada's; the note says when a higher likelihood exists.
+        if (b && b.startNote) out.warnings.push("Starting values: the fit shown is the " + b.startNote + ". This is not what mada::reitsma returns for these data, which stops at the lower value.");
+        if (b && (b.method === "ml" || b.method === "reml") && typeof B.startCheck === "function") {
+          try {
+            const sc = B.startCheck(rows, opts); out.startCheck = sc ? { higher: sc.higher, gap: sc.gap, logLik: sc.logLik, sens: sc.sens, spec: sc.spec, starts: sc.starts } : null;
+            if (sc && sc.higher) out.warnings.push("A search from " + sc.starts + " other starting values found a higher likelihood than the fit shown (log-likelihood " + sc.logLik.toFixed(3) + " against " + b.logLik.toFixed(3) +
+              "). At that point the pooled sensitivity is " + sc.sens.toFixed(3) + " and the specificity " + sc.spec.toFixed(3) + ", against " + b.sens.toFixed(3) + " and " + b.spec.toFixed(3) +
+              " shown. The page shows the fit that mada::reitsma returns, which stops at the first maximum it reaches. Treat the pooled values with caution: this usually means one study lies far from the others.");
+          } catch (e) { out.startCheck = null; }
+        }
         if (state.cov === "last") {
           const d = designFor(parsed.studies); out.design = d;
           if (d.error) errors.push("Meta-regression: " + d.error + ".");
@@ -617,6 +632,8 @@
     render = window.alm.analysisLifecycle(render, function (result) { return !!_lastBivar && (document.getElementById("f-cov").value !== "last" || !!_lastMetareg); }, "[id^=\"f-\"]");
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       const state = readState();
       const a = analyse(state);
       const studies = a.studies, b = a.bivar;
@@ -641,9 +658,15 @@
         parts.push(statCard("Moses α (intercept)", fmt(a.moses.A1, 3)));
         parts.push(statCard("Moses β (slope)", fmt(a.moses.B1, 3)));
       }
-      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (Math.abs(a.rho) > 0.6 ? " ⚠" : "")));
+      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (a.rho > 0.6 ? " ⚠" : "")));
       if (a.deeks) parts.push(statCard("Deeks' test p", fmt(a.deeks.p, 3) + (a.deeks.p < 0.10 ? " ⚠" : "")));
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
+      window.__almMethodsDtaSroc = a;
+      a.correction = studies.some(s => s.zero) && a.opts.correctionControl !== 'none'
+        ? (a.opts.correctionControl === 'all' ? 'A zero cell triggered addition of 0.5 to all cells of all studies.' : 'Studies with a zero cell received 0.5 in all four cells.')
+        : 'No continuity correction was applied.';
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(a);
+
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
       if (a.metareg) tables += coefTableHtml(a.metareg);
@@ -656,7 +679,9 @@
         : "<p>Deeks test unavailable: slope inference could not be estimated (for example, when effective sample sizes are constant).</p>";
 
       const extras = a.errors.slice();
-      if (a.rho != null && Math.abs(a.rho) > 0.6) extras.push("Spearman |ρ| > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
+      if (a.rho != null && a.rho > 0.6) extras.push("Spearman ρ > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      if (a.rho != null && a.rho < -0.6) extras.push("Spearman ρ < −0.6 — not a threshold effect (Se and FPR would rise together). The studies differ in accuracy.");
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
@@ -667,7 +692,17 @@
       else if (studies.length && studies.length < 10) extras.push("k = " + studies.length + " — with fewer than about 10 studies the between-study covariance, and hence the prediction region, is imprecise.");
       const all = a.parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
-      else { warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible"); }
+      else {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible");
+        // Offered only where it matters: a higher likelihood exists (or is already in use). Default stays mada's single start.
+        const higher = a && a.startCheck && a.startCheck.higher, inUse = b && b.startNote;
+        if (higher || inUse) {
+          const btn = document.createElement("button"); btn.type = "button"; btn.id = "start-switch";
+          btn.textContent = inUse ? "Back to the fit mada::reitsma returns" : "Show the highest-likelihood fit instead (best of 28 starts)";
+          btn.addEventListener("click", function () { bestStart = !bestStart; render(); });
+          warnEl.appendChild(btn);
+        }
+      }
 
       const svg = studies.length
         ? buildSvg(state, studies, a.moses ? { alpha: a.moses.A1, beta: a.moses.B1 } : null, b)
@@ -1002,5 +1037,6 @@
 <link rel="stylesheet" href="cutoffs-panel.css">
 <script src="cutoffs.js"></script>
 <script src="cutoffs-panel.js"></script>
+<script src="../shared/review-path.js" data-page="dta-sroc"></script>
 </body>
 </html>

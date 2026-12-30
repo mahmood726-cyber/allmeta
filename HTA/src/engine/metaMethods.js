@@ -128,7 +128,7 @@ class MetaAnalysisMethods {
         let tauSq;
         switch (method) {
             case 'DL':
-                tauSq = this.estimateTauDL(Q, df, sumW, sumW2);
+                tauSq = this.estimateTauDL(Q, df, sumW, sumW2, w);
                 break;
             case 'REML':
                 tauSq = this.estimateTauREML(studies, thetaFE);
@@ -142,7 +142,7 @@ class MetaAnalysisMethods {
                 tauSq = this.estimateTauPM(studies, thetaFE, w);
                 break;
             default:
-                tauSq = this.estimateTauDL(Q, df, sumW, sumW2);
+                tauSq = this.estimateTauDL(Q, df, sumW, sumW2, w);
         }
 
         tauSq = Math.max(0, tauSq);
@@ -236,12 +236,14 @@ class MetaAnalysisMethods {
     /**
      * DerSimonian-Laird τ² estimator
      */
-    estimateTauDL(Q, df, sumW, sumW2) {
-        const C = sumW - sumW2 / sumW;
-        return (Q - df) / C;
+    estimateTauDL(Q, df, sumW, sumW2, weights) {
+        if (df < 1 || (weights && weights.length < 2)) return 0;
+        const C = weights ? /* dl-scale:353466f143 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
+        if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
+        return (!(C > 0) ? 0 : (Q - df) / C);
     }
 
-    /** Use AllMeta's canonical profile-likelihood-checked REML estimator.
+    /** Use Ahmadmeta's canonical profile-likelihood-checked REML estimator.
      * The previous simplified score/information iteration could remain at the
      * zero boundary despite a better positive restricted-likelihood solution.
      * Keep the HTA result schema and its existing normal-interval convention.
@@ -278,9 +280,11 @@ class MetaAnalysisMethods {
     /**
      * Empirical Bayes τ² estimator
      */
-    estimateTauEB(Q, df, sumW, sumW2) {
-        const C = sumW - sumW2 / sumW;
-        return Math.max(0, (Q - df) / C);
+    estimateTauEB(Q, df, sumW, sumW2, weights) {
+        if (df < 1 || (weights && weights.length < 2)) return 0;
+        const C = weights ? /* dl-scale:fc2ef1762d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW) : sumW - sumW2 / sumW;
+        if (!weights && !(C > 1e-8 * sumW)) throw new RangeError("Individual weights are required for a stable DL scale");
+        return Math.max(0, (!(C > 0) ? 0 : (Q - df) / C));
     }
 
     /**
@@ -355,7 +359,9 @@ class MetaAnalysisMethods {
 
         // Convert to I² bounds
         // I² = τ² / (τ² + typical_variance)
-        const typicalVar = (n - 1) * sumW / (sumW ** 2 - sumW2);
+        let prefix = 0, cross = 0;
+        for (const wi of w) { cross += wi * prefix; prefix += wi; }
+        const typicalVar = (n - 1) / (2 * (cross / sumW));
 
         const I2_lower = tauSq_lower / (tauSq_lower + typicalVar) * 100;
         const I2_upper = tauSq_upper / (tauSq_upper + typicalVar) * 100;
@@ -1033,6 +1039,20 @@ class MetaAnalysisMethods {
             return mod;
         });
 
+        // A study with no value for a moderator is refused, never entered at 0 (a missing continuous moderator
+        // used to be pushed as 0, and null was coerced to 0 by the arithmetic: 8 of 30 studies without x turned a
+        // slope of 0.099 into -0.018 with k = 30 and no message). Drop those studies first to fit the rest.
+        for (const mod of normalizedMods) {
+            const isMissing = v => v === undefined || v === null || (typeof v === 'number' && !Number.isFinite(v)) ||
+                (typeof v === 'string' && (v.trim() === '' || (mod.type === 'continuous' && !Number.isFinite(Number(v))))) ||
+                (mod.type === 'continuous' && typeof v !== 'number' && typeof v !== 'string');
+            const bad = studies.map((s, i) => (isMissing(s[mod.name]) ? (s.study !== undefined ? String(s.study) : 'study ' + (i + 1)) : null)).filter(x => x !== null);
+            if (bad.length) {
+                return { error: `Moderator "${mod.name}" has no ${mod.type === 'continuous' ? 'number' : 'value'} for ${bad.length} of ${n} studies (${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing moderator is not treated as 0.' };
+            }
+        }
+
         // First, estimate tau-squared from a preliminary random-effects MA
         // This is used to construct proper random-effects weights
         const prelimPooled = this.calculatePooledEffect(studies);
@@ -1044,7 +1064,7 @@ class MetaAnalysisMethods {
             for (const mod of normalizedMods) {
                 const value = s[mod.name];
                 if (mod.type === 'continuous') {
-                    row.push(value !== undefined ? value : 0);
+                    row.push(Number(value));
                 } else if (mod.type === 'categorical') {
                     // Dummy coding (reference = first level)
                     const levels = mod.levels || [...new Set(studies.map(st => st[mod.name]))];
@@ -1058,53 +1078,48 @@ class MetaAnalysisMethods {
 
         const nCols = X[0].length;
         const y = studies.map(s => s.effect);
-        // Random-effects weights incorporating between-study variance
-        const w = studies.map(s => 1 / (s.se ** 2 + tauSqTotal));
+        const v = studies.map(s => s.se ** 2);
 
-        // Weighted least squares: β = (X'WX)^-1 X'Wy
-        const XtWX = Array(nCols).fill(null).map(() => Array(nCols).fill(0));
-        const XtWy = Array(nCols).fill(0);
-
-        for (let i = 0; i < nCols; i++) {
-            for (let j = 0; j < nCols; j++) {
-                for (let k = 0; k < n; k++) {
-                    XtWX[i][j] += X[k][i] * X[k][j] * w[k];
-                }
-            }
-            for (let k = 0; k < n; k++) {
-                XtWy[i] += X[k][i] * y[k] * w[k];
-            }
+        // Mixed-effects meta-regression by the MetaRegression class of advancedStatistics.js (REML, DL or ML, as
+        // metafor rma(yi, vi, mods)): the residual tau2 is estimated IN this model, the coefficients use the
+        // weights 1 / (se^2 + residual tau2), QE uses 1 / se^2, and R2 compares the residual tau2 with the tau2 of
+        // the model without moderators fitted to the same studies by the same estimator. It used to take the
+        // weights from the tau2 without moderators and a moment estimate on that random-effects Q, which gave
+        // residual tau2 0 and R2 100% whenever a moderator explained anything. That class inverts with a
+        // relative pivot, so effects in large units no longer stop with "Matrix singular".
+        const MR = typeof MetaRegression !== 'undefined' ? MetaRegression
+            : (typeof globalThis !== 'undefined' && globalThis.MetaRegression) ? globalThis.MetaRegression
+            : (typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./advancedStatistics.js').MetaRegression : null);
+        if (!MR) return { error: 'Meta-regression needs advancedStatistics.js (the MetaRegression class) to be loaded' };
+        const asked = String(this.options.method || 'REML').toUpperCase();
+        const tauMethod = (asked === 'REML' || asked === 'DL' || asked === 'ML') ? asked : 'REML';
+        const methodNote = tauMethod === asked ? null
+            : `The ${this.options.method} estimator is not available for meta-regression; residual and total tau-squared are REML estimates.`;
+        // Each moderator column is divided by its largest absolute value for the fit, so that the rank check
+        // does not depend on the moderator's unit (x in units 1e-8 was refused as "collinear").
+        const colScale = [];
+        for (let j = 1; j < nCols; j++) { let m = 0; for (const row of X) m = Math.max(m, Math.abs(row[j])); colScale.push(m > 0 && Number.isFinite(m) ? m : 1); }
+        let reg, nullFit;
+        try {
+            const engine = new MR({ method: tauMethod });
+            reg = engine.fit(y, v, X.map(row => row.slice(1).map((x, j) => x / colScale[j])));
+            nullFit = engine.fit(y, v, null);
+        } catch (e) {
+            return { error: e.message };
         }
-
-        // Invert XtWX
-        const XtWXinv = this.invertMatrix(XtWX);
-
-        // Solve for β
-        const beta = Array(nCols).fill(0);
-        for (let i = 0; i < nCols; i++) {
-            for (let j = 0; j < nCols; j++) {
-                beta[i] += XtWXinv[i][j] * XtWy[j];
-            }
-        }
-
-        // Fitted values and residuals
-        const fitted = X.map(row => row.reduce((sum, x, j) => sum + x * beta[j], 0));
-        const residuals = y.map((yi, i) => yi - fitted[i]);
-
-        // Residual variance
-        const Q = w.reduce((sum, wi, i) => sum + wi * residuals[i] ** 2, 0);
-        const QM = this.calculateQModel(X, y, w, beta);
-        const QE = Q;  // Residual Q
+        // back to the moderator's own unit (the intercept column was not scaled)
+        const beta = reg.coefficients.map((b, j) => (j === 0 ? b : b / colScale[j - 1]));
+        const seBeta = reg.se.map((e, j) => (j === 0 ? e : e / colScale[j - 1]));
+        const fitted = reg.fitted;
+        const residuals = reg.residuals;
+        const QE = reg.QE;                       // residual heterogeneity, weights 1 / se^2
+        const QM = nCols > 1 ? reg.QM : 0;       // Wald test of the moderators
         const dfM = nCols - 1;  // Model df
         const dfE = n - nCols;  // Residual df
-
-        // R² (proportion of heterogeneity explained)
-        // Note: tauSqTotal already computed from preliminary pooling above
-        const tauSqResid = Math.max(0, (QE - dfE) / this.calculateC_reg(w, X));
-        const R2 = tauSqTotal > 0 ? (1 - tauSqResid / tauSqTotal) * 100 : 0;
-
-        // Standard errors of coefficients
-        const seBeta = XtWXinv.map((row, i) => Math.sqrt(row[i]));
+        const tauSqResid = reg.tau2;
+        const tauSqNull = nullFit.tau2;
+        // R² (proportion of the between-study variance explained), truncated at 0; 0 when there is none to explain
+        const R2 = tauSqNull > 0 ? Math.max(0, (1 - tauSqResid / tauSqNull) * 100) : 0;
 
         // Build coefficient table
         const zCritMR = this.normalQuantile(1 - this.options.alpha / 2);
@@ -1160,7 +1175,10 @@ class MetaAnalysisMethods {
                 dfResidual: dfE,
                 pValueResidual: dfE > 0 ? AlmTail.pchisqUpper(QE, dfE) : 1,
                 R2: R2,
-                tauSquaredResidual: tauSqResid
+                tauSquaredResidual: tauSqResid,
+                tauSquaredNull: tauSqNull,
+                tauSquaredMethod: tauMethod,
+                note: methodNote
             },
             fitted,
             residuals,
@@ -1190,7 +1208,7 @@ class MetaAnalysisMethods {
         const sumW = w.reduce((a, b) => a + b, 0);
         const sumW2 = w.reduce((a, b) => a + b ** 2, 0);
 
-        return sumW - sumW2 / sumW;
+        return /* dl-scale:a078518ad2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
     }
 
     /**
@@ -1226,11 +1244,12 @@ class MetaAnalysisMethods {
             const w = subset.map(s => 1 / (s.se ** 2));
             const sumWi = w.reduce((a, b) => a + b, 0);
             const sumWi2 = w.reduce((a, b) => a + b ** 2, 0);
-            CWithinTotal += sumWi - sumWi2 / sumWi;
+            CWithinTotal += /* dl-scale:20ab536d30 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumWi);
         }
 
         // Pooled within-group τ² estimate
-        const tauSqWithin = Math.max(0, (QWithinTotal - dfWithinTotal) / CWithinTotal);
+        const tauSqWithin = dfWithinTotal < 1 || !(CWithinTotal > 0)
+            ? 0 : Math.max(0, (QWithinTotal - dfWithinTotal) / CWithinTotal);
 
         // Analyze each subgroup with proper weights
         for (const group of groups) {

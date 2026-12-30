@@ -614,137 +614,6 @@ function runMLSubgroupDetection() {
 
 
 
-function performMultipleImputation(numImputations = 5) {
-
- if (!APP.data || APP.data.length === 0) {
-
- showNotification('Please load data first', 'warning');
-
- return;
-
- }
-
-
-
- const columns = Object.keys(APP.data[0] || {});
-
- const missingCols = columns.filter(col => APP.data.some(d => d[col] == null || d[col] === '' || (typeof d[col] === 'number' && isNaN(d[col]))));
-
-
-
- if (missingCols.length === 0) {
-
- showNotification('No missing data detected', 'info');
-
- return APP.data;
-
- }
-
- if (typeof SeededRNG !== 'undefined') SeededRNG.patchMathRandom(46);
- try {
-
- const imputedDatasets = [];
-
-
-
- for (let m = 0; m < numImputations; m++) {
-
- const imputed = JSON.parse(JSON.stringify(APP.data));
-
-
-
- missingCols.forEach(col => {
-
- const nonMissing = APP.data.filter(d => d[col] != null && d[col] !== '' && !(typeof d[col] === 'number' && isNaN(d[col]))).map(d => d[col]);
-
-
-
- if (nonMissing.length === 0) return;
-
-
-
- const isNumeric = typeof nonMissing[0] === 'number';
-
-
-
- imputed.forEach(d => {
-
- if (d[col] == null || d[col] === '' || (typeof d[col] === 'number' && isNaN(d[col]))) {
-
- if (isNumeric) {
-
-
-
- const mean = nonMissing.reduce((a, b) => a + b, 0) / nonMissing.length;
-
- const sd = Math.sqrt(nonMissing.reduce((a, b) => a + (b - mean) ** 2, 0) / nonMissing.length);
-
-
-
- const u1 = Math.random(), u2 = Math.random();
-
- const noise = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sd * 0.1;
-
- d[col] = mean + noise;
-
- } else {
-
-
-
- const counts = {};
-
- nonMissing.forEach(v => counts[v] = (counts[v] || 0) + 1);
-
- const modes = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-
-
-
- const topModes = modes.slice(0, Math.min(3, modes.length));
-
- d[col] = topModes[Math.floor(Math.random() * topModes.length)][0];
-
- }
-
- }
-
- });
-
- });
-
-
-
- imputedDatasets.push(imputed);
-
- }
-
-
-
- APP.imputedData = imputedDatasets;
-
-
-
- showNotification(`Created ${numImputations} imputed datasets for ${missingCols.length} variables with missing data`, 'success');
-
-
-
- const qualityBadge = document.getElementById('qualityBadge');
-
- if (qualityBadge) {
-
- qualityBadge.textContent = 'IMPUTED';
-
- qualityBadge.className = 'badge badge-info';
-
- }
-
-
-
- return imputedDatasets;
- } finally {
- if (typeof SeededRNG !== 'undefined') SeededRNG.restoreMathRandom();
- }
-
- }
 
 
 
@@ -3107,9 +2976,9 @@ function runDLAnalysis() {
 
 
 
- const c = sumW - sumW2 / sumW;
+ const c = /* dl-scale:57e16bbb71 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / c);
+ const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
 
 
@@ -7137,7 +7006,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:80b002aa03 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
  } else {
 
@@ -7165,7 +7034,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:eb61841ee6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
 
 
@@ -7339,7 +7208,7 @@ function calculateRMST() {
 
  const maxTime = Math.max(...APP.data.map(d => d[timeVar]));
 
- const tau = maxTime * 0.8;
+ const tau = Math.min(maxTime * 0.8, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
 
 
 
@@ -7710,6 +7579,11 @@ function fitFlexibleParametricModel() {
 
 
  const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+ if (hr.error) {
+ hideLoadingOverlay();
+ showNotification(hr.error, 'error');
+ return;
+ }
 
  results.treatment = {
 
@@ -23305,11 +23179,11 @@ function remlFisherScoring(effects, variances, maxIter, tol) {
 
  const Q = effects.reduce(function(s, e, i) { return s + weights_fe[i] * Math.pow(e - theta_fe, 2); }, 0);
 
- const c = sumW - weights_fe.reduce(function(s, w) { return s + w * w; }, 0) / sumW;
+ const c = /* dl-scale:fc580179bb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights_fe, sumW);
 
 
 
- var tau2 = Math.max(0, (Q - (k - 1)) / c);
+ var tau2 = Math.max(0, ((weights_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
  var converged = false;
 
@@ -29385,9 +29259,9 @@ function estimateTau2(effects, variances, method) {
 
  if (method === 'DL') {
 
- const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+ const C = /* dl-scale:f5fae61cd9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- return Math.max(0, (Q - df) / C);
+ return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
  }
 
@@ -31602,87 +31476,85 @@ const AdvancedSurvival = {
 
 
 
-    // Proportional Hazards Assumption Test (Schoenfeld residuals)
-
-    testPHAssumption: function(times, events, covariates) {
-
-        const n = times.length;
-
-        // Simplified Schoenfeld test using correlation with time
-
-        const eventTimes = [];
-
-        const covarAtEvent = [];
-
-
-
-        for (let i = 0; i < n; i++) {
-
-            if (events[i] === 1) {
-
-                eventTimes.push(times[i]);
-
-                covarAtEvent.push(covariates[i]);
-
-            }
-
+    // Proportional hazards: score test of Grambsch and Therneau for one covariate (R: survival::cox.zph, transform = "km").
+    // The Cox model is fitted first (Efron ties, stratified when `strata` is given), so the changing mix of patients at
+    // risk is allowed for. Time enters as 1 - KM(t-), as in R.
+    testPHAssumption: function(times, events, covariate, strata) {
+        const rows = times.map((t, i) => ({ t: +t, e: +events[i] === 1 ? 1 : 0, x: +covariate[i], s: strata ? String(strata[i]) : '' }))
+            .filter(r => [r.t, r.x].every(Number.isFinite));
+        const nEvents = rows.reduce((a, r) => a + r.e, 0);
+        if (nEvents < 5) return { error: 'Fewer than 5 events: not tested' };
+        const xm = rows.reduce((a, r) => a + r.x, 0) / rows.length;
+        const xs = Math.sqrt(rows.reduce((a, r) => a + (r.x - xm) ** 2, 0) / rows.length);
+        if (!(xs > 0)) return { error: 'The covariate does not vary: not tested' };
+        rows.forEach(r => { r.z = (r.x - xm) / xs; });
+        // 1 - KM(t-) at each event time, over all patients
+        const g = new Map();
+        const byTime = rows.slice().sort((a, b) => a.t - b.t);
+        for (let i = 0, S = 1; i < byTime.length;) {
+            let j = i, d = 0;
+            while (j < byTime.length && byTime[j].t === byTime[i].t) d += byTime[j++].e;
+            if (d) { g.set(byTime[i].t, 1 - S); S *= 1 - d / (byTime.length - i); }
+            i = j;
         }
-
-
-
-        // Correlation between residuals and time (simplified)
-
-        const meanT = eventTimes.reduce((a,b) => a+b, 0) / eventTimes.length;
-
-        const meanC = covarAtEvent.reduce((a,b) => a+b, 0) / covarAtEvent.length;
-
-
-
-        let num = 0, denT = 0, denC = 0;
-
-        for (let i = 0; i < eventTimes.length; i++) {
-
-            num += (eventTimes[i] - meanT) * (covarAtEvent[i] - meanC);
-
-            denT += Math.pow(eventTimes[i] - meanT, 2);
-
-            denC += Math.pow(covarAtEvent[i] - meanC, 2);
-
-        }
-
-
-
-        const correlation = num / Math.sqrt(denT * denC);
-
-        const tStat = correlation * Math.sqrt((eventTimes.length - 2) / (1 - correlation*correlation));
-
-        const pValue = 2 * (1 - Stats.normalCDF(Math.abs(tStat)));
-
-
-
-        return {
-
-            correlation: correlation,
-
-            chiSquare: tStat * tStat,
-
-            df: 1,
-
-            pValue: pValue,
-
-            phHolds: pValue > 0.05,
-
-            interpretation: pValue > 0.05 ? "PH assumption appears valid" : "PH assumption may be violated",
-
-            method: "Schoenfeld Residuals Test",
-
-            reference: "Grambsch PM, Therneau TM. Biometrika 1994;81:515-526"
-
+        const groups = new Map();
+        rows.forEach(r => { if (!groups.has(r.s)) groups.set(r.s, []); groups.get(r.s).push(r); });
+        groups.forEach(a => a.sort((p, q) => q.t - p.t));
+        // One entry per distinct event time and stratum: Schoenfeld residual and information
+        const scan = beta => {
+            const out = [];
+            groups.forEach(a => {
+                let s0 = 0, s1 = 0, s2 = 0;
+                for (let i = 0; i < a.length;) {
+                    let j = i, d = 0, sx = 0, d0 = 0, d1 = 0, d2 = 0;
+                    for (; j < a.length && a[j].t === a[i].t; j++) {
+                        const z = a[j].z, w = Math.exp(beta * z);
+                        s0 += w; s1 += w * z; s2 += w * z * z;
+                        if (a[j].e) { d++; sx += z; d0 += w; d1 += w * z; d2 += w * z * z; }
+                    }
+                    if (d) {
+                        let r = sx, v = 0;
+                        for (let k = 0; k < d; k++) {
+                            const f = k / d, n0 = s0 - f * d0, m = (s1 - f * d1) / n0;
+                            r -= m; v += (s2 - f * d2) / n0 - m * m;
+                        }
+                        out.push({ g: g.get(a[i].t), r, v });
+                    }
+                    i = j;
+                }
+            });
+            return out;
         };
-
+        let beta = 0, res = scan(0), ok = false;
+        for (let it = 0; it < 50; it++) {
+            const V = res.reduce((a, q) => a + q.v, 0);
+            if (!(V > 1e-10)) break;
+            const step = res.reduce((a, q) => a + q.r, 0) / V;
+            beta += Math.max(-1, Math.min(1, step));
+            res = scan(beta);
+            if (Math.abs(step) < 1e-10) { ok = true; break; }
+            if (Math.abs(beta) > 20) break;
+        }
+        if (!ok) return { error: 'The Cox model did not converge (for example no events in one arm): not tested' };
+        const V = res.reduce((a, q) => a + q.v, 0), gv = res.reduce((a, q) => a + q.g * q.v, 0) / V;
+        const U = res.reduce((a, q) => a + (q.g - gv) * q.r, 0);
+        const I = res.reduce((a, q) => a + (q.g - gv) ** 2 * q.v, 0);
+        if (!(I > 1e-10)) return { error: 'Too few distinct event times: not tested' };
+        const chiSquare = U * U / I, pValue = AlmTail.pchisqUpper(chiSquare, 1);
+        return {
+            chiSquare: chiSquare,
+            df: 1,
+            pValue: pValue,
+            nEvents: nEvents,
+            slope: U / I / xs, // change in the log hazard ratio from the start to the end of the survival curve (one step)
+            phHolds: pValue >= 0.05,
+            interpretation: pValue < 0.05
+                ? "The effect changes over time (evidence against proportional hazards)"
+                : "No clear evidence against proportional hazards. This does not show that they hold: the test has little power with few events",
+            method: "Score test on scaled Schoenfeld residuals (Grambsch-Therneau), Cox model with Efron ties, time as 1 - Kaplan-Meier",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
+        };
     },
-
-
 
     // Net Survival (Pohar-Perme estimator)
 
@@ -33342,9 +33214,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w*w, 0) / sumW;
+ const C = /* dl-scale:650a8fbcca */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -35208,9 +35080,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:3f066d877b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;
+ const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;
 
 
 
@@ -35978,9 +35850,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const df = k - 1;
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:f165aabad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -36628,9 +36500,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const Q = effects.reduce((sum, e, i) => sum + weights[i] * (e - fixedEffect) ** 2, 0);
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:916fb8b6b6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 

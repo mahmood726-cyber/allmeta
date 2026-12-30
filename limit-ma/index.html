@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Part of this page's inline script is ported from metasens 1.5-3 (GPL (>= 2)). See NOTICE. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
@@ -27,7 +29,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -49,6 +51,8 @@
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 Task 4 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -62,6 +66,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -70,10 +75,14 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
 <script src="../shared/ma-core.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>Limit meta-analysis (R&#252;cker)</h1>
     <p>Adjusts the pooled effect for small-study effects by extrapolating to the zero-variance limit via a shrunken random-effects model. R&#252;cker et al., Biostatistics 2011. R-parity: verified against <code>metasens::limitmeta(metagen(...))</code>.</p>
@@ -104,7 +113,7 @@
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus">Load from bus</button>
-        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
       </div>
 
       <!-- reset-undo mount -->
@@ -150,6 +159,7 @@
       <button id="loo-run" type="button" aria-describedby="loo-note">Leave-one-out on the limit estimate</button>
       <button id="loo-csv" type="button" disabled>Download leave-one-out CSV</button>
       <p id="loo-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="loo-unit-note" class="hint" role="note" hidden></p>
       <div style="overflow-x:auto">
         <table aria-label="Leave-one-out limit estimates">
           <thead><tr><th scope="col">Study omitted</th><th scope="col">Limit without study</th><th scope="col">Change</th><th scope="col">SE</th><th scope="col">RE without study</th><th scope="col">Tau² (DL)</th><th scope="col">Status</th></tr></thead>
@@ -184,6 +194,7 @@
       <select id="plus-direction" aria-describedby="plus-direction-note"><option value="greater" selected>Positive effects favourable (selection for significantly positive effects)</option><option value="less">Negative effects favourable, e.g. log RR or log OR below 0 (selection for significantly negative effects)</option></select>
       <p id="plus-direction-note">The 3PSM step at one-sided p = 0.025 is taken in this direction, as metafor <code>selmodel(..., alternative="greater"|"less")</code>. Choose the direction in which significant results would have been published.</p>
       <p id="plus-direction-warning" role="alert" hidden></p>
+      <p id="plus-unit-note" role="status" hidden></p>
       <details><summary>Optional binary arm counts for Peters</summary>
         <label for="plus-binary-measure">Binary effect scale</label>
         <select id="plus-binary-measure"><option value="">Generic effects (Peters unavailable)</option><option value="OR">Log odds ratio</option><option value="RR">Log risk ratio</option></select>
@@ -193,7 +204,9 @@
       </details>
       <button id="plus-run" type="button">Calculate sensitivity comparisons</button>
       <p id="plus-status" role="status" aria-live="polite">Run comparisons using the current input. Independent validation is separate below.</p>
+      <p id="plus-limit-note" class="hint" role="note" hidden></p>
       <table aria-label="Bias-adjusted comparison estimates"><thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI lower</th><th>95% CI upper</th></tr></thead><tbody id="plus-body"></tbody></table>
+      <p id="plus-trimfill-note" class="hint" role="note" hidden></p>
       <svg id="plus-forest" viewBox="0 0 700 280" role="img" aria-label="Comparison forest plot; numerical values in the preceding table"></svg>
       <h3>Combined funnel</h3>
       <fieldset><legend>Visible layers</legend>
@@ -303,8 +316,16 @@
       return rows;
     }
 
+    // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+    // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+    var _effectDp = 3;
+    function effectDecimals(ses) {
+      if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+      var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+      return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+    }
     function fmt(x, d) {
-      d = d === undefined ? 3 : d;
+      d = d === undefined ? _effectDp : d;
       return Number.isFinite(x) ? x.toFixed(d) : '—';
     }
 
@@ -325,7 +346,7 @@
       var Q = rows.reduce(function (a, r, i) { return a + w0[i] * (r.te - muFE) * (r.te - muFE); }, 0);
       var df = rows.length - 1;
       var sumW2 = w0.reduce(function (a, b) { return a + b * b; }, 0);
-      var tau2 = Math.max(0, (Q - df) / (sw - sumW2 / sw));
+      var tau2 = Math.max(0, (function (dlScale) { return (w0).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:90cf744965 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sw)));
       return { tau2: tau2, muFE: muFE };
     }
 
@@ -437,6 +458,7 @@
     }
 
     function refuse(message) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       _lastPi = null;
       document.getElementById('re-pi').textContent = '';
@@ -451,7 +473,9 @@
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src");
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
+      if (!_validationRun && window.AlmLimitPlusUI) window.AlmLimitPlusUI.sync();
       if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
       document.getElementById('limit-error').textContent = '';
       document.getElementById('limit-range-note').textContent = '';
@@ -522,6 +546,7 @@
       });
       document.getElementById('limit-diagnostics').textContent = diagnosticNotes.join(' ');
 
+      _effectDp = effectDecimals(rows.map(function (r) { return r.se; }));
       var body = document.getElementById('body');
       var __bodyParts = [''];
       __bodyParts.push('<tr><td><code>Fixed effect</code></td><td>' + fmt(fe.mean) + '</td><td>' + fmt(fe.seMean) + '</td><td>[' + fmt(fe.mean - Z975 * fe.seMean) + ', ' + fmt(fe.mean + Z975 * fe.seMean) + ']</td></tr>');
@@ -534,6 +559,7 @@
         : '';
 
       drawFunnel(rows, re, lim);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp});
     }
 
     function drawFunnel(rows, re, lim) {
@@ -780,11 +806,21 @@
 
     // Validation uses the page engine and preserves pending input separately from rendered results.
     window.__almLimitValidationSnapshot = function () {
-      return structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
-        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
+      return Object.assign(structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
+        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])}),
+        {methodsResult:_lastResults,methodsDecimals:_effectDp});
     };
     window.__almLimitValidationRestore = function (s) {
-      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      document.getElementById('src').value=s.src;
+      var result=structuredClone(s.result);
+      // Replays mutate attached analyses; restore their fields while retaining the reporting snapshot's identity.
+      if (s.methodsResult && result) {
+        Object.keys(s.methodsResult).forEach(function (key) { delete s.methodsResult[key]; });
+        _lastResults=Object.assign(s.methodsResult,result);
+      } else _lastResults=result;
+      _lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      if (s.methodsDecimals !== undefined) _effectDp=s.methodsDecimals;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       s.dom.forEach(([id,html])=>{document.getElementById(id).innerHTML=html;});
       if (window.AlmLimitLoo) window.AlmLimitLoo.restore(_lastResults);
     };
@@ -794,7 +830,8 @@
       try { run(); } finally { _validationRun = false; }
     };
 
-    // Sensitivity comparisons share the same strict input contract.
+    // Sensitivity uses the normal run lifecycle, without validation's control lock.
+    window.__almLimitRun = run;
     window.__almLimitParse = parse;
 
     // What "Verify in R" hands the WebR validator: the studies on screen, and only
@@ -1056,13 +1093,16 @@
 <script src="../shared/ma-core.js"></script>
 <script src="limit-adjust.js"></script>
 <script src="../shared/trimfill.js"></script>
+<script src="../shared/trimfill-notes.js"></script>
 <script src="../shared/selmodel.js"></script>
 <script src="plus-opt.js"></script>
 <script src="loo-limit.js"></script>
 <script src="plus-selmodel.js"></script>
 <script src="plus.js"></script>
+<script src="plus-unit-note.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/review-path.js" data-page="limit-ma"></script>
 </body>
 </html>

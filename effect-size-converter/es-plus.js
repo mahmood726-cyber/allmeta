@@ -52,7 +52,7 @@
     MD:    { fam: "means", label: "Mean difference (unequal variances, vtype LS)", scale: "MD" },
     ROM:   { fam: "means", label: "Log ratio of means (bias-corrected, Lajeunesse 2015)", scale: "ln(ROM)", bt: "exp",  btScale: "ROM" },
     SMDH:  { fam: "means", label: "SMD, heteroscedastic (Bonett 2008; Hedges' J exact)", scale: "SMDH" },
-    SMD1:  { fam: "means", label: "SMD standardised by the group 2 SD (Glass; Hedges' J exact)", scale: "SMD1",
+    SMD1:  { fam: "means", label: "SMD standardised by the group 2 SD (Glass; Hedges' J exact; variance assumes equal SDs)", scale: "SMD1",
              use: ["m1i", "n1i", "m2i", "sd2i", "n2i"] },
     SMD1H: { fam: "means", label: "SMD standardised by the group 2 SD, heteroscedastic variance", scale: "SMD1H" },
     VR:    { fam: "means", label: "Log variability ratio (bias-corrected)", scale: "ln(VR)", bt: "exp", btScale: "VR",
@@ -160,6 +160,29 @@
     return R;
   }
 
+  // Measures whose scale is bounded although their Wald limits are not (escalc's summary shows the same limits):
+  // [lower bound, upper bound, name of the scale, advice]. PLN's limits are on the log scale (a proportion above 1 is
+  // a positive log). The numbers are never changed: the result only says that a limit lies outside the possible range.
+  var HALF_PI = Math.PI / 2;
+  var RANGES = {
+    RD:  [-1, 1, "a risk difference", ""],
+    PHI: [-1, 1, "a phi coefficient", "Use ZPHI: its back-transformed limits stay inside the range."],
+    YUQ: [-1, 1, "Yule's Q", ""],
+    YUY: [-1, 1, "Yule's Y", ""],
+    COR: [-1, 1, "a correlation", "Use ZCOR: its back-transformed limits stay inside the range."],
+    PR:  [0, 1, "a proportion", "Use PLO, PAS or PFT: their back-transformed limits stay inside the range."],
+    PLN: [-Infinity, 0, "a log proportion (a proportion above 1 after back-transformation)", "Use PLO, PAS or PFT: their back-transformed limits stay inside the range."],
+    AS:  [-HALF_PI, HALF_PI, "an arcsine square-root risk difference (\u2212\u03c0/2 to \u03c0/2)", ""],
+    IR:  [0, Infinity, "an incidence rate", "Use IRLN: its back-transformed limits stay positive."],
+  };
+  function rangeNote(measure, lb, ub) {
+    var R = RANGES[measure];
+    if (!R || !(lb < R[0] || ub > R[1])) return "";
+    var which = lb < R[0] && ub > R[1] ? "limits are" : lb < R[0] ? "lower limit is" : "upper limit is";
+    return "The Wald 95% " + which + " outside the possible range of " + R[2] +
+      ": the normal approximation is poor this close to the boundary, and escalc reports the same limits." + (R[3] ? " " + R[3] : "");
+  }
+
   // Core, testable without the DOM: inputs are numbers (NaN for blank). Returns { yi, vi, note } or throws RangeError.
   function compute(measure, v) {
     var M = MEASURES[measure];
@@ -256,6 +279,8 @@
         yi = J1 * (m1 - m2) / s2;
         vi = measure === "SMD1" ? 1 / g1 + 1 / g2 + yi * yi / (2 * g2)
           : (s1 * s1 / (s2 * s2)) / (g1 - 1) + 1 / (g2 - 1) + yi * yi / (2 * (g2 - 1));
+        // escalc's SMD1 variance holds when both groups have the same SD; the panel does not ask for SD 1, so say it.
+        if (measure === "SMD1") note = "This variance (escalc SMD1) assumes that both groups have the same SD. If the SDs differ, which is the usual reason for standardising by the SD of group 2 alone, it can be far too small (or, if group 1 varies less than group 2, too large): SMD1H uses both SDs.";
       } else if (measure === "VR") {
         yi = Math.log(s1 / s2) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1));
         vi = 1 / (2 * (g1 - 1)) + 1 / (2 * (g2 - 1));
@@ -320,7 +345,7 @@
     if (!(Number.isFinite(yi) && Number.isFinite(vi))) refuse("These inputs give no finite estimate or variance (escalc returns NA or Inf).");
     if (!(vi > 0)) refuse("These inputs give a sampling variance of zero, so no standard error or interval exists.");
     var sei = Math.sqrt(vi), lb = yi - Z95 * sei, ub = yi + Z95 * sei;
-    var out = { measure: measure, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub, note: note };
+    var out = { measure: measure, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub, note: note, range: rangeNote(measure, lb, ub) };
     if (M.bt) {
       var f = BTF[M.bt];
       out.bt = { yi: f(yi, v), lb: f(lb, v), ub: f(ub, v) };
@@ -378,7 +403,7 @@
     msg.className = "note";
     msg.innerHTML = "<strong>" + esc(M.label) + ":</strong> metafor::escalc(\"" + esc(res.measure) + "\") defaults" + esc(add) +
       "; Wald 95% CI on the " + esc(M.scale) + " scale" + (res.bt ? ", back-transformed in the second row" : "") + "." +
-      (res.note ? " " + esc(res.note) : "");
+      (res.note ? " " + esc(res.note) : "") + (res.range ? " " + esc(res.range) : "");
     window.__espResult = { measure: res.measure, inputs: inputs, yi: res.yi, vi: res.vi, sei: res.sei, lb: res.lb, ub: res.ub,
       bt: res.bt ? { yi: res.bt.yi, lb: res.bt.lb, ub: res.bt.ub } : null };
   }
@@ -416,6 +441,6 @@
     renderFields();
   }
 
-  window.AlmEsPlus = { compute: compute, MEASURES: MEASURES, FAMILIES: FAMILIES, fieldsOf: fieldsOf, rTransf: rTransf, pnorm: pnorm };
+  window.AlmEsPlus = { compute: compute, MEASURES: MEASURES, FAMILIES: FAMILIES, fieldsOf: fieldsOf, rTransf: rTransf, pnorm: pnorm, rangeNote: rangeNote };
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
 })();

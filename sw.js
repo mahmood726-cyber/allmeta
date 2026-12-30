@@ -1,4 +1,4 @@
-// allmeta hub service worker. Cycle 6.1, updated Cycle 6.3.
+// Ahmadmeta hub service worker. Cycle 6.1, updated Cycle 6.3.
 // Cache-first for the self-hosted Shinylive / WebR runtime.
 //
 // Cycle 6.3 fix: webr-studio and webr-validator now also pull from the local
@@ -59,6 +59,12 @@ self.addEventListener('activate', (event) => {
       await self.clients.claim();
     })()
   );
+});
+
+// A page left without the worker (a forced reload) asks to be taken over, so that it uses the kept files
+// (shared/webr-runner.js).
+self.addEventListener('message', (event) => {
+  if (event.data === 'alm-claim') event.waitUntil(self.clients.claim());
 });
 
 // ---------------------------------------------------------------------------

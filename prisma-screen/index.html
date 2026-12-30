@@ -91,7 +91,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>PRISMA Screening</h1>
     <p>Tag citations as <em>include / exclude / duplicate / maybe</em>, optionally as two reviewers for Cohen's κ agreement. Counts roll up into a PRISMA-shaped summary, and one click transfers them into the PRISMA Flow generator to render the diagram.</p>
@@ -226,7 +226,7 @@
       out.push(cur.trim());
       return q ? null : out;
     }
-    function csvQuote(v) { const s = String(v||""); return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    function csvQuote(v) { const s = String(v||""); return /[",]|^\s*#/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
     const TAGS = ["", "include", "exclude", "duplicate", "maybe"];
 
     function parseRecords(text) {
@@ -497,16 +497,25 @@
       if (blocked(parsed)) return;
       const header = "id,title,tag1,tag2,stage,reason";
       const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stage, r.reason]
-        .map(v => { let s = String(v||""); if (/^[=+@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(","));
+        .map(v => { let s = String(v||""); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(","));
       const csv = [header].concat(rows).join("\n");
       downloadBlob(new Blob([csv], {type:"text/csv;charset=utf-8"}), "prisma-screen.csv");
+    }
+    // Load example and Import replace the records, which are saved nowhere else: keep a way back.
+    function replaceData(text, message) {
+      const box = document.getElementById("f-data");
+      const before = box.value;
+      box.value = text;
+      render();
+      if (before.trim() && before !== box.value) {
+        AlmUndo.offer(message, () => box.value, () => { box.value = before; render(); });
+      }
     }
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
         if (/\.csv$/i.test(file.name || "")) {   // e.g. this page's own CSV export
-          document.getElementById("f-data").value = r.result;
-          render();
+          replaceData(r.result, "Records replaced by the imported file.");
           return;
         }
         try {
@@ -514,8 +523,7 @@
           if (p && Array.isArray(p.records)) {
             const header = "id, title, tag1, tag2, stage, reason";
             const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
-            document.getElementById("f-data").value = [header].concat(rows).join("\n");
-            render();
+            replaceData([header].concat(rows).join("\n"), "Records replaced by the imported file.");
           }
         } catch(e) { alert("Could not parse JSON: "+e.message); }
       };
@@ -529,8 +537,7 @@
       render();
     }
     function onExample() {
-      document.getElementById("f-data").value = EXAMPLE;
-      render();
+      replaceData(EXAMPLE, "Records replaced by the example.");
     }
 
     function attach() {
@@ -560,6 +567,7 @@
     render();
   })();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

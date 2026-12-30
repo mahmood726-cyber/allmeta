@@ -36,3 +36,6 @@ Section rewritten 23 Dec 2026 to describe the runner as corrected on that date.
 ## 5. Not done by design
 - No R package run for robvis or PRISMA2020 (not installed, no network): a structural comparison only; reported as such.
 - No merge; draft PRs only.
+
+## 6. Rerun of 26 Dec 2026 (B11 pages)
+- Every candidate site (`N=all`) of `living-rob-pool.js`, `cross-design.js`, `everything-model.js` on main 8ead804, all unit checks of the page (`PAGE_TESTS=1`, first failing file stops the mutant) plus the CI-limit supplement; new checks `b11-planted-gaps-*`; every remaining miss compared with the unchanged page on a battery of datasets (`rerun-2026-12-26/`). Results: RESULTS.md section 2b.

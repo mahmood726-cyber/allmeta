@@ -16,7 +16,10 @@
  * finished with plain Newton steps until the score is zero to rounding. CR2: the adjustment matrices use the fitted
  * covariance as working model, A_i = L_i B_i^(-1/2) L_i' with B_i = L_i'(Sigma_i - 11'/S) L_i (symmetric square root
  * by Jacobi rotations; eigenvalues below 1e-10 of the largest are treated as 0, a relative rule, where clubSandwich
- * uses the absolute cut-off 1e-12). Satterthwaite degrees of freedom are exact for this working model. */
+ * uses the absolute cut-off 1e-12). Satterthwaite degrees of freedom are exact for this working model.
+ * When clubSandwich's fixed cut-off would discard a direction the page keeps (data in small units), the fit says so
+ * in a note and in the R code (result.clubSandwich: dropped, kept, smallestEigenvalue, rescale). The same cut-off
+ * applied to the total weight makes that package return CR0 as CR2 for data in very large units (weightDropped). */
 (function (root) {
   'use strict';
   function fail(msg) { var e = new Error(msg); e.refusal = true; throw e; }
@@ -287,6 +290,10 @@
     var tau2 = best.x[0], omega2 = best.x[1], E = evaluate(D, tau2, omega2, reml, true), M = 1 / E.S, mu = E.mu;
     // cluster-robust variances
     var m = D.m, cr1 = 0, cr2 = 0, sumP = 0, sumT2 = 0, sumT4 = 0, sumOwn = 0, rankLoss = false;
+    // clubSandwich 0.7.1 takes the same inverse square root but sets every eigenvalue at or below the fixed value
+    // 1e-12 to 0 (matrix_power, tol = -12). The eigenvalues are in squared-variance units, so that rule depends on
+    // the units of the effect sizes. Count the directions the page keeps and that package drops.
+    var CLUB_CUT = 1e-12, clubDropped = 0, clubKept = 0, minEig = Infinity;
     D.blocks.forEach(function (b, bi) {
       var p = E.per[bi], n = p.n, i, j, k2, e = new Float64Array(n), ae = 0;
       for (i = 0; i < n; i++) { e[i] = b.y[i] - mu; ae += p.a[i] * e[i]; }
@@ -302,6 +309,8 @@
       for (j = 0; j < n; j++) { var c2 = 0; for (i = j; i < n; i++) c2 += L[i * n + j] * p.a[i]; z[j] = c2; }
       for (var q = 0; q < n; q++) {
         var lam = eg.values[q]; if (!(lam > 1e-10 * top)) { rankLoss = true; continue; }
+        if (lam <= CLUB_CUT) clubDropped++; else clubKept++;
+        if (lam < minEig) minEig = lam;
         var proj = 0; for (i = 0; i < n; i++) proj += eg.vectors[i * n + q] * z[i];
         proj /= Math.sqrt(lam); for (i = 0; i < n; i++) z2[i] += eg.vectors[i * n + q] * proj;
       }
@@ -319,9 +328,22 @@
     if (dfSatt < 4) notes.push('The Satterthwaite degrees of freedom are below 4 (' + dfSatt.toPrecision(3) + '): the robust test and interval are not trustworthy with so little independent information (Tipton 2015).');
     if (tau2 === 0 && E.g[0] <= 0) notes.push('The between-study variance is estimated at its boundary 0.');
     if (free[1] && omega2 === 0 && E.g[1] <= 0) notes.push('The within-study variance is estimated at its boundary 0.');
+    var club = { cutoff: CLUB_CUT, dropped: clubDropped, kept: clubKept, smallestEigenvalue: minEig, rescale: null, totalWeight: E.S, weightDropped: E.S <= CLUB_CUT };
+    if (club.weightDropped) {
+      // Large units: the same fixed cut-off is applied to the total weight 1'W1 = 1 / SE_model^2 when it is inverted.
+      // At or below 1e-12 that package takes the inverse as 0, the adjustment matrices become the identity, and its
+      // "CR2" standard error is the uncorrected CR0 one.
+      club.rescale = Math.pow(10, -Math.ceil(Math.log10(Math.sqrt(100 * CLUB_CUT / E.S))));
+      notes.push('Checking this in R: clubSandwich 0.7.1 will not reproduce the CR2 row for data in these units. The total weight (' + E.S.toPrecision(3) + ') is at or below its fixed cut-off 1e-12, so it leaves out the small-sample adjustment and returns the uncorrected (CR0) standard error as CR2, with no warning. The page result is the same in any units. To compare, multiply the effect sizes by ' + club.rescale + ' (the variances by its square) before running the R code.');
+    }
+    if (clubDropped > 0) {
+      // smallest power of ten that lifts every kept eigenvalue (they scale with the fourth power) 100 times above the cut-off
+      club.rescale = Math.pow(10, Math.ceil(Math.log10(Math.pow(100 * CLUB_CUT / minEig, 0.25))));
+      notes.push('Checking this in R: clubSandwich 0.7.1 will not reproduce the CR2 row for data in these units. It discards adjustment directions whose eigenvalue is at or below the fixed value 1e-12 (here ' + clubDropped + ' of ' + (clubDropped + clubKept) + '), and its CR2 standard error then comes out too small, down to 0, with too few degrees of freedom and no warning. The page uses a relative rule, so its result is the same in any units. To compare, multiply the effect sizes by ' + club.rescale + ' (the variances by ' + club.rescale + ' squared) before running the R code.');
+    }
     if (rankLoss && m > 2) notes.push('A CR2 adjustment matrix lost rank beyond the one direction every intercept model loses; the generalised inverse was used.');
     return { model: model, method: method, rho: rho, level: level, k: D.k, studies: m, mu: muOut, tau2: tau2, omega2: omega2, logLik: E.ll,
-      score: E.g.slice(), boundary: [tau2 === 0, free[1] ? omega2 === 0 : null], optima: found.length,
+      score: E.g.slice(), boundary: [tau2 === 0, free[1] ? omega2 === 0 : null], optima: found.length, clubSandwich: club,
       modelBased: Object.assign(line(seModel, zc, pnorm2(muOut / seModel)), { test: 'z' }),
       cr2: Object.assign(line(seCR2, tc2, 2 * ptUpper(Math.abs(muOut / seCR2), dfSatt)), { df: dfSatt, test: 't' }),
       cr1: Object.assign(line(seCR1, tc1, 2 * ptUpper(Math.abs(muOut / seCR1), m - 1)), { df: m - 1, test: 't' }),
@@ -343,10 +365,17 @@
       'V <- vcalc(vi, cluster = study, obs = esid, data = dat, rho = ' + r.rho + ')',
       'res <- rma.mv(yi, V, random = ~ 1 | ' + (r.model === 'CHE' ? 'study/esid' : 'study') + ', data = dat' + (r.method === 'ML' ? ', method = "ML"' : '') + (r.level !== 0.95 ? ', level = ' + 100 * r.level : '') + ')',
       'res',
-      '# cluster-robust (CR2) standard error with Satterthwaite degrees of freedom',
+      '# cluster-robust (CR2) standard error with Satterthwaite degrees of freedom'].concat(r.clubSandwich && r.clubSandwich.weightDropped ? [
+      '# NOTE: with the data in these units clubSandwich 0.7.1 treats the total weight (' + r.clubSandwich.totalWeight.toPrecision(3) + ') as 0 (fixed cut-off 1e-12)',
+      '# and returns the uncorrected CR0 standard error as CR2. The page does not depend on the units. To compare, rescale first:',
+      '#   dat$yi <- dat$yi * ' + r.clubSandwich.rescale + '; dat$vi <- dat$vi * ' + r.clubSandwich.rescale + '^2   # then rebuild V, refit, and divide the estimate and SE by ' + r.clubSandwich.rescale] : [],
+      r.clubSandwich && r.clubSandwich.dropped > 0 ? [
+      '# NOTE: with the data in these units clubSandwich 0.7.1 discards ' + r.clubSandwich.dropped + ' of ' + (r.clubSandwich.dropped + r.clubSandwich.kept) + ' adjustment directions (fixed eigenvalue cut-off 1e-12),',
+      '# so its CR2 standard error is too small (down to 0). The page does not depend on the units. To compare, rescale first:',
+      '#   dat$yi <- dat$yi * ' + r.clubSandwich.rescale + '; dat$vi <- dat$vi * ' + r.clubSandwich.rescale + '^2   # then rebuild V, refit, and divide the estimate and SE by ' + r.clubSandwich.rescale] : [], [
       'coef_test(res, vcov = "CR2", cluster = dat$study)',
       'conf_int(res, vcov = "CR2", cluster = dat$study' + (r.level !== 0.95 ? ', level = ' + r.level : '') + ')',
-      "# metafor's own sandwich (df = studies - 1)", 'robust(res, cluster = study)'].join('\n');
+      "# metafor's own sandwich (df = studies - 1)", 'robust(res, cluster = study)']).join('\n');
   }
   function csv(r, sens) {
     var n = function (v) { return finite(v) ? String(v) : ''; };
@@ -357,7 +386,9 @@
     return L.join('\r\n') + '\r\n';
   }
 
-  var api = { fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
+  // p-values for display. One below the smallest positive double is stored as 0; it is not 0, so print a bound.
+  function formatP(p) { return !finite(p) ? String(p) : p === 0 ? '< 1e-300' : p < 1e-4 ? p.toExponential(2) : Number(p.toPrecision(4)).toString(); }
+  var api = { formatP: formatP, fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
   root.AlmCHE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

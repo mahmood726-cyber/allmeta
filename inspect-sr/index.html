@@ -84,7 +84,7 @@
   <script src="../shared/ma-core.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>INSPECT-SR</h1>
     <p>INveStigating ProblEmatic Clinical Trials in Systematic Reviews (Wilkinson et al., BMJ 2026, with Cochrane): assess each RCT's <em>trustworthiness</em> across 21 checks in 4 domains, reach domain-level and overall judgements, then re-pool the meta-analysis excluding flagged trials to see whether the result survives. Orthogonal to risk-of-bias and GRADE — it asks whether the data can be trusted at all.</p>
@@ -104,8 +104,8 @@
       <fieldset>
         <legend>Effect size (optional — for the robustness re-pool)</legend>
         <div class="eff">
-          <label>Effect (analysis scale, e.g. logOR)<input id="eff-est" type="number" step="any" placeholder="e.g. -0.35"></label>
-          <label>Standard error<input id="eff-se" type="number" step="any" placeholder="e.g. 0.12"></label>
+          <label>Effect (analysis scale, e.g. logOR)<input id="eff-est" type="text" inputmode="decimal" placeholder="e.g. -0.35"></label>
+          <label>Standard error<input id="eff-se" type="text" inputmode="decimal" placeholder="e.g. 0.12"></label>
         </div>
       </fieldset>
     </section>
@@ -357,6 +357,8 @@
     // Why a trial cannot enter a pooled set ("" = it can).
     function unusable(t) {
       var e = numOf(t.est), s = numOf(t.se);
+      // A comma is never guessed at (0,35 or 1,000?): say what to type instead.
+      if ((e === null && /,/.test(t.est)) || (s === null && /,/.test(t.se))) return "comma in the effect or SE: type a decimal point, no thousands separators";
       if (e === null && s === null) return "no effect or SE";
       if (e === null) return "no usable effect";
       if (s === null) return "no usable SE";
@@ -427,6 +429,8 @@
       document.getElementById("pool-excluded").innerHTML = anyEntered && left.length
         ? "Not pooled in any set — " + left.length + " of " + all.length + " trial" + (all.length === 1 ? "" : "s") + ": " + left.join("; ") + "."
         : "";
+      // Tell the R-check panel that the table changed, so a "script downloaded" line for the old table is cleared.
+      try { window.dispatchEvent(new Event("alm-inspect-sr-state")); } catch (e) { /* old browser: line stays */ }
     }
 
     function renderAll() { renderTrialSelect(); renderChecks(); renderSummary(); renderPooled(); }

@@ -118,18 +118,20 @@
                warning: "fewer than 2 studies available at this snapshot" };
     }
 
-    // Pull current RoB (with bias 0 if no history → trust default low).
-    var prepared = [];
+    // Pull current RoB. A study with no rating in force at this snapshot (empty history, or first rated later) keeps
+    // bias 0, i.e. it is pooled as if at low risk; it is listed in `unrated` (1-based input row) so the page can say so.
+    var prepared = [], unrated = [];
     for (var i = 0; i < eligible.length; i++) {
       var r = eligible[i];
       var rob = _latestRobAsOf(r.rob_history, asOf);
       var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;
+      if (!rob) unrated.push(rows.indexOf(r) + 1);
       if (bias >= 1) continue;   // exclusion
       prepared.push({ yi: r.yi, vi: r.vi, bias: bias, rob_used: rob });
     }
     if (prepared.length < 2) {
       return { date: asOf, mu: NaN, se: NaN, k: 0, tau2: NaN,
-               warning: "no studies remain after RoB exclusion at this snapshot" };
+               unrated: unrated, warning: "no studies remain after RoB exclusion at this snapshot" };
     }
 
     // τ² via Paule–Mandel (PM) on the un-downweighted studies — house
@@ -163,6 +165,7 @@
       tau2: tau2,
       k: prepared.length,
       k_eligible: eligible.length,
+      unrated: unrated,
       detail: prepared.map(function (p) {
         return { yi: p.yi, vi: p.vi, bias: p.bias,
                  rob: p.rob_used ? p.rob_used.rob : null,
@@ -340,12 +343,13 @@
       l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);
       l.decision = r.decision;
     });
+    var lastBoundary = looks[looks.length - 1].boundary, usual = SM._qnorm(1 - alpha / 2);
     return {
       looks: looks, skipped: skipped, required_info: req, source: source, alpha: alpha, family: res.family,
       info_fraction_last: looks[looks.length - 1].t,
       approximation: "Boundaries assume independent increments of information. RoB re-weighting and a tau2 re-estimated at each snapshot depart from that, so treat the boundary as guidance, not an exact type-I error guarantee.",
       warning: source === "last-snapshot"
-        ? "No required information size or target effect was given: the last snapshot is taken as the full information (t = 1), so its boundary is the usual 1.96. Earlier snapshots are protected; give a target effect to see how much information is still missing."
+        ? "No required information size or target effect was given: the last snapshot is taken as the full information (t = 1). Its boundary is " + lastBoundary.toFixed(3) + (lastBoundary - usual > 5e-4 ? ", above the " + usual.toFixed(2) + " of a single analysis, because the earlier snapshots used part of the error rate" : ", as in a single analysis") + ". Earlier snapshots are protected; give a target effect to see how much information is still missing."
         : (looks[looks.length - 1].t < 1 ? "Required information is not reached: the pooled result is still provisional." : null),
     };
   }

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Ported in part or in full from: RTSA 0.2.2 (GPL (>= 2)).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # R transcription of RTSA 0.2.2 src/first.cpp (GPL >= 2), so that the package's own R code
 # (boundaries(), ris(), metaanalysis(), inference(), RTSA()) runs where its C++ cannot be compiled (WebR).
 first <- function(za, zb, stdv, nints, delta, bs) {

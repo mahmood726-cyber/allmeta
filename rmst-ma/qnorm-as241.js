@@ -1,5 +1,5 @@
 /* rmst-ma/qnorm-as241.js -- page-local standard-normal quantile for rmst-ma (P37).
- * Wichura (1988) AS 241 (PPND16), the algorithm of R's qnorm(); ported verbatim from allmeta PR #521.
+ * Wichura (1988) AS 241 (PPND16), the algorithm of R's qnorm(); ported verbatim from Ahmadmeta PR #521.
  * shared/ma-core.js (Acklam, relative error ~1e-9: qnorm(0.975) is 1.58e-9 high) is NOT changed: it is a
  * dependency of emailed papers. rmst-ma recomputes its pooled Wald limits with this quantile instead, so the
  * displayed CI equals R's mu +/- qnorm(1 - alpha/2) * se (an RMST CI in days moved by ~4e-8 before).

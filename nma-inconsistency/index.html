@@ -28,7 +28,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -84,6 +84,8 @@
     .plus-edge:focus-visible .hit { stroke: var(--accent-soft); }
     .plus-node { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
     #alm-plus ul { margin: 0.2rem 0 0.4rem 1.1rem; padding: 0; font-size: 0.88rem; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
@@ -94,7 +96,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>NMA Inconsistency</h1>
     <p>Detect inconsistency between direct and indirect evidence in network meta-analysis. Performs node-splitting (Dias et al. 2010) on every comparison with a closed loop, and a global design-by-treatment test (Higgins et al. 2012). Multi-arm studies are supported when all their pairwise contrasts are entered.</p>
@@ -115,7 +117,7 @@ A, D, -0.50, 0.15
 B, D, -0.25, 0.18
 C, D, -0.35, 0.14
 A, D, -0.48, 0.14</textarea>
-        <span class="hint" id="src-hint">One row per two-arm study; multiple rows per comparison allowed. A multi-arm study needs a study ID and all k(k−1)/2 of its pairwise contrasts, consistent with one set of arm estimates to within netmeta's tolerance (0.001); incomplete or inconsistent multi-arm studies and repeated two-arm study IDs are refused.</span>
+        <span class="hint" id="src-hint">One row per two-arm study; multiple rows per comparison allowed. The effect is A minus B on the analysis scale (e.g. log OR). The network page (/nma/) reads treatment2 − treatment1, so swap A and B in rows copied from it. A multi-arm study needs a study ID and all k(k−1)/2 of its pairwise contrasts, consistent with one set of arm estimates to within netmeta's tolerance (0.001); incomplete or inconsistent multi-arm studies and repeated two-arm study IDs are refused.</span>
       </label>
       <p id="inco-input-msg" class="plus-msg" role="status" aria-live="polite"></p>
       <div id="inco-example" style="margin:0.2rem 0 0.6rem"><span class="plus-sub">Try real data (one click):</span> <span data-examples></span><p id="inco-example-note" class="plus-sub" aria-live="polite" style="margin:0.3rem 0 0"></p></div>
@@ -388,22 +390,30 @@ A, D, -0.48, 0.14</textarea>
       // For a 2-treatment network (nBasic=1) this reduces exactly to the
       // old form, so 2-arm behaviour is unchanged.
       const X = fit0.X, w = fit0.w, cov = fit0.cov, p = fit0.nBasic, n = fit0.X.length;
+      // Preserve ordinary, well-conditioned calculations (and their rendered
+      // last bits). Switch to residual squares before trace cancellation can
+      // lose meaningful precision; also use them when raw squared weights overflow.
       const XtW2X = zeros(p, p);
-      for (let i = 0; i < n; i++) {
-        const wi2 = finiteNumber(w[i] * w[i]);
-        for (let a = 0; a < p; a++) {
-          const xa = X[i][a]; if (xa === 0) continue;
-          for (let b = 0; b < p; b++) XtW2X[a][b] = finiteNumber(XtW2X[a][b] + xa * wi2 * X[i][b]);
-        }
+      for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) {
+        if (X[i][a] === 0) continue;
+        for (let b = 0; b < p; b++) XtW2X[a][b] += X[i][a] * (w[i] * w[i]) * X[i][b];
       }
-      let trCW2 = 0;
-      for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trCW2 = finiteNumber(trCW2 + cov[a][b] * XtW2X[b][a]);
-      const sumW = finiteNumber(w.reduce((s, x) => s + x, 0));
-      const denom = finiteNumber(sumW - trCW2);
-      // C is in the units of the weights (1 / effect units squared): an absolute
-      // cutoff made tau2 depend on the measurement units. Zero only when C is
-      // zero to rounding relative to sum(W); netmeta has no cutoff at all.
-      if (denom <= Number.EPSILON * sumW) return 0;
+      let trace = 0;
+      for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trace += cov[a][b] * XtW2X[b][a];
+      const totalW = w.reduce((v, x) => v + x, 0), direct = totalW - trace;
+      if (Number.isFinite(direct) && direct > 1e-4 * totalW)
+        return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / direct));
+      // R = I-X(X'WX)^-1 X'W, R'WR = W-WX(X'WX)^-1X'W.
+      // Thus C = sum_ij w_i R_ij^2: positive squares, not two cancelling traces.
+      const XC = matMul(X, cov);
+      let denom = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        let g = 0; for (let a = 0; a < p; a++) g += XC[i][a] * X[j][a];
+        const r = (i === j ? 1 : 0) - g * w[j];
+        denom += w[i] * r * r;
+      }
+      denom = finiteNumber(denom);
+      if (!(denom > 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     function tau2_PM(rows) {
@@ -763,16 +773,33 @@ A, D, -0.48, 0.14</textarea>
       const w = rows.map(r => fit0.w.get(r));
       const a1 = rows.map(r => ix[r.A]), a2 = rows.map(r => ix[r.B]);
       const G = (a, b) => Lp[a1[a]][a1[b]] - Lp[a1[a]][a2[b]] - Lp[a2[a]][a1[b]] + Lp[a2[a]][a2[b]];
+      // Same conditioning guard as the independent-arm denominator above.
       const M = (a, b) => rows[a].study !== rows[b].study ? 0 :
         ((a1[a] === a1[b]) - (a1[a] === a2[b]) - (a2[a] === a1[b]) + (a2[a] === a2[b])) / 2;
+      let direct = 0;
+      for (let a = 0; a < m; a++) {
+        direct += M(a, a) * w[a];
+        for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) direct -= G(a, b) * w[b] * mba * w[a]; }
+      }
+      if (Number.isFinite(direct) && direct > 1e-4 * w.reduce((s, x) => s + x, 0))
+        return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / direct));
+      // R = I-H. Since R' W R = W R, tr(R M W) = tr(R M R' W).
+      // Each study block M = B B'/2 is a Gram matrix: accumulate squares
+      // of residualized arm incidences instead of cancelling large traces.
       let denom = 0;
       for (let a = 0; a < m; a++) {
-        denom += M(a, a) * w[a];
-        for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) denom -= G(a, b) * w[b] * mba * w[a]; }
+        const arms = new Map();
+        for (let b = 0; b < m; b++) {
+          const r = (a === b ? 1 : 0) - G(a, b) * w[b];
+          if (!arms.has(rows[b].study)) arms.set(rows[b].study, new Map());
+          const v = arms.get(rows[b].study);
+          v.set(a1[b], (v.get(a1[b]) || 0) + r);
+          v.set(a2[b], (v.get(a2[b]) || 0) - r);
+        }
+        for (const v of arms.values()) for (const x of v.values()) denom += w[a] * x * x / 2;
       }
       denom = finiteNumber(denom);
-      // Relative to sum(W), as in tau2_DL: no dependence on the measurement units.
-      if (denom <= Number.EPSILON * w.reduce((s, x) => s + x, 0)) return 0;
+      if (!(denom > 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     // netsplit(method = "Back-calculation") semantics. Direct: inverse-variance

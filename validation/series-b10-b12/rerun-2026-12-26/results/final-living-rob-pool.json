@@ -1,0 +1,98 @@
+{
+ "id": "living-rob-pool",
+ "file": "shared/living-rob-pool.js",
+ "sourceSha256": "cbde9cc5df88533b559731b3acabb70d2e6b8ed9faa08aa1bfb07858e95fc0b5",
+ "candidate_sites": 135,
+ "missed_after_all_checks": [
+  {
+   "line": 327,
+   "col": 14,
+   "change": "> -> >=",
+   "source": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "tie on information (equal information is skipped by both forms)"
+  },
+  {
+   "line": 283,
+   "col": 41,
+   "change": "<= -> <",
+   "source": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "step grid of the tipping search (0.01 steps, 1e-9 rounding guard, loop test): the first bracket found for a single change of conclusion is the same"
+  },
+  {
+   "line": 290,
+   "col": 44,
+   "change": "> -> >=",
+   "source": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the tipping factor: iteration cap (60), start index, tolerance (1e-9 or 1e-10) and loop test; the 0.01 bracket is halved below 1e-9 after 24 steps, so the cap is never reached and the result changes by less than 1e-9 (stated precision 1e-6)"
+  },
+  {
+   "line": 290,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "source": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the tipping factor: iteration cap (60), start index, tolerance (1e-9 or 1e-10) and loop test; the 0.01 bracket is halved below 1e-9 after 24 steps, so the cap is never reached and the result changes by less than 1e-9 (stated precision 1e-6)"
+  },
+  {
+   "line": 283,
+   "col": 21,
+   "change": "const 1 -> 2",
+   "source": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "step grid of the tipping search (0.01 steps, 1e-9 rounding guard, loop test): the first bracket found for a single change of conclusion is the same"
+  },
+  {
+   "line": 283,
+   "col": 59,
+   "change": "const 9 -> 10",
+   "source": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "step grid of the tipping search (0.01 steps, 1e-9 rounding guard, loop test): the first bracket found for a single change of conclusion is the same"
+  },
+  {
+   "line": 243,
+   "col": 23,
+   "change": "<= -> <",
+   "source": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "snapshot grid loop test: the last date is appended when the grid misses it, so < and <= give the same list"
+  },
+  {
+   "line": 290,
+   "col": 50,
+   "change": "const 9 -> 10",
+   "source": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {",
+   "battery_max_relative_difference": 5.029540946198188e-10,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the tipping factor: iteration cap (60), start index, tolerance (1e-9 or 1e-10) and loop test; the 0.01 bracket is halved below 1e-9 after 24 steps, so the cap is never reached and the result changes by less than 1e-9 (stated precision 1e-6)"
+  },
+  {
+   "line": 290,
+   "col": 28,
+   "change": "< -> <=",
+   "source": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the tipping factor: iteration cap (60), start index, tolerance (1e-9 or 1e-10) and loop test; the 0.01 bracket is halved below 1e-9 after 24 steps, so the cap is never reached and the result changes by less than 1e-9 (stated precision 1e-6)"
+  },
+  {
+   "line": 290,
+   "col": 31,
+   "change": "const 60 -> 61",
+   "source": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {",
+   "battery_max_relative_difference": 0,
+   "only_convergence_flag_changes": false,
+   "why": "bisection of the tipping factor: iteration cap (60), start index, tolerance (1e-9 or 1e-10) and loop test; the 0.01 bracket is halved below 1e-9 after 24 steps, so the cap is never reached and the result changes by less than 1e-9 (stated precision 1e-6)"
+  }
+ ]
+}

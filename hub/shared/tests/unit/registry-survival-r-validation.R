@@ -1,3 +1,6 @@
+## SPDX-License-Identifier: GPL-2.0-or-later
+## Ported in part or in full from: survival 3.8-13 (LGPL (>= 2)).
+## Not covered by allmeta's MIT licence. Details: NOTICE.
 ## registry-survival-r-validation.R - R reference for hub/shared/tests/unit/registry-survival-r-validation.test.mjs
 ##
 ## What is checked: every survival statistic the registry-survival page prints from the reconstructed pseudo-IPD

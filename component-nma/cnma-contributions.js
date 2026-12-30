@@ -260,7 +260,7 @@
     });
   }
 
-  const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+  const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   function csv(all, model, ranges) {
     const lines = ['model,component,type,item,share,estimate,coefficients,shortest,lowest_share,highest_share'];
     for (const c of all) {
@@ -283,7 +283,7 @@
     })));
     const extra = res.tauPreset !== null ? `, tau.preset = ${res.tauPreset}` : '';
     return [
-      '# Evidence contributions in component NMA (Yang et al. 2026, doi:10.1186/s12874-026-02766-8), as on the allmeta',
+      '# Evidence contributions in component NMA (Yang et al. 2026, doi:10.1186/s12874-026-02766-8), as on the Ahmadmeta',
       '# component-nma page. netmeta fits the network; the paths found by the page are then checked against that fit.',
       'library(netmeta)',
       'd <- data.frame(',
@@ -393,12 +393,13 @@
     function showPaths() {
       if (!last) return;
       const c = last.all.find((x) => x.component === $('ccn-comp').value) || last.all[0];
+      const more = M.moreDigits(last.rows);
       const term = (p) => (k, i) => (Math.abs(p.coefficients[i] - 1) < 1e-9 ? '' : +p.coefficients[i].toFixed(4) + ' &times; ') + `<code>${esc(k.replace(':', ' vs '))}</code>`;
       $('ccn-paths').innerHTML = '<thead><tr><th scope="col">Path</th><th scope="col">Weight (%)</th><th scope="col">Estimate from this path</th></tr></thead><tbody>'
-        + c.paths.map((p) => `<tr><td>${p.comparisons.map(term(p)).join(' + ')}${p.shortest ? '' : ' *'}</td><td class="n">${pct(p.flow)}</td><td class="n">${fmt(p.estimate, 3)}</td></tr>`).join('') + '</tbody>';
+        + c.paths.map((p) => `<tr><td>${p.comparisons.map(term(p)).join(' + ')}${p.shortest ? '' : ' *'}</td><td class="n">${pct(p.flow)}</td><td class="n">${fmt(p.estimate, 3 + more)}</td></tr>`).join('') + '</tbody>';
       const est = last.res[last.model].components.find((r) => r.name === c.component).est;
       const back = c.paths.reduce((s, p) => s + p.flow * p.estimate, 0);
-      $('ccn-summary').textContent = `${c.component}: ${fmt(100 * c.direct, 1)}% of the weight is from comparisons that differ only by ${c.component}. ${c.paths.length} path${c.paths.length > 1 ? 's' : ''}; weighted together they give ${fmt(back, 3)}, the fitted effect is ${fmt(est, 3)}.`
+      $('ccn-summary').textContent = `${c.component}: ${fmt(100 * c.direct, 1)}% of the weight is from comparisons that differ only by ${c.component}. ${c.paths.length} path${c.paths.length > 1 ? 's' : ''}; weighted together they give ${fmt(back, 3 + more)}, the fitted effect is ${fmt(est, 3 + more)}.`
         + (c.notProven ? ` * ${c.paths.filter((p) => !p.shortest).length} of the paths, with ${pct(c.notProven).replace('&lt;', '<')}% of the weight: valid, but not proven to be the shortest available.` : '')
         + ' Equally short paths can share the weight in other ways; the one that carries most weight is taken first.';
       const rg = orderRange(last.res, { model: last.model, component: c.component })[0];

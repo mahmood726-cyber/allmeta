@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* influence/radial-re.js -- "Radial and Baujat plots for any model" panel.
  *
  * The page's existing Baujat plot (REML) and radial plot (fixed effect, +/-2 band) stay unchanged.
@@ -246,7 +250,12 @@
 
   // One CSV: radial points, Baujat points, then the axis arc tick labels and the CI arc ticks.
   function csv(rad, bj) {
-    const cell = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NA') : /[",\r\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
+    const cell = (v) => {
+      if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NA';
+      let s = String(v);
+      if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; // spreadsheet formula guard
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
     const lines = [['part', 'model', 'level', 'ids', 'slab', 'x', 'y', 'value', 'label'].join(',')];
     rad.x.forEach((_, i) => lines.push(['radial', rad.model, rad.level, rad.ids[i], rad.slab[i], rad.x[i], rad.y[i], '', ''].map(cell).join(',')));
     bj.x.forEach((_, i) => lines.push(['baujat', bj.model, bj.level, bj.ids[i], bj.slab[i], bj.x[i], bj.y[i], '', ''].map(cell).join(',')));

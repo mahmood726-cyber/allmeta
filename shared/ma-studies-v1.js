@@ -1,4 +1,4 @@
-/* shared/ma-studies-v1.js — canonical helper for the allmeta cross-tool bus.
+/* shared/ma-studies-v1.js — canonical helper for the Ahmadmeta cross-tool bus.
  *
  * Contract: see shared/ma-studies-v1.md
  *
@@ -154,14 +154,32 @@
 
   // ----- Scale helpers ----------------------------------------------------
 
+  /** Two-sided normal quantile of a confidence level in per cent (90 -> 1.6449); null outside (0, 99.9999]. */
+  function zForLevel(level) {
+    if (level === 95) return Z975;
+    if (!isFiniteNumber(level) || !(level > 0 && level <= 99.9999)) return null;
+    // Newton steps on Phi(z) - 1/2 = phi(z) (z + z^3/3 + z^5/15 + ...) = level/200.
+    var z = 1.5, i, j;
+    for (i = 0; i < 60; i++) {
+      var phi = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI), term = z, sum = z;
+      for (j = 3; term > 1e-17 * sum; j += 2) { term *= z * z / j; sum += term; }
+      var step = (phi * sum - level / 200) / phi;
+      z -= Math.max(-0.5, Math.min(0.5, step));
+      if (Math.abs(step) < 1e-14) break;
+    }
+    return z;
+  }
+
   /**
-   * Build {est, se} from a point estimate + 95 % CI.
+   * Build {est, se} from a point estimate + CI (95 % unless `level`, in per cent, says otherwise).
    *   scale = "ratio"  → est = ln(point), se = (ln(hi) - ln(lo)) / (2 * Z975)
    *   scale = "linear" → est = point,     se = (hi - lo) / (2 * Z975)
    * Returns null if any input is non-finite, if hi ≤ lo, if the point lies outside [lo, hi] (limits that cannot
    * belong to that estimate), or for "ratio" if point ≤ 0.
    */
-  function fromCI(point, lo, hi, scale) {
+  function fromCI(point, lo, hi, scale, level) {
+    var z = zForLevel(level == null ? 95 : level);
+    if (z === null) return null;
     if (!isFiniteNumber(point) || !isFiniteNumber(lo) || !isFiniteNumber(hi)) return null;
     if (hi <= lo) return null;
     if (point < lo || point > hi) return null;
@@ -169,12 +187,12 @@
       if (point <= 0 || lo <= 0 || hi <= 0) return null;
       return {
         est: Math.log(point),
-        se: (Math.log(hi) - Math.log(lo)) / (2 * Z975),
+        se: (Math.log(hi) - Math.log(lo)) / (2 * z),
       };
     }
     return {
       est: point,
-      se: (hi - lo) / (2 * Z975),
+      se: (hi - lo) / (2 * z),
     };
   }
 
@@ -213,6 +231,34 @@
 
   // ----- CSV interop ------------------------------------------------------
 
+  // Preserve quoted whitespace; tolerate padding around unquoted fields.
+  // A quote inside a name (5" tube, Smith "Tom") is part of the name, as spreadsheets read it. Only a quote that
+  // is never closed rejects the line, because the commas after it cannot be placed.
+  function _splitCSVLine(line) {
+    // After a closing quote, blanks up to the next comma are padding; anything else belongs to the field.
+    function moreText(l, k) { var end = l.indexOf(",", k); return l.slice(k, end < 0 ? l.length : end).trim() !== ""; }
+    var parts = [], field = "", quoted = false, inQuotes = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (line.charAt(i + 1) === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += ch;
+      } else if (ch === ",") {
+        parts.push(quoted ? field : field.trim());
+        field = "";
+        quoted = false;
+      } else if (ch === '"' && !quoted && !field.trim()) {
+        field = "";
+        quoted = inQuotes = true;
+      } else if (!quoted || moreText(line, i)) field += ch;
+    }
+    if (inQuotes) return null;
+    parts.push(quoted ? field : field.trim());
+    return parts;
+  }
+
   /**
    * Parse a permissive CSV of `label, est, se[, year[, group[, moderator]]]`.
    * Blank lines and lines starting with `#` are ignored.
@@ -223,13 +269,15 @@
     if (typeof text !== "string") return [];
     var lines = text.split(/\r?\n/);
     var rows = [];
+    var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
-      var parts = line.split(/\s*,\s*/);
-      if (parts.length < 3) continue;
-      var est = parseFloat(parts[1]);
-      var se = parseFloat(parts[2]);
+      var parts = _splitCSVLine(line);
+      if (!parts || parts.length < 3) continue;
+      if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) continue;
+      var est = Number(parts[1]);
+      var se = Number(parts[2]);
       if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) continue;
       var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
@@ -248,8 +296,8 @@
 
   function _csvQuote(s) {
     if (s == null) return "";
-    var x = String(s);
-    return /[,"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    var x = String(s).replace(/[\r\n]+/g, " "); // one study per line: the reader splits lines first
+    return /[,"]|^\s*#|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
 
   function toCSV(studies) {
@@ -292,7 +340,12 @@
       if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
         est = parseFloat(parts[0]);
         se = parseFloat(parts[1]);
-        label = parts[2] ? parts[2] : "Study " + (rows.length + 1);
+        // The name is last, so a comma belongs to it ("Smith, 2010"). Not in "-mod", where a moderator follows.
+        label = fmt === "est-se-label" ? parts.slice(2).filter(Boolean).join(", ") : parts[2];
+        // A whole name in quotes (as influence writes it) is that name without the quotes.
+        var q = /^"((?:[^"]|"")*)"$/.exec(label || "");
+        if (q) label = q[1].replace(/""/g, '"');
+        if (!label) label = "Study " + (rows.length + 1);
         if (fmt === "est-se-label-mod" && parts.length > 3) {
           var m = parseFloat(parts[3]);
           if (isFiniteNumber(m)) mod = m;
@@ -316,6 +369,17 @@
       rows.push({ label: label, est: est, se: se, moderator: mod, group: group, year: year });
     }
     return rows;
+  }
+
+  /**
+   * A study name as it can stand first on a "label, est, se" line. Every page reads a line that starts with "#" as
+   * a comment, so "#4 Trial, -0.3, 0.1" was skipped and the study left out of the analysis: the "#" is dropped
+   * instead of the study. `noComma` is for pages whose reader has no way to keep a comma inside a name.
+   */
+  function lineLabel(label, noComma) {
+    var s = String(label == null ? "" : label).replace(/[\r\n]+/g, " ");
+    if (noComma) s = s.replace(/\s*,\s*/g, " ").trim();
+    return /^\s*#/.test(s) ? (s.replace(/^[\s#]+/, "") || "Study") : s;
   }
 
   /** Inverse of studiesFromTextarea: serialise studies → textarea text. */
@@ -550,6 +614,7 @@
    *     btnSave: "#btn-bus-save",
    *     textarea: "#f-data",            // CSS selector or HTMLElement
    *     format: "label-est-se",         // or "est-se-label" / "est-se-label-mod"
+   *     plainLabels: true,              // optional: the page's reader refuses a comma in a name
    *     onAfterLoad: function () {},    // optional callback after load
    *     toast: window.Toast,            // optional Toast object with .show
    *   });
@@ -570,7 +635,9 @@
       btnLoad.addEventListener("click", function () {
         var studies = read();
         if (!studies.length) { notify("No shared studies yet.", "warn"); return; }
-        ta.value = textareaFromStudies(studies, fmt);
+        ta.value = textareaFromStudies(opts.plainLabels
+          ? studies.map(function (s) { return Object.assign({}, s, { label: lineLabel(s.label, true) }); })
+          : studies, fmt);
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         if (typeof opts.onAfterLoad === "function") opts.onAfterLoad(studies);
       });
@@ -713,12 +780,14 @@
     buildEnvelope: buildEnvelope,
     dropPoisoned: dropPoisoned,
     fromCI: fromCI,
+    zForLevel: zForLevel,
     toRatio: toRatio,
     measureConsistency: measureConsistency,
     parseCSV: parseCSV,
     toCSV: toCSV,
     studiesFromTextarea: studiesFromTextarea,
     textareaFromStudies: textareaFromStudies,
+    lineLabel: lineLabel,
     attachButtons: attachButtons,
     toTruthCert: toTruthCert,
     verifyTruthCert: verifyTruthCert,

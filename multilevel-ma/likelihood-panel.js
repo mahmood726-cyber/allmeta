@@ -198,15 +198,15 @@
       return ci;
     });
     // Fit statistics as metafor's fit.stats; parms = 1 coefficient + 2 variance components.
-    var parms = 3, kk = reml ? k - 1 : k, logv = 0, sw = 0, sw2 = 0, wmax = 0;
+    var parms = 3, kk = reml ? k - 1 : k, logv = 0, sw = 0, cross = 0, wmax = 0;
     data.g.forEach(function (a) { a.forEach(function (r) { logv += Math.log(r.v); wmax = Math.max(wmax, 1 / r.v); }); });
-    data.g.forEach(function (a) { a.forEach(function (r) { var x = 1 / r.v / wmax; sw += x; sw2 += x * x; }); });
+    data.g.forEach(function (a) { a.forEach(function (r) { var x = 1 / r.v / wmax; cross += x * sw; sw += x; }); });
     var llQE = -0.5 * k * LOG2PI - 0.5 * logv;
     var dev = reml ? -2 * ll : -2 * (ll - llQE);
     var m = Math.max(kk, parms + 2);
     var fitStats = { logLik: ll, deviance: dev, AIC: -2 * ll + 2 * parms, BIC: -2 * ll + parms * Math.log(kk), AICc: -2 * ll + 2 * parms * m / (m - parms - 1), parms: parms };
     // Cheung (2014) typical sampling variance (k - 1) sum(w) / (sum(w)^2 - sum(w^2)), w = 1/v.
-    var vTypical = (k - 1) * sw / ((sw * sw - sw2) * wmax), tot = opt.b + opt.w + vTypical;
+    var vTypical = (k - 1) / (2 * (cross / sw) * wmax), tot = opt.b + opt.w + vTypical;
     var reduced = comps.map(function (c) {
       return { logLik: c.llReduced, AIC: -2 * c.llReduced + 2 * (parms - 1), BIC: -2 * c.llReduced + (parms - 1) * Math.log(kk) };
     });
@@ -282,7 +282,15 @@
     ].join('\n');
   }
 
-  var api = { fit: fit, evaluate: function (rows, b, w, method) { return evaluate(groups(rows), b, w, method !== 'ML'); },
+  // A p-value below the smallest positive double (z above about 38.5) is stored as 0. It is not 0: print a bound.
+  var P_KEYS = /^p$|\.pval$|\.pmix$/;
+  function display(key, v) {
+    if (v === null) return 'not reached';
+    if (!finite(v)) return String(v);
+    if (v === 0 && P_KEYS.test(String(key))) return '< 1e-300';
+    return Math.abs(v) >= 1e-4 || v === 0 ? Number(v.toPrecision(6)).toString() : v.toExponential(4);
+  }
+  var api = { display: display, fit: fit, evaluate: function (rows, b, w, method) { return evaluate(groups(rows), b, w, method !== 'ML'); },
     quantities: quantities, csv: csv, rCall: rCall, erfc: erfc, pchisq1Upper: pchisq1Upper };
   root.AlmMultilevelLikelihood = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -348,7 +356,7 @@
       }
       body.replaceChildren();
       quantities(last).forEach(function (x) {
-        var tr = el('tr'); var th = el('th', { scope: 'row' }, x.label); var td = el('td', { 'data-quantity': x.key }, show(x.value));
+        var tr = el('tr'); var th = el('th', { scope: 'row' }, x.label); var td = el('td', { 'data-quantity': x.key }, display(x.key, x.value));
         tr.append(th, td); body.append(tr);
       });
       var notes = [];

@@ -69,10 +69,14 @@
   <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>Bucher Indirect Comparison</h1>
     <p>Compare treatments A and B indirectly through a named common comparator C. Supply independently pooled A–C and B–C effects on the same analysis scale; the A–B estimate is d(A,C) − d(B,C), with variance equal to the sum of the two variances.</p>
@@ -189,6 +193,8 @@
     var _nStudies = null, _importMeta = null, _requiresCompute = false;
 
     function run(confirmed) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       if (_requiresCompute && confirmed !== true) return false;
       _requiresCompute = false;
       var get = id => document.getElementById(id).value;
@@ -246,6 +252,7 @@
         excluded_direct_AB_rows: _importMeta ? _importMeta.excludedDirectAB : 0,
         missing_study_ids: _importMeta ? _importMeta.independentStudyIdsUnverified : true,
       };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
       var parts = [''];
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i], lo = r.est - Z975 * r.se, hi = r.est + Z975 * r.se;
@@ -322,6 +329,22 @@
     }
     function restore(snap) {
       if (!snap) return;
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      // "Clear all" hands over an empty snapshot: it must empty the whole form (names, effects, SEs, the pasted CSV and
+      // the result), not blank only the names and then report a rejected import of saved inputs.
+      if (typeof snap === 'object' && Object.keys(snap).length === 0) {
+        ['dAC','seAC','dBC','seBC','treatA','treatB','treatC'].forEach(id => { document.getElementById(id).value = ''; });
+        const pasted = document.querySelector('#alm-csv-mount textarea');
+        if (pasted) pasted.value = '';
+        _lastResults = null; _nStudies = null; _importMeta = null; _requiresCompute = true;
+        document.getElementById('body').innerHTML =
+          '<tr><td colspan="5">Cleared. Enter three treatments and the A\u2013C and B\u2013C effects, or paste a CSV, then click Compute.</td></tr>';
+        document.getElementById('plot').replaceChildren();
+        document.getElementById('import-status').textContent = 'Cleared.';
+        // The address still held the cleared numbers: a reload or a copied link brought them back.
+        if (window.alm && window.alm.urlState && window.alm.urlState.clear) window.alm.urlState.clear();
+        return;
+      }
       ['dAC','seAC','dBC','seBC','scale','treatA','treatB','treatC'].forEach(id => {
         if (snap[id] !== undefined) document.getElementById(id).value = snap[id];
       });
@@ -341,6 +364,7 @@
     }
 
     function refuseImport(message) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       _nStudies = null;
       _importMeta = null;
@@ -456,7 +480,7 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false },
+        { key: 'x', label: 'X axis (effect size)', range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         _axisState = state;

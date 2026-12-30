@@ -1,6 +1,6 @@
 // glossary.js — drop-in hover-tooltip for evidence-synthesis jargon.
 //
-// Usage: include this script (defer) on any allmeta tool page, then either
+// Usage: include this script (defer) on any Ahmadmeta tool page, then either
 //   (a) add `data-gloss="term"` to a span/abbr to render an inline tooltip; or
 //   (b) call `Glossary.scan(rootEl, { firstOnly: true })` to auto-tag the
 //       first occurrence of each known term inside `rootEl`'s text nodes.

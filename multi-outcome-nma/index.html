@@ -56,7 +56,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Multi-outcome NMA (Achana 2014)</h1>
     <p>Joint network meta-analysis across multiple correlated outcomes, with the multi-arm τ²/2 off-diagonal correction layered on the K-outcome between-study covariance Σ_RE^outcomes. After Achana et al. (BMC Med Res Methodol 2014;14:92), here as a frequentist GLS approximation. When outcomes are correlated, joint pooling borrows strength across them — studies that report only a subset of outcomes still contribute to the joint network estimates via ρ_between.</p>
@@ -80,6 +80,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         <input id="f-ref" type="text" value="A" aria-label="F ref">
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multi-outcome NMA</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Fit multi-outcome NMA</div>
       <div class="note">
         Multi-arm trials: enter a trial with k arms as k−1 rows with the same study name, every row containing the same shared arm (arms A, B, C: <code>M, A, B, …</code> and <code>M, A, C, …</code>; a row with the shared arm second, <code>M, B, A, …</code>, is read as A, B with the sign changed). Rows of one study get the τ²/2 between-study off-diagonals. Rows with no single common arm, or that list every pair (A-B, A-C and B-C), are refused, naming the study. Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + the uncentred correlation of per-row residuals about each outcome's common-effect network fit, Σe₁e₂ / √(Σe₁² · Σe₂²): the residuals have mean zero under the model, so no sample mean is subtracted, and the result does not depend on the direction rows are entered in, the reference or the treatment names (a centred Pearson r does) — fast and good for typical clinical data. When outcomes are missing, each correlation uses only the studies reporting both outcomes, so together they may not form a valid correlation matrix; it is then replaced by the nearest valid one (Higham 2002, as R <code>Matrix::nearPD(corr = TRUE)</code>) and a warning says so. A fit that still gives a variance of zero or less is refused rather than shown with SE 0. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
       </div>
@@ -158,7 +159,21 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
+    // An entry of Σ_RE that was not estimated (τ not estimable; correlation set to 0 for want of rows) is named, not
+    // shown as the number 0.0000.
+    function sigmaCell(fit, i, j) {
+      var te = fit.tauEstimable || [];
+      if (te[i] === false || te[j] === false) return "not estimable";
+      if ((fit.corrNotEstimated || []).some(function (c) { return (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i); })) {
+        // The repair to a valid correlation matrix can move such an entry away from 0: then the value used is shown.
+        var v = fit.Sigma_RE_outcomes[i][j];
+        return Math.abs(v) < 1e-12 ? "not estimated (0 used)" : fmt(v, 4) + " (not estimated from the data)";
+      }
+      return fmt(fit.Sigma_RE_outcomes[i][j], 4);
+    }
+
     function run() {
+      document.getElementById("analysis-stale").hidden = true;
       // Clear first, so a refusal never leaves the previous fit on screen.
       window.__almLastMultiOutcomeNMA = function () { return null; };
       ["#effects tbody", "#sigma thead", "#sigma tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
@@ -174,6 +189,12 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       var treatments = Array.from(trtSet).sort();
       if (refTrt && treatments.includes(refTrt)) {
         treatments = [refTrt].concat(treatments.filter(function (t) { return t !== refTrt; }));
+      } else if (refTrt) {
+        // A typed reference that is not a treatment of the table was replaced by the first treatment by name without a
+        // word, so every effect was reported against a comparator the user had not chosen. Refuse and name the
+        // treatments; a blank box still means "first by name".
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">Nothing was calculated. The reference \u201c' + esc(refTrt) + '\u201d is not one of the treatments in the table (' + treatments.map(esc).join(", ") + '). Names must match exactly, capitals included; leave the reference box empty to use the first treatment by name.</span>';
+        return;
       }
       // Group rows by studyId for the API.
       var byStudy = Object.create(null);
@@ -198,7 +219,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
         fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        "τ̂ per outcome = [" + fit.taus.map(function (t, k) { return fit.tauEstimable && fit.tauEstimable[k] === false ? "not estimable" : t.toFixed(3); }).join(", ") + "]." +
         (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "") +
         (fit.warnings || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
 
@@ -223,7 +244,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       var tbody = "";
       for (var i = 0; i < fit.K; i++) {
         tbody += "<tr><th>O" + (i + 1) + "</th>";
-        for (var j = 0; j < fit.K; j++) tbody += "<td>" + fmt(fit.Sigma_RE_outcomes[i][j], 4) + "</td>";
+        for (var j = 0; j < fit.K; j++) tbody += "<td>" + sigmaCell(fit, i, j) + "</td>";
         tbody += "</tr>";
       }
       document.querySelector("#sigma thead").innerHTML = thead;
@@ -232,6 +253,10 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       window.__almLastMultiOutcomeNMA = function () { return fit; };
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "f-ref"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   })();

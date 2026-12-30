@@ -42,9 +42,9 @@ const BeyondR40 = {
 
         const df = k - 1;
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:4094a3c3af */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -111,77 +111,58 @@ const BeyondR40 = {
     // Reference: Higgins, Thompson & Spiegelhalter (2009) JRSS-A
 
     approxBayesianPI: function(studies, alpha = 0.05) {
-
+        // Higgins, Thompson and Spiegelhalter 2009: posterior of tau by numerical integration (uniform priors on mu and tau),
+        // predictive distribution of the true effect in a new study = mixture over tau of N(mean(tau), 1 / W(tau) + tau^2).
+        // It used to add the squared width of the tau2 interval (a tau^4 quantity) and the mean sampling variance to tau2.
         const k = studies.length;
-
         if (k < 3) return { error: "Need at least 3 studies" };
-
-
-
-        // Calculate tau2 using REML
-
-        let tau2 = this._estimateTau2REML(studies);
-
-
-
-        const weights = studies.map(s => 1 / (s.vi + tau2));
-
-        const sumW = weights.reduce((a, b) => a + b, 0);
-
-        const estimate = studies.reduce((s, st, i) => s + weights[i] * st.yi, 0) / sumW;
-
-        const se = Math.sqrt(1 / sumW);
-
-
-
-        // Q-profile for tau2 uncertainty
-
-        const tau2CI = this._qProfileTau2CI(studies, tau2, alpha);
-
-
-
-        // Approximate Bayesian PI incorporating tau2 uncertainty
-
-        // Use posterior predictive variance
-
-        const avgVI = studies.reduce((s, st) => s + st.vi, 0) / k;
-
-        const tau2Uncertainty = Math.pow((tau2CI.upper - tau2CI.lower) / (2 * getConfZ()), 2);
-
-        const predVar = tau2 + se * se + tau2Uncertainty + avgVI;
-
-
-
-        const tCrit = jStat.studentt.inv(1 - alpha / 2, k - 2);
-
-
-
-        return {
-
-            estimate: estimate,
-
-            se: se,
-
-            tau2: tau2,
-
-            tau2CI: tau2CI,
-
-            predictionInterval: {
-
-                lower: estimate - tCrit * Math.sqrt(predVar),
-
-                upper: estimate + tCrit * Math.sqrt(predVar),
-
-                method: "Approximate Bayesian",
-
-                accountsForTau2Uncertainty: true
-
-            },
-
-            reference: "Higgins JPT, Thompson SG, Spiegelhalter DJ (2009). A re-evaluation of random-effects meta-analysis. Journal of the Royal Statistical Society: Series A, 172(1), 137-159."
-
+        // without this check a missing or text value makes the search for the quantiles endless, and the page hangs
+        if (!studies.every(s => Number.isFinite(s.yi) && Number.isFinite(s.vi) && s.vi > 0)) return { error: "Not computed: a study has no usable effect or variance." };
+        const at = t => {
+            let W = 0, M = 0, L = 0;
+            studies.forEach(s => { const w = 1 / (s.vi + t * t); W += w; M += w * s.yi; L += Math.log(w); });
+            const m = M / W;
+            return { m, v: 1 / W, log: 0.5 * (L - Math.log(W) - studies.reduce((q, s) => q + (s.yi - m) * (s.yi - m) / (s.vi + t * t), 0)) };
         };
-
+        // tau = scale * u^2 / (1 - u)^2 covers (0, Inf); the midpoint rule needs no upper limit for tau
+        const ys = studies.map(s => s.yi), scale = Math.sqrt(studies.reduce((s, x) => s + x.vi, 0) / k) + (Math.max(...ys) - Math.min(...ys)) / 4;
+        const N = 4000, pts = [];
+        for (let i = 0; i < N; i++) {
+            const u = (i + 0.5) / N, t = scale * u * u / ((1 - u) * (1 - u)), a = at(t);
+            pts.push({ t, m: a.m, v: a.v, log: a.log + Math.log(2 * scale * u / Math.pow(1 - u, 3)) });
+        }
+        const top = Math.max(...pts.map(p => p.log));
+        let tot = 0;
+        pts.forEach(p => { p.w = Math.exp(p.log - top); tot += p.w; });
+        pts.forEach(p => { p.w /= tot; });
+        const keep = pts.filter(p => p.w > 1e-14);
+        const mean = keep.reduce((s, p) => s + p.w * p.m, 0);
+        const sd = Math.sqrt(keep.reduce((s, p) => s + p.w * (p.v + (p.m - mean) * (p.m - mean)), 0));
+        const quantile = (q, pred) => {
+            const F = x => keep.reduce((s, p) => s + p.w * AlmTail.pnormUpper((p.m - x) / Math.sqrt(p.v + (pred ? p.t * p.t : 0))), 0);
+            let lo = mean - sd, hi = mean + sd;
+            while (F(lo) > q) lo -= 2 * (hi - lo);
+            while (F(hi) < q) hi += 2 * (hi - lo);
+            for (let i = 0; i < 80; i++) { const c = (lo + hi) / 2; if (F(c) < q) lo = c; else hi = c; }
+            return (lo + hi) / 2;
+        };
+        let cum = 0, median = 0;
+        for (const p of keep) { cum += p.w; if (cum >= 0.5) { median = p.t; break; } }
+        return {
+            estimate: mean,
+            se: k < 5 ? null : sd, // the posterior variance is infinite with fewer than 5 studies
+            credibleInterval: { lower: quantile(alpha / 2), upper: quantile(1 - alpha / 2) },
+            tauPosteriorMedian: median,
+            predictionInterval: {
+                lower: quantile(alpha / 2, true),
+                upper: quantile(1 - alpha / 2, true),
+                method: "Bayesian, numerical integration over tau",
+                target: "true effect in a new study",
+                accountsForTau2Uncertainty: true
+            },
+            prior: "uniform on the mean and on tau" + (k < 5 ? "; with fewer than 5 studies the interval depends strongly on this choice" : ""),
+            reference: "Higgins JPT, Thompson SG, Spiegelhalter DJ (2009). A re-evaluation of random-effects meta-analysis. Journal of the Royal Statistical Society: Series A, 172(1), 137-159."
+        };
     },
 
 
@@ -540,7 +521,7 @@ const BeyondR40 = {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (Q - df) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:94ed040f3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -663,85 +644,34 @@ const BeyondR40 = {
     // Reference: Wetterslev et al. (2008) Journal of Clinical Epidemiology
 
     optimalInformationSize: function(studies, targetEffect, alpha = 0.05, power = 0.80) {
-
+        // Wetterslev 2009: required information (z / delta)^2 divided by 1 - D2, D2 = 1 - var(fixed) / var(random), compared with
+        // the fixed-effect information. (It multiplied by 1 + tau2 / (tau2 + mean v), and then took the random-effects information.)
         const k = studies.length;
-
         const tau2 = this._estimateTau2REML(studies);
-
-
-
-        // Current information (precision)
-
-        const weights = studies.map(s => 1 / (s.vi + tau2));
-
-        const currentInfo = weights.reduce((a, b) => a + b, 0);
-
-
-
-        // Required information for target effect
-
+        const infoAt = t => studies.reduce((s, x) => s + 1 / (x.vi + t), 0);
+        const currentInfo = infoAt(0);
         const zAlpha = jStat.normal.inv(1 - alpha / 2, 0, 1);
-
         const zBeta = jStat.normal.inv(power, 0, 1);
-
-        const requiredInfo = Math.pow((zAlpha + zBeta) / targetEffect, 2);
-
-
-
-        // Diversity adjustment (D²)
-
-        const avgVar = studies.reduce((s, st) => s + st.vi, 0) / k;
-
-        const D2 = tau2 / (tau2 + avgVar);
-
-        const adjustedRequired = requiredInfo * (1 + D2);
-
-
-
-        // Information ratio
-
+        const D2 = 1 - infoAt(tau2) / currentInfo;
+        const adjustedRequired = Math.pow((zAlpha + zBeta) / targetEffect, 2) / (1 - D2);
         const infoRatio = currentInfo / adjustedRequired;
-
-
-
-        // Additional studies needed
-
-        const avgWeight = currentInfo / k;
-
-        const additionalStudies = Math.max(0, Math.ceil((adjustedRequired - currentInfo) / avgWeight));
-
-
-
+        const additionalStudies = Math.max(0, Math.ceil(k * (1 / infoRatio - 1)));
         return {
-
+            targetEffect: targetEffect,
             currentInformation: currentInfo,
-
             requiredInformation: adjustedRequired,
-
             informationRatio: infoRatio,
-
             informationSufficient: infoRatio >= 1,
-
             additionalStudiesNeeded: additionalStudies,
-
             heterogeneityAdjustment: {
-
                 D2: D2 * 100,
-
-                adjustmentFactor: 1 + D2
-
+                adjustmentFactor: 1 / (1 - D2)
             },
-
             interpretation: infoRatio >= 1 ?
-
-                "Sufficient information for reliable conclusions" :
-
-                `${((1 - infoRatio) * 100).toFixed(0)}% more information needed`,
-
-            reference: "Wetterslev J, Thorlund K, Brok J, Gluud C (2008). Trial sequential analysis may establish when firm evidence is reached in cumulative meta-analysis. Journal of Clinical Epidemiology, 61(1), 64-75."
-
+                "The required information for this target effect has been reached" :
+                `${((1 - infoRatio) * 100).toFixed(0)}% of the required information is still missing`,
+            reference: "Wetterslev J, Thorlund K, Brok J, Gluud C (2009). Estimating required information size by quantifying diversity in random-effects model meta-analyses. BMC Medical Research Methodology, 9, 86."
         };
-
     },
 
 
@@ -1503,6 +1433,7 @@ const BeyondR40 = {
 
 
         const toNum = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // Number('') is 0: a blank age is not age 0
 
             const n = Number(v);
 
@@ -1511,6 +1442,7 @@ const BeyondR40 = {
         };
 
         const asBin = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // a blank arm is not the control arm
 
             const n = Number(v);
 
@@ -1536,7 +1468,7 @@ const BeyondR40 = {
 
             const p = X[0].length;
 
-            if (n <= p + 1) return null;
+            if (n <= p) return null;
 
             const XtX = Array.from({ length: p }, () => Array(p).fill(0));
 
@@ -1594,11 +1526,16 @@ const BeyondR40 = {
 
 
 
+        const arms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: 'Need treatment coded 0/1 or Control/Treatment' };
         const cleaned = ipdData.map(function(r) {
 
             const y = toNum(r[outcomeVar]);
 
-            const t = asBin(r[treatmentVar]);
+            let t = asBin(r[treatmentVar]);
+            if (t === null && !arms.error) { // words that Run Analysis reads (usual care, sham, a drug name against placebo)
+                const token = ipdNormalizeArmToken(r[treatmentVar]);
+                t = token && token === arms.treatmentToken ? 1 : token && token === arms.controlToken ? 0 : null;
+            }
 
             const c = toNum(r[covariateVar]);
 
@@ -1624,11 +1561,12 @@ const BeyondR40 = {
 
         const studyIds = Object.keys(byStudy);
 
-        if (studyIds.length < 2) return { error: "Need at least 2 studies with complete data" };
+        if (studyIds.length < 2) return { error: arms.error || "Need at least 2 studies with complete data" };
 
 
 
         const interactionStudies = [];
+        const excludedTrials = []; // named in the result: a trial is never left out without a word
 
         const ecologicalRows = [];
 
@@ -1642,7 +1580,8 @@ const BeyondR40 = {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            if (n < 12 || n1 < 4 || n0 < 4) return;
+            // the four-term fit needs 5 patients (one residual df), and two in each arm
+            if (n < 5 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 
@@ -1658,7 +1597,11 @@ const BeyondR40 = {
 
             const fit = fitOLS(y, X);
 
-            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) return;
+            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
+            // An exact fit (e.g. two treated patients and no events among the controls) leaves rounding noise as the SE,
+            // and that trial would then take nearly all the weight.
+            const rss = y.reduce((s, yi, i) => s + Math.pow(yi - X[i].reduce((a, x, j) => a + x * fit.beta[j], 0), 2), 0);
+            if (rss <= 1e-20 * y.reduce((s, yi) => s + yi * yi, 0)) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: the fit is exact, so its standard error cannot be estimated)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 
@@ -1713,16 +1656,22 @@ const BeyondR40 = {
         );
 
         const ecoBias = eco.slope - pooledWithin.estimate;
-
-
-
+        const ecoTest = this._ecologicalBiasTest(ecoBias, pooledWithin.se, eco.slopeSE, ecologicalRows.length);
+        const binaryOutcome = cleaned.every(r => r.y === 0 || r.y === 1);
+        const settings = typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults() : (APP.config || {});
+        const survivalOutcome = binaryOutcome && settings.outcomeType === 'survival';
         return {
-
             method: "Centered One-Stage Interaction IPD-MA",
+            scale: survivalOutcome
+                ? "Difference in the proportion with an event, per unit of the covariate. FOLLOW-UP TIME IS IGNORED: this is not a hazard ratio interaction."
+                : binaryOutcome
+                    ? "Difference in the proportion with an event, per unit of the covariate (not an odds ratio interaction)."
+                    : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
+            excludedTrials: excludedTrials,
 
-            nPatients: cleaned.length,
+            nPatients: ecologicalRows.reduce((s, r) => s + r.n, 0),
 
             variables: {
 
@@ -1764,17 +1713,7 @@ const BeyondR40 = {
 
             },
 
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: Math.abs(ecoBias) > Math.abs(pooledWithin.estimate) * 0.25 ?
-
-                    "Meaningful ecological bias detected; prefer centered within-trial interaction estimate." :
-
-                    "Limited ecological bias detected."
-
-            },
+            ecologicalBias: ecoTest,
 
             studyLevel: interactionStudies.map(s => ({ study: s.study, interaction: s.yi, se: s.se, n: s.n })),
 
@@ -2377,39 +2316,14 @@ const BeyondR40 = {
 
             if (!km || !km.times || km.times.length < 2) return null;
 
-            let rmst = 0;
-
-            for (let i = 0; i < km.times.length - 1; i++) {
-
-                const dt = km.times[i + 1] - km.times[i];
-
-                rmst += km.survival[i] * dt;
-
-            }
-
-            rmst += km.survival[km.survival.length - 1] * Math.max(0, tau - km.times[km.times.length - 1]);
-
-
-
-            let cumHazard = 0;
-
-            for (let i = 0; i < km.times.length; i++) {
-
-                if (km.events[i] > 0 && km.atrisk[i] > 1) {
-
-                    cumHazard += km.events[i] / Math.max(km.atrisk[i] * (km.atrisk[i] - km.events[i]), 1);
-
-                }
-
-            }
-
-            const variance = Math.max(1e-10, rmst * rmst * cumHazard);
+            const est = computeRMSTFromRecords(rows, tau, tVar, eVar);
+            if (est.error) return null;
 
             return {
 
-                rmst: rmst,
+                rmst: est.rmst,
 
-                se: Math.sqrt(variance),
+                se: est.se,
 
                 n: rows.length,
 
@@ -2439,7 +2353,9 @@ const BeyondR40 = {
 
         if (cleaned.length < 30) return { error: "Insufficient complete rows for RMST IPD meta-analysis" };
 
-        const tau = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const tauAsked = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const followUp = ipdFollowUpLimit(cleaned, '__time', '__study', '__trt');
+        const tau = Math.min(tauAsked, followUp);
 
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine tau for RMST analysis" };
 
@@ -2502,8 +2418,8 @@ const BeyondR40 = {
         return {
 
             method: "RMST IPD Meta-Analysis (auto-derived from survival IPD)",
-
             tau: tau,
+            tauNote: tau < tauAsked ? "Restriction time limited to " + tau + ", the shortest follow-up of any arm in any trial." : null,
 
             nStudies: rmstStudies.length,
 
@@ -3999,6 +3915,8 @@ const BeyondR40 = {
         const k = studies.length;
 
         if (k < 5) return { error: "Need at least 5 studies" };
+        const ses = studies.map(s => Math.sqrt(s.vi)), seMax = Math.max(...ses);
+        if (!(seMax - Math.min(...ses) > 1e-5 * seMax)) return { error: "Not computed: every study has the same standard error, so the effect cannot be regressed on it." };
 
 
 
@@ -4034,13 +3952,14 @@ const BeyondR40 = {
 
 
 
-        // Heterogeneity-corrected PET
+        // Heterogeneity-corrected PET: tau2 enters the weights only. (It was in the predictor as well, so the intercept
+        // was the effect at sqrt(vi + tau2) = 0, a point that no trial of any size can reach.)
 
         const petHetResult = this._runWLS(
 
             studies.map(s => s.yi),
 
-            studies.map(s => Math.sqrt(s.vi + tau2)),
+            studies.map(s => Math.sqrt(s.vi)),
 
             studies.map(s => 1 / (s.vi + tau2))
 
@@ -4054,7 +3973,7 @@ const BeyondR40 = {
 
             studies.map(s => s.yi),
 
-            studies.map(s => s.vi + tau2),
+            studies.map(s => s.vi),
 
             studies.map(s => 1 / (s.vi + tau2))
 
@@ -4067,6 +3986,8 @@ const BeyondR40 = {
         const usePeese = petHetResult.interceptPValue < 0.10;
 
         const conditionalEst = usePeese ? peeseHetResult : petHetResult;
+        // t with k - 2 df, as the p-value beside it (the normal quantile could exclude 0 at p = 0.08)
+        const tCrit = jStat.studentt.inv(1 - AlmTail.pnormUpper(getConfZ()), k - 2);
 
 
 
@@ -4097,12 +4018,13 @@ const BeyondR40 = {
                 estimate: conditionalEst.intercept,
 
                 se: conditionalEst.interceptSE,
+                p: conditionalEst.interceptPValue,
 
                 ci: {
 
-                    lower: conditionalEst.intercept - getConfZ() *conditionalEst.interceptSE,
+                    lower: conditionalEst.intercept - tCrit * conditionalEst.interceptSE,
 
-                    upper: conditionalEst.intercept + getConfZ() *conditionalEst.interceptSE
+                    upper: conditionalEst.intercept + tCrit * conditionalEst.interceptSE
 
                 }
 
@@ -4121,105 +4043,54 @@ const BeyondR40 = {
     // Reference: Rücker et al. (2011) Biostatistics
 
     limitMetaAnalysis: function(studies) {
-
+        // Ruecker 2011, as metasens::limitmeta(method.adjust = "beta0"): OLS of the standardised effects on the precision,
+        // both with SE sqrt(vi + tau2); the limit estimate is slope + tau * intercept. It used to be the PET intercept.
         const k = studies.length;
-
         if (k < 3) return { error: "Need at least 3 studies" };
-
-
-
-        // Standard RE estimate
-
-        const tau2 = this._estimateTau2REML(studies);
-
+        const tau2 = this._estimateTau2REML(studies), tau = Math.sqrt(tau2);
         const reResult = this._runRE(studies);
-
-
-
-        // Limit estimate using Copas-like approach
-
-        // Extrapolate to infinite precision (SE -> 0)
-
-        const ses = studies.map(s => Math.sqrt(s.vi));
-
-        const effects = studies.map(s => s.yi);
-
-
-
-        // Weighted regression of effect on SE
-
-        const wlsResult = this._runWLS(effects, ses, studies.map(s => 1 / s.vi));
-
-
-
-        // Limit estimate is intercept (effect when SE = 0)
-
-        const limitEst = wlsResult.intercept;
-
-        const limitSE = wlsResult.interceptSE;
-
-
-
-        // Bias at observed precision
-
-        const avgSE = ses.reduce((a, b) => a + b, 0) / k;
-
-        const observedBias = wlsResult.slope * avgSE;
-
-
-
-        return {
-
-            standardRE: {
-
-                estimate: reResult.estimate,
-
-                se: reResult.se,
-
-                tau2: tau2
-
-            },
-
-            limitEstimate: {
-
-                estimate: limitEst,
-
-                se: limitSE,
-
-                ci: {
-
-                    lower: limitEst - getConfZ() *limitSE,
-
-                    upper: limitEst + getConfZ() *limitSE
-
-                }
-
-            },
-
-            biasAssessment: {
-
-                slope: wlsResult.slope,
-
-                slopeSE: wlsResult.slopeSE,
-
-                slopeP: wlsResult.slopePValue,
-
-                estimatedBias: observedBias,
-
-                biasPercent: (observedBias / reResult.estimate * 100)
-
-            },
-
-            interpretation: Math.abs(wlsResult.slopePValue) < 0.10 ?
-
-                "Evidence of small-study effects; limit estimate may be more reliable" :
-
-                "No strong evidence of small-study effects",
-
-            reference: "Rücker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M (2011). Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics, 12(1), 122-142."
-
+        const radial = t2 => {
+            const x = studies.map(s => 1 / Math.sqrt(s.vi + t2)), y = studies.map((s, i) => s.yi * x[i]);
+            const mx = x.reduce((a, b) => a + b, 0) / k, my = y.reduce((a, b) => a + b, 0) / k;
+            const sxx = x.reduce((s, v) => s + (v - mx) * (v - mx), 0);
+            const slope = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) / sxx, intercept = my - slope * mx;
+            return { slope, intercept, mx, sxx, rss: y.reduce((s, v, i) => s + Math.pow(v - intercept - slope * x[i], 2), 0),
+                msq: x.reduce((s, v) => s + v * v, 0) / k };
         };
-
+        const r = radial(tau2), f = radial(0);
+        if (!(r.sxx > 1e-10 * r.msq) || !(f.sxx > 1e-10 * f.msq)) return { error: "Not computed: every study has the same standard error, so there is no trend with precision to extrapolate." };
+        const limitEst = r.slope + tau * r.intercept;
+        const limitSE = Math.sqrt((1 + tau2 * r.msq - 2 * tau * r.mx) / r.sxx);
+        const w = studies.map(s => 1 / s.vi), sw = w.reduce((a, b) => a + b, 0);
+        const fe = studies.reduce((s, x, i) => s + w[i] * x.yi, 0) / sw;
+        const Q = studies.reduce((s, x, i) => s + w[i] * Math.pow(x.yi - fe, 2), 0);
+        const Qsmall = Math.max(0, Q - f.rss), p = 2 * AlmTail.pnormUpper(Math.sqrt(Qsmall));
+        return {
+            standardRE: {
+                estimate: reResult.estimate,
+                se: reResult.se,
+                tau2: tau2
+            },
+            limitEstimate: {
+                estimate: limitEst,
+                se: limitSE,
+                ci: {
+                    lower: limitEst - getConfZ() * limitSE,
+                    upper: limitEst + getConfZ() * limitSE
+                }
+            },
+            biasAssessment: {
+                radialIntercept: r.intercept,
+                test: "Q - Q' (chi-square, 1 df)",
+                statistic: Qsmall,
+                pValue: p,
+                differenceFromStandardRE: reResult.estimate - limitEst
+            },
+            interpretation: p < 0.10 ?
+                "Evidence of small-study effects (p < 0.10)" :
+                "No strong evidence of small-study effects" + (k < 10 ? " (low power with fewer than 10 studies)" : ""),
+            reference: "Rücker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M (2011). Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics, 12(1), 122-142."
+        };
     },
 
 
@@ -4344,13 +4215,17 @@ const BeyondR40 = {
 
         // Calculate p-values
 
-        const pValues = studies.map(s => {
+        // z is kept with each p: the 33% power test below needs it
 
-            const z = s.yi / Math.sqrt(s.vi);
+        const sig = studies.map(s => {
 
-            return 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+            const z = Math.abs(s.yi / Math.sqrt(s.vi));
 
-        }).filter(p => p < 0.05); // Only significant studies
+            return { z: z, p: 2 * AlmTail.pnormUpper(z) };
+
+        }).filter(o => o.p < 0.05); // Only significant studies
+
+        const pValues = sig.map(o => o.p);
 
 
 
@@ -4366,11 +4241,11 @@ const BeyondR40 = {
 
         const nLow = pValues.filter(p => p < 0.025).length;
 
-        const rightSkewP = 1 - jStat.binomial.cdf(nLow - 1, nSig, 0.5);
+        const rightSkewP = ipdBinomUpper(nLow, nSig, 0.5); // IPD-Modal: jStat.binomial does not exist in the page's jStat shim
 
 
 
-        // Flat test (uniform under null = no effect)
+        // Uniformity test (uniform under null = no effect). A SMALL p-value rejects uniformity: the curve is NOT flat.
 
         // Using chi-square test for uniformity
 
@@ -4386,25 +4261,67 @@ const BeyondR40 = {
 
         const chiSq = observed.reduce((s, o) => s + Math.pow(o - expected, 2) / expected, 0);
 
-        const flatTestP = 1 - jStat.chisquare.cdf(chiSq, bins.length - 2);
+        const flatTestP = AlmTail.pchisqUpper(chiSq, bins.length - 2);
 
 
 
-        // 33% power test (evidential value even if underpowered)
+        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as Ahmadmeta p-curve/index.html).
 
-        const pp33 = pValues.map(p => {
+        // ncp gives two-sided power 1/3 at alpha = .05; pp33 = 1 - S(z)/S(c) with S(x) = P(|Z + ncp| > x);
 
-            // PP-value under 33% power assumption
+        // Z = sum qnorm(pp33)/sqrt(k), p = Phi(Z). A SMALL p means the curve is flatter than 33% power would give.
 
-            // Simplified: transform to uniform under H1 with 33% power
+        const C05 = 1.959963984540054;
 
-            return Math.min(1, p / 0.33);
+        const S2 = (x, m) => AlmTail.pnormUpper(x - m) + AlmTail.pnormUpper(x + m);
 
-        });
+        let ncpLo = 0, ncpHi = 40;
 
-        const stoufferZ33 = pp33.reduce((s, p) => s + jStat.normal.inv(1 - p, 0, 1), 0) / Math.sqrt(nSig);
+        for (let i = 0; i < 200; i++) {
 
-        const power33P = 1 - jStat.normal.cdf(stoufferZ33, 0, 1);
+            const m = (ncpLo + ncpHi) / 2;
+
+            if (m === ncpLo || m === ncpHi) break;
+
+            if (S2(C05, m) < 1 / 3) ncpLo = m; else ncpHi = m;
+
+        }
+
+        const ncp33 = (ncpLo + ncpHi) / 2;
+
+        // normal quantile: jStat start, polished on the tail scale
+
+        const qnormAcc = (pp) => {
+
+            const q = pp < 0.5 ? pp : 1 - pp;
+
+            let x = Math.abs(jStat.normal.inv(q, 0, 1));
+
+            if (!isFinite(x)) x = Math.sqrt(-2 * Math.log(q));
+
+            for (let i = 0; i < 50; i++) {
+
+                const d = (AlmTail.pnormUpper(x) - q) / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+
+                const step = d / (1 + 0.5 * x * d);
+
+                x += step;
+
+                if (Math.abs(step) <= 1e-16 * Math.max(1, x)) break;
+
+            }
+
+            return pp < 0.5 ? -x : x;
+
+        };
+
+        const den33 = S2(C05, ncp33);
+
+        const pp33 = sig.map(o => Math.min(Math.max(1 - S2(o.z, ncp33) / den33, 2.2e-16), 1 - 2.2e-16));
+
+        const stoufferZ33 = pp33.reduce((s, p) => s + qnormAcc(p), 0) / Math.sqrt(nSig);
+
+        const power33P = AlmTail.pnormUpper(-stoufferZ33);
 
 
 
@@ -4416,9 +4333,9 @@ const BeyondR40 = {
 
             interpretation = "P-curve is right-skewed: evidential value present";
 
-        } else if (flatTestP < 0.05) {
+        } else if (power33P < 0.05) {
 
-            interpretation = "P-curve is flat: results may be p-hacked or lack evidential value";
+            interpretation = "P-curve is flatter than expected with 33% power: evidential value inadequate or absent";
 
         } else {
 
@@ -4448,15 +4365,15 @@ const BeyondR40 = {
 
                 rightSkew: { statistic: nLow / nSig, pValue: rightSkewP, conclusion: rightSkewP < 0.05 ? "Right-skewed" : "Not right-skewed" },
 
-                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Flat (concerning)" : "Not flat" },
+                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Uniformity rejected: the curve is not flat" : "Uniformity not rejected: a flat curve is not ruled out" },
 
-                power33: { z: stoufferZ33, pValue: power33P, conclusion: power33P < 0.05 ? "Evidence even at 33% power" : "Insufficient at 33% power" }
+                power33: { z: stoufferZ33, pValue: power33P, ncp: ncp33, conclusion: power33P < 0.05 ? "Flatter than 33% power: evidential value inadequate or absent" : "Not flatter than 33% power" }
 
             },
 
             interpretation: interpretation,
 
-            evidentialValue: rightSkewP < 0.05 && flatTestP > 0.05,
+            evidentialValue: rightSkewP < 0.05,
 
             reference: "Simonsohn U, Nelson LD, Simmons JP (2015). P-curve and effect size: Correcting for publication bias using only significant results. Perspectives on Psychological Science, 10(4), 535-547."
 
@@ -4474,219 +4391,67 @@ const BeyondR40 = {
 
 
 
+    // Across-trial minus within-trial slope, with its own test. A difference is not evidence of bias unless it is
+    // larger than chance allows, and no difference is not evidence that there is none.
+    _ecologicalBiasTest: function(difference, seWithin, seAcross, nTrials) {
+        const se = Math.sqrt(seWithin * seWithin + seAcross * seAcross);
+        const testable = nTrials >= 3 && [difference, se].every(Number.isFinite) && seAcross > 0;
+        // The across-trial SE has only k - 2 degrees of freedom, so the reference is t (Satterthwaite), not the normal
+        // curve: with 3 trials and no bias the normal curve said "differs" about one time in five.
+        const df = testable ? (nTrials - 2) * Math.pow(se / seAcross, 4) : null;
+        const p = testable ? 2 * AlmTail.ptUpper(Math.abs(difference) / se, df) : null;
+        const crit = testable ? Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, df) : null;
+        return {
+            estimate: difference,
+            se: testable ? se : null,
+            df: df,
+            ci: testable ? { lower: difference - crit * se, upper: difference + crit * se } : null,
+            pValue: p,
+            interpretation: p === null
+                ? "Not tested: the across-trial slope needs at least 3 trials with different covariate means."
+                : p < 0.05
+                    ? "The across-trial slope differs from the within-trial interaction. Use the within-trial estimate."
+                    : "No clear difference between the across-trial slope and the within-trial interaction. With " + nTrials + " trials this does not rule out ecological bias; the within-trial estimate remains the one to use."
+        };
+    },
+
     // Feature 15: Ecological Bias Decomposition
 
     // Reference: Hua et al. (2017) Statistics in Medicine
+    // Within-trial part: per trial, outcome ~ treatment + centred covariate + their product, then pooled (REML).
 
     ecologicalBiasDecomp: function(ipdData, outcome, treatment, covariate, studyVar) {
-
         if (!ipdData || !outcome || !treatment || !covariate || !studyVar) {
-
             return { error: "IPD data with outcome, treatment, covariate, and study variables required" };
-
         }
-
-
-
-        // Group by study
-
-        const studies = {};
-
-        ipdData.forEach(row => {
-
-            const sid = row[studyVar];
-
-            if (!studies[sid]) studies[sid] = [];
-
-            studies[sid].push(row);
-
-        });
-
-
-
-        const studyNames = Object.keys(studies);
-
-        const k = studyNames.length;
-
-        if (k < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Calculate within-study and across-study effects
-
-        let withinEffects = [];
-
-        let studyMeans = [];
-
-
-
-        studyNames.forEach(sid => {
-
-            const sData = studies[sid];
-
-            const n = sData.length;
-
-
-
-            // Study mean of covariate
-
-            const covMean = sData.reduce((s, r) => s + (parseFloat(r[covariate]) || 0), 0) / n;
-
-
-
-            // Within-study regression (centered covariate)
-
-            const centeredData = sData.map(r => ({
-
-                y: parseFloat(r[outcome]) || 0,
-
-                trt: parseFloat(r[treatment]) || 0,
-
-                cov: (parseFloat(r[covariate]) || 0) - covMean,
-
-                covCentered: (parseFloat(r[covariate]) || 0) - covMean
-
-            }));
-
-
-
-            // Simple within-study interaction effect
-
-            const trtEffect = this._simpleRegression(
-
-                centeredData.map(d => d.trt * d.cov),
-
-                centeredData.map(d => d.y)
-
-            );
-
-
-
-            withinEffects.push({
-
-                study: sid,
-
-                effect: trtEffect.slope,
-
-                se: trtEffect.slopeSE,
-
-                n: n
-
-            });
-
-
-
-            // Study-level mean outcome by treatment
-
-            const trt1 = sData.filter(r => parseFloat(r[treatment]) === 1);
-
-            const trt0 = sData.filter(r => parseFloat(r[treatment]) === 0);
-
-            const meanY1 = trt1.length > 0 ? trt1.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt1.length : 0;
-
-            const meanY0 = trt0.length > 0 ? trt0.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt0.length : 0;
-
-
-
-            studyMeans.push({
-
-                study: sid,
-
-                covMean: covMean,
-
-                trtEffect: meanY1 - meanY0,
-
-                n: n
-
-            });
-
-        });
-
-
-
-        // Pool within-study effects
-
-        const withinWeights = withinEffects.map(e => 1 / (e.se * e.se));
-
-        const sumWithinW = withinWeights.reduce((a, b) => a + b, 0);
-
-        const pooledWithin = withinEffects.reduce((s, e, i) => s + withinWeights[i] * e.effect, 0) / sumWithinW;
-
-        const withinSE = Math.sqrt(1 / sumWithinW);
-
-
-
-        // Across-study (ecological) regression
-
-        const acrossResult = this._weightedRegression(
-
-            studyMeans.map(s => s.covMean),
-
-            studyMeans.map(s => s.trtEffect),
-
-            studyMeans.map(s => s.n)
-
-        );
-
-
-
-        // Ecological bias
-
-        const ecoBias = acrossResult.slope - pooledWithin;
-
-
-
+        const fit = this.centeredOneStageInteractionIPD(ipdData, outcome, treatment, covariate, studyVar);
+        if (fit.error) return { error: fit.error };
+        const within = fit.withinTrialInteraction, across = fit.acrossTrialAssociation;
+        const acrossSE = fit.nStudies >= 3 && across.se > 0 ? across.se : null;
+        // as confint(lm()) in R: t with k - 2 degrees of freedom
+        const acrossCrit = acrossSE === null ? null : Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, fit.nStudies - 2);
         return {
-
+            nStudies: fit.nStudies,
+            nPatients: fit.nPatients,
+            variables: fit.variables,
+            scale: fit.scale,
             withinStudyEffect: {
-
-                estimate: pooledWithin,
-
-                se: withinSE,
-
-                ci: { lower: pooledWithin - getConfZ() *withinSE, upper: pooledWithin + getConfZ() *withinSE },
-
-                interpretation: "Effect of covariate on treatment-outcome relationship within studies"
-
+                estimate: within.estimate,
+                se: within.se,
+                ci: within.ci,
+                interpretation: "Treatment-covariate interaction within trials: change in the treatment effect per unit of the covariate"
             },
-
             acrossStudyEffect: {
-
-                estimate: acrossResult.slope,
-
-                se: acrossResult.slopeSE,
-
-                ci: { lower: acrossResult.slope - getConfZ() *acrossResult.slopeSE, upper: acrossResult.slope + getConfZ() *acrossResult.slopeSE },
-
-                interpretation: "Ecological association between study-level covariate and treatment effect"
-
+                estimate: across.estimate,
+                se: acrossSE,
+                ci: acrossSE === null ? null : { lower: across.estimate - acrossCrit * acrossSE, upper: across.estimate + acrossCrit * acrossSE },
+                interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
-
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: ecoBias > 0 ? "Across-study association overestimates within-study effect" :
-
-                               ecoBias < 0 ? "Across-study association underestimates within-study effect" :
-
-                               "No ecological bias detected"
-
-            },
-
-            recommendation: Math.abs(ecoBias) > Math.abs(pooledWithin) * 0.5 ?
-
-                "Substantial ecological bias present. Use within-study effect for causal inference." :
-
-                "Ecological bias appears modest.",
-
-            reference: "Hua H, Burke DL, Crowther MJ, et al. (2017). One-stage individual participant data meta-analysis models: estimation of treatment-covariate interactions must avoid ecological bias by separating out within-trial and across-trial information. Statistics in Medicine, 36(5), 772-789."
-
+            ecologicalBias: fit.ecologicalBias,
+            excludedTrials: fit.excludedTrials,
+            reference: fit.reference
         };
-
     },
-
-
 
     // Feature 16: DEFT Approach
 
@@ -4702,52 +4467,24 @@ const BeyondR40 = {
 
 
 
-        // The DEFT estimate uses only within-study variation
-
-        // This is the debiased effect
-
-        const deftEstimate = ecoDecomp.withinStudyEffect.estimate;
-
-        const deftSE = ecoDecomp.withinStudyEffect.se;
-
-
-
-        // Naive estimate (ignoring ecological bias)
-
-        const naiveEstimate = ecoDecomp.acrossStudyEffect.estimate;
-
-
-
-        // Bias correction factor
-
-        const biasCorrection = ecoDecomp.ecologicalBias.estimate;
-
-
-
+        // DEFT uses the within-trial interaction only.
         return {
-
+            nStudies: ecoDecomp.nStudies,
+            nPatients: ecoDecomp.nPatients,
+            variables: ecoDecomp.variables,
+            scale: ecoDecomp.scale,
+            excludedTrials: ecoDecomp.excludedTrials,
             deftEstimate: {
-
-                estimate: deftEstimate,
-
-                se: deftSE,
-
-                ci: { lower: deftEstimate - getConfZ() *deftSE, upper: deftEstimate + getConfZ() *deftSE }
-
+                estimate: ecoDecomp.withinStudyEffect.estimate,
+                se: ecoDecomp.withinStudyEffect.se,
+                ci: ecoDecomp.withinStudyEffect.ci
             },
-
-            naiveEstimate: {
-
-                estimate: naiveEstimate,
-
-                biased: Math.abs(biasCorrection) > 0.1 * Math.abs(naiveEstimate)
-
+            acrossTrialEstimate: {
+                estimate: ecoDecomp.acrossStudyEffect.estimate,
+                se: ecoDecomp.acrossStudyEffect.se,
+                difference: ecoDecomp.ecologicalBias
             },
-
-            biasCorrection: biasCorrection,
-
-            interpretation: "DEFT estimate removes ecological bias by centering covariates within each study",
-
+            interpretation: "The DEFT estimate uses only differences between patients of the same trial, so it is free of ecological bias.",
             reference: "Fisher DJ, Carpenter JR, Morris TP, et al. (2017). Meta-analytical methods to identify who benefits most from treatments: daft, deluded, or DEFT? BMJ, 356, j573."
 
         };
@@ -5114,10 +4851,8 @@ const BeyondR40 = {
 
 
 
+        const level = (APP.config && APP.config.confLevel > 0 && APP.config.confLevel < 1) ? APP.config.confLevel : 0.95;
         const cvResults = [];
-
-
-
         // Leave-one-study-out cross-validation
 
         for (let i = 0; i < k; i++) {
@@ -5140,15 +4875,10 @@ const BeyondR40 = {
 
             const observed = testStudy.yi;
 
-            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2);
-
-
-
-            // Coverage check
-
-            const covered = observed >= predicted - getConfZ() *predSE &&
-
-                           observed <= predicted + getConfZ() *predSE;
+            // What the left-out trial will show also varies by its own sampling error
+            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2 + testStudy.vi);
+            const crit = Stats.tQuantile(1 - (1 - level) / 2, k - 2); // k - 1 trials in the fit, as the prediction interval
+            const covered = Math.abs(observed - predicted) <= crit * predSE;
 
 
 
@@ -5161,9 +4891,8 @@ const BeyondR40 = {
                 predicted: predicted,
 
                 error: observed - predicted,
-
                 squaredError: Math.pow(observed - predicted, 2),
-
+                interval: { lower: predicted - crit * predSE, upper: predicted + crit * predSE },
                 covered: covered
 
             });
@@ -5178,7 +4907,16 @@ const BeyondR40 = {
 
         const rmse = Math.sqrt(mse);
 
-        const coverage = cvResults.filter(r => r.covered).length / k * 100;
+        const nCovered = cvResults.filter(r => r.covered).length;
+        const coverage = nCovered / k * 100;
+        // Chance of this few or fewer inside when every interval has its nominal coverage. Summed on the log scale:
+        // (1 - level)^k underflows to 0 for a few hundred trials, and every term after it was then 0 too.
+        let pCoverage = 0;
+        for (let i = 0, logTerm = k * Math.log(1 - level); i <= nCovered; i++) {
+            pCoverage += Math.exp(logTerm);
+            logTerm += Math.log((k - i) / (i + 1) * level / (1 - level));
+        }
+        pCoverage = Math.min(1, pCoverage);
 
         const meanError = cvResults.reduce((s, r) => s + r.error, 0) / k;
 
@@ -5195,21 +4933,15 @@ const BeyondR40 = {
                 rmse: rmse,
 
                 coverage: coverage,
-
                 meanError: meanError,
-
-                expectedCoverage: 95
-
+                expectedCoverage: Number((level * 100).toFixed(1)),
+                coveragePValue: pCoverage
             },
-
             interpretation: {
-
-                calibration: Math.abs(meanError) < 0.1 ? "Good calibration" : "Potential calibration issues",
-
-                discrimination: rmse < 0.5 ? "Good predictive accuracy" : "Moderate/poor predictive accuracy",
-
-                coverage: coverage >= 90 ? "Adequate coverage" : "Undercoverage detected"
-
+                coverage: nCovered + " of " + k + " left-out trials lie inside the interval predicted from the others. " + (pCoverage < 0.05
+                    ? "That is fewer than expected by chance: the model understates how much trials differ."
+                    : "That is compatible with the expected coverage, but " + k + " trials can show only a large shortfall."),
+                errors: "The errors are in the units of the effect (log scale for ratios). Whether they are small enough is a clinical judgement."
             },
 
             reference: "Royston P, Parmar MKB, Sylvester R (2004). Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. Statistics in Medicine, 23(6), 907-926."
@@ -5360,88 +5092,27 @@ const BeyondR40 = {
 
     // Reference: Jolani et al. (2015) Statistics in Medicine
 
-    multipleImputationIPD: function(ipdData, variables, studyVar, nImputations = 5) {
-
+    multipleImputationIPD: function(ipdData, variables, studyVar) {
         if (!ipdData || !variables || !studyVar) {
-
             return { error: "Need IPD data, variable list, and study variable" };
-
         }
-
-
-
-        // Identify missing patterns
-
-        const missingPatterns = this._analyzeMissingPatterns(ipdData, variables);
-
-
-
-        // Simple single imputation by study (demonstration)
-
-        // In practice, would use MICE or similar
-
-        const imputedDatasets = [];
-
-
-
-        for (let m = 0; m < nImputations; m++) {
-
-            const imputed = ipdData.map(row => {
-
-                const newRow = {...row};
-
-                variables.forEach(v => {
-
-                    if (newRow[v] === null || newRow[v] === undefined || isNaN(newRow[v])) {
-
-                        // Impute with study mean + noise
-
-                        const studyData = ipdData.filter(r => r[studyVar] === row[studyVar] &&
-
-                                                              r[v] !== null && r[v] !== undefined);
-
-                        if (studyData.length > 0) {
-
-                            const mean = studyData.reduce((s, r) => s + parseFloat(r[v]), 0) / studyData.length;
-
-                            const sd = Math.sqrt(studyData.reduce((s, r) => s + Math.pow(parseFloat(r[v]) - mean, 2), 0) / studyData.length);
-
-                            newRow[v] = mean + sd * jStat.normal.sample(0, 1);
-
-                        }
-
-                    }
-
-                });
-
-                return newRow;
-
-            });
-
-            imputedDatasets.push(imputed);
-
-        }
-
-
-
+        const missing = v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+        const trials = [...new Set(ipdData.map(r => r[studyVar]))];
+        const table = variables.map(v => {
+            const n = ipdData.filter(r => missing(r[v])).length;
+            return {
+                variable: v,
+                missing: n,
+                percent: Number((100 * n / ipdData.length).toFixed(1)),
+                trialsWithNoValueAtAll: trials.filter(t => ipdData.every(r => r[studyVar] !== t || missing(r[v])))
+            };
+        }).filter(x => x.missing > 0);
         return {
-
-            originalData: {
-
-                n: ipdData.length,
-
-                missingPatterns: missingPatterns
-
-            },
-
-            imputedDatasets: imputedDatasets.length,
-
-            method: "Multiple imputation by study (simplified)",
-
-            rubinsRules: "Apply Rubin's rules to combine estimates across imputations",
-
-            recommendation: "For production use, consider R mice package with 2l.pan or 2l.norm methods",
-
+            nPatients: ipdData.length,
+            missingValues: table,
+            interpretation: !table.length
+                ? "No missing values: there is nothing to impute."
+                : "This button counts missing values. It does not impute or estimate anything. Covariates can be filled in with Data > Multiple Imputation (MICE); a pooled analysis over imputed datasets needs R (mice, with 2l methods when a trial did not record a covariate).",
             reference: "Jolani S, Debray TPA, Koffijberg H, et al. (2015). Imputation of systematically missing predictors in an individual participant data meta-analysis: a generalized approach using MICE. Statistics in Medicine, 34(11), 1841-1863."
 
         };
@@ -5490,9 +5161,9 @@ const BeyondR40 = {
 
         // DL tau2
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:99a51e0c62 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -5651,10 +5322,11 @@ const BeyondR40 = {
             trendTest = {
 
                 slope: trendRegression.slope,
+                // The landmark sets are nested, so the pooled values are not independent: a line through three of them has no valid p-value.
 
-                pValue: trendRegression.slopePValue,
+                pValue: null,
 
-                interpretation: trendRegression.slopePValue < 0.05 ? "Evidence of time-varying treatment effect" : "No evidence of time-varying effect"
+                interpretation: "Not tested. The slope only describes the pooled log hazard ratios above: each landmark reuses the patients of the later ones, so a regression p-value would be wrong. Use a proportional-hazards test to judge whether the effect changes over time."
 
             };
 
@@ -5685,148 +5357,51 @@ const BeyondR40 = {
 
 
     // Feature 25: Non-Proportional Hazards Detection Suite
-
-    // Reference: Royston & Parmar (2011) BMC Medical Research Methodology
-
+    // Per trial: Grambsch-Therneau test for the treatment effect.
     nonPHDetection: function(studies) {
-
-        // studies: [{study, schoenfeld_p, scaled_schoenfeld_slope, grambsch_therneau_p, logrank_p, wilcoxon_p}]
-
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
-        const tests = {
-
-            schoenfeld: [],
-
-            grambschTherneau: [],
-
-            logRankVsWilcoxon: []
-
-        };
-
-
-
-        studies.forEach(s => {
-
-            if (s.schoenfeld_p !== undefined) {
-
-                tests.schoenfeld.push({
-
-                    study: s.study,
-
-                    pValue: s.schoenfeld_p,
-
-                    violated: s.schoenfeld_p < 0.05
-
-                });
-
-            }
-
-            if (s.grambsch_therneau_p !== undefined) {
-
-                tests.grambschTherneau.push({
-
-                    study: s.study,
-
-                    pValue: s.grambsch_therneau_p,
-
-                    violated: s.grambsch_therneau_p < 0.05
-
-                });
-
-            }
-
-            if (s.logrank_p !== undefined && s.wilcoxon_p !== undefined) {
-
-                tests.logRankVsWilcoxon.push({
-
-                    study: s.study,
-
-                    logRankP: s.logrank_p,
-
-                    wilcoxonP: s.wilcoxon_p,
-
-                    divergent: Math.abs(s.logrank_p - s.wilcoxon_p) > 0.1
-
-                });
-
-            }
-
-        });
-
-
-
-        // Summary
-
-        const schoenfeldViolations = tests.schoenfeld.filter(t => t.violated).length;
-
-        const gtViolations = tests.grambschTherneau.filter(t => t.violated).length;
-
-        const divergentTests = tests.logRankVsWilcoxon.filter(t => t.divergent).length;
-
-
-
-        const availableTests = tests.schoenfeld.length + tests.grambschTherneau.length + tests.logRankVsWilcoxon.length;
-
-        if (!availableTests) {
-
-            return { error: "Need at least 2 studies with analyzable proportional-hazards diagnostics" };
-
+        const tested = studies.filter(s => Number.isFinite(s.ph_chisq));
+        if (tested.length < 2) {
+            return { error: "The proportional hazards test needs at least 2 trials with 5 or more events and events in both arms" };
         }
-
-        const overallAssessment = (schoenfeldViolations + gtViolations + divergentTests) > availableTests * 0.3 ?
-
-            "Evidence of non-proportional hazards across studies" :
-
-            "No strong evidence against proportional hazards";
-
-
-
+        const chisq = tested.reduce((a, s) => a + s.ph_chisq, 0);
+        const info = tested.reduce((a, s) => a + s.ph_chisq / (s.ph_slope * s.ph_slope || Infinity), 0); // information about each slope
+        const score = tested.reduce((a, s) => a + (s.ph_slope ? s.ph_chisq / s.ph_slope : 0), 0);
+        const trendChisq = info > 0 ? score * score / info : 0;
+        const anyP = AlmTail.pchisqUpper(chisq, tested.length), trendP = AlmTail.pchisqUpper(trendChisq, 1);
+        const evidence = anyP < 0.05 || trendP < 0.05;
+        const overallAssessment = evidence ?
+            "Evidence of non-proportional hazards" :
+            "No clear evidence against proportional hazards. This does not show that they hold: the tests have little power with few events or few trials.";
         return {
-
-            tests: tests,
-
-            summary: {
-
-                schoenfeldViolations: `${schoenfeldViolations}/${tests.schoenfeld.length}`,
-
-                grambschTherneauViolations: `${gtViolations}/${tests.grambschTherneau.length}`,
-
-                divergentLogRankWilcoxon: `${divergentTests}/${tests.logRankVsWilcoxon.length}`,
-
-                testsAvailable: availableTests
-
+            perTrial: tested.map(s => ({
+                study: s.study,
+                nEvents: s.nEvents,
+                chiSquare: s.ph_chisq,
+                pValue: s.ph_p,
+                direction: s.ph_slope > 0 ? "hazard ratio rises over time" : "hazard ratio falls over time",
+                logRankP: s.logrank_p,
+                wilcoxonP: s.wilcoxon_p
+            })),
+            notTested: studies.filter(s => !Number.isFinite(s.ph_chisq)).map(s => s.study),
+            overall: {
+                anyTrial: { chiSquare: chisq, df: tested.length, pValue: anyP, question: "Do hazards depart from proportionality in any trial?" },
+                commonTrend: { chiSquare: trendChisq, df: 1, pValue: trendP, question: "Does the hazard ratio drift in the same direction across trials?" }
             },
-
             overallAssessment: overallAssessment,
-
-            recommendations: overallAssessment.includes("non-proportional") ? [
-
+            recommendations: evidence ? [
                 "Consider RMST meta-analysis instead of HR",
-
                 "Use landmark analysis at multiple timepoints",
-
                 "Consider flexible parametric models",
-
                 "Report time-varying effects if present"
-
             ] : [
-
-                "Standard HR meta-analysis appropriate",
-
-                "Consider sensitivity analyses"
-
+                "Look at the survival curves of each trial before relying on a single hazard ratio",
+                "Consider RMST as a sensitivity analysis"
             ],
-
-            reference: "Royston P, Parmar MKB (2011). The use of restricted mean survival time to estimate the treatment effect in randomized clinical trials when the proportional hazards assumption is in doubt. BMC Medical Research Methodology, 11, 137."
-
+            method: "Score test on scaled Schoenfeld residuals per trial (as R survival::cox.zph, transform = km); chi-squares are summed across trials.",
+            reference: "Grambsch PM, Therneau TM (1994). Proportional hazards tests and diagnostics based on weighted residuals. Biometrika, 81(3), 515-526."
         };
-
     },
-
-
 
     // Feature 26: Flexible Parametric Survival MA
 
@@ -5939,109 +5514,56 @@ const BeyondR40 = {
     // Reference: Diao et al. (2019) Statistics in Medicine
 
     cureFractionMA: function(studies) {
-
-        // studies: [{study, cure_fraction, cure_se, hr_uncured, hr_se}]
-
+        // studies: [{study, cure_fraction, cure_se (null when the estimate is 0), hr_uncured, hr_se}]
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Pool cure fractions
-
-        const cfStudies = studies.filter(s => s.cure_fraction !== undefined && s.cure_se !== undefined);
-
+        const cfStudies = studies.filter(s => Number.isFinite(s.cure_fraction));
         if (cfStudies.length < 2) return { error: "Need at least 2 studies with analyzable cure-fraction estimates" };
-
-
-
-        // Transform to logit scale for pooling
-
-        const logitCF = cfStudies.map(s => {
-
-            const p = Math.min(0.99, Math.max(0.01, s.cure_fraction));
-
-            const logit = Math.log(p / (1 - p));
-
-            const se = s.cure_se / (p * (1 - p)); // Delta method
-
-            return { yi: logit, vi: se * se, study: s.study };
-
-        });
-
-
-
-        const pooledLogit = this._runRE(logitCF);
-
-        const pooledCF = 1 / (1 + Math.exp(-pooledLogit.estimate));
-
-
+        const usable = s => s.cure_fraction > 0 && s.cure_fraction < 1 && Number.isFinite(s.cure_se) && s.cure_se > 0;
+        const atZero = cfStudies.filter(s => !usable(s));
+        const pct = x => (x * 100).toFixed(1) + "%";
+        // Logit scale. A trial whose estimate is 0 has no finite logit, and leaving it out would bias the result upwards.
+        const pooledLogit = atZero.length ? null : this._runRE(cfStudies.map(s => {
+            const p = s.cure_fraction, se = s.cure_se / (p * (1 - p)); // Delta method
+            return { yi: Math.log(p / (1 - p)), vi: se * se, study: s.study };
+        }));
+        const expit = x => 1 / (1 + Math.exp(-x));
+        const pooledCF = pooledLogit ? expit(pooledLogit.estimate) : null;
 
         // Pool HR among uncured
-
-        const hrStudies = studies.filter(s => s.hr_uncured !== undefined && s.hr_se !== undefined)
-
+        const hrStudies = studies.filter(s => Number.isFinite(s.hr_uncured) && Number.isFinite(s.hr_se))
             .map(s => ({ yi: Math.log(s.hr_uncured), vi: s.hr_se * s.hr_se, study: s.study }));
-
-
-
         const pooledHR = hrStudies.length >= 2 ? this._runRE(hrStudies) : null;
-
-
-
         return {
-
-            cureFraction: {
-
+            model: "Exponential survival in the uncured, the same cure fraction in both arms. If the hazard falls over time for another reason, this model reports it as cure.",
+            perTrial: cfStudies.map(s => ({ study: s.study, cureFraction: s.cure_fraction, ci: s.cure_ci || null, pValueNoCure: s.cure_p === undefined ? null : s.cure_p })),
+            cureFraction: pooledLogit ? {
                 pooled: pooledCF,
-
                 logitEstimate: pooledLogit.estimate,
-
                 se: pooledLogit.se,
-
                 ci: {
-
-                    lower: 1 / (1 + Math.exp(-(pooledLogit.estimate - getConfZ() *pooledLogit.se))),
-
-                    upper: 1 / (1 + Math.exp(-(pooledLogit.estimate + getConfZ() *pooledLogit.se)))
-
+                    lower: expit(pooledLogit.estimate - getConfZ() * pooledLogit.se),
+                    upper: expit(pooledLogit.estimate + getConfZ() * pooledLogit.se)
                 },
-
                 tau2: pooledLogit.tau2,
-
                 I2: pooledLogit.I2,
-
                 nStudies: cfStudies.length
-
-            },
-
-            hrUncured: pooledHR ? {
-
-                pooled: Math.exp(pooledHR.estimate),
-
-                logHR: pooledHR.estimate,
-
-                se: pooledHR.se,
-
-                ci: {
-
-                    lower: Math.exp(pooledHR.estimate - getConfZ() *pooledHR.se),
-
-                    upper: Math.exp(pooledHR.estimate + getConfZ() *pooledHR.se)
-
-                }
-
             } : null,
-
-            interpretation: `Estimated ${(pooledCF * 100).toFixed(1)}% of patients are cured (long-term survivors)`,
-
+            hrUncured: pooledHR ? {
+                pooled: Math.exp(pooledHR.estimate),
+                logHR: pooledHR.estimate,
+                se: pooledHR.se,
+                ci: {
+                    lower: Math.exp(pooledHR.estimate - getConfZ() * pooledHR.se),
+                    upper: Math.exp(pooledHR.estimate + getConfZ() * pooledHR.se)
+                }
+            } : null,
+            interpretation: pooledLogit
+                ? "Estimated " + pct(pooledCF) + " of patients are cured (long-term survivors), under the model above"
+                : "Not pooled: in " + atZero.length + " of " + cfStudies.length + " trials the best estimate of the cure fraction is 0, so there is no sign of a cured group there.",
             analyzableStudies: {
-
                 cureFraction: cfStudies.length,
-
                 hrUncured: hrStudies.length
-
             },
-
             reference: "Diao G, Zeng D, Ke C (2019). Meta-analysis of cure rate survival data. Statistics in Medicine, 38(26), 5215-5234."
 
         };
@@ -6475,110 +5997,14 @@ const BeyondR40 = {
 
     // Reference: Xing et al. (2020) BMC Medical Research Methodology
 
+    // An event-count fragility index of a network meta-analysis changes one patient's outcome at a time in the arm-level
+    // data and refits the whole network after every change (Xing, Chu & Lin 2020; R fragility::frag.nma). This function
+    // had only an estimate and its standard error. It counted shifts of 0.02 in the estimate, or ceil(10 * (1.96 - |z|) * SE),
+    // and reported them as "event changes needed". Neither number depends on the events, so none is reported.
     nmaFragilityIndex: function(network, comparison) {
-
-        // Simplified: Calculate how many event status changes needed to reverse conclusion
-
         if (!network || !comparison) return { error: "Need network and comparison" };
-
-
-
-        const effect = network.effects[comparison];
-
-        if (!effect) return { error: `Comparison ${comparison} not found` };
-
-
-
-        // Check if significant
-
-        const z = effect.estimate / effect.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-        const isSignificant = pValue < 0.05;
-
-
-
-        if (!isSignificant) {
-
-            // Calculate reverse fragility (events to make significant)
-
-            const targetZ = getConfZ();
-
-            const currentZ = Math.abs(z);
-
-            const zDiff = targetZ - currentZ;
-
-            const eventChanges = Math.ceil(zDiff * effect.se * 10); // Approximation
-
-
-
-            return {
-
-                comparison: comparison,
-
-                currentPValue: pValue,
-
-                isSignificant: false,
-
-                reverseFragilityIndex: eventChanges,
-
-                interpretation: `${eventChanges} event changes needed to achieve significance`,
-
-                reference: "Xing A, Chu H, Lin L (2020). Fragility index of network meta-analysis with application to smoking cessation data. Statistics in Medicine, 39(9), 1304-1320."
-
-            };
-
-        }
-
-
-
-        // Calculate fragility index (events to reverse significance)
-
-        let fi = 0;
-
-        let testP = pValue;
-
-        let testEffect = effect.estimate;
-
-
-
-        while (testP < 0.05 && fi < 100) {
-
-            fi++;
-
-            // Approximate effect change from one event switch
-
-            const effectChange = 0.02 * Math.sign(testEffect);
-
-            testEffect -= effectChange;
-
-            const testZ = testEffect / effect.se;
-
-            testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-        }
-
-
-
-        return {
-
-            comparison: comparison,
-
-            currentPValue: pValue,
-
-            currentEffect: effect.estimate,
-
-            isSignificant: true,
-
-            fragilityIndex: fi,
-
-            interpretation: fi < 5 ? "Very fragile result" : fi < 10 ? "Moderately fragile" : "Robust result",
-
-            reference: "Xing A, Chu H, Lin L (2020). Fragility index of network meta-analysis with application to smoking cessation data. Statistics in Medicine, 39(9), 1304-1320."
-
-        };
-
+        if (!network.effects || !network.effects[comparison]) return { error: `Comparison ${comparison} not found` };
+        return { error: "Not available: a network fragility index needs the event counts of every arm and a refit of the network after each changed event. In R: fragility::frag.nma." };
     },
 
 
@@ -7203,379 +6629,115 @@ const BeyondR40 = {
     // Reference: Viechtbauer & Cheung (2010) Research Synthesis Methods
 
     influenceDiagnostics: function(studies) {
-
+        // as metafor::influence.rma.uni: tau2 is estimated again without each study. (Cook's distance was the least-squares
+        // formula with tau2 held fixed, which understates it, and the summary read a field that does not exist.)
         if (!studies || studies.length < 3) return { error: "Need at least 3 studies" };
-
-
-
         const k = studies.length;
-
-        const fullResult = this._runRE(studies);
-
-        const tau2 = fullResult.tau2;
-
-
-
+        const full = this._runRE(studies);
+        const varAt = t2 => 1 / studies.reduce((sum, st) => sum + 1 / (st.vi + t2), 0);
+        const vFull = varAt(full.tau2);
         const diagnostics = studies.map((s, i) => {
-
-            // Leave-one-out analysis
-
-            const looStudies = studies.filter((_, j) => j !== i);
-
-            const looResult = this._runRE(looStudies);
-
-
-
-            // DFBETAS (standardized difference in beta)
-
-            const dfbetas = (fullResult.estimate - looResult.estimate) / looResult.se;
-
-
-
-            // Cook's distance approximation
-
-            const wi = 1 / (s.vi + tau2);
-
-            const sumW = studies.reduce((sum, st) => sum + 1 / (st.vi + tau2), 0);
-
-            const leverage = wi / sumW;
-
-            const resid = s.yi - fullResult.estimate;
-
-            const stdResid = resid / Math.sqrt(s.vi + tau2);
-
-            const cooksD = stdResid * stdResid * leverage / (1 - leverage);
-
-
-
-            // Covariance ratio
-
-            const covRatio = (looResult.se / fullResult.se) ** 2;
-
-
-
-            // Tau2 change
-
-            const tau2Change = (fullResult.tau2 - looResult.tau2) / fullResult.tau2;
-
-
-
+            const loo = this._runRE(studies.filter((_, j) => j !== i));
+            const change = full.estimate - loo.estimate;
+            const leverage = vFull / (s.vi + full.tau2);
+            const cooksD = change * change / vFull;
+            const dfbetas = change / Math.sqrt(varAt(loo.tau2));
+            const dffits = change / Math.sqrt(leverage * (s.vi + loo.tau2));
             return {
-
                 study: s.study,
-
                 effect: s.yi,
-
                 se: Math.sqrt(s.vi),
-
-                weight: wi / sumW * 100,
-
+                weight: leverage * 100,
                 leverage: leverage,
-
-                standardizedResidual: stdResid,
-
+                studentizedDeletedResidual: (s.yi - loo.estimate) / Math.sqrt(s.vi + loo.tau2 + loo.se * loo.se),
                 cooksDistance: cooksD,
-
                 dfbetas: dfbetas,
-
-                covarianceRatio: covRatio,
-
-                tau2Change: tau2Change * 100,
-
-                looEstimate: looResult.estimate,
-
-                influential: Math.abs(dfbetas) > 2 / Math.sqrt(k) || cooksD > 4 / k
-
+                dffits: dffits,
+                covarianceRatio: Math.pow(loo.se / full.se, 2),
+                tau2Without: loo.tau2,
+                looEstimate: loo.estimate,
+                influential: Math.abs(dffits) > 3 * Math.sqrt(1 / (k - 1)) || cooksD > 0.454936423 || leverage > 3 / k || Math.abs(dfbetas) > 1
             };
-
         });
-
-
-
-        // Identify influential studies
-
         const influential = diagnostics.filter(d => d.influential);
-
-
-
-        // Thresholds
-
-        const thresholds = {
-
-            cooksD: 4 / k,
-
-            leverage: 2 / k,
-
-            dfbetas: 2 / Math.sqrt(k),
-
-            stdResidual: 2
-
-        };
-
-
-
         return {
-
             studyDiagnostics: diagnostics,
-
             influentialStudies: influential.map(d => d.study),
-
-            thresholds: thresholds,
-
-            summary: {
-
-                nInfluential: influential.length,
-
-                maxCooksD: Math.max(...diagnostics.map(d => d.cooksD)),
-
-                maxDFBETAS: Math.max(...diagnostics.map(d => Math.abs(d.dfbetas))),
-
-                maxLeverage: Math.max(...diagnostics.map(d => d.leverage))
-
+            thresholds: { // the rules of metafor; 0.4549 is the median of chi-square with 1 df
+                cooksD: 0.454936423,
+                leverage: 3 / k,
+                dfbetas: 1,
+                dffits: 3 * Math.sqrt(1 / (k - 1))
             },
-
+            summary: {
+                nInfluential: influential.length,
+                maxCooksD: Math.max(...diagnostics.map(d => d.cooksDistance)),
+                maxDFBETAS: Math.max(...diagnostics.map(d => Math.abs(d.dfbetas))),
+                maxLeverage: Math.max(...diagnostics.map(d => d.leverage))
+            },
             recommendation: influential.length > 0 ?
-
-                `${influential.length} influential studies detected. Consider sensitivity analysis excluding these studies.` :
-
-                "No highly influential studies detected.",
-
+                `${influential.length} influential ${influential.length === 1 ? "study" : "studies"} by these rules. Report the result with and without ${influential.length === 1 ? "it" : "them"}.` :
+                "No study is influential by these rules.",
             reference: "Viechtbauer W, Cheung MWL (2010). Outlier and influence diagnostics for meta-analysis. Research Synthesis Methods, 1(2), 112-125."
-
         };
-
     },
 
 
 
-    // Feature 37: Fragility Index for Meta-Analysis
-
-    // Reference: Atal et al. (2019) Journal of Clinical Epidemiology
-
+    // Feature 37: Effect-shift sensitivity (shown before as Fragility Index)
+    // Number of 0.1-unit shifts of single study estimates that changes the verdict of the random-effects test, each step
+    // taking the shift that moves the p-value most (a greedy count, not proven to be the smallest). No patient's event is changed, so this is not the fragility index of Atal et al. (2019)
+    // (R fragility::frag.ma), under whose name it was reported. The count depends on the unit of the effect. When the
+    // search stops without a change of verdict the count is null (the steps taken so far were reported as the index).
     fragilityIndex: function(studies, threshold = 0.05) {
-
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
-
-
-
         const pooled = this._runRE(studies);
+        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(pooled.estimate / pooled.se), 0, 1));
+        return this._effectShiftSearch(studies, threshold, pooled, pValue);
+    },
 
-        const z = pooled.estimate / pooled.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-        const isSignificant = pValue < threshold;
-
-
-
-        if (!isSignificant) {
-
-            // Calculate reverse fragility index
-
-            return this._reverseFragilityIndex(studies, threshold);
-
-        }
-
-
-
-        // Iteratively modify studies to find fragility index
-
-        let fi = 0;
-
-        let modifiedStudies = JSON.parse(JSON.stringify(studies));
-
-        let currentP = pValue;
-
-
-
-        while (currentP < threshold && fi < 100) {
-
-            // Find study that most changes the result toward null
-
-            let bestChange = null;
-
-            let bestNewP = currentP;
-
-
-
-            modifiedStudies.forEach((s, i) => {
-
-                // Try modifying this study
-
-                const testStudies = JSON.parse(JSON.stringify(modifiedStudies));
-
-                // Shift effect toward null
-
-                const shift = pooled.estimate > 0 ? -0.1 : 0.1;
-
-                testStudies[i].yi += shift;
-
-
-
-                const testResult = this._runRE(testStudies);
-
-                const testZ = testResult.estimate / testResult.se;
-
-                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-
-
-                if (testP > bestNewP) {
-
-                    bestNewP = testP;
-
-                    bestChange = { index: i, shift: shift };
-
-                }
-
+    _effectShiftSearch: function(studies, threshold, pooled, pValue) {
+        const STEP = 0.1, MAX = 100, significant = pValue < threshold;
+        // towards zero to lose significance, away from zero to gain it
+        const shift = STEP * (pooled.estimate >= 0 ? 1 : -1) * (significant ? -1 : 1);
+        const modified = JSON.parse(JSON.stringify(studies));
+        let p = pValue, steps = 0;
+        while ((p < threshold) === significant && steps < MAX) {
+            let best = -1, bestP = p;
+            modified.forEach((s, i) => {
+                const test = JSON.parse(JSON.stringify(modified));
+                test[i].yi += shift;
+                const r = this._runRE(test);
+                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(r.estimate / r.se), 0, 1));
+                if (significant ? testP > bestP : testP < bestP) { bestP = testP; best = i; }
             });
-
-
-
-            if (bestChange && bestNewP > currentP) {
-
-                modifiedStudies[bestChange.index].yi += bestChange.shift;
-
-                currentP = bestNewP;
-
-                fi++;
-
-            } else {
-
-                break;
-
-            }
-
+            if (best < 0) break;
+            modified[best].yi += shift;
+            p = bestP;
+            steps++;
         }
-
-
-
+        const reached = (p < threshold) !== significant;
+        const goal = significant ? "non-significant" : "significant";
         return {
-
-            fragilityIndex: fi,
-
+            effectShiftsToChangeVerdict: reached ? steps : null,
+            stepSize: STEP,
             originalPValue: pValue,
-
-            finalPValue: currentP,
-
-            isSignificant: isSignificant,
-
-            interpretation: fi <= 3 ? "Very fragile" : fi <= 8 ? "Moderately fragile" : "Robust",
-
-            recommendation: fi <= 3 ?
-
-                "Result is fragile. Small changes could reverse the conclusion." :
-
-                "Result appears reasonably robust to small perturbations.",
-
-            reference: "Atal I, Porcher R, Boutron I, Ravaud P (2019). The statistical significance of meta-analyses is frequently fragile: definition of a fragility index for meta-analyses. Journal of Clinical Epidemiology, 111, 32-40."
-
+            finalPValue: p,
+            isSignificant: significant,
+            verdictChanged: reached,
+            interpretation: reached
+                ? `${steps} shift(s) of ${STEP} in single study estimates (analysis scale) make the pooled result ${goal}.`
+                : `The search stopped after ${steps} shift(s) of ${STEP} without making the pooled result ${goal}.`,
+            note: "Counts shifts of study estimates, not changed patient events: this is not a fragility index, and it depends on the unit of the effect. For event counts use the Fragility page (R fragility::frag.ma)."
         };
-
     },
 
 
 
-    // Feature 38: Reverse Fragility Index
-
-    // Reference: Khan et al. (2020) JAMA Network Open
-
+    // Feature 38: Effect-shift sensitivity for a non-significant result (shown before as Reverse Fragility Index)
     _reverseFragilityIndex: function(studies, threshold = 0.05) {
-
-        const pooled = this._runRE(studies);
-
-        const z = pooled.estimate / pooled.se;
-
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
-
-
-
-        // For non-significant results, how many changes to become significant?
-
-        let rfi = 0;
-
-        let modifiedStudies = JSON.parse(JSON.stringify(studies));
-
-        let currentP = pValue;
-
-
-
-        while (currentP >= threshold && rfi < 100) {
-
-            let bestChange = null;
-
-            let bestNewP = currentP;
-
-
-
-            modifiedStudies.forEach((s, i) => {
-
-                const testStudies = JSON.parse(JSON.stringify(modifiedStudies));
-
-                // Shift effect away from null
-
-                const shift = pooled.estimate >= 0 ? 0.1 : -0.1;
-
-                testStudies[i].yi += shift;
-
-
-
-                const testResult = this._runRE(testStudies);
-
-                const testZ = testResult.estimate / testResult.se;
-
-                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(testZ), 0, 1));
-
-
-
-                if (testP < bestNewP) {
-
-                    bestNewP = testP;
-
-                    bestChange = { index: i, shift: shift };
-
-                }
-
-            });
-
-
-
-            if (bestChange && bestNewP < currentP) {
-
-                modifiedStudies[bestChange.index].yi += bestChange.shift;
-
-                currentP = bestNewP;
-
-                rfi++;
-
-            } else {
-
-                break;
-
-            }
-
-        }
-
-
-
-        return {
-
-            reverseFragilityIndex: rfi,
-
-            originalPValue: pValue,
-
-            finalPValue: currentP,
-
-            isSignificant: false,
-
-            achievedSignificance: currentP < threshold,
-
-            interpretation: rfi <= 3 ? "Close to significance" : "Robust non-significance",
-
-            reference: "Khan MS, Fonarow GC, Friede T, et al. (2020). Application of the reverse fragility index to statistically nonsignificant randomized clinical trial results. JAMA Network Open, 3(8), e2012469."
-
-        };
-
+        // The same search: it runs away from zero when the pooled result is not significant.
+        return this.fragilityIndex(studies, threshold);
     },
 
 
@@ -7826,7 +6988,8 @@ const BeyondR40 = {
 
         const reLL = this._logLikelihood(studies, reResult.estimate, reResult.tau2);
 
-        const nullLL = this._logLikelihood(studies, 0, 0);
+        const nullLL = this._logLikelihood(studies, 0, 0); // No effect with heterogeneity: mean 0, tau2 by maximum likelihood. H0_RE used the tau2 = 0 likelihood, so heterogeneous studies centred on zero could only be explained by an effect.
+        const nullRE = (() => { const self = this, g = (t) => self._logLikelihood(studies, 0, t); let hi = 0, lo = Infinity; studies.forEach((st) => { const v = st.vi ?? (st.se ?? st.sei) ** 2; hi = Math.max(hi, st.yi * st.yi, v); lo = Math.min(lo, v); }); let t = 0; if (hi > 0 && Number.isFinite(lo) && lo > 0) { const a0 = Math.log(lo * 1e-6), b0 = Math.log(4 * hi), n = 200; let bu = a0, bf = -Infinity; for (let j = 0; j <= n; j++) { const u = a0 + (b0 - a0) * j / n, q = g(Math.exp(u)); if (q > bf) { bf = q; bu = u; } } let a = bu - (b0 - a0) / n, b = bu + (b0 - a0) / n; for (let it = 0; it < 80; it++) { const c = a + (b - a) / 3, d = b - (b - a) / 3; if (g(Math.exp(c)) < g(Math.exp(d))) a = c; else b = d; } const tt = Math.exp((a + b) / 2); if (g(tt) > g(0)) t = tt; } return { tau2: t, ll: g(t) }; })();
 
 
 
@@ -7838,7 +7001,7 @@ const BeyondR40 = {
 
             H1_FE: { ll: feLL, params: 1, description: "Effect, Fixed Effect" },
 
-            H0_RE: { ll: nullLL, params: 1, description: "Null, Random Effects" },
+            H0_RE: { ll: nullRE.ll, tau2: nullRE.tau2, params: 1, description: "Null, Random Effects" },
 
             H1_RE: { ll: reLL, params: 2, description: "Effect, Random Effects" }
 
@@ -7890,11 +7053,47 @@ const BeyondR40 = {
 
         // Bayes Factors
 
-        const bf10_fe = Math.exp(-0.5 * (models.H1_FE.bic - models.H0_FE.bic));
+        // On the log scale first: exp() of a large difference is Infinity (or 0), which the result panel
 
-        const bf10_re = Math.exp(-0.5 * (models.H1_RE.bic - models.H0_RE.bic));
+        // (JSON) showed as null. Such a factor is given as a bound, and log10 of every factor is reported.
 
-        const bfRE_FE = Math.exp(-0.5 * (models.H1_RE.bic - models.H1_FE.bic));
+        const lnBF10_fe = -0.5 * (models.H1_FE.bic - models.H0_FE.bic);
+
+        const lnBF10_re = -0.5 * (models.H1_RE.bic - models.H0_RE.bic);
+
+        const lnBFRE_FE = -0.5 * (models.H1_RE.bic - models.H1_FE.bic);
+
+        const bf10_fe = Math.exp(lnBF10_fe);
+
+        const bf10_re = Math.exp(lnBF10_re);
+
+        const bfRE_FE = Math.exp(lnBFRE_FE);
+
+        const bfShown = function(ln) {
+
+            const v = Math.exp(ln);
+
+            if (v === Infinity) return '> ' + Number.MAX_VALUE;
+
+            if (v === 0) return '< ' + Number.MIN_VALUE;
+
+            return v;
+
+        };
+
+        // log10 P(no effect), summed on the log scale, so that a probability of an effect printed as 1 has a stated complement
+
+        const lnW = function(m) { return Math.log(usedPriors.modelPriors[m] ?? 0.25) - 0.5 * (models[m].bic - minBIC); };
+
+        const lnSum = function(keys) {
+
+            const ls = keys.map(lnW), mx = Math.max.apply(null, ls);
+
+            return mx === -Infinity ? -Infinity : mx + Math.log(ls.reduce(function(a, l) { return a + Math.exp(l - mx); }, 0));
+
+        };
+
+        const log10PNoEffect = (lnSum(['H0_FE', 'H0_RE']) - lnSum(Object.keys(models))) / Math.LN10;
 
 
 
@@ -7928,15 +7127,19 @@ const BeyondR40 = {
 
             posteriorProbEffect: pEffect,
 
+            log10PosteriorProbNoEffect: log10PNoEffect,
+
             posteriorProbHeterogeneity: pHeterogeneity,
 
             bayesFactors: {
 
-                bf10_fixedEffect: bf10_fe,
+                bf10_fixedEffect: bfShown(lnBF10_fe),
 
-                bf10_randomEffects: bf10_re,
+                bf10_randomEffects: bfShown(lnBF10_re),
 
-                bfRE_FE: bfRE_FE,
+                bfRE_FE: bfShown(lnBFRE_FE),
+
+                log10: { bf10_fixedEffect: lnBF10_fe / Math.LN10, bf10_randomEffects: lnBF10_re / Math.LN10, bfRE_FE: lnBFRE_FE / Math.LN10 },
 
                 interpretation: {
 
@@ -8007,7 +7210,7 @@ const BeyondR40 = {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((s, yi, i) => s + weights[i] * yi, 0) / sumW;
         const Q = effects.reduce((s, yi, i) => s + weights[i] * Math.pow(yi - fixedEst, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:36e8962adf */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         return (C > 0) ? Math.max(0, (Q - (effects.length - 1)) / C) : 0;
 
     },
@@ -8870,7 +8073,11 @@ function getBeyondR40MethodAvailability() {
             set(method, hasData && hasCompetingRisks, 'Need survival IPD with at least 2 non-censor event types.');
             return;
         }
-        if (['componentNMAInteractions', 'predictivePScores', 'nmaFragilityIndex', 'nodeSplittingComprehensive', 'rankProbabilityData', 'nmaMDD'].includes(method)) {
+        if (method === 'nmaFragilityIndex') {
+            set(method, false, 'Not available: needs arm-level event counts and a refit of the network after each changed event (R fragility::frag.nma).');
+            return;
+        }
+        if (['componentNMAInteractions', 'predictivePScores', 'nodeSplittingComprehensive', 'rankProbabilityData', 'nmaMDD'].includes(method)) {
             set(method, hasNMA, 'Need >=3 treatments in loaded data for network methods.');
             return;
         }
@@ -9140,7 +8347,7 @@ function showBeyondR40Panel() {
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('predictivePScores')">30. Predictive P-Scores</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('nmaFragilityIndex')">31. NMA Fragility Index</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('nmaFragilityIndex')">31. NMA Fragility Index (not available)</button>
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('nodeSplittingComprehensive')">32. Node-Splitting</button>
 
@@ -9166,9 +8373,9 @@ function showBeyondR40Panel() {
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('influenceDiagnostics')">36. Influence Diagnostics</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('fragilityIndex')">37. Fragility Index</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('fragilityIndex')">37. Effect-shift sensitivity</button>
 
-                        <button class="btn btn-secondary" onclick="runBeyondR40('reverseFragilityIndex')">38. Reverse Fragility</button>
+                        <button class="btn btn-secondary" onclick="runBeyondR40('reverseFragilityIndex')">38. Effect-shift sensitivity (not significant)</button>
 
                         <button class="btn btn-secondary" onclick="runBeyondR40('trialSequentialAnalysis')">39. Trial Sequential</button>
 
@@ -9372,6 +8579,19 @@ function runBeyondR40(method) {
         return { studyVar, treatmentVar, timeVar, eventVar, outcomeVar };
     };
 
+    // These methods compare two arms patient by patient. They read every code above 0 as treated, so with arms 0, 1 and 2
+    // two different treatments were silently joined. They now refuse what the main analysis refuses.
+    if (['ecologicalBiasDecomp', 'deftApproach', 'centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA', 'piecewisePoissonIPDMA',
+        'rmstIPDMetaFromData', 'transportabilityIOWIPDMA', 'transportabilitySensitivityIPDMA', 'transportabilityOverlapStressIPDMA',
+        'kmReconstructionUncertaintyIPDMA', 'federatedPseudoObservationSurvivalIPDMA'].includes(method)) {
+        const core = inferCoreVars();
+        const arms = core && core.treatmentVar ? ipdResolveBinaryArmMapping(APP.data, core.treatmentVar) : {};
+        if (arms.error) {
+            outputDiv.innerHTML = '<div class="alert alert-warning">' + escapeHTML(arms.error) + '</div>';
+            return;
+        }
+    }
+
     const buildBeyondRNetwork = function() {
         try {
             const nma = (typeof runNetworkMetaAnalysis === 'function') ? runNetworkMetaAnalysis() : null;
@@ -9483,13 +8703,7 @@ function runBeyondR40(method) {
         const core = inferCoreVars();
         if (!core || !APP.data || !APP.data.length || !core.studyVar) return null;
         const keys = Object.keys(APP.data[0] || {}).filter(k => k !== core.studyVar);
-        const numeric = keys.filter((k) => {
-            const vals = APP.data.slice(0, 500).map(r => Number(r[k])).filter(v => Number.isFinite(v));
-            return vals.length >= Math.max(10, Math.floor(APP.data.length * 0.1));
-        });
-        const vars = numeric.slice(0, 6);
-        if (!vars.length && core.outcomeVar) vars.push(core.outcomeVar);
-        return vars.length ? { variables: vars, studyVar: core.studyVar } : null;
+        return keys.length ? { variables: keys, studyVar: core.studyVar } : null;
     };
 
     try {
@@ -9581,6 +8795,7 @@ function runBeyondR40(method) {
                     const pooledEffect = Number(pooled.effect ?? pooled.pooled ?? pooled.estimate ?? ((studies && studies.length) ? studies.reduce((s, x) => s + x.yi, 0) / studies.length : 0));
                     const targetEffect = Math.max(0.10, Math.abs(Number.isFinite(pooledEffect) ? pooledEffect : 0.20));
                     result = BeyondR40.optimalInformationSize(studies, targetEffect, 0.05, 0.80);
+                    if (result && !result.error) result.targetNote = "No target effect was entered: this uses the pooled estimate itself (at least 0.10). For a decision, use the smallest effect that matters to patients.";
                 })();
 
                 break;
@@ -9790,11 +9005,6 @@ function runBeyondR40(method) {
                     const survivalBundle = buildSurvivalFeatureBundle();
                     if (!survivalBundle || survivalBundle.error) {
                         result = { error: (survivalBundle && survivalBundle.error) || 'Need survival IPD for cure-fraction meta-analysis.' };
-                        return;
-                    }
-                    const cureStudies = survivalBundle.studies.filter((s) => Number.isFinite(Number(s.cure_fraction)) && Number.isFinite(Number(s.cure_se)) && Number(s.cure_se) > 0);
-                    if (cureStudies.length < 2) {
-                        result = { error: 'Need at least 2 studies with analyzable cure-fraction estimates.' };
                         return;
                     }
                     result = BeyondR40.cureFractionMA(survivalBundle.studies);

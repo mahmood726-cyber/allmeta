@@ -1,0 +1,36 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "stats": "4.6.0",
+    "jsonlite": "2.0.0"
+  },
+  "method": "Flat mu prior; six proper tau priors; equal prior model probabilities; adaptive integration directly on tau",
+  "calls": ["stats::integrate(f, lower=0, upper=upper, rel.tol=1e-11, abs.tol=1e-12, subdivisions=1000L, stop.on.error=TRUE)", "stats::pnorm(x, mean=cc$mean, sd=cc$sd)", "stats::uniroot(function(x) cdf(x)-prob, interval=interval, tol=1e-11)$root"],
+  "model_names": ["halfNormal(0.5)", "halfNormal(1.0)", "halfCauchy(0.5)", "halfCauchy(1.0)", "invGamma(0.1, 0.1)", "uniform(5)"],
+  "cases": [
+    {
+      "id": "dominant-precision",
+      "y": [0, 0.65, -0.25, 0.3],
+      "v": [0.0004, 0.04, 0.09, 0.025],
+      "weights": [0.296293224730141, 0.208432464249622, 0.215778571707439, 0.154648391462974, 0.0598616593076517, 0.0649856885421729],
+      "ci_lo": -0.381248050201406,
+      "ci_hi": 0.745530674181492
+    },
+    {
+      "id": "two-study-unequal-precision",
+      "y": [-0.75, 0.55],
+      "v": [0.015, 0.12],
+      "weights": [0.148928373775587, 0.217439186185859, 0.159046722153176, 0.183984271550614, 0.101895527025161, 0.188705919309604],
+      "ci_lo": -2.85220772396653,
+      "ci_hi": 2.6410894561197
+    },
+    {
+      "id": "symmetric-null",
+      "y": [-0.4, 0, 0.4],
+      "v": [0.04, 0.04, 0.04],
+      "weights": [0.272884315789843, 0.214305353244693, 0.206974728229358, 0.159907080777998, 0.0650389232712273, 0.0808895986868804],
+      "ci_lo": -0.849509514477003,
+      "ci_hi": 0.849509514477003
+    }
+  ]
+}

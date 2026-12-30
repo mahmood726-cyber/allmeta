@@ -73,9 +73,13 @@
   <script src="../shared/pima.js"></script>
   <script src="../shared/gmeta-exact.js"></script>
   <script src="page-kit.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Exact meta-analysis of rare events <span style="font-size:.8rem;color:var(--muted);font-weight:400">· 2x2 tables, as R gmeta "exact1"</span></h1>
@@ -163,6 +167,7 @@
     function f(o) { return o.exp ? Math.exp : function (x) { return x; }; }
     function iv(fn, lo, hi) { return lo !== lo || hi !== hi ? "not available" : K.fmt(fn(lo), 4) + " to " + K.fmt(fn(hi), 4); }
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var inp = readInputs(); $("input-issues").innerHTML = "";
       function none(msg) { $("result").innerHTML = '<p class="msg err">' + K.esc(msg) + "</p>"; $("studies").innerHTML = '<p class="hint">No result.</p>'; ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = true; }); last = null; window.__almExact = null; return false; }
       if (inp.issues.length) {
@@ -170,7 +175,10 @@
         return none("No result: the input has problems (listed under the data box).");
       }
       if (inp.studies.length < 2) return none("No result: at least 2 studies are needed (R gmeta stops with one study).");
-      var S = inp.studies, o = inp.opts, g;
+      var S = inp.studies, o = inp.opts, g, noInfo = K.noInformation(S);
+      // With no event anywhere the engine returned a median odds ratio of 0 with the interval 0 to infinite and p = 1,
+      // and with events everywhere an optimiser message; neither is an estimate.
+      if (noInfo) return none("No result: " + noInfo + ".");
       try { g = G.exact1(S.map(function (s) { return s.x; }), S.map(function (s) { return s.n; }), S.map(function (s) { return s.y; }), S.map(function (s) { return s.m; }), { level: o.level }); }
       catch (e) { return none("No result: " + e.message + " (R gmeta fails in the same way)."); }
       var fn = f(o), pct = Math.round(o.level * 100) + "%", h = "", zeroAll = S.filter(function (s) { return s.x + s.y === 0; }).length;
@@ -179,25 +187,34 @@
       var body = [["Exact (exact1)", K.fmt(fn(g.mean), 4), iv(fn, g.ci[0], g.ci[1]), K.fmtP(g.pvalue)]];
       body.push(["Adjusted (mixed beta)", g.adjustedAvailable ? K.fmt(fn(g.meanAdj), 4) : "not available", g.adjustedAvailable ? iv(fn, g.ciAdj[0], g.ciAdj[1]) : "not available", g.adjustedAvailable ? K.fmtP(g.pvalueAdj) : "not available"]);
       h += K.table("Common " + (o.exp ? "odds ratio" : "log odds ratio") + " (treatment versus control)", ["Version", "Median of the confidence distribution", pct + " interval", "p-value (odds ratio 1)"], body, { id: "tbl-combined" });
+      if (G.toleranceGap(g) > 0.01) {
+        var cv = [["Exact (exact1), limits solved to full precision", K.fmt(fn(g.converged.mean), 4), iv(fn, g.converged.ci[0], g.converged.ci[1]), ""]];
+        if (g.adjustedAvailable && g.convergedAdj) cv.push(["Adjusted (mixed beta), limits solved to full precision", K.fmt(fn(g.convergedAdj.mean), 4), iv(fn, g.convergedAdj.ci[0], g.convergedAdj.ci[1]), ""]);
+        h += '<p class="msg warn" id="tol-note">The table above follows R gmeta, which stops its search for each limit within 0.001 on the odds-ratio scale. For odds ratios this small that rule is coarse: at least one value above differs by ' + K.fmt(100 * G.toleranceGap(g), 3) + "% from the value of the same confidence distribution solved to full precision. Report the values below; the R-rule values are kept for comparison with R.</p>";
+        h += K.table("Same confidence distribution, limits solved to full precision", ["Version", "Median of the confidence distribution", pct + " interval", ""], cv, { id: "tbl-converged" });
+      }
+      if (zeroAll) h += '<p class="hint" id="zero-note">Studies with no events in either arm add nothing to the numerator of the combined statistic, but their weights enter its denominator, so the interval and the p-value depend on how many such studies are included (as in R gmeta).</p>';
       if (!g.adjustedAvailable) h += '<p class="msg warn" id="adj-note">The adjusted version is not available because one arm has no events in any study (the conditional estimate of the odds ratio is ' + (g.orHat === 0 ? "0" : g.orHat === Infinity ? "infinite" : "undefined") + "), as in R.</p>";
       h += "<p class=\"hint\">Empirical-Bayes estimate of the common odds ratio (the weights' fit): " + K.fmt(g.orHat, 4) + ".</p>";
       $("result").innerHTML = h;
       $("studies").innerHTML = K.table("Studies: exact interval of each study and weight in the combination", ["Study", "Events (treatment)", "Events (control)", "Median odds ratio", pct + " interval", "Weight"],
         S.map(function (s, i) { return [s.label, s.x + " / " + s.n, s.y + " / " + s.m, K.fmt(fn(g.indiv[i].median), 4), iv(fn, g.indiv[i].ci[0], g.indiv[i].ci[1]), K.fmt(g.weight[i], 4)]; }), { id: "tbl-studies" });
       last = { studies: S, opts: o, result: g }; window.__almExact = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last, undefined, {fullPrecision:G.toleranceGap(g)>0.01});
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }
     function csv() {
       var n = K.numOut, g = last.result, fn = f(last.opts), rows = [["version", "median", "ci_lower", "ci_upper", "p_value", "scale", "level"]];
       rows.push(["exact1", n(fn(g.mean)), n(fn(g.ci[0])), n(fn(g.ci[1])), n(g.pvalue), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
+      rows.push(["exact1_full_precision", n(fn(g.converged.mean)), n(fn(g.converged.ci[0])), n(fn(g.converged.ci[1])), "", last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
       rows.push(["adjusted", n(fn(g.meanAdj)), n(fn(g.ciAdj[0])), n(fn(g.ciAdj[1])), n(g.pvalueAdj), last.opts.exp ? "odds ratio" : "log odds ratio", last.opts.level]);
       var s = K.toCSV(rows) + "\r\n" + K.toCSV([["study", "x", "n", "y", "m", "median_or", "ci_lower_or", "ci_upper_or", "weight"]].concat(last.studies.map(function (t, i) { return [t.label, t.x, t.n, t.y, t.m, n(Math.exp(g.indiv[i].median)), n(Math.exp(g.indiv[i].ci[0])), n(Math.exp(g.indiv[i].ci[1])), n(g.weight[i])]; })));
       return s;
     }
     function rScript() {
       var S = last.studies, o = last.opts, g = last.result, c = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
-      return ["# gmeta exact method for rare events on the studies entered on the allmeta page 'Exact meta-analysis of rare events'.", "# Needs the R package gmeta (2.3-1 or later).", "library(gmeta)", "",
+      return ["# gmeta exact method for rare events on the studies entered on the Ahmadmeta page 'Exact meta-analysis of rare events'.", "# Needs the R package gmeta (2.3-1 or later).", "library(gmeta)", "",
         "x <- " + c("x") + "   # events, treatment", "n <- " + c("n") + "   # treatment arm size", "y <- " + c("y") + "   # events, control", "m <- " + c("m") + "   # control arm size", "",
         "fit <- gmeta(cbind(x, n, y, m), gmi.type = \"2x2\", method = \"exact1\", gmo.xgrid = seq(-4, 4, by = 0.05), ci.level = " + o.level + ")",
         "# log odds ratio: median of the confidence distribution, interval and p-value", "fit$combined.mean; fit$combined.ci; fit$pvalue",
@@ -222,5 +239,6 @@
 <script src="../shared/exact-optimal.js"></script>
 <script src="optimal-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/review-path.js" data-page="exact-rare-events"></script>
 </body>
 </html>

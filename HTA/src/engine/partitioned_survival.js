@@ -322,7 +322,7 @@ class PartitionedSurvivalEngine {
             // Approaches exponential when shape → 0
             return Math.exp(-rate * hr * t);
         }
-        const baseSurvival = Math.exp(-(rate / shape) * (Math.exp(shape * t) - 1));
+        const baseSurvival = Math.exp(-rate * (Math.expm1(shape * t) / shape));
         return Math.pow(baseSurvival, hr);
     }
 

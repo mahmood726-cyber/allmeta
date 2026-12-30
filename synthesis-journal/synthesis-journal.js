@@ -1,4 +1,4 @@
-/* synthesis-journal.js — render an allmeta review as a Synthēsis journal article.
+/* synthesis-journal.js — render an Ahmadmeta review as a Synthēsis journal article.
  * Browser port of the synthesis-paper-spec/metapaper STANDARD (typography, figure
  * house rules, structured abstract, how-to-cite). Truth-first: every number is read
  * from the synthesis buses (ma-studies / ma-pooled); nothing is invented. When the
@@ -10,13 +10,16 @@
   var Z = 1.959963984540054;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var RATIO_MEASURES = { OR: 1, RR: 1, HR: 1, IRR: 1, ROM: 1, PETO_OR: 1 };
+  // Measures whose no-effect value is 0 and which are never back-transformed with exp().
+  var DIFFERENCE_MEASURES = { MD: 1, SMD: 1, RD: 1, IRD: 1 };
   function fnum(x, d) { d = d == null ? 2 : d; return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "—"; }
 
   // ---- A clearly-labelled DEMO synthesis (only used when no bus data is present) ----
   var DEMO = {
     demo: true, scale: "ratio", measure: "RR",
     title: "Demonstration synthesis (illustrative data)",
-    deck: "A demonstration synthesis — replace it by running a review in allmeta and returning here.",
+    deck: "A demonstration synthesis — replace it by running a review in Ahmadmeta and returning here.",
     studies: [
       { label: "Study A", est: Math.log(0.79), se: 0.13 },
       { label: "Study B", est: Math.log(0.72), se: 0.11 },
@@ -36,8 +39,67 @@
     try { if (window.MaPooled) pooledList = MaPooled.read() || []; } catch (e) {}
     if (!studies.length) { var d = DEMO; return { demo: true, scale: d.scale, measure: d.measure, title: d.title, deck: d.deck, studies: d.studies.slice(), pooled: pooled(d.studies, d.scale) }; }
     var pl = pooledList.length ? pooledList[pooledList.length - 1] : null;
-    var scale = pl && pl.scale ? pl.scale : "linear";
-    var measure = pl && pl.measure ? pl.measure : (scale === "ratio" ? "RR" : "MD");
+    // The measure is read from the data, never guessed: the pooled result's own measure, else the
+    // one measure every tagged study carries (ma-studies-v1 "measure"). Ratio measures sit on the
+    // log scale on the studies bus, so a study tag also fixes the scale when no pooled result says it.
+    var tags = {};
+    studies.forEach(function (s) { if (typeof s.measure === "string" && s.measure) tags[s.measure] = true; });
+    var tagList = Object.keys(tags).sort();
+    var studyMeasure = tagList.length === 1 ? tagList[0] : null;
+    var notes = [];
+    if (tagList.length > 1) {
+      notes.push("The studies carry different effect measures (" + tagList.join(", ") + "); pooling different measures is not valid (Cochrane Handbook 10.2). No summary across them is given here" + (pl ? ", and the saved pooled result is left out" : "") + "; check the extraction.");
+      pl = null;
+    }
+    // The pooled result and the study list are separate stores. A ratio cannot summarise mean or risk differences, nor a
+    // difference summarise ratios: exponentiating the studies, or testing the pooled value against the other null, would
+    // print numbers that belong to neither analysis. Leave such a pooled result out and say so.
+    if (pl && tagList.length) {
+      var plRatio = pl.scale === "ratio" || !!RATIO_MEASURES[pl.measure];
+      var plDiff = !plRatio && !!DIFFERENCE_MEASURES[pl.measure];
+      var allDiff = tagList.every(function (t) { return DIFFERENCE_MEASURES[t]; });
+      var allRatio = tagList.every(function (t) { return RATIO_MEASURES[t]; });
+      var known = function (m) { return !!(RATIO_MEASURES[m] || DIFFERENCE_MEASURES[m]); };
+      // Two different named measures (RR over OR studies) are different analyses too.
+      var otherName = !!studyMeasure && known(studyMeasure) && known(pl.measure) && pl.measure !== studyMeasure;
+      if (otherName || (plRatio && allDiff) || (plDiff && allRatio)) {
+        notes.push("The saved pooled result (" + (pl.measure || "ratio scale, measure not named") + " " + fnum(pl.pointEstimate) + ", 95% CI " + fnum(pl.ciLo) + " to " + fnum(pl.ciHi) +
+          ") is " + (otherName ? pl.measure === "PETO_OR" ? "a Peto OR" : "labelled " + pl.measure : plRatio ? "a ratio" : "a difference") + ", but the studies are tagged " + tagList.join(", ") +
+          ". It cannot come from these studies, so it is left out; the summary below is computed here from the studies. Send the matching pooled result from the review.");
+        pl = null;
+      }
+    }
+    var untagged = studies.filter(function (s) { return !(typeof s.measure === "string" && s.measure); }).length;
+    if (studyMeasure && untagged) {
+      notes.push(untagged + " of " + studies.length + " studies name no effect measure; the other studies are tagged " + studyMeasure + ". Check that every study is on that measure.");
+    }
+    var scale = pl && pl.scale ? pl.scale : (studyMeasure ? (RATIO_MEASURES[studyMeasure] ? "ratio" : "linear") : "linear");
+    var measure = pl && pl.measure ? pl.measure : studyMeasure;
+    var logScale = false;
+    if (pl && !pl.measure && scale !== "ratio" && studyMeasure && RATIO_MEASURES[studyMeasure]) {
+      // A pooled result exported on the linear scale with no measure over ratio-tagged studies holds
+      // log values (grade-push "linear (MD / SMD / log)"); read it verbatim but call it log OR/RR/HR.
+      measure = "log " + studyMeasure;
+      logScale = true;
+      notes.push("The pooled result was sent on the log scale without naming a measure; the studies are tagged " + studyMeasure +
+        ", so the values below are log " + studyMeasure + " (exponentiate for the " + studyMeasure + ").");
+    }
+    if (pl && pl.scale === "linear" && RATIO_MEASURES[pl.measure]) {
+      // On the bus "linear" means that no effect is 0, so an entry named OR, RR or HR on that scale holds log values.
+      measure = "log " + pl.measure;
+      logScale = true;
+      notes.push("The pooled result is named " + pl.measure + " but was sent on the linear scale, where no effect is 0, so it is read as log " + pl.measure + " (exponentiate for the " + pl.measure + ").");
+    }
+    if (pl && pl.measure && studyMeasure && pl.measure !== studyMeasure) {
+      notes.push("The pooled result is labelled " + pl.measure + " but the studies are tagged " + studyMeasure + "; check that they come from the same analysis.");
+    }
+    var measureStated = !!measure;
+    if (!measure) {
+      measure = (scale === "ratio" ? "ratio" : "effect") + " (measure not stated)";
+      notes.push("The effect measure is not stated on the data (" + (tagList.length > 1 ? "the studies carry different measures and the pooled result names none" : "no measure on the pooled result or the studies") + ")" +
+        (scale === "ratio" ? "; values are ratios." : "; values are shown on the scale they were analysed on (for OR, RR or HR that is the log scale).") +
+        " Name the measure in the app that produced the data.");
+    }
     var p;
     if (pl && isFinite(pl.pointEstimate)) {
       // Pooled is read VERBATIM from the producer (never re-pooled — bus contract).
@@ -47,9 +109,9 @@
             natural: pl.pointEstimate, naturalLo: pl.ciLo, naturalHi: pl.ciHi,
             k: pl.k || studies.length, computed: false, model: pl.model || null };
     } else {
-      p = pooled(studies, scale);   // no producer estimate -> compute + label it
+      p = tagList.length > 1 ? null : pooled(studies, scale);   // no producer estimate -> compute + label it; never across measures
     }
-    return { demo: false, scale: scale, measure: measure,
+    return { demo: false, scale: scale, measure: measure, notes: notes, measureStated: measureStated, logScale: logScale,
       title: pl && pl.label ? pl.label : "Evidence synthesis", deck: "", studies: studies, pooled: p };
   }
 
@@ -217,8 +279,24 @@
     return "random-effects (REML, 95% Wald z CI, computed here)";
   }
 
+  // Studies on different effect measures: list them, each on its analysis scale, and give no summary or conclusion.
+  function renderUnpooled(d) {
+    document.getElementById("demoBanner").hidden = true;
+    var html = '<div class="letterhead"><span class="wordmark">Synthēsis</span></div><h1 class="title">' + esc(d.title) + "</h1>";
+    (d.notes || []).forEach(function (n) { html += '<p class="integrity" role="alert"><b>Check:</b> ' + esc(n) + "</p>"; });
+    html += '<h2 class="section">Results</h2><p>No pooled result, figures or conclusion are given, because the ' + d.studies.length + " studies are not on one effect measure.</p>";
+    html += '<table class="booktabs"><caption><span class="fnum">Table 1.</span> Included studies as analysed (ratio measures are log values).</caption>'
+      + "<thead><tr><th>Study</th><th>Measure</th><th>Estimate</th><th>95% CI</th><th>SE</th></tr></thead><tbody>"
+      + d.studies.map(function (s) {
+        var m = typeof s.measure === "string" && s.measure ? (RATIO_MEASURES[s.measure] ? "log " : "") + s.measure : "not stated";
+        return "<tr><td>" + esc(s.label) + "</td><td>" + esc(m) + "</td><td>" + fnum(s.est) + "</td><td>" + fnum(s.est - Z * s.se) + " to " + fnum(s.est + Z * s.se) + "</td><td>" + fnum(s.se, 3) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    document.getElementById("article").innerHTML = html;
+  }
+
   function render() {
     var d = readBuses();
+    if (!d.pooled) { renderUnpooled(d); return; }
     var ratio = d.scale === "ratio", p = d.pooled, k = d.studies.length;
     var dir = p.natural < (ratio ? 1 : 0) ? "lower" : "higher";
     var sig = (p.naturalLo > (ratio ? 1 : 0)) || (p.naturalHi < (ratio ? 1 : 0));
@@ -226,7 +304,12 @@
       : (p.computed ? computedLabel(p) : "as reported by the review");
 
     var banner = document.getElementById("demoBanner");
-    if (d.demo) { banner.hidden = false; banner.textContent = "DEMO — no live synthesis is on the bus. Run a review in allmeta, then return and press “Refresh from review”."; }
+    if (d.demo) { banner.hidden = false; banner.textContent = "DEMO — no live synthesis is on the bus. Run a review in Ahmadmeta, then return and press “Refresh from review”."; }
+    else if (p.k !== k) {
+      // The pooled result and the study list are separate shared stores; they can come from different analyses.
+      banner.hidden = false;
+      banner.textContent = "Check before using: the pooled estimate was saved for k = " + p.k + " studies, but the shared study list has " + k + ". They may not be from the same analysis; the text below says " + k + " studies.";
+    }
     else { banner.hidden = true; }
 
     var html = "";
@@ -235,7 +318,8 @@
     html += '<p class="kicker">Systematic review &amp; meta-analysis</p>';
     html += '<h1 class="title">' + esc(d.title) + "</h1>";
     if (d.deck) html += '<p class="deck">' + esc(d.deck) + "</p>";
-    html += '<p class="byline">Generated by allmeta · every figure and number is read from the synthesis data, not invented.</p>';
+    html += '<p class="byline">Generated by Ahmadmeta · every figure and number is read from the synthesis data, not invented.</p>';
+    (d.notes || []).forEach(function (n) { html += '<p class="integrity" role="alert"><b>Check:</b> ' + esc(n) + "</p>"; });
 
     // Structured abstract
     var absResult = "The pooled " + esc(d.measure) + " across " + k + " studies was <b>" + fnum(p.natural)
@@ -244,7 +328,7 @@
     html += '<div class="abstract"><h2>Abstract</h2>'
       + '<p><span class="lead">Background.</span> ' + esc(d.title) + " is assessed by pooling the available randomised evidence.</p>"
       + '<p><span class="lead">Methods.</span> ' + k + " studies were combined; the summary effect is reported on the "
-      + (ratio ? "ratio" : "difference") + " scale (" + esc(d.measure) + "), with a 95% confidence interval.</p>"
+      + (d.logScale ? "log" : d.measureStated === false ? (ratio ? "ratio" : "analysis") : (ratio ? "ratio" : "difference")) + " scale (" + esc(d.measure) + "), with a 95% confidence interval.</p>"
       + '<p><span class="lead">Results.</span> ' + absResult + "</p>"
       + '<p><span class="lead">Conclusions.</span> The pooled estimate indicates a ' + dir + " value than the comparator"
       + (sig ? ", with an interval that excludes no effect" : ", though the interval is compatible with no effect") + ".</p></div>";
@@ -293,7 +377,7 @@
 
     // Open access + how to cite
     var yearGuess = "2026";
-    html += '<div class="howtocite"><h3>How to cite</h3><div class="cite">allmeta living evidence synthesis. <i>'
+    html += '<div class="howtocite"><h3>How to cite</h3><div class="cite">Ahmadmeta living evidence synthesis. <i>'
       + esc(d.title) + "</i>. Synthēsis (living dashboard), " + yearGuess + ". DOI: not yet assigned.</div></div>";
     html += '<div class="oa"><span>© ' + yearGuess + " · CC BY 4.0 (diamond open access). Figures and numbers traced to the synthesis data.</span>"
       + '<span style="text-align:right">Published in <b>Synthēsis</b> · synthesis-medicine.org</span></div>';

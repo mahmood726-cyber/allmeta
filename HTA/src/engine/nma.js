@@ -196,6 +196,14 @@ class NetworkMetaAnalysis {
             const studyAdj = (isMultiArm && outcomeType === 'binary' &&
                 studyArms.some(a => a.events === 0 || a.events === a.n)) ? 0.5 : 0;
             const studyN = studyArms.reduce((t, a) => t + (Number(a.n) || 0), 0);
+            // The same for SMDs: every contrast of a multi-arm study is scaled by one SD, pooled over all its arms
+            // (as meta::pairwise does). With a separate pooled SD per pair, TE_AC != TE_AB + TE_BC and the
+            // network estimates changed with which arm was listed first.
+            let studySD = null;
+            if (isMultiArm && outcomeType === 'continuous') {
+                const df = studyArms.reduce((t, a) => t + (a.n - 1), 0);
+                studySD = { sd: Math.sqrt(studyArms.reduce((t, a) => t + (a.n - 1) * a.sd ** 2, 0) / df), df, N: studyN };
+            }
             let baselineVariance = 0;
             if (outcomeType === 'binary') {
                 const a = baseline.events, b = baseline.n - baseline.events;
@@ -228,7 +236,8 @@ class NetworkMetaAnalysis {
                     // Standardized mean difference
                     const smd = this.calculateSMD(
                         baseline.mean, baseline.sd, baseline.n,
-                        arm.mean, arm.sd, arm.n
+                        arm.mean, arm.sd, arm.n,
+                        studySD
                     );
                     effect = smd.d;
                     variance = smd.variance;
@@ -347,9 +356,9 @@ class NetworkMetaAnalysis {
     /**
      * Calculate standardized mean difference (Hedges' g)
      */
-    calculateSMD(m1, s1, n1, m2, s2, n2) {
-        // Pooled SD
-        const sp = Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
+    calculateSMD(m1, s1, n1, m2, s2, n2, study = null) {
+        // Pooled SD: of the two arms, or (study = { sd, df, N }) of every arm of a multi-arm study
+        const sp = study ? study.sd : Math.sqrt(((n1 - 1) * s1**2 + (n2 - 1) * s2**2) / (n1 + n2 - 2));
 
         // Cohen's d
         const d = (m2 - m1) / sp;
@@ -357,14 +366,14 @@ class NetworkMetaAnalysis {
         // Hedges' correction: the exact factor J(m) = Γ(m/2) / (sqrt(m/2) Γ((m−1)/2)), m = n1 + n2 − 2,
         // as metafor::escalc("SMD"); 1 − 3/(4m − 1) is its approximation (off by about 1e-6 at m = 50)
         // and is kept only if the shared tail library is not loaded.
-        const m = n1 + n2 - 2;
+        const m = study ? study.df : n1 + n2 - 2;
         const J = (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail._lgamma === 'function' && m > 1)
             ? Math.exp(AlmTail._lgamma(m / 2) - 0.5 * Math.log(m / 2) - AlmTail._lgamma((m - 1) / 2))
             : 1 - 3 / (4 * m - 1);
         const g = d * J;
 
         // Variance
-        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (n1 + n2));
+        const variance = (n1 + n2) / (n1 * n2) + (g ** 2) / (2 * (study ? study.N : n1 + n2));
 
         return { d: g, variance, se: Math.sqrt(variance) };
     }
@@ -1074,7 +1083,7 @@ class NetworkMetaAnalysis {
         const pValue = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
         // Estimate tau² using DerSimonian-Laird
-        const tauSq = Math.max(0, (Q - df) / this.calculateC(V, X));
+        const tauSq = df > 0 ? Math.max(0, (Q - df) / this.calculateC(W, X, XtWXinv)) : 0;
 
         // Calculate I²
         const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
@@ -1214,22 +1223,28 @@ class NetworkMetaAnalysis {
     }
 
     /**
-     * Calculate C for DerSimonian-Laird tau² estimation
+     * Denominator of the DerSimonian-Laird tau² of a network: tr(P E), P = W - W X (X'WX)^-1 X'W.
+     * E is the correlation of the random effects of the contrasts: 1 on the diagonal, 1/2 between two contrasts of one
+     * multi-arm study (they share its baseline arm). As netmeta (method.tau = "DL"); for two-arm studies as
+     * the method of moments with Q as rma.mv(yi, vi, mods = ~ 0 + X)$QE (rma() of metafor 4.8-0 centres yi first, so its own DL value is wrong without an intercept). It was sum(w) - sum(w²)/sum(w), which is right only for one
+     * comparison of two treatments: tau² came out far too small in a network, and changed with the order of the arms.
      */
-    calculateC(V, X) {
-        const nContrasts = V.length;
-        const nParams = X[0].length;
-
-        let sumW = 0;
-        let sumW2 = 0;
-
-        for (let k = 0; k < nContrasts; k++) {
-            const w = 1 / V[k];
-            sumW += w;
-            sumW2 += w ** 2;
+    calculateC(W, X, XtWXinv) {
+        const n = W.length, p = X[0].length;
+        const WX = W.map(row => Array.from({ length: p }, (_, j) => row.reduce((s, w, m) => (w === 0 ? s : s + w * X[m][j]), 0)));
+        const P = (i, j) => {
+            let v = W[i][j];
+            for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) v -= WX[i][a] * XtWXinv[a][b] * WX[j][b];
+            return v;
+        };
+        let trace = 0;
+        for (let i = 0; i < n; i++) trace += P(i, i);
+        for (const block of (this.contrastCovariances || new Map()).values()) {
+            const idx = block.contrasts.map(c => this.contrasts.indexOf(c));
+            if (idx.some(k => k < 0)) continue;
+            for (const i of idx) for (const j of idx) if (i !== j) trace += 0.5 * P(i, j);
         }
-
-        return sumW - sumW2 / sumW;
+        return trace;
     }
 
     /**
@@ -1505,16 +1520,20 @@ class NetworkMetaAnalysis {
 
         const results = [];
 
+        // Back-calculation (Dias et al. 2010), as netmeta::netsplit(method = "Back-calculation") for two-arm studies.
+        // tau2 is part of the direct variance only where the fitted model used it.
+        const tau2 = this.results.model === 'random' ? (this.results.tauSquared ?? 0) : 0;
+
         // For each comparison with direct evidence
         for (const [key, contrasts] of directComparisons) {
             const [t1, t2] = key.split('|');
 
             // Direct evidence
-            const directEffect = contrasts.reduce((s, c) => s + c.effect / c.variance, 0) /
-                                contrasts.reduce((s, c) => s + 1 / c.variance, 0);
-            const directVar = 1 / contrasts.reduce((s, c) => s + 1 / c.variance, 0);
+            // Every contrast as t2 against t1: a row entered the other way round has the opposite sign
+            const directVar = 1 / contrasts.reduce((s, c) => s + 1 / (c.variance + tau2), 0);
+            const directEffect = directVar * contrasts.reduce((s, c) => s + (c.treatment1 === t1 ? c.effect : -c.effect) / (c.variance + tau2), 0);
 
-            // Indirect evidence: NMA effect - direct effect
+            // Indirect evidence: what the network estimate holds beyond the direct one
             // Get NMA estimate for this comparison
             const idx1 = this.treatments.indexOf(t1);
             const idx2 = this.treatments.indexOf(t2);
@@ -1529,11 +1548,6 @@ class NetworkMetaAnalysis {
                 const d2 = this.results.effects.find(e => e.treatment === t2)?.mean ?? 0;
                 nmaEffect = d2 - d1;
             }
-
-            // Indirect effect and its variance
-            // Reference: Dias et al. (2010) "Checking consistency in mixed treatment comparison meta-analysis"
-            // Reference: Bucher et al. (1997) for indirect comparison methodology
-            const indirectEffect = nmaEffect;
 
             // Compute NMA variance from variance-covariance matrix if available
             // Var(d_ij) = Var(d_i) + Var(d_j) - 2*Cov(d_i, d_j) for non-reference comparisons
@@ -1555,33 +1569,15 @@ class NetworkMetaAnalysis {
                 nmaVar = nmaSE1 ** 2 + nmaSE2 ** 2;
             }
 
-            // Indirect variance using back-calculation method (Dias et al. 2010, eq. 5)
-            // The indirect estimate uses all evidence EXCEPT the direct comparison
-            // Var(indirect) = Var(NMA) * Var(direct) / (Var(direct) - Var(NMA))
-            // When direct is more precise than NMA, this indicates network contribution
-            // Simplified: Var(indirect) ≈ Var(NMA) * (1 + Var(NMA)/Var(direct))
-            let indirectVar;
-            if (directVar > nmaVar && nmaVar > 0) {
-                // Standard case: direct evidence contributes to NMA
-                // Back-calculate indirect variance: 1/Var(indirect) = 1/Var(NMA) - 1/Var(direct)
-                const precisionIndirect = Math.max(0.001, 1/nmaVar - 1/directVar);
-                indirectVar = 1 / precisionIndirect;
-            } else {
-                // Edge case: NMA variance >= direct variance
-                // This means indirect evidence is weak or inconsistent
-                // Use conservative estimate: indirect variance is large
-                indirectVar = nmaVar * 2 + (this.results.tauSquared ?? 0);
-            }
+            // 1/Var(NMA) = 1/Var(direct) + 1/Var(indirect). No information left over: no indirect route, nothing to test.
+            const indirectPrecision = 1 / nmaVar - 1 / directVar;
+            if (!(indirectPrecision > 1e-8 / directVar)) continue;
+            const indirectVar = 1 / indirectPrecision;
+            const indirectEffect = indirectVar * (nmaEffect / nmaVar - directEffect / directVar);
 
-            // Test for inconsistency: difference between direct and indirect
-            // Reference: Bucher et al. (1997); Dias et al. (2010)
+            // Direct and indirect evidence are independent, so their variances add
             const diff = directEffect - indirectEffect;
-
-            // Variance of difference: Var(direct - indirect)
-            // Direct and indirect are NOT independent - they share the NMA structure
-            // Covariance = Var(NMA) because NMA is weighted average of both
-            // Using Lu & Ades (2006) approach: Var(diff) = Var(direct) + Var(indirect) - 2*Var(NMA)
-            const varDiff = Math.max(0.001, directVar + indirectVar - 2 * nmaVar);
+            const varDiff = directVar + indirectVar;
             const seDiff = Math.sqrt(varDiff);
             const z = diff / seDiff;
             const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
@@ -1598,89 +1594,36 @@ class NetworkMetaAnalysis {
             });
         }
 
-        // Global test for inconsistency
-        // Reference: Higgins et al. (2012) "Consistency and inconsistency in network meta-analysis"
-        // Note: Simple sum of z² assumes independence, which is violated when comparisons share
-        // common treatments. We use a correlation-adjusted approach.
-
-        const nComparisons = results.length;
-
-        if (nComparisons === 0) {
+        // Global test (design-by-treatment, Higgins et al. 2012), as netmeta::decomp.design "Between designs": the network's Q
+        // minus the Q inside each comparison. Calculated for two-arm studies under the fixed-effect fit only; otherwise
+        // no p-value is given. (A sum of the z above, with an assumed correlation, rejected consistent data far too often.)
+        const twoArm = new Set(this.contrasts.map(c => c.study)).size === this.contrasts.length;
+        const df = directComparisons.size - (this.treatments.length - 1);
+        if (!twoArm || this.results.model === 'random' || !Number.isFinite(this.results.Q) || results.length === 0 || df < 1) {
             return {
                 nodeSplitting: results,
-                globalTest: {
-                    Q: 0,
-                    df: 0,
-                    pValue: 1,
-                    hasInconsistency: false,
-                    method: 'none'
-                }
+                globalTest: { method: 'not calculated', df: Math.max(0, df) }
             };
         }
-
-        // Build correlation matrix for z-scores based on shared treatments
-        // Two comparisons sharing a treatment have correlated z-scores
-        const corrMatrix = [];
-        for (let i = 0; i < nComparisons; i++) {
-            corrMatrix[i] = [];
-            const [t1i, t2i] = results[i].comparison.split(' vs ');
-            for (let j = 0; j < nComparisons; j++) {
-                if (i === j) {
-                    corrMatrix[i][j] = 1;
-                } else {
-                    const [t1j, t2j] = results[j].comparison.split(' vs ');
-                    // Comparisons share a treatment if any treatment overlaps
-                    const sharedTreatments = [t1i, t2i].filter(t => [t1j, t2j].includes(t)).length;
-                    // Correlation approximation based on shared treatments
-                    // 0 shared = independent, 1 shared = moderate correlation, 2 shared = same comparison
-                    corrMatrix[i][j] = sharedTreatments === 2 ? 1 : (sharedTreatments === 1 ? 0.5 : 0);
-                }
-            }
+        let within = 0;
+        for (const [key, contrasts] of directComparisons) {
+            const t1 = key.split('|')[0];
+            const y = contrasts.map(c => c.treatment1 === t1 ? c.effect : -c.effect);
+            const w = contrasts.map(c => 1 / c.variance);
+            const mean = y.reduce((s, v, i) => s + w[i] * v, 0) / w.reduce((s, v) => s + v, 0);
+            within += y.reduce((s, v, i) => s + w[i] * (v - mean) ** 2, 0);
         }
-
-        // Compute adjusted Q using generalized least squares approach
-        // Q_adj = z' * R^{-1} * z where R is correlation matrix
-        // For numerical stability, use pseudo-inverse if singular
-        const zScores = results.map(r => r.z);
-
-        // Try to invert correlation matrix
-        let globalQ, effectiveDF;
-        try {
-            const invCorr = this.invertMatrix(corrMatrix);
-            if (invCorr) {
-                // Q = z' * R^{-1} * z
-                globalQ = 0;
-                for (let i = 0; i < nComparisons; i++) {
-                    for (let j = 0; j < nComparisons; j++) {
-                        globalQ += zScores[i] * invCorr[i][j] * zScores[j];
-                    }
-                }
-                // Effective df based on trace of inverse
-                effectiveDF = invCorr.reduce((s, row) => s + row.reduce((a, b) => a + b, 0), 0);
-                effectiveDF = Math.max(1, Math.min(effectiveDF, nComparisons));
-            } else {
-                throw new Error('Matrix singular');
-            }
-        } catch (e) {
-            // Fallback: use simple sum with reduced df to be conservative
-            globalQ = results.reduce((s, r) => s + r.z ** 2, 0);
-            // Reduce df by average correlation to be conservative
-            const avgCorr = corrMatrix.reduce((s, row) =>
-                s + row.reduce((a, b) => a + b, 0), 0) / (nComparisons ** 2) - 1/nComparisons;
-            effectiveDF = Math.max(1, nComparisons * (1 - avgCorr));
-        }
-
-        const globalP = AlmTail.pchisqUpper(globalQ, Math.round(effectiveDF));
+        const globalQ = Math.max(0, this.results.Q - within);
+        const globalP = AlmTail.pchisqUpper(globalQ, df);
 
         return {
             nodeSplitting: results,
             globalTest: {
                 Q: globalQ,
-                df: Math.round(effectiveDF),
+                df,
                 pValue: globalP,
                 hasInconsistency: globalP < 0.05,
-                method: 'correlation-adjusted',
-                note: 'Adjusted for correlation between comparisons sharing treatments'
+                method: 'design-by-treatment'
             }
         };
     }

@@ -1,4 +1,4 @@
-"""Tier-assignment rubric for allmeta triage atlas. See spec §3."""
+"""Tier-assignment rubric for Ahmadmeta triage atlas. See spec §3."""
 
 from __future__ import annotations
 

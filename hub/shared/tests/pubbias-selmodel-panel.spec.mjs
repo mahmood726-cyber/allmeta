@@ -88,3 +88,16 @@ test('the extras worked example replaces the studies and clears a previous fit',
   await expect(page.locator('#selp-body tr')).toHaveCount(0);
   await expect(page.locator('#selp-csv')).toBeDisabled();
 });
+
+test('the weight curve is drawn for every type and removed when the input or the type changes', async ({ page }) => {
+  for (const type of ['stepfun', 'beta', 'halfnorm', 'negexp', 'logistic', 'power']) {
+    await page.selectOption('#selp-type', type);
+    await expect(page.locator('#selp-wplot')).toBeHidden();
+    await run(page).click();
+    await expect(page.locator('#selp-wplot svg path')).toHaveCount(1);
+    expect(await page.locator('#selp-wplot svg').evaluate((e) => /NaN|Infinity/.test(e.outerHTML))).toBe(false);
+  }
+  await page.fill('#src', (await page.inputValue('#src')) + '\n0.6, 0.3');
+  await expect(page.locator('#selp-wplot')).toBeHidden();
+  await expect(page.locator('#selp-wplot svg')).toHaveCount(0);
+});

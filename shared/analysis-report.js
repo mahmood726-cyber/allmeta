@@ -60,14 +60,15 @@
   }
 
   function build(c) {
-    var fx = c.fx, an = c.an, o = [];
+    var fx = c.fx, an = c.an, o = [], A = global.AlmAnalyse || require("./analyse-my-data.js");
     o.push('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(c.title || "Meta-analysis report") + '</title>');
     o.push('<style>body{font:15px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;color:#111}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem;border-bottom:1px solid #ddd}pre{background:#f6f6f6;padding:.75rem;overflow:auto;font-size:12px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.25rem .5rem;text-align:left}svg{max-width:100%;height:auto}.warn{color:#8a4b00}.err{color:#a40000}.note{color:#555;font-size:13px}</style></head><body>');
     o.push('<h1>' + esc(c.title || "Meta-analysis report") + '</h1>');
     if (c.when) o.push('<p class="note">' + esc(c.when) + '</p>');
-    o.push('<p class="note">Made in your browser by allmeta (Analyse my data). The data never left your computer. This file contains no scripts and loads nothing from the internet.</p>');
+    o.push('<p class="note">Made in your browser by Ahmadmeta (Analyse my data). The data never left your computer. This file contains no scripts and loads nothing from the internet.</p>');
     o.push('<h2>Result</h2><p><b>Pooled ' + esc(c.measureName || fx.measure || "effect") + ': ' + fmt(an.shown.est) + ' (95% CI ' + fmt(an.shown.lo) + ' to ' + fmt(an.shown.hi) + ')</b></p>');
-    o.push('<p>' + an.k + ' studies; random effects, ' + esc(an.method) + (an.knha ? ", Hartung-Knapp interval" : "") + (an.shown.pi ? "; 95% prediction interval " + fmt(an.shown.pi.lo) + " to " + fmt(an.shown.pi.hi) : "") + '; I-squared ' + fmt(an.I2) + '%, tau-squared ' + fmt(an.tau2) + '.</p>');
+    o.push('<p>' + esc(A.countText(fx.studies)) + '; random effects, ' + esc(an.method) + (an.knha ? ", Hartung-Knapp interval" : "") + (an.shown.pi ? "; 95% prediction interval " + fmt(an.shown.pi.lo) + " to " + fmt(an.shown.pi.hi) : "") + '; I-squared ' + fmt(an.I2) + '%, tau-squared ' + fmt(an.tau2) + '.</p>');
+    if (A.independenceText(fx.studies)) o.push("<p>" + esc(A.independenceText(fx.studies)) + "</p>");
     (c.interpretation || []).forEach(function (t) { o.push('<p>' + esc(t) + '</p>'); });
     o.push('<h2>Forest plot</h2>' + forestSvg(fx, an));
     o.push('<h2>Funnel plot</h2>' + (an.k >= 3 ? funnelSvg(fx, an) : '<p class="note">Fewer than 3 studies: no funnel plot.</p>'));

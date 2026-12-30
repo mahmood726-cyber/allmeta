@@ -59,7 +59,7 @@ Results (unit test):
 - The upper profile limit of `tau2` is `NA` in 14 analyses (the search stops at `tau2 + 0.5`); the profile limits of the
   effect are `NA` in 6. The page gives all of them.
 - Effects far from the standardised scale (an original with z = 17.5, effects in days or in thousandths): fixed search
-  intervals and absolute tolerances give a wrong hybrid estimate (0.875 where the root is 1.390), an interval that
+  intervals and absolute tolerances give a wrong hybrid estimate (0.875 where the root is 1.508), an interval that
   includes 0 where the exact one does not, `NA` limits and no standard error.
 - For more than two studies the p-value printed for the hybrid test is a normal approximation; it is more than 5% off
   the exact p-value in 11 analyses (seven studies: 0.0012 printed, 0.00047 exact). The page prints R's value and the
@@ -76,3 +76,15 @@ profile-likelihood interval to the Wald interval. Hybrid, hybrid⁰ and hybrid�
 
 puniform is licensed GPL (>= 2); the engine is a new implementation checked against it, and the table of critical
 values of the sum of uniforms was taken from its source.
+
+## Correction, 24 December 2026: the sum of q without cancellation
+
+For `pair.huge.original` (an original at z = 17.5 with a replication near zero) the stored root of the hybrid
+equation was 1.3897. In double precision `sum(q)` is exactly k/2 from 1.27 to 1.86 for these data (q of the original
+is about 1e-16 where q of the replication is 1 − 1e-16), and both `uniroot()` in the reference script and the page's
+root finder stopped at the same point of that stretch. The equation has one root, 1.5083261119704: for two studies
+q(original) = 1 − q(replication), and both sides are small numbers known to full relative accuracy. The page
+(`hybrid()` in `puni-star.js`) and `solve.q()` in `hybrid-reference.R` now enter every q above 1/2 as its complement
+and add the whole numbers apart. Re-solving all 27 stored equations (side right) this way in R 4.5.1 changes only
+this one (every other stored estimate and limit is reproduced to 4e-15); its two stored values (right, left) were replaced. The package's own answer
+for this pair, 0.875, is unchanged. Test: `hub/shared/tests/unit/p-curve-hybrid-cancellation.test.mjs`.

@@ -1025,6 +1025,11 @@ function _updateDataSummary() {
     const s = "generic" === t || "hr" === t ? "hr" === t ? "total events" : "studies" : "total participants";
     a.innerHTML = `\n          <span class="alert__icon">✓</span>\n          <div class="alert__content">\n            <div class="alert__text">${e.length} valid studies${n>0?", "+n.toLocaleString()+" "+s:""}. Ready for analysis.</div>\n          </div>\n        `
   }
+  const invalid = getStudyData().filter(row => !row.valid && !row.empty); // untouched rows are not studies
+  if (invalid.length) {
+    a.className = "alert alert--warning";
+    a.textContent = `Analysis blocked: incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows.`;
+  }
   AppState.studies = e
 }
 document.addEventListener("DOMContentLoaded", function() {
@@ -1150,14 +1155,15 @@ function getStudyData() {
   return Array.from(e.children).forEach((e, s) => {
     const i = e.querySelectorAll("input"),
       r = {
-        index: s + 1
+        index: s + 1,
+        empty: Array.from(i).every(x => String(x.value).trim() === "")
       };
     switch (a.forEach((e, t) => {
         const n = i[t];
-        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = "any" === e.step ? parseFloat(n.value) : parseInt(n.value), isNaN(r[e.key]) && (r[e.key] = e.key.includes("mean") || "yi" === e.key ? NaN : 0)))
+        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = n.value.trim() === "" ? NaN : Number(n.value), (!Number.isFinite(r[e.key]) || ("any" !== e.step && !Number.isInteger(r[e.key]))) && (r[e.key] = NaN)))
       }), n) {
       case "binary":
-        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
+        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t >= 0 && r.events_c >= 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
         break;
       case "continuous":
         r.valid = r.n_t > 0 && r.n_c > 0 && r.sd_t > 0 && r.sd_c > 0 && !isNaN(r.mean_t) && !isNaN(r.mean_c);
@@ -1274,7 +1280,7 @@ function calculateLogRR(e, t, n, a, s = {
 }) {
   const i = "number" == typeof s ? s : s.cc_t || .5,
     r = "number" == typeof s ? s : s.cc_c || .5;
-  0 !== e && 0 !== n || (e += i, t += i, n += r, a += r);
+  0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += r, a += r); // metafor: add 1/2 to all four cells when any cell is zero
   const o = e + t,
     l = n + a;
   return {
@@ -1283,19 +1289,26 @@ function calculateLogRR(e, t, n, a, s = {
   }
 }
 
-function calculateRD(e, t, n, a) {
-  const s = e + t,
-    i = n + a,
-    r = e / s,
-    o = n / i;
+function calculateRD(e, t, n, a, s = {
+  cc_t: .5,
+  cc_c: .5
+}) {
+  // metafor escalc(measure = "RD") default: add = 1/2, to = "only0": a study with a zero cell gets 0.5 added to all four cells
+  const i = "number" == typeof s ? s : s.cc_t || .5,
+    o = "number" == typeof s ? s : s.cc_c || .5;
+  0 !== e && 0 !== t && 0 !== n && 0 !== a || (e += i, t += i, n += o, a += o);
+  const r = e + t,
+    l = n + a,
+    d = e / r,
+    c = n / l;
   return {
-    yi: r - o,
-    vi: r * (1 - r) / s + o * (1 - o) / i
+    yi: d - c,
+    vi: d * (1 - d) / r + c * (1 - c) / l
   }
 }
 
 function calculateSMD(e, t, n, a, s, i) {
-  const r = (1 - 3 / (4 * (n + i - 2) - 1)) * ((e - a) / Math.sqrt(((n - 1) * t * t + (i - 1) * s * s) / (n + i - 2)));
+  const r = Math.exp(lgamma((n + i - 2) / 2) - Math.log(Math.sqrt((n + i - 2) / 2)) - lgamma((n + i - 3) / 2)) * ((e - a) / Math.sqrt(((n - 1) * t * t + (i - 1) * s * s) / (n + i - 2)));
   return {
     yi: r,
     vi: (n + i) / (n * i) + r * r / (2 * (n + i))
@@ -1486,16 +1499,35 @@ function convertToEffectSizes(e, t = "OR") {
   }).filter(e => null !== e.yi)
 }
 
+// DL C = sum(w) - sum(w^2)/sum(w). Sum positive cross terms when subtraction
+// loses precision (as in shared/ma-core.js); use the same C for typical variance.
+function pairwiseDLCoefficient(vi) {
+  const w = vi.map(v => 1 / v), W = sum(w), W2 = sum(w.map(v => v * v));
+  let C = W - W2 / W;
+  if (!(C > 1e-8 * W) || !(W2 > 1e-280) || !Number.isFinite(W2)) {
+    C = 0;
+    for (let i = 0; i < w.length; i++) {
+      let other = 0;
+      for (let j = 0; j < w.length; j++) if (j !== i) other += w[j];
+      C += w[i] * (other / W);
+    }
+  }
+  return C;
+}
+
 function estimateTau2_DL(e, t) {
+  // A cumulative first-study prefix is just that study; heterogeneity is not estimable.
+  if (e.length === 1 && t.length === 1 && Number.isFinite(e[0]) && Number.isFinite(t[0]) && t[0] > 0)
+    return { tau2: 0, Q: 0, df: 0, C: 0, method: "DL", converged: true, note: "One study: heterogeneity not estimable" };
   const n = e.length,
     a = t.map(e => 1 / e),
     s = sum(a),
-    i = sum(a.map(e => e * e)),
     r = sum(e.map((e, t) => a[t] * e)) / s,
     o = sum(e.map((e, t) => a[t] * Math.pow(e - r, 2))),
-    l = s - i / s;
+    l = pairwiseDLCoefficient(t);
+  if (!(l > 0) || !Number.isFinite(l) || !Number.isFinite(o)) throw new RangeError("DL fit is not numerically resolvable");
   return {
-    tau2: Math.max(0, (o - (n - 1)) / l),
+    tau2: Math.max(0, ((a).length < 2 || !(l > 0) ? 0 : (o - (n - 1)) / l)),
     Q: o,
     df: n - 1,
     C: l,
@@ -1696,8 +1728,8 @@ function estimateTau2_PM(e, t, n = 100, a = 1e-8) {
       iterations: n + 1,
       method: "PM"
     };
-    const c = o - sum(r.map(e => e * e)) / o;
-    i = Math.max(0, i + (d - (s - 1)) / c)
+    const c = /* dl-scale:e3074752f1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(r, o);
+    i = Math.max(0, i + ((r).length < 2 || !(c > 0) ? 0 : (d - (s - 1)) / c))
   }
   let d = 0;
   const c = e.map(e => Math.pow(e - l, 2)),
@@ -1871,7 +1903,7 @@ function computeInterceptProjectionStats(e, t, n) {
     r = i / s,
     o = sum(e.map((e, t) => n[t] * Math.pow(e - r, 2))),
     l = sum(n.map(e => e * e)),
-    d = s - l / s,
+    d = /* dl-scale:7b5db83cd4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(n, s),
     c = sum(n.map((e, n) => e * t[n])),
     u = sum(n.map((e, n) => e * e * t[n])),
     p = c - u / s;
@@ -2049,9 +2081,13 @@ function estimateTau2_EB(e, t, maxIter = 100, tol = 1e-8) {
   let tau2_lo = 0;
   let tau2_hi = 10;
 
-  while (Q_tau(tau2_hi) > k - p && tau2_hi < 1000) {
+  // No absolute cap: the bracket must contain the root on the supplied scale.
+  let expansions = 0;
+  while (Q_tau(tau2_hi) > k - p) {
     tau2_hi *= 2;
+    if (++expansions > 1100 || !Number.isFinite(tau2_hi)) throw new RangeError("EB tau2 could not be bracketed");
   }
+  if (k < 2 || !Number.isFinite(Q_tau(0)) || !Number.isFinite(Q_tau(tau2_hi))) throw new RangeError("EB fit is not numerically resolvable");
 
   if (Q_tau(0) <= k - p) {
     return { tau2: 0, converged: true, iterations: 0, method: "EB" };
@@ -2187,8 +2223,8 @@ function estimateTau2_DL2(e, t) {
     r = sum(s.map(e => e * e)),
     o = sum(e.map((e, t) => s[t] * e)) / i,
     l = sum(e.map((e, t) => s[t] * Math.pow(e - o, 2))),
-    d = i - r / i,
-    c = Math.max(0, (l - (n - 1)) / d);
+    d = /* dl-scale:04bba8b42f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(s, i),
+    c = Math.max(0, ((s).length < 2 || !(d > 0) ? 0 : (l - (n - 1)) / d));
   return {
     tau2: c,
     tau2_step1: a,
@@ -2268,8 +2304,8 @@ function estimateTau2_QG(e, t) {
     c = sum(l.map(e => e * e)),
     u = sum(e.map((e, t) => l[t] * e)) / d,
     p = sum(e.map((e, t) => l[t] * Math.pow(e - u, 2))),
-    m = d - c / d,
-    h = Math.max(0, (p - (n - 1)) / m);
+    m = /* dl-scale:0b5b985a19 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d),
+    h = Math.max(0, ((l).length < 2 || !(m > 0) ? 0 : (p - (n - 1)) / m));
   return {
     tau2: h,
     median: s,
@@ -2613,8 +2649,8 @@ function calculatePooledEstimate(e, t, n = 0, a = null, s = null) {
   let i = n,
     r = a,
     o = s;
-  "object" == typeof n && null !== n && (i = isFinite(n.tau2) ? Number(n.tau2) : 0, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
-  isFinite(i) && i >= 0 || (i = 0);
+  "object" == typeof n && null !== n && (i = n.tau2, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
+  if (!Number.isFinite(i) || i < 0 || (n && n.converged === false)) throw new RangeError("Cannot pool an invalid or unconverged tau2 fit");
   const l = resolveGenQWeights(t, r, o);
   let d, c, u, p;
   if (l) {
@@ -4304,11 +4340,9 @@ function calculateI2Metafor(e, t, n = null) {
   if (!isFinite(e) || e <= 0 || a < 2 || !Array.isArray(t) || 0 === t.length) return 0;
   const s = t.map(e => 1 / e).filter(e => isFinite(e) && e > 0);
   if (0 === s.length) return 0;
-  const i = sum(s),
-    r = sum(s.map(e => e * e)),
-    o = i * i - r;
-  if (!(o > 0)) return 0;
-  const l = (a - 1) * i / o;
+  const C = pairwiseDLCoefficient(t);
+  if (!(C > 0) || !Number.isFinite(C)) throw new RangeError("I2 typical variance is not numerically resolvable");
+  const l = (a - 1) / C;
   if (!isFinite(l) || l <= 0) return 0;
   const d = 100 * e / (e + l);
   return Math.max(0, Math.min(100, d))
@@ -4839,6 +4873,72 @@ function subgroupAnalysis(e, t, n, a = "REML") {
   }
 }
 
+// Residual between-study variance of the single-covariate mixed-effects meta-regression y = b0 + b1 x + u + e, by the
+// chosen estimator, with the coefficients at that variance. Same estimators as metafor rma(yi, vi, mods = ~ x, method = ...).
+// Estimators metafor does not offer for a model with a moderator (PL, GENQ, GENQM, DL2, CA, BMM, QG) use REML; `method` says so.
+function residualTau2MetaReg(y, v, x, method = "REML") {
+  const k = y.length, df = k - 2, xbar = sum(x) / k, xc = x.map(e => e - xbar);
+  const fit = tau2 => {
+    const w = v.map(e => 1 / (e + tau2)),
+      s0 = sum(w), s1 = sum(w.map((e, i) => e * xc[i])), s2 = sum(w.map((e, i) => e * xc[i] * xc[i])),
+      det = s0 * s2 - s1 * s1,
+      t0 = sum(w.map((e, i) => e * y[i])), t1 = sum(w.map((e, i) => e * xc[i] * y[i])),
+      b0 = (s2 * t0 - s1 * t1) / det, b1 = (s0 * t1 - s1 * t0) / det,
+      res = y.map((e, i) => e - b0 - b1 * xc[i]),
+      q0 = sum(w.map(e => e * e)), q1 = sum(w.map((e, i) => e * e * xc[i])), q2 = sum(w.map((e, i) => e * e * xc[i] * xc[i])),
+      trP = s0 - (s2 * q0 - 2 * s1 * q1 + s0 * q2) / det; // trace of W - W X (X'WX)^-1 X'W
+    return { w, s0, det, b0, b1, trP, rss: sum(w.map((e, i) => e * res[i] * res[i])), rss2: q0 && sum(w.map((e, i) => e * e * res[i] * res[i])) };
+  };
+  const f0 = fit(0);
+  if (!(df > 0) || !(f0.det > 0)) return null;
+  // up to far beyond the spread of the outcomes too: with tiny variances the root can lie above any fixed multiple of vmax
+  const vmax = Math.max(...v), grid = [0], ym = sum(y) / k, far = Math.max(1e10 * vmax, 100 * sum(y.map(e => (e - ym) ** 2)));
+  for (let j = -80; grid[grid.length - 1] < far; j++) grid.push(vmax * Math.pow(10, j / 8));
+  // every downward crossing of zero by g on [0, upper], to machine precision
+  const roots = g => {
+    const out = [], gs = grid.map(g);
+    for (let j = 0; j + 1 < grid.length; j++) {
+      if (!(gs[j] > 0 && gs[j + 1] <= 0)) continue;
+      let lo = grid[j], hi = grid[j + 1];
+      for (let i = 0; i < 300 && hi - lo > 1e-15 * hi; i++) {
+        const mid = (lo + hi) / 2;
+        g(mid) > 0 ? lo = mid : hi = mid
+      }
+      out.push((lo + hi) / 2)
+    }
+    return out
+  };
+  const likelihood = reml => {
+    const ll = t => { const f = fit(t); return -.5 * (sum(v.map(e => Math.log(e + t))) + (reml ? Math.log(f.det) : 0) + f.rss) };
+    let best = 0, top = ll(0);
+    for (const r of roots(t => { const f = fit(t); return f.rss2 - (reml ? f.trP : f.s0) })) { const l = ll(r); l > top && (top = l, best = r) }
+    return best
+  };
+  const generalisedQ = target => roots(t => fit(t).rss - target)[0] || 0;
+  // ordinary least squares, for HE: RSS and the trace of (I - H) V
+  const sxx = sum(xc.map(e => e * e)), ybar = sum(y) / k, slope = sum(xc.map((e, i) => e * y[i])) / sxx,
+    rssOls = sum(y.map((e, i) => Math.pow(e - ybar - slope * xc[i], 2))),
+    trMV = sum(v.map((e, i) => e * (1 - 1 / k - xc[i] * xc[i] / sxx))),
+    sj0 = sum(y.map(e => Math.pow(e - ybar, 2))) / k;
+  const by = {
+    REML: () => likelihood(!0),
+    ML: () => likelihood(!1),
+    DL: () => (f0.rss - df) / f0.trP,
+    HS: () => (f0.rss - k) / f0.s0,
+    HSk: () => (k / df * f0.rss - k) / f0.s0,
+    HE: () => (rssOls - trMV) / df,
+    SJ: () => sj0 * fit(sj0).rss / df,
+    PM: () => generalisedQ(df),
+    EB: () => generalisedQ(df),
+    PMM: () => generalisedQ(qchisq(.5, df))
+  };
+  const used = by[method] ? method : "REML",
+    note = by[method] ? null : `Residual tau2 by REML: the ${method} estimator has no version here for a model with a covariate.`,
+    tau2 = Math.max(0, by[used]()), f = fit(tau2);
+  return { method: used, note, tau2, slope: f.b1, intercept: f.b0 - f.b1 * xbar, var_slope: f.s0 / f.det, s2: f.rss / df, Q_E: f0.rss,
+    I2: 100 * tau2 / (tau2 + df / f0.trP) } // metafor's I2 for a model with moderators
+}
+
 function metaRegression(e, t, n, a = "Covariate", s = "REML") {
   if (e.length < 5) return {
     available: !1,
@@ -4855,34 +4955,30 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     o = i.map(e => t[e]),
     l = i.map(e => n[e]),
     d = r.length,
-    c = estimateTau2(r, o, s).tau2,
-    u = o.map(e => 1 / (e + c)),
-    p = sum(u),
-    m = sum(l.map((e, t) => u[t] * e)) / p,
-    h = sum(r.map((e, t) => u[t] * e)) / p,
-    v = sum(l.map((e, t) => u[t] * Math.pow(e - m, 2))),
-    g = sum(l.map((e, t) => u[t] * (e - m) * (r[t] - h))) / v,
-    f = h - g * m,
-    _ = l.map(e => f + g * e),
-    y = sum(r.map((e, t) => e - _[t]).map((e, t) => u[t] * e * e)),
+    // Mixed-effects model: every number below belongs to the residual tau2 of THIS model. They used to come from the tau2 of
+    // the model without the covariate, with Q_E weighted by it too, so the residual tau2 was often 0 and R2 100%.
+    fit = residualTau2MetaReg(r, o, l, s);
+  if (!fit || l.every(e => e === l[0])) return {
+    available: !1,
+    warning: "The covariate has the same value in every study",
+    covariate: a
+  };
+  const g = fit.slope,
+    f = fit.intercept,
     b = d - 2,
+    y = fit.Q_E,
     x = AlmTail.pchisqUpper(y, b),
-    w = p - sum(u.map(e => e * e)) / p,
-    M = Math.max(0, (y - b) / w),
+    M = fit.tau2,
     S = o.map(e => 1 / (e + M)),
-    E = (sum(S), sum(l.map((e, t) => S[t] * Math.pow(e - m, 2)))),
-    A = Math.sqrt(1 / E),
-    R = l.map(e => f + g * e),
-    I = sum(r.map((e, t) => S[t] * Math.pow(e - R[t], 2))),
-    T = Math.max(1, I / b),
-    C = A * Math.sqrt(T),
+    T = Math.max(1, fit.s2),
+    C = Math.sqrt(fit.var_slope * T),
     P = g / C,
     k = 2 * AlmTail.ptUpper(Math.abs(P), b),
     D = qt(.975, b),
     $ = g - D * C,
     N = g + D * C,
-    F = M > 0 ? (y - b) / y * 100 : 0,
-    L = estimateTau2(r, o, s).tau2,
+    F = fit.I2,
+    L = estimateTau2(r, o, fit.method).tau2,
     O = L > 0 ? 100 * (1 - M / L) : 0,
     B = Math.max(0, O),
     H = O < 0;
@@ -4898,6 +4994,8 @@ function metaRegression(e, t, n, a = "Covariate", s = "REML") {
     ci_lower: $,
     ci_upper: N,
     tau2_residual: M,
+    tau2_method: fit.method,
+    tau2_note: fit.note,
     Q_E: y,
     df_E: b,
     p_residual: x,
@@ -5870,65 +5968,410 @@ function calculatePeto_OR(e) {
   }
 }
 
-function veveaHedgesSelection(e, t, n = "moderate") {
-  const a = e.length,
-    s = t.map(e => Math.sqrt(e));
-  let i;
-  switch (n) {
-    case "moderate":
-    default:
-      i = {
-        p_lt_05: 1,
-        p_05_10: .75,
-        p_gt_10: .6
-      };
-      break;
-    case "severe":
-      i = {
-        p_lt_05: 1,
-        p_05_10: .5,
-        p_gt_10: .2
-      };
-      break;
-    case "one_tailed":
-      i = {
-        p_lt_025_right: 1,
-        p_025_05: .8,
-        p_gt_05: .5
-      }
+// ---- Fixed-weight step-function selection model (Vevea & Woods 2005, Psychol Methods 10:428-443) ----
+// Maximum likelihood for the mean and tau^2 with the publication weights GIVEN, as
+//   metafor::selmodel(rma(yi, vi, method = "ML"), type = "stepfun", steps = , delta = )  /  weightr::weightfunct(steps = , weights = ).
+// The code between the two marker lines is copied unchanged from the hub's validated engine, pubbias-tests/fixed-weights.js
+// (pinned against metafor and weightr), with the normal distribution functions of pubbias-tests/selmodel-panel.js, so that
+// this app stays self-contained. Do not edit it here: change the hub files and copy again.
+const PwFixedWeights = (function () {
+  'use strict';
+  // >>> copied from pubbias-tests/selmodel-panel.js and pubbias-tests/fixed-weights.js
+  // ---------- normal distribution (ports of R's nmath pnorm_both and qnorm) ----------
+  const PA = [2.2352520354606839287, 161.02823106855587881, 1067.6894854603709582, 18154.981253343561249, 0.065682337918207449113];
+  const PB = [47.20258190468824187, 976.09855173777669322, 10260.932208618978205, 45507.789335026729956];
+  const PC = [0.39894151208813466764, 8.8831497943883759412, 93.506656132177855979, 597.27027639480026226, 2494.5375852903726711,
+    6848.1904505362823326, 11602.651437647350124, 9842.7148383839780218, 1.0765576773720192317e-8];
+  const PD = [22.266688044328115691, 235.38790178262499861, 1519.377599407554805, 6485.558298266760755, 18615.571640885098091,
+    34900.952721145977266, 38912.003286093271411, 19685.429676859990727];
+  const PP = [0.21589853405795699, 0.1274011611602473639, 0.022235277870649807, 0.001421619193227893466, 2.9112874951168792e-5, 0.02307344176494017303];
+  const PQ = [1.28426009614491121, 0.468238212480865118, 0.0659881378689285515, 0.00378239633202758244, 7.29751555083966205e-5];
+  const M_SQRT_32 = 5.656854249492380195206754896838, M_1_SQRT_2PI = 0.398942280401432677939946059934, M_LN_SQRT_2PI = 0.918938533204672741780329736406;
+  // Returns [lower, upper] tail probabilities of the standard normal at x.
+  function pnormBoth(x) {
+    if (Number.isNaN(x)) return [NaN, NaN];
+    const y = Math.abs(x);
+    let cum, ccum, xnum, xden, temp, xsq, del;
+    if (y <= 0.67448975) {
+      if (y > 1.1102230246251565e-16) { xsq = x * x; xnum = PA[4] * xsq; xden = xsq; for (let i = 0; i < 3; i++) { xnum = (xnum + PA[i]) * xsq; xden = (xden + PB[i]) * xsq; } } else { xnum = xden = 0; }
+      temp = x * (xnum + PA[3]) / (xden + PB[3]);
+      return [0.5 + temp, 0.5 - temp];
+    }
+    if (y <= M_SQRT_32) {
+      xnum = PC[8] * y; xden = y;
+      for (let i = 0; i < 7; i++) { xnum = (xnum + PC[i]) * y; xden = (xden + PD[i]) * y; }
+      temp = (xnum + PC[7]) / (xden + PD[7]);
+      xsq = Math.trunc(y * 16) / 16; del = (y - xsq) * (y + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else if (y < 38.4674) {
+      xsq = 1 / (x * x); xnum = PP[5] * xsq; xden = xsq;
+      for (let i = 0; i < 4; i++) { xnum = (xnum + PP[i]) * xsq; xden = (xden + PQ[i]) * xsq; }
+      temp = xsq * (xnum + PP[4]) / (xden + PQ[4]); temp = (M_1_SQRT_2PI - temp) / y;
+      xsq = Math.trunc(x * 16) / 16; del = (x - xsq) * (x + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else { cum = 0; ccum = 1; }
+    return x > 0 ? [ccum, cum] : [cum, ccum];
   }
-  const r = e.map((e, t) => 2 * AlmTail.pnormUpper(Math.abs(e) / s[t])).map(e => "one_tailed" === n ? e < .025 ? i.p_lt_025_right : e < .05 ? i.p_025_05 : i.p_gt_05 : e < .05 ? i.p_lt_05 : e < .1 ? i.p_05_10 : i.p_gt_10),
-    o = estimateTau2_REML(e, t).tau2,
-    l = t.map((e, t) => r[t] / (e + o)),
-    d = sum(l),
-    c = sum(e.map((e, t) => l[t] * e)) / d,
-    u = Math.sqrt(1 / d),
-    p = t.map(e => 1 / (e + o)),
-    m = sum(p),
-    h = sum(e.map((e, t) => p[t] * e)) / m,
-    v = qnorm(.975);
+  const pnorm = (x, lower = true) => pnormBoth(x)[lower ? 0 : 1];
+  function qnorm(p, lower = true) {
+    if (!(p >= 0 && p <= 1)) return NaN;
+    if (p === 0) return lower ? -Infinity : Infinity;
+    if (p === 1) return lower ? Infinity : -Infinity;
+    const pl = lower ? p : 0.5 - p + 0.5, pu = lower ? 0.5 - p + 0.5 : p, q = pl - 0.5;
+    let r, val;
+    if (Math.abs(q) <= 0.425) {
+      r = 0.180625 - q * q;
+      return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r + 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r + 133.14166789178437745) * r + 3.387132872796366608) /
+        (((((((r * 5226.495278852545925 + 28729.085735721942674) * r + 39307.89580009271061) * r + 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r + 42.313330701600911252) * r + 1);
+    }
+    r = Math.sqrt(-Math.log(q > 0 ? pu : pl));
+    if (r <= 5) {
+      r -= 1.6;
+      val = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r + 1.42343711074968357734) /
+        (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r + 2.05319162663775882187) * r + 1);
+    } else if (r >= 816) {
+      val = r * Math.SQRT2;
+    } else {
+      r -= 5;
+      val = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r + 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r + 5.4637849111641143699) * r + 6.6579046435011037772) /
+        (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r + 0.59983220655588793769) * r + 1);
+    }
+    return q < 0 ? -val : val;
+  }
+  const LOG_SQRT_2PI = 0.9189385332046727, INV_SQRT_2PI = 0.3989422804014327;
+  const ALTS = ['greater', 'less', 'two.sided'];
+  function fail(msg) { const e = new Error(msg); e.refusal = true; throw e; }
+
+  // Cut-points and weights as the user gave them -> sorted cut-points ending in 1 and one weight per interval.
+  function spec(stepsIn, deltaIn) {
+    if (!Array.isArray(stepsIn) || !stepsIn.length) fail('Enter at least one cut-point, for example 0.025.');
+    if (!Array.isArray(deltaIn) || !deltaIn.length) fail('Enter one weight for each p-value interval.');
+    for (const s of stepsIn) if (!(typeof s === 'number' && Number.isFinite(s))) fail('Cut-points must be numbers.');
+    if (stepsIn.some((s) => s <= 0 || s > 1)) fail('Cut-points must be above 0 and at most 1.');
+    if (new Set(stepsIn).size !== stepsIn.length) fail('Each cut-point may be given only once.');
+    for (let j = 1; j < stepsIn.length; j++) if (!(stepsIn[j] > stepsIn[j - 1])) fail('Cut-points must be in increasing order, so that each weight belongs to one interval.');
+    const steps = stepsIn.slice();
+    if (steps[steps.length - 1] !== 1) steps.push(1);
+    if (deltaIn.length !== steps.length) fail('There are ' + steps.length + ' p-value intervals (the last one ends at 1) but ' + deltaIn.length + ' weight' + (deltaIn.length === 1 ? '' : 's') + '. Give one weight for each interval.');
+    for (const d of deltaIn) if (!(typeof d === 'number' && Number.isFinite(d))) fail('Weights must be numbers.');
+    if (deltaIn.some((d) => d < 0)) fail('Weights cannot be negative.');
+    if (!deltaIn.some((d) => d > 0)) fail('At least one weight must be above 0.');
+    return { steps, delta: deltaIn.slice() };
+  }
+
+  // p-values as metafor's .selmodel.pval, and the interval of each (first j with p <= steps[j]).
+  function pvalues(yi, vi, alt) {
+    return yi.map((y, i) => { const z = y / Math.sqrt(vi[i]); return alt === 'two.sided' ? 2 * pnorm(Math.abs(z), false) : pnorm(z, alt === 'less'); });
+  }
+  function groups(p, steps) { return p.map((x) => { for (let j = 0; j < steps.length; j++) if (x <= steps[j]) return j; return steps.length - 1; }); }
+
+  // Model: for every study the ascending boundaries on the scale z = y / sqrt(v_i) are the same; `zb` holds them and
+  // `seg` the interval (index into delta) of each of the zb.length + 1 segments, from the lowest segment upwards.
+  // alternative "less" is fitted as "greater" on -y (flip = -1).
+  function prepare(yi, vi, sp, alt) {
+    if (!ALTS.includes(alt)) fail('The alternative must be "greater", "less" or "two.sided".');
+    const k = yi.length, N = sp.steps.length, flip = alt === 'less' ? -1 : 1;
+    const y = yi.map((v) => flip * v), sd = vi.map(Math.sqrt);
+    const p = pvalues(yi, vi, alt), grp = groups(p, sp.steps);
+    const zb = [], seg = [];
+    if (alt === 'two.sided') {
+      const a = []; for (let j = 0; j < N - 1; j++) a.push(qnorm(sp.steps[j] / 2, false));
+      for (let j = 0; j < N - 1; j++) { zb.push(-a[j]); seg.push(j); }
+      seg.push(N - 1);
+      for (let j = N - 2; j >= 0; j--) { zb.push(a[j]); seg.push(j); }
+    } else {
+      for (let j = N - 2; j >= 0; j--) zb.push(qnorm(sp.steps[j], false));
+      for (let j = N - 1; j >= 0; j--) seg.push(j);
+    }
+    const counts = sp.steps.map((_, j) => grp.filter((x) => x === j).length);
+    const bad = grp.findIndex((j) => !(sp.delta[j] > 0));
+    if (bad >= 0) fail('Study ' + (bad + 1) + ' has a p-value of ' + p[bad].toPrecision(3) + ', in an interval with weight 0. Under these weights such a study could not have been published, so the model cannot be fitted.');
+    return { yi: y, vi, sd, k, sp, alt, flip, p, grp, counts, zb, seg, w: seg.map((j) => sp.delta[j]) };
+  }
+
+  // Log-likelihood with gradient and Hessian in (mu, tau2); mu is on the flipped scale.
+  function loglik(M, mu, tau2, order) {
+    const { yi, vi, sd, k, zb, w, sp, grp } = M, nb = zb.length;
+    let f = 0, g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+    for (let i = 0; i < k; i++) {
+      const v = vi[i] + tau2, s = Math.sqrt(v);
+      let A = 0, Am = 0, Av = 0, Amm = 0, Amv = 0, Avv = 0;
+      let uPrev = -Infinity;
+      for (let b = 0; b <= nb; b++) {
+        const u = b < nb ? (sd[i] * zb[b] - mu) / s : Infinity;
+        if (w[b] !== 0) {
+          let P;
+          if (uPrev >= 0) P = (uPrev === Infinity ? 0 : pnorm(uPrev, false)) - (u === Infinity ? 0 : pnorm(u, false));
+          else if (u <= 0) P = pnorm(u, true) - (uPrev === -Infinity ? 0 : pnorm(uPrev, true));
+          else P = 1 - (uPrev === -Infinity ? 0 : pnorm(uPrev, true)) - (u === Infinity ? 0 : pnorm(u, false));
+          A += w[b] * P;
+        }
+        if (order > 0 && b < nb) {
+          const kap = w[b] - w[b + 1];
+          if (kap !== 0) {
+            const ph = Math.exp(-0.5 * u * u) * INV_SQRT_2PI;
+            Am -= kap * ph / s; Av -= kap * ph * u / (2 * v);
+            if (order > 1) { Amm -= kap * u * ph / v; Amv -= kap * ph * (u * u - 1) / (2 * v * s); Avv += kap * ph * u * (3 - u * u) / (4 * v * v); }
+          }
+        }
+        uPrev = u;
+      }
+      if (!(A > 0)) return { f: -Infinity, g: [NaN, NaN], H: [[NaN, NaN], [NaN, NaN]] };
+      const r = yi[i] - mu;
+      f += Math.log(sp.delta[grp[i]]) - LOG_SQRT_2PI - 0.5 * Math.log(v) - 0.5 * r * r / v - Math.log(A);
+      if (order > 0) {
+        const am = Am / A, av = Av / A;
+        g0 += r / v - am; g1 += 0.5 * (r * r / v - 1) / v - av;
+        if (order > 1) {
+          h00 += -1 / v - (Amm / A - am * am);
+          h01 += -r / (v * v) - (Amv / A - am * av);
+          h11 += 0.5 / (v * v) - r * r / (v * v * v) - (Avv / A - av * av);
+        }
+      }
+    }
+    return { f, g: [g0, g1], H: [[h00, h01], [h01, h11]] };
+  }
+
+  // Maximum over mu for a given tau2: safeguarded Newton from several starts.
+  function maxMu(M, tau2, starts) {
+    let best = null;
+    const span = Math.max(...M.yi) - Math.min(...M.yi) + 6 * Math.sqrt(Math.max(...M.vi) + tau2);
+    for (let mu of starts) {
+      let cur = loglik(M, mu, tau2, 2);
+      if (!Number.isFinite(cur.f)) continue;
+      for (let it = 0; it < 200; it++) {
+        let step = cur.H[0][0] < 0 ? -cur.g[0] / cur.H[0][0] : Math.sign(cur.g[0]) * span / 20;
+        if (Math.abs(step) > span) step = Math.sign(step) * span;
+        let next = null, t = 1;
+        for (let h = 0; h < 60; h++, t /= 2) { const c = loglik(M, mu + t * step, tau2, 2); if (c.f >= cur.f) { next = c; break; } }
+        if (!next) break;
+        const moved = Math.abs(t * step); mu += t * step; const gain = next.f - cur.f; cur = next;
+        if (moved <= 1e-15 * (1 + Math.abs(mu)) || (gain <= 0 && Math.abs(cur.g[0]) < 1e-12)) break;
+      }
+      if (!best || cur.f > best.f) best = { mu, f: cur.f, g: cur.g, H: cur.H };
+    }
+    return best;
+  }
+
+  // Joint Newton on (mu, tau2 >= 0) from a starting point; returns the point reached.
+  function newton2(M, mu, tau2) {
+    let cur = loglik(M, mu, tau2, 2);
+    for (let it = 0; it < 300; it++) {
+      const [g0, g1] = cur.g, H = cur.H;
+      const onB = tau2 === 0 && g1 <= 0;
+      let d0, d1;
+      const det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+      if (onB) { d0 = H[0][0] < 0 ? -g0 / H[0][0] : g0; d1 = 0; }
+      else if (H[0][0] < 0 && det > 0) { d0 = -(H[1][1] * g0 - H[0][1] * g1) / det; d1 = -(-H[0][1] * g0 + H[0][0] * g1) / det; }
+      else { const sc = Math.max(Math.abs(H[0][0]), Math.abs(H[1][1]), 1e-300); d0 = g0 / sc; d1 = g1 / sc; }
+      let t = 1;
+      if (d1 < 0 && tau2 + d1 < 0) t = Math.min(1, tau2 / -d1);        // stop at the boundary
+      let next = null, nm = mu, nt = tau2;
+      for (let h = 0; h < 60; h++, t /= 2) {
+        nm = mu + t * d0; nt = tau2 + t * d1; if (nt < 0) nt = 0;
+        const c = loglik(M, nm, nt, 2);
+        if (c.f >= cur.f) { next = c; break; }
+      }
+      if (!next) break;
+      const moved = Math.abs(nm - mu) / (1 + Math.abs(mu)) + Math.abs(nt - tau2) / (1e-300 + Math.max(tau2, nt));
+      const gain = next.f - cur.f;
+      mu = nm; tau2 = nt; cur = next;
+      if (moved < 1e-15 || (gain <= 0 && it > 2)) break;
+    }
+    return { mu, tau2, f: cur.f, g: cur.g, H: cur.H };
+  }
+
+  /* The line searches above stop when the log-likelihood no longer rises in floating point, which leaves the score at
+   * about 1e-8 of its scale. A few plain Newton steps, each kept only when it makes the score smaller without lowering
+   * the log-likelihood by more than rounding, bring the estimate to the root of the score equations. */
+  function polish(M, r, fixedTau) {
+    let cur = r;
+    for (let it = 0; it < 8; it++) {
+      const [g0, g1] = cur.g, H = cur.H, onB = fixedTau || (cur.tau2 === 0 && g1 <= 0);
+      let d0, d1 = 0;
+      const det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+      if (onB) { if (!(H[0][0] < 0)) break; d0 = -g0 / H[0][0]; }
+      else { if (!(H[0][0] < 0 && det > 0)) break; d0 = -(H[1][1] * g0 - H[0][1] * g1) / det; d1 = -(-H[0][1] * g0 + H[0][0] * g1) / det; }
+      const nm = cur.mu + d0, nt = cur.tau2 + d1;
+      if (!(nt >= 0) || (nm === cur.mu && nt === cur.tau2)) break;
+      const c = loglik(M, nm, nt, 2);
+      const size = (q) => Math.abs(q.g[0]) * Math.sqrt(-1 / H[0][0]) + (onB ? 0 : Math.abs(q.g[1]) * Math.sqrt(Math.abs(H[0][0] / det)));
+      if (!(c.f >= cur.f - 1e-12 * (1 + Math.abs(cur.f))) || !(size(c) < size(cur))) break;
+      cur = { mu: nm, tau2: nt, f: c.f, g: c.g, H: c.H };
+    }
+    return cur;
+  }
+
+  function median(a) { const s = a.slice().sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+
+  function maximise(M, ee) {
+    const { yi, vi, k } = M;
+    let sw = 0, swy = 0; for (let i = 0; i < k; i++) { sw += 1 / vi[i]; swy += yi[i] / vi[i]; }
+    const m0 = swy / sw, mean = yi.reduce((a, b) => a + b, 0) / k, lo = Math.min(...yi), hi = Math.max(...yi);
+    const starts = [m0, mean, lo, hi, 0.5 * (lo + hi)];
+    const at0 = maxMu(M, 0, starts);
+    if (!at0) fail('The likelihood could not be evaluated for these data and weights.');
+    if (ee) { const e = polish(M, { mu: at0.mu, tau2: 0, f: at0.f, g: at0.g, H: at0.H }, true); return { mu: e.mu, tau2: 0, f: e.f, g: e.g, H: e.H, boundary: false, optima: 1 }; }
+    const mv = median(vi), vy = yi.reduce((a, y) => a + (y - mean) * (y - mean), 0) / Math.max(1, k - 1);
+    const top = 100 * Math.max(mv, vy, Math.max(...vi)), bot = 1e-6 * Math.min(...vi);
+    const grid = [0]; const n = 60; for (let q = 0; q <= n; q++) grid.push(bot * Math.pow(top / bot, q / n));
+    const prof = []; let prevMu = at0.mu;
+    for (const t of grid) { const r = t === 0 ? at0 : maxMu(M, t, [prevMu, m0, mean]); if (r) { prof.push({ t, mu: r.mu, f: r.f }); prevMu = r.mu; } }
+    // every local maximum of the profile is refined; the highest is kept
+    const cands = [];
+    for (let q = 0; q < prof.length; q++) {
+      const left = q === 0 ? -Infinity : prof[q - 1].f, right = q === prof.length - 1 ? -Infinity : prof[q + 1].f;
+      if (prof[q].f >= left && prof[q].f >= right) cands.push(prof[q]);
+    }
+    let best = null; const found = [];
+    for (const c of cands) {
+      const r = newton2(M, c.mu, c.t);
+      if (!found.some((o) => Math.abs(o.f - r.f) < 1e-8 && Math.abs(o.mu - r.mu) < 1e-6 * (1 + Math.abs(r.mu)))) found.push(r);
+      if (!best || r.f > best.f) best = r;
+    }
+    best = polish(M, best, false);
+    best.boundary = best.tau2 === 0;
+    best.optima = found.length;
+    return best;
+  }
+
+  /**
+   * Fit the step-function selection model with fixed weights.
+   * opts: steps (cut-points), delta (one weight per interval), alternative ("greater" | "less" | "two.sided"),
+   *       model ("RE" random effects by maximum likelihood, "EE" equal effects), level (0.95).
+   */
+  function fit(yi, vi, opts) {
+    opts = opts || {};
+    const alt = opts.alternative || 'greater', ee = (opts.model || 'RE') === 'EE', level = opts.level === undefined ? 0.95 : opts.level;
+    if (!(typeof level === 'number' && level > 0 && level < 1)) fail('The confidence level must be between 0 and 1.');
+    if (!Array.isArray(yi) || !Array.isArray(vi) || yi.length !== vi.length) fail('Effects and variances must have the same length.');
+    const k = yi.length;
+    for (let i = 0; i < k; i++) if (!(Number.isFinite(yi[i]) && Number.isFinite(vi[i]) && vi[i] > 0)) fail('Study ' + (i + 1) + ' needs a finite effect and a positive standard error.');
+    if (k < 2) fail('At least 2 studies are needed.');
+    const sp = spec(opts.steps, opts.delta), M = prepare(yi, vi, sp, alt);
+    const o = maximise(M, ee);
+    const crit = qnorm((1 - level) / 2, false), notes = [];
+    const tau2Free = !ee && !o.boundary;
+    const H = o.H, det = H[0][0] * H[1][1] - H[0][1] * H[0][1];
+    let se = NaN, seTau2 = NaN, cov = NaN;
+    if (tau2Free) {
+      if (H[0][0] < 0 && det > 0) { se = Math.sqrt(-H[1][1] / det); seTau2 = Math.sqrt(-H[0][0] / det); cov = H[0][1] / det; }
+      else notes.push('The log-likelihood is not curved downwards in both parameters at the estimate, so no standard errors are given.');
+    } else if (H[0][0] < 0) se = Math.sqrt(-1 / H[0][0]);
+    else notes.push('The log-likelihood is not curved downwards at the estimate, so no standard error is given.');
+    if (!ee && o.boundary) notes.push('The between-study variance is estimated at its boundary 0 (the log-likelihood falls as it rises from 0), so it is held at 0 for the standard error of the mean.');
+    if (sp.delta[0] === 0) notes.push('These weights cannot be given to metafor: selmodel() uses 1 for the first weight whatever is passed, and the first weight is 0 here.');
+    else if (sp.delta[0] !== 1) notes.push('Only the ratios of the weights matter. metafor\'s selmodel() uses 1 for the first weight whatever is passed, so to reproduce this fit in R divide all weights by the first one (the R code below does).');
+    if (o.optima > 1) notes.push('The log-likelihood has ' + o.optima + ' local maxima for these data and weights; the highest is reported.');
+    // metafor's rule for the Hessian: tau^2 below min(v_i / 10, 1e-4) is held fixed
+    const tol = Math.min(Math.min(...vi) / 10, 1e-4);
+    const metaforRule = { tau2Fixed: ee || o.tau2 < tol, se: (ee || o.tau2 < tol) ? (H[0][0] < 0 ? Math.sqrt(-1 / H[0][0]) : NaN) : se };
+    if (tau2Free && o.tau2 < tol) notes.push('metafor holds a between-study variance below ' + tol.toPrecision(3) + ' fixed when it computes standard errors (a rule that depends on the unit of measurement), and would print SE ' + metaforRule.se.toPrecision(6) + ' for the mean and none for the variance.');
+    const mu = M.flip * o.mu, z = mu / se;
+    const empty = M.counts.filter((c) => c === 0).length;
+    return {
+      k, alternative: alt, model: ee ? 'EE' : 'RE', level, steps: sp.steps, delta: sp.delta, counts: M.counts, pvalues: M.p,
+      mu, se, z, p: Number.isFinite(z) ? 2 * pnorm(Math.abs(z), false) : NaN, lower: mu - crit * se, upper: mu + crit * se,
+      tau2: o.tau2, seTau2, tau2Lower: Number.isFinite(seTau2) ? Math.max(0, o.tau2 - crit * seTau2) : NaN, tau2Upper: Number.isFinite(seTau2) ? o.tau2 + crit * seTau2 : NaN,
+      cov: Number.isFinite(cov) ? M.flip * cov : NaN, logLik: o.f, score: [M.flip * o.g[0], o.g[1]], boundary: !ee && o.boundary, optima: o.optima,
+      emptyIntervals: empty, metaforRule, notes,
+    };
+  }
+
+  /** The model without selection (every weight 1): maximum likelihood random effects, or equal effects. */
+  function unadjusted(yi, vi, opts) { return fit(yi, vi, Object.assign({}, opts, { steps: [1], delta: [1], alternative: 'greater' })); }
+  // <<< end of copied code
+  return { fit: fit, unadjusted: unadjusted };
+})();
+/* Sensitivity analysis for selective publication with fixed weights (Vevea & Woods 2005; the model of Vevea & Hedges 1995
+ * with the weights assumed, not estimated). Two-sided p-value cut at 0.05 and 0.10; relative probabilities of publication
+ * 1 / 0.75 / 0.6 ("moderate") or 1 / 0.5 / 0.2 ("severe"). The adjusted estimate is the maximum-likelihood mean under that
+ * selection; the unadjusted one is the same likelihood without selection (random effects, maximum likelihood).
+ * Before, this function multiplied each study's inverse-variance weight by its publication probability. That is the
+ * reverse of a selection model (a study that was unlikely to be published stands for MORE unseen studies), so the
+ * "adjusted" estimate moved towards the significant studies. "one_tailed": one-sided p cut at 0.025 and 0.05, weights
+ * 1 / 0.8 / 0.5, in the direction of the unadjusted estimate (no caller uses it). */
+function veveaHedgesSelection(e, t, n = "moderate") {
+  const k = e.length;
+  if (!Array.isArray(e) || !Array.isArray(t) || k !== t.length || k < 2) return {
+    available: !1,
+    severity: n,
+    k: k,
+    reason: "The selection model needs at least 2 studies with an effect and a variance."
+  };
+  const one = "one_tailed" === n,
+    sev = "severe" === n,
+    steps = one ? [.025, .05, 1] : [.05, .1, 1],
+    delta = one ? [1, .8, .5] : sev ? [1, .5, .2] : [1, .75, .6],
+    i = one ? {
+      p_lt_025_right: 1,
+      p_025_05: .8,
+      p_gt_05: .5
+    } : {
+      p_lt_05: 1,
+      p_05_10: delta[1],
+      p_gt_10: delta[2]
+    };
+  // The unadjusted fit is inside the try as well: a study with variance 0 or a missing effect is refused by the
+  // engine, and that must come back as { available: false, reason }, not as a throw that stops the Bias panel.
+  let f, base, alt;
+  try {
+    base = PwFixedWeights.unadjusted(e, t, {});
+    alt = one ? base.mu < 0 ? "less" : "greater" : "two.sided";
+    f = PwFixedWeights.fit(e, t, {
+      steps: steps,
+      delta: delta,
+      alternative: alt
+    })
+  } catch (a) {
+    if (!a.refusal) throw a;
+    return {
+      available: !1,
+      severity: n,
+      k: k,
+      weights_used: i,
+      reason: a.message
+    }
+  }
+  const c = f.mu,
+    h = base.mu,
+    u = f.se,
+    v = 1.959963984540054,
+    r = f.pvalues.map(e => delta[e <= steps[0] ? 0 : e <= steps[1] ? 1 : 2]),
+    d = c - h,
+    z = base.se > 0 ? Math.abs(d) / base.se : NaN;
   return {
     available: !0,
+    method: "Step-function selection model with fixed weights, maximum likelihood (Vevea & Woods 2005)",
     unadjusted: {
       theta: h,
-      theta_exp: Math.exp(h)
+      theta_exp: Math.exp(h),
+      se: base.se,
+      tau2: base.tau2,
+      estimator: "ML"
     },
     adjusted: {
       theta: c,
       theta_exp: Math.exp(c),
       se: u,
       ci_lower: c - v * u,
-      ci_upper: c + v * u
+      ci_upper: c + v * u,
+      tau2: f.tau2
     },
-    change: c - h,
-    change_pct: 100 * (Math.exp(c - h) - 1),
+    change: d,
+    change_pct: 100 * (Math.exp(d) - 1),
+    change_in_se: z,
     severity: n,
     weights_used: i,
+    p_value_type: one ? "one-sided (" + alt + ")" : "two-sided",
+    cut_points: steps.slice(0, 2),
     selection_weights: r,
-    k: a,
-    interpretation: Math.abs(c - h) > .1 ? "Substantial difference under selection model - publication bias may be present" : "Minimal difference - results appear robust to assumed selection",
-    caveats: ["This is a SENSITIVITY ANALYSIS assuming a specific selection mechanism", "The adjusted estimate depends on assumed selection weights", "True selection mechanism is unknown - compare multiple severity levels", "Does not account for other biases (outcome reporting, p-hacking)"],
-    reference: "Vevea JL, Hedges LV. Psych Methods 1995;1:37-55"
+    studies_per_interval: f.counts,
+    k: k,
+    notes: f.notes,
+    interpretation: "Under the assumed selection the estimate changes by " + d.toPrecision(3) + (isFinite(z) ? " (" + z.toFixed(2) + " standard errors of the unadjusted estimate)" : "") + ". This is a what-if analysis: it does not test whether selection took place.",
+    caveats: ["This is a SENSITIVITY ANALYSIS assuming a specific selection mechanism", "The adjusted estimate depends on assumed selection weights", "True selection mechanism is unknown - compare multiple severity levels", "Does not account for other biases (outcome reporting, p-hacking)", "Unadjusted and adjusted estimates are maximum-likelihood random-effects fits; the unadjusted one can differ slightly from the main (REML) result"],
+    reference: "Vevea JL, Woods CM. Psychol Methods 2005;10:428-443 (model: Vevea JL, Hedges LV. Psychometrika 1995;60:419-435)"
   }
 }
 
@@ -7519,7 +7962,7 @@ function rma_mv_multivariate(e, t, n, a, s = {}) {
           l = i.map(e => 1 / (e + b[n])),
           d = l.reduce((e, t) => e + t, 0),
           c = o.reduce((e, t, n) => e + l[n] * t * t, 0),
-          u = d - l.reduce((e, t) => e + t * t, 0) / d;
+          u = /* dl-scale:d7dc12f138 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d);
         u > 0 && (b[n] = Math.max(0, (c - (r.length - 1)) / u))
       }
     }
@@ -7659,15 +8102,274 @@ function correlationSensitivity(e, t, n, a) {
   }
 }
 
-function threeLevelMA(e, t, n) {
-  try {
-    return rma_mv_multilevel(e, t, n, {
-      method: "REML",
-      test: "z"
-    })
-  } catch (a) {
-    return threeLevelMA_simple(e, t, n)
+// ---- shared/multilevel-reml.js, inlined unchanged (three-level REML engine; defines AlmMultilevelREML) ----
+/* shared/multilevel-reml.js — three-level (multilevel) meta-analysis by REML, matching
+ * metafor::rma.mv(yi, vi, random = ~ 1 | cluster/unit, method="REML").
+ *
+ * Effect sizes (level 1, sampling variance v_i) are nested in units (level 2) nested in
+ * clusters (level 3). The marginal covariance is block-diagonal by cluster c:
+ *     Σ_c = σ²₃·1·1ᵀ + diag(σ²₂ + v_i),
+ * i.e. a level-3 (between-cluster) variance σ²₃ shared by all rows in a cluster, plus a
+ * level-2 (within-cluster, between-unit) variance σ²₂. μ is GLS; (σ²₂, σ²₃) by REML
+ * (Nelder-Mead on √variance from several starts, boundaries included, then Newton steps on the
+ * exact gradient with the bounds ≥ 0; boundary candidates are checked explicitly and accepted
+ * components are exactly 0). This local optimisation does not guarantee the global optimum
+ * for every dataset. Each cluster block is inverted in closed form via
+ * Sherman-Morrison (the σ²₃ term is rank-1), so it scales to large clusters.
+ *
+ * fit(rows) — rows: [{ cluster, y, v }, …]. Returns
+ *   { mu, se, sigma2Between (level 3), sigma2Within (level 2), logLik, k, nClusters }.
+ * Verified vs metafor on dat.konstantopoulos2011 (multilevel-reml-parity.spec.mjs).
+ * No external dependency; no network.
+ */
+(function (global) {
+  "use strict";
+  var LOG2PI = Math.log(2 * Math.PI);
+
+  function _byCluster(rows) {
+    var map = Object.create(null), order = [];
+    rows.forEach(function (r) { var c = String(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push({ y: +r.y, v: +r.v }); });
+    return order.map(function (c) { return map[c]; });
   }
+
+  // For a cluster block with D_i = σ²₂ + v_i and σ²₃ on the rank-1 term, returns the
+  // Sherman-Morrison pieces: S1=Σ1/D, Sy=Σy/D, Syy=Σy²/D, logdetD=ΣlogD, denom=1+σ²₃·S1.
+  function _block(grp, s2w, s2b) {
+    var S1 = 0, Sy = 0, Syy = 0, logdetD = 0, i;
+    for (i = 0; i < grp.length; i++) { var D = s2w + grp[i].v; if (D <= 0) D = 1e-12; var d = 1 / D; S1 += d; Sy += grp[i].y * d; Syy += grp[i].y * grp[i].y * d; logdetD += Math.log(D); }
+    var denom = 1 + s2b * S1;
+    var mean = Sy / S1, scatter = 0;
+    for (i = 0; i < grp.length; i++) { var residual = grp[i].y - mean; scatter += residual * residual / (s2w + grp[i].v); }
+    return { S1: S1, Sy: Sy, Syy: Syy, mean: mean, scatter: scatter, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
+  }
+
+  // GLS μ across clusters given (σ²₂, σ²₃).
+  function _mu(blocks, s2b) {
+    var num = 0, den = 0;
+    blocks.forEach(function (b) { num += b.Sy / b.denom; den += b.S1 / b.denom; });
+    return { mu: num / den, infoMu: den }; // 1'V⁻¹1 summed = den
+  }
+
+  // Split the residual into nonnegative within-block scatter and block-mean offset.
+  // Avoid cancellation in the expanded Sherman-Morrison quadratic.
+  function _quad(b, mu, s2b) {
+    var delta = b.mean - mu;
+    return b.scatter + delta * delta * (b.S1 / b.denom);
+  }
+
+  function _nelderMead(f, x0, step, maxit) {
+    var n = x0.length, simplex = [x0.slice()], fv = [f(x0)], i, j;
+    for (i = 0; i < n; i++) { var pt = x0.slice(); pt[i] += step; simplex.push(pt); fv.push(f(pt)); }
+    function order() { var idx = fv.map(function (v, k) { return k; }).sort(function (a, b) { return fv[a] - fv[b]; }); simplex = idx.map(function (k) { return simplex[k]; }); fv = idx.map(function (k) { return fv[k]; }); }
+    for (var it = 0; it < (maxit || 1200); it++) {
+      order();
+      var c = new Array(n).fill(0); for (i = 0; i < n; i++) for (j = 0; j < n; j++) c[j] += simplex[i][j] / n;
+      var xr = c.map(function (cc, k) { return cc + (cc - simplex[n][k]); }), fr = f(xr);
+      if (fr < fv[0]) { var xe = c.map(function (cc, k) { return cc + 2 * (xr[k] - cc); }), fe = f(xe); if (fe < fr) { simplex[n] = xe; fv[n] = fe; } else { simplex[n] = xr; fv[n] = fr; } }
+      else if (fr < fv[n - 1]) { simplex[n] = xr; fv[n] = fr; }
+      else { var xc = c.map(function (cc, k) { return cc + 0.5 * (simplex[n][k] - cc); }), fc = f(xc);
+        if (fc < fv[n]) { simplex[n] = xc; fv[n] = fc; }
+        else { for (var s2 = 1; s2 <= n; s2++) { simplex[s2] = simplex[0].map(function (x0v, k) { return x0v + 0.5 * (simplex[s2][k] - x0v); }); fv[s2] = f(simplex[s2]); } } }
+    }
+    order(); return { x: simplex[0], f: fv[0] };
+  }
+
+  function _negLL(clusters, s2w, s2b) {
+    var blocks = clusters.map(function (g) { return _block(g, s2w, s2b); });
+    var g = _mu(blocks, s2b), mu = g.mu, ll = 0;
+    blocks.forEach(function (b) { ll += b.logdet + _quad(b, mu, s2b); });
+    ll += Math.log(g.infoMu); // log|X'V⁻¹X| with X=1 ⇒ log(Σ 1'V⁻¹1)
+    return { negLL: 0.5 * ll, mu: mu, infoMu: g.infoMu };
+  }
+
+  // Exact gradient of 2 x (profiled REML negative log-likelihood) in (s2w, s2b). With
+  // d_i = 1/(s2w + v_i), per block S1 = sum d, S2 = sum d^2, r1 = sum (y-mu) d,
+  // R2 = sum (y-mu) d^2, RSS2 = sum (y-mu)^2 d^2, denom = 1 + s2b S1:
+  //   d/ds2w = sum[S1 - s2b S2/denom - RSS2 + 2 s2b r1 R2/denom - s2b^2 r1^2 S2/denom^2] - (sum S2/denom^2)/info
+  //   d/ds2b = sum[S1/denom - r1^2/denom^2] - (sum S1^2/denom^2)/info,   info = sum S1/denom.
+  // mu is the GLS mean, whose own derivative drops out (envelope).
+  function _gradient(clusters, s2w, s2b) {
+    var stats = clusters.map(function (grp) {
+      var S1 = 0, S2 = 0, Sy = 0, Sy2 = 0, Syy2 = 0, i;
+      for (i = 0; i < grp.length; i++) { var d = 1 / (s2w + grp[i].v); S1 += d; S2 += d * d; Sy += grp[i].y * d; Sy2 += grp[i].y * d * d; Syy2 += grp[i].y * grp[i].y * d * d; }
+      return { S1: S1, S2: S2, Sy: Sy, Sy2: Sy2, Syy2: Syy2, denom: 1 + s2b * S1 };
+    });
+    var num = 0, info = 0;
+    stats.forEach(function (b) { num += b.Sy / b.denom; info += b.S1 / b.denom; });
+    var mu = num / info, gw = 0, gb = 0, iw = 0, ib = 0;
+    stats.forEach(function (b) {
+      var r1 = b.Sy - mu * b.S1, R2 = b.Sy2 - mu * b.S2, RSS2 = b.Syy2 - 2 * mu * b.Sy2 + mu * mu * b.S2, dn = b.denom;
+      gw += b.S1 - s2b * b.S2 / dn - RSS2 + 2 * s2b * r1 * R2 / dn - s2b * s2b * r1 * r1 * b.S2 / (dn * dn);
+      gb += b.S1 / dn - r1 * r1 / (dn * dn);
+      iw += b.S2 / (dn * dn); ib += b.S1 * b.S1 / (dn * dn);
+    });
+    return [gw - iw / info, gb - ib / info];
+  }
+
+  // Newton polish on the exact gradient with the bounds s2w >= 0, s2b >= 0 (active set):
+  // a component sits at exactly 0 when the likelihood still falls as it leaves 0, as in
+  // metafor. `fixed[j]` holds component j at 0 throughout (unidentifiable component).
+  function _polish(clusters, x, fixed) {
+    var f = function (p) { return _negLL(clusters, p[0], p[1]).negLL; };
+    var scale = Math.max(x[0] + x[1], 1e-8), fx, it, j;
+    x = x.map(function (v, i) { return fixed[i] ? 0 : Math.max(0, v); });
+    // Check each boundary regardless of estimated heterogeneity: large sampling
+    // variances can flatten the objective before Nelder-Mead gets near zero, and
+    // the Newton Hessian may then be non-positive or numerically unresolved.
+    for (j = 0; j < 2; j++) if (!fixed[j]) {
+      var x0 = x.slice(); x0[j] = 0;
+      if (_gradient(clusters, x0[0], x0[1])[j] >= 0 && f(x0) <= f(x) + 1e-12) x = x0;
+    }
+    fx = f(x);
+    for (it = 0; it < 100; it++) {
+      var g = _gradient(clusters, x[0], x[1]);
+      var free = [0, 1].filter(function (i) { return !fixed[i] && !(x[i] === 0 && g[i] >= 0); });
+      if (!free.length) break;
+      // Hessian of the free block by central differences of the exact gradient
+      var H = free.map(function (a) {
+        var h = Math.max(1e-7 * scale, 1e-5 * x[a]), lo = x.slice(), hi = x.slice();
+        hi[a] += h; lo[a] = Math.max(0, lo[a] - h);
+        var gh = _gradient(clusters, hi[0], hi[1]), gl = _gradient(clusters, lo[0], lo[1]);
+        return free.map(function (b) { return (gh[b] - gl[b]) / (hi[a] - lo[a]); });
+      });
+      var step;
+      if (free.length === 1) step = H[0][0] > 0 ? [g[free[0]] / H[0][0]] : null;
+      else {
+        var det = H[0][0] * H[1][1] - H[0][1] * H[1][0];
+        step = (det > 0 && H[0][0] > 0) ? [(H[1][1] * g[0] - H[0][1] * g[1]) / det, (H[0][0] * g[1] - H[1][0] * g[0]) / det] : null;
+      }
+      if (!step || !step.every(Number.isFinite)) break;
+      var t = 1, moved = false;
+      for (var half = 0; half < 50; half++) {
+        var xn = x.slice();
+        free.forEach(function (a, i) { xn[a] = Math.max(0, x[a] - t * step[i]); });
+        var fn = f(xn);
+        if (fn <= fx + 1e-14 * (1 + Math.abs(fx))) {
+          moved = xn.some(function (v, i) { return Math.abs(v - x[i]) > 1e-15 * (scale + Math.abs(x[i])); });
+          x = xn; fx = fn; break;
+        }
+        t /= 2;
+      }
+      if (!moved) break;
+    }
+    return x;
+  }
+
+  function fit(rows, opts) {
+    opts = opts || {};
+    // Remove the common effect location before squared block sums and the warm
+    // start; otherwise the residual quadratic subtracts large, nearly equal terms.
+    var offset = rows.length ? +rows[0].y : 0;
+    rows = rows.map(function (r) { return { cluster: r.cluster, y: +r.y - offset, v: +r.v }; });
+    var clusters = _byCluster(rows), k = rows.length, nC = clusters.length;
+    // warm start: total heterogeneity ~ DL, split half/half between levels.
+    var sw = 0, swy = 0, i; for (i = 0; i < k; i++) { var w = 1 / rows[i].v; sw += w; swy += w * rows[i].y; }
+    var mu0 = swy / sw, Q = 0; for (i = 0; i < k; i++) Q += (1 / rows[i].v) * (rows[i].y - mu0) * (rows[i].y - mu0);
+    var t0 = Math.max(0.01, (Q - (k - 1)) / sw);
+    // parameterise by sqrt(variance) to keep ≥ 0.
+    var obj = function (p) { return _negLL(clusters, p[0] * p[0], p[1] * p[1]).negLL; };
+    var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
+    var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
+    opt = _nelderMead(obj, opt.x, 0.01, 1000);
+    // A single interior start can miss a better boundary (even with one repeated
+    // cluster). Fit both axes explicitly, include the origin, then restart the
+    // unrestricted fit from each boundary to check competing interior basins.
+    var candidates = [{ x: [0, 0], f: obj([0, 0]) }], starts = [opt];
+    [0, 1].forEach(function (axis) {
+      var point = function (x) { var p = [0, 0]; p[axis] = x[0]; return p; };
+      var edge = _nelderMead(function (x) { return obj(point(x)); }, [Math.sqrt(t0)], Math.sqrt(t0) / 2, 1500);
+      var p = point(edge.x);
+      candidates.push({ x: p, f: edge.f });
+      starts.push(_nelderMead(obj, p, Math.sqrt(t0) / 2, 1500));
+    });
+    candidates = candidates.concat(starts);
+    opt = candidates[0];
+    candidates.forEach(function (candidate) {
+      // Prefer an exact zero boundary over roundoff-equivalent interior fits.
+      if (candidate.f < opt.f - 1e-12) opt = candidate;
+    });
+    // One cluster: the between-cluster variance adds the same constant to every covariance,
+    // which REML cannot separate from the mean, so it is fixed at 0 (as metafor: "Single-level
+    // factor(s) found in 'random' argument. Corresponding 'sigma2' value(s) fixed to 0.").
+    var betweenFixed = nC === 1;
+    if (betweenFixed) {
+      var one = _nelderMead(function (q) { return _negLL(clusters, q[0] * q[0], 0).negLL; }, [Math.sqrt(t0)], Math.sqrt(t0) / 2 || 0.1, 600);
+      opt = { x: [one.x[0], 0] };
+    }
+    var polished = _polish(clusters, [opt.x[0] * opt.x[0], opt.x[1] * opt.x[1]], [false, betweenFixed]);
+    var s2w = polished[0], s2b = polished[1];
+    var fin = _negLL(clusters, s2w, s2b);
+    var se = Math.sqrt(1 / fin.infoMu);
+    var N = k, p = 1;
+    // REML logLik: −½[(N−p)log2π + log|V| + RSS + log|X'V⁻¹X|] + ½log|X'X|, X=1 ⇒ |X'X|=N.
+    var logLik = -fin.negLL - 0.5 * (N - p) * LOG2PI + 0.5 * Math.log(N);
+    var mu = fin.mu + offset;
+    return { mu: mu, se: se, sigma2Between: s2b, sigma2Within: s2w, logLik: logLik, k: k, nClusters: nC, betweenFixed: betweenFixed,
+      ciLo: mu - 1.959963984540054 * se, ciHi: mu + 1.959963984540054 * se };
+  }
+
+  var api = { fit: fit };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmMultilevelREML = api;
+})(typeof window !== "undefined" ? window : globalThis);
+// ---- end of shared/multilevel-reml.js ----
+function threeLevelMA(e, t, n) {
+  // Three-level REML fit by shared/multilevel-reml.js, inlined above (R metafor
+  // rma.mv(yi, vi, random = ~ 1 | cluster/effect)). I2 per level is that level's share of
+  // between-cluster + within-cluster + typical sampling variance (Higgins-Thompson typical
+  // variance, as in Cheung 2014), so it does not depend on the unit of the outcome.
+  const a = e.length,
+    s = [...new Set(n)].length,
+    i = function (e) {
+      return {
+        model: "Three-Level Random Effects (REML)",
+        method: "REML",
+        pooled: null,
+        structure: { k: a, nClusters: s, nStudies: s, nEffects: a },
+        interpretation: e
+      };
+    };
+  for (let n = 0; n < a; n++) {
+    if (!Number.isFinite(e[n]) || !Number.isFinite(t[n]) || !(t[n] > 0)) return i("Not calculated: every effect needs a number and a sampling variance above 0.");
+  }
+  if (a < 3) return i("Not calculated: a three-level model needs at least three effects.");
+  let r;
+  try {
+    r = AlmMultilevelREML.fit(e.map(function (e, a) { return { cluster: n[a], y: e, v: t[a] }; }));
+  } catch (e) {
+    return i("Not calculated: the three-level model could not be fitted.");
+  }
+  const o = r.sigma2Within,
+    l = r.sigma2Between;
+  if (!Number.isFinite(r.mu) || !Number.isFinite(r.se) || !Number.isFinite(o) || !Number.isFinite(l)) return i("Not calculated: the three-level model could not be fitted.");
+  let d = 0,
+    c = 0;
+  for (let e = 0; e < a; e++) d += 1 / t[e], c += 1 / (t[e] * t[e]);
+  const u = (a - 1) * d / (d * d - c),
+    p = o + l + u,
+    m = 100 * o / p,
+    h = 100 * l / p,
+    v = r.mu / r.se,
+    g = i((r.betweenFixed ? "One cluster only: the between-cluster variance is fixed at 0. " : "") + "REML three-level model: " + h.toFixed(1) + "% of the total variance is between clusters (level 3), " + m.toFixed(1) + "% within clusters (level 2) and " + (100 - h - m).toFixed(1) + "% sampling error. " + (h > m ? "Most heterogeneity is between clusters." : m > h ? "Most heterogeneity is within clusters." : "No heterogeneity is estimated at either level."));
+  return g.pooled = {
+    estimate: r.mu,
+    se: r.se,
+    ci_lower: r.ciLo,
+    ci_upper: r.ciHi,
+    zval: v,
+    pval: 2 * pnorm(-Math.abs(v))
+  }, g.varianceComponents = {
+    sigma2_within: o,
+    sigma2_between: l,
+    tau2_total: o + l,
+    sigma_within: Math.sqrt(o),
+    sigma_between: Math.sqrt(l)
+  }, g.heterogeneity = {
+    I2_level2: m,
+    I2_level3: h,
+    I2_total: m + h,
+    typical_sampling_variance: u
+  }, g.fit = { logLik: r.logLik }, g;
 }
 
 function threeLevelMA_simple(e, t, n) {
@@ -7963,9 +8665,10 @@ function mantelHaenszel(studies, measure = 'OR') {
     const logOR = Math.log(OR_MH);
 
     // Robins-Breslow-Greenland variance estimator
-    const varLogOR = (sumP * sumR) / (2 * sumR * sumR) +
+    // sumP/sumQ already accumulate P_i*R_i and Q_i*S_i; denominators are 2*R^2 and 2*S^2 alone (as in the served bundle)
+    const varLogOR = sumP / (2 * sumR * sumR) +
                      (sumPRS) / (2 * sumR * sumS) +
-                     (sumQ * sumS) / (2 * sumS * sumS);
+                     sumQ / (2 * sumS * sumS);
     const seLogOR = Math.sqrt(varLogOR);
 
     const z = logOR / seLogOR;
@@ -8044,7 +8747,15 @@ function mantelHaenszel(studies, measure = 'OR') {
     }
 
     const RD_MH = sumNum / sumDen;
-    const seRD = Math.sqrt(sumVar) / sumDen * Math.sqrt(sumDen);
+    // Greenland-Robins (1985) variance, the one metafor::rma.mh uses (the earlier Wald-type sum was far too small)
+    let gr1 = 0, gr2 = 0;
+    for (const s of studies) {
+      const { a, b, c, d } = s, n1 = a + b, n2 = c + d, n = n1 + n2;
+      if (n === 0) continue;
+      gr1 += c * (n1 / n) * (n1 / n) - a * (n2 / n) * (n2 / n) + (n1 / n) * (n2 / n) * (n2 - n1) / 2;
+      gr2 += a * (n2 - c) / n + c * (n1 - a) / n;
+    }
+    const seRD = Math.sqrt((RD_MH * gr1 + gr2 / 2) / (sumDen * sumDen));
 
     const z = RD_MH / seRD;
     const pvalue = 2 * AlmTail.pnormUpper(Math.abs(z));
@@ -8166,62 +8877,36 @@ function petoMethod(studies) {
  * @reference Cook RD. Technometrics 1977;19:15-18
  * @reference Viechtbauer W, Cheung MW. Res Synth Methods 2010;1:112-125
  */
-function cookDistance(yi, vi, tau2 = null) {
+function cookDistance(yi, vi, tau2 = null, method = "REML") {
+  // Influence diagnostics as metafor::influence(rma(yi, vi, method = method)): every leave-one-out fit re-estimates tau2
+  // (Viechtbauer & Cheung 2010). method = "fixed" keeps tau2 at the full-model value in every deletion (the earlier behaviour).
   const k = yi.length;
-
-  // Estimate tau2 if not provided (DerSimonian-Laird)
-  if (tau2 === null) {
-    const w = vi.map(v => 1 / v);
-    const sumW = w.reduce((a, b) => a + b, 0);
-    const sumW2 = w.reduce((a, b) => a + b * b, 0);
-    const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
-    let Q = 0;
-    for (let i = 0; i < k; i++) {
-      Q += w[i] * (yi[i] - theta_fe) ** 2;
-    }
-    tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
-  }
-
-  // Calculate full model estimate
+  const fixed = "fixed" === method;
+  const est = (y, v) => {
+    const r = estimateTau2(y, v, method), x = r && "object" == typeof r ? r.tau2 : r;
+    return Number.isFinite(x) ? Math.max(0, x) : 0;
+  };
+  if (tau2 === null) tau2 = fixed ? estimateTau2(yi, vi, "DL").tau2 : est(yi, vi);
   const wFull = vi.map(v => 1 / (v + tau2));
   const sumWFull = wFull.reduce((a, b) => a + b, 0);
   const thetaFull = yi.reduce((s, y, i) => s + wFull[i] * y, 0) / sumWFull;
   const varThetaFull = 1 / sumWFull;
-
   const results = [];
-  let maxCook = 0;
-  let maxCookIdx = -1;
-
+  let maxCook = 0, maxCookIdx = -1;
   for (let i = 0; i < k; i++) {
-    // Leave-one-out estimate
-    let sumW_loo = 0, sumWY_loo = 0;
-    for (let j = 0; j < k; j++) {
-      if (j !== i) {
-        sumW_loo += wFull[j];
-        sumWY_loo += wFull[j] * yi[j];
-      }
-    }
-    const theta_loo = sumWY_loo / sumW_loo;
-
-    // Cook's distance
+    const y = yi.filter((_, j) => j !== i), v = vi.filter((_, j) => j !== i);
+    const tDel = fixed ? tau2 : est(y, v);
+    const wDel = v.map(q => 1 / (q + tDel)), sDel = wDel.reduce((a, b) => a + b, 0);
+    const theta_loo = y.reduce((s, q, j) => s + wDel[j] * q, 0) / sDel;
+    const vbDel = 1 / sDel;                                   // variance of the deleted-model estimate
     const diff = thetaFull - theta_loo;
     const cookD = (diff * diff) / varThetaFull;
-
-    // Standardized residual
-    const r = (yi[i] - thetaFull) / Math.sqrt(vi[i] + tau2);
-
-    // Leverage (hat value)
     const h = wFull[i] / sumWFull;
-
-    // DFBETAS (standardized difference in coefficient)
-    const dfbetas = diff / Math.sqrt(varThetaFull);
-
-    // DFFITS
-    const dffits = r * Math.sqrt(h / (1 - h));
-
-    // Covariance ratio
-    const covRatio = (1 - h) * (k - 1) / (k - 2);
-
+    const r = (yi[i] - theta_loo) / Math.sqrt(vi[i] + tDel + vbDel);               // studentised deleted residual
+    const wAll = vi.map(q => 1 / (q + tDel)), vbPlug = 1 / wAll.reduce((a, b) => a + b, 0);   // full data, tau2 of the deletion plugged in
+    const dfbetas = diff / Math.sqrt(vbPlug);
+    const dffits = diff / Math.sqrt(h * (tDel + vi[i]));
+    const covRatio = vbDel / varThetaFull;
     results.push({
       study: i + 1,
       cookD: parseFloat(cookD.toFixed(4)),
@@ -8231,21 +8916,16 @@ function cookDistance(yi, vi, tau2 = null) {
       residual: parseFloat(r.toFixed(4)),
       covRatio: parseFloat(covRatio.toFixed(4)),
       theta_loo: parseFloat(theta_loo.toFixed(4)),
-      influential: cookD > 4 / k  // Common threshold
+      tau2_loo: parseFloat(tDel.toFixed(4)),
+      influential: cookD > 4 / k
     });
-
-    if (cookD > maxCook) {
-      maxCook = cookD;
-      maxCookIdx = i;
-    }
+    if (cookD > maxCook) { maxCook = cookD; maxCookIdx = i; }
   }
-
-  // Threshold for influential studies (4/k is common)
   const threshold = 4 / k;
   const influentialStudies = results.filter(r => r.influential);
-
   return {
     method: "Cook's Distance",
+    tau2_reestimated: !fixed,
     results: results,
     threshold: parseFloat(threshold.toFixed(4)),
     maxCookD: parseFloat(maxCook.toFixed(4)),
@@ -8564,7 +9244,7 @@ const DEMO_DATASETS = {
     name: "BCG Vaccine for TB Prevention",
     source: "Colditz et al. (1994), JAMA",
     category: "benchmark",
-    teaching_point: "Classic benchmark dataset with high heterogeneity (I² > 90%)",
+    teaching_point: "Six of the 13 BCG trials; high heterogeneity (I² about 85 to 90%)",
     studies: [{
       name: "Aronson 1948",
       events_t: 4,
@@ -8597,10 +9277,10 @@ const DEMO_DATASETS = {
       n_c: 5808
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338
     }]
   },
   ASPIRIN_CVD: {
@@ -8770,10 +9450,10 @@ const DEMO_DATASETS = {
       subgroup: "Tropical"
     }, {
       name: "Comstock 1974",
-      events_t: 180,
-      n_t: 16913,
-      events_c: 372,
-      n_c: 17854,
+      events_t: 186,
+      n_t: 50634,
+      events_c: 141,
+      n_c: 27338,
       subgroup: "Tropical"
     }]
   },
@@ -9220,7 +9900,9 @@ function runAnalysis() {
     t = e.innerHTML;
   e.classList.add("btn--loading"), e.innerHTML = '<span class="btn-spinner">⟳</span> Running...', setTimeout(() => {
     try {
-      const a = getStudyData().filter(e => e.valid);
+      const rows = getStudyData(), invalid = rows.filter(row => !row.valid && !row.empty);
+      if (invalid.length) throw new Error(`Incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows before analysis.`);
+      const a = rows.filter(row => row.valid);
       if (a.length < 2) return alert("At least 2 valid studies are required for meta-analysis."), e.classList.remove("btn--loading"), void(e.innerHTML = t);
       const s = AppState.settings.effectMeasure,
         i = convertToEffectSizes(a, s),
@@ -9232,10 +9914,7 @@ function runAnalysis() {
         u = estimateTau2(r, o, AppState.settings.tau2Method),
         p = u.tau2;
       let m;
-      !1 === u.converged && setTimeout(() => {
-        const e = document.getElementById("dataStatusAlert");
-        e && (e.className = "alert alert--warning", e.innerHTML = `\n                <span class="alert__icon">⚠️</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    <strong>${AppState.settings.tau2Method} convergence issue:</strong> \n                    ${u.note||"Fell back to DL estimate"}. Results may vary.\n                  </div>\n                </div>\n              `)
-      }, 100);
+      if (u.converged === false || !Number.isFinite(p) || p < 0) throw new Error(`${AppState.settings.tau2Method} fit is invalid or did not converge. No pooled result reported.`);
       try {
         m = calculateTau2_CI_QProfile(r, o, p)
       } catch (e) {
@@ -9648,6 +10327,13 @@ function runAnalysis() {
       }
       renderResults(), document.querySelector('[data-tab="analysis"]').click(), e.classList.remove("btn--loading"), e.innerHTML = t
     } catch (n) {
+      AppState.results = null;
+      const status = document.getElementById("dataStatusAlert");
+      if (status) { status.className = "alert alert--warning"; status.textContent = "Analysis blocked: " + n.message; }
+      for (const id of ["panel-analysis", "panel-heterogeneity", "panel-bias"]) {
+        const panel = document.getElementById(id);
+        if (panel) panel.textContent = "No result: " + n.message;
+      }
       log.error("Analysis failed:", n), alert("Analysis failed: " + n.message + "\n\nCheck console for details."), e.classList.remove("btn--loading"), e.innerHTML = t
     }
   }, 50)
@@ -9687,7 +10373,10 @@ function isRatioBasedMeasure(e) {
 
 function computeNntRangeFromPooled(e, t, n = "lower") {
   if (!e || !isFinite(e.theta)) return [];
-  const a = String(t || "").toUpperCase();
+  // The treated risk and ARR = baseline risk - treated risk do not depend on the direction setting. It only says whether
+  // fewer events ("lower") or more events ("higher") are the benefit, so whether the number is an NNT or an NNH.
+  const a = String(t || "").toUpperCase(), hi = "higher" === n,
+    other = { NNT: "NNH", NNH: "NNT" };
   if (["OR", "RR", "HR"].includes(a)) {
     const t = Math.exp(e.theta),
       n = isFinite(e.ci_lower) && isFinite(e.ci_upper) ? {
@@ -9695,14 +10384,18 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         upper: Math.exp(e.ci_upper)
       } : null,
       s = "OR" === a ? "OR" : "RR";
-    return calculateNNT_range(t, s, n)
+    return calculateNNT_range(t, s, n).map(r => hi && other[r.type] ? {
+      ...r,
+      type: other[r.type],
+      ci_interpretation: r.ci_interpretation && r.ci_interpretation.replace(/^NN[TH](?=:)|\bNN[TH](?=\))/g, x => other[x])
+    } : r)
   }
   if ("RD" === a) {
     const t = [.01, .05, .1, .2, .3, .5];
     return t.map(t => {
-      const a = "lower" === n ? -e.theta : e.theta,
-        s = Math.max(0, Math.min(1, t - a)),
-        i = t - s,
+      const raw = t + e.theta,
+        s = Math.max(0, Math.min(1, raw)),
+        i = s === raw ? -e.theta : t - s,   // -RD itself: 0.2 - 0.3 is not exactly -0.1 and gave 11, not 10
         r = Math.abs(i) > 1e-10 ? Math.ceil(1 / Math.abs(i)) : 1 / 0;
       return {
         baseline_risk: t,
@@ -9712,7 +10405,7 @@ function computeNntRangeFromPooled(e, t, n = "lower") {
         ARR_pct: 100 * i,
         NNT: r,
         NNT_exact: Math.abs(i) > 1e-10 ? Math.abs(1 / i) : 1 / 0,
-        type: i > 0 ? "NNT" : i < 0 ? "NNH" : "None"
+        type: 0 === i ? "None" : i > 0 !== hi ? "NNT" : "NNH"
       }
     })
   }
@@ -9811,7 +10504,7 @@ function renderPairwisePoolingSummaryCard(e, t) {
       u = t.pairwiseConsensus?.sensitivity?.direction_agreement,
       p = t.pairwiseConsensus?.sensitivity?.tau2_range,
       m = document.createElement("div");
-    m.id = "pairwisePoolingSummaryCard", m.className = "card", m.style.marginTop = "var(--space-6)", m.innerHTML = `\n      <div class="card__header">\n        <h2 class="card__title">Pairwise Pooling and Summary Measures</h2>\n      </div>\n      <div class="card__body" style="padding: 0;">\n        <table class="data-table data-table--mono">\n          <thead>\n            <tr>\n              <th>Model</th>\n              <th>Estimate</th>\n              <th>95% CI</th>\n              <th>tau2</th>\n              <th>p</th>\n              <th>Note</th>\n            </tr>\n          </thead>\n          <tbody>\n            ${l.map(e=>`\n              <tr>\n                <td class="font-sans">${sanitizeHTML(e.model)}</td>\n                <td>${e.estimate}</td>\n                <td>${e.ci}</td>\n                <td>${e.tau2}</td>\n                <td>${e.pval}</td>\n                <td class="text-secondary">${sanitizeHTML(e.note)}</td>\n              </tr>\n            `).join("")}\n          </tbody>\n        </table>\n        <div style="padding: var(--space-4); border-top: 1px solid var(--border-subtle);">\n          <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n            <div class="stat-card">\n              <div class="stat-card__value">${null!==c?`${c>=0?"+":""}${c.toFixed(1)}%`:"N/A"}</div>\n              <div class="stat-card__label">Relative change</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${d&&isFinite(d.ARR_pct)?`${d.ARR_pct.toFixed(2)}%`:"N/A"}</div>\n              <div class="stat-card__label">Absolute change @10% risk</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${d&&isFinite(d.NNT)?`${d.type||"NNT"} ${d.NNT}`:"N/A"}</div>\n              <div class="stat-card__label">NNT/NNH @10% risk</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${isFinite(u)?`${(100*u).toFixed(0)}%`:"N/A"}</div>\n              <div class="stat-card__label">Direction agreement</div>\n            </div>\n          </div>\n          <p class="text-xs text-secondary" style="margin-top: var(--space-2);">\n            Estimator tau2 spread: ${isFinite(p)?p.toFixed(4):"N/A"}\n          </p>\n        </div>\n      </div>\n    `;
+    m.id = "pairwisePoolingSummaryCard", m.className = "card", m.style.marginTop = "var(--space-6)", m.innerHTML = `\n      <div class="card__header">\n        <h2 class="card__title">Pairwise Pooling and Summary Measures</h2>\n      </div>\n      <div class="card__body" style="padding: 0;">\n        <table class="data-table data-table--mono">\n          <thead>\n            <tr>\n              <th>Model</th>\n              <th>Estimate</th>\n              <th>95% CI</th>\n              <th>tau2</th>\n              <th>p</th>\n              <th>Note</th>\n            </tr>\n          </thead>\n          <tbody>\n            ${l.map(e=>`\n              <tr>\n                <td class="font-sans">${sanitizeHTML(e.model)}</td>\n                <td>${e.estimate}</td>\n                <td>${e.ci}</td>\n                <td>${e.tau2}</td>\n                <td>${e.pval}</td>\n                <td class="text-secondary">${sanitizeHTML(e.note)}</td>\n              </tr>\n            `).join("")}\n          </tbody>\n        </table>\n        <div style="padding: var(--space-4); border-top: 1px solid var(--border-subtle);">\n          <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n            <div class="stat-card">\n              <div class="stat-card__value">${null!==c?`${c>=0?"+":""}${c.toFixed(1)}%`:"N/A"}</div>\n              <div class="stat-card__label">Relative change</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${d&&isFinite(d.ARR_pct)?`${d.ARR_pct<0?"+":""}${(-d.ARR_pct).toFixed(2)}%`:"N/A"}</div>\n              <div class="stat-card__label">Absolute change @10% risk</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${d&&isFinite(d.NNT)?`${d.type||"NNT"} ${d.NNT}`:"N/A"}</div>\n              <div class="stat-card__label">NNT/NNH @10% risk</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__value">${isFinite(u)?`${(100*u).toFixed(0)}%`:"N/A"}</div>\n              <div class="stat-card__label">Direction agreement</div>\n            </div>\n          </div>\n          <p class="text-xs text-secondary" style="margin-top: var(--space-2);">\n            Estimator tau2 spread: ${isFinite(p)?p.toFixed(4):"N/A"}\n          </p>\n        </div>\n      </div>\n    `;
     const h = Array.from(e.querySelectorAll(".card__title")).find(e => /Prediction Intervals/i.test(e.textContent || "")),
       v = h ? h.closest(".card") : null;
     v ? v.insertAdjacentElement("beforebegin", m) : e.prepend(m)
@@ -11064,7 +11757,7 @@ function renderBiasPanel(e) {
     const t = document.getElementById("panel-bias");
     if (!t) return void log.error("Bias panel not found!");
     if (!(e.egger && e.peters && e.trimfill && e.metaoverfit && e.loo)) return log.error("Bias assessment data missing"), void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: Bias data not available</p></div></div>');
-    t.innerHTML = `\n          <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-6);">\n            \x3c!-- Egger's Test --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📐 Egger's Test</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.egger.intercept?e.egger.intercept.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Intercept</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value ${e.egger.p_value<.1?"text-warning":""}">${void 0!==e.egger.p_value?e.egger.p_value.toFixed(4):"N/A"}</div>\n                    <div class="stat-card__label">p-value</div>\n                  </div>\n                </div>\n                \n                <div class="alert ${e.egger.p_value<.1?"alert--warning":"alert--success"}" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">${e.egger.p_value<.1?"⚠️":"✓"}</span>\n                  <div class="alert__content">\n                    <div class="alert__text">${e.egger.interpretation||"N/A"}</div>\n                  </div>\n                </div>\n              </div>\n            </div>\n            \n            \x3c!-- Peters' Test (for binary outcomes) --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📐 Peters' Test (Binary)</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.peters.slope?e.peters.slope.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Slope</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value ${e.peters.p_value<.1?"text-warning":""}">${void 0!==e.peters.p_value?e.peters.p_value.toFixed(4):"N/A"}</div>\n                    <div class="stat-card__label">p-value</div>\n                  </div>\n                </div>\n                \n                <div class="alert ${e.peters.p_value<.1?"alert--warning":"alert--success"}" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">${e.peters.p_value<.1?"⚠️":"✓"}</span>\n                  <div class="alert__content">\n                    <div class="alert__text">${e.peters.interpretation||"N/A"}</div>\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n        \n        \x3c!-- E-Value for Unmeasured Confounding --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🛡️ E-Value (Unmeasured Confounding)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.evalue&&void 0!==e.evalue.point&&isFinite(e.evalue.point)?e.evalue.point.toFixed(2):"N/A"}</div>\n                <div class="stat-card__label">E-value (Point Estimate)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.evalue&&null!==e.evalue.ci&&isFinite(e.evalue.ci)?e.evalue.ci.toFixed(2):"-"}</div>\n                <div class="stat-card__label">E-value (CI Limit)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.evalue&&e.evalue.ciExcludesNull?"Yes":"No"}</div>\n                <div class="stat-card__label">CI Excludes Null</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.evalue?e.evalue.interpretation:"E-value not calculated"}</div>\n              </div>\n            </div>\n            \n            <details style="margin-top: var(--space-4);">\n              <summary class="text-sm text-secondary" style="cursor: pointer;">What does the E-value mean?</summary>\n              <div class="text-sm" style="margin-top: var(--space-2); padding: var(--space-3); background: var(--surface-overlay); border-radius: var(--radius-md);">\n                <p style="margin-bottom: var(--space-2);">\n                  The <strong>E-value</strong> is the minimum strength of association (on the risk ratio scale) that an unmeasured confounder would need to have with <em>both</em> the treatment <em>and</em> the outcome to fully explain away the observed effect.\n                </p>\n                <p style="margin-bottom: var(--space-2);"><strong>Interpretation:</strong></p>\n                <ul style="margin-left: var(--space-4); list-style: disc;">\n                  <li>E &lt; 1.5: Very weak - minimal confounding could explain</li>\n                  <li>E = 1.5-2.0: Weak - modest confounding could explain</li>\n                  <li>E = 2.0-3.0: Moderate - reasonable robustness</li>\n                  <li>E = 3.0-5.0: Strong - good robustness</li>\n                  <li>E &gt; 5.0: Very strong - unlikely explained by confounding</li>\n                </ul>\n                <p style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-tertiary);">\n                  Reference: VanderWeele TJ, Ding P. Ann Intern Med 2017;167:268-274\n                </p>\n              </div>\n            </details>\n          </div>\n        </div>\n        \n        \x3c!-- Trim and Fill --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">✂️ Trim and Fill (Duval & Tweedie)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(5, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.trimfill.k0_imputed?e.trimfill.k0_imputed:"N/A"}</div>\n                <div class="stat-card__label">Studies Imputed</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.trimfill.side||"N/A"}</div>\n                <div class="stat-card__label">Side</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.trimfill.original&&void 0!==e.trimfill.original.effect_exp?e.trimfill.original.effect_exp.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Original Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.trimfill.adjusted&&void 0!==e.trimfill.adjusted.effect_exp?e.trimfill.adjusted.effect_exp.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Adjusted Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${void 0!==e.trimfill.change_pct&&Math.abs(e.trimfill.change_pct)>10?"text-warning":""}">${void 0!==e.trimfill.change_pct?`${e.trimfill.change_pct>0?"+":""}${e.trimfill.change_pct.toFixed(1)}%`:"N/A"}</div>\n                <div class="stat-card__label">Change</div>\n              </div>\n            </div>\n            \n            ${e.trimfill.k0_imputed>0?`\n              <div class="alert alert--warning" style="margin-top: var(--space-4);">\n                <span class="alert__icon">⚠️</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    ${e.trimfill.k0_imputed} missing studies imputed on the ${e.trimfill.side||"unknown"} side, \n                    adjusting the effect by ${void 0!==e.trimfill.change_pct?Math.abs(e.trimfill.change_pct).toFixed(1):"N/A"}%.\n                    This suggests potential publication bias.\n                  </div>\n                </div>\n              </div>\n            `:'\n              <div class="alert alert--success" style="margin-top: var(--space-4);">\n                <span class="alert__icon">✓</span>\n                <div class="alert__content">\n                  <div class="alert__text">No asymmetry detected. No studies imputed.</div>\n                </div>\n              </div>\n            '}\n          </div>\n        </div>\n        \n        \x3c!-- Metaoverfit Assessment --\x3e\n        ${e.metaoverfit?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⚠️ Metaoverfit Assessment</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.metaoverfit.k||"N/A"}</div>\n                <div class="stat-card__label">Studies (k)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.metaoverfit.p||"N/A"}</div>\n                <div class="stat-card__label">Parameters (p)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${"LOW"===e.metaoverfit.risk_level?"text-success":"MODERATE"===e.metaoverfit.risk_level?"text-warning":"text-danger"}">${void 0!==e.metaoverfit.ratio?e.metaoverfit.ratio.toFixed(1):"N/A"}</div>\n                <div class="stat-card__label">k:p Ratio</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metaoverfit.ESS?e.metaoverfit.ESS.toFixed(1):"N/A"}</div>\n                <div class="stat-card__label">Effective Sample Size</div>\n              </div>\n            </div>\n            \n            <div class="alert ${"LOW"===e.metaoverfit.risk_level?"alert--success":"MODERATE"===e.metaoverfit.risk_level?"alert--warning":"alert--danger"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${"LOW"===e.metaoverfit.risk_level?"✓":"⚠️"}</span>\n              <div class="alert__content">\n                <div class="alert__title">${e.metaoverfit.risk_level||"N/A"} Overfitting Risk</div>\n                <div class="alert__text">${e.metaoverfit.interpretation||"N/A"} — ${e.metaoverfit.recommendation||""}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Optimism-Corrected Estimates --\x3e\n        ${e.optimism?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎯 Bootstrap Optimism Correction</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.optimism.apparent?formatEffect(e.optimism.apparent.effect,e.measure):"N/A"}</div>\n                <div class="stat-card__label">Apparent Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.optimism.corrected?formatEffect(e.optimism.corrected.effect,e.measure):"N/A"}</div>\n                <div class="stat-card__label">Corrected Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.optimism.shrinkage_factor?(100*e.optimism.shrinkage_factor).toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">Shrinkage Factor</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.optimism.bootstrap_samples||"N/A"}</div>\n                <div class="stat-card__label">Bootstrap Samples</div>\n              </div>\n            </div>\n            \n            <p class="text-sm text-secondary" style="margin-top: var(--space-4);">\n              ${e.optimism.interpretation||"N/A"}: The apparent effect may be ${void 0!==e.optimism.shrinkage_factor?e.optimism.shrinkage_factor<.9?"substantially":e.optimism.shrinkage_factor<.95?"somewhat":"minimally":""} \n              optimistic due to model overfitting.\n            </p>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- LOO Summary --\x3e\n        ${e.loo&&e.loo.loo_results&&e.loo.loo_results.length>0?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔄 Leave-One-Out Summary</h2>\n          </div>\n          <div class="card__body">\n            <p class="text-sm" style="margin-bottom: var(--space-3);">\n              Effect range when each study removed: \n              <span class="font-mono">${formatEffect(Math.min(...e.loo.loo_results.map(e=>e.effect)),e.measure)}</span> – \n              <span class="font-mono">${formatEffect(Math.max(...e.loo.loo_results.map(e=>e.effect)),e.measure)}</span>\n            </p>\n            \n            <p class="text-sm text-secondary">\n              I² range: ${e.loo.loo_results.length>0?Math.min(...e.loo.loo_results.map(e=>e.I2||0)).toFixed(1):"N/A"}% – ${e.loo.loo_results.length>0?Math.max(...e.loo.loo_results.map(e=>e.I2||0)).toFixed(1):"N/A"}%\n            </p>\n          </div>\n        </div>\n        \n        \x3c!-- LOO Table --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📋 Leave-One-Out Details</h2>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table data-table--mono">\n              <thead>\n                <tr>\n                  <th>Study Removed</th>\n                  <th>Effect</th>\n                  <th>95% CI</th>\n                  <th>I²</th>\n                  <th>Δ Effect</th>\n                  <th>Δ I²</th>\n                </tr>\n              </thead>\n              <tbody>\n                ${e.loo.loo_results.map(t=>`\n                  <tr>\n                    <td class="font-sans">${t.study||"N/A"}</td>\n                    <td>${formatEffect(t.effect,e.measure)}</td>\n                    <td>${formatEffect(t.ci_lower,e.measure)} – ${formatEffect(t.ci_upper,e.measure)}</td>\n                    <td>${void 0!==t.I2?t.I2.toFixed(1):"N/A"}%</td>\n                    <td class="${void 0!==t.effect_change&&Math.abs(t.effect_change)>.05?"text-warning":""}">${void 0!==t.effect_change?`${t.effect_change>0?"+":""}${(100*t.effect_change).toFixed(2)}%`:"N/A"}</td>\n                    <td>${void 0!==t.I2_change?`${t.I2_change>0?"+":""}${t.I2_change.toFixed(1)}pp`:"N/A"}</td>\n                  </tr>\n                `).join("")}\n              </tbody>\n            </table>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Baujat Plot --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header" style="display: flex; justify-content: space-between; align-items: center;">\n            <h2 class="card__title">📈 Baujat Plot</h2>\n            <div class="btn-group" role="group" aria-label="Download Baujat plot" style="display: flex; gap: 2px;">\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'svg')" title="Download SVG" aria-label="Download Baujat plot as SVG">SVG</button>\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'png')" title="Download PNG" aria-label="Download Baujat plot as PNG">PNG</button>\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'jpg')" title="Download JPG" aria-label="Download Baujat plot as JPG">JPG</button>\n            </div>\n          </div>\n          <div class="card__body">\n            <div id="baujatPlot" class="plot-container"></div>\n            <p class="text-xs text-secondary" style="margin-top: var(--space-2);">\n              X-axis: Contribution to Q statistic (heterogeneity). Y-axis: Influence on pooled estimate.\n            </p>\n          </div>\n        </div>\n        \n        ${e.subgroups&&e.subgroups.available?`\n        \x3c!-- Subgroup Analysis --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🏷️ Subgroup Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div style="overflow-x: auto;">\n              <table class="data-table">\n                <thead>\n                  <tr>\n                    <th>Subgroup</th>\n                    <th>k</th>\n                    <th>Effect</th>\n                    <th>95% CI</th>\n                    <th>τ²</th>\n                    <th>I²</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.subgroups.subgroups.map(t=>`\n                    <tr>\n                      <td class="font-sans font-semibold">${t.name}</td>\n                      <td>${t.k}</td>\n                      <td>${formatEffect(t.theta,e.measure)}</td>\n                      <td>${void 0===t.ci_lower||isNaN(t.ci_lower)?"—":formatEffect(t.ci_lower,e.measure)+" – "+formatEffect(t.ci_upper,e.measure)}</td>\n                      <td>${void 0!==t.tau2?t.tau2.toFixed(4):"—"}</td>\n                      <td>${void 0!==t.I2?t.I2.toFixed(1)+"%":"—"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n            \n            ${e.subgroups.test?`\n            <div class="alert ${e.subgroups.test.p_value<.1?"alert--warning":"alert--info"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${e.subgroups.test.p_value<.1?"⚠️":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__title">Test for Subgroup Differences</div>\n                <div class="alert__text">\n                  Q<sub>between</sub> = ${void 0!==e.subgroups.test.Q_between?e.subgroups.test.Q_between.toFixed(2):"N/A"}, \n                  df = ${e.subgroups.test.df_between||"N/A"}, \n                  p = ${void 0!==e.subgroups.test.p_value?e.subgroups.test.p_value.toFixed(4):"N/A"}<br>\n                  ${e.subgroups.test.interpretation||""}\n                </div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        ${e.metareg&&e.metareg.available?`\n        \x3c!-- Meta-Regression --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📊 Meta-Regression: ${e.metareg.covariate||"Unknown"}</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.slope?e.metareg.slope.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Slope (β₁)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${e.metareg.p_value<.05?"text-success":""}">${void 0!==e.metareg.p_value?e.metareg.p_value.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">p-value</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.R2?e.metareg.R2.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">R² (explained)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.tau2_residual?e.metareg.tau2_residual.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">τ² residual</div>\n              </div>\n            </div>\n            \n            <div class="text-sm text-secondary" style="margin-bottom: var(--space-3);">\n              Slope 95% CI: ${void 0!==e.metareg.ci_lower?e.metareg.ci_lower.toFixed(4):"N/A"} to ${void 0!==e.metareg.ci_upper?e.metareg.ci_upper.toFixed(4):"N/A"}\n            </div>\n            \n            <div class="alert ${e.metareg.p_value<.05?"alert--success":"alert--info"}">\n              <span class="alert__icon">${e.metareg.p_value<.05?"✓":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.metareg.interpretation||"N/A"}</div>\n              </div>\n            </div>\n            \n            <div id="metaregPlot" class="plot-container" style="margin-top: var(--space-4);"></div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Advanced Selection Models --\x3e\n        ${e.selectionModelStep||e.copasModel?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎯 Selection Models (Publication Bias Adjustment)</h2>\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-4);">\n              ${e.selectionModelStep?`\n              <div>\n                <h4 style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-2);">Vevea-Hedges Step Model</h4>\n                <div class="stat-grid" style="grid-template-columns: 1fr 1fr;">\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.selectionModelStep.unadjusted&&void 0!==e.selectionModelStep.unadjusted.theta?e.selectionModelStep.unadjusted.theta.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Unadjusted θ</div>\n                  </div>\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value stat-card__value--accent">${e.selectionModelStep.adjusted&&void 0!==e.selectionModelStep.adjusted.theta?e.selectionModelStep.adjusted.theta.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Adjusted θ</div>\n                  </div>\n                </div>\n                <div class="text-xs text-secondary" style="margin-top: var(--space-2);">\n                  Change: ${void 0!==e.selectionModelStep.changePct?e.selectionModelStep.changePct.toFixed(1):"N/A"}%\n                </div>\n              </div>\n              `:""}\n              \n              ${e.copasModel?`\n              <div>\n                <h4 style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-2);">Copas Sensitivity Bounds</h4>\n                <div class="stat-grid" style="grid-template-columns: 1fr 1fr;">\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.copasModel.bounds&&void 0!==e.copasModel.bounds.lower?e.copasModel.bounds.lower.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Lower Bound</div>\n                  </div>\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.copasModel.bounds&&void 0!==e.copasModel.bounds.upper?e.copasModel.bounds.upper.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Upper Bound</div>\n                  </div>\n                </div>\n                <div class="text-xs text-secondary" style="margin-top: var(--space-2);">\n                  ${e.copasModel.robustness||"N/A"}\n                </div>\n              </div>\n              `:""}\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Cumulative Meta-Analysis --\x3e\n        ${e.cumulative?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📈 Cumulative Meta-Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              ${e.cumulative.firstSignificant?`\n              <div class="stat-card">\n                <div class="stat-card__value">${e.cumulative.firstSignificant.k}</div>\n                <div class="stat-card__label">First Significant (k)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.cumulative.firstSignificant.year}</div>\n                <div class="stat-card__label">Year</div>\n              </div>\n              `:'\n              <div class="stat-card">\n                <div class="stat-card__value">—</div>\n                <div class="stat-card__label">Never Significant</div>\n              </div>\n              '}\n              ${e.cumulative.stability?`\n              <div class="stat-card">\n                <div class="stat-card__value ${e.cumulative.stability.stable?"text-success":"text-warning"}">${e.cumulative.stability.stable?"✓ Stable":"⚠ Unstable"}</div>\n                <div class="stat-card__label">Stability</div>\n              </div>\n              `:""}\n              ${e.cumulative.trend?`\n              <div class="stat-card">\n                <div class="stat-card__value">${"attenuating"===e.cumulative.trend.direction?"↘":"↗"} ${e.cumulative.trend.direction}</div>\n                <div class="stat-card__label">Trend</div>\n              </div>\n              `:""}\n            </div>\n            \n            <div id="cumulativePlot" class="plot-container" style="height: 300px;"></div>\n            \n            ${e.cumulative.stability?`\n            <div class="alert ${e.cumulative.stability.stable?"alert--success":"alert--info"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${e.cumulative.stability.stable?"✓":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.cumulative.stability.interpretation}</div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Influence Diagnostics --\x3e\n        ${e.influenceDiag?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔍 Influence Diagnostics</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              <div class="stat-card">\n                <div class="stat-card__value ${e.influenceDiag.summary&&e.influenceDiag.summary.nInfluential>0?"text-warning":"text-success"}">${e.influenceDiag.summary?e.influenceDiag.summary.nInfluential:"N/A"}</div>\n                <div class="stat-card__label">Influential Studies</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&void 0!==e.influenceDiag.summary.maxDFBETAS?e.influenceDiag.summary.maxDFBETAS.toFixed(2):"N/A"}</div>\n                <div class="stat-card__label">Max |DFBETAS|</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&e.influenceDiag.summary.thetaRange?`${e.influenceDiag.summary.thetaRange[0].toFixed(3)} to ${e.influenceDiag.summary.thetaRange[1].toFixed(3)}`:"N/A"}</div>\n                <div class="stat-card__label">θ Range (LOO)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&e.influenceDiag.summary.I2Range?`${e.influenceDiag.summary.I2Range[0].toFixed(1)}% to ${e.influenceDiag.summary.I2Range[1].toFixed(1)}%`:"N/A"}</div>\n                <div class="stat-card__label">I² Range (LOO)</div>\n              </div>\n            </div>\n            \n            <div class="alert ${e.influenceDiag.summary&&0===e.influenceDiag.summary.nInfluential?"alert--success":"alert--warning"}">\n              <span class="alert__icon">${e.influenceDiag.summary&&0===e.influenceDiag.summary.nInfluential?"✓":"⚠️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.influenceDiag.interpretation||"N/A"}</div>\n              </div>\n            </div>\n            \n            ${e.influenceDiag.summary&&e.influenceDiag.summary.nInfluential>0&&e.influenceDiag.studies?`\n            <details style="margin-top: var(--space-3);">\n              <summary class="text-sm text-secondary" style="cursor: pointer;">View influential studies details</summary>\n              <div style="margin-top: var(--space-2); font-size: var(--text-sm);">\n                ${e.influenceDiag.studies.filter(e=>e.influential).map(e=>`\n                  <div style="padding: var(--space-2); background: var(--surface-overlay); border-radius: var(--radius-md); margin-bottom: var(--space-2);">\n                    <strong>${e.name||"Unknown"}</strong>: DFBETAS = ${void 0!==e.dfbetas?e.dfbetas.toFixed(2):"N/A"}, Std. Resid = ${void 0!==e.residual_std?e.residual_std.toFixed(2):"N/A"}\n                  </div>\n                `).join("")}\n              </div>\n            </details>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Three-Level Model (if clustered) --\x3e\n        ${e.threeLevelResult?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🏗️ Three-Level Model (Multilevel)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.structure.nStudies}</div>\n                <div class="stat-card__label">Clusters</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.structure?e.threeLevelResult.structure.nEffects:"N/A"}</div>\n                <div class="stat-card__label">Effects</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.heterogeneity&&void 0!==e.threeLevelResult.heterogeneity.I2_level2?e.threeLevelResult.heterogeneity.I2_level2.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">I² Level 2</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.heterogeneity&&void 0!==e.threeLevelResult.heterogeneity.I2_level3?e.threeLevelResult.heterogeneity.I2_level3.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">I² Level 3</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.threeLevelResult.interpretation||"N/A"}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Robust Variance Estimation --\x3e\n        ${e.rveResult?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🛡️ Robust Variance Estimation (RVE)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.se_naive?e.rveResult.pooled.se_naive.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Naive SE</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.se_robust?e.rveResult.pooled.se_robust.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Robust SE</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.comparison&&void 0!==e.rveResult.comparison.seRatio?e.rveResult.comparison.seRatio.toFixed(2):"N/A"}×</div>\n                <div class="stat-card__label">SE Ratio</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.df?e.rveResult.pooled.df.toFixed(0):"N/A"}</div>\n                <div class="stat-card__label">df (Satterthwaite)</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.rveResult.comparison?e.rveResult.comparison.interpretation:"N/A"}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Survival Analysis (for HR) --\x3e\n        ${e.survivalAnalysis?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⏱️ Survival Meta-Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR?e.survivalAnalysis.pooled.HR.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Pooled HR</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">[${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR_lower?e.survivalAnalysis.pooled.HR_lower.toFixed(2):"N/A"}, ${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR_upper?e.survivalAnalysis.pooled.HR_upper.toFixed(2):"N/A"}]</div>\n                <div class="stat-card__label">95% CI</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.pval?e.survivalAnalysis.pooled.pval<.001?"<0.001":e.survivalAnalysis.pooled.pval.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">p-value</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">[${e.survivalAnalysis.predictionInterval&&void 0!==e.survivalAnalysis.predictionInterval.HR_lower?e.survivalAnalysis.predictionInterval.HR_lower.toFixed(2):"N/A"}, ${e.survivalAnalysis.predictionInterval&&void 0!==e.survivalAnalysis.predictionInterval.HR_upper?e.survivalAnalysis.predictionInterval.HR_upper.toFixed(2):"N/A"}]</div>\n                <div class="stat-card__label">Prediction Interval</div>\n              </div>\n            </div>\n            \n            ${e.survivalAnalysis.medianSurvival?`\n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">📊</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.survivalAnalysis.medianSurvival.interpretation}</div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n      `, setTimeout(() => {
+    t.innerHTML = `\n          <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-6);">\n            \x3c!-- Egger's Test --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📐 Egger's Test</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.egger.intercept?e.egger.intercept.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Intercept</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value ${e.egger.p_value<.1?"text-warning":""}">${void 0!==e.egger.p_value?e.egger.p_value.toFixed(4):"N/A"}</div>\n                    <div class="stat-card__label">p-value</div>\n                  </div>\n                </div>\n                \n                <div class="alert ${e.egger.p_value<.1?"alert--warning":"alert--success"}" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">${e.egger.p_value<.1?"⚠️":"✓"}</span>\n                  <div class="alert__content">\n                    <div class="alert__text">${e.egger.interpretation||"N/A"}</div>\n                  </div>\n                </div>\n              </div>\n            </div>\n            \n            \x3c!-- Peters' Test (for binary outcomes) --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📐 Peters' Test (Binary)</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.peters.slope?e.peters.slope.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Slope</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value ${e.peters.p_value<.1?"text-warning":""}">${void 0!==e.peters.p_value?e.peters.p_value.toFixed(4):"N/A"}</div>\n                    <div class="stat-card__label">p-value</div>\n                  </div>\n                </div>\n                \n                <div class="alert ${e.peters.p_value<.1?"alert--warning":"alert--success"}" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">${e.peters.p_value<.1?"⚠️":"✓"}</span>\n                  <div class="alert__content">\n                    <div class="alert__text">${e.peters.interpretation||"N/A"}</div>\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n        \n        \x3c!-- E-Value for Unmeasured Confounding --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🛡️ E-Value (Unmeasured Confounding)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.evalue&&void 0!==e.evalue.point&&isFinite(e.evalue.point)?e.evalue.point.toFixed(2):"N/A"}</div>\n                <div class="stat-card__label">E-value (Point Estimate)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.evalue&&null!==e.evalue.ci&&isFinite(e.evalue.ci)?e.evalue.ci.toFixed(2):"-"}</div>\n                <div class="stat-card__label">E-value (CI Limit)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.evalue&&e.evalue.ciExcludesNull?"Yes":"No"}</div>\n                <div class="stat-card__label">CI Excludes Null</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.evalue?e.evalue.interpretation:"E-value not calculated"}</div>\n              </div>\n            </div>\n            \n            <details style="margin-top: var(--space-4);">\n              <summary class="text-sm text-secondary" style="cursor: pointer;">What does the E-value mean?</summary>\n              <div class="text-sm" style="margin-top: var(--space-2); padding: var(--space-3); background: var(--surface-overlay); border-radius: var(--radius-md);">\n                <p style="margin-bottom: var(--space-2);">\n                  The <strong>E-value</strong> is the minimum strength of association (on the risk ratio scale) that an unmeasured confounder would need to have with <em>both</em> the treatment <em>and</em> the outcome to fully explain away the observed effect.\n                </p>\n                <p style="margin-bottom: var(--space-2);"><strong>Interpretation:</strong></p>\n                <ul style="margin-left: var(--space-4); list-style: disc;">\n                  <li>E &lt; 1.5: Very weak - minimal confounding could explain</li>\n                  <li>E = 1.5-2.0: Weak - modest confounding could explain</li>\n                  <li>E = 2.0-3.0: Moderate - reasonable robustness</li>\n                  <li>E = 3.0-5.0: Strong - good robustness</li>\n                  <li>E &gt; 5.0: Very strong - unlikely explained by confounding</li>\n                </ul>\n                <p style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-tertiary);">\n                  Reference: VanderWeele TJ, Ding P. Ann Intern Med 2017;167:268-274\n                </p>\n              </div>\n            </details>\n          </div>\n        </div>\n        \n        \x3c!-- Trim and Fill --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">✂️ Trim and Fill (Duval & Tweedie)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(5, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.trimfill.k0_imputed?e.trimfill.k0_imputed:"N/A"}</div>\n                <div class="stat-card__label">Studies Imputed</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.trimfill.side||"N/A"}</div>\n                <div class="stat-card__label">Side</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.trimfill.original&&void 0!==e.trimfill.original.effect_exp?e.trimfill.original.effect_exp.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Original Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.trimfill.adjusted&&void 0!==e.trimfill.adjusted.effect_exp?e.trimfill.adjusted.effect_exp.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Adjusted Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${void 0!==e.trimfill.change_pct&&Math.abs(e.trimfill.change_pct)>10?"text-warning":""}">${void 0!==e.trimfill.change_pct?`${e.trimfill.change_pct>0?"+":""}${e.trimfill.change_pct.toFixed(1)}%`:"N/A"}</div>\n                <div class="stat-card__label">Change</div>\n              </div>\n            </div>\n            \n            ${e.trimfill.k0_imputed>0?`\n              <div class="alert alert--warning" style="margin-top: var(--space-4);">\n                <span class="alert__icon">⚠️</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    ${e.trimfill.k0_imputed} missing studies imputed on the ${e.trimfill.side||"unknown"} side, \n                    adjusting the effect by ${void 0!==e.trimfill.change_pct?Math.abs(e.trimfill.change_pct).toFixed(1):"N/A"}%.\n                    This suggests potential publication bias.\n                  </div>\n                </div>\n              </div>\n            `:'\n              <div class="alert alert--success" style="margin-top: var(--space-4);">\n                <span class="alert__icon">✓</span>\n                <div class="alert__content">\n                  <div class="alert__text">No asymmetry detected. No studies imputed.</div>\n                </div>\n              </div>\n            '}\n          </div>\n        </div>\n        \n        \x3c!-- Metaoverfit Assessment --\x3e\n        ${e.metaoverfit?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⚠️ Metaoverfit Assessment</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.metaoverfit.k||"N/A"}</div>\n                <div class="stat-card__label">Studies (k)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.metaoverfit.p||"N/A"}</div>\n                <div class="stat-card__label">Parameters (p)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${"LOW"===e.metaoverfit.risk_level?"text-success":"MODERATE"===e.metaoverfit.risk_level?"text-warning":"text-danger"}">${void 0!==e.metaoverfit.ratio?e.metaoverfit.ratio.toFixed(1):"N/A"}</div>\n                <div class="stat-card__label">k:p Ratio</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metaoverfit.ESS?e.metaoverfit.ESS.toFixed(1):"N/A"}</div>\n                <div class="stat-card__label">Effective Sample Size</div>\n              </div>\n            </div>\n            \n            <div class="alert ${"LOW"===e.metaoverfit.risk_level?"alert--success":"MODERATE"===e.metaoverfit.risk_level?"alert--warning":"alert--danger"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${"LOW"===e.metaoverfit.risk_level?"✓":"⚠️"}</span>\n              <div class="alert__content">\n                <div class="alert__title">${e.metaoverfit.risk_level||"N/A"} Overfitting Risk</div>\n                <div class="alert__text">${e.metaoverfit.interpretation||"N/A"} — ${e.metaoverfit.recommendation||""}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Optimism-Corrected Estimates --\x3e\n        ${e.optimism?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎯 Bootstrap Optimism Correction</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.optimism.apparent?formatEffect(e.optimism.apparent.effect,e.measure):"N/A"}</div>\n                <div class="stat-card__label">Apparent Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.optimism.corrected?formatEffect(e.optimism.corrected.effect,e.measure):"N/A"}</div>\n                <div class="stat-card__label">Corrected Effect</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.optimism.shrinkage_factor?(100*e.optimism.shrinkage_factor).toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">Shrinkage Factor</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.optimism.bootstrap_samples||"N/A"}</div>\n                <div class="stat-card__label">Bootstrap Samples</div>\n              </div>\n            </div>\n            \n            <p class="text-sm text-secondary" style="margin-top: var(--space-4);">\n              ${e.optimism.interpretation||"N/A"}: The apparent effect may be ${void 0!==e.optimism.shrinkage_factor?e.optimism.shrinkage_factor<.9?"substantially":e.optimism.shrinkage_factor<.95?"somewhat":"minimally":""} \n              optimistic due to model overfitting.\n            </p>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- LOO Summary --\x3e\n        ${e.loo&&e.loo.loo_results&&e.loo.loo_results.length>0?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔄 Leave-One-Out Summary</h2>\n          </div>\n          <div class="card__body">\n            <p class="text-sm" style="margin-bottom: var(--space-3);">\n              Effect range when each study removed: \n              <span class="font-mono">${formatEffect(Math.min(...e.loo.loo_results.map(e=>e.effect)),e.measure)}</span> – \n              <span class="font-mono">${formatEffect(Math.max(...e.loo.loo_results.map(e=>e.effect)),e.measure)}</span>\n            </p>\n            \n            <p class="text-sm text-secondary">\n              I² range: ${e.loo.loo_results.length>0?Math.min(...e.loo.loo_results.map(e=>e.I2||0)).toFixed(1):"N/A"}% – ${e.loo.loo_results.length>0?Math.max(...e.loo.loo_results.map(e=>e.I2||0)).toFixed(1):"N/A"}%\n            </p>\n          </div>\n        </div>\n        \n        \x3c!-- LOO Table --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📋 Leave-One-Out Details</h2>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table data-table--mono">\n              <thead>\n                <tr>\n                  <th>Study Removed</th>\n                  <th>Effect</th>\n                  <th>95% CI</th>\n                  <th>I²</th>\n                  <th>Δ Effect</th>\n                  <th>Δ I²</th>\n                </tr>\n              </thead>\n              <tbody>\n                ${e.loo.loo_results.map(t=>`\n                  <tr>\n                    <td class="font-sans">${t.study||"N/A"}</td>\n                    <td>${formatEffect(t.effect,e.measure)}</td>\n                    <td>${formatEffect(t.ci_lower,e.measure)} – ${formatEffect(t.ci_upper,e.measure)}</td>\n                    <td>${void 0!==t.I2?t.I2.toFixed(1):"N/A"}%</td>\n                    <td class="${void 0!==t.effect_change&&Math.abs(t.effect_change)>.05?"text-warning":""}">${void 0!==t.effect_change?`${t.effect_change>0?"+":""}${(100*t.effect_change).toFixed(2)}%`:"N/A"}</td>\n                    <td>${void 0!==t.I2_change?`${t.I2_change>0?"+":""}${t.I2_change.toFixed(1)}pp`:"N/A"}</td>\n                  </tr>\n                `).join("")}\n              </tbody>\n            </table>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Baujat Plot --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header" style="display: flex; justify-content: space-between; align-items: center;">\n            <h2 class="card__title">📈 Baujat Plot</h2>\n            <div class="btn-group" role="group" aria-label="Download Baujat plot" style="display: flex; gap: 2px;">\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'svg')" title="Download SVG" aria-label="Download Baujat plot as SVG">SVG</button>\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'png')" title="Download PNG" aria-label="Download Baujat plot as PNG">PNG</button>\n              <button class="btn btn--ghost btn--sm" onclick="downloadPlot('baujatPlot', 'jpg')" title="Download JPG" aria-label="Download Baujat plot as JPG">JPG</button>\n            </div>\n          </div>\n          <div class="card__body">\n            <div id="baujatPlot" class="plot-container"></div>\n            <p class="text-xs text-secondary" style="margin-top: var(--space-2);">\n              X-axis: Contribution to Q statistic (heterogeneity). Y-axis: Influence on pooled estimate.\n            </p>\n          </div>\n        </div>\n        \n        ${e.subgroups&&e.subgroups.available?`\n        \x3c!-- Subgroup Analysis --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🏷️ Subgroup Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div style="overflow-x: auto;">\n              <table class="data-table">\n                <thead>\n                  <tr>\n                    <th>Subgroup</th>\n                    <th>k</th>\n                    <th>Effect</th>\n                    <th>95% CI</th>\n                    <th>τ²</th>\n                    <th>I²</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.subgroups.subgroups.map(t=>`\n                    <tr>\n                      <td class="font-sans font-semibold">${t.name}</td>\n                      <td>${t.k}</td>\n                      <td>${formatEffect(t.theta,e.measure)}</td>\n                      <td>${void 0===t.ci_lower||isNaN(t.ci_lower)?"—":formatEffect(t.ci_lower,e.measure)+" – "+formatEffect(t.ci_upper,e.measure)}</td>\n                      <td>${void 0!==t.tau2?t.tau2.toFixed(4):"—"}</td>\n                      <td>${void 0!==t.I2?t.I2.toFixed(1)+"%":"—"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n            \n            ${e.subgroups.test?`\n            <div class="alert ${e.subgroups.test.p_value<.1?"alert--warning":"alert--info"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${e.subgroups.test.p_value<.1?"⚠️":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__title">Test for Subgroup Differences</div>\n                <div class="alert__text">\n                  Q<sub>between</sub> = ${void 0!==e.subgroups.test.Q_between?e.subgroups.test.Q_between.toFixed(2):"N/A"}, \n                  df = ${e.subgroups.test.df_between||"N/A"}, \n                  p = ${void 0!==e.subgroups.test.p_value?e.subgroups.test.p_value.toFixed(4):"N/A"}<br>\n                  ${e.subgroups.test.interpretation||""}\n                </div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        ${e.metareg&&e.metareg.available?`\n        \x3c!-- Meta-Regression --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📊 Meta-Regression: ${e.metareg.covariate||"Unknown"}</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.slope?e.metareg.slope.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Slope (β₁)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value ${e.metareg.p_value<.05?"text-success":""}">${void 0!==e.metareg.p_value?e.metareg.p_value.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">p-value</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.R2?e.metareg.R2.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">R² (explained)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${void 0!==e.metareg.tau2_residual?e.metareg.tau2_residual.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">τ² residual (${e.metareg.tau2_method})</div>\n              </div>\n            </div>\n            \n            <div class="text-sm text-secondary" style="margin-bottom: var(--space-3);">\n              Slope 95% CI: ${void 0!==e.metareg.ci_lower?e.metareg.ci_lower.toFixed(4):"N/A"} to ${void 0!==e.metareg.ci_upper?e.metareg.ci_upper.toFixed(4):"N/A"}${e.metareg.tau2_note?"<br>"+e.metareg.tau2_note:""}\n            </div>\n            \n            <div class="alert ${e.metareg.p_value<.05?"alert--success":"alert--info"}">\n              <span class="alert__icon">${e.metareg.p_value<.05?"✓":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.metareg.interpretation||"N/A"}</div>\n              </div>\n            </div>\n            \n            <div id="metaregPlot" class="plot-container" style="margin-top: var(--space-4);"></div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Advanced Selection Models --\x3e\n        ${e.selectionModelStep||e.copasModel?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎯 Selection Models (Publication Bias Adjustment)</h2>\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-4);">\n              ${e.selectionModelStep?`\n              <div>\n                <h4 style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-2);">Vevea-Hedges Step Model</h4>\n                <div class="stat-grid" style="grid-template-columns: 1fr 1fr;">\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.selectionModelStep.unadjusted&&void 0!==e.selectionModelStep.unadjusted.theta?e.selectionModelStep.unadjusted.theta.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Unadjusted θ</div>\n                  </div>\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value stat-card__value--accent">${e.selectionModelStep.adjusted&&void 0!==e.selectionModelStep.adjusted.theta?e.selectionModelStep.adjusted.theta.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Adjusted θ</div>\n                  </div>\n                </div>\n                <div class="text-xs text-secondary" style="margin-top: var(--space-2);">\n                  Change: ${void 0!==e.selectionModelStep.changePct?e.selectionModelStep.changePct.toFixed(1):"N/A"}%\n                </div>\n              </div>\n              `:""}\n              \n              ${e.copasModel?`\n              <div>\n                <h4 style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-2);">Copas Sensitivity Bounds</h4>\n                <div class="stat-grid" style="grid-template-columns: 1fr 1fr;">\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.copasModel.bounds&&void 0!==e.copasModel.bounds.lower?e.copasModel.bounds.lower.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Lower Bound</div>\n                  </div>\n                  <div class="stat-card stat-card--compact">\n                    <div class="stat-card__value">${e.copasModel.bounds&&void 0!==e.copasModel.bounds.upper?e.copasModel.bounds.upper.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Upper Bound</div>\n                  </div>\n                </div>\n                <div class="text-xs text-secondary" style="margin-top: var(--space-2);">\n                  ${e.copasModel.robustness||"N/A"}\n                </div>\n              </div>\n              `:""}\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Cumulative Meta-Analysis --\x3e\n        ${e.cumulative?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">📈 Cumulative Meta-Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              ${e.cumulative.firstSignificant?`\n              <div class="stat-card">\n                <div class="stat-card__value">${e.cumulative.firstSignificant.k}</div>\n                <div class="stat-card__label">First Significant (k)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.cumulative.firstSignificant.year}</div>\n                <div class="stat-card__label">Year</div>\n              </div>\n              `:'\n              <div class="stat-card">\n                <div class="stat-card__value">—</div>\n                <div class="stat-card__label">Never Significant</div>\n              </div>\n              '}\n              ${e.cumulative.stability?`\n              <div class="stat-card">\n                <div class="stat-card__value ${e.cumulative.stability.stable?"text-success":"text-warning"}">${e.cumulative.stability.stable?"✓ Stable":"⚠ Unstable"}</div>\n                <div class="stat-card__label">Stability</div>\n              </div>\n              `:""}\n              ${e.cumulative.trend?`\n              <div class="stat-card">\n                <div class="stat-card__value">${"attenuating"===e.cumulative.trend.direction?"↘":"↗"} ${e.cumulative.trend.direction}</div>\n                <div class="stat-card__label">Trend</div>\n              </div>\n              `:""}\n            </div>\n            \n            <div id="cumulativePlot" class="plot-container" style="height: 300px;"></div>\n            \n            ${e.cumulative.stability?`\n            <div class="alert ${e.cumulative.stability.stable?"alert--success":"alert--info"}" style="margin-top: var(--space-4);">\n              <span class="alert__icon">${e.cumulative.stability.stable?"✓":"ℹ️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.cumulative.stability.interpretation}</div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Influence Diagnostics --\x3e\n        ${e.influenceDiag?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔍 Influence Diagnostics</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid" style="margin-bottom: var(--space-4);">\n              <div class="stat-card">\n                <div class="stat-card__value ${e.influenceDiag.summary&&e.influenceDiag.summary.nInfluential>0?"text-warning":"text-success"}">${e.influenceDiag.summary?e.influenceDiag.summary.nInfluential:"N/A"}</div>\n                <div class="stat-card__label">Influential Studies</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&void 0!==e.influenceDiag.summary.maxDFBETAS?e.influenceDiag.summary.maxDFBETAS.toFixed(2):"N/A"}</div>\n                <div class="stat-card__label">Max |DFBETAS|</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&e.influenceDiag.summary.thetaRange?`${e.influenceDiag.summary.thetaRange[0].toFixed(3)} to ${e.influenceDiag.summary.thetaRange[1].toFixed(3)}`:"N/A"}</div>\n                <div class="stat-card__label">θ Range (LOO)</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.influenceDiag.summary&&e.influenceDiag.summary.I2Range?`${e.influenceDiag.summary.I2Range[0].toFixed(1)}% to ${e.influenceDiag.summary.I2Range[1].toFixed(1)}%`:"N/A"}</div>\n                <div class="stat-card__label">I² Range (LOO)</div>\n              </div>\n            </div>\n            \n            <div class="alert ${e.influenceDiag.summary&&0===e.influenceDiag.summary.nInfluential?"alert--success":"alert--warning"}">\n              <span class="alert__icon">${e.influenceDiag.summary&&0===e.influenceDiag.summary.nInfluential?"✓":"⚠️"}</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.influenceDiag.interpretation||"N/A"}</div>\n              </div>\n            </div>\n            \n            ${e.influenceDiag.summary&&e.influenceDiag.summary.nInfluential>0&&e.influenceDiag.studies?`\n            <details style="margin-top: var(--space-3);">\n              <summary class="text-sm text-secondary" style="cursor: pointer;">View influential studies details</summary>\n              <div style="margin-top: var(--space-2); font-size: var(--text-sm);">\n                ${e.influenceDiag.studies.filter(e=>e.influential).map(e=>`\n                  <div style="padding: var(--space-2); background: var(--surface-overlay); border-radius: var(--radius-md); margin-bottom: var(--space-2);">\n                    <strong>${e.name||"Unknown"}</strong>: DFBETAS = ${void 0!==e.dfbetas?e.dfbetas.toFixed(2):"N/A"}, Std. Resid = ${void 0!==e.residual_std?e.residual_std.toFixed(2):"N/A"}\n                  </div>\n                `).join("")}\n              </div>\n            </details>\n            `:""}\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Three-Level Model (if clustered) --\x3e\n        ${e.threeLevelResult?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🏗️ Three-Level Model (Multilevel)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.structure.nStudies}</div>\n                <div class="stat-card__label">Clusters</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.structure?e.threeLevelResult.structure.nEffects:"N/A"}</div>\n                <div class="stat-card__label">Effects</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.heterogeneity&&void 0!==e.threeLevelResult.heterogeneity.I2_level2?e.threeLevelResult.heterogeneity.I2_level2.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">I² Level 2</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.threeLevelResult.heterogeneity&&void 0!==e.threeLevelResult.heterogeneity.I2_level3?e.threeLevelResult.heterogeneity.I2_level3.toFixed(1):"N/A"}%</div>\n                <div class="stat-card__label">I² Level 3</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.threeLevelResult.interpretation||"N/A"}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Robust Variance Estimation --\x3e\n        ${e.rveResult?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🛡️ Robust Variance Estimation (RVE)</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.se_naive?e.rveResult.pooled.se_naive.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Naive SE</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.se_robust?e.rveResult.pooled.se_robust.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">Robust SE</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.comparison&&void 0!==e.rveResult.comparison.seRatio?e.rveResult.comparison.seRatio.toFixed(2):"N/A"}×</div>\n                <div class="stat-card__label">SE Ratio</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.rveResult.pooled&&void 0!==e.rveResult.pooled.df?e.rveResult.pooled.df.toFixed(0):"N/A"}</div>\n                <div class="stat-card__label">df (Satterthwaite)</div>\n              </div>\n            </div>\n            \n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">ℹ️</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.rveResult.comparison?e.rveResult.comparison.interpretation:"N/A"}</div>\n              </div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Survival Analysis (for HR) --\x3e\n        ${e.survivalAnalysis?`\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⏱️ Survival Meta-Analysis</h2>\n          </div>\n          <div class="card__body">\n            <div class="stat-grid">\n              <div class="stat-card">\n                <div class="stat-card__value stat-card__value--accent">${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR?e.survivalAnalysis.pooled.HR.toFixed(3):"N/A"}</div>\n                <div class="stat-card__label">Pooled HR</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">[${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR_lower?e.survivalAnalysis.pooled.HR_lower.toFixed(2):"N/A"}, ${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.HR_upper?e.survivalAnalysis.pooled.HR_upper.toFixed(2):"N/A"}]</div>\n                <div class="stat-card__label">95% CI</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">${e.survivalAnalysis.pooled&&void 0!==e.survivalAnalysis.pooled.pval?e.survivalAnalysis.pooled.pval<.001?"<0.001":e.survivalAnalysis.pooled.pval.toFixed(4):"N/A"}</div>\n                <div class="stat-card__label">p-value</div>\n              </div>\n              <div class="stat-card">\n                <div class="stat-card__value">[${e.survivalAnalysis.predictionInterval&&void 0!==e.survivalAnalysis.predictionInterval.HR_lower?e.survivalAnalysis.predictionInterval.HR_lower.toFixed(2):"N/A"}, ${e.survivalAnalysis.predictionInterval&&void 0!==e.survivalAnalysis.predictionInterval.HR_upper?e.survivalAnalysis.predictionInterval.HR_upper.toFixed(2):"N/A"}]</div>\n                <div class="stat-card__label">Prediction Interval</div>\n              </div>\n            </div>\n            \n            ${e.survivalAnalysis.medianSurvival?`\n            <div class="alert alert--info" style="margin-top: var(--space-4);">\n              <span class="alert__icon">📊</span>\n              <div class="alert__content">\n                <div class="alert__text">${e.survivalAnalysis.medianSurvival.interpretation}</div>\n              </div>\n            </div>\n            `:""}\n          </div>\n        </div>\n        `:""}\n      `, setTimeout(() => {
       renderBaujatPlot(e), e.metareg && e.metareg.available && renderMetaRegPlot(e), e.cumulative && renderCumulativePlot(e)
     }, 0)
   } catch (e) {
@@ -11322,7 +12015,7 @@ function renderClinicalPanel(e) {
     const t = document.getElementById("panel-clinical");
     if (!t) return void log.error("Clinical panel not found!");
     if (!e.nnt_range || !Array.isArray(e.nnt_range)) return log.error("NNT range data missing"), void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: NNT data not available</p></div></div>');
-    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
+    t.innerHTML = `\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">💊 Number Needed to Treat (NNT)</h2>\n            </div>\n            <div class="card__body">\n              <p class="text-sm text-secondary" style="margin-bottom: var(--space-4);">\n                NNT varies by baseline risk. Higher-risk patients benefit more in absolute terms.\n              </p>\n              \n              <table class="data-table data-table--mono">\n                <thead>\n                  <tr>\n                    <th>Baseline Risk</th>\n                    <th>Treatment Risk</th>\n                    <th>ARR</th>\n                    <th>NNT/NNH</th>\n                    <th>Type</th>\n                  </tr>\n                </thead>\n                <tbody>\n                  ${e.nnt_range.map(e=>`\n                    <tr>\n                      <td>${e.baseline_risk_pct||"N/A"}%</td>\n                      <td>${void 0!==e.treatment_risk?(100*e.treatment_risk).toFixed(2):"N/A"}%</td>\n                      <td>${void 0!==e.ARR_pct?e.ARR_pct.toFixed(2):"N/A"}%</td>\n                      <td class="${"NNT"===e.type?"text-success":"text-danger"}">${e.NNT===1/0?"∞":e.NNT||"N/A"}</td>\n                      <td>${e.type||"N/A"}</td>\n                    </tr>\n                  `).join("")}\n                </tbody>\n              </table>\n              ${"higher"===e.direction&&e.nnt_range.length?'<p class="text-sm text-secondary" style="margin-top: var(--space-3);">ARR is the baseline risk minus the treatment risk. You chose "higher is better", so a negative ARR means more good outcomes and counts as an NNT.</p>':""}\n            </div>\n          </div>\n          \n          <div class="card" style="margin-top: var(--space-6);">\n            <div class="card__header">\n              <h2 class="card__title">📊 Effect Size Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr);">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.measure}</div>\n                  <div class="stat-card__label">Measure</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value stat-card__value--accent">${formatEffect(e.pooled.theta,e.measure)}</div>\n                  <div class="stat-card__label">Point Estimate</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pooled.ci_lower,e.measure)} – ${formatEffect(e.pooled.ci_upper,e.measure)}</div>\n                  <div class="stat-card__label">95% CI</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</div>\n                  <div class="stat-card__label">95% PI</div>\n                </div>\n              </div>\n            </div>\n          </div>\n        `
   } catch (e) {
     log.error("renderClinicalPanel failed:", e);
     const t = document.getElementById("panel-clinical");
@@ -12107,13 +12800,13 @@ function runBenchmarkVerification() {
       events_c: 65,
       n_c: 1665
     }, {
-      name: "Comstock 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
@@ -12538,27 +13231,90 @@ function profileLikelihoodTau2CI(e, t = null, n = null, a = .05) {
   const s = "number" == typeof n && isFinite(n) ? n : estimateTau2_REML(e, t).tau2;
   return profileLikelihoodTau2CIDetailed(e, t, s, a)
 }
+// Optimal information size (OIS): the number of participants one two-arm trial with equal arms needs to detect the
+// target difference delta with 80% power at two-sided 5%, inflated for heterogeneity:
+//   OIS = 4 (z_0.975 + z_0.80)^2 * sigma2 / delta^2 * 1 / (1 - I2)
+// (conventional sample-size formula; heterogeneity inflation 1/(1 - I2) as in Wetterslev, Thorlund, Brok, Gluud,
+// J Clin Epidemiol 2008;61:64-75). sigma2 is the variance of the OUTCOME per participant on the scale of the
+// analysis. A two-arm study has vi = sigma2 (1/n_t + 1/n_c), so sigma2_i = vi n_t n_c / (n_t + n_c); the studies
+// are averaged weighted by their size: sigma2 = sum(vi n_t n_c) / sum(n_t + n_c). For a mean difference this is
+// the outcome variance, for an SMD about 1, for a log odds ratio the average of 1/(p q) of the two arms, for a
+// log risk ratio the average of (1 - p)/p, for a risk difference the average of p q.
+// It used to put mean(vi), the variance of a study's ESTIMATE (about 4 sigma2 / n), in place of sigma2, so the
+// size was about n/4 times too small and fell as the studies grew; and I2 was read from a field that
+// calculatePooledEstimate does not return, so there was no inflation. I2 is now Higgins' I2 from Cochran's Q.
+// The size is for equal arms, so the participants that count towards it are those of an equal-arm trial with the same
+// information: 4 n_t n_c / (n_t + n_c) per study (its n_t + n_c when the arms are equal). With 675 against 75 a study
+// of 750 counts as 270; comparing the plain total said "met" at about a third of the information.
+// The target is still the built-in default 0.1054 = -log(0.9) unless a delta is passed in; the result carries a
+// note that names the target and the scale, which the page shows. Same formula as the bundle HTML's calcOIS.
 function calcOIS(e, t) {
-  const n = e.reduce((e, t) => e + (t.n_t || 0) + (t.n_c || 0), 0),
+  const r = t && t.delta > 0 ? t.delta : TruthCertConfig.delta,
+    M = "undefined" != typeof AppState && AppState && AppState.settings && AppState.settings.effectMeasure || "",
+    S = {
+      OR: "log odds ratio",
+      RR: "log risk ratio",
+      HR: "log hazard ratio",
+      RD: "risk difference",
+      MD: "mean difference (outcome units)",
+      SMD: "standardised mean difference",
+      PLO: "logit proportion",
+      PAS: "arcsine proportion",
+      PFT: "Freeman-Tukey proportion",
+      PR: "raw proportion",
+      GEN: "generic effect"
+    } [M] || "analysis",
+    D = Math.abs(r - .1054) < 1e-12,
+    isRatio = "OR" === M || "RR" === M || "HR" === M, N = "target difference " + r + " on the " + S + " scale" + (D ? " (built-in default: a ratio of 0.90)" : "") + ("OR" === M || "RR" === M ? "; for an odds or risk ratio the variance comes from the observed risks in both arms, not the control risk alone, so the size can exceed the usual two-proportion calculation" : ""); if (D && !isRatio) return { ok: !1, notComputed: !0, needsMCID: !0, metOIS: !1, reason: "OIS not computed: needs an MCID (a target difference) on the " + S + " scale", note: "this build has no MCID input, and its built-in default target (0.1054 = -log 0.9, a ratio of 0.90) is for ratio measures only; nothing is downgraded for it" }; if (!(r > 0)) return {
+    ok: !1,
+    notComputed: !0,
+    metOIS: !1,
+    reason: "OIS not computed: needs a target difference",
+    note: N
+  };
+  if (!e.length || e.some(e => !(e.n_t > 0 && e.n_c > 0))) return {
+    ok: !1,
+    notComputed: !0,
+    metOIS: !1,
+    reason: "OIS not computed: needs both arm sizes of every study",
+    note: N
+  };
+  const n = e.reduce((e, t) => e + t.n_t + t.n_c, 0),
     a = e.map(e => e.yi),
     s = e.map(e => e.sei * e.sei),
-    i = calculatePooledEstimate(a, s, estimateTau2_DL(a, s).tau2),
-    r = t.delta || TruthCertConfig.delta,
     o = qnorm(.975),
     l = qnorm(.8),
-    d = 1 / (1 - (i.I2 || 0) / 100),
-    c = Math.sqrt(s.reduce((e, t) => e + t, 0) / s.length),
-    u = Math.ceil(4 * (o + l) ** 2 * c ** 2 / r ** 2 * d),
-    p = (n / u * 100).toFixed(0),
-    m = n >= u;
-  return logDecision(m ? "check" : "trigger", `OIS: ${n} / ${u} = ${p}%`), {
+    w = s.map(e => 1 / e),
+    mu = w.reduce((e, t, n) => e + t * a[n], 0) / w.reduce((e, t) => e + t, 0),
+    Q = w.reduce((e, t, n) => e + t * (a[n] - mu) ** 2, 0),
+    I2 = Q > e.length - 1 ? (Q - (e.length - 1)) / Q : 0,
+    d = 1 / (1 - I2),
+    sig2 = e.reduce((e, t, n) => e + s[n] * t.n_t * t.n_c, 0) / n,
+    u = Math.ceil(4 * (o + l) ** 2 * sig2 / r ** 2 * d),
+    nEff = e.reduce((e, t) => e + 4 * t.n_t * t.n_c / (t.n_t + t.n_c), 0),
+    p = (nEff / u * 100).toFixed(0),
+    m = nEff >= u;
+  return logDecision(m ? "check" : "trigger", `OIS: ${Math.round(nEff)} / ${u} = ${p}%`), {
     ok: !0,
     totalN: n,
+    effectiveN: nEff,
     oisRequired: u,
     percentOIS: p,
     metOIS: m,
-    adjustmentFactor: d
-  }
+    adjustmentFactor: d,
+    sigma2: sig2,
+    delta: r,
+    note: N
+  };
+}
+function oisArmsText(e) {
+  return Math.round(e.effectiveN) === e.totalN ? "" : ", counted as in equal arms: the " + Number(e.totalN).toLocaleString() + " in these unequal arms give the information of " + Math.round(e.effectiveN).toLocaleString() + " in equal ones";
+}
+function oisDetailText(e) {
+  return e && e.notComputed ? e.reason + (e.note ? " (" + e.note + ")" : "") : e && e.percentOIS ? e.percentOIS + "% of required" + (e.note ? " (" + Math.round(e.effectiveN) + " of " + e.oisRequired + " participants" + oisArmsText(e) + "; " + e.note + ")" : "") : "N/A";
+}
+function oisPanelHTML(e) {
+  return e && e.notComputed ? "<p><strong>Not computed</strong></p><p>" + e.reason + "</p><p>" + (e.note || "") + "</p>" : e && e.oisRequired ? "<p><strong>" + e.percentOIS + "%</strong> of required</p><p>" + Math.round(e.effectiveN).toLocaleString() + " / " + Number(e.oisRequired).toLocaleString() + " participants" + oisArmsText(e) + "</p><p>" + (e.note || "") + "</p>" : "<p>N/A</p>";
 }
 
 function robSensitivity(e) {
@@ -12693,9 +13449,9 @@ function buildThreatLedger(e, t) {
   const w = e.ois || {};
   return n.push({
     name: "OIS Status",
-    status: w.metOIS ? "green" : "amber",
-    detail: w.percentOIS ? `${w.percentOIS}% of required` : "N/A",
-    weight: w.metOIS ? 0 : 1
+    status: w.notComputed ? "na" : w.metOIS ? "green" : "amber",
+    detail: oisDetailText(w),
+    weight: w.notComputed || w.metOIS ? 0 : 1
   }), n
 }
 
@@ -12721,7 +13477,7 @@ function determineSeverity(e, t) {
   o("Low breakdown point", a.lowBreakdown || 1, (e.breakdownPoint?.fractionNull || 0) < d);
   const c = s.fragility?.good || 3,
     u = e.fragilityIndex?.fi;
-  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
+  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
   const p = s.influence?.maxFlagged || 2;
   return o("Multiple influential", a.highInfluence || 1, (e.influence?.nFlagged || 0) >= p), {
     total: r,
@@ -12884,7 +13640,7 @@ function assessGRADE(e, t, n = {}) {
     }
   }
   const c = (t || TruthCertConfig || {}).delta || .1054;
-  if (e.ois?.metOIS) {
+  const oisQ = e.ois || {}; if (oisQ.notComputed && oisQ.needsMCID) a.imprecision = { rating: "Not assessed", reason: "Not assessed: needs an MCID on the scale of the measure (OIS and CI vs MCID); this build has no MCID input and its built-in default target is for ratio measures only.", downgrade: 0 }; else if (oisQ.metOIS || oisQ.notComputed) {
     if (void 0 !== e.ci_upper && void 0 !== e.ci_lower) {
       const t = e.ci_upper - e.ci_lower,
         n = e.ci_lower > 0 || e.ci_upper < 0,
@@ -12900,11 +13656,7 @@ function assessGRADE(e, t, n = {}) {
         downgrade: 1
       })
     }
-  } else a.imprecision = {
-    rating: "Serious",
-    reason: "OIS not met",
-    downgrade: 1
-  };
+  oisQ.notComputed && (a.imprecision.reason = (a.imprecision.reason ? a.imprecision.reason + "; " : "") + "OIS not computed (needs both arm sizes of every study)") } else a.imprecision = { rating: "Serious", reason: "OIS not met", downgrade: 1 };
   e.publicationBias?.detected && (a.publicationBias = {
     rating: "Serious",
     reason: "Asymmetry detected",
@@ -13545,8 +14297,8 @@ function goshAnalysis(e, t, n, a = 4096) {
       l = r.reduce((e, t) => e + t, 0),
       d = r.reduce((e, t, n) => e + t * a[n], 0) / l,
       c = r.reduce((e, t, n) => e + t * Math.pow(a[n] - d, 2), 0),
-      u = l - r.reduce((e, t) => e + t * t, 0) / l,
-      p = Math.max(0, (c - (i - 1)) / u),
+      u = /* dl-scale:637df082bd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(r, l),
+      p = Math.max(0, ((r).length < 2 || !(u > 0) ? 0 : (c - (i - 1)) / u)),
       m = s.map(e => 1 / (e + p)),
       h = m.reduce((e, t) => e + t, 0),
       v = m.reduce((e, t, n) => e + t * a[n], 0) / h,
@@ -13702,13 +14454,14 @@ function renderPowerAnalysis(e, t, n = "powerAnalysisResults") {
   if (!a) return;
   const s = metaAnalysisPower(e.k, Math.abs(t), e.avgN || 100, e.tau2 || 0),
     i = requiredStudies(Math.abs(t), e.avgN || 100, e.tau2 || 0, .8);
-  a.innerHTML = `\n        <div class="power-analysis-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);">\n          <div class="stat-card">\n            <div class="stat-card__label">Current Power</div>\n            <div class="stat-card__value" style="color:${s.power>=.8?"var(--color-success-500)":"var(--color-warning-500)"}">\n              ${(100*s.power).toFixed(1)}%\n            </div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Studies for 80% Power</div>\n            <div class="stat-card__value">${i.requiredK}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Current k</div>\n            <div class="stat-card__value">${e.k}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Detectable Effect (80% power)</div>\n            <div class="stat-card__value">${findDetectableEffect(e.k,e.avgN||100,e.tau2||0).toFixed(3)}</div>\n          </div>\n        </div>\n      `
+  a.innerHTML = `\n        <div class="power-analysis-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-4);">\n          <div class="stat-card">\n            <div class="stat-card__label">Current Power</div>\n            <div class="stat-card__value" style="color:${s.power>=.8?"var(--color-success-500)":"var(--color-warning-500)"}">\n              ${(100*s.power).toFixed(1)}%\n            </div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Studies for 80% Power</div>\n            <div class="stat-card__value">${i.requiredK}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Current k</div>\n            <div class="stat-card__value">${e.k}</div>\n          </div>\n          <div class="stat-card">\n            <div class="stat-card__label">Detectable Effect (80% power)</div>\n            <div class="stat-card__value">${(x=>x>0&&x<.1?String(+x.toPrecision(3)):x.toFixed(3))(findDetectableEffect(e.k,e.avgN||100,e.tau2||0))}</div>\n          </div>\n        </div>\n      `
 }
 
 function findDetectableEffect(e, t, n, a = .8, s = .05) {
-  let i = .001,
-    r = 2;
-  for (; r - i > .001;) {
+  const u = Math.sqrt((4 / t + n) / e);
+  let i = 0,
+    r = 10 * u;
+  for (; r - i > 1e-6 * u;) {
     const o = (i + r) / 2;
     metaAnalysisPower(e, o, t, n, s).power < a ? i = o : r = o
   }
@@ -14342,7 +15095,7 @@ function clubSandwichCR2(e, t, n, a) {
   const g = Math.sqrt(p * v * p),
     f = u.map((e, t) => e / Math.sqrt(1 - h[t])),
     _ = f.reduce((e, t) => e + t * t, 0),
-    y = _ * _ / f.reduce((e, t, n) => e + Math.pow(t, 4) / Math.pow(1 - h[n], 2), 0),
+    y = (function () { let s = 0; for (let j = 0; j < r; j++) for (let k = 0; k < r; k++) { const q = j === k ? h[j] * l * (1 - h[j]) : -h[j] * h[k] * l; s += q * q / ((1 - h[j]) * (1 - h[k])) } return l * l / s })(),
     b = a / g,
     x = 2 * AlmTail.ptUpper(Math.abs(b), y),
     w = qt(.975, y),
@@ -14375,7 +15128,7 @@ function runGOSHAnalysis() {
   t && (t.disabled = !0, t.innerHTML = '<span class="btn-spinner">⟳</span> Running...'), showToast("Running GOSH analysis (this may take a moment)...", "info");
   const n = e.studies.map(e => e.yi),
     a = e.studies.map(e => e.vi),
-    s = (e.studies.map(e => e.name), new Blob(["\n        function goshWorker(yi, vi, maxSubsets) {\n          const k = yi.length;\n          const totalSubsets = Math.pow(2, k) - 1;\n          let subsets = [];\n\n          if (totalSubsets <= maxSubsets) {\n            for (let mask = 1; mask <= totalSubsets; mask++) {\n              const indices = [];\n              for (let i = 0; i < k; i++) {\n                if (mask & (1 << i)) indices.push(i);\n              }\n              if (indices.length >= 2) subsets.push(indices);\n            }\n          } else {\n            const seen = new Set();\n            while (subsets.length < maxSubsets) {\n              const size = Math.floor(Math.random() * (k - 1)) + 2;\n              const indices = [];\n              const available = [...Array(k).keys()];\n              for (let i = 0; i < size; i++) {\n                const idx = Math.floor(Math.random() * available.length);\n                indices.push(available.splice(idx, 1)[0]);\n              }\n              indices.sort((a, b) => a - b);\n              const key = indices.join(',');\n              if (!seen.has(key)) {\n                seen.add(key);\n                subsets.push(indices);\n              }\n            }\n          }\n\n          // Progress update\n          self.postMessage({ type: 'progress', pct: 10 });\n\n          const results = [];\n          const progressInterval = Math.floor(subsets.length / 10);\n\n          for (let s = 0; s < subsets.length; s++) {\n            const indices = subsets[s];\n            const yi_sub = indices.map(i => yi[i]);\n            const vi_sub = indices.map(i => vi[i]);\n            const k_sub = yi_sub.length;\n\n            const wi = vi_sub.map(v => 1 / v);\n            const sumW = wi.reduce((a, b) => a + b, 0);\n            const theta_fe = wi.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW;\n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\n            const C = sumW - wi.reduce((sum, w) => sum + w * w, 0) / sumW;\n            const tau2 = Math.max(0, (Q - (k_sub - 1)) / C);\n\n            const wi_re = vi_sub.map(v => 1 / (v + tau2));\n            const sumW_re = wi_re.reduce((a, b) => a + b, 0);\n            const theta_re = wi_re.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW_re;\n            const I2 = k_sub > 1 ? Math.max(0, (Q - (k_sub - 1)) / Q) * 100 : 0;\n\n            results.push({ k: k_sub, theta: theta_re, tau2, I2, Q, indices });\n\n            if (s % progressInterval === 0) {\n              self.postMessage({ type: 'progress', pct: 10 + Math.floor(s / subsets.length * 80) });\n            }\n          }\n\n          self.postMessage({ type: 'progress', pct: 95 });\n\n          // K-means clustering\n          const data = results.map(r => [r.theta, r.I2 / 100]);\n          const nClusters = 3;\n          let centers = [];\n          for (let i = 0; i < nClusters; i++) {\n            centers.push(data[Math.floor(Math.random() * data.length)].slice());\n          }\n          let labels = new Array(data.length).fill(0);\n\n          for (let iter = 0; iter < 20; iter++) {\n            for (let i = 0; i < data.length; i++) {\n              let minDist = Infinity;\n              for (let c = 0; c < nClusters; c++) {\n                const dist = Math.pow(data[i][0] - centers[c][0], 2) + Math.pow(data[i][1] - centers[c][1], 2);\n                if (dist < minDist) { minDist = dist; labels[i] = c; }\n              }\n            }\n            for (let c = 0; c < nClusters; c++) {\n              const pts = data.filter((_, i) => labels[i] === c);\n              if (pts.length > 0) {\n                centers[c] = [\n                  pts.reduce((s, p) => s + p[0], 0) / pts.length,\n                  pts.reduce((s, p) => s + p[1], 0) / pts.length\n                ];\n              }\n            }\n          }\n\n          return {\n            results, clusters: { labels, centers }, k, nSubsets: results.length,\n            fullEnumeration: totalSubsets <= maxSubsets\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi, maxSubsets } = e.data;\n          try {\n            const result = goshWorker(yi, vi, maxSubsets);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
+    s = (e.studies.map(e => e.name), new Blob(["\n        function goshWorker(yi, vi, maxSubsets) {\n          const k = yi.length;\n          const totalSubsets = Math.pow(2, k) - 1;\n          let subsets = [];\n\n          if (totalSubsets <= maxSubsets) {\n            for (let mask = 1; mask <= totalSubsets; mask++) {\n              const indices = [];\n              for (let i = 0; i < k; i++) {\n                if (mask & (1 << i)) indices.push(i);\n              }\n              if (indices.length >= 2) subsets.push(indices);\n            }\n          } else {\n            const seen = new Set();\n            while (subsets.length < maxSubsets) {\n              const size = Math.floor(Math.random() * (k - 1)) + 2;\n              const indices = [];\n              const available = [...Array(k).keys()];\n              for (let i = 0; i < size; i++) {\n                const idx = Math.floor(Math.random() * available.length);\n                indices.push(available.splice(idx, 1)[0]);\n              }\n              indices.sort((a, b) => a - b);\n              const key = indices.join(',');\n              if (!seen.has(key)) {\n                seen.add(key);\n                subsets.push(indices);\n              }\n            }\n          }\n\n          // Progress update\n          self.postMessage({ type: 'progress', pct: 10 });\n\n          const results = [];\n          const progressInterval = Math.floor(subsets.length / 10);\n\n          for (let s = 0; s < subsets.length; s++) {\n            const indices = subsets[s];\n            const yi_sub = indices.map(i => yi[i]);\n            const vi_sub = indices.map(i => vi[i]);\n            const k_sub = yi_sub.length;\n\n            const wi = vi_sub.map(v => 1 / v);\n            const sumW = wi.reduce((a, b) => a + b, 0);\n            const theta_fe = wi.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW;\n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\n            const C = /* dl-scale:478988465d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);\n            const tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (k_sub - 1)) / C));\n\n            const wi_re = vi_sub.map(v => 1 / (v + tau2));\n            const sumW_re = wi_re.reduce((a, b) => a + b, 0);\n            const theta_re = wi_re.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW_re;\n            const I2 = k_sub > 1 ? Math.max(0, (Q - (k_sub - 1)) / Q) * 100 : 0;\n\n            results.push({ k: k_sub, theta: theta_re, tau2, I2, Q, indices });\n\n            if (s % progressInterval === 0) {\n              self.postMessage({ type: 'progress', pct: 10 + Math.floor(s / subsets.length * 80) });\n            }\n          }\n\n          self.postMessage({ type: 'progress', pct: 95 });\n\n          // K-means clustering\n          const data = results.map(r => [r.theta, r.I2 / 100]);\n          const nClusters = 3;\n          let centers = [];\n          for (let i = 0; i < nClusters; i++) {\n            centers.push(data[Math.floor(Math.random() * data.length)].slice());\n          }\n          let labels = new Array(data.length).fill(0);\n\n          for (let iter = 0; iter < 20; iter++) {\n            for (let i = 0; i < data.length; i++) {\n              let minDist = Infinity;\n              for (let c = 0; c < nClusters; c++) {\n                const dist = Math.pow(data[i][0] - centers[c][0], 2) + Math.pow(data[i][1] - centers[c][1], 2);\n                if (dist < minDist) { minDist = dist; labels[i] = c; }\n              }\n            }\n            for (let c = 0; c < nClusters; c++) {\n              const pts = data.filter((_, i) => labels[i] === c);\n              if (pts.length > 0) {\n                centers[c] = [\n                  pts.reduce((s, p) => s + p[0], 0) / pts.length,\n                  pts.reduce((s, p) => s + p[1], 0) / pts.length\n                ];\n              }\n            }\n          }\n\n          return {\n            results, clusters: { labels, centers }, k, nSubsets: results.length,\n            fullEnumeration: totalSubsets <= maxSubsets\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi, maxSubsets } = e.data;\n          try {\n            const result = goshWorker(yi, vi, maxSubsets);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
       type: "application/javascript"
     })),
     i = URL.createObjectURL(s),
@@ -15110,11 +15863,23 @@ function runZCurveAnalysis() {
   }
 }
 
+// Power card: metaAnalysisPower takes the variance of the pooled effect as (4 / avgN + tau2) / k. That is the variance of
+// the pooled effect, sum(w^2 (vi + tau2)) / sum(w)^2 (1 / sum(1 / (vi + tau2)) for inverse-variance weights), only when
+// 4 / avgN = k times that variance - tau2. The plain harmonic mean of vi, with tau2 added afterwards, is the same for
+// equal studies or tau2 = 0, but with one very precise study and heterogeneity it is far too small, so the power came
+// out too high. The weights are those of the pooled model (GENQ and GENQM pool with 1 / vi).
+function powerAvgN(e) {
+  const t = Math.max(0, e.tau2 || 0), n = e.studies,
+    a = e.pooled && Array.isArray(e.pooled.weights) && e.pooled.weights.length === n.length ? e.pooled.weights : n.map(e => 1 / (e.vi + t)),
+    s = a.reduce((e, t) => e + t, 0);
+  return 4 / (n.length * n.reduce((e, n, i) => e + a[i] * a[i] * (n.vi + t), 0) / (s * s) - t);
+}
+
 function runPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies || !e.pooled) return void showToast("Run analysis first", "error");
   try {
-    const t = e.studies.reduce((e, t) => e + (t.n_t && t.n_c ? t.n_t + t.n_c : Math.round(4 / t.vi)), 0) / Math.max(1, e.studies.length);
+    const t = powerAvgN(e);
     const n = document.getElementById("powerResults") ? "powerResults" : "powerAnalysisResults",
       a = getElementByIds(["powerPlot", "powerCurvePlot"]);
     renderPowerAnalysis({
@@ -15166,14 +15931,27 @@ function runPowerAnalysis() {
   }
 }
 
+// CR2 for a pooled mean whose weights are not 1 / phi (GENQ, GENQM pool with 1 / vi whatever tau2 is), one effect per
+// cluster. With h = w / sum(w) and working variances phi = vi + tau2, S = (I - H) phi (I - H)' has the elements
+// S_ij = [i = j] phi_i - h_i phi_i - h_j phi_j + sum(h^2 phi); the CR2 factor is A_i = sqrt(phi_i / S_ii), the variance
+// sum((h_i A_i e_i)^2), the Satterthwaite df tr(P)^2 / tr(P^2) with P_ij = h_i A_i h_j A_j S_ij. For w = 1 / phi this is
+// clubSandwichCR2(). Pustejovsky & Tipton (2018).
+function clubSandwichCR2Weighted(y, phi, w, theta) {
+  const k = y.length, W = w.reduce((a, b) => a + b, 0), h = w.map(x => x / W), T = h.reduce((a, x, i) => a + x * x * phi[i], 0);
+  const S = (i, j) => (i === j ? phi[i] : 0) - h[i] * phi[i] - h[j] * phi[j] + T;
+  const g = h.map((x, i) => x * Math.sqrt(phi[i] / S(i, i)));
+  let tr = 0, tr2 = 0;
+  for (let i = 0; i < k; i++) { tr += g[i] * g[i] * S(i, i); for (let j = 0; j < k; j++) tr2 += (g[i] * g[j] * S(i, j)) ** 2; }
+  const se = Math.sqrt(y.reduce((a, x, i) => a + (g[i] * (x - theta)) ** 2, 0)), df = tr * tr / tr2, t = theta / se, q = qt(.975, df);
+  return { theta: theta, se_model: Math.sqrt(T), se_robust_HC0: Math.sqrt(y.reduce((a, x, i) => a + (h[i] * (x - theta)) ** 2, 0)), se_robust_CR2: se, df: df, tStat: t,
+    pValue: 2 * AlmTail.ptUpper(Math.abs(t), df), ci_lower: theta - q * se, ci_upper: theta + q * se, nClusters: k, n: k, leverages: h, method: "CR2 (Tipton-Pustejovsky)" };
+}
+
 function runCR2Analysis() {
   const e = AppState.results;
   if (!e || !e.studies) return void showToast("Run analysis first", "error");
   const t = e.studies.map(e => e.yi),
-    n = e.studies.map(e => e.vi),
-    a = t.map((e, t) => t);
-  try {
-    const s = clubSandwichCR2(t, n, a, e.pooled.theta);
+    n = e.studies.map(function (t) { return t.vi + (e.tau2 > 0 ? e.tau2 : 0) }), a = t.map((e, t) => t); try { const s = (Array.isArray(e.pooled.weights) && e.pooled.weights.length === t.length ? clubSandwichCR2Weighted(t, n, e.pooled.weights, e.pooled.theta) : clubSandwichCR2(t, n, a, e.pooled.theta));
     document.getElementById("cr2Results").innerHTML = `\n          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">\n            <div class="stat-card">\n              <div class="stat-card__label">Model SE</div>\n              <div class="stat-card__value">${s.se_model.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">CR2 Robust SE</div>\n              <div class="stat-card__value">${s.se_robust_CR2.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">Satterthwaite df</div>\n              <div class="stat-card__value">${s.df.toFixed(1)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">p-value (CR2)</div>\n              <div class="stat-card__value">${s.pValue<.001?"<0.001":s.pValue.toFixed(4)}</div>\n            </div>\n          </div>\n          <p style="margin-top: var(--space-3);"><strong>95% CI (CR2):</strong> [${s.ci_lower.toFixed(4)}, ${s.ci_upper.toFixed(4)}]</p>\n          <p style="font-size: var(--text-xs); color: var(--text-secondary);">Method: ${s.method}</p>\n        `, showToast("CR2 analysis complete", "success")
   } catch (e) {
     showToast("CR2 failed: " + e.message, "error"), console.error(e)
@@ -15390,7 +16168,7 @@ function runProfileLikelihoodAdvanced() {
 function autoRenderPowerAnalysis() {
   const e = AppState.results;
   if (!e || !e.studies) return;
-  const t = e.studies.reduce((e, t) => e + (t.n_t && t.n_c ? t.n_t + t.n_c : Math.round(4 / t.vi)), 0) / e.studies.length,
+  const t = powerAvgN(e),
     n = document.getElementById("powerAnalysisResults") ? "powerAnalysisResults" : "powerResults",
     a = getElementByIds(["powerCurvePlot", "powerPlot"]);
   renderPowerAnalysis({
@@ -15616,7 +16394,7 @@ function robustBayesianMA(e, t, n = {}) {
       bic: -2 * nullLikelihood(e, t),
       hasBias: !1,
       hasEffect: !1
-    }],
+    }, nullHetModelRoBMA(e, t)],
     p = u.map(e => e.bic),
     m = Math.min(...p),
     h = p.map(e => e - m),
@@ -15632,7 +16410,7 @@ function robustBayesianMA(e, t, n = {}) {
     x = Math.sqrt(y + b),
     w = u.filter(e => e.hasEffect).reduce((e, t) => e + t.weight, 0),
     M = u.filter(e => e.hasBias).reduce((e, t) => e + t.weight, 0),
-    S = u.find(e => !e.hasEffect)?.weight || .001,
+    S = u.filter(e => !e.hasEffect).reduce((e, t) => e + t.weight, 0) || .001,
     E = (1 - S) / S / (s.priorH0 / (1 - s.priorH0));
   let A = "";
   return A = w > .95 ? "Strong evidence for effect" : w > .75 ? "Moderate evidence for effect" : w > .25 ? "Inconclusive evidence" : "Evidence favors null", M > .75 && (A += " (likely publication bias)"), {
@@ -15697,7 +16475,7 @@ function fitPETModel(e, t, n) {
     c = r - d * i,
     u = e.map((e, t) => e - c - d * n[t]).reduce((e, t, n) => e + s[n] * t * t, 0),
     p = Math.sqrt(1 / s.reduce((e, t) => e + t, 0)),
-    m = -.5 * a * Math.log(2 * Math.PI) - .5 * u,
+    m = -.5 * a * Math.log(2 * Math.PI) - .5 * t.reduce((e, t) => e + Math.log(t),0) - .5 * u,
     h = -2 * m + 2 * Math.log(a);
   return {
     theta: c,
@@ -15721,7 +16499,7 @@ function fitPEESEModel(e, t, n) {
     u = o - c * r,
     p = e.map((e, t) => e - u - c * i[t]).reduce((e, t, n) => e + s[n] * t * t, 0),
     m = Math.sqrt(1 / s.reduce((e, t) => e + t, 0)),
-    h = -.5 * a * Math.log(2 * Math.PI) - .5 * p,
+    h = -.5 * a * Math.log(2 * Math.PI) - .5 * t.reduce((e, t) => e + Math.log(t),0) - .5 * p,
     v = -2 * h + 2 * Math.log(a);
   return {
     theta: u,
@@ -15747,7 +16525,7 @@ function fitSelectionModelRoBMA(e, t, n) {
   }
   const i = t.map(e => 1 / e),
     r = e.map(e => e - s.adjusted).reduce((e, t, n) => e + i[n] * t * t, 0),
-    o = -.5 * a * Math.log(2 * Math.PI) - .5 * r,
+    o = -.5 * a * Math.log(2 * Math.PI) - .5 * t.reduce((e, t) => e + Math.log(t),0) - .5 * r,
     l = -2 * o + 3 * Math.log(a);
   return {
     theta: s.adjusted,
@@ -15757,6 +16535,8 @@ function fitSelectionModelRoBMA(e, t, n) {
   }
 }
 
+/* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */
+function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:"Null, heterogeneous (no effect)",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}
 function nullLikelihood(e, t) {
   e.length;
   return -.5 * t.map(e => 1 / e).reduce((t, n, a) => t + Math.log(2 * Math.PI / n) + n * e[a] * e[a], 0)
@@ -15780,7 +16560,7 @@ function runRoBMA() {
   t && (t.disabled = !0, t.innerHTML = '<span class="btn-spinner">...</span> Running...'), n && (n.style.display = "block");
   const i = e.studies.map(e => e.yi),
     r = e.studies.map(e => e.vi),
-    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;\n          const tau2 = Math.max(0, (Q - (n - 1)) / C);\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false }\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.find(m => !m.hasEffect)?.weight || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (0.5 / 0.5);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
+    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        /* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */\n        function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:\"Null, heterogeneous (no effect)\",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = /* dl-scale:c9599c3867 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);\n          const tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false },\n            nullHetModelRoBMA(yi, vi)\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.filter(m => !m.hasEffect).reduce((s, m) => s + m.weight, 0) || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (0.5 / 0.5);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
       type: "application/javascript"
     }),
     l = URL.createObjectURL(o),
@@ -15888,9 +16668,9 @@ const SAMPLES = {
         name: "Stein 1953",
         year: 1953,
         events_t: 180,
-        n_t: 1716,
+        n_t: 1541,
         events_c: 372,
-        n_c: 1665
+        n_c: 1451
       }, {
         name: "Vandiviere 1973",
         year: 1973,
@@ -15916,9 +16696,9 @@ const SAMPLES = {
         name: "Rosenthal 1961",
         year: 1961,
         events_t: 17,
-        n_t: 1699,
+        n_t: 1716,
         events_c: 65,
-        n_c: 1600
+        n_c: 1665
       }, {
         name: "Comstock 1974",
         year: 1974,
@@ -15927,15 +16707,15 @@ const SAMPLES = {
         events_c: 141,
         n_c: 27338
       }, {
-        name: "Comstock 1976",
-        year: 1976,
+        name: "Comstock 1969",
+        year: 1969,
         events_t: 5,
         n_t: 2498,
         events_c: 3,
         n_c: 2341
       }, {
-        name: "Comstock 1969",
-        year: 1969,
+        name: "Comstock 1976",
+        year: 1976,
         events_t: 27,
         n_t: 16913,
         events_c: 29,
@@ -16422,7 +17202,7 @@ function renderVerdictPanel() {
     n = e.verdict.verdict.toLowerCase().replace("-", "-");
   t.innerHTML = `\n        <div class="verdict-card ${n}">\n          <div class="verdict-label">TruthCert Evidence Verdict</div>\n          <div class="verdict-value">${e.verdict.verdict}</div>\n          <div style="font-size: var(--text-sm); color: var(--text-secondary);">\n            Tier ${e.verdict.tier} | Severity: ${e.verdict.severity.total}/13\n          </div>\n        </div>\n      `, document.getElementById("severityContainer").style.display = "block";
   const a = e.verdict.severity.total <= 2 ? "low" : e.verdict.severity.total <= 4 ? "med" : e.verdict.severity.total <= 6 ? "high" : "crit";
-  document.getElementById("severityScore").innerHTML = `\n        <div class="severity-score ${a}">${e.verdict.severity.total}</div>\n      `, document.getElementById("severityTriggers").innerHTML = e.verdict.severity.triggers.map(e => `<div class="threat-item amber"><span>${e.trigger}</span> <span style="margin-left:auto">+${e.points}</span></div>`).join(""), document.getElementById("threatLedgerContainer").style.display = "block", document.getElementById("threatLedgerItems").innerHTML = e.threatLedger.map(e => `<div class="threat-item ${e.status}">\n          <div class="threat-status ${e.status}">${"green"===e.status?"✓":"amber"===e.status?"!":"✗"}</div>\n          <div><strong>${e.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${e.detail}</span></div>\n        </div>`).join(""), document.getElementById("gatesContainer").style.display = "block";
+  document.getElementById("severityScore").innerHTML = `\n        <div class="severity-score ${a}">${e.verdict.severity.total}</div>\n      `, document.getElementById("severityTriggers").innerHTML = e.verdict.severity.triggers.map(e => `<div class="threat-item amber"><span>${e.trigger}</span> <span style="margin-left:auto">+${e.points}</span></div>`).join(""), document.getElementById("threatLedgerContainer").style.display = "block", document.getElementById("threatLedgerItems").innerHTML = e.threatLedger.map(e => `<div class="threat-item ${e.status}">\n          <div class="threat-status ${e.status}">${"green"===e.status?"✓":"amber"===e.status?"!":"na"===e.status?"–":"✗"}</div>\n          <div><strong>${e.name}</strong><br><span style="font-size: var(--text-xs); color: var(--text-secondary)">${e.detail}</span></div>\n        </div>`).join(""), document.getElementById("gatesContainer").style.display = "block";
   const s = [{
     name: "Evidence Base",
     pass: e.results.k >= TruthCertConfig.minK
@@ -16437,12 +17217,12 @@ function renderVerdictPanel() {
     pass: !e.results.publicationBias.detected
   }, {
     name: "OIS Met",
-    pass: e.results.ois.metOIS
+    pass: e.results.ois.notComputed ? null : e.results.ois.metOIS
   }, {
     name: "Verdict Safe",
     pass: "UNCERTAIN" !== e.verdict.verdict
   }];
-  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${e.pass?"pass":"fail"}">${e.pass?"✓":"✗"}</div>\n          <span>${e.name}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${e.results.ois.totalN.toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block"
+  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = oisPanelHTML(e.results.ois), document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block"
 }
 
 function populateHTADropdowns() {
@@ -17022,9 +17802,9 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Stein & Aronson 1953",
       events_t: 180,
-      n_t: 1716,
+      n_t: 1541,
       events_c: 372,
-      n_c: 1665,
+      n_c: 1451,
       year: 1953
     }, {
       name: "Vandiviere 1973",
@@ -17050,24 +17830,24 @@ const VALIDATION_DATASETS = {
     }, {
       name: "Rosenthal 1961",
       events_t: 17,
-      n_t: 1699,
+      n_t: 1716,
       events_c: 65,
-      n_c: 1600,
+      n_c: 1665,
       year: 1961
     }, {
-      name: "Comstock & Webster 1969",
+      name: "Comstock 1974",
       events_t: 186,
       n_t: 50634,
       events_c: 141,
       n_c: 27338,
-      year: 1969
+      year: 1974
     }, {
-      name: "Comstock 1974",
+      name: "Comstock 1969",
       events_t: 5,
       n_t: 2498,
       events_c: 3,
       n_c: 2341,
-      year: 1974
+      year: 1969
     }, {
       name: "Comstock 1976",
       events_t: 27,
@@ -18022,21 +18802,26 @@ function runMetaRegression() {
     n = e.studies.map(e => e.vi),
     a = e.studies.map(e => e.year || null);
   if (a.every(e => null === e)) return void showToast("No covariate data available. Add year or other moderators.", "warning");
-  const s = a.filter(e => null !== e),
+  // Complete cases only: a study without a year takes no part in the regression on year. (It used to be given
+  // the centred value 0, i.e. regressed as if published in the mean year, with nothing on screen saying so.)
+  const keep = a.map((e, t) => null !== e ? t : -1).filter(e => e >= 0),
+    s = keep.map(e => a[e]),
+    nMissing = a.length - keep.length,
     i = s.reduce((e, t) => e + t, 0) / s.length,
     r = [{
       name: "Year (centered)",
-      values: a.map(e => null !== e ? e - i : 0)
+      values: s.map(e => e - i)
     }];
+  if (keep.length < 3) return void showToast("Meta-regression on year needs at least 3 studies with a year (" + keep.length + " of " + a.length + " have one).", "warning");
   try {
-    const a = multipleMetaRegression(t, n, r, e.tau2);
+    const a = multipleMetaRegression(keep.map(e => t[e]), keep.map(e => n[e]), r, e.tau2);
     if (!a.success) return void showToast(a.message, "error");
     let s = '<h4 style="margin-bottom: var(--space-3);">Meta-Regression Results</h4>';
     s += '<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">', s += '<thead><tr style="border-bottom: 2px solid var(--border-color);">', s += '<th style="text-align: left; padding: 8px;">Term</th>', s += "<th>Estimate</th><th>SE</th><th>z</th><th>p</th><th>95% CI</th>", s += "</tr></thead><tbody>";
     for (const e of a.coefficients) {
       s += '<tr style="border-bottom: 1px solid var(--border-color); ' + (e.p < .05 ? "font-weight: 600;" : "") + '">', s += '<td style="padding: 8px;">' + e.name + "</td>", s += '<td style="text-align: right;">' + e.estimate.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.se.toFixed(4) + "</td>", s += '<td style="text-align: right;">' + e.z.toFixed(2) + "</td>", s += '<td style="text-align: right;">' + (e.p < .001 ? "<0.001" : e.p.toFixed(3)) + "</td>", s += '<td style="text-align: right;">[' + e.ci_lower.toFixed(3) + ", " + e.ci_upper.toFixed(3) + "]</td>", s += "</tr>"
     }
-    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
+    s += "</tbody></table>", s += '<div style="margin-top: var(--space-3);">', nMissing > 0 && (s += "<p><strong>Studies used:</strong> " + keep.length + " of " + (keep.length + nMissing) + "; " + nMissing + (1 === nMissing ? " study" : " studies") + " without a year " + (1 === nMissing ? "was" : "were") + " left out of this regression.</p>"), s += "<p><strong>R²:</strong> " + (100 * a.R2).toFixed(1) + "% of heterogeneity explained</p>", s += "<p><strong>Residual I²:</strong> " + a.I2_residual.toFixed(1) + "%</p>", s += "<p><strong>Test of moderators:</strong> Q=" + a.Q_model.toFixed(2) + ", df=" + a.df_model + ", p=" + (a.p_model < .001 ? "<0.001" : a.p_model.toFixed(3)) + "</p>", s += "</div>", document.getElementById("metaregResults").innerHTML = s, showToast("Meta-regression complete", "success")
   } catch (e) {
     showToast("Meta-regression failed: " + e.message, "error"), console.error(e)
   }
@@ -19006,45 +19791,56 @@ if (typeof eggersTest === 'function' && typeof eggerTest === 'undefined') {
 // Begg's rank correlation test (alias to existing if available)
 if (typeof beggTest === 'undefined') {
   function beggTest(yi, sei) {
-    // Begg and Mazumdar rank correlation test
-    // Reference: Begg CB, Mazumdar M. Operating characteristics of a rank correlation
-    //            test for publication bias. Biometrics. 1994;50(4):1088-1101.
+    // Begg and Mazumdar (1994) rank correlation as metafor::ranktest(): Kendall's tau-b between the standardised effects
+    // t*_i = (y_i - FE mean) / sqrt(v_i - 1/sum(1/v)) and the variances; the p value is the exact Kendall distribution when there
+    // are no ties (R's cor.test default for k < 50, and ranktest requests it for any k) and the tie-corrected normal approximation otherwise.
     try {
       const n = yi.length;
       if (n < 3) return { tau: NaN, p: NaN, note: 'Requires at least 3 studies' };
-
-      // Standardize effect sizes
-      const zi = yi.map((y, i) => y / sei[i]);
-
-      // Calculate ranks
-      const rankY = getRanks(yi);
-      const rankV = getRanks(sei.map(s => s * s));  // Rank variances
-
-      // Kendall's tau
-      let concordant = 0, discordant = 0;
+      const v = sei.map(s => s * s), sw = v.reduce((a, b) => a + 1 / b, 0), vStar = 1 / sw;
+      const theta = yi.reduce((a, y, i) => a + y / v[i], 0) / sw;
+      const pairs = [];
       for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-          const diffY = rankY[i] - rankY[j];
-          const diffV = rankV[i] - rankV[j];
-          if (diffY * diffV > 0) concordant++;
-          else if (diffY * diffV < 0) discordant++;
-        }
+        const d = v[i] - vStar;
+        if (d > 0) pairs.push({ x: (yi[i] - theta) / Math.sqrt(d), y: v[i] });
       }
-
-      const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
-      // Approximate p-value using normal approximation
-      const se_tau = Math.sqrt(2 * (2 * n + 5) / (9 * n * (n - 1)));
-      const z = tau / se_tau;
-      const p = 2 * AlmTail.pnormUpper(Math.abs(z));
-
+      const m = pairs.length;
+      if (m < 2) return { tau: NaN, p: NaN, note: 'Too few studies with a defined standardised effect' };
+      let conc = 0, disc = 0, tx = 0, ty = 0;
+      for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+        const dx = pairs[i].x - pairs[j].x, dy = pairs[i].y - pairs[j].y;
+        if (dx === 0 && dy === 0) { tx++; ty++; }
+        else if (dx === 0) tx++;
+        else if (dy === 0) ty++;
+        else if (dx * dy > 0) conc++;
+        else disc++;
+      }
+      const n0 = m * (m - 1) / 2, tau = (conc - disc) / Math.sqrt((n0 - tx) * (n0 - ty));
+      const tie = vals => { const c = {}; vals.forEach(q => { c[q] = (c[q] || 0) + 1; }); let t1 = 0, t2 = 0, t3 = 0; Object.keys(c).forEach(k => { const g = c[k]; t1 += g * (g - 1) * (2 * g + 5); t2 += g * (g - 1); t3 += g * (g - 1) * (g - 2); }); return { t1, t2, t3 }; };
+      const a = tie(pairs.map(q => q.x)), b = tie(pairs.map(q => q.y));
+      const varS = (m * (m - 1) * (2 * m + 5) - a.t1 - b.t1) / 18 + (a.t2 * b.t2) / (2 * m * (m - 1)) + (m > 2 ? (a.t3 * b.t3) / (9 * m * (m - 1) * (m - 2)) : 0);
+      const z = varS > 0 ? (conc - disc) / Math.sqrt(varS) : 0;
+      let p = 2 * AlmTail.pnormUpper(Math.abs(z)), exact = false;
+      if (tx === 0 && ty === 0) {
+        let dist = [1];
+        for (let q = 2; q <= m; q++) {
+          const next = Array(dist.length + q - 1).fill(0);
+          let roll = 0;
+          for (let i = 0; i < next.length; i++) { if (i < dist.length) roll += dist[i]; if (i >= q) roll -= dist[i - q]; next[i] = Math.max(0, roll / q); }
+          dist = next;
+        }
+        let tail = 0;
+        for (let i = 0; i <= Math.min(conc, disc); i++) tail += dist[i];
+        p = Math.min(1, 2 * tail); exact = true;
+      }
       return {
         tau: tau,
         z: z,
         p: p,
         n: n,
+        exact: exact,
         interpretation: p < 0.05 ? 'Significant asymmetry detected (p < 0.05)' : 'No significant asymmetry',
-        method: 'Begg-Mazumdar rank correlation'
+        method: 'Begg-Mazumdar rank correlation (metafor ranktest)'
       };
     } catch (e) {
       return { tau: NaN, p: NaN, error: e.message };
@@ -19067,37 +19863,30 @@ if (typeof beggTest === 'undefined') {
 // Rosenthal's failsafe N
 if (typeof failsafeN === 'undefined') {
   function failsafeN(yi, vi, alpha = 0.05) {
-    // Rosenthal's failsafe N (file drawer analysis)
-    // Reference: Rosenthal R. The file drawer problem and tolerance for null results.
-    //            Psychol Bull. 1979;86(3):638-641.
+    // As metafor::fsn(): Rosenthal (Stouffer pooling, one-sided test at alpha, so 1.645 at alpha = 0.05) and Orwin
+    // (inverse-variance weighted mean, target = half of it). Rosenthal R. Psychol Bull 1979;86:638-641; Orwin RG. J Educ Stat 1983;8:157-159.
     try {
       const n = yi.length;
-      const sei = vi.map(v => Math.sqrt(v));
-      const zi = yi.map((y, i) => y / sei[i]);
+      const rnd = x => Number.isFinite(x) && Math.abs(x - Math.round(x)) >= Math.sqrt(2.220446049250313e-16) ? Math.ceil(x) : Math.round(x);
+      const zi = yi.map((y, i) => y / Math.sqrt(vi[i]));
       const sumZ = zi.reduce((a, b) => a + b, 0);
       const meanZ = sumZ / n;
-
-      // Critical z for alpha
-      const zCrit = qnorm(1 - alpha / 2);
-
-      // Rosenthal's formula: N_fs = (sum(z)/z_crit)^2 - k
-      const fsn = Math.max(0, Math.pow(sumZ / zCrit, 2) - n);
-
-      // Orwin's failsafe N (how many null studies to reduce effect to trivial)
-      const pooledZ = sumZ / Math.sqrt(n);
-      const trivialZ = 0.1;  // Z corresponding to trivial effect
-      const orwinN = n * (Math.abs(meanZ) - trivialZ) / trivialZ;
-
+      const z = Math.abs(sumZ / Math.sqrt(n)), q = qnorm(1 - alpha);
+      const fsn = Math.max(0, n * (z / q) * (z / q) - n);
+      const w = vi.map(v => 1 / v), est = yi.reduce((a, y, i) => a + y * w[i], 0) / w.reduce((a, b) => a + b, 0);
+      const target = est / 2;
+      const orwinN = target === 0 ? Infinity : n * (est - target) / target;
       return {
-        rosenthal: Math.round(fsn),
-        orwin: Math.max(0, Math.round(orwinN)),
+        rosenthal: rnd(fsn),
+        orwin: Number.isFinite(orwinN) ? Math.max(0, rnd(orwinN)) : orwinN,
+        orwin_target: target,
         sumZ: sumZ,
         meanZ: meanZ,
         k: n,
         interpretation: fsn > 5 * n + 10 ?
-          'Robust: Would need ' + Math.round(fsn) + ' null studies to nullify' :
-          'Potentially fragile: Only ' + Math.round(fsn) + ' null studies needed',
-        method: 'Rosenthal failsafe N'
+          'Robust: Would need ' + rnd(fsn) + ' null studies to nullify' :
+          'Potentially fragile: Only ' + rnd(fsn) + ' null studies needed',
+        method: 'Rosenthal fail-safe N (metafor fsn, one-sided alpha) and Orwin'
       };
     } catch (e) {
       return { rosenthal: NaN, orwin: NaN, error: e.message };
@@ -19605,8 +20394,8 @@ function robmaModelAveraging(yi, vi, options = {}) {
 
       if (model.hasHet) {
         const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-        const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-        tau2 = Math.max(0, (Q - (k - 1)) / c);
+        const c = /* dl-scale:76d4c2da38 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+        tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
         nParams += 1;
       }
     }
@@ -19821,8 +20610,8 @@ function multiverseMetaAnalysis(yi, vi, names = null, maxSubsets = 1000) {
     const sumW = w.reduce((a, b) => a + b, 0);
     const theta_fe = subYi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const Q = subYi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-    const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-    const tau2 = Math.max(0, (Q - (indices.length - 1)) / c);
+    const c = /* dl-scale:1771bfd966 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+    const tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (indices.length - 1)) / c));
 
     const w_re = subVi.map(v => 1 / (v + tau2));
     const sumW_re = w_re.reduce((a, b) => a + b, 0);
@@ -20004,7 +20793,7 @@ function improvedPredictionInterval(yi, vi, tau2 = null, alpha = 0.05) {
 
   // Improved method (Noma) - accounts for tau2 estimation uncertainty
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
+  const c = /* dl-scale:b7381a76ac */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
   // Variance of tau2 estimate
   const varTau2 = 2 / (c * c) * (k - 1 + 2 * (Q - (k - 1)) * c / sumW);
@@ -20074,8 +20863,8 @@ function calibratedPredictionInterval(yi, vi, tau2 = null, targetCoverage = 0.95
     const sumW = w.reduce((a, b) => a + b, 0);
     const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-    const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-    tau2 = Math.max(0, (Q - (k - 1)) / c);
+    const c = /* dl-scale:6e7bfa120b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+    tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
   }
 
   const w = vi.map(v => 1 / (v + tau2));
@@ -20322,23 +21111,33 @@ function metaRegressionR2(yi, vi, moderator) {
   const sumW0 = w0.reduce((a, b) => a + b, 0);
   const theta0 = yi.reduce((s, y, i) => s + w0[i] * y, 0) / sumW0;
   const Q0 = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - theta0, 2), 0);
-  const c0 = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
-  const tau2_0 = Math.max(0, (Q0 - (k - 1)) / c0);
+  const c0 = /* dl-scale:75a123999c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+  const tau2_0 = Math.max(0, ((w0).length < 2 || !(c0 > 0) ? 0 : (Q0 - (k - 1)) / c0));
 
-  // Meta-regression with moderator
+  // Meta-regression with moderator (DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")).
+  // The moderator is centred at its inverse-variance WEIGHTED mean, and y at its weighted mean: only then is
+  // sum w xc (y - ybar) / sum w xc^2 the least-squares slope of the model WITH an intercept. (Centring at the
+  // unweighted mean with y uncentred fitted y = b (x - mean(x)) through the origin.)
   const x = moderator;
-  const xMean = x.reduce((a, b) => a + b, 0) / k;
+  const xMean = x.reduce((s, xx, i) => s + w0[i] * xx, 0) / sumW0;
   const xCentered = x.map(xx => xx - xMean);
 
-  // Weighted least squares
+  // Fixed-effect weighted least squares: residual Q and the DL trace tr(P)
   const sumWX2 = xCentered.reduce((s, xx, i) => s + w0[i] * xx * xx, 0);
-  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * yi[i], 0);
-  const beta1 = sumWXY / sumWX2;
-  const beta0 = theta0 - beta1 * xMean;
+  const sumWXY = xCentered.reduce((s, xx, i) => s + w0[i] * xx * (yi[i] - theta0), 0);
+  const slopeFE = sumWXY / sumWX2;
+  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow((y - theta0) - slopeFE * xCentered[i], 2), 0);
+  const c1 = c0 - xCentered.reduce((s, xx, i) => s + w0[i] * w0[i] * xx * xx, 0) / sumWX2;
+  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c1);
 
-  const predicted = x.map(xx => beta0 + beta1 * xx);
-  const Q1 = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - predicted[i], 2), 0);
-  const tau2_1 = Math.max(0, (Q1 - (k - 2)) / c0);
+  // Mixed-effects coefficients at the residual tau2, on the user's scale of x (intercept = effect at x = 0)
+  const w1 = vi.map(v => 1 / (v + tau2_1));
+  const sumW1 = w1.reduce((a, b) => a + b, 0);
+  const xBar1 = x.reduce((s, xx, i) => s + w1[i] * xx, 0) / sumW1;
+  const yBar1 = yi.reduce((s, y, i) => s + w1[i] * y, 0) / sumW1;
+  const beta1 = x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (yi[i] - yBar1), 0) /
+    x.reduce((s, xx, i) => s + w1[i] * (xx - xBar1) * (xx - xBar1), 0);
+  const beta0 = yBar1 - beta1 * xBar1;
 
   // R-squared (proportion of between-study variance explained)
   const R2 = tau2_0 > 0 ? Math.max(0, 1 - tau2_1 / tau2_0) : 0;
@@ -20424,8 +21223,8 @@ function robustTau2(yi, vi, method = 'winsorized') {
 
   // Standard DL tau²
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-  const tau2_dl = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:3d24753a49 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+  const tau2_dl = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   // Standardized residuals
   const residuals = yi.map((y, i) => (y - theta) / Math.sqrt(vi[i] + tau2_dl));
@@ -20447,7 +21246,7 @@ function robustTau2(yi, vi, method = 'winsorized') {
 
     const thetaW = winsorized.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const QW = winsorized.reduce((s, y, i) => s + w[i] * Math.pow(y - thetaW, 2), 0);
-    tau2_robust = Math.max(0, (QW - (k - 1)) / c);
+    tau2_robust = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (QW - (k - 1)) / c));
   } else if (method === 'trimmed') {
     // Trim 10% from each end
     const sorted = yi.map((y, i) => ({ y, v: vi[i], w: w[i] }))
@@ -20458,8 +21257,8 @@ function robustTau2(yi, vi, method = 'winsorized') {
     const trimSumW = trimmed.reduce((s, d) => s + d.w, 0);
     const thetaT = trimmed.reduce((s, d) => s + d.w * d.y, 0) / trimSumW;
     const QT = trimmed.reduce((s, d) => s + d.w * Math.pow(d.y - thetaT, 2), 0);
-    const cT = trimSumW - trimmed.reduce((s, d) => s + d.w * d.w, 0) / trimSumW;
-    tau2_robust = Math.max(0, (QT - (trimmed.length - 1)) / cT);
+    const cT = /* dl-scale:80fcadc597 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(trimmed.map(function (d) { return d.w; }), trimSumW);
+    tau2_robust = Math.max(0, ((trimmed.map(function (d) { return d.w; })).length < 2 || !(cT > 0) ? 0 : (QT - (trimmed.length - 1)) / cT));
   }
 
   return {
@@ -21656,8 +22455,8 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
 
   // REML estimate of tau²
   const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);
-  const c = sumW_fe - w_fe.reduce((s, w) => s + w * w, 0) / sumW_fe;
-  const tau2_reml = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:3b9bb7b727 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w_fe, sumW_fe);
+  const tau2_reml = Math.max(0, ((w_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   // Define range for profiling
   let profileRange;
@@ -21782,8 +22581,8 @@ function likelihoodRatioTest(yi, vi) {
 
   // Alternative model (random effects)
   const Q = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - theta0, 2), 0);
-  const c = sumW0 - w0.reduce((s, w) => s + w * w, 0) / sumW0;
-  const tau2 = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:6332698ba1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+  const tau2 = Math.max(0, ((w0).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   const w1 = vi.map(v => 1 / (v + tau2));
   const sumW1 = w1.reduce((a, b) => a + b, 0);
@@ -21966,8 +22765,8 @@ function metaAnalysisDL_boot(yi, vi) {
   const sumW = w.reduce((a, b) => a + b, 0);
   const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-  const tau2 = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:1ba5f5a208 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+  const tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
   const w_re = vi.map(v => 1 / (v + tau2));
   const sumW_re = w_re.reduce((a, b) => a + b, 0);
   const theta = yi.reduce((s, y, i) => s + w_re[i] * y, 0) / sumW_re;

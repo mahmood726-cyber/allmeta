@@ -135,7 +135,7 @@
     var st = window.__almKmLast;
     if (!st) throw new Error("No current result on the page (the curve or at-risk table is unusable): fix the input and press Reconstruct. No R script was made.");
     var L = [];
-    L.push("# R check of the allmeta Kaplan-Meier IPD Reconstructor page (km-reconstructor).");
+    L.push("# R check of the Ahmadmeta Kaplan-Meier IPD Reconstructor page (km-reconstructor).");
     L.push("# Generated " + new Date().toISOString() + " from " + location.href.split("#")[0] + ".");
     L.push("# Inputs = what the page reconstructed from when this script was made (parsed: survival in 0..1).");
     var guyot = st.method !== "heuristic";

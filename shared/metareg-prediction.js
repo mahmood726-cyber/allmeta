@@ -62,7 +62,7 @@
 
   function rVec(a) { return "c(" + a.join(", ") + ")"; }
   function rScript(y, v, x, r) {
-    return ["# Prediction interval for a new study at a moderator value, with the uncertainty in tau^2 (allmeta page 'meta-regression').",
+    return ["# Prediction interval for a new study at a moderator value, with the uncertainty in tau^2 (Ahmadmeta page 'meta-regression').",
       "# Base R only for the page's method; metafor's intervals are printed at the end if installed.",
       "yi <- " + rVec(y), "vi <- " + rVec(v), "xi <- " + rVec(x), "x0 <- " + r.x0 + "; level <- " + r.level, "",
       "predict_new <- function(y, v, x, x0, level = .95, M = 200) {",

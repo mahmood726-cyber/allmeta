@@ -20,7 +20,7 @@ function derive(root) {
 const looksLikeRScript = t => !/^\s*</.test(t) && /<-|library\(|cat\(|print\(/.test(t);
 // Verdict lines that only some scripts print: influence, nma-inconsistency, median-to-mean, multivariate-ma.
 function ownVerdict(out) {
-  const m = /^(?:ALL|allmeta check:) (\d+)\/(\d+) (?:app values reproduced|quantities match)\s*$/m.exec(out);
+  const m = /^(?:ALL|(?:allmeta|Ahmadmeta) check:) (\d+)\/(\d+) (?:app values reproduced|quantities match)\s*$/m.exec(out);
   if (m) return m[1] === m[2] && +m[2] > 0 ? "agree" : "disagree";
   return /^(?:MATCH: \d+ studies agree with |CHECK: MATCH - )/m.test(out) ? "agree" : null;
 }

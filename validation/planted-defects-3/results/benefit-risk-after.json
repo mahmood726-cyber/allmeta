@@ -1,0 +1,727 @@
+{
+  "id": "benefit-risk",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "d2a4192d8dcb499c1a03c3c74feef4067d5e94e7b2b1e36138a35f9f20778caf",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+    "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+    "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+    "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs": "5ab0585033b2b31229885bfd1d7e11ea927ea46063a8622e405480fc4aa6419a",
+    "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs": "67623a43abb418087144aee8e89694bb20ad236b59c8451863af25de71f4bd24",
+    "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs": "c73f8dfe20e340ab833a6909abe2d1e242b8f916f3aa790bac27ceb14ef9e5f8",
+    "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs": "22bc6f10f6a919398527dcdbb38ee26c61566a798047f1857fa89c0b6113cace"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 11,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "3d3be28f029119c45c72fbf1f0d480d054483646398930c47edb89f7e6b239ae"
+      },
+      {
+        "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "133bf4f9ccbab8179c29030435c4cf84493f9b2eb423cd6abdad5d0ff24a2f9d"
+      },
+      {
+        "file": "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "27b01aa01e9968c05980ec9e0b2a5b77a163257b9eb2c85c87b37f33ef683aba"
+      },
+      {
+        "file": "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "d06a18fdd0b28d160e9f102b4a46542401e1a0a3890933f476685aaf6a467cb4"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 2,
+    "skipped": 0,
+    "tapSha256": "f2e92424a598f55cf2047bffed0a55b00a08eeafe671070b9e5c55b734b519a4"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 39,
+      "context": "    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);",
+      "from": "-2",
+      "to": "-1",
+      "review": "Halve normal sampling variance.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "822921d317625df525cbd2d7f14f9ca06ee6766b30f38924ccd045fbb3d022b0"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6421d281d1fdc297fffea2c2de1370bb0841624d380a58463843fc8079213812"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 47,
+      "context": "    if (best === worst) return 0.5;",
+      "from": "0.5",
+      "to": "0",
+      "review": "Wrong equal-endpoint neutral value.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "d606fea03e9f67caee2356404320c907e12c7670da892934a7826dcf6c26773c"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6471b2653f965705aa01271df9d6bba002ccfbf71aabdb626f3bcf254202e2cf"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 48,
+      "context": "    return clamp01((x - worst) / (best - worst));",
+      "from": "x - worst",
+      "to": "worst - x",
+      "review": "Reverse partial value direction.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3e97cc77eaab86c41a87f5d37a953815f4983a04de3ca1bb411c8ebf1a864306"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 66,
+      "context": "          var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0;",
+      "from": "Z95 * p.se",
+      "to": "p.se",
+      "review": "Use one-SE automatic range.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "551e21d00df1dccb3079f4f40e3683abc20cbdb2f5ec3c5d1c733d8ce6e8b3a4"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval"
+        ],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "fcf5b37cb9e626b519196556f796ce9f1c28c65fa8fd6cf6a51acb7ad3e64ccf"
+      }
+    },
+    {
+      "id": "M05",
+      "line": 70,
+      "context": "        if (c.type === \"harm\") { w = hi; b = lo; } else { w = lo; b = hi; }",
+      "from": "w = hi; b = lo",
+      "to": "w = lo; b = hi",
+      "review": "Treat harms as benefits.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "170edb4132dfb2752c7fb5312563b80c4de54a282bf19810b9bf5eb477739b24"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a92143fa33728473faf827a9b3670ac49b00232f5d4b2fb4a9bfdb56689cbd58"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 77,
+      "context": "    if (!(s > 0)) return criteria.map(function () { return 1 / criteria.length; });",
+      "from": "1 / criteria.length",
+      "to": "1",
+      "review": "Fail to normalize zero weights.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "94a1606c5032856448ba503aafbaf48a9abb65af11bda208022cab68aa3df4a6"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9c0f2269e7625beba83e3a3b96b57da92e85b9c96813605ebab1ae4b0da3bdb3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 78,
+      "context": "    return criteria.map(function (c) { return Math.max(0, c.weight || 0) / s; });",
+      "from": " / s",
+      "to": " * s",
+      "review": "Wrong weight normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "51d13f6df43aa89d8aff44907980525611ab0ffccb7ba09f626ea8cf2d4f6642"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "362966124194a9a0e526d8f65790ca29a452005357a1e8ccf49a56e86b59a34f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 85,
+      "context": "    return (x - range.worst) / (range.best - range.worst);",
+      "from": "(x - range.worst) / (range.best - range.worst)",
+      "to": "clamp01((x - range.worst) / (range.best - range.worst))",
+      "review": "Clamp draws to automatic endpoints and bias tails.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "1bb8faa4336e11a4b9b297a71aa4e8f288d60f700c7a481b58d6b6c18509712e"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+        ],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "2bc06918a9fa00bdc6c81a9d5f5afaab3779d02b2b91d695c54232e4c6d8d7ba"
+      }
+    },
+    {
+      "id": "M09",
+      "line": 89,
+      "context": "    var v = 0;",
+      "from": "var v = 0;",
+      "to": "var v = 0.5;",
+      "review": "Add spurious baseline value to each treatment.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval",
+        "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval",
+            "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6626703f5f7892aa76374e9b630c46271e26f8c27daf1c20c5a1ad1b657f9688"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 144,
+      "context": "    det.forEach(function (d) { d.rank = 1 + det.filter(function (o) { return o.value > d.value; }).length; });",
+      "from": "o.value > d.value",
+      "to": "o.value >= d.value",
+      "review": "Count ties as strictly better.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6e5f4ba3b7542b73af71844972e9124f710c6b1c14841b40f9a4ac8a705bafce"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1afe18c1768e5474c82d6493cafd77e18d7973d5a0bece3265bdd35d061f2d1b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 161,
+      "context": "          var sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m;",
+      "from": "m + se * normal(rng)",
+      "to": "m + se * se * normal(rng)",
+      "review": "Use variance instead of SD for sampling.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "b7ffd30d216bf6e812cdba7f57f380358f6d963f967275efae2d2216279ad6e1"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5f17c2313670e23492243b88e7a784d1163ef1cf53a85b79ccf110055dca6612"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 167,
+      "context": "        var dlt = vals[k] - (it > 0 ? sumV[k] / it : 0);",
+      "from": "sumV[k] / it",
+      "to": "sumV[k] / (it + 1)",
+      "review": "Wrong Welford previous mean denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3c110133047a837be767b9d93df2917bc8419d58cc81d048240209f9a00903e1"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a71dd710da3250fa2796b767c446aeffb33ef48349ff0bcb1f6d7259144d7763"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 169,
+      "context": "        m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1));",
+      "from": "(it + 1)",
+      "to": "(it + 2)",
+      "review": "Off-by-one updated mean denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "85d6936b4c5f507698bb83690d7d8a8f50bafaa7daf2b5346173dceef6a5cbb3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 177,
+      "context": "        for (var j2 = 0; j2 < K; j2++) if (vals[j2] > vals[k2]) better++;",
+      "from": "vals[j2] > vals[k2]",
+      "to": "vals[j2] >= vals[k2]",
+      "review": "Wrong stochastic ranks at ties.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "07ec8ad847ede7c16c741ad7e07f2ccad123bf14d485b07aba6d62f112c0d566"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "309796e3ff147a96012b17019e7f74ff2475d445d16eb7c8a592a90422712231"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 179,
+      "context": "        if (better === 0) winCount[k2]++;",
+      "from": "better === 0",
+      "to": "better === 1",
+      "review": "Count second rank as winning.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a9b02e157be44dfe3dcbed63b44c85518d1dbda59de5a572fa46d8d72300ac80"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c172f59e8b5012ed8047bb89bd74f26d794c61d16a28ca9874e946295655ffb4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 183,
+      "context": "    var meanV = sumV.map(function (s) { return s / iters; });",
+      "from": "s / iters",
+      "to": "s / (iters + 1)",
+      "review": "Off-by-one expected value.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "01414fbda7ca787eeef5b4113c023bf8c0a7bb53450f57e69dd2b655c95502fc"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "368603bc2bc6ed9024bae0ff18f761a54839bb7b1c8e1f7394fc86e9630c63a0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 187,
+      "context": "        pBest: winCount[k] / iters,",
+      "from": "winCount[k] / iters",
+      "to": "winCount[k] / (iters + 1)",
+      "review": "Off-by-one acceptability denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "d97742ef2981818158f68a01eb73afd8a6712d0a136ab8a648b6549459fb7dc8"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "471a1d1b75710298d5f05f640abde2c5ac16ba80dc1d0c80d1bac41b850018ba"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 189,
+      "context": "        valueSE: Math.sqrt(Math.max(0, m2V[k] / iters)),   // SD of the simulated value (divisor N)",
+      "from": "m2V[k] / iters",
+      "to": "m2V[k] / (iters - 1)",
+      "review": "Use sample divisor instead of declared simulated-population SD.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "75c1be704734e52566f8f08065fd5dac6099078aa7b4d15e3ba3d4acb139b71f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 195,
+      "context": "    var evpi = sumPerfect / iters - maxMeanV;   // E[max V] − max E[V] ≥ 0",
+      "from": " - maxMeanV",
+      "to": " + maxMeanV",
+      "review": "Wrong EVPI subtraction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6f61143127a865582051fca77d1641fa2fd69e665e98df29df221b6391f5f2ba"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e04a8b93eed45e2965c625980c0a07d7b9caf2c7a7a9c5a28ab1faebe41ec904"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 104,
+      "context": "    if (criteria.length < 1 || treatments.length < 2) return { ok: false, error: \"need ≥1 criterion and ≥2 treatments\" };",
+      "from": "treatments.length < 2",
+      "to": "treatments.length < 3",
+      "review": "Refuse valid two-treatment analyses.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval",
+        "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval",
+            "not ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "912c63bea728d2689dfd7431af6b665f24eba8d016a86709a4f7bc7242ec7313"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

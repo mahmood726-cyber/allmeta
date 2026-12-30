@@ -104,6 +104,8 @@
         const s = normalizeSettings(settings);
         const explicitBase = toFiniteNumber(settings?.wtp_base);
         if (explicitBase && explicitBase > 0) return explicitBase;
+        // Oman's GDP per capita is an amount in OMR: it is no threshold for a project in another currency.
+        if (s.currency !== defaults.currency) return null;
 
         if (s.gdp_per_capita_omr && s.gdp_per_capita_omr > 0) {
             return s.gdp_per_capita_omr;
@@ -147,12 +149,16 @@
 
     function resolvePrimaryWtp(settings) {
         const { thresholds } = resolveWtpThresholds(settings);
-        return thresholds[0] || 0;
+        return thresholds.length ? thresholds[0] : null;
     }
 
     function guidanceNote(settings) {
         const { source, thresholds } = resolveWtpThresholds(settings);
         if (source === 'explicit') return null;
+        const { currency } = normalizeSettings(settings);
+        if (currency !== defaults.currency && !thresholds.length) {
+            return `No willingness-to-pay threshold is set for this ${currency} project (settings.wtp_thresholds).`;
+        }
         if (settings?.gdp_per_capita_omr && settings?.gdp_per_capita_confirmed) return null;
         if (source === 'missing' || !thresholds.length) {
             return 'Oman guidance uses 1x GDP per capita (with 2x/3x multipliers for priority/severity). Enter and confirm Oman GDP per capita to compute CET thresholds.';

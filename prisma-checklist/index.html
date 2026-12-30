@@ -60,7 +60,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>PRISMA 2020 Checklist</h1>
     <p>The PRISMA 2020 reporting checklist (Page et al. 2021): 27 numbered items, several with lettered sub-items (10a/b, 13a-f, 16a/b, 20a-d, 23a-d, 24a-c). Mark each as Yes / Partial / No / NA and record where it lives in your manuscript. Save progress as JSON.</p>
@@ -75,6 +75,7 @@
         <input type="file" id="file" accept="application/json,.json" style="display:none" aria-label="Checklist">
         <button type="button" id="btn-clear" class="secondary">Clear all</button>
       </div>
+      <p id="save-status" role="status" style="margin:0.5rem 0 0; font-size:0.8rem; color:var(--muted)">Your entries are kept in this browser, on this device only. Export JSON to keep a copy or move it.</p>
     </section>
     <section class="panel">
       <h2>Progress</h2>
@@ -150,6 +151,40 @@
 
     const STATE = {};  // { "1": { status: "yes|partial|no|na", note: "" } }
 
+    // Entries are kept in this browser, so a reload or a closed tab does not lose them.
+    const KEY = "prisma-checklist-v1";
+
+    // Replace STATE by a saved or loaded checklist, keeping only known items and text fields (this also blocks
+    // prototype pollution via __proto__ / constructor). Items the record leaves blank are blank.
+    function restore(parsed) {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
+      const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
+      // A file of another tool holds no PRISMA item: refuse it, or it would blank the saved entries too.
+      const keys = Object.keys(parsed);
+      if (keys.length && !keys.some(k => allowedKeys.has(k))) throw new Error("this file holds no PRISMA checklist item; your entries are unchanged");
+      for (const k in STATE) delete STATE[k];
+      for (const k of Object.keys(parsed)) {
+        if (allowedKeys.has(k)) {
+          const v = parsed[k] || {};
+          STATE[k] = {
+            status: typeof v.status === "string" ? v.status : "",
+            location: typeof v.location === "string" ? v.location : (typeof v.note === "string" ? v.note : ""),
+          };
+        }
+      }
+    }
+
+    // A failed write is reported on the page, never swallowed.
+    function save() {
+      const el = document.getElementById("save-status");
+      try {
+        if (Object.keys(STATE).length) localStorage.setItem(KEY, JSON.stringify(STATE)); else localStorage.removeItem(KEY);
+        el.textContent = "Your entries are kept in this browser, on this device only. Export JSON to keep a copy or move it.";
+      } catch (e) {
+        el.textContent = "Not saved: browser storage is unavailable or full. Use Export JSON to keep this work.";
+      }
+    }
+
     function flat() {
       return ITEMS.flatMap(([sec, items]) => items.map(([n, t, d]) => ({ section: sec, num: n, title: t, desc: d })));
     }
@@ -183,8 +218,10 @@
             <div class="text">
               <strong>${title}.</strong> ${desc}
               <label for="${locId}" class="visually-hidden" style="position:absolute;left:-10000px">Location for ${title}</label>
-              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})">${st.location || st.note || ""}</textarea>
+              <textarea id="${locId}" data-num="${num}" data-field="location" placeholder="Location (page / section / paragraph)" aria-label="Location for item ${num} (${title})"></textarea>
             </div>`;
+          // Saved or loaded text is data: never parsed as HTML.
+          row.querySelector("textarea").value = st.location || st.note || "";
           host.appendChild(row);
         }
       }
@@ -199,6 +236,7 @@
       if (!num || !field) return;
       STATE[num] = STATE[num] || { status: "", note: "" };
       STATE[num][field] = e.target.value;
+      save();
       updateProgress();
       // re-attach listeners (simple approach)
       document.getElementById("list").addEventListener("input", onEdit, { once: true });
@@ -256,6 +294,11 @@
 
     }
 
+    // A Partial item counts 0.5; show it as such (Math.round turned one Partial into "1/1").
+    function sectionDoneLabel(done) {
+      return Number.isInteger(done) ? String(done) : done.toFixed(1);
+    }
+
     function drawSections() {
       const host = document.getElementById("section-progress");
       const __hostParts = [""];
@@ -270,7 +313,7 @@
         __hostParts.push(`
           <div style="margin-bottom:0.6rem">
             <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:0.2rem">
-              <span>${sec}</span><span>${Math.round(done)}/${total}</span>
+              <span>${sec}</span><span>${sectionDoneLabel(done)}/${total}</span>
             </div>
             <div style="height:6px; background:var(--border); border-radius:3px; overflow:hidden">
               <div style="width:${frac}%; height:100%; background:var(--accent)"></div>
@@ -279,6 +322,17 @@
       }
       host.innerHTML = __hostParts.join("");
 
+    }
+
+    // Load and Clear replace every answer, and this page saves nothing: keep a way back.
+    function offerUndo(before, message) {
+      if (before === "{}" || before === JSON.stringify(STATE)) return;
+      AlmUndo.offer(message, () => JSON.stringify(STATE), () => {
+        for (const k in STATE) delete STATE[k];
+        Object.assign(STATE, JSON.parse(before));
+        save();
+        render();
+      });
     }
 
     document.getElementById("btn-save").addEventListener("click", () => {
@@ -291,37 +345,38 @@
     document.getElementById("btn-load").addEventListener("click", () => document.getElementById("file").click());
     document.getElementById("file").addEventListener("change", e => {
       const f = e.target.files[0]; if (!f) return;
+      e.target.value = "";
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          // Whitelist allowed item keys to prevent prototype pollution via __proto__/constructor.
-          const allowedKeys = new Set(ITEMS.flatMap(([, items]) => items.map(([n]) => n)));
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a saved checklist object");
-          // Loading restores the saved checklist: items the file leaves blank are blank,
-          // not left over from whatever was on screen before.
-          for (const k in STATE) delete STATE[k];
-          for (const k of Object.keys(parsed)) {
-            if (allowedKeys.has(k)) {
-              const v = parsed[k] || {};
-              STATE[k] = {
-                status: typeof v.status === "string" ? v.status : "",
-                location: typeof v.location === "string" ? v.location : (typeof v.note === "string" ? v.note : ""),
-              };
-            }
-          }
+          const before = JSON.stringify(STATE);
+          restore(parsed);
+          save();
           render();
+          offerUndo(before, "Checklist replaced by the loaded file.");
         } catch (err) {
           Toast.show("Invalid JSON: " + err.message, "warn");
         }
       };
       reader.readAsText(f);
     });
-    document.getElementById("btn-clear").addEventListener("click", () => { for (const k in STATE) delete STATE[k]; render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      const before = JSON.stringify(STATE);
+      for (const k in STATE) delete STATE[k];
+      save();
+      render();
+      offerUndo(before, "Checklist cleared.");
+    });
 
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) restore(JSON.parse(saved));
+    } catch (e) { /* unreadable record or no storage: start blank */ }
     render();
   </script>
   <script src="../shared/toast.js" defer></script>
+  <script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

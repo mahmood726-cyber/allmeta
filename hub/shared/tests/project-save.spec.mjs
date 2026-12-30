@@ -62,7 +62,7 @@ test('restore rejects a non-project JSON file', async ({ page }) => {
   await page.waitForFunction(() => window.AlmProject, { timeout: 10000 });
   const threw = await page.evaluate(() => {
     try { window.AlmProject.restore({ hello: 'world' }); return false; }
-    catch (e) { return /allmeta project/.test(e.message); }
+    catch (e) { return /Ahmadmeta project/.test(e.message); }
   });
   expect(threw).toBe(true);
 });
