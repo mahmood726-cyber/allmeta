@@ -1,0 +1,347 @@
+{
+  "id": "exact-rare-events",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "0c969512a1f816cd14b44ab29f156eb8f8b7f59e43e420b97faf7e0836a5e274",
+  "tests": [
+    "hub/shared/tests/unit/exact-optimal.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/exact-optimal.test.mjs": "9b8ddabb40b497be18043eeee676ea84fad5bf20f8542301d6a1dd0c4e89f10a"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 8,
+    "skipped": 0,
+    "tapSha256": "7e1aaf1177d340186c03a3aaf90efde68e66cde49f1fa6e86d5e62ade0aad649"
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 9,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 21,
+      "context": "  const isCount = v => Number.isSafeInteger(v) && v >= 0;",
+      "from": "v >= 0",
+      "to": "v > 0",
+      "review": "Reject valid zero-event counts.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 5 - p-value and interval agree about a ratio of 1; studies without events change nothing",
+        "not ok 7 - bad input is refused",
+        "not ok 8 - the R script holds the data, the level and finite or Inf limits only"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "269b397ddb089a0364271c2757b1d0cc1dc1157b631177aace51d6948307f3b8",
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 29,
+      "context": "      const t = d.x + d.y, lo = measure === 'OR' ? Math.max(0, t - d.m) : 0, hi = measure === 'OR' ? Math.min(d.n, t) : t;",
+      "from": "Math.max(0, t - d.m)",
+      "to": "Math.max(0, t - d.n)",
+      "review": "Use the wrong arm in the lower conditional support.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "88fa3bad0eb292dcf16da66e460fd337d84e6e02be320e0569dd3d566c35d5ab",
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 29,
+      "context": "      const t = d.x + d.y, lo = measure === 'OR' ? Math.max(0, t - d.m) : 0, hi = measure === 'OR' ? Math.min(d.n, t) : t;",
+      "from": "Math.min(d.n, t)",
+      "to": "Math.min(d.m, t)",
+      "review": "Use control size for the upper treatment support.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "fa1bd5abadec865f5ffc13aed87de257580006f984bd59389caf48cf61eca3e3",
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 32,
+      "context": "      for (let x = lo; x <= hi; x++) l.push(measure === 'OR' ? lchoose(d.n, x) + lchoose(d.m, t - x) : lchoose(t, x) + x * Math.log(d.n / d.m));",
+      "from": "x <= hi",
+      "to": "x < hi",
+      "review": "Drop the upper support count.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1",
+        "not ok 4 - equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point",
+        "not ok 5 - p-value and interval agree about a ratio of 1; studies without events change nothing"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "efda36998926a3f682b5a7cf92e047b752a936ce0e3e181964447450ca264b72",
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 32,
+      "context": "      for (let x = lo; x <= hi; x++) l.push(measure === 'OR' ? lchoose(d.n, x) + lchoose(d.m, t - x) : lchoose(t, x) + x * Math.log(d.n / d.m));",
+      "from": "Math.log(d.n / d.m)",
+      "to": "Math.log(d.m / d.n)",
+      "review": "Reverse the RR exposure offset.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "8e23b63a6e41739b06072fefd0f7fa9d8862ca7a2c238a1191d754bb31e93f1d",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 33,
+      "context": "      parts.push({ lo, l }); s += d.x; min += lo; max += hi;",
+      "from": "s += d.x",
+      "to": "s += d.y",
+      "review": "Use control events as the sufficient statistic.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1",
+        "not ok 6 - large counts far from ratio 1 do not underflow"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "5f80434c3ad9f9f6e5cbcfe8079de8bf6d888e3489e7b1f037395ac9beeb191c",
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 47,
+      "context": "        const tot = w.reduce((a, b) => a + b, 0), r = new Array(p.length + w.length - 1).fill(0);",
+      "from": "p.length + w.length - 1",
+      "to": "p.length + w.length",
+      "review": "Allocate an extra zero in the convolution output; review whether it can affect returned laws.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "22dafe702b912f61eb5989cf6ef52c784eac718b19e7c0e3f9863abc547df462",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 48,
+      "context": "        for (let i = 0; i < p.length; i++) if (p[i] > 0) for (let j = 0; j < w.length; j++) r[i + j] += p[i] * w[j] / tot;",
+      "from": "p[i] * w[j] / tot",
+      "to": "p[i] * w[j]",
+      "review": "Omit normalization of each study convolution.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "dc0e0cdc4fd024a68d578cb61fcca75d2dd005ad5c7e54c42dbe2b59c0fc99de",
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 54,
+      "context": "    const d = theta - c.theta, w = d === 0 ? c.p : c.p.map((q, i) => (q > 0 ? q * Math.exp((i - c.m) * d) : 0));       // 0 * Infinity would be NaN",
+      "from": "theta - c.theta",
+      "to": "theta + c.theta",
+      "review": "Retilt the cache with a sum instead of the difference.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1",
+        "not ok 5 - p-value and interval agree about a ratio of 1; studies without events change nothing",
+        "not ok 6 - large counts far from ratio 1 do not underflow"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "ef57094c902ef0c4eb61702dca74be8a88818ff03f1572d86b1815194656964f",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 55,
+      "context": "    let below = 0, above = 0, mean = 0; const at = F.s - F.min;",
+      "from": "F.s - F.min",
+      "to": "F.s",
+      "review": "Lose the support origin when locating observed counts.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "3b89f5e43cc858fcb330b31a115b9b92a2445a3594b5fc384f59577d02385bbb",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 59,
+      "context": "    return { below: below / tot, at: w[at] / tot, above: above / tot, mean: F.min + mean / tot };",
+      "from": "mean: F.min + mean / tot",
+      "to": "mean: mean / tot",
+      "review": "Lose the support origin in the conditional mean.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "16ccff1fa9f2276a2b88942c9a2793973c2dc686112eb19e3759d36206a86daa",
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 72,
+      "context": "    const F = prepare(studies, o.measure), a = (1 - o.level) / 2, atMin = F.s === F.min, atMax = F.s === F.max;",
+      "from": "(1 - o.level) / 2",
+      "to": "1 - o.level",
+      "review": "Use one-sided tail mass for two-sided intervals.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "ec868d9788059d48109f4ac4117f537fba14149e0140d84ff1c4158016b60173",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 73,
+      "context": "    const z = law(F, 0), tail = Math.min(z.above, z.below);        // the smaller tail, so that a tiny p-value is not lost to rounding",
+      "from": "Math.min(z.above, z.below)",
+      "to": "Math.max(z.above, z.below)",
+      "review": "Use the larger tail for the exact p-value.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - p-value and interval agree about a ratio of 1; studies without events change nothing",
+        "not ok 6 - large counts far from ratio 1 do not underflow"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "4cae4c129f7041ac5b0e708fb7648424740614c605947d41313402002226f172",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 75,
+      "context": "    const mle = atMin ? -Infinity : atMax ? Infinity : root(th => law(F, th).mean - F.s, 0, 0.5), from = Number.isFinite(mle) ? mle : 0;",
+      "from": "atMin ? -Infinity",
+      "to": "atMin ? Infinity",
+      "review": "Reverse the separated lower MLE boundary.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "017db9a05167ea146c144ef5aca3ec62d8571e797687c2bba3232fb689ca5845",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 80,
+      "context": "      median: atMin ? -Infinity : atMax ? Infinity : root(th => up(0.5)(th) - 0.5, from, step),",
+      "from": "up(0.5)(th) - 0.5",
+      "to": "up(1)(th) - 0.5",
+      "review": "Use strict rather than mid-p median inversion.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 4 - equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "a01868807b6bd3205add3a247212a1fd13e4ad643dc1e255964dfcde462c6279",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 81,
+      "context": "      ci: [lower(0.5), upper(0.5)], p: Math.min(1, 2 * tail + z.at),",
+      "from": "lower(0.5)",
+      "to": "lower(1)",
+      "review": "Use a strict lower bound in the mid-p interval.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "4f0ac89ce6ad610d64912c9093eb0367428c01404ca3513f657e6eeb0c351141",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 81,
+      "context": "      ci: [lower(0.5), upper(0.5)], p: Math.min(1, 2 * tail + z.at),",
+      "from": "2 * tail + z.at",
+      "to": "tail + z.at",
+      "review": "Drop the two-sided p-value factor.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "bbed6afa3f0922d9eb37c3f827aa2706bc515769ad4ecb1baaa32c254208155c",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 82,
+      "context": "      strict: { ci: [lower(1), upper(1)], p: Math.min(1, 2 * (tail + z.at)) }",
+      "from": "2 * (tail + z.at)",
+      "to": "2 * tail + z.at",
+      "review": "Use mid-p mass in the strict p-value.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "c9bb2197ab5668749894bf343eb47f431d0f2f25e5918b07fd426bf34173b4d7",
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 86,
+      "context": "  function cdf(studies, theta, measure) { const w = law(prepare(studies, measure || 'OR'), theta); return w.above + w.at / 2; }",
+      "from": "w.above + w.at / 2",
+      "to": "w.below + w.at / 2",
+      "review": "Return the complementary confidence distribution.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "bb8d53f9fcc50ffc026b2a5027440fa0926f47e81b1e92eeb4349601cae928b9",
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 79,
+      "context": "      measure: o.measure, level: o.level, used: F.used, dropped: studies.length - F.used, s: F.s, min: F.min, max: F.max, mle,",
+      "from": "used: F.used",
+      "to": "used: studies.length",
+      "review": "Count noninformative tables as used studies.",
+      "killed": false,
+      "failures": [],
+      "tests": 8,
+      "skipped": 0,
+      "tapSha256": "fcd035e767e7ccf651f695bace4fc67d7e45f66fe64b85d900a821cc08786d8d",
+      "proof": null
+    }
+  ]
+}

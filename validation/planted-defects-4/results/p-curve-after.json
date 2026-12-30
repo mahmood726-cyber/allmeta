@@ -1,0 +1,696 @@
+{
+  "id": "p-curve",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "9f7210642a55f2d4b0647651fe897a86f67f7a6f778a9789cd05a42733fab09b",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+    "hub/shared/tests/unit/hmp.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs": "b5429beb3d0afb4a58d1269af0c658ff3ebcd59858355ccb360a97ab1d33d0ac",
+    "hub/shared/tests/unit/hmp.test.mjs": "97184aec3d42b266f1b1090639ed6ada15dfcc046056e280823af55034c61395"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 13,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "b72c6d45ba3df55a2192f4954aec2799384e3b76b99b3b2210ae2b49adfc758d"
+      },
+      {
+        "file": "hub/shared/tests/unit/hmp.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "93d0785365f48df76d695d6f93926943eb17e37469fe790d367df3d931462623"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 4,
+    "skipped": 0,
+    "tapSha256": "06030defed2920733b46a45efb0439a4349613d4f064d527d935643cabb0ac2f"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 99,
+      "context": "    const z = 1 / h - Math.log(L) - 1 + EULER, left = Math.exp(-Math.exp(-z - 1));",
+      "from": "- Math.log(L)",
+      "to": "+ Math.log(L)",
+      "review": "Reverse the Landau multiplicity shift.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "01219872a9ce254c7c36b704d0aa630f4ac4159a04556c74382e634139eefc96"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 110,
+      "context": "    if (K === 1) return 1; if (K === 2) return 2;",
+      "from": "K === 2) return 2",
+      "to": "K === 2) return 1",
+      "review": "Omit the two-test arbitrary-dependence correction.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b7e3b263c03c869342c9687bd17e03764a97225b31f4f0d9d320b70f2cb0e418"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "9aeeaa97dd2ec0eded867e2708625f0ffeeb828053b189e6aa48c9cec4a16635"
+      }
+    },
+    {
+      "id": "M03",
+      "line": 134,
+      "context": "  function harmonicMean(p, w) { let s = 0; for (let i = 0; i < p.length; i++) s += w[i] / p[i]; return 1 / s; }",
+      "from": "w[i] / p[i]",
+      "to": "w[i] * p[i]",
+      "review": "Multiply p-values rather than taking weighted reciprocals.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2c527e4e5f1255ef37d0fada32bc29f9fff58a8b3354f6d0ac02aab8e45067ae"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 137,
+      "context": "    if (p.some((v) => v === 1)) return NaN;",
+      "from": "return NaN",
+      "to": "return 1",
+      "review": "Report an undefined Cauchy combination as valid p=1.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "def5aa99bee08bef01c0cf37a68f48875efdc748bc29e9be0cb55267b2f6cca3"
+        },
+        {
+          "file": "hub/shared/tests/unit/hmp.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "72e676b2b79a7c3114c922cb50ebc5428b80bce3e1649a254931d1c17f5850aa"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 139,
+      "context": "    return t > 0 ? Math.atan(1 / t) / Math.PI : t === 0 ? 0.5 : 1 + Math.atan(1 / t) / Math.PI;",
+      "from": "t === 0 ? 0.5",
+      "to": "t === 0 ? 1",
+      "review": "Use the wrong Cauchy null-center value.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5647786daabaa1cc96b5c9cba5da402d530da4d1a220f49335b50abb76455fa9"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "74a4f6fbc72b73d8a8e6caea2d017417966390e81fc3bf16f7bc2cf29cb0dac1"
+      }
+    },
+    {
+      "id": "M06",
+      "line": 144,
+      "context": "    let lt = -s, m = lt; const l = [lt]; for (let j = 1; j < p.length; j++) { lt += Math.log(s / j); l.push(lt); if (lt > m) m = lt; }",
+      "from": "j < p.length",
+      "to": "j <= p.length",
+      "review": "Use two extra chi-square degrees of freedom for Fisher.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "abf09111e2c791fa7cca86cadffeb2c716d6575d6c5b1c0d1da832cf0572cc1e"
+        },
+        {
+          "file": "hub/shared/tests/unit/hmp.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - comparison methods equal R; small p-values keep their digits"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "564252469f8b0405d4841b620717c7bd76f5d090bbb5fde481d8e89fe6666747"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 147,
+      "context": "  function bonferroni(p, w) { let m = Infinity; for (let i = 0; i < p.length; i++) m = Math.min(m, p[i] / w[i]); return Math.min(1, m); }",
+      "from": "p[i] / w[i]",
+      "to": "p[i] * w[i]",
+      "review": "Multiply rather than divide by Bonferroni weights.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3ff60ad546c79e01036beb74bd28d37bb2ebed4e066248e8f82029d3cc18438b"
+        },
+        {
+          "file": "hub/shared/tests/unit/hmp.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - comparison methods equal R; small p-values keep their digits"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c1c0e78bef2fb29c86434974c45638c3337a2bffb2ebc56b49f35019e4ab1efb"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 151,
+      "context": "    if (K < 2) throw Error('at least two p-values are needed.');",
+      "from": "K < 2",
+      "to": "K < 3",
+      "review": "Reject two p-values.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e24b57f259a435eef289c01f6544f6de1abb1b621e3b7330fcb1616efd8be721"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 152,
+      "context": "    if (K > MAX_K) throw Error('at most ' + MAX_K + ' p-values can be combined here (' + K + ' given).');",
+      "from": "K > MAX_K",
+      "to": "K >= MAX_K",
+      "review": "Reject exactly the supported maximum number of p-values.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "53e69ba7d40e6b4c82efcce4e70a6d2922803592838e82b64e59df27e7636e37"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "a3b3e45976659c5ba8a6e6da8858e44e5687e2af01e93b897d93b2a84084c695"
+      }
+    },
+    {
+      "id": "M10",
+      "line": 157,
+      "context": "    if (!(alpha > 0 && alpha <= 0.5)) throw Error('the significance level must be above 0 and at most 0.5.');",
+      "from": "alpha <= 0.5",
+      "to": "alpha < 0.5",
+      "review": "Reject the supported alpha=0.5 boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "44572860e21227b3b035b2d4ebb973c8a13954f4347ca29792fe29e113ce705e"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "2a82464cbcc7b2ba4908452831aa6bf6c5551ab4d7c5b3435be4dc37ff667335"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 164,
+      "context": "    const w = pairs.map((q) => (equal ? 1 / K : q[1] / sum)), ps = pairs.map((q) => q[0]);",
+      "from": "1 / K",
+      "to": "1 / (K - 1)",
+      "review": "Normalize equal weights using K-1.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5df8b7d1f6949b8f24a044b9b91b107150cddd44811ed7ad1ac9e9e6dc5eacf4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 164,
+      "context": "    const w = pairs.map((q) => (equal ? 1 / K : q[1] / sum)), ps = pairs.map((q) => q[0]);",
+      "from": "q[1] / sum",
+      "to": "q[1] / K",
+      "review": "Normalize unequal weights by test count.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "675416ed3d40ae1631cad4e9b01d1e40045a85cd454aeb8afaa94742bc6464b1"
+        },
+        {
+          "file": "hub/shared/tests/unit/hmp.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+          ],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "093770d61ba2e5358b132ad18572b9af243d31129ad4fabe3b0aad256e88c07d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 166,
+      "context": "    const hmp = Math.min(1, harmonicMean(ps, w)), e = exactTail(hmp, w), l = landauTail(hmp, K), aK = arbitraryFactor(K);",
+      "from": "landauTail(hmp, K)",
+      "to": "landauTail(hmp, K + 1)",
+      "review": "Use one too many tests for the Landau tail.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "14bf4fc2c53dca8485ca967bd24b72af967379684901fa7e56f3eea4b572f18e"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "c8c598d9ee3cbfedbedc4217b5a7aad4629629f739575129dbe67ed6886f97d8"
+      }
+    },
+    {
+      "id": "M14",
+      "line": 167,
+      "context": "    return { k: K, equal, alpha, hmp, pExact: e.p, pExactError: e.error, pLandau: l.p, aK, pArbitrary: Math.min(1, aK * hmp),",
+      "from": "k: K",
+      "to": "k: K - 1",
+      "review": "Underreport the combined test count.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "99a1d36090d897db79cebde3ced4ee7ab7f94f41e746c41de77b76e9bee8f763"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "f2f47b0dc87d01317a812a3f85f719546ac4f9de015615636a5073a1f08fd649"
+      }
+    },
+    {
+      "id": "M15",
+      "line": 167,
+      "context": "    return { k: K, equal, alpha, hmp, pExact: e.p, pExactError: e.error, pLandau: l.p, aK, pArbitrary: Math.min(1, aK * hmp),",
+      "from": "Math.min(1, aK * hmp)",
+      "to": "Math.min(1, hmp / aK)",
+      "review": "Invert the arbitrary-dependence factor.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b0f218c84bbad61e0e8fec763014796fb39314b008ea3843b94e0b02adb18816"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "e71cf27152df79da3d389c5a99d4929abdc338c6aabc07f553dbda142f8a50fa"
+      }
+    },
+    {
+      "id": "M16",
+      "line": 169,
+      "context": "      thresholds: { exact: exactThreshold(alpha, w), landau: landauThreshold(alpha, K), arbitrary: alpha / aK },",
+      "from": "arbitrary: alpha / aK",
+      "to": "arbitrary: alpha * aK",
+      "review": "Multiply rather than divide the arbitrary threshold.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "df3ac0e1402bd7aa38b7db0796e3e44af3da8fcd205c86e2ce30442ded098e13"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent",
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "32fb1f9d3ac8c096f54e2c69a73820806047092b90d2510b84feee08d0abb0cf"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 170,
+      "context": "      topShare: hmp * Math.max(...ps.map((v, i) => w[i] / v)), allSignificant: ps[K - 1] < 0.05 };",
+      "from": "hmp * Math.max",
+      "to": "hmp * Math.min",
+      "review": "Report the least influential contribution as the largest.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "eddf2812426421614264b5cf7ae28d319588df6a22115e2695073b639dbb0f38"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "393d9117b530a98ec86137edd211ddd973a62266916170645e89535fc43ebd7d"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 170,
+      "context": "      topShare: hmp * Math.max(...ps.map((v, i) => w[i] / v)), allSignificant: ps[K - 1] < 0.05 };",
+      "from": "ps[K - 1] < 0.05",
+      "to": "ps[K - 1] <= 0.05",
+      "review": "Call exact p=0.05 significant.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4dec160e0902f8cc8e92d8c2bd69bc51b749e395b3a98fd0ecab6602054c8ddb"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "1f7151258d6aa83044247665312b87f5f55582df1a8085790099b4a0ee84455e"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 85,
+      "context": "    if (g.length === 1 && g[0][1] === 1) return { p: h, error: 0 };",
+      "from": "p: h",
+      "to": "p: h / 2",
+      "review": "Halve the single uniform p-value exact tail.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d89a240bf5a6ec511fa31bffd79efc3d4392742ac45d2ce0c3f7aca7b9ea175e"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "0c83d4dbcb02d61465482ce6fadf1508d216f2da4e0c4ce38d1b48662bc142e1"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 143,
+      "context": "    if (s === 0) return 1;",
+      "from": "return 1",
+      "to": "return 0",
+      "review": "Return zero Fisher p-value when all inputs are one.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1d0b0d95dfff9fc55cb45ed5bd54d6cbb1e7608447d6734576312a9964bb7900"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one"
+        ],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "140083f19d7090ddbb908aec2766057d42cca8c5a442aa934b72eb2489f2d308"
+      }
+    }
+  ]
+}

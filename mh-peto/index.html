@@ -97,6 +97,10 @@
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -809,6 +813,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
     var MEASURE_NAME = { OR: 'odds ratio', RR: 'risk ratio', RD: 'risk difference' };
     function clearOutputs() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       ['pooled-body', 'per-body', 'forest', 'labbe', 'het-body', 'assoc-body', 'conv-body'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
       ['k-note', 'estimability-note', 'zero-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
@@ -864,6 +869,7 @@ StudyE, 4, 600, 10, 600</textarea>
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
       syncAxisMeasure(measure);
@@ -1052,6 +1058,8 @@ StudyE, 4, 600, 10, 600</textarea>
       });
       _lastResults.k_double_zero = nDouble;
       _lastResults.zero_cell_convention = 'metafor: pooled MH/Peto without continuity correction; per-study OR/RR add 0.5 to tables with a zero cell';
+
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp});
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
@@ -1452,6 +1460,7 @@ StudyE, 4, 600, 10, 600</textarea>
     // missing (refused) instead of shifting the others (Codex/agy review round 3 of #766).
     function csvCell(v) { return v === null || v === undefined ? '' : String(v); }
     window.__almLoad = function (rows) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (refuseImport(rows)) return;
       var lines = rows.map(function (r) {
         return ['"' + String(r.study || '').replace(/"/g, '""') + '"', csvCell(r.e1), csvCell(r.n1), csvCell(r.e2), csvCell(r.n2)].join(',');
@@ -1463,7 +1472,7 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; if (window.AlmPageMethods) window.AlmPageMethods.restore(); }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1500,6 +1509,7 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        if (window.AlmPageMethods) window.AlmPageMethods.begin();
         // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
         // rows and the reason already shown by the shared widget. Keep the current input,
         // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
