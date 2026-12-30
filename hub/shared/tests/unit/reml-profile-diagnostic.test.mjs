@@ -65,3 +65,14 @@ test('refuses bad input', () => {
 });
 
 test.after(() => { console.log('max |diff| vs metafor profile ll:', JSON.stringify(maxDiffs)); });
+
+test('widely different variances: a small interior tau2 is found, not reported as 0', () => {
+  // one even grid step is about 0.06 here; the REML tau2 is far smaller (dense geometric search below)
+  const yi = [-0.11, -0.13, 0.45, 6.07, -0.02, 0], vi = [0.022, 0.0012, 0.55, 7, 0.0011, 0.0011];
+  const r = D.remlProfile(yi, vi);
+  let best = 0, top = D.remlLogLik(yi, vi, 0);
+  for (let i = 0; i <= 40000; i++) { const t = 1e-6 * Math.pow(1e7, i / 40000), l = D.remlLogLik(yi, vi, t); if (l > top) { top = l; best = t; } }
+  assert.ok(best > 0.001 && best < r.upper / 800, `reference tau2 ${best}, step ${r.upper / 800}`);
+  assert.ok(Math.abs(r.tau2Best - best) < 1e-3 * best, `${r.tau2Best} vs ${best}`);
+  assert.equal(r.maxima.length, 1); assert.equal(r.maxima[0].kind, 'interior');
+});

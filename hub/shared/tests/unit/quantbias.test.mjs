@@ -150,3 +150,10 @@ test('seed determinism and refusals', () => {
 });
 
 test.after(() => { console.log('max deviations:', JSON.stringify(out)); });
+
+test('Se + Sp <= 1 is not a valid correction, and a log-normal probability is refused', () => {
+  const t = { a: 136, b: 107, c: 297, d: 165 };
+  assert.equal(Q.exposureMisclassAdjust(t, { seCase: .1, spCase: .1, seCtrl: .1, spCtrl: .1 }).valid, false);
+  assert.equal(Q.exposureMisclassAdjust(t, { seCase: .9, spCase: .9, seCtrl: .9, spCtrl: .9 }).valid, true);
+  assert.throws(() => Q.validateSpec({ dist: 'log-normal', parms: [0, 1] }, 'p1', 'prob'), /cannot be log-normal/);
+});

@@ -116,8 +116,9 @@
     if (spec.dist === "beta" && !(p[0] > 0 && p[1] > 0)) throw new Error(name + ": beta needs alpha, beta > 0");
     if (spec.dist === "log-normal" && !(p[1] > 0)) throw new Error(name + ": log-normal needs sdlog > 0");
     if (unit === "prob") {
-      var lo = spec.dist === "beta" ? 0 : spec.dist === "normal" ? Math.max(p[0], 0) : Math.min.apply(null, p), hi = spec.dist === "beta" ? 1 : spec.dist === "normal" ? Math.min(p[1], 1) : Math.max.apply(null, spec.dist === "log-normal" ? [0] : p);
-      if (spec.dist !== "log-normal" && (lo < 0 || hi > 1)) throw new Error(name + ": must lie in [0, 1]");
+      if (spec.dist === "log-normal") throw new Error(name + ": a probability cannot be log-normal (it has no upper limit); use beta, or a truncated normal within [0, 1]");
+      var lo = spec.dist === "beta" ? 0 : spec.dist === "normal" ? Math.max(p[0], 0) : Math.min.apply(null, p), hi = spec.dist === "beta" ? 1 : spec.dist === "normal" ? Math.min(p[1], 1) : Math.max.apply(null, p);
+      if (lo < 0 || hi > 1) throw new Error(name + ": must lie in [0, 1]");
     }
     return spec;
   }
@@ -147,7 +148,8 @@
     var A1 = (t.a - (1 - p.spCase) * (t.a + t.b)) / (p.seCase - (1 - p.spCase)), B1 = (t.a + t.b) - A1;
     var C1 = (t.c - (1 - p.spCtrl) * (t.c + t.d)) / (p.seCtrl - (1 - p.spCtrl)), D1 = (t.c + t.d) - C1;
     // here a,b are the case row (exposed, unexposed) and c,d the non-case row, as in episensr's probsens()
-    var ok = A1 > 0 && B1 > 0 && C1 > 0 && D1 > 0, m = ok ? measures(A1, B1, C1, D1) : { rr: NaN, or: NaN };
+    // Se + Sp <= 1 is no better than chance: both signs flip and the cells look valid with the exposure labels swapped
+    var ok = p.seCase + p.spCase > 1 && p.seCtrl + p.spCtrl > 1 && A1 > 0 && B1 > 0 && C1 > 0 && D1 > 0, m = ok ? measures(A1, B1, C1, D1) : { rr: NaN, or: NaN };
     return { cells: { a: A1, b: B1, c: C1, d: D1 }, rr: m.rr, or: m.or, valid: ok };
   }
 
