@@ -57,6 +57,10 @@ jobs:
         run: |
           node validation/series-b10-b12/b12-native/thematic.cjs "$OUT" 200
           Rscript validation/series-b10-b12/b12-native/thematic.R "$OUT"
+      - name: Plant eight faults and make sure they are caught
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: bash validation/series-b10-b12/b12-native/planted.sh "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

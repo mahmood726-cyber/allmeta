@@ -6,6 +6,7 @@
   which is left or right and which is above or below.
 - `thematic.cjs` types made-up coding projects into the thematic synthesis page; `thematic.R` counts the same coding in base R and
   compares it with the page's tree, table and exported file. It checks that no quotation is lost or moved. It cannot say whether a code is right.
+- `planted.sh` puts eight faults, one at a time, into a copy of the pages and requires every one to be caught.
 
 Not compared: fonts, box sizes and spacing. The page draws databases and registers as two boxes, where PRISMA2020 uses one.
 Run by `.github/workflows/b12-native-r.yml`.
