@@ -2,7 +2,7 @@
  *
  * Include this ONE script in an app and every chart (SVG or <canvas>) gets a
  * compact "⬇ SVG · PNG · TIFF · EPS · PDF · JPG" download bar automatically,
- * with a journal column-width choice (85 mm single / 170 mm double, 300 dpi). Re-scans on DOM
+ * with a size choice: screen (default) or journal column width (85 mm / 170 mm, 300 dpi). Re-scans on DOM
  * mutation so dynamically-rendered plots are covered too.
  *
  * Formats:
@@ -116,6 +116,21 @@
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('SVG could not be rasterized')); };
       img.src = url;
     });
+  }
+
+  // "Screen size" (default, the original behaviour): 2x device-pixel raster at the
+  // chart's on-screen size; PDF page is the chart size in points.
+  function makeScreenCanvas(src, fmt) {
+    var p = src.prep, srcW = p ? p.w : src.canvas.width, srcH = p ? p.h : src.canvas.height;
+    var scale = fmt === 'pdf' ? 2 : (window.devicePixelRatio || 1) * 2;
+    if (!p) scale = 1;
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(srcW * scale)); c.height = Math.max(1, Math.ceil(srcH * scale));
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    if (p) return loadSvgImage(p).then(function (img) { ctx.drawImage(img, 0, 0, srcW * scale, srcH * scale); return { c: c, w: srcW, h: srcH }; });
+    ctx.drawImage(src.canvas, 0, 0);
+    return Promise.resolve({ c: c, w: srcW, h: srcH });
   }
 
   // Draw the source onto a white canvas whose pixel width = widthMm / 25.4 * dpi.
@@ -289,6 +304,18 @@
     });
   }
 
+  function pdfScreenBlob(canvas, w, h) {
+    return new Promise(function (resolve, reject) {
+      loadJsPdf(function (ok) {
+        if (!ok) return reject(new Error('jsPDF not available'));
+        var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        var pdf = new JsPDF({ orientation: w > h ? 'l' : 'p', unit: 'pt', format: [w, h] });
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+        resolve(pdf.output('blob'));
+      });
+    });
+  }
+
   function canvasBlob(canvas, mime) {
     return new Promise(function (resolve, reject) {
       canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('Image encoding failed')); }, mime, 0.95);
@@ -296,13 +323,23 @@
   }
 
   // fmt: png | jpg | tiff | eps | pdf. src = {prep} or {canvas}.
-  function rasterExport(src, fmt, widthMm) {
-    return makeCanvas(src, widthMm).then(function (c) {
+  // mode: 'screen' (legacy, default for png/jpg/pdf) or a printed width in mm
+  // ('170' / '85', 300 dpi). TIFF and EPS are print formats, so 'screen' means 170 mm.
+  function rasterExport(src, fmt, mode) {
+    var mm = mode === 'screen' ? 170 : Number(mode) || 170;
+    if (mode === 'screen' && (fmt === 'png' || fmt === 'jpg' || fmt === 'pdf')) {
+      return makeScreenCanvas(src, fmt).then(function (r) {
+        if (fmt === 'png') return canvasBlob(r.c, 'image/png');
+        if (fmt === 'jpg') return canvasBlob(r.c, 'image/jpeg');
+        return pdfScreenBlob(r.c, r.w, r.h);
+      });
+    }
+    return makeCanvas(src, mm).then(function (c) {
       if (fmt === 'png') return canvasBlob(c, 'image/png').then(pngWithDpi);
       if (fmt === 'jpg') return canvasBlob(c, 'image/jpeg').then(jpegWithDpi);
       if (fmt === 'tiff') return tiffBlob(c);
-      if (fmt === 'eps') return epsBlob(c, widthMm);
-      if (fmt === 'pdf') return pdfBlob(c, widthMm);
+      if (fmt === 'eps') return epsBlob(c, mm);
+      if (fmt === 'pdf') return pdfBlob(c, mm);
       throw new Error('Unknown format ' + fmt);
     });
   }
@@ -316,8 +353,8 @@
     bar.setAttribute('aria-label', 'Download chart');
     var fmts = isSvg ? ['SVG', 'PNG', 'TIFF', 'EPS', 'PDF', 'JPG'] : ['PNG', 'TIFF', 'EPS', 'PDF', 'JPG'];
     var html = '<span class="alm-xbar__lbl" aria-hidden="true">⬇</span>' +
-      '<select class="alm-xbar__w" aria-label="Printed width for raster, EPS and PDF downloads (300 dpi)">' +
-      '<option value="170">170 mm</option><option value="85">85 mm</option></select>';
+      '<select class="alm-xbar__w" aria-label="Size: screen, or journal print width at 300 dpi (TIFF and EPS always print at 300 dpi)">' +
+      '<option value="screen">Screen size</option><option value="170">170 mm, 300 dpi</option><option value="85">85 mm, 300 dpi</option></select>';
     for (var i = 0; i < fmts.length; i++) {
       html += '<button type="button" data-xfmt="' + fmts[i].toLowerCase() +
         '" aria-label="Download chart as ' + fmts[i] + '">' + fmts[i] + '</button>';
@@ -330,7 +367,7 @@
 
     bar.addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-xfmt]'); if (!btn) return;
-      var fmt = btn.getAttribute('data-xfmt'), mm = Number(sel.value) || 170, src;
+      var fmt = btn.getAttribute('data-xfmt'), mm = sel.value, src;
       if (isSvg) {
         var el = getSvgEl(); if (!el) return;
         var prep = prepareSvg(el);
