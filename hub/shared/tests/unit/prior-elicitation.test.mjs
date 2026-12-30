@@ -78,3 +78,12 @@ test('exact two-point recoveries and refusals', () => {
 });
 
 test.after(() => { console.log('max deviations:', JSON.stringify(worst)); });
+
+test('gamma far from the lower limit equals R (shape near 190,000), and two values report every family as tied', () => {
+  const Y = createRequire(import.meta.url)('../../../../shared/prior-elicitation.js');
+  // R 4.5.1: optim(..., control = list(reltol = 1e-14)) on sum((pgamma(x, shape, rate) - p)^2) gives 0.004364467352
+  const f = Y.fitdist({ vals: [999, 1000, 1002], probs: [.25, .5, .75], lower: 0, upper: 2000 });
+  assert.ok(Math.abs(f.ssq.gamma - 0.004364467352) < 1e-9, String(f.ssq.gamma));
+  const two = Y.fitdist({ vals: [2, 5], probs: [.25, .75], lower: 0, upper: 20 });
+  assert.ok(two.tied.includes('normal') && two.tied.includes('gamma'));
+});

@@ -44,13 +44,15 @@
     for (var i = 0; i < 200; i++) { x = 0.5 * (lo + hi); if (pnorm(x) < p) lo = x; else hi = x; if (hi - lo < 1e-15 * Math.max(1, Math.abs(x))) break; }
     return 0.5 * (lo + hi);
   }
-  /* regularised incomplete gamma P(a, x) */
+  /* regularised incomplete gamma P(a, x). The series and the fraction need about 8 sqrt(a) terms near x = a, so the limit grows
+     with a (values far from `lower` relative to their spread give shapes of 1e5 and more); above 1e6 Wilson-Hilferty is used. */
   function pgammaStd(a, x) {
     if (x <= 0) return 0;
-    var gl = lgamma(a);
-    if (x < a + 1) { var ap = a, sum = 1 / a, del = sum; for (var n = 0; n < 1000; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; } return sum * Math.exp(-x + a * Math.log(x) - gl); }
+    if (a > 1e6) return pnorm((Math.cbrt(x / a) - 1 + 1 / (9 * a)) * 3 * Math.sqrt(a));
+    var gl = lgamma(a), nMax = 1000 + 20 * Math.sqrt(a);
+    if (x < a + 1) { var ap = a, sum = 1 / a, del = sum; for (var n = 0; n < nMax; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; } return sum * Math.exp(-x + a * Math.log(x) - gl); }
     var b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
-    for (var i = 1; i < 1000; i++) { var an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; var del2 = d * c; h *= del2; if (Math.abs(del2 - 1) < 1e-16) break; }
+    for (var i = 1; i < nMax; i++) { var an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; var del2 = d * c; h *= del2; if (Math.abs(del2 - 1) < 1e-16) break; }
     return 1 - Math.exp(-x + a * Math.log(x) - gl) * h;
   }
   /* regularised incomplete beta I_x(a, b) */
@@ -169,7 +171,9 @@
     return { lo: lo, hi: hi };
   }
 
-  /* fit every family; opts: {vals, probs, lower, upper, tdf}. Returns {fits: {family: {params, ssq, cdf, quantile}}, best, ssq} */
+  /* fit every family; opts: {vals, probs, lower, upper, tdf}. Returns {fits: {family: {params, ssq, cdf, quantile}}, best, tied, ssq};
+     `tied` names the families that fit equally well (always all of them with two values): `best` is then only the first by
+     rounding error and must not be presented as the best-fitting family */
   function fitdist(o) {
     var b = validate(o), df = o.tdf == null ? 3 : o.tdf, xs = o.vals, ps = o.probs, fits = {}, ssq = {};
     FAMS.forEach(function (fam) {
@@ -194,7 +198,9 @@
       fits[fam] = { params: params, ssq: s, cdf: cdf, quantile: quantile }; ssq[fam] = s;
     });
     var best = null; Object.keys(ssq).forEach(function (k) { if (ssq[k] != null && (best === null || ssq[k] < ssq[best])) best = k; });
-    return { fits: fits, ssq: ssq, best: best };
+    // Two values fix two parameters, so every family fits exactly and the smallest rounding error would pick the "best"
+    var tied = Object.keys(ssq).filter(function (k) { return ssq[k] != null && ssq[k] <= ssq[best] + 1e-12; });
+    return { fits: fits, ssq: ssq, best: best, tied: tied.length > 1 ? tied : [] };
   }
 
   /* roulette / histogram: bin edges (length m+1) and chips (length m) -> elicited values (upper edges, last dropped when its

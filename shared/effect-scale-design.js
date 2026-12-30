@@ -9,7 +9,9 @@
  *                         with normalApproximation = TRUE, gsDesign nNormal)
  * allocRatio = n_experimental / n_control (rpact allocationRatioPlanned, gsDesign ratio for nEvents/nNormal and for
  * nBinomial when group 1 is the control). alpha is the total level: alpha / sided per tail.
- * drift sign: positive = benefit of the experimental arm (HR < 1, fewer events, larger mean).
+ * drift sign: positive = benefit of the experimental arm (HR < 1, fewer events, larger mean). Sizes and power do not depend
+ * on that sign: a one-sided test is the test in the direction of the effect given, so a higher response rate (or HR > 1)
+ * is sized like its mirror image instead of getting power 0.
  *
  * Formulas where the references differ (all verified numerically in the test file):
  *   Schoenfeld  d = (za+zb)^2 (1+r)^2 / (r ln(HR)^2)   rpact getSampleSizeSurvival, gsDesign nEvents
@@ -95,14 +97,14 @@
       if (p1 === p0) return 0;
       var unp = Math.sqrt(p1 * (1 - p1) + L.r * p0 * (1 - p0)), pbar = (L.r * p1 + p0) / (1 + L.r), pool = Math.sqrt((1 + L.r) * pbar * (1 - pbar));
       var theta = L.c * (p1 - p0) * Math.sqrt(1 + L.r) / unp, sgn = p1 > p0 ? 1 : -1;
-      return -(theta * Math.sqrt(N) + sgn * L.za * (1 - pool / unp));   // as rpact getPowerRates: the pooled null variance shifts the drift
+      return -(theta * Math.sqrt(N) + (cfg.variance === "unpooled" ? 0 : sgn * L.za * (1 - pool / unp)));   // as rpact getPowerRates: the pooled null variance shifts the drift; the unpooled (Wald) test has no shift
     }
     throw new Error("endpoint must be tte, binary or continuous");
   }
 
-  /* power of the fixed design with N events/subjects: one-sided Phi(drift - za); two-sided adds the opposite tail */
+  /* power of the fixed design with N events/subjects: one-sided (in the direction of the effect) Phi(|drift| - za); two-sided adds the opposite tail */
   function fixedPower(cfg, N) {
-    var L = levels(cfg), dr = drift(cfg, N);
+    var L = levels(cfg), dr = Math.abs(drift(cfg, N));
     return L.sided === 1 ? pnorm(dr - L.za) : pnorm(dr - L.za) + pnorm(-dr - L.za);
   }
 
@@ -154,7 +156,7 @@
   function groupSequential(cfg, design) {
     checkDesign(design); var L = levels(cfg), fx = fixedSize(cfg);
     var infl = design.inflationFactor != null ? design.inflationFactor : inflationFactor(design, cfg), nApprox = fx.n * infl;
-    var psiOf = function (N) { var d = drift(cfg, N); return L.sided === 2 ? Math.abs(d) : d; };
+    var psiOf = function (N) { return Math.abs(drift(cfg, N)); };
     var powerAt = function (N) { return gsPower(design.infoFracs, design.crit, psiOf(N), L.sided); };
     var out = { nFixed: fx.n, inflationFactor: infl, nMaxApprox: nApprox, powerAtApprox: powerAt(nApprox), unit: fx.unit, nMax: nApprox, solved: false };
     if (cfg.endpoint === "binary") {

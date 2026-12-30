@@ -71,3 +71,13 @@ test('refusals and symmetry', () => {
 });
 
 test.after(() => { console.log('max deviations:', JSON.stringify(worst)); });
+
+test('one-sided: an effect in either direction gets the power it was sized for, pooled or unpooled', () => {
+  const X = createRequire(import.meta.url)('../../../../shared/effect-scale-design.js'), des = { infoFracs: [.5, 1], crit: [2.7965, 1.977] };
+  for (const cfg of [{ endpoint: 'binary', p0: .2, p1: .35 }, { endpoint: 'binary', p0: .35, p1: .2 }, { endpoint: 'binary', p0: .35, p1: .2, variance: 'unpooled', allocRatio: 2 },
+    { endpoint: 'tte', hazardRatio: 1.4 }, { endpoint: 'continuous', delta: -.4 }]) {
+    assert.ok(Math.abs(X.fixedPower(cfg, X.fixedSize(cfg).n) - .8) < 1e-9, JSON.stringify(cfg));
+    const g = X.groupSequential(cfg, des);
+    assert.ok(g.nMax > g.nFixed && Math.abs(X.gsPower(des.infoFracs, des.crit, Math.abs(X.drift(cfg, g.nMax)), 1) - .8) < 1e-6, JSON.stringify(cfg));
+  }
+});
