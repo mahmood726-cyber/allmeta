@@ -155,19 +155,18 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: HTA
       # The full HTA Jest suite. tests/browser/ is excluded as in HTA/package.json.
-      # PRE-EXISTING FAILURES on main, ignored until repaired: ea9452f3 removed
-      # "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, ...)
-      # that only resolve as browser globals, so these suites throw ReferenceError
-      # under Jest: editorialRevisions, benchmark, robustness, evppi,
-      # performanceWrapper, mathUtils, advancedStatistics, metaMethods2,
-      # headroomAnalysis.
+      # ea9452f3 removed "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, Environment)
+      # that only resolve as browser globals. HTA/tests/setup/browserGlobals.js
+      # (jest setupFiles) now defines them, so benchmark, robustness, evppi, performanceWrapper, mathUtils,
+      # metaMethods2 and headroomAnalysis run here again. Still excluded, by name: editorialRevisions (12 tests) and
+      # advancedStatistics (11 tests) call methods of the OLD EVPPICalculator, EVSICalculator and
+      # NetworkMetaAnalysis classes that ea9452f3 replaced with the canonical ones (_sampleParam, _createRNG,
+      # analyze, ...); repairing them needs a choice between the two class versions.
       - name: Full HTA Jest suite
         working-directory: HTA
         run: >-
           npx jest --ci --coverage=false --testPathIgnorePatterns
-          'tests.browser.' 'editorialRevisions\.test' 'benchmark\.test' 'robustness\.test'
-          'evppi\.test' 'performanceWrapper\.test' 'mathUtils\.test'
-          'advancedStatistics\.test' 'metaMethods2\.test' 'headroomAnalysis\.test'
+          'tests.browser.' 'editorialRevisions\.test' 'advancedStatistics\.test'
       - run: npm ci --ignore-scripts
         working-directory: nma-dose-response-app
       # PRE-EXISTING FAILURE on main: "CDN scripts include integrity and crossorigin
