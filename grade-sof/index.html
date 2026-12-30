@@ -322,20 +322,26 @@
       });
       return ambiguous ? null : out;
     }
-    function parseAssumedRisk(text) {
+    // The number that is the risk is the one written before "per 1,000" or "%", not the first digits in the field:
+    // "COVID-19: 100 per 1,000" is 100 (not 19), "72 per 1,000 (7.2%)" is 72 per 1,000 and "12-month risk 7.2%" is 7.2%.
+    // sign: "neg" for a minus sign. A hyphen inside a word, or a dash between a label and the number, is not one.
+    function readAssumedRisk(text) {
       const norm = normaliseRiskCommas(String(text == null ? "" : text));
       if (norm == null) return null;
-      const t = norm.replace(/,/g, "");
-      const m = t.match(/(\d+(?:\.\d+)?)/);
+      const t = norm.replace(/,/g, ""), num = "((?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[-+]?\\d+)?)";
+      const per = t.match(new RegExp(num + "\\s*(?:[a-z]+\\s+){0,3}per\\s*(\\d+)", "i"));
+      const pct = per ? null : t.match(new RegExp(num + "\\s*%(?!\\s*(?:CI|CrI|confidence|credible))", "i"));
+      const m = per || pct || t.match(new RegExp(num, "i"));
       if (!m) return null;
-      const v = parseFloat(m[1]);
-      let p;
-      const per = t.match(/per\s*(\d+)/i);
-      if (/%/.test(t)) p = v / 100;
-      else if (per) p = v / parseFloat(per[1]);
-      else if (v <= 1) p = v;
-      else return null;
-      return (p > 0 && p < 1) ? p : null;
+      const before = t.slice(0, m.index), v = Number(m[1]);
+      const neg = /(?:^|[=(:<>])\s*[-\u2212\u2013\u2011]\s*$|\s[-\u2212\u2013\u2011]$|\u2212\s*$/.test(before);
+      const range = !neg && /\d\s*(?:[-\u2013\u2011]|to)\s*$/i.test(before);
+      const p = per ? v / parseFloat(per[2]) : pct ? v / 100 : v;
+      return { p: p, neg: neg, range: range };
+    }
+    function parseAssumedRisk(text) {
+      const r = readAssumedRisk(text);
+      return r && !r.neg && !r.range && r.p > 0 && r.p < 1 ? r.p : null;
     }
     function absoluteEffect(type, est, p) {
       if (!(p > 0 && p < 1) || !isFinite(est)) return NaN;
@@ -372,8 +378,10 @@
       const no = (why) => ({ text: null, why: why });
       const type = o.effectType, per = (x, d) => Math.round(x * (d || 1000)).toLocaleString("en-US") + " per " + (d || 1000).toLocaleString("en-US");
       if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
-      if (/^\s*[-\u2212]/.test(String(o.assumed == null ? "" : o.assumed))) return no("Cannot compute: the assumed risk cannot be negative.");
-      const typed = joinSpacedThousands(o.assumed), p = parseAssumedRisk(typed);
+      const typed = joinSpacedThousands(o.assumed), read = readAssumedRisk(typed), p = parseAssumedRisk(typed);
+      if (/\bper\s*[-\u2212]\s*\d/i.test(typed)) return no("Cannot compute: the assumed-risk denominator must be positive.");
+      if (read && read.neg) return no("Cannot compute: the assumed risk cannot be negative.");
+      if (read && read.range) return no("Cannot compute: the assumed risk is a range. Enter one risk, and give a second risk its own row.");
       if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
       const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
       const vals = [];
