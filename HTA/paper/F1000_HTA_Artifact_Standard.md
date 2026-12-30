@@ -54,7 +54,7 @@ The Markov engine supports discrete-time cohort simulation with configurable cyc
 
 **Publication bias.** Four validated methods are available: Egger's regression test [8], Begg's rank correlation, Copas selection model [9], and PET-PEESE. Contour-enhanced funnel plots are provided for visual assessment.
 
-**Specialised methods.** The platform includes three-level meta-analysis, Mendelian randomisation (IVW, MR-Egger, weighted median, MR-PRESSO), and historical data borrowing via power priors. Partitioned survival analysis is available for oncology HTA submissions.
+**Specialised methods.** The platform includes three-level meta-analysis, Mendelian randomisation (IVW, MR-Egger, weighted median, and a simplified outlier-removed IVW), and historical data borrowing via power priors. Partitioned survival analysis is available for oncology HTA submissions.
 
 ### Probabilistic sensitivity analysis and value of information
 

@@ -2,7 +2,7 @@
 
 Bayesian random-effects meta-analysis using MCMC sampling. Produces posterior distributions, credible intervals, and predictive intervals with full trace diagnostics.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/bayesian-mcmc/
 
@@ -16,7 +16,7 @@ Live: https://mahmood726-cyber.github.io/allmeta/bayesian-mcmc/
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

@@ -34,7 +34,7 @@ HR + median from abstracts (in-scope, fail-soft, never overwrites AACT). Reuse i
 in the RA/psoriasis harvest (the v2 harvest currently drops trials with no `outcome_counts` N — abstracts could
 recover some), and (b) give asthma per-arm exacerbation counts.
 
-## 4. allmeta R-verified method modules into the Analysis tab
+## 4. Ahmadmeta R-verified method modules into the Analysis tab
 `shared/` modules (trimfill, selmodel, permutest, **evalue**, RVE, rare-events; R-verified <1e-6) — surface
 E-value (unmeasured-confounding sensitivity) and selection-model publication-bias on each class. Already built,
 just wire.

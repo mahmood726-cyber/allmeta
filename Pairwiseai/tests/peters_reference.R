@@ -4,6 +4,7 @@
 #   export:  regtest(yi, vi = 1/S + 1/F, ni = n, model = "lm", predictor = "ninv")   (S, F: total events, non-events)
 #   meta:    metabias(metabin(...), method.bias = "Peters")   (slope of 1/n, weights 1 / (1/S + 1/F))
 #   old:     regtest(rma(yi, vi, ni = n), model = "lm", predictor = "ni")   (what the export printed before)
+# BCG: recomputed (R 4.5, metafor 4.8-0) after the demo's sixth trial was corrected to the published counts.
 # Run: Rscript Pairwiseai/tests/peters_reference.R   (R 4.6.0, metafor 5.2.1, meta 8.5-0, jsonlite)
 suppressMessages({ library(metafor); library(meta); library(jsonlite) })
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))

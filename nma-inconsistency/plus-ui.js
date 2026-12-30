@@ -53,10 +53,13 @@
       // kept (it is what the engine analyses) and the row is named, so the user is not left with only
       // "Columns after the fifth are ignored".
       if ((p.length === 6 || p.length === 7) && [2, 3, 4, 5].every(j => whole(p[j]))) decimalComma.push({ line: r.line, text: `${p[2]},${p[3]}`, te: p[2], se: p[3] });
+      // "A, B, -0,30, 0.10": only the effect has a decimal comma, so five cells remain and the row reads as
+      // effect -0, SE 30, study "0.10". A whole effect, a whole SE and a decimal where the study ID goes is that shape.
+      else if (p.length === 5 && whole(p[2]) && whole(p[3]) && /^[+-]?\d*\.\d+$/.test(p[4])) decimalComma.push({ line: r.line, text: `${p[2]},${p[3]}`, te: p[2], se: p[3] });
       else if (p.length > 5 && p.slice(5).some(x => x !== '')) extra.push(r.line);
       if (!p[4]) noId.push(r.line);
       for (const t of [p[0], p[1]]) {
-        const key = t.toLowerCase().replace(/\s+/g, ' ');
+        const key = t.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
         if (!labels.has(key)) labels.set(key, new Set());
         labels.get(key).add(t);
       }
@@ -79,7 +82,7 @@
     if (r.decimalComma.length) { const d = r.decimalComma[0];
       parts.push(`Possible decimal commas on ${lines(r.decimalComma.map(x => x.line))}: “${d.text}” was read as effect ${d.te} and SE ${d.se}, with the rest as study ID and an ignored column. Numbers must use a decimal point (for example -0.30, not -0,30).`); }
     if (r.extra.length) parts.push(`Columns after the fifth are ignored (${lines(r.extra)}).`);
-    if (r.similar.length) parts.push(r.similar.slice(0, 3).map(g => `Treatment labels ${g.map(t => `“${t}”`).join(' and ')} differ only in letter case or spacing and are analysed as different treatments.`).join(' ') +
+    if (r.similar.length) parts.push(r.similar.slice(0, 3).map(g => `Treatment labels ${g.map(t => `“${t}”`).join(' and ')} differ only in letter case, spacing or the stored form of an accented letter and are analysed as different treatments.`).join(' ') +
       (r.similar.length > 3 ? ` ${r.similar.length - 3} more such group${r.similar.length > 4 ? 's' : ''}.` : ''));
     // E2E-N10: without a study ID the page cannot tell that rows belong to one multi-arm trial.
     if (r.noId.length && r.accepted >= 3) parts.push(`${r.noId.length === r.accepted ? (r.accepted === 1 ? 'The row has' : `All ${r.accepted} rows have`) : `${r.noId.length} of ${r.accepted} rows have`} no study ID and ${r.noId.length === 1 ? 'is' : 'are'} analysed as independent two-arm studies; rows of one multi-arm trial must share a study ID (fifth column), or its correlated contrasts are counted as separate trials.`);
@@ -319,7 +322,7 @@
     a.download = 'nma-inconsistency-' + state.model + (loo ? '-loo' : '') + '.R';
     document.body.append(a); a.click(); a.remove();
     later(() => URL.revokeObjectURL(a.href), 1000);
-    note('R script downloaded. Run it with Rscript; it prints "allmeta check: N/N quantities match" and exits with status 1 on any mismatch.');
+    note('R script downloaded. Run it with Rscript; it prints "Ahmadmeta check: N/N quantities match" and exits with status 1 on any mismatch.');
   }
 
   // Any re-render of the validated global region (run, refusal, replay restore) refreshes the panel.

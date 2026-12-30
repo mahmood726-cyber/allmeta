@@ -1,0 +1,65 @@
+{
+  "provenance": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "packages": {
+      "stats": "4.6.0",
+      "jsonlite": "2.0.0"
+    },
+    "method": "Two-look conditional-normal integration; LINEAR alpha and beta spending; RTSA-style non-binding directional futility with negative early bound suppressed",
+    "call": "stats::integrate(f, lower, upper, subdivisions=1000L, rel.tol=1e-12, abs.tol=1e-12, stop.on.error=TRUE); stats::uniroot(f, interval, tol=1e-12, check.conv=TRUE)",
+    "generator": "hub/shared/tests/unit/sequential-ma-linear-futility.R"
+  },
+  "options": {
+    "alpha": 0.05,
+    "beta": 0.2,
+    "family": "LINEAR",
+    "sided": 2,
+    "spendingConvention": "total",
+    "futility": true,
+    "futilityFamily": "LINEAR"
+  },
+  "cases": [
+    {
+      "id": "early-suppressed",
+      "t": [0.2, 1],
+      "z": [0.1, 0.1],
+      "suppressed": true,
+      "alpha_boundary": [2.5758293035489, 2.03286177590111],
+      "futility_boundary": [
+        null,
+        2.03286177590111
+      ],
+      "infoInflation": 1.04315912566889,
+      "beta_residual": -9.99200722162641e-16,
+      "decisions": ["continue", "futility"]
+    },
+    {
+      "id": "half-information",
+      "t": [0.5, 1],
+      "z": [0.1, 0.1],
+      "suppressed": false,
+      "alpha_boundary": [2.24140272760494, 2.12511878975557],
+      "futility_boundary": [
+        0.87158119923324,
+        2.12511878975557
+      ],
+      "infoInflation": 1.1813101639133,
+      "beta_residual": -2.77555756156289e-17,
+      "decisions": ["futility", "after-stop"]
+    },
+    {
+      "id": "late-negative-z",
+      "t": [0.8, 1],
+      "z": [-0.1, -0.1],
+      "suppressed": false,
+      "alpha_boundary": [2.05374891063182, 2.188074602758],
+      "futility_boundary": [
+        1.70861340582496,
+        2.188074602758
+      ],
+      "infoInflation": 1.16363650624367,
+      "beta_residual": -6.93889390390723e-18,
+      "decisions": ["futility", "after-stop"]
+    }
+  ]
+}

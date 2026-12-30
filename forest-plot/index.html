@@ -34,7 +34,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 26rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -85,6 +85,8 @@
     .footer-note { margin: 0; color: var(--muted); font-size: 0.78rem; text-align: right;
                    padding: 0 clamp(1rem, 3vw, 3rem) 1.5rem; }
     .file-input-hidden { display: none; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/csv-upload.js"></script>
@@ -107,10 +109,12 @@
   <script src="../shared/autosave.js"></script>
   <script src="../shared/seed-badge.js"></script>
   <script src="../shared/report-bundle.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
   <script src="henmi-copas.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
 <a id="to-paper" href="../paper/" aria-label="Continue to Paper Studio" title="Write up this analysis — your studies and pooled result carry over via the shared workspace" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:#1d4ed8;color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.9" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.9'">Paper Studio →</a>
   <header>
     <h1>Forest Plot Viewer</h1>
@@ -203,7 +207,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
-        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-push-grade" title="Push the pooled effect (point + 95% CI exactly as shown) to the GRADE SoF builder via the ma-pooled-v1 bus — no re-typing, no re-pooling.">→ GRADE</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button><button type="button" id="btn-verify-live" title="Boot WebR in-page and run metafor::rma live on the current bus state — side-by-side with the JS engine result." style="background:#1f7a44;color:#fff;border:1px solid #1f7a44;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">R live</button><button type="button" id="btn-export-report" title="Download a single self-contained HTML file with inputs, results, the forest plot, citations, R script, and provenance — ready to email / archive / cite." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">&#128190; Export report</button>
+        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-push-grade" title="Push the pooled effect (point + 95% CI exactly as shown) to the GRADE SoF builder via the ma-pooled-v1 bus — no re-typing, no re-pooling.">→ GRADE</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button><button type="button" id="btn-verify-live" title="Boot WebR in-page and run metafor::rma live on the current bus state — side-by-side with the JS engine result." style="background:#1f7a44;color:#fff;border:1px solid #1f7a44;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">R live</button><button type="button" id="btn-export-report" title="Download a single self-contained HTML file with inputs, results, the forest plot, citations, R script, and provenance — ready to email / archive / cite." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">&#128190; Export report</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset" style="display:none">Reset</button>
         <div id="alm-undo-mount" style="display:inline-flex"></div>
@@ -216,6 +220,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       <div id="svg-host"></div>
       <div id="alm-flow-mount" aria-live="polite"></div>
     </section>
+
+    <section id="methods-panel" class="panel" aria-label="Methods and results text" data-alm-noautosave></section>
 
     <section id="hc-panel" class="panel" aria-labelledby="hc-title" data-alm-noautosave>
       <h2 id="hc-title">Henmi&ndash;Copas confidence interval</h2>
@@ -295,6 +301,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         <tbody></tbody>
       </table>
     </div>
+    <p class="hint" id="fpo-null-note" hidden></p>
     <pre id="fpo-het" hidden style="white-space:pre-wrap"></pre>
     <div style="overflow-x:auto">
       <table id="fpo-weights" class="loo-table" hidden>
@@ -329,7 +336,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         result = null; usedSig = null; svgText = null;
         el("fpo-csv").disabled = true; el("fpo-svg").disabled = true; el("fpo-svg").hidden = true;
         sumT.tBodies[0].replaceChildren(); wT.tBodies[0].replaceChildren();
-        sumT.hidden = wT.hidden = het.hidden = rPre.hidden = el("fpo-r-label").hidden = plot.hidden = true;
+        sumT.hidden = wT.hidden = het.hidden = rPre.hidden = el("fpo-r-label").hidden = plot.hidden = el("fpo-null-note").hidden = true;
         het.textContent = rPre.textContent = ""; plot.replaceChildren();
         message.textContent = why;
       }
@@ -338,6 +345,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // The page re-renders its plot on every input change (typing, import, example, hero data, reset, undo, axis).
       new MutationObserver(() => { if (usedSig !== null && sig() !== usedSig) invalidate(changed); })
         .observe(el("svg-host"), { childList: true, subtree: true });
+      // The page's "Null value" field: the pooled rows are tested against it (meta's null.effect). Blank or not a number: 0.
+      const nullOf = () => { const x = parseFloat(el("f-null") ? el("f-null").value : "0"); return Number.isFinite(x) ? x : 0; };
       const f4 = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
       const fp = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? "< 0.0001" : p.toFixed(4);
       const ci = (lo, hi) => lo === null || hi === null ? "n/a" : "[" + f4(lo) + "; " + f4(hi) + "]";
@@ -367,7 +376,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         try {
           const studies = (window._almLastStudies ? window._almLastStudies() : []).map(x => ({ label: x.label, est: x.est, se: x.se, v: x.v }));
           if (studies.length < 2) throw new RangeError("random-effects pooling needs at least 2 valid study rows above.");
-          const opts = { method: el("fpo-method").value, ci: el("fpo-ci").value, pi: el("fpo-pi").value };
+          const opts = { method: el("fpo-method").value, ci: el("fpo-ci").value, pi: el("fpo-pi").value, nullEffect: nullOf() };
           const P = window.AlmForestPooling, r = P.analyze(studies, opts);
           const tb = sumT.tBodies[0];
           [r.common, r.random].forEach(m => addRow(tb, m.label, [f4(m.est), ci(m.lo, m.hi), m.stat.toFixed(2), fp(m.p)]));
@@ -382,7 +391,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             (r.predict ? "; prediction interval t(df = " + r.predict.df + ")" : "") + ".\n" +
             "(For comparison: tau^2-based I^2, as metafor and the page's stats: " + h.I2_tau2.toFixed(1) + "%.)";
           r.weights.forEach(w => addRow(wT.tBodies[0], w.label, [f4(w.est), ci(w.est - 1.959963984540054 * w.se, w.est + 1.959963984540054 * w.se), w.w_common.toFixed(1), w.w_random.toFixed(1)]));
-          sumT.hidden = wT.hidden = het.hidden = false;
+          el("fpo-null-note").textContent = "z|t and p-value: test of the pooled estimate against " + r.nullEffect + ", the page's Null value" + (r.nullEffect === 0 ? "." : " (null.effect in the R call).");
+          sumT.hidden = wT.hidden = het.hidden = el("fpo-null-note").hidden = false;
           rPre.textContent = P.rCode(studies, opts); rPre.hidden = el("fpo-r-label").hidden = false;
           result = r; usedSig = s;
           el("fpo-csv").disabled = false;
@@ -480,6 +490,23 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
   </details>
   <script src="drapery.js"></script>
 
+  <details id="fvz-panel" class="panel" role="region" aria-label="Rainforest, thick forest and caterpillar plots of the studies" data-alm-noautosave
+           style="margin:1.5rem clamp(1rem,3vw,3rem)">
+    <summary>Rainforest, thick forest and caterpillar plots</summary>
+    <template id="fvz-controls">
+    <p class="hint">Opt-in plots of the studies above; nothing above changes. Rainforest: the confidence density of each study, its height scaled by the random-effects weight. Thick forest: bar thickness is proportional to that weight. Caterpillar: studies ordered by effect size, pooled interval as a band.</p>
+    <label for="fvz-type">Plot</label>
+    <select id="fvz-type"><option value="rain">Rainforest</option><option value="thick">Thick forest</option><option value="caterpillar">Caterpillar</option></select>
+    <label for="fvz-method">Heterogeneity estimator</label>
+    <select id="fvz-method"><option value="REML">REML</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option></select>
+    <div class="actions"><button type="button" id="fvz-run">Draw plot</button></div>
+    <p id="fvz-message" role="status" aria-live="polite">No plot drawn.</p>
+    <div id="fvz-plot" hidden style="overflow-x:auto"></div>
+    </template>
+  </details>
+  <script src="viz-forests.js"></script>
+
+
   <p class="footer-note">Pooling: fixed-effect (inverse-variance) and random-effects (Paule-Mandel τ² + Hartung-Knapp-Sidik-Jonkman SE correction with floor q* ≥ 1, per Cochrane Handbook §10.10.4). The dashed band is the 95% prediction interval (μ ± t<sub>k−1</sub> × √(SE<sub>HKSJ</sub><sup>2</sup> + τ<sup>2</sup>) per Cochrane Handbook v6.5, matches <code>metafor::predict</code>; undefined for k&lt;2). Computed client-side; no data leaves the browser.</p>
 
   <script>
@@ -505,7 +532,28 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // as the data are replaced, so pasted studies are never sent to GRADE under the example's measure.
     // A measure the user picks themselves stays.
     let _measureFor = null;
-    let _heroTitle = null;
+    // Rows from the shared bus that carry different effect measures: { data, measures } while those rows are on screen.
+    let _mixedFor = null;
+    const mixedMeasures = data => (_mixedFor && _mixedFor.data === data ? _mixedFor.measures : "");
+    function heroTitle(ds) {
+      const m = String(ds.measure || "").toUpperCase(), known = KNOWN_MEASURES[m] ? m : "";
+      return (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
+    }
+    // The rows a title written by this page belongs to, or null for any other title. Worked out from the title, so it also
+    // holds after a reload and for an uploaded file.
+    let _hero = null;   // the last title this page wrote, with its rows: a benchmark dataset's or the shared bus's
+    function rowsOfAutoTitle(title) {
+      if (title === EXAMPLE_TITLE) return EXAMPLE;
+      if (_hero && _hero.title === title) return _hero.rows;
+      const C = window.AlmDatasets, key = C && C.list().find(k => C.get(k).effect_se && heroTitle(C.get(k)) === title);
+      return key ? C.toForestPlotText(C.get(key)) : null;
+    }
+    // The title the example or a hero dataset wrote describes those rows only: once the rows are others
+    // (pasted, typed or uploaded) it is cleared. Any other title is the user's and stays.
+    function clearStaleTitle() {
+      const ti = document.getElementById("f-title"), rows = rowsOfAutoTitle(ti.value);
+      if (rows !== null && document.getElementById("f-data").value.trim() !== rows.trim()) ti.value = "";
+    }
     function setAutoMeasure(m) {
       document.getElementById("f-measure").value = m;
       _measureFor = m ? document.getElementById("f-data").value : null;
@@ -525,9 +573,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const ti = document.getElementById("f-title");
       const cur = (ti.value || "").trim();
       // Replace an empty title, the example's, or one a previous hero load wrote; keep a typed one.
-      if (!cur || cur === EXAMPLE_TITLE || (_heroTitle !== null && cur === _heroTitle)) {
-        ti.value = (ds.name || "Benchmark dataset") + (known ? " (" + (RATIO_MEASURES[known] ? "log " : "") + known + ")" : "");
-        _heroTitle = ti.value;
+      if (!cur || rowsOfAutoTitle(cur) !== null) {
+        ti.value = heroTitle(ds);
+        _hero = { title: ti.value, rows: document.getElementById("f-data").value };
       }
       render();
     }
@@ -575,12 +623,21 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (header) continue;
         if (parts.length < 3) { warnings.push("Line " + (i + 1) + ": need label, estimate, SE"); continue; }
         // Number, not parseFloat: '0.2junk', empty cells and arbitrary headers are not data.
-        const est = Number(estStr), se = Number(seStr), v = se * se;
+        // Decimal notation only: Number() also reads "0x10" (16), "0b11" (3) and "0o17" (15).
+        const decimal = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+        const est = decimal.test(estStr) ? Number(estStr) : NaN, se = decimal.test(seStr) ? Number(seStr) : NaN, v = se * se;
         if (!estStr || !seStr || !Number.isFinite(est) || !Number.isFinite(se)) {
           warnings.push("Line " + (i + 1) + ": estimate and SE must be complete finite numbers"); continue;
         }
         if (!(se > 0 && Number.isFinite(v) && v > 0 && Number.isFinite(1 / v) && Number.isFinite(est / v))) {
           warnings.push("Line " + (i + 1) + ": SE must be positive and numerically representable"); continue;
+        }
+        // A decimal comma ("A, 0,5, 0,2") splits into four numeric fields and would pool as effect 0, SE 2: block, like any other malformed row.
+        // A year that ends the label ("Smith, 2020, 1, 2") is not the whole part of an effect.
+        const before = parts.length >= 4 ? parts[parts.length - 3].trim() : "";
+        const yearInLabel = /^(19|20)\d\d$/.test(before) && !/^[+-]?\d+$/.test(parts[parts.length - 4].trim());
+        if (/^[+-]?\d+$/.test(before) && !yearInLabel && /^[+-]?\d+$/.test(estStr) && /^[+-]?\d+$/.test(seStr)) {
+          warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: v });
@@ -687,8 +744,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // Keep the historical Q definition, but use model-based I2 beside the
       // tau2-derived Q-profile limits and in the metafor comparison.
       const I2Q = Math.max(0, 100 * (res0.Q - target) / Math.max(res0.Q, 1e-12));
-      const sumW2 = studies.reduce((a, study) => a + (1 / study.v) ** 2, 0);
-      const vTypical = target / (res0.sw - sumW2 / res0.sw);
+      let sw = 0, cross = 0;
+      for (const study of studies) { const w = 1 / study.v; cross += w * sw; sw += w; }
+      const vTypical = target / (2 * (cross / sw));
       const I2 = tau2 === 0 ? 0 : 100 * tau2 / (tau2 + vTypical);
 
       return {
@@ -714,17 +772,39 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     function fmt(x, digits) {
       if (!isFinite(x)) return "--";
-      return x.toFixed(digits == null ? 2 : digits);
+      return x.toFixed(digits == null ? _effectDp : digits);
     }
 
-    function axisLabel(v, scale) {
+    // Decimals for effects and their limits: 2, more only when a standard error is below 0.005. Effects per small
+    // unit (0.0012, SE 0.0004) read "0.00 [0.00, 0.00]" with two decimals, for every study and the pooled rows.
+    var _effectDp = 2;
+    function effectDecimals(studies) {
+      let least = Infinity;
+      for (const s of studies) if (s.se > 0 && s.se < least) least = s.se;
+      const fe = studies.length ? poolFE(studies) : null;
+      if (fe && fe.se > 0 && studies.length > 1 && least < 0.005) least = fe.se;
+      if (!(least < 0.005)) return 2;
+      return Math.min(15, Math.ceil(-Math.log10(2 * least)));
+    }
+    // tau^2 is on the squared scale: a value that four decimals would print as 0.0000 is written in scientific form.
+    function fmtTau2(x) {
+      return Number.isFinite(x) && x > 0 && x < 0.00005 ? x.toExponential(2) : fmt(x, 4);
+    }
+    // Decimals that keep neighbouring axis ticks apart.
+    function tickDecimals(step) {
+      return step > 0 && step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2;
+    }
+
+    function axisLabel(v, scale, step) {
+      if (step > 0 && Math.abs(v) < step * 1e-6) v = 0;   // rounding residue of the tick at 0: not "-0.00"
       if (scale === "exp") {
         const e = Math.exp(v);
+        if (step * e < 0.01 && e >= 0.1) return e.toFixed(tickDecimals(step * e));
         if (e >= 10) return e.toFixed(1);
         if (e >= 0.1) return e.toFixed(2);
         return e.toFixed(3);
       }
-      return fmt(v, 2);
+      return fmt(v, tickDecimals(step));
     }
 
     function niceTicks(lo, hi, n) {
@@ -744,11 +824,32 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       return ticks;
     }
 
+    // Width of a study name in the plot's 12px type (an upper estimate for short names, and where there is no canvas).
+    let labelCtx;
+    function labelWidth(t) {
+      if (String(t).length <= 18) return 12 * String(t).length; // fits the ordinary column in any script
+      if (labelCtx === undefined) {
+        try { labelCtx = document.createElement("canvas").getContext("2d"); labelCtx.font = "12px system-ui, sans-serif"; } catch (e) { labelCtx = null; }
+      }
+      const w = labelCtx ? labelCtx.measureText(String(t)).width : NaN;
+      return Number.isFinite(w) ? w : 7 * String(t).length;
+    }
+
     // lab (optional; the pooling-options panel's separate plot): { re, ci, pi } labels for the RE diamond, its CI
     // wording in the accessible description and the PI row. Omitted, the plot is exactly the page's own.
     function buildSvg(state, studies, fe, re, lab) {
       lab = lab || {};
-      const LEFT = 240, RIGHT = 180, TOP = 80, BOTTOM = 110;
+      const RIGHT = 180, TOP = 80, BOTTOM = 110;
+      // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
+      // names longer still are shortened, with the full text as a tooltip).
+      const longest = Math.max(0, ...studies.map(s => labelWidth(s.label)));
+      const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16));
+      const labelText = t => {
+        if (labelWidth(t) <= LEFT - 16) return escapeXml(t);
+        const c = Array.from(String(t));
+        while (c.length > 1 && labelWidth(c.join("") + "\u2026") > LEFT - 16) c.pop();
+        return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
+      };
       const rowH = 22;
       const k = studies.length;
       const hasPooled = !!fe;
@@ -782,11 +883,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // User Effect-axis override (axis-controls min/max). Applied after the
       // auto-domain + pad so an explicit min/max wins verbatim. Guarded so a
       // partial/inverted override cannot flip the domain.
-      var _ax = window.__almAxis;
+      var _ax = window.__almAxis, clip = "";
       if (_ax && Array.isArray(_ax.x)) {
         var _lo = Number.isFinite(_ax.x[0]) ? _ax.x[0] : lo;
         var _hi = Number.isFinite(_ax.x[1]) ? _ax.x[1] : hi;
-        if (_lo < _hi) { lo = _lo; hi = _hi; }
+        // Intervals outside chosen limits ran over the names and numbers: keep the marks inside the plot.
+        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) clip = " clip-path=\"url(#fpclip)\""; lo = _lo; hi = _hi; }
       }
 
       function x(v) { return LEFT + (v - lo) / (hi - lo) * PLOT_W; }
@@ -797,17 +899,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       let titleA11y = "Forest plot of " + k + " studies of " + titleStr;
       let descA11y = "";
       if (re && isFinite(re.mu)) {
-        descA11y = "Random-effects pooled estimate " + re.mu.toFixed(2) +
-                   " (95% " + (lab.ci || "Hartung-Knapp CI") + " " + re.lo.toFixed(2) + " to " + re.hi.toFixed(2) + ").";
+        descA11y = "Random-effects pooled estimate " + fmt(re.mu) +
+                   " (95% " + (lab.ci || "Hartung-Knapp CI") + " " + fmt(re.lo) + " to " + fmt(re.hi) + ").";
         if (isFinite(re.piLo) && isFinite(re.piHi)) {
-          descA11y += " 95% prediction interval " + re.piLo.toFixed(2) + " to " + re.piHi.toFixed(2) + ".";
+          descA11y += " 95% prediction interval " + fmt(re.piLo) + " to " + fmt(re.piHi) + ".";
         }
         if (typeof re.I2 === "number" && isFinite(re.I2)) {
           descA11y += " I-squared = " + Math.round(re.I2) + " percent.";
         }
       } else if (fe && isFinite(fe.mu)) {
-        descA11y = "Fixed-effect pooled estimate " + fe.mu.toFixed(2) +
-                   " (95% CI " + fe.lo.toFixed(2) + " to " + fe.hi.toFixed(2) + ").";
+        descA11y = "Fixed-effect pooled estimate " + fmt(fe.mu) +
+                   " (95% CI " + fmt(fe.lo) + " to " + fmt(fe.hi) + ").";
       } else {
         descA11y = "Per-study confidence intervals shown without a pooled summary.";
       }
@@ -818,6 +920,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       p.push("<title id=\"fpTitle\">" + escapeXml(titleA11y) + "</title>");
       p.push("<desc id=\"fpDesc\">" + escapeXml(descA11y) + "</desc>");
       p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"#fff\"/>");
+
+      if (clip) p.push("<defs><clipPath id=\"fpclip\"><rect x=\"" + LEFT + "\" y=\"0\" width=\"" + PLOT_W + "\" height=\"" + H + "\"/></clipPath></defs>");
 
       if (state.title) {
         p.push("<text x=\"" + (W / 2) + "\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">" + escapeXml(state.title) + "</text>");
@@ -844,13 +948,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const y = TOP + (i + 0.5) * rowH;
         const cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         // Label
-        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">" + escapeXml(s.label) + "</text>");
+        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">" + labelText(s.label) + "</text>");
         // CI whiskers
-        p.push("<line x1=\"" + x(cl) + "\" y1=\"" + y + "\" x2=\"" + x(ch) + "\" y2=\"" + y + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
+        p.push("<line x1=\"" + x(cl) + "\" y1=\"" + y + "\" x2=\"" + x(ch) + "\" y2=\"" + y + "\" stroke=\"#15181d\" stroke-width=\"1\"" + clip + "/>");
         // Square proportional to weight
         const rel = maxWForBox > 0 ? (1/s.v) / maxWForBox : 0.5;
         const boxSize = 4 + rel * 8;
-        p.push("<rect x=\"" + (x(s.est) - boxSize/2) + "\" y=\"" + (y - boxSize/2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"#2c5e8a\"/>");
+        p.push("<rect x=\"" + (x(s.est) - boxSize/2) + "\" y=\"" + (y - boxSize/2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"#2c5e8a\"" + clip + "/>");
         // Numeric
         const numLabel = fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]";
         p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(numLabel) + "</text>");
@@ -862,7 +966,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const dHalf = 6;
         function diamond(est, l, h, y, color, label) {
           const pts = [x(l) + "," + y, x(est) + "," + (y - dHalf), x(h) + "," + y, x(est) + "," + (y + dHalf)];
-          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\" stroke=\"" + color + "\" stroke-width=\"1\"/>");
+          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\" stroke=\"" + color + "\" stroke-width=\"1\"" + clip + "/>");
           p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" font-weight=\"600\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
           const t = fmt(est) + " [" + fmt(l) + ", " + fmt(h) + "]";
           p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(t) + "</text>");
@@ -876,10 +980,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             const piY = diamondY + 32;
             const xLo = x(re.piLo), xHi = x(re.piHi);
             p.push("<line x1=\"" + xLo + "\" y1=\"" + piY + "\" x2=\"" + xHi + "\" y2=\"" + piY +
-                   "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/>");
+                   "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"" + clip + "/>");
             // End-caps (vertical ticks)
-            p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"/>");
-            p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"/>");
+            p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
+            p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
             p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"#2c5e8a\">" + escapeXml(lab.pi || "95% PI") + "</text>");
             const piT = "[" + fmt(re.piLo) + ", " + fmt(re.piHi) + "]";
             p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"#2c5e8a\">" + escapeXml(piT) + "</text>");
@@ -893,14 +997,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const ticks = niceTicks(lo, hi, 5);
       for (const t of ticks) {
         p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale)) + "</text>");
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale, ticks.length > 1 ? ticks[1] - ticks[0] : 0)) + "</text>");
       }
       // Axis title
       p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
 
       // Heterogeneity note
       if (re) {
-        const note = "Q = " + fmt(re.Q) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmt(re.tau2, 4) + "  |  k = " + k;
+        const note = "Q = " + fmt(re.Q, 2) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmtTau2(re.tau2) + "  |  k = " + k;
         p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (H - 22) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(note) + "</text>");
       }
 
@@ -928,8 +1032,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const qpci = qProfileCI(studies);
         parts.push(statCard("I\u00b2", fmt(re.I2, 1) + "%" +
           (qpci ? " [" + fmt(qpci.I2Lo, 1) + ", " + fmt(qpci.I2Hi, 1) + "]" : "")));
-        parts.push(statCard("\u03c4\u00b2", fmt(re.tau2, 4) +
-          (qpci ? " [" + fmt(qpci.tau2Lo, 4) + ", " + fmt(qpci.tau2Hi, 4) + "]" : "")));
+        parts.push(statCard("\u03c4\u00b2", fmtTau2(re.tau2) +
+          (qpci ? " [" + fmtTau2(qpci.tau2Lo) + ", " + fmtTau2(qpci.tau2Hi) + "]" : "")));
       }
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
     }
@@ -966,6 +1070,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         fe = null; re = null; parsed.studies = [];
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
+      _effectDp = effectDecimals(parsed.studies);
+      const mixed = mixedMeasures(state.data);
+      if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
       renderWarnings(parsed.warnings);
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
@@ -982,9 +1089,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           pool: { mu: re.mu, se: re.se, ci_lb: re.lo, ci_ub: re.hi,
                   tau2: re.tau2, I2: re.I2, k: parsed.studies.length },
           opts: { method: "PM", test: "adhoc", title: state.title || "" },
+          scale: state.scale, measure: (document.getElementById("f-measure") || {}).value || "",
         };
       };
       renderStats(parsed.studies, fe, re);
+      if (window.__almMethodsPanel) window.__almMethodsPanel.refresh();
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, re)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Paste at least one study row to render.</text></svg>";
       svgHost.innerHTML = svg;
@@ -993,7 +1102,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
@@ -1059,7 +1168,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
@@ -1166,7 +1288,18 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       reader.onload = function () {
         try {
           const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") { writeState(parsed); render(); }
+          // Only text/number values for this page's own inputs are taken; a select keeps its value unless the
+          // file names one of its options. Anything else (null, objects, a file from another page) used to
+          // blank or overwrite the inputs ("data":null cleared the data, {"a":1} became "[object Object]").
+          const known = Object.keys(fields).filter(function (k) {
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+            if (typeof parsed[k] !== "string" && typeof parsed[k] !== "number") return false;
+            const el = document.getElementById(fields[k]);
+            return !(el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(parsed[k]); }));
+          });
+          if (!known.length) { Toast.show("This JSON is not a forest-plot export (no data, scale, null value, title or effect text found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(parsed[k]); });
+          writeState(clean); clearStaleTitle(); render();
         } catch (e) { Toast.show("Could not parse JSON: " + e.message, "warn"); }
       };
       reader.readAsText(file);
@@ -1196,8 +1329,27 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet. Paste or save from another tool first.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
+        // The bus tags each study with its effect measure (Extract does). Carry one agreed measure across;
+        // never keep the example's measure for these rows, and never guess when the rows disagree.
+        const mc = window.MaStudies && MaStudies.measureConsistency ? MaStudies.measureConsistency(studies) : null;
+        // One untagged row is enough to leave it out: naming HR would exponentiate that row in "-> GRADE".
+        const one = mc && mc.measures.length === 1 && studies.every(s => s.measure) && KNOWN_MEASURES[mc.measures[0]] ? mc.measures[0] : "";
+        setAutoMeasure(one);
+        // The axis scale also decides how "-> GRADE" reads rows without a measure: a ratio axis kept from the replaced
+        // rows would exponentiate mean differences (-2 became a ratio of 0.14).
+        const sc = document.getElementById("f-scale");
+        if (sc && !RATIO_MEASURES[one]) sc.value = "linear";
+        _mixedFor = mc && mc.mixed ? { data: document.getElementById("f-data").value, measures: mc.measures.join(", ") } : null;
+        if (mc && mc.mixed) Toast.show("The shared studies use different measures (" + mc.measures.join(", ") + "); the measure is left unspecified. Do not pool them together.", "warn");
+        // The loaded rows replace the example, so its title goes too.
+        const ti = document.getElementById("f-title");
+        const cur = (ti.value || "").trim();
+        if (cur === EXAMPLE_TITLE || rowsOfAutoTitle(cur) !== null) {
+          ti.value = "Studies from the shared bus" + (one ? " (" + (RATIO_MEASURES[one] ? "log " : "") + one + ")" : "");
+          _hero = { title: ti.value, rows: document.getElementById("f-data").value };   // written by the page: the next load replaces it too, with its measure
+        }
         render();
       } catch (e) { Toast.show("Could not load shared studies: " + e.message, "warn"); }
     }
@@ -1222,6 +1374,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         return;
       }
       if (!window.MaPooled) { Toast.show("Pooled-bus helper not loaded.", "error"); return; }
+      const mixed = mixedMeasures(readState().data);
+      if (mixed) { Toast.show("Not sent: the studies use different effect measures (" + mixed + "). Keep the studies of one measure first.", "warn"); return; }
       // A named measure decides the scale: OR/RR/HR rows are log ratios (the input contract), so the
       // pooled ratio is exponentiated whatever the axis shows, and the measure is sent so grade-sof
       // labels it and its integrity panel can run the E-value check. With no measure named, the
@@ -1239,6 +1393,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         k: pool.k || _lastStudies.length,
         model: _lastRE ? "random" : "fixed",
       };
+      // The heterogeneity shown beside this pooled row (PM tau2, tau2-based I2), so Paper Studio reports the same numbers
+      // instead of re-estimating them with REML next to a CI that was built from the PM tau2.
+      if (_lastRE && Number.isFinite(_lastRE.tau2) && Number.isFinite(_lastRE.I2)) { result.tau2 = _lastRE.tau2; result.i2 = _lastRE.I2; result.tau2Method = "PM"; }
       if (measure) result.measure = measure;
       if (title) result.label = title;
       const n = MaPooled.add(result);
@@ -1257,6 +1414,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // The model of this page's headline, which the validator can re-fit.
     window.__almValidatorModel = function () { return { method: "PM", test: "adhoc" }; };
     function attach() {
+      document.getElementById("f-data").addEventListener("input", clearStaleTitle);  // before render, which draws the title
       for (const id of Object.values(fields)) {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", render);
@@ -1321,6 +1479,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     const loaded = loadSaved();
     if (!loaded) loadExample();
+    else clearStaleTitle();  // work saved before this rule can hold the example's title over other rows
     attach();
     render();
   })();
@@ -1557,6 +1716,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       AlmWebR.attachLiveButton({
         btn: "#btn-verify-live",
         method: "PM", test: "adhoc",
+        // The studies on screen, as for "Verify in R": never the saved shared bus.
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getJsResult: function () {
           var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
           return s && s.pool ? {
@@ -1576,6 +1737,29 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         // this page's model where it is an inverse-variance pool.
         getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
         getValidatorModel: function () { return window.__almValidatorModel && window.__almValidatorModel(); },
+      });
+    }
+    // Methods and results text (shared/methods-panel.js): only what the headline pooled row used.
+    if (window.AlmMethodsPanel) {
+      window.__almMethodsPanel = AlmMethodsPanel.mount({
+        container: "#methods-panel", page: "Forest plot", filename: "forest-plot-methods-and-results", title: "Forest plot: methods and results",
+        getSpec: function () {
+          var s = (typeof window._almForestState === "function") ? window._almForestState() : null;
+          if (!s || !s.re) return null;
+          var re = s.re, m = s.measure || "";
+          var meas = { OR: "OR", RR: "RR", HR: "HR", MD: "MD", SMD: "SMD", RD: "RD" }[m] || "GEN";
+          // OR, RR and HR rows are entered as logs (see the measure menu); the paper text reports the ratio.
+          var isRatio = meas === "OR" || meas === "RR" || meas === "HR";
+          if (s.scale === "exp" && (meas === "MD" || meas === "SMD" || meas === "RD")) {
+            return { blocked: "The settings contradict each other: the effect measure is a difference (" + meas + ") but the axis labels are exponentiated, which only suits ratio measures. No text is written; set the axis scale to Linear or choose a ratio measure." };
+          }
+          var ratio = s.scale === "exp" || isRatio;
+          var assumption = (meas === "GEN" ? "no effect measure selected, so the text says \u201ceffect\u201d" : "effect measure " + meas) + "; rows entered as " + (isRatio ? "log " + meas + " with their standard errors" : ratio ? "log-scale effects with their standard errors" : "effects on the analysis scale with their standard errors") + ".";
+          return { assumption: assumption, k: s.studies.length, measure: meas, scale: ratio ? "log" : "identity", model: "random", estimator: "PM", ci: "hksj-floor",
+            prediction: isFinite(re.piLo) && isFinite(re.piHi), heterogeneity: true,
+            result: { estimate: re.mu, lo: re.lo, hi: re.hi, tau2: re.tau2, I2: re.I2, onLogScale: ratio,
+              piLo: isFinite(re.piLo) ? re.piLo : null, piHi: isFinite(re.piHi) ? re.piHi : null } };
+        }
       });
     }
     // 2026-05-25 reproducibility: single-file HTML report exporter.
@@ -1680,5 +1864,6 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="forest-plot"></script>
 </body>
 </html>

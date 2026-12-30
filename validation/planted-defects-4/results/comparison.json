@@ -1,0 +1,11 @@
+[
+  {
+    "page": "exact-rare-events",
+    "id": "M07",
+    "sourceSha256": "0c969512a1f816cd14b44ab29f156eb8f8b7f59e43e420b97faf7e0836a5e274",
+    "cases": 320,
+    "cdfComparisons": 1600,
+    "domain": "80 deterministic artificial tables/sets, k=1..5, OR/RR, levels .8/.95, theta -8,-1,0,1,8; every returned field compared exactly, including infinities",
+    "differences": []
+  }
+]

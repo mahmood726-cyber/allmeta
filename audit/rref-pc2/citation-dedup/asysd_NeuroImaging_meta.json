@@ -1,0 +1,10 @@
+{
+  "set": "NeuroImaging",
+  "n": 3438,
+  "clusters": 2155,
+  "seconds": 16.0395,
+  "messages": ["formatting data...", "identifying potential duplicates...", "identified duplicates!", "3438 citations loaded...", "1283 duplicate citations removed...", "2155 unique citations remaining!"],
+  "ASySD": "0.4.7",
+  "sha": "7b240f14284e74d4d726e3a9a7e3c4e2bfd8a7f3",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)"
+}

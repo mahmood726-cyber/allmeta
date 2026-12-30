@@ -1,4 +1,4 @@
-/* Exact, standalone numerical helpers for AllMeta's effect-size converter.
+/* Exact, standalone numerical helpers for Ahmadmeta's effect-size converter.
  * References:
  * - metafor::escalc(measure="SMD", correct=TRUE, vtype="LS")
  * - metafor::cmicalc(df, method="exact") (Hedges, 1981)

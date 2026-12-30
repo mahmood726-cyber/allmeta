@@ -65,6 +65,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -72,10 +73,11 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="r-script.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>GOSH plot &#8212; all-subset meta-analysis</h1>
     <p>Graphical display of study heterogeneity (Olkin, Dahabreh, Trikalinos 2012). For every non-empty subset of studies, compute the pooled estimate and <span data-gloss="i2">I&#178;</span> under a fixed-effect or DL random-effects model. Subsets are dots (streamed exact results: a density grid); patterns are exploratory, not tests of subgroups. For k &gt; 15 every subset is enumerated by streaming when that is fast enough, otherwise subsets are sampled; the result is labelled. The BCG demo uses rounded inputs.</p>
@@ -132,7 +134,7 @@
       </label>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus">Load from bus</button>
-        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
       </div>
 
       <!-- axis-controls mount -->
@@ -173,6 +175,14 @@
 <section id="alm-exact"></section>
 <section id="alm-validate"></section>
 <section id="alm-plus"></section>
+<section id="alm-r-check" style="grid-column:1/-1">
+      <!-- self-checking R script: kept below the extras panel so that the #plus-plot pixel reference does not move -->
+      <div class="actions">
+        <span style="font-size:0.8rem;color:var(--muted)">R check:</span>
+        <button type="button" id="btn-r-script" class="secondary" aria-describedby="r-script-hint">Export self-checking R script</button>
+        <span id="r-script-hint" role="status" style="font-size:0.78rem;color:var(--muted)">Downloads an R script that fits every subset with metafor (<code>rma</code>) and compares the subset count and the median, quartiles, minimum and maximum estimate and the median I&#178; with this page; its last line says PASS or FAIL. Up to 15 studies (every subset is fitted).</span>
+      </div>
+</section>
 <section id="alm-parity-b2"></section>
 </main>
   <footer>
@@ -231,9 +241,9 @@
       }
       // DL tau2
       var swSq = fitNumber(w.reduce(function (a, b) { return a + b * b; }, 0), true);
-      var denominator = fitNumber(sw - swSq / sw, true);
+      var denominator = fitNumber(/* dl-scale:b32b8d7b99 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw), true);
       // Validate before clamping, which would otherwise conceal -Infinity.
-      var tau2 = Math.max(0, fitNumber((Q - df) / denominator));
+      var tau2 = Math.max(0, fitNumber(((w).length < 2 || !(denominator > 0) ? 0 : (Q - df) / denominator)));
       var wRE = rows.map(function (r) { return fitNumber(1 / fitNumber(r.se * r.se + tau2, true), true); });
       var swRE = fitNumber(wRE.reduce(function (a, b) { return a + b; }, 0), true);
       var mu = fitNumber(rows.reduce(function (a, r, i) { return a + wRE[i] * r.te; }, 0) / swRE);
@@ -410,8 +420,13 @@
       document.getElementById('m-i2').textContent = medI2.toFixed(1) + '%';
 
       // Store for export
+      var buildInfo = window.AlmBuildInfo || {};
       _lastResults = {
         _schema: 'gosh-results-v1',
+        software: {
+          version: buildInfo.version || 'unknown',
+          sha: buildInfo.sha || 'unknown',
+        },
         k: rows.length,
         model: model,
         sampled: isSampled,
@@ -447,6 +462,23 @@
         }
       }
     }
+
+    // Self-checking R script export (gosh/r-script.js): full enumeration (k <= 15) only; the sampled preview is not repeatable in R.
+    window.__goshRScript = function () {
+      run();
+      return window.AlmGoshRScript.build(_lastResults);
+    };
+    document.getElementById('btn-r-script').addEventListener('click', function () {
+      var hint = document.getElementById('r-script-hint');
+      var text = window.__goshRScript();
+      if (!text) { hint.textContent = 'No R script was exported. ' + window.AlmGoshRScript.reason(_lastResults); return; }
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.href = url; a.download = 'gosh-check-' + document.getElementById('model').value + '.R';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      hint.textContent = 'R script downloaded. Run it with Rscript --vanilla (it fits every subset, so allow time for k near 15); its last line says PASS or FAIL.';
+    });
 
     // Exact streamed enumeration for k > 15 (gosh/exact-ui.js). Never started by validation runs.
     var _exactSuppressed = false;
@@ -754,13 +786,14 @@
     if (window.MaStudies && MaStudies.attachButtons) {
       MaStudies.attachButtons({
         btnLoad: "#btn-bus-load",
-        textarea: "#src", format: "est-se-label",
+        textarea: "#src", format: "est-se-label", plainLabels: true,
         onAfterLoad: run,
       });
       document.getElementById('btn-bus-save').addEventListener('click', function () {
         var rows = window.__almValidatorStudies();
         if (!rows.length) { document.getElementById('input-error').textContent = 'Run valid current inputs before saving to the bus.'; return; }
-        if (!MaStudies.write(rows)) document.getElementById('input-error').textContent = 'Could not save to bus.';
+        if (!MaStudies.write(rows)) { document.getElementById('input-error').textContent = 'Could not save to bus.'; return; }
+        if (window.Toast) Toast.show('Saved ' + rows.length + ' studies to shared bus.', 'warn');
       });
     }
 
@@ -954,6 +987,7 @@
 <!-- B1 estimators optional workspace begin -->
 <section id="alm-gosh-est" data-alm-noautosave aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script>
 <!-- B1 estimators optional workspace end -->
+<script src="../shared/review-path.js" data-page="gosh"></script>
 <div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>
 </html>

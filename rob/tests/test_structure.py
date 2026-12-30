@@ -112,3 +112,16 @@ def test_scope_of_benchmark_and_rules_stated():
     assert "RoB 1" in badge or "RoB&nbsp;1" in badge, badge
     assert "deterministic Sterne" not in h
     assert "simplified" in re.search(r"<footer>(.*?)</footer>", h, re.S).group(1)
+
+
+def test_decision_support_statement_and_held_out_numbers():
+    """The page must say ratings need human review, and its held-out numbers must equal validation/rob/results.json."""
+    import json
+    h = _h()
+    assert "decision support and need human review" in h
+    assert "Decision support only: a person must review every rating" in h
+    res = json.loads((ROOT.parent / "validation" / "rob" / "results.json").read_text(encoding="utf-8"))
+    mean = next(v for k, v in res.items() if k.startswith("nc_held"))["domains"]["MEAN"]
+    for m in ("page (shipped cue rules)", "RobotReviewer (as run)"):
+        for x in mean[m]["f1"]:
+            assert f"{x:.1f}" in h, (m, x)

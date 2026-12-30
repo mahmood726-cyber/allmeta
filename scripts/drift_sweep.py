@@ -59,6 +59,9 @@ EXEMPT_ORPHANS = {
     "webr-pilot": "documented dead-end SharedWorker capability probe "
                   "(README explains the negative result); retained as a record, "
                   "not a live app (commit 0681d74).",
+    "bayesian-multilevel-ma": "new page of draft PR #2382; hub listing (hub/projects.js, "
+                              "groups.js) and the README tool counts follow in a separate "
+                              "small PR, then this entry is removed.",
 }
 
 INTERNAL_PREFIX = "allmeta/"

@@ -149,7 +149,9 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
         for(const line of pt.split('\n').filter(Boolean)) {
           const cells=line.split('\t'),method=cells[0]==='Peto OR'?'PETO':m,rr=refs.get(cfg.id+'|'+method);
           const values=cells.slice(1).join(' ').match(/-?\d+(?:\.\d+)?/g)||[];
-          if(values.length===5)['est','lo','hi','zval','pval'].forEach((q,j)=>check(id,method+'.display_pooled_'+q,Number(values[j]),rr[q],q==='zval'?.0050000001:.0005000001,true));
+          // A p below 0.001 is printed as "<0.001": right only when R's p is below 0.001 (one check, as for a printed number).
+          const small=cells.at(-1).trim()==='<0.001';
+          if(values.length===5)['est','lo','hi','zval','pval'].forEach((q,j)=>q==='pval'&&small?check(id,method+'.display_pooled_'+q,Number(rr[q]<.001),1,0,true):check(id,method+'.display_pooled_'+q,Number(values[j]),rr[q],q==='zval'?.0050000001:.0005000001,true));
         }
         const ss=window.__mhPetoBusStudies(),rs=r.studies||[];
         const expected=rs.filter(t=>t.se!==null&&t.se>0&&t.beta!==null);

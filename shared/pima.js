@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Ported in part or in full from: pimeta 1.1.4 (GPL-3); R itself (GPL-2-or-later).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/pima.js — prediction and confidence intervals for random-effects meta-analysis, as R's pimeta.
  *
  * pimeta (Nagashima, Noma, Furukawa; CRAN 1.1.4) gives, for the average effect of K studies:
@@ -132,7 +136,7 @@
     var k = y.length, vi = se.map(function (s) { return 1 / (s * s); }), sv = sum(vi), sv2 = sum(vi.map(function (v) { return v * v; }));
     var m = sum(vi.map(function (v, i) { return v * y[i]; })) / sv, Q = 0;
     for (var i = 0; i < k; i++) Q += vi[i] * (y[i] - m) * (y[i] - m);
-    return { tau2h: Math.max(0, (Q - (k - 1)) / (sv - sv2 / sv)), Q: Q };
+    return { tau2h: Math.max(0, (function (dlScale) { return (vi).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:b6060eb5a9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(vi, sv))), Q: Q };
   }
   // The REML / ML / profile fixed-point iterations of pimeta (stop at a relative change below 1e-5).
   function iterate(y, se, maxiter, tiFn, tol, logLik) {
@@ -172,7 +176,17 @@
   }
   function wmean(y, wi) { return sum(wi.map(function (w, i) { return w * y[i]; })) / sum(wi); }
   function tau2REML(y, se, maxiter, tol) {
-    return iterate(y, se, maxiter || 100, function (wi) {
+    // An explicit tolerance applies in dimensionless coordinates (centred, divided by the largest SE), so the stopping rule
+    // does not depend on the unit of the outcome; the variance is returned in the original units. The default
+    // (no tolerance) path is pimeta's own rule and is unchanged.
+    var scale = 1;
+    if (tol) {
+      scale = Math.max.apply(null, se);
+      var center = y[0];
+      y = y.map(function (v) { return (v - center) / scale; });
+      se = se.map(function (v) { return v / scale; });
+    }
+    return scale * scale * iterate(y, se, maxiter || 100, function (wi) {
       var m = wmean(y, wi), sw = sum(wi), num = 0, den = 0;
       for (var i = 0; i < y.length; i++) { num += wi[i] * wi[i] * ((y[i] - m) * (y[i] - m) + 1 / sw - se[i] * se[i]); den += wi[i] * wi[i]; }
       return num / den;
@@ -199,8 +213,9 @@
     }, tol, function (t) { return ll(mu, t, y, se); });
   }
   function i2h(se, tau2h) {
-    var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));
-    var s2h = sw * (k - 1) / (sw * sw - sw2);
+    var k = se.length, sw = 0, cross = 0;
+    se.forEach(function (s) { var w = 1 / (s * s); cross += w * sw; sw += w; });
+    var s2h = (k - 1) / (2 * (cross / sw));
     return 100 * tau2h / (s2h + tau2h);
   }
 
@@ -273,10 +288,16 @@
     return -0.5 * s1 - 0.5 * s2;
   }
   function likelihoodCI(y, se, alpha, bartlett, tight) {
-    var tau2h = tight ? tau2ML(y, se, 100000, 1e-13) : tau2ML(y, se), rtol = tight ? 1e-12 : R_UNIROOT_TOL, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
+    // Solve in dimensionless, centred coordinates: the variance iteration and the root tolerance must not depend on
+    // the unit of the outcome (pimeta's absolute tolerances stopped early on small scales).
+    var originalY = y, originalSE = se, center = y[0], scale = Math.max.apply(null, se);
+    y = y.map(function (v) { return (v - center) / scale; });
+    se = se.map(function (v) { return v / scale; });
+    var itol = tight ? 1e-13 : 1e-10;
+    var tau2h = tau2ML(y, se, 100000, itol), rtol = tight ? 1e-12 : 1e-10, w = se.map(function (s) { return 1 / (s * s + tau2h); }), muhat = wmean(y, w), step = 10 * Math.sqrt(1 / sum(w));
     var crit = qchisq1(1 - alpha), ll0 = ll(muhat, tau2h, y, se);
     var peqn = function (mu) {
-      var t2 = tight ? tau2PL(mu, y, se, 100000, 1e-13) : tau2PL(mu, y, se), c = 0.5;
+      var t2 = tau2PL(mu, y, se, 100000, itol), c = 0.5;
       if (bartlett) {
         var v = se.map(function (s) { return s * s + t2; });
         c = 0.5 + sum(v.map(function (x) { return Math.pow(x, -3); })) / (sum(v.map(function (x) { return 1 / x; })) * sum(v.map(function (x) { return Math.pow(x, -2); })));
@@ -290,7 +311,8 @@
     while (peqn(lower) > 0 && n++ < 1000) lower -= step;
     var rl = zeroin(peqn, lower, muhat, rtol, 1000);
     if (ru.status || rl.status) throw new Error("Could not find a solution. Try another estimator.");
-    return fin({ muhat: muhat, lci: rl.root, uci: ru.root, tau2h: tau2h, vmuhat: null, nuc: NaN }, y, se, alpha, bartlett ? "BC" : "PL");
+    return fin({ muhat: center + scale * muhat, lci: center + scale * rl.root, uci: center + scale * ru.root,
+      tau2h: scale * scale * tau2h, vmuhat: null, nuc: NaN }, originalY, originalSE, alpha, bartlett ? "BC" : "PL");
   }
 
   // ---------------------------------------------------------------- bootstrap (confidence distribution of tau^2)
@@ -385,7 +407,9 @@
     for (i = 0; i < k; i++) { Z.push([]); for (j = 0; j < k; j++) Z[i].push(z[i] * A[i][j] * z[j]); }
     var lam = eigvals(Z, k).slice(1);
     var r = pQ(qa, lam, maxit, eps);
-    if (r.ifault < 0 || r.ifault === 2 || r.ifault === 3) return NaN;
+    if (r.ifault !== 0 || !isFinite(r.prob) || r.prob < 0 || r.prob > 1) {
+      throw new Error("Bootstrap unavailable: Farebrother probability calculation failed (ifault=" + r.ifault + ").");
+    }
     return 1 - r.prob - alpha;
   }
   function findRootTau2(u, qa, sn, A, maxit, eps, lower, upper, maxit2, tol) {

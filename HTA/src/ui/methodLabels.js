@@ -5,7 +5,7 @@
  * method itself (PUBLISHED: Copas and Andrews-Kasy).
  *
  * Each entry says what the page computes, so that the label does not claim
- * more than the calculation delivers, and points to the dedicated allmeta
+ * more than the calculation delivers, and points to the dedicated Ahmadmeta
  * page where the published method is implemented and checked against R.
  *
  * For the simplified methods the numbers are unchanged; only the wording is.
@@ -47,7 +47,7 @@
     };
 
     // Methods that used to be simplified and are now the published method,
-    // computed by a shared allmeta engine that is checked against R. Their
+    // computed by a shared Ahmadmeta engine that is checked against R. Their
     // note says which engine and which R code it was checked against.
     const PUBLISHED = {
         'pb:copas': {

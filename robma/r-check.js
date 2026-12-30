@@ -156,7 +156,7 @@
 
   function buildScript(c) {
     var p = c.page, L = [];
-    L.push("## allmeta robma -- R check of stored numerical results (four-model sub-ensemble)");
+    L.push("## Ahmadmeta robma -- R check of stored numerical results (four-model sub-ensemble)");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + c.yi.length + ").");
     L.push("## Run: Rscript robma-check.R   (base R only; no packages needed)");
     L.push("");
@@ -172,9 +172,9 @@
     L.push(ORACLE_R);
     L.push("cat(\"robma R check:\", length(yi), \"studies; models H0FE H1FE H0RE H1RE\\n\")");
     L.push("## The page shows the marginal likelihoods as exp(log value) to 4 significant digits and each BF as");
-    L.push("## exp(log BF) to 2 decimals (4 significant digits from 1e21 up, and below 0.005): half a displayed unit, on the log scale.");
+    L.push("## exp(log BF) to 2 decimals (4 significant digits from 1e5 up, and below 0.005): half a displayed unit, on the log scale.");
     L.push("half_sig4 <- function(L) { l10 <- L / log(10); 5e-4 / 10^(l10 - floor(l10)) }");
-    L.push("half_bf <- function(L) if (!is.finite(L)) 5e-4 else if (L >= log(1e21) || sprintf(\"%.2f\", exp(L)) == \"0.00\") half_sig4(L) else 0.005 / exp(L)");
+    L.push("half_bf <- function(L) if (!is.finite(L)) 5e-4 else if (L >= log(1e5) || sprintf(\"%.2f\", exp(L)) == \"0.00\") half_sig4(L) else 0.005 / exp(L)");
     L.push("for (j in 1:4) chk(paste(\"log marginal lik.\", names(lml)[j]), lml[[j]], page$logml[j], half = half_sig4(page$logml[j]))");
     L.push("for (j in 1:4) chk(paste(\"posterior prob.\", names(lml)[j]), post[[j]], page$post[j])");
     L.push("chk(\"log BF10 (effect)\", logBFe, page$logBFe, half = half_bf(page$logBFe))");
@@ -182,7 +182,12 @@
     L.push("chk(\"P(effect)\", post[[\"H1FE\"]] + post[[\"H1RE\"]], page$pEff)");
     L.push("chk(\"P(tau > 0)\", post[[\"H0RE\"]] + post[[\"H1RE\"]], page$pHet)");
     L.push("chk(\"model-averaged effect\", post[[\"H1FE\"]] * mH1FE + post[[\"H1RE\"]] * mH1RE, page$muMA, half = 5e-5)   # shown to 4 decimals");
-    L.push("cat(sprintf(\"BF10 = %.2f, BF(heterogeneity) = %.2f (exp of the log BFs; numeric summary, not a rendered-string check)\\n\", exp(logBFe), exp(logBFh)))");
+    L.push("## A BF as text, from its log (exp(L) is Inf above 709.78 and prints 0.00 below -5.3): 2 decimals below 1e5, else d.ddde+x.");
+    L.push("bf_txt <- function(L) { if (!is.finite(L)) return(as.character(exp(L))); b <- exp(L)");
+    L.push("  if (is.finite(b) && b < 1e5 && sprintf(\"%.2f\", b) != \"0.00\") return(sprintf(\"%.2f\", b))");
+    L.push("  l10 <- L / log(10); e <- floor(l10); m <- sprintf(\"%.3f\", 10^(l10 - e)); if (m == \"10.000\") { e <- e + 1; m <- \"1.000\" }");
+    L.push("  paste0(m, \"e\", if (e >= 0) \"+\" else \"-\", format(abs(e), scientific = FALSE)) }");
+    L.push("cat(sprintf(\"BF10 = %s, BF(heterogeneity) = %s (from the log BFs; numeric summary, not a rendered-string check)\\n\", bf_txt(logBFe), bf_txt(logBFh)))");
     L.push("cat(\"R:\", R.version.string, \"\\n\")");
     L.push("finish()");
     return L.join("\n") + "\n";

@@ -3,7 +3,7 @@
  *
  * A review project is a sequence of stages (protocol → search → screening →
  * extraction → appraisal → synthesis → certainty → report). Each stage carries
- * the JSON output of the corresponding allmeta app. This module:
+ * the JSON output of the corresponding Ahmadmeta app. This module:
  *
  *  1. builds a PROVENANCE CHAIN: stage[i].chainHash = SHA-256(stage[i-1].chainHash
  *     | SHA-256(canonical(stage[i].output))). Altering any stage's output breaks

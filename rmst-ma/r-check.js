@@ -34,7 +34,7 @@
   function buildScript(state) {
     var rows = state.rows, p = state.page, m = state.method;
     var L = [
-      "# allmeta rmst-ma: R check of the analysis currently on the page",
+      "# Ahmadmeta rmst-ma: R check of the analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
       "# R reference: metafor::rma(yi = RMST difference, sei = SE) (paper 37 validates metafor 5.2.1).",
       "# 95% prediction interval written in base R: mu +/- qt(0.975, k-1) * sqrt(tau2 + se^2)",

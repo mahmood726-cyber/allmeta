@@ -73,9 +73,65 @@
     }
     var Inv = zeros(n, n);
     for (i = 0; i < n; i++) for (j = 0; j < n; j++) Inv[i][j] = M[i][n + j];
+    // A nonzero pivot does not guarantee usable precision. Inverting a nearly
+    // singular multi-arm covariance, then its information matrix, can silently
+    // change a supplied SE. Estimate conditioning after diagonal equilibration:
+    // B = D^-1 A D^-1, B^-1 = D Inv D, D_ii = sqrt(|A_ii|).
+    // This guards correlation, not outcome units or unequal diagonal variances.
+    // 8*n*epsilon*kappa_inf is a conservative roundoff screen, not an error
+    // certificate. Refuse above a 1e-6 relative precision budget; never ridge,
+    // cap, or substitute a different covariance or effect estimate.
+    var scales = A.map(function (row, k) { return Math.sqrt(Math.abs(row[k])); });
+    if (scales.every(function (s) { return s > 0; })) {
+      var norm = 0, invNorm = 0;
+      for (i = 0; i < n; i++) {
+        var rowNorm = 0, invRowNorm = 0;
+        for (j = 0; j < n; j++) {
+          rowNorm += Math.abs(A[i][j] / scales[i] / scales[j]);
+          invRowNorm += Math.abs(Inv[i][j] * scales[i] * scales[j]);
+        }
+        norm = Math.max(norm, rowNorm); invNorm = Math.max(invNorm, invRowNorm);
+      }
+      if (!(8 * n * Number.EPSILON * norm * invNorm <= 1e-6))
+        throw numericalRange("ill-conditioned covariance/design matrix; insufficient numerical precision");
+    }
     return Inv;
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
+
+  // Residual contrasts Z (X'Z = 0): every row is compared with the K most precise linearly independent rows.
+  // Working with residual contrasts avoids subtracting nearly equal inverse variances in W - WX(X'WX)^-1X'W when
+  // one study has overwhelming precision. Taking the most precise rows as the reference also keeps the variance
+  // of a contrast between two very precise studies apart from the much larger variance of an ordinary study; a
+  // basis that ignores V mixes them, and rounding then loses the small one.
+  function residualBasis(X, V) {
+    var N = X.length, K = X[0].length, A = X.map(function (r) { return r.slice(); }), i, j, k;
+    var order = X.map(function (r, n) { return n; }).sort(function (p, q) { return V[p][p] - V[q][q] || p - q; });
+    // Column operations bring X to A with A[pivot rows] = I, so row i of X is A[i] times the pivot rows.
+    var pivots = [];
+    for (var o = 0; o < N && pivots.length < K; o++) {
+      var row = order[o], c = -1, best = 1e-9;
+      for (j = pivots.length; j < K; j++) if (Math.abs(A[row][j]) > best) { best = Math.abs(A[row][j]); c = j; }
+      if (c < 0) continue;
+      k = pivots.length;
+      for (i = 0; i < N; i++) { var t = A[i][c]; A[i][c] = A[i][k]; A[i][k] = t; }
+      var piv = A[row][k], rowValues = A[row].slice();
+      for (i = 0; i < N; i++) {
+        A[i][k] /= piv;
+        for (j = 0; j < K; j++) if (j !== k) A[i][j] -= rowValues[j] * A[i][k];
+      }
+      pivots.push(row);
+    }
+    if (pivots.length < K) throw numericalRange("DL residual basis");
+    var rest = order.filter(function (r) { return pivots.indexOf(r) < 0; }), Z = zeros(N, N - K);
+    rest.forEach(function (r, col) { Z[r][col] = 1; pivots.forEach(function (p, m) { Z[p][col] = -A[r][m]; }); });
+    return Z;
+  }
+
+  // Key of an unordered pair of treatments. Joining the two names with "|" gave "A" + "B|C" and "A|B" + "C" one key,
+  // so a four-arm study with such names was refused as holding a duplicated comparison. The maps keyed by a label
+  // have no prototype: a treatment called "__proto__" was otherwise not counted as an arm.
+  function pairId(a, b) { return JSON.stringify([a, b].sort()); }
 
   // ---- group rows into studies; build independent baseline contrasts ------
   // rows: [{study, t1, t2, est, se}] where est is (t2 - t1) on the analysis scale.
@@ -92,7 +148,7 @@
     var studies = [], errors = [];
     for (var s = 0; s < order.length; s++) {
       var id2 = order[s], rs = byStudy[id2];
-      var armSet = {};
+      var armSet = Object.create(null);
       for (var a = 0; a < rs.length; a++) { armSet[rs[a].t1] = true; armSet[rs[a].t2] = true; }
       var arms = Object.keys(armSet).sort();
       var m = arms.length;
@@ -114,9 +170,9 @@
 
       // m>=3: need the FULL pairwise clique to recover arm variances.
       var need = m * (m - 1) / 2;
-      var pairKey = {};
+      var pairKey = Object.create(null);
       for (var p2 = 0; p2 < rs.length; p2++) {
-        var k = [rs[p2].t1, rs[p2].t2].sort().join("|");
+        var k = pairId(rs[p2].t1, rs[p2].t2);
         pairKey[k] = rs[p2];
       }
       if (Object.keys(pairKey).length < need) {
@@ -128,12 +184,12 @@
       var s2 = zeros(m, m);
       var T = 0;
       for (var ii = 0; ii < m; ii++) for (var jj = ii + 1; jj < m; jj++) {
-        var pr = pairKey[[arms[ii], arms[jj]].sort().join("|")];
+        var pr = pairKey[pairId(arms[ii], arms[jj])];
         var v = finite(pr.se * pr.se, "study variance");
         s2[ii][jj] = v; s2[jj][ii] = v; T += v;
       }
       var S = T / (m - 1);                       // Σ arm variances
-      var varArm = {};
+      var varArm = Object.create(null);
       for (var x = 0; x < m; x++) {
         var rowsum = 0; for (var y = 0; y < m; y++) if (y !== x) rowsum += s2[x][y];
         varArm[arms[x]] = (rowsum - S) / (m - 2);
@@ -155,7 +211,7 @@
       var contrasts = [];
       for (var z = 1; z < m; z++) {
         var toArm = arms[z];
-        var prow = pairKey[[base, toArm].sort().join("|")];
+        var prow = pairKey[pairId(base, toArm)];
         var estVal = prow.est;                   // est = t2 - t1
         // want (toArm - base):
         if (prow.t1 === toArm && prow.t2 === base) estVal = -estVal;       // row is (base - toArm) ⇒ flip
@@ -178,7 +234,7 @@
   // nonref = treatments excluding ref (column order). Returns {X,y,V,rowStudy,N,blocks}.
   function assemble(studies, treatments, ref) {
     var nonref = treatments.filter(function (t) { return t !== ref; });
-    var idx = {}; nonref.forEach(function (t, k) { idx[t] = k; });
+    var idx = Object.create(null); nonref.forEach(function (t, k) { idx[t] = k; });
     var K = nonref.length;
     // total independent contrasts
     var N = 0; studies.forEach(function (st) { N += st.contrasts.length; });
@@ -285,17 +341,6 @@
     var Q = extraQ == null ? 0 : finite(extraQ, "multi-arm residual Q");
     for (var a = 0; a < N; a++) { var wr = 0; for (var b = 0; b < N; b++) wr += W[a][b] * resid[b]; Q = finite(Q + resid[a] * wr, "residual Q"); }
     var df = N - K;
-    // P = W − W X (XᵀWX)⁻¹ Xᵀ W
-    var Xt = transpose(X);
-    var WX = matmul(W, X);                     // N×K
-    var XtWX = matmul(Xt, WX);                 // K×K
-    var XtWXinv = invert(XtWX);
-    var WXinv = matmul(WX, XtWXinv);           // N×K
-    var P = zeros(N, N);
-    // P = W - WXinv * (WX)ᵀ
-    var WXt = transpose(WX);                   // K×N
-    var corr = matmul(WXinv, WXt);             // N×N
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) P[i][j] = W[i][j] - corr[i][j];
     // R: 1 on diagonal, 0.5 on within-multi-arm-study off-diagonals.
     var R = zeros(N, N);
     for (i = 0; i < N; i++) R[i][i] = 1;
@@ -308,9 +353,19 @@
         }
       }
     }
-    // C = tr(P R) = Σ_ij P[i][j] R[i][j]   (R symmetric)
+    // P = Z (Z' V Z)^-1 Z', where X'Z=0. Cyclic trace gives the same
+    // generalised DL denominator without cancellation of large weights.
     var C = 0;
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) C += P[i][j] * R[i][j];
+    if (df > 0) {
+      var Z = residualBasis(X, V), Zt = transpose(Z), S = matmul(matmul(Zt, V), Z), T = matmul(matmul(Zt, R), Z);
+      // Scale to unit diagonal first, so that contrasts of very different variance are inverted accurately.
+      var scale = S.map(function (r, m) { return 1 / Math.sqrt(finite(r[m], "DL residual covariance")); });
+      var unit = function (r, m) { return r.map(function (x, n) { return x * scale[m] * scale[n]; }); };
+      var Si = invert(S.map(unit));
+      if (!Si) throw numericalRange("DL residual covariance");
+      C = trace(matmul(Si, T.map(unit)));
+      if (!(C > 0)) throw numericalRange("DL variance denominator");
+    }
     finite(C, "DL variance denominator");
     var tau2 = finite(C > 0 ? Math.max(0, (Q - df) / C) : 0, "DL tau2");
     return { tau2: tau2, Q: Q, df: df, C: C };
@@ -493,7 +548,7 @@
     if (built.errors.length) {
       return { ok: false, error: built.errors.join("; ") };
     }
-    var treatSet = {};
+    var treatSet = Object.create(null);
     rows.forEach(function (r) { treatSet[r.t1] = true; treatSet[r.t2] = true; });
     var treatments = Object.keys(treatSet).sort();
     var ref = opts.ref && treatSet[opts.ref] ? opts.ref : treatments[0];
@@ -542,6 +597,7 @@
       multiArmStudies: multiArmStudies,
       warnings: built.errors,
       varianceDisclosures: audit.disclosures,
+      toleranceNotes: audit.toleranceNotes,
     };
     if (opts.method != null && (model === "re" || model === "random")) result.method = method;  // only when requested
     if (opts.likelihood != null && method !== "DL" && (model === "re" || model === "random")) result.likelihood = String(opts.likelihood).toLowerCase();
@@ -580,25 +636,44 @@
   // data that rounding could explain; a study it accepts is fitted exactly as netmeta would.
   // Precision: row.seDecimals, else opts.seDecimals, else the maximum decimal places among the
   // study's SEs (one table, one reporting precision; trailing zeros are lost in parsing).
+  // opts.given: the caller has checked the effects and SEs itself and wants them fitted as they are (netmeta with a large
+  // tol.multiarm). Duplicated, missing, negative-variance and non-positive-definite studies are still refused.
+  // Share of a multi-arm study's smallest SE above which a disagreement between its contrasts is material
+  // whatever the unit (used only for notes; the accept/refuse rule is netmeta's absolute 0.001).
+  var UNIT_FREE_SHARE = 0.05;
   function auditStudies(rows, opts) {
     opts = opts || {};
-    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = {};
+    var byStudy = Object.create(null), order = [], problems = [], disclosures = [], varianceAudit = Object.create(null), toleranceNotes = [];
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     order.forEach(function (id) {
-      var rs = byStudy[id], armSet = {};
+      var rs = byStudy[id], armSet = Object.create(null);
       rs.forEach(function (r) { armSet[r.t1] = true; armSet[r.t2] = true; });
-      var arms = Object.keys(armSet).sort(), m = arms.length, seen = {}, dup = false;
-      rs.forEach(function (r) { var k = [r.t1, r.t2].sort().join("|"); if (seen[k]) dup = true; seen[k] = r; });
+      var arms = Object.keys(armSet).sort(), m = arms.length, seen = Object.create(null), dup = false;
+      rs.forEach(function (r) { var k = pairId(r.t1, r.t2); if (seen[k]) dup = true; seen[k] = r; });
       if (dup) { problems.push("study '" + id + "' has a duplicated comparison"); return; }
       if (rs.length !== m * (m - 1) / 2) { problems.push("study '" + id + "' has an incomplete set of comparisons (" + rs.length + " of " + (m * (m - 1) / 2) + " for " + m + " arms)"); return; }
       if (m < 3) return;
       // least-squares arm means (sum zero) from the observed differences d[x][y] = arm x - arm y
-      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = {};
+      var d = zeros(m, m), s2 = zeros(m, m), rowOf = zeros(m, m), ix = Object.create(null);
       arms.forEach(function (a, i) { ix[a] = i; });
       rs.forEach(function (r) { var i = ix[r.t2], j = ix[r.t1]; d[i][j] = r.est; d[j][i] = -r.est; s2[i][j] = s2[j][i] = r.se * r.se; rowOf[i][j] = rowOf[j][i] = r; });
       var mu = arms.map(function (_, i) { var s = 0; for (var j = 0; j < m; j++) s += d[i][j]; return s / m; }), worst = 0;
       for (var i = 0; i < m; i++) for (var j = i + 1; j < m; j++) worst = Math.max(worst, Math.abs(d[i][j] - (mu[i] - mu[j])));
-      if (worst > 0.001) { problems.push("study '" + id + "' has inconsistent treatment effects (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ")"); return; }
+      // The rule is netmeta's tol.multiarm: 0.001 in OUTCOME UNITS, so the verdict depends on the unit the
+      // outcome is written in. The rule is kept (it is what netmeta does); when the verdict would differ under
+      // a tolerance relative to the study's own standard errors (UNIT_FREE_SHARE of its smallest SE), say so:
+      // in the refusal when the study is refused, as a toleranceNote when it is fitted.
+      var minSe = Infinity; rs.forEach(function (r) { minSe = Math.min(minSe, Math.abs(r.se)); });
+      var share = minSe > 0 && isFinite(minSe) ? worst / minSe : NaN, pct = (100 * share).toPrecision(3);
+      if (worst > 0.001 && !opts.given) {
+        problems.push("study '" + id + "' has inconsistent treatment effects (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ")" +
+          (share <= UNIT_FREE_SHARE ? ". That is " + pct + "% of the study's smallest standard error (" + minSe.toPrecision(3) + "): the study is refused because the tolerance is 0.001 in outcome units (netmeta's tol.multiarm), and it would pass if the outcome were written in a unit with smaller numbers. Check the effects, or supply them to more decimal places" : ""));
+        return;
+      }
+      if (share > UNIT_FREE_SHARE) toleranceNotes.push({
+        study: id, verdict: "accepted", deviation: worst, smallestSe: minSe, percentOfSmallestSe: 100 * share,
+        message: "Multi-arm study '" + id + "': its contrasts disagree (A-C differs from (A-B) + (B-C) by " + worst.toPrecision(3) + ", " + pct + "% of its smallest standard error, " + minSe.toPrecision(3) + "). It is accepted only because the consistency tolerance is 0.001 in outcome units (netmeta's tol.multiarm); the same study written in a unit with larger numbers would be refused. Check its effects.",
+      });
       var T = 0; for (i = 0; i < m; i++) for (j = i + 1; j < m; j++) T += s2[i][j];
       var armV = new Array(m), varianceScale = 0;
       for (i = 0; i < m; i++) {
@@ -634,7 +709,7 @@
       var stated = studyDec !== null || pairs.some(function (pk) { return explicitDecimals(rowOf[pk.i][pk.j].seDecimals) !== null; });
       var decText = (dMin === dMax ? String(dMin) : dMin + "-" + dMax);
       varianceAudit[id] = { decimals: decText, worstRatio: worstRatio, refused: worstRatio > 1 };
-      if (worstRatio > 1) {
+      if (worstRatio > 1 && !opts.given) {
         var wp = worstPair;
         problems.push("study '" + id + "': supplied variances do not fit the independent-arm covariance model beyond what rounding of the supplied SEs can explain (" +
           arms[wp.i] + " / " + arms[wp.j] + ": supplied " + wp.s2.toPrecision(6) + ", reconstructed " + (wp.s2 - wp.resid).toPrecision(6) +
@@ -668,7 +743,7 @@
           Math.abs(big.sePercentChange).toPrecision(2) + "% (" + big.t1 + " / " + big.t2 + ": SE " + big.se + " to " + big.seIndependentArm.toPrecision(6) + ").",
       });
     });
-    return { problems: problems, disclosures: disclosures, varianceAudit: varianceAudit };
+    return { problems: problems, disclosures: disclosures, varianceAudit: varianceAudit, toleranceNotes: toleranceNotes };
   }
   function checkStudies(rows, opts) { return auditStudies(rows, opts).problems; }
 
@@ -787,11 +862,16 @@
   }
   function analyseFinite(rows, opts) {
     opts = opts || {};
-    var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals });   // ref matters only to netmeta's REML/ML
+    // An option this function does not know was silently read as the default: smallValues "Undesirable", "bad" or -1
+    // ranked the treatments with small values desirable, the wrong way round. Unknown values are refused, as
+    // netmeta's setsv() does.
+    if (opts.smallValues != null && opts.smallValues !== "desirable" && opts.smallValues !== "undesirable")
+      return { ok: false, error: "unknown smallValues " + JSON.stringify(opts.smallValues) + " (desirable or undesirable)" };
+    var fe = fit(rows, { model: "fe", ref: opts.ref, seDecimals: opts.seDecimals, given: opts.given });   // ref matters only to netmeta's REML/ML
     if (!fe.ok) return fe;
     var method = String(opts.method || "DL").toUpperCase();
     var likelihood = method === "DL" ? null : String(opts.likelihood || "exact").toLowerCase();
-    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals, method: method, likelihood: likelihood || undefined }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
+    var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals, given: opts.given, method: method, likelihood: likelihood || undefined }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
     if (!re.ok) return re;
     var tDist = opts.randomCi === "t-dist" && df > 0, desirable = opts.smallValues !== "undesirable";
     var tq = tDist ? qtUpper(0.025, df) : Z975, tau2 = df > 0 ? re.tau2 : null;
@@ -845,6 +925,7 @@
       common: common, random: random, predict: predict, decomp: decompDesign(built, designQ, df, n),
       pscore: { common: pscores(common), random: pscores(random) }, multiArmStudies: fe.multiArmStudies,
       varianceDisclosures: fe.varianceDisclosures,
+      toleranceNotes: fe.toleranceNotes || [],
     };
   }
 

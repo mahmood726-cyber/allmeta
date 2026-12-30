@@ -1,0 +1,19 @@
+{
+ "n": 318,
+ "factor": 1.6357775922353563,
+ "H": {
+  "orbbound": 2.5,
+  "widened": 0,
+  "corrected": 0
+ },
+ "P": {
+  "orbbound": 46.9,
+  "widened": 8.1,
+  "corrected": 10.6
+ },
+ "all": {
+  "orbbound": 24.8,
+  "widened": 4.1,
+  "corrected": 5.3
+ }
+}

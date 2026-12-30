@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m1 <- mixbeta(c(1, 3000, 7000)); m2 <- mixbeta(c(1, 3500, 6500))
+q <- qmixdiff(m1, m2, c(0.025, 0.5, 0.975))
+pmixdiff(m1, m2, q)

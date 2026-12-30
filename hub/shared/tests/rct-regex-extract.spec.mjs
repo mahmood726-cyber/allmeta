@@ -45,3 +45,12 @@ test.describe('browser-native extractor', () => {
     await expect(page.locator('#res-body')).toContainText('No effects detected');
   });
 });
+
+test('a negative ratio is said to be refused, not shown as positive', async ({ page }) => {
+  await page.goto('/rct-extractor/index.html');
+  await page.locator('#use-native').check();
+  await page.locator('textarea').first().fill('HR -0.75 (95% CI 0.62 to 0.91)');
+  await page.getByRole('button', { name: /^Extract/ }).first().click();
+  await expect(page.locator('tr.refused')).toContainText('a ratio cannot be negative');
+  await expect(page.locator('tr.refused')).toHaveCount(1);
+});

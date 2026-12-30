@@ -6,6 +6,8 @@
  *  continuous  {label, m1, sd1, n1, m0, sd0, n0, integerScale?}   SD_NOT_POSITIVE, SD_TOO_SMALL (SE entered as SD?),
  *                                              GRIM (mean impossible for n whole-number scores), IDENTICAL_ARMS, DUPLICATE_STUDY
  *  effect-ci   {label, est, lo, hi, p?, ratio?}   CI_ASYMMETRIC, P_MISMATCH, CI_NOT_AROUND_ESTIMATE
+ *  effect-se   {label, est, se, ratio?}   DUPLICATE_STUDY (same estimate and SE as an earlier row), SE_SCALE_ODD (an SE far smaller or
+ *                                              larger than the others: SD, variance or a digit slip?), EFFECT_OUTLIER (up to 200 rows)
  *
  * Standing limits (also in the README of the benchmark): these tests catch errors that leave a trace in the numbers.
  * A wrong but plausible number is not detectable here. EFFECT_OUTLIER and SD_TOO_SMALL are flags to look at, not proof.
@@ -89,6 +91,29 @@
     return out;
   }
 
+
+  // effect + standard error (the usual "generic" table). ratio: est is a ratio and se is on the log scale.
+  function checkEffectSE(rows, o) {
+    var out = [], ids = [], eff = [], seen = {}, dup = [], ls = [], lid = [];
+    rows.forEach(function (s, i) {
+      var r = i + 1;
+      if (!(s.se > 0) || !isFinite(s.est) || (s.ratio && !(s.est > 0))) return;
+      var k = s.est + '|' + s.se;
+      if (seen[k] !== undefined) dup.push(r); else seen[k] = i;
+      ls.push(Math.log(s.se)); lid.push(r);
+      eff.push({ y: s.ratio ? Math.log(s.est) : s.est, v: s.se * s.se }); ids.push(r);
+    });
+    if (dup.length) out.push(f('warn', 'DUPLICATE_STUDY', dup, 'Row ' + dup.join(', ') + ' repeats the estimate and standard error of an earlier row: the same study entered twice?'));
+    if (ls.length >= 6) {
+      var m = median(ls), sc = Math.max(mad(ls), 0.35), thr = (o && o.seThreshold) || 4, tiny = [], huge = [];
+      ls.forEach(function (v, i) { var z = (v - m) / sc; if (z < -thr) tiny.push(lid[i]); else if (z > thr) huge.push(lid[i]); });
+      if (tiny.length) out.push(f('warn', 'SE_SCALE_ODD', tiny, 'The standard error in row ' + tiny.join(', ') + ' is much smaller than in the other studies (at least ' + Math.round(Math.exp(thr * sc)) + ' times smaller than typical). A variance, or an SD divided by something, typed as a standard error? Such a study would get far too much weight.'));
+      if (huge.length) out.push(f('warn', 'SE_SCALE_ODD', huge, 'The standard error in row ' + huge.join(', ') + ' is much larger than in the other studies (at least ' + Math.round(Math.exp(thr * sc)) + ' times larger than typical). An SD typed as a standard error, or a digit slip? The study will count for almost nothing.'));
+    }
+    if (eff.length >= 4 && eff.length <= 200) outliers(eff, out, ids, o);
+    return out;
+  }
+
   function checkEffectCI(rows) {
     var out = [], asym = [], pm = [], around = [];
     rows.forEach(function (s, i) {
@@ -110,8 +135,8 @@
     if (pm.length) out.push(f('warn', 'P_MISMATCH', pm, 'The p value in row ' + pm.join(', ') + ' does not match the one implied by the interval.'));
     return out;
   }
-  function check(type, rows, opts) { return type === 'binary' ? checkBinary(rows, opts) : type === 'continuous' ? checkContinuous(rows, opts) : type === 'effect-ci' ? checkEffectCI(rows) : []; }
-  var api = { check: check, checkBinary: checkBinary, checkContinuous: checkContinuous, checkEffectCI: checkEffectCI, grimOk: grimOk };
+  function check(type, rows, opts) { return type === 'binary' ? checkBinary(rows, opts) : type === 'continuous' ? checkContinuous(rows, opts) : type === 'effect-ci' ? checkEffectCI(rows) : type === 'effect-se' ? checkEffectSE(rows, opts) : []; }
+  var api = { check: check, checkBinary: checkBinary, checkContinuous: checkContinuous, checkEffectCI: checkEffectCI, checkEffectSE: checkEffectSE, grimOk: grimOk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmDataChecks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

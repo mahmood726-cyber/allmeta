@@ -1,0 +1,3078 @@
+{
+  "multi-outcome-nma": [
+    {
+      "id": "M03",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 9.667616320777308e-14,
+      "maxPath": ".fits.66.effects.1.D.ci_lo",
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M27",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M29",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M30",
+      "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "maxScaledDifference": 23559.166317877876,
+      "maxPath": ".fits.16.effects.1.B.ci_hi",
+      "material": [
+        ".fits.0.effects.0.B.ci_hi",
+        ".fits.0.effects.0.C.ci_hi",
+        ".fits.0.effects.1.B.ci_hi",
+        ".fits.0.effects.1.C.ci_hi",
+        ".fits.1.effects.0.B.ci_hi",
+        ".fits.1.effects.0.C.ci_hi",
+        ".fits.1.effects.0.D.ci_hi",
+        ".fits.1.effects.1.B.ci_hi",
+        ".fits.1.effects.1.C.ci_hi",
+        ".fits.1.effects.1.D.ci_hi",
+        ".fits.2.effects.0.B.ci_hi",
+        ".fits.2.effects.0.C.ci_hi",
+        ".fits.2.effects.0.D.ci_hi",
+        ".fits.2.effects.0.E.ci_hi",
+        ".fits.2.effects.1.B.ci_hi",
+        ".fits.2.effects.1.C.ci_hi",
+        ".fits.2.effects.1.D.ci_hi",
+        ".fits.2.effects.1.E.ci_hi",
+        ".fits.2.effects.2.B.ci_hi",
+        ".fits.2.effects.2.C.ci_hi",
+        ".fits.2.effects.2.D.ci_hi",
+        ".fits.2.effects.2.E.ci_hi",
+        ".fits.3.effects.0.B.ci_hi",
+        ".fits.3.effects.0.C.ci_hi",
+        ".fits.3.effects.0.D.ci_hi",
+        ".fits.3.effects.1.B.ci_hi",
+        ".fits.3.effects.1.C.ci_hi",
+        ".fits.3.effects.1.D.ci_hi",
+        ".fits.4.effects.0.B.ci_hi",
+        ".fits.4.effects.0.C.ci_hi",
+        ".fits.4.effects.1.B.ci_hi",
+        ".fits.4.effects.1.C.ci_hi",
+        ".fits.5.effects.0.B.ci_hi",
+        ".fits.5.effects.0.C.ci_hi",
+        ".fits.5.effects.0.D.ci_hi",
+        ".fits.5.effects.1.B.ci_hi",
+        ".fits.5.effects.1.C.ci_hi",
+        ".fits.5.effects.1.D.ci_hi",
+        ".fits.5.effects.2.B.ci_hi",
+        ".fits.5.effects.2.C.ci_hi",
+        ".fits.5.effects.2.D.ci_hi",
+        ".fits.6.effects.0.B.ci_hi",
+        ".fits.6.effects.0.C.ci_hi",
+        ".fits.6.effects.0.D.ci_hi",
+        ".fits.6.effects.0.E.ci_hi",
+        ".fits.6.effects.1.B.ci_hi",
+        ".fits.6.effects.1.C.ci_hi",
+        ".fits.6.effects.1.D.ci_hi",
+        ".fits.6.effects.1.E.ci_hi",
+        ".fits.7.effects.0.B.ci_hi",
+        ".fits.7.effects.0.C.ci_hi",
+        ".fits.7.effects.0.D.ci_hi",
+        ".fits.7.effects.1.B.ci_hi",
+        ".fits.7.effects.1.C.ci_hi",
+        ".fits.7.effects.1.D.ci_hi",
+        ".fits.8.effects.0.B.ci_hi",
+        ".fits.8.effects.0.C.ci_hi",
+        ".fits.8.effects.1.B.ci_hi",
+        ".fits.8.effects.1.C.ci_hi",
+        ".fits.8.effects.2.B.ci_hi",
+        ".fits.8.effects.2.C.ci_hi",
+        ".fits.9.effects.0.B.ci_hi",
+        ".fits.9.effects.0.C.ci_hi",
+        ".fits.9.effects.0.D.ci_hi",
+        ".fits.9.effects.1.B.ci_hi",
+        ".fits.9.effects.1.C.ci_hi",
+        ".fits.9.effects.1.D.ci_hi",
+        ".fits.10.effects.0.B.ci_hi",
+        ".fits.10.effects.0.C.ci_hi",
+        ".fits.10.effects.0.D.ci_hi",
+        ".fits.10.effects.0.E.ci_hi",
+        ".fits.10.effects.1.B.ci_hi",
+        ".fits.10.effects.1.C.ci_hi",
+        ".fits.10.effects.1.D.ci_hi",
+        ".fits.10.effects.1.E.ci_hi",
+        ".fits.11.effects.0.B.ci_hi",
+        ".fits.11.effects.0.C.ci_hi",
+        ".fits.11.effects.0.D.ci_hi",
+        ".fits.11.effects.1.B.ci_hi",
+        ".fits.11.effects.1.C.ci_hi",
+        ".fits.11.effects.1.D.ci_hi",
+        ".fits.11.effects.2.B.ci_hi",
+        ".fits.11.effects.2.C.ci_hi",
+        ".fits.11.effects.2.D.ci_hi",
+        ".fits.12.effects.0.B.ci_hi",
+        ".fits.12.effects.0.C.ci_hi",
+        ".fits.12.effects.1.B.ci_hi",
+        ".fits.12.effects.1.C.ci_hi",
+        ".fits.13.effects.0.B.ci_hi",
+        ".fits.13.effects.0.C.ci_hi",
+        ".fits.13.effects.0.D.ci_hi",
+        ".fits.13.effects.1.B.ci_hi",
+        ".fits.13.effects.1.C.ci_hi",
+        ".fits.13.effects.1.D.ci_hi",
+        ".fits.14.effects.0.B.ci_hi",
+        ".fits.14.effects.0.C.ci_hi",
+        ".fits.14.effects.0.D.ci_hi",
+        ".fits.14.effects.0.E.ci_hi",
+        ".fits.14.effects.1.B.ci_hi",
+        ".fits.14.effects.1.C.ci_hi",
+        ".fits.14.effects.1.D.ci_hi",
+        ".fits.14.effects.1.E.ci_hi",
+        ".fits.14.effects.2.B.ci_hi",
+        ".fits.14.effects.2.C.ci_hi",
+        ".fits.14.effects.2.D.ci_hi",
+        ".fits.14.effects.2.E.ci_hi",
+        ".fits.15.effects.0.B.ci_hi",
+        ".fits.15.effects.0.C.ci_hi",
+        ".fits.15.effects.0.D.ci_hi",
+        ".fits.15.effects.1.B.ci_hi",
+        ".fits.15.effects.1.C.ci_hi",
+        ".fits.15.effects.1.D.ci_hi",
+        ".fits.16.effects.0.B.ci_hi",
+        ".fits.16.effects.0.C.ci_hi",
+        ".fits.16.effects.1.B.ci_hi",
+        ".fits.16.effects.1.C.ci_hi",
+        ".fits.17.effects.0.B.ci_hi",
+        ".fits.17.effects.0.C.ci_hi",
+        ".fits.17.effects.0.D.ci_hi",
+        ".fits.17.effects.1.B.ci_hi",
+        ".fits.17.effects.1.C.ci_hi",
+        ".fits.17.effects.1.D.ci_hi",
+        ".fits.17.effects.2.B.ci_hi",
+        ".fits.17.effects.2.C.ci_hi",
+        ".fits.17.effects.2.D.ci_hi",
+        ".fits.18.effects.0.B.ci_hi",
+        ".fits.18.effects.0.C.ci_hi",
+        ".fits.18.effects.0.D.ci_hi",
+        ".fits.18.effects.0.E.ci_hi",
+        ".fits.18.effects.1.B.ci_hi",
+        ".fits.18.effects.1.C.ci_hi",
+        ".fits.18.effects.1.D.ci_hi",
+        ".fits.18.effects.1.E.ci_hi",
+        ".fits.19.effects.0.B.ci_hi",
+        ".fits.19.effects.0.C.ci_hi",
+        ".fits.19.effects.0.D.ci_hi",
+        ".fits.19.effects.1.B.ci_hi",
+        ".fits.19.effects.1.C.ci_hi",
+        ".fits.19.effects.1.D.ci_hi",
+        ".fits.20.effects.0.B.ci_hi",
+        ".fits.20.effects.0.C.ci_hi",
+        ".fits.20.effects.1.B.ci_hi",
+        ".fits.20.effects.1.C.ci_hi",
+        ".fits.20.effects.2.B.ci_hi",
+        ".fits.20.effects.2.C.ci_hi",
+        ".fits.21.effects.0.B.ci_hi",
+        ".fits.21.effects.0.C.ci_hi",
+        ".fits.21.effects.0.D.ci_hi",
+        ".fits.21.effects.1.B.ci_hi",
+        ".fits.21.effects.1.C.ci_hi",
+        ".fits.21.effects.1.D.ci_hi",
+        ".fits.22.effects.0.B.ci_hi",
+        ".fits.22.effects.0.C.ci_hi",
+        ".fits.22.effects.0.D.ci_hi",
+        ".fits.22.effects.0.E.ci_hi",
+        ".fits.22.effects.1.B.ci_hi",
+        ".fits.22.effects.1.C.ci_hi",
+        ".fits.22.effects.1.D.ci_hi",
+        ".fits.22.effects.1.E.ci_hi",
+        ".fits.23.effects.0.B.ci_hi",
+        ".fits.23.effects.0.C.ci_hi",
+        ".fits.23.effects.0.D.ci_hi",
+        ".fits.23.effects.1.B.ci_hi",
+        ".fits.23.effects.1.C.ci_hi",
+        ".fits.23.effects.1.D.ci_hi",
+        ".fits.23.effects.2.B.ci_hi",
+        ".fits.23.effects.2.C.ci_hi",
+        ".fits.23.effects.2.D.ci_hi",
+        ".fits.24.effects.0.B.ci_hi",
+        ".fits.24.effects.0.C.ci_hi",
+        ".fits.24.effects.1.B.ci_hi",
+        ".fits.24.effects.1.C.ci_hi",
+        ".fits.25.effects.0.B.ci_hi",
+        ".fits.25.effects.0.C.ci_hi",
+        ".fits.25.effects.0.D.ci_hi",
+        ".fits.25.effects.1.B.ci_hi",
+        ".fits.25.effects.1.C.ci_hi",
+        ".fits.25.effects.1.D.ci_hi",
+        ".fits.26.effects.0.B.ci_hi",
+        ".fits.26.effects.0.C.ci_hi",
+        ".fits.26.effects.0.D.ci_hi",
+        ".fits.26.effects.0.E.ci_hi",
+        ".fits.26.effects.1.B.ci_hi",
+        ".fits.26.effects.1.C.ci_hi",
+        ".fits.26.effects.1.D.ci_hi",
+        ".fits.26.effects.1.E.ci_hi",
+        ".fits.26.effects.2.B.ci_hi",
+        ".fits.26.effects.2.C.ci_hi",
+        ".fits.26.effects.2.D.ci_hi",
+        ".fits.26.effects.2.E.ci_hi",
+        ".fits.27.effects.0.B.ci_hi",
+        ".fits.27.effects.0.C.ci_hi",
+        ".fits.27.effects.0.D.ci_hi",
+        ".fits.27.effects.1.B.ci_hi",
+        ".fits.27.effects.1.C.ci_hi",
+        ".fits.27.effects.1.D.ci_hi",
+        ".fits.28.effects.0.B.ci_hi",
+        ".fits.28.effects.0.C.ci_hi",
+        ".fits.28.effects.1.B.ci_hi",
+        ".fits.28.effects.1.C.ci_hi",
+        ".fits.29.effects.0.B.ci_hi",
+        ".fits.29.effects.0.C.ci_hi",
+        ".fits.29.effects.0.D.ci_hi",
+        ".fits.29.effects.1.B.ci_hi",
+        ".fits.29.effects.1.C.ci_hi",
+        ".fits.29.effects.1.D.ci_hi",
+        ".fits.29.effects.2.B.ci_hi",
+        ".fits.29.effects.2.C.ci_hi",
+        ".fits.29.effects.2.D.ci_hi",
+        ".fits.30.effects.0.B.ci_hi",
+        ".fits.30.effects.0.C.ci_hi",
+        ".fits.30.effects.0.D.ci_hi",
+        ".fits.30.effects.0.E.ci_hi",
+        ".fits.30.effects.1.B.ci_hi",
+        ".fits.30.effects.1.C.ci_hi",
+        ".fits.30.effects.1.D.ci_hi",
+        ".fits.30.effects.1.E.ci_hi",
+        ".fits.31.effects.0.B.ci_hi",
+        ".fits.31.effects.0.C.ci_hi",
+        ".fits.31.effects.0.D.ci_hi",
+        ".fits.31.effects.1.B.ci_hi",
+        ".fits.31.effects.1.C.ci_hi",
+        ".fits.31.effects.1.D.ci_hi",
+        ".fits.32.effects.0.B.ci_hi",
+        ".fits.32.effects.0.C.ci_hi",
+        ".fits.32.effects.1.B.ci_hi",
+        ".fits.32.effects.1.C.ci_hi",
+        ".fits.32.effects.2.B.ci_hi",
+        ".fits.32.effects.2.C.ci_hi",
+        ".fits.33.effects.0.B.ci_hi",
+        ".fits.33.effects.0.C.ci_hi",
+        ".fits.33.effects.0.D.ci_hi",
+        ".fits.33.effects.1.B.ci_hi",
+        ".fits.33.effects.1.C.ci_hi",
+        ".fits.33.effects.1.D.ci_hi",
+        ".fits.34.effects.0.B.ci_hi",
+        ".fits.34.effects.0.C.ci_hi",
+        ".fits.34.effects.0.D.ci_hi",
+        ".fits.34.effects.0.E.ci_hi",
+        ".fits.34.effects.1.B.ci_hi",
+        ".fits.34.effects.1.C.ci_hi",
+        ".fits.34.effects.1.D.ci_hi",
+        ".fits.34.effects.1.E.ci_hi",
+        ".fits.35.effects.0.B.ci_hi",
+        ".fits.35.effects.0.C.ci_hi",
+        ".fits.35.effects.0.D.ci_hi",
+        ".fits.35.effects.1.B.ci_hi",
+        ".fits.35.effects.1.C.ci_hi",
+        ".fits.35.effects.1.D.ci_hi",
+        ".fits.35.effects.2.B.ci_hi",
+        ".fits.35.effects.2.C.ci_hi",
+        ".fits.35.effects.2.D.ci_hi",
+        ".fits.36.effects.0.B.ci_hi",
+        ".fits.36.effects.0.C.ci_hi",
+        ".fits.36.effects.1.B.ci_hi",
+        ".fits.36.effects.1.C.ci_hi",
+        ".fits.37.effects.0.B.ci_hi",
+        ".fits.37.effects.0.C.ci_hi",
+        ".fits.37.effects.0.D.ci_hi",
+        ".fits.37.effects.1.B.ci_hi",
+        ".fits.37.effects.1.C.ci_hi",
+        ".fits.37.effects.1.D.ci_hi",
+        ".fits.38.effects.0.B.ci_hi",
+        ".fits.38.effects.0.C.ci_hi",
+        ".fits.38.effects.0.D.ci_hi",
+        ".fits.38.effects.0.E.ci_hi",
+        ".fits.38.effects.1.B.ci_hi",
+        ".fits.38.effects.1.C.ci_hi",
+        ".fits.38.effects.1.D.ci_hi",
+        ".fits.38.effects.1.E.ci_hi",
+        ".fits.38.effects.2.B.ci_hi",
+        ".fits.38.effects.2.C.ci_hi",
+        ".fits.38.effects.2.D.ci_hi",
+        ".fits.38.effects.2.E.ci_hi",
+        ".fits.39.effects.0.B.ci_hi",
+        ".fits.39.effects.0.C.ci_hi",
+        ".fits.39.effects.0.D.ci_hi",
+        ".fits.39.effects.1.B.ci_hi",
+        ".fits.39.effects.1.C.ci_hi",
+        ".fits.39.effects.1.D.ci_hi",
+        ".fits.40.effects.0.B.ci_hi",
+        ".fits.40.effects.0.C.ci_hi",
+        ".fits.40.effects.1.B.ci_hi",
+        ".fits.40.effects.1.C.ci_hi",
+        ".fits.41.effects.0.B.ci_hi",
+        ".fits.41.effects.0.C.ci_hi",
+        ".fits.41.effects.0.D.ci_hi",
+        ".fits.41.effects.1.B.ci_hi",
+        ".fits.41.effects.1.C.ci_hi",
+        ".fits.41.effects.1.D.ci_hi",
+        ".fits.41.effects.2.B.ci_hi",
+        ".fits.41.effects.2.C.ci_hi",
+        ".fits.41.effects.2.D.ci_hi",
+        ".fits.42.effects.0.B.ci_hi",
+        ".fits.42.effects.0.C.ci_hi",
+        ".fits.42.effects.0.D.ci_hi",
+        ".fits.42.effects.0.E.ci_hi",
+        ".fits.42.effects.1.B.ci_hi",
+        ".fits.42.effects.1.C.ci_hi",
+        ".fits.42.effects.1.D.ci_hi",
+        ".fits.42.effects.1.E.ci_hi",
+        ".fits.43.effects.0.B.ci_hi",
+        ".fits.43.effects.0.C.ci_hi",
+        ".fits.43.effects.0.D.ci_hi",
+        ".fits.43.effects.1.B.ci_hi",
+        ".fits.43.effects.1.C.ci_hi",
+        ".fits.43.effects.1.D.ci_hi",
+        ".fits.44.effects.0.B.ci_hi",
+        ".fits.44.effects.0.C.ci_hi",
+        ".fits.44.effects.1.B.ci_hi",
+        ".fits.44.effects.1.C.ci_hi",
+        ".fits.44.effects.2.B.ci_hi",
+        ".fits.44.effects.2.C.ci_hi",
+        ".fits.45.effects.0.B.ci_hi",
+        ".fits.45.effects.0.C.ci_hi",
+        ".fits.45.effects.0.D.ci_hi",
+        ".fits.45.effects.1.B.ci_hi",
+        ".fits.45.effects.1.C.ci_hi",
+        ".fits.45.effects.1.D.ci_hi",
+        ".fits.46.effects.0.B.ci_hi",
+        ".fits.46.effects.0.C.ci_hi",
+        ".fits.46.effects.0.D.ci_hi",
+        ".fits.46.effects.0.E.ci_hi",
+        ".fits.46.effects.1.B.ci_hi",
+        ".fits.46.effects.1.C.ci_hi",
+        ".fits.46.effects.1.D.ci_hi",
+        ".fits.46.effects.1.E.ci_hi",
+        ".fits.47.effects.0.B.ci_hi",
+        ".fits.47.effects.0.C.ci_hi",
+        ".fits.47.effects.0.D.ci_hi",
+        ".fits.47.effects.1.B.ci_hi",
+        ".fits.47.effects.1.C.ci_hi",
+        ".fits.47.effects.1.D.ci_hi",
+        ".fits.47.effects.2.B.ci_hi",
+        ".fits.47.effects.2.C.ci_hi",
+        ".fits.47.effects.2.D.ci_hi",
+        ".fits.48.effects.0.B.ci_hi",
+        ".fits.48.effects.0.C.ci_hi",
+        ".fits.48.effects.1.B.ci_hi",
+        ".fits.48.effects.1.C.ci_hi",
+        ".fits.49.effects.0.B.ci_hi",
+        ".fits.49.effects.0.C.ci_hi",
+        ".fits.49.effects.0.D.ci_hi",
+        ".fits.49.effects.1.B.ci_hi",
+        ".fits.49.effects.1.C.ci_hi",
+        ".fits.49.effects.1.D.ci_hi",
+        ".fits.50.effects.0.B.ci_hi",
+        ".fits.50.effects.0.C.ci_hi",
+        ".fits.50.effects.0.D.ci_hi",
+        ".fits.50.effects.0.E.ci_hi",
+        ".fits.50.effects.1.B.ci_hi",
+        ".fits.50.effects.1.C.ci_hi",
+        ".fits.50.effects.1.D.ci_hi",
+        ".fits.50.effects.1.E.ci_hi",
+        ".fits.50.effects.2.B.ci_hi",
+        ".fits.50.effects.2.C.ci_hi",
+        ".fits.50.effects.2.D.ci_hi",
+        ".fits.50.effects.2.E.ci_hi",
+        ".fits.51.effects.0.B.ci_hi",
+        ".fits.51.effects.0.C.ci_hi",
+        ".fits.51.effects.0.D.ci_hi",
+        ".fits.51.effects.1.B.ci_hi",
+        ".fits.51.effects.1.C.ci_hi",
+        ".fits.51.effects.1.D.ci_hi",
+        ".fits.52.effects.0.B.ci_hi",
+        ".fits.52.effects.0.C.ci_hi",
+        ".fits.52.effects.1.B.ci_hi",
+        ".fits.52.effects.1.C.ci_hi",
+        ".fits.53.effects.0.B.ci_hi",
+        ".fits.53.effects.0.C.ci_hi",
+        ".fits.53.effects.0.D.ci_hi",
+        ".fits.53.effects.1.B.ci_hi",
+        ".fits.53.effects.1.C.ci_hi",
+        ".fits.53.effects.1.D.ci_hi",
+        ".fits.53.effects.2.B.ci_hi",
+        ".fits.53.effects.2.C.ci_hi",
+        ".fits.53.effects.2.D.ci_hi",
+        ".fits.54.effects.0.B.ci_hi",
+        ".fits.54.effects.0.C.ci_hi",
+        ".fits.54.effects.0.D.ci_hi",
+        ".fits.54.effects.0.E.ci_hi",
+        ".fits.54.effects.1.B.ci_hi",
+        ".fits.54.effects.1.C.ci_hi",
+        ".fits.54.effects.1.D.ci_hi",
+        ".fits.54.effects.1.E.ci_hi",
+        ".fits.55.effects.0.B.ci_hi",
+        ".fits.55.effects.0.C.ci_hi",
+        ".fits.55.effects.0.D.ci_hi",
+        ".fits.55.effects.1.B.ci_hi",
+        ".fits.55.effects.1.C.ci_hi",
+        ".fits.55.effects.1.D.ci_hi",
+        ".fits.56.effects.0.B.ci_hi",
+        ".fits.56.effects.0.C.ci_hi",
+        ".fits.56.effects.1.B.ci_hi",
+        ".fits.56.effects.1.C.ci_hi",
+        ".fits.56.effects.2.B.ci_hi",
+        ".fits.56.effects.2.C.ci_hi",
+        ".fits.57.effects.0.B.ci_hi",
+        ".fits.57.effects.0.C.ci_hi",
+        ".fits.57.effects.0.D.ci_hi",
+        ".fits.57.effects.1.B.ci_hi",
+        ".fits.57.effects.1.C.ci_hi",
+        ".fits.57.effects.1.D.ci_hi",
+        ".fits.58.effects.0.B.ci_hi",
+        ".fits.58.effects.0.C.ci_hi",
+        ".fits.58.effects.0.D.ci_hi",
+        ".fits.58.effects.0.E.ci_hi",
+        ".fits.58.effects.1.B.ci_hi",
+        ".fits.58.effects.1.C.ci_hi",
+        ".fits.58.effects.1.D.ci_hi",
+        ".fits.58.effects.1.E.ci_hi",
+        ".fits.59.effects.0.B.ci_hi",
+        ".fits.59.effects.0.C.ci_hi",
+        ".fits.59.effects.0.D.ci_hi",
+        ".fits.59.effects.1.B.ci_hi",
+        ".fits.59.effects.1.C.ci_hi",
+        ".fits.59.effects.1.D.ci_hi",
+        ".fits.59.effects.2.B.ci_hi",
+        ".fits.59.effects.2.C.ci_hi",
+        ".fits.59.effects.2.D.ci_hi",
+        ".fits.60.effects.0.B.ci_hi",
+        ".fits.60.effects.0.C.ci_hi",
+        ".fits.60.effects.1.B.ci_hi",
+        ".fits.60.effects.1.C.ci_hi",
+        ".fits.61.effects.0.B.ci_hi",
+        ".fits.61.effects.0.C.ci_hi",
+        ".fits.61.effects.0.D.ci_hi",
+        ".fits.61.effects.1.B.ci_hi",
+        ".fits.61.effects.1.C.ci_hi",
+        ".fits.61.effects.1.D.ci_hi",
+        ".fits.62.effects.0.B.ci_hi",
+        ".fits.62.effects.0.C.ci_hi",
+        ".fits.62.effects.0.D.ci_hi",
+        ".fits.62.effects.0.E.ci_hi",
+        ".fits.62.effects.1.B.ci_hi",
+        ".fits.62.effects.1.C.ci_hi",
+        ".fits.62.effects.1.D.ci_hi",
+        ".fits.62.effects.1.E.ci_hi",
+        ".fits.62.effects.2.B.ci_hi",
+        ".fits.62.effects.2.C.ci_hi",
+        ".fits.62.effects.2.D.ci_hi",
+        ".fits.62.effects.2.E.ci_hi",
+        ".fits.63.effects.0.B.ci_hi",
+        ".fits.63.effects.0.C.ci_hi",
+        ".fits.63.effects.0.D.ci_hi",
+        ".fits.63.effects.1.B.ci_hi",
+        ".fits.63.effects.1.C.ci_hi",
+        ".fits.63.effects.1.D.ci_hi",
+        ".fits.64.effects.0.B.ci_hi",
+        ".fits.64.effects.0.C.ci_hi",
+        ".fits.64.effects.1.B.ci_hi",
+        ".fits.64.effects.1.C.ci_hi",
+        ".fits.65.effects.0.B.ci_hi",
+        ".fits.65.effects.0.C.ci_hi",
+        ".fits.65.effects.0.D.ci_hi",
+        ".fits.65.effects.1.B.ci_hi",
+        ".fits.65.effects.1.C.ci_hi",
+        ".fits.65.effects.1.D.ci_hi",
+        ".fits.65.effects.2.B.ci_hi",
+        ".fits.65.effects.2.C.ci_hi",
+        ".fits.65.effects.2.D.ci_hi",
+        ".fits.66.effects.0.B.ci_hi",
+        ".fits.66.effects.0.C.ci_hi",
+        ".fits.66.effects.0.D.ci_hi",
+        ".fits.66.effects.0.E.ci_hi",
+        ".fits.66.effects.1.B.ci_hi",
+        ".fits.66.effects.1.C.ci_hi",
+        ".fits.66.effects.1.D.ci_hi",
+        ".fits.66.effects.1.E.ci_hi",
+        ".fits.66.effects.2.B.ci_hi",
+        ".fits.66.effects.2.C.ci_hi",
+        ".fits.66.effects.2.D.ci_hi",
+        ".fits.66.effects.2.E.ci_hi",
+        ".fits.67.effects.0.B.ci_hi",
+        ".fits.67.effects.0.C.ci_hi",
+        ".fits.67.effects.0.D.ci_hi",
+        ".fits.67.effects.1.B.ci_hi",
+        ".fits.67.effects.1.C.ci_hi",
+        ".fits.67.effects.1.D.ci_hi",
+        ".fits.67.effects.2.B.ci_hi",
+        ".fits.67.effects.2.C.ci_hi",
+        ".fits.67.effects.2.D.ci_hi",
+        ".fits.68.effects.0.B.ci_hi",
+        ".fits.68.effects.0.C.ci_hi",
+        ".fits.68.effects.1.B.ci_hi",
+        ".fits.68.effects.1.C.ci_hi",
+        ".fits.68.effects.2.B.ci_hi",
+        ".fits.68.effects.2.C.ci_hi",
+        ".fits.69.effects.0.B.ci_hi",
+        ".fits.69.effects.0.C.ci_hi",
+        ".fits.69.effects.0.D.ci_hi",
+        ".fits.69.effects.1.B.ci_hi",
+        ".fits.69.effects.1.C.ci_hi",
+        ".fits.69.effects.1.D.ci_hi",
+        ".fits.69.effects.2.B.ci_hi",
+        ".fits.69.effects.2.C.ci_hi",
+        ".fits.69.effects.2.D.ci_hi",
+        ".fits.70.effects.0.B.ci_hi",
+        ".fits.70.effects.0.C.ci_hi",
+        ".fits.70.effects.0.D.ci_hi",
+        ".fits.70.effects.0.E.ci_hi",
+        ".fits.70.effects.1.B.ci_hi",
+        ".fits.70.effects.1.C.ci_hi",
+        ".fits.70.effects.1.D.ci_hi",
+        ".fits.70.effects.1.E.ci_hi",
+        ".fits.70.effects.2.B.ci_hi",
+        ".fits.70.effects.2.C.ci_hi",
+        ".fits.70.effects.2.D.ci_hi",
+        ".fits.70.effects.2.E.ci_hi",
+        ".fits.71.effects.0.B.ci_hi",
+        ".fits.71.effects.0.C.ci_hi",
+        ".fits.71.effects.0.D.ci_hi",
+        ".fits.71.effects.1.B.ci_hi",
+        ".fits.71.effects.1.C.ci_hi",
+        ".fits.71.effects.1.D.ci_hi",
+        ".fits.71.effects.2.B.ci_hi",
+        ".fits.71.effects.2.C.ci_hi",
+        ".fits.71.effects.2.D.ci_hi"
+      ],
+      "diagnostics": []
+    }
+  ],
+  "everything-model": [
+    {
+      "id": "M11",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 3.1086244689504383e-15,
+      "maxPath": ".fit.41.mu.A.ci_hi",
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M16",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": []
+    },
+    {
+      "id": "M23",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": [
+        {
+          "path": ".fit.11.n_iter",
+          "original": 81,
+          "mutant": 82
+        },
+        {
+          "path": ".fit.12.n_iter",
+          "original": 200,
+          "mutant": 161
+        },
+        {
+          "path": ".fit.12.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.13.n_iter",
+          "original": 200,
+          "mutant": 162
+        },
+        {
+          "path": ".fit.13.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.14.n_iter",
+          "original": 21,
+          "mutant": 27
+        },
+        {
+          "path": ".fit.15.n_iter",
+          "original": 38,
+          "mutant": 42
+        },
+        {
+          "path": ".fit.17.n_iter",
+          "original": 34,
+          "mutant": 36
+        },
+        {
+          "path": ".fit.26.n_iter",
+          "original": 104,
+          "mutant": 115
+        },
+        {
+          "path": ".fit.27.n_iter",
+          "original": 106,
+          "mutant": 117
+        },
+        {
+          "path": ".fit.31.n_iter",
+          "original": 31,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.36.n_iter",
+          "original": 19,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.37.n_iter",
+          "original": 21,
+          "mutant": 24
+        },
+        {
+          "path": ".fit.40.n_iter",
+          "original": 187,
+          "mutant": 139
+        },
+        {
+          "path": ".fit.41.n_iter",
+          "original": 188,
+          "mutant": 140
+        },
+        {
+          "path": ".fit.46.n_iter",
+          "original": 26,
+          "mutant": 30
+        },
+        {
+          "path": ".fit.47.n_iter",
+          "original": 27,
+          "mutant": 30
+        },
+        {
+          "path": ".fit.50.n_iter",
+          "original": 39,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.51.n_iter",
+          "original": 39,
+          "mutant": 40
+        },
+        {
+          "path": ".fit.56.n_iter",
+          "original": 23,
+          "mutant": 28
+        },
+        {
+          "path": ".fit.57.n_iter",
+          "original": 23,
+          "mutant": 28
+        },
+        {
+          "path": ".fit.62.n_iter",
+          "original": 67,
+          "mutant": 68
+        },
+        {
+          "path": ".fit.63.n_iter",
+          "original": 67,
+          "mutant": 68
+        },
+        {
+          "path": ".fit.64.n_iter",
+          "original": 34,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.65.n_iter",
+          "original": 34,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.66.n_iter",
+          "original": 41,
+          "mutant": 42
+        },
+        {
+          "path": ".fit.72.n_iter",
+          "original": 10,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.73.n_iter",
+          "original": 10,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.74.n_iter",
+          "original": 200,
+          "mutant": 187
+        },
+        {
+          "path": ".fit.74.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.75.n_iter",
+          "original": 200,
+          "mutant": 187
+        },
+        {
+          "path": ".fit.75.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.96.n_iter",
+          "original": 43,
+          "mutant": 41
+        },
+        {
+          "path": ".fit.97.n_iter",
+          "original": 21,
+          "mutant": 27
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": [
+        {
+          "path": ".fit.96.n_iter",
+          "original": 43,
+          "mutant": 56
+        },
+        {
+          "path": ".fit.97.n_iter",
+          "original": 21,
+          "mutant": 66
+        }
+      ]
+    },
+    {
+      "id": "M25",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 1.6653345369377348e-16,
+      "maxPath": ".fit.20.gamma.t2.estimate",
+      "material": [],
+      "diagnostics": [
+        {
+          "path": ".fit.0.n_iter",
+          "original": 200,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.0.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.1.n_iter",
+          "original": 200,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.1.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.2.n_iter",
+          "original": 200,
+          "mutant": 17
+        },
+        {
+          "path": ".fit.2.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.3.n_iter",
+          "original": 200,
+          "mutant": 17
+        },
+        {
+          "path": ".fit.3.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.4.n_iter",
+          "original": 200,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.4.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.5.n_iter",
+          "original": 200,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.5.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.6.n_iter",
+          "original": 200,
+          "mutant": 81
+        },
+        {
+          "path": ".fit.6.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.7.n_iter",
+          "original": 200,
+          "mutant": 85
+        },
+        {
+          "path": ".fit.7.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.8.n_iter",
+          "original": 200,
+          "mutant": 39
+        },
+        {
+          "path": ".fit.8.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.9.n_iter",
+          "original": 200,
+          "mutant": 74
+        },
+        {
+          "path": ".fit.9.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.10.n_iter",
+          "original": 81,
+          "mutant": 37
+        },
+        {
+          "path": ".fit.11.n_iter",
+          "original": 81,
+          "mutant": 46
+        },
+        {
+          "path": ".fit.12.n_iter",
+          "original": 200,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.12.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.13.n_iter",
+          "original": 200,
+          "mutant": 42
+        },
+        {
+          "path": ".fit.13.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.14.n_iter",
+          "original": 21,
+          "mutant": 74
+        },
+        {
+          "path": ".fit.15.n_iter",
+          "original": 38,
+          "mutant": 94
+        },
+        {
+          "path": ".fit.16.n_iter",
+          "original": 34,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.16.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.17.n_iter",
+          "original": 34,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.17.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.18.n_iter",
+          "original": 200,
+          "mutant": 26
+        },
+        {
+          "path": ".fit.18.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.19.n_iter",
+          "original": 200,
+          "mutant": 60
+        },
+        {
+          "path": ".fit.19.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.20.n_iter",
+          "original": 200,
+          "mutant": 47
+        },
+        {
+          "path": ".fit.20.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.21.n_iter",
+          "original": 200,
+          "mutant": 46
+        },
+        {
+          "path": ".fit.21.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.22.n_iter",
+          "original": 21,
+          "mutant": 46
+        },
+        {
+          "path": ".fit.23.n_iter",
+          "original": 29,
+          "mutant": 73
+        },
+        {
+          "path": ".fit.24.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.24.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.25.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.25.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.26.n_iter",
+          "original": 104,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.27.n_iter",
+          "original": 106,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.28.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.28.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.29.n_iter",
+          "original": 200,
+          "mutant": 46
+        },
+        {
+          "path": ".fit.29.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.30.n_iter",
+          "original": 30,
+          "mutant": 76
+        },
+        {
+          "path": ".fit.31.n_iter",
+          "original": 31,
+          "mutant": 85
+        },
+        {
+          "path": ".fit.32.n_iter",
+          "original": 54,
+          "mutant": 51
+        },
+        {
+          "path": ".fit.33.n_iter",
+          "original": 53,
+          "mutant": 48
+        },
+        {
+          "path": ".fit.35.n_iter",
+          "original": 200,
+          "mutant": 77
+        },
+        {
+          "path": ".fit.35.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.36.n_iter",
+          "original": 19,
+          "mutant": 47
+        },
+        {
+          "path": ".fit.37.n_iter",
+          "original": 21,
+          "mutant": 55
+        },
+        {
+          "path": ".fit.38.n_iter",
+          "original": 200,
+          "mutant": 43
+        },
+        {
+          "path": ".fit.38.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.39.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.40.n_iter",
+          "original": 187,
+          "mutant": 40
+        },
+        {
+          "path": ".fit.41.n_iter",
+          "original": 188,
+          "mutant": 51
+        },
+        {
+          "path": ".fit.42.n_iter",
+          "original": 200,
+          "mutant": 34
+        },
+        {
+          "path": ".fit.42.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.43.n_iter",
+          "original": 200,
+          "mutant": 44
+        },
+        {
+          "path": ".fit.43.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.44.n_iter",
+          "original": 64,
+          "mutant": 33
+        },
+        {
+          "path": ".fit.45.n_iter",
+          "original": 66,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.46.n_iter",
+          "original": 26,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.47.n_iter",
+          "original": 27,
+          "mutant": 45
+        },
+        {
+          "path": ".fit.48.n_iter",
+          "original": 200,
+          "mutant": 36
+        },
+        {
+          "path": ".fit.48.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.49.n_iter",
+          "original": 200,
+          "mutant": 75
+        },
+        {
+          "path": ".fit.49.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.50.n_iter",
+          "original": 39,
+          "mutant": 44
+        },
+        {
+          "path": ".fit.51.n_iter",
+          "original": 39,
+          "mutant": 47
+        },
+        {
+          "path": ".fit.52.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.52.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.53.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.53.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.54.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.54.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.55.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.55.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.56.n_iter",
+          "original": 23,
+          "mutant": 75
+        },
+        {
+          "path": ".fit.57.n_iter",
+          "original": 23,
+          "mutant": 75
+        },
+        {
+          "path": ".fit.58.n_iter",
+          "original": 200,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.58.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.59.n_iter",
+          "original": 200,
+          "mutant": 42
+        },
+        {
+          "path": ".fit.59.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.60.n_iter",
+          "original": 200,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.60.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.61.n_iter",
+          "original": 200,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.61.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.62.n_iter",
+          "original": 67,
+          "mutant": 87
+        },
+        {
+          "path": ".fit.63.n_iter",
+          "original": 67,
+          "mutant": 63
+        },
+        {
+          "path": ".fit.64.n_iter",
+          "original": 34,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.65.n_iter",
+          "original": 34,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.66.n_iter",
+          "original": 41,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.67.n_iter",
+          "original": 42,
+          "mutant": 98
+        },
+        {
+          "path": ".fit.68.n_iter",
+          "original": 200,
+          "mutant": 45
+        },
+        {
+          "path": ".fit.68.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.69.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.69.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.70.n_iter",
+          "original": 200,
+          "mutant": 37
+        },
+        {
+          "path": ".fit.70.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.71.n_iter",
+          "original": 200,
+          "mutant": 47
+        },
+        {
+          "path": ".fit.71.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.74.n_iter",
+          "original": 200,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.74.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.75.n_iter",
+          "original": 200,
+          "mutant": 35
+        },
+        {
+          "path": ".fit.75.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.76.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.76.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.77.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.77.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.78.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.78.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.79.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.79.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.80.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.80.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.81.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.81.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.82.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.82.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.83.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.83.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.84.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.84.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.85.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.85.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.86.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.86.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.87.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.87.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.88.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.88.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.89.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.89.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.90.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.90.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.91.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.91.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.92.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.92.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.93.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.93.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.94.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.94.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.95.n_iter",
+          "original": 200,
+          "mutant": 16
+        },
+        {
+          "path": ".fit.95.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.96.n_iter",
+          "original": 43,
+          "mutant": 75
+        },
+        {
+          "path": ".fit.97.n_iter",
+          "original": 21,
+          "mutant": 57
+        }
+      ]
+    },
+    {
+      "id": "M27",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 0,
+      "maxPath": null,
+      "material": [],
+      "diagnostics": [
+        {
+          "path": ".fit.0.n_iter",
+          "original": 200,
+          "mutant": 24
+        },
+        {
+          "path": ".fit.0.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.1.n_iter",
+          "original": 200,
+          "mutant": 24
+        },
+        {
+          "path": ".fit.1.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.2.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.2.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.3.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.3.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.4.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.4.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.5.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.5.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.6.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.6.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.7.n_iter",
+          "original": 200,
+          "mutant": 39
+        },
+        {
+          "path": ".fit.7.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.8.n_iter",
+          "original": 200,
+          "mutant": 24
+        },
+        {
+          "path": ".fit.8.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.9.n_iter",
+          "original": 200,
+          "mutant": 26
+        },
+        {
+          "path": ".fit.9.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.10.n_iter",
+          "original": 81,
+          "mutant": 31
+        },
+        {
+          "path": ".fit.11.n_iter",
+          "original": 81,
+          "mutant": 36
+        },
+        {
+          "path": ".fit.14.n_iter",
+          "original": 21,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.15.n_iter",
+          "original": 38,
+          "mutant": 48
+        },
+        {
+          "path": ".fit.16.n_iter",
+          "original": 34,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.17.n_iter",
+          "original": 34,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.18.n_iter",
+          "original": 200,
+          "mutant": 26
+        },
+        {
+          "path": ".fit.18.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.19.n_iter",
+          "original": 200,
+          "mutant": 40
+        },
+        {
+          "path": ".fit.19.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.20.n_iter",
+          "original": 200,
+          "mutant": 28
+        },
+        {
+          "path": ".fit.20.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.21.n_iter",
+          "original": 200,
+          "mutant": 36
+        },
+        {
+          "path": ".fit.21.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.22.n_iter",
+          "original": 21,
+          "mutant": 37
+        },
+        {
+          "path": ".fit.23.n_iter",
+          "original": 29,
+          "mutant": 48
+        },
+        {
+          "path": ".fit.24.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.24.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.25.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.25.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.26.n_iter",
+          "original": 104,
+          "mutant": 110
+        },
+        {
+          "path": ".fit.27.n_iter",
+          "original": 106,
+          "mutant": 83
+        },
+        {
+          "path": ".fit.28.n_iter",
+          "original": 200,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.28.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.29.n_iter",
+          "original": 200,
+          "mutant": 28
+        },
+        {
+          "path": ".fit.29.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.30.n_iter",
+          "original": 30,
+          "mutant": 34
+        },
+        {
+          "path": ".fit.31.n_iter",
+          "original": 31,
+          "mutant": 41
+        },
+        {
+          "path": ".fit.32.n_iter",
+          "original": 54,
+          "mutant": 33
+        },
+        {
+          "path": ".fit.33.n_iter",
+          "original": 53,
+          "mutant": 31
+        },
+        {
+          "path": ".fit.34.n_iter",
+          "original": 200,
+          "mutant": 23
+        },
+        {
+          "path": ".fit.34.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.35.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.35.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.36.n_iter",
+          "original": 19,
+          "mutant": 42
+        },
+        {
+          "path": ".fit.37.n_iter",
+          "original": 21,
+          "mutant": 46
+        },
+        {
+          "path": ".fit.38.n_iter",
+          "original": 200,
+          "mutant": 30
+        },
+        {
+          "path": ".fit.38.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.39.n_iter",
+          "original": 200,
+          "mutant": 49
+        },
+        {
+          "path": ".fit.39.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.40.n_iter",
+          "original": 187,
+          "mutant": 194
+        },
+        {
+          "path": ".fit.41.n_iter",
+          "original": 188,
+          "mutant": 181
+        },
+        {
+          "path": ".fit.42.n_iter",
+          "original": 200,
+          "mutant": 27
+        },
+        {
+          "path": ".fit.42.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.43.n_iter",
+          "original": 200,
+          "mutant": 47
+        },
+        {
+          "path": ".fit.43.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.44.n_iter",
+          "original": 64,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.45.n_iter",
+          "original": 66,
+          "mutant": 36
+        },
+        {
+          "path": ".fit.46.n_iter",
+          "original": 26,
+          "mutant": 51
+        },
+        {
+          "path": ".fit.47.n_iter",
+          "original": 27,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.48.n_iter",
+          "original": 200,
+          "mutant": 26
+        },
+        {
+          "path": ".fit.48.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.49.n_iter",
+          "original": 200,
+          "mutant": 30
+        },
+        {
+          "path": ".fit.49.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.50.n_iter",
+          "original": 39,
+          "mutant": 30
+        },
+        {
+          "path": ".fit.51.n_iter",
+          "original": 39,
+          "mutant": 33
+        },
+        {
+          "path": ".fit.52.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.52.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.53.n_iter",
+          "original": 200,
+          "mutant": 29
+        },
+        {
+          "path": ".fit.53.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.56.n_iter",
+          "original": 23,
+          "mutant": 40
+        },
+        {
+          "path": ".fit.57.n_iter",
+          "original": 23,
+          "mutant": 40
+        },
+        {
+          "path": ".fit.58.n_iter",
+          "original": 200,
+          "mutant": 23
+        },
+        {
+          "path": ".fit.58.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.59.n_iter",
+          "original": 200,
+          "mutant": 22
+        },
+        {
+          "path": ".fit.59.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.60.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.60.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.61.n_iter",
+          "original": 200,
+          "mutant": 38
+        },
+        {
+          "path": ".fit.61.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.62.n_iter",
+          "original": 67,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.63.n_iter",
+          "original": 67,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.64.n_iter",
+          "original": 34,
+          "mutant": 27
+        },
+        {
+          "path": ".fit.65.n_iter",
+          "original": 34,
+          "mutant": 27
+        },
+        {
+          "path": ".fit.66.n_iter",
+          "original": 41,
+          "mutant": 32
+        },
+        {
+          "path": ".fit.67.n_iter",
+          "original": 42,
+          "mutant": 44
+        },
+        {
+          "path": ".fit.68.n_iter",
+          "original": 200,
+          "mutant": 25
+        },
+        {
+          "path": ".fit.68.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.69.n_iter",
+          "original": 200,
+          "mutant": 28
+        },
+        {
+          "path": ".fit.69.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.70.n_iter",
+          "original": 200,
+          "mutant": 31
+        },
+        {
+          "path": ".fit.70.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.71.n_iter",
+          "original": 200,
+          "mutant": 23
+        },
+        {
+          "path": ".fit.71.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.72.n_iter",
+          "original": 10,
+          "mutant": 58
+        },
+        {
+          "path": ".fit.73.n_iter",
+          "original": 10,
+          "mutant": 58
+        },
+        {
+          "path": ".fit.76.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.76.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.77.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.77.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.78.n_iter",
+          "original": 200,
+          "mutant": 12
+        },
+        {
+          "path": ".fit.78.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.79.n_iter",
+          "original": 200,
+          "mutant": 12
+        },
+        {
+          "path": ".fit.79.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.80.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.80.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.81.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.81.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.82.n_iter",
+          "original": 200,
+          "mutant": 12
+        },
+        {
+          "path": ".fit.82.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.83.n_iter",
+          "original": 200,
+          "mutant": 12
+        },
+        {
+          "path": ".fit.83.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.84.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.84.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.85.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.85.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.86.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.86.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.87.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.87.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.88.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.88.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.89.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.89.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.90.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.90.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.91.n_iter",
+          "original": 200,
+          "mutant": 11
+        },
+        {
+          "path": ".fit.91.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.92.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.92.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.93.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.93.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.94.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.94.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.95.n_iter",
+          "original": 200,
+          "mutant": 9
+        },
+        {
+          "path": ".fit.95.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.96.n_iter",
+          "original": 43,
+          "mutant": 44
+        },
+        {
+          "path": ".fit.97.n_iter",
+          "original": 21,
+          "mutant": 40
+        }
+      ]
+    },
+    {
+      "id": "M28",
+      "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "maxScaledDifference": 3.885780586188048e-16,
+      "maxPath": ".fit.7.mu.A.ci_lo",
+      "material": [],
+      "diagnostics": [
+        {
+          "path": ".fit.0.n_iter",
+          "original": 200,
+          "mutant": 65
+        },
+        {
+          "path": ".fit.0.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.1.n_iter",
+          "original": 200,
+          "mutant": 65
+        },
+        {
+          "path": ".fit.1.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.2.n_iter",
+          "original": 200,
+          "mutant": 74
+        },
+        {
+          "path": ".fit.2.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.3.n_iter",
+          "original": 200,
+          "mutant": 74
+        },
+        {
+          "path": ".fit.3.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.4.n_iter",
+          "original": 200,
+          "mutant": 122
+        },
+        {
+          "path": ".fit.4.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.5.n_iter",
+          "original": 200,
+          "mutant": 96
+        },
+        {
+          "path": ".fit.5.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.8.n_iter",
+          "original": 200,
+          "mutant": 67
+        },
+        {
+          "path": ".fit.8.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.9.n_iter",
+          "original": 200,
+          "mutant": 70
+        },
+        {
+          "path": ".fit.9.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.10.n_iter",
+          "original": 81,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.10.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.11.n_iter",
+          "original": 81,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.11.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.14.n_iter",
+          "original": 21,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.14.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.15.n_iter",
+          "original": 38,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.15.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.16.n_iter",
+          "original": 34,
+          "mutant": 75
+        },
+        {
+          "path": ".fit.17.n_iter",
+          "original": 34,
+          "mutant": 88
+        },
+        {
+          "path": ".fit.18.n_iter",
+          "original": 200,
+          "mutant": 60
+        },
+        {
+          "path": ".fit.18.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.19.n_iter",
+          "original": 200,
+          "mutant": 70
+        },
+        {
+          "path": ".fit.19.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.20.n_iter",
+          "original": 200,
+          "mutant": 120
+        },
+        {
+          "path": ".fit.20.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.22.n_iter",
+          "original": 21,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.22.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.23.n_iter",
+          "original": 29,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.23.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.26.n_iter",
+          "original": 104,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.26.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.27.n_iter",
+          "original": 106,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.27.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.30.n_iter",
+          "original": 30,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.30.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.31.n_iter",
+          "original": 31,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.31.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.32.n_iter",
+          "original": 54,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.32.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.33.n_iter",
+          "original": 53,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.33.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.34.n_iter",
+          "original": 200,
+          "mutant": 23
+        },
+        {
+          "path": ".fit.34.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.35.n_iter",
+          "original": 200,
+          "mutant": 26
+        },
+        {
+          "path": ".fit.35.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.36.n_iter",
+          "original": 19,
+          "mutant": 121
+        },
+        {
+          "path": ".fit.37.n_iter",
+          "original": 21,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.37.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.38.n_iter",
+          "original": 200,
+          "mutant": 164
+        },
+        {
+          "path": ".fit.38.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.39.n_iter",
+          "original": 200,
+          "mutant": 160
+        },
+        {
+          "path": ".fit.39.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.40.n_iter",
+          "original": 187,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.40.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.41.n_iter",
+          "original": 188,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.41.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.43.n_iter",
+          "original": 200,
+          "mutant": 199
+        },
+        {
+          "path": ".fit.43.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.44.n_iter",
+          "original": 64,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.44.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.45.n_iter",
+          "original": 66,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.45.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.46.n_iter",
+          "original": 26,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.46.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.47.n_iter",
+          "original": 27,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.47.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.50.n_iter",
+          "original": 39,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.50.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.51.n_iter",
+          "original": 39,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.51.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.52.n_iter",
+          "original": 200,
+          "mutant": 62
+        },
+        {
+          "path": ".fit.52.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.53.n_iter",
+          "original": 200,
+          "mutant": 62
+        },
+        {
+          "path": ".fit.53.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.56.n_iter",
+          "original": 23,
+          "mutant": 199
+        },
+        {
+          "path": ".fit.57.n_iter",
+          "original": 23,
+          "mutant": 199
+        },
+        {
+          "path": ".fit.58.n_iter",
+          "original": 200,
+          "mutant": 127
+        },
+        {
+          "path": ".fit.58.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.59.n_iter",
+          "original": 200,
+          "mutant": 90
+        },
+        {
+          "path": ".fit.59.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.62.n_iter",
+          "original": 67,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.62.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.63.n_iter",
+          "original": 67,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.63.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.64.n_iter",
+          "original": 34,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.64.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.65.n_iter",
+          "original": 34,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.65.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.66.n_iter",
+          "original": 41,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.66.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.67.n_iter",
+          "original": 42,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.67.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.70.n_iter",
+          "original": 200,
+          "mutant": 23
+        },
+        {
+          "path": ".fit.70.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.71.n_iter",
+          "original": 200,
+          "mutant": 20
+        },
+        {
+          "path": ".fit.71.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.72.n_iter",
+          "original": 10,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.72.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.73.n_iter",
+          "original": 10,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.73.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.76.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.76.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.77.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.77.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.78.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.78.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.79.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.79.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.80.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.80.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.81.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.81.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.82.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.82.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.83.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.83.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.84.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.84.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.85.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.85.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.86.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.86.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.87.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.87.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.88.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.88.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.89.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.89.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.90.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.90.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.91.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.91.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.92.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.92.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.93.n_iter",
+          "original": 200,
+          "mutant": 10
+        },
+        {
+          "path": ".fit.93.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.94.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.94.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.95.n_iter",
+          "original": 200,
+          "mutant": 8
+        },
+        {
+          "path": ".fit.95.converged",
+          "original": false,
+          "mutant": true
+        },
+        {
+          "path": ".fit.96.n_iter",
+          "original": 43,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.96.converged",
+          "original": true,
+          "mutant": false
+        },
+        {
+          "path": ".fit.97.n_iter",
+          "original": 21,
+          "mutant": 200
+        },
+        {
+          "path": ".fit.97.converged",
+          "original": true,
+          "mutant": false
+        }
+      ]
+    }
+  ]
+}

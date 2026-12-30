@@ -1,0 +1,1388 @@
+{
+  "id": "everything-model",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+  "tests": [
+    "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+    "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+    "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+    "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+    "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+    "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+    "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+    "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+    "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/everything-model-r-validation.test.mjs": "eff5475a3b9dcb1c12b1396fd93f9bae73bd718cf0da05338fbf5079975c7be8",
+    "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs": "a559e774448637edba9d24050f7085e78e3f9a0d858f8c89c417ac151cf05995",
+    "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs": "f8cd8a56a52a72fbb2f9dccb5c0ed881e3dd1935ebc749261a082f905b6aa86c",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs": "70285586b9137e6bcb21fc11722689a1fbdd39020a5dc098a8576f56c457b78f",
+    "hub/shared/tests/unit/everything-model-input-reading.test.mjs": "808db522960861634ea90752c3204fc7da80c1fdb3325ac31987df704a0f6581",
+    "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs": "5ec40d117792be37f5ae453f9e5c37159ba3fc78c77dba37433bf72116aec3c6",
+    "hub/shared/tests/unit/everything-model-outcomevar.test.mjs": "5d8780d4304b0e2a302b3f773c4fad44155b044c49e5fba920d16dc37c735bb4",
+    "hub/shared/tests/unit/everything-model-precise-studies.test.mjs": "53b779d0ab4ac16a509a10dd3ce0a2909092eb46bb43c806f28a9e9c89a1aa21",
+    "hub/shared/tests/unit/everything-model-r-audit7.test.mjs": "7bd6781c083330b601dcf95eb97bcfc152533cb2e99329c906a73fbc2e90cfc3",
+    "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs": "7408f06bdc7a3ad70bbf887df6d0dd5b86012e9432e17ef5f99b1ffd46e31be1",
+    "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs": "50b75b2bf98f0490da9fbc0c6d2b4d3eb3fe8fe1257612a714b87e19cea9c7d1",
+    "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs": "1efcd6c7c34f5c061fc75e4e586e410d51797ec9fc907f2d3f6375f1fe4acc59"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 55,
+    "skipped": 0,
+    "tapSha256": "3449a72755259abea35f2135f8517b316f4fe9d51f7ef301dc472e0809ff4459"
+  },
+  "addedBaseline": null,
+  "planted": 30,
+  "killed": 23,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 56,
+      "context": "    return b * (isFinite(biasScale) ? biasScale : 1);",
+      "from": "b * (isFinite",
+      "to": "b + (isFinite",
+      "killed": true,
+      "failures": [
+        "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dc03055201c462c687a6beca00d64ad678f45c76c726321abf9ecc7e63394b14"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 83,
+      "context": "        var r = rows[idx[i]], e = r.yi - rowBias[idx[i]];",
+      "from": "r.yi - rowBias[idx[i]]",
+      "to": "r.yi + rowBias[idx[i]]",
+      "killed": true,
+      "failures": [
+        "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "532b1aec0b08a7699b4621fc20d1eaebe199acaa4e3e29649138a0e08b0c3752"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 85,
+      "context": "        eArr[i] = e; sInv += 1 / r.vi; logDet += Math.log(r.vi); se += e / r.vi;",
+      "from": "1 / r.vi",
+      "to": "1 * r.vi",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a398d1c1e7b42661b96bea3490f0f1c5325d95566966a6db648c1fb826cfb1a0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 87,
+      "context": "      var d = 1 + tau2 * sInv, eBar = se / sInv, q = 0;",
+      "from": "1 + tau2",
+      "to": "1 - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9a373c8689186db41f866d601ff34e6ef6cf0efb384be9fa77b07f6927e2abe5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 88,
+      "context": "      logDet += Math.log1p(tau2 * sInv);",
+      "from": "tau2 * sInv",
+      "to": "tau2 + sInv",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1296c06b8a81ea0e9860279e7c2846c68c3521aeeecfd018354e8fbe1603ccc2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 90,
+      "context": "      q += sInv * eBar * eBar / d;",
+      "from": "eBar * eBar",
+      "to": "eBar + eBar",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "89f6d59ce348a822a4079acf7cafedb12bca6cf4405a757521d63cb86da96157"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 91,
+      "context": "      ll += -0.5 * (n * Math.log(2 * Math.PI) + logDet + q);",
+      "from": "-0.5 *",
+      "to": "-0.6 *",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "acf4088bd5374ea08cf7d0703916c884e1796c59922d6f07d3f8bdbc73750707"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 93,
+      "context": "        var yBar = 0, g = sInv / d;",
+      "from": "sInv / d",
+      "to": "sInv * d",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c6ced5031658604a069d43d9d2bed939ea37540c93132b4afbf77a5bf23414f3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 96,
+      "context": "          var ci = col[idx[i]], wi = 1 / rows[idx[i]].vi;",
+      "from": "1 / rows[idx[i]].vi",
+      "to": "1 * rows[idx[i]].vi",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "7a72d62a9a72361b86dba95c8c2f7e0901edaa3b88b61abe34aa081624dab9f8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 97,
+      "context": "          yBar += wi * (rows[idx[i]].yi - rowBias[idx[i]]);",
+      "from": "rows[idx[i]].yi - rowBias[idx[i]]",
+      "to": "rows[idx[i]].yi + rowBias[idx[i]]",
+      "killed": true,
+      "failures": [
+        "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "da1e23104a498765dd682102b452e3a42a8ae84556b94dcb9809c6e3bcfc8b75"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 102,
+      "context": "          var cj = col[idx[i]], wj = 1 / rows[idx[i]].vi, yc = rows[idx[i]].yi - rowBias[idx[i]] - yBar;",
+      "from": "rowBias[idx[i]] - yBar",
+      "to": "rowBias[idx[i]] + yBar",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1be49287dbc262099486db822471f351e2d533cd3ea8c771ed4af4d9e73f837d"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "673f1b878fe73703fbfec6a5db022343343dc27acf34990473806204a24cccc8"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "113b75d1f91375281e8b81f1849bf55ba953436d4d34570ea9f0b3b568171051"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6a1aeb6fbd4c88f792b009c3cd60c2e4e8edb008699d469b39acc84c24f13b13"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dc4a1078366c8c5f05870c8a40c7025b854fd9b22708e575e7a07fc6647ce439"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "7c97a1511943a865b61777ff8f6066693f47fc586e7934783f4ef3df87e05be5"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "b3a2638a9f085d72c9069fd5da0df8443b2649cdfdcfc679ca2695b3ddde3ece"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "7a9b01e647dc2b86d0ecd79ac91db3cfd8dc60f78e01e804c7930105c8b55fb6"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "e8a2c69c6c3abfc4d0bcefc75f5babda6ad4d1e81aebf6fb84aa401ec0b07bf5"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "87fe4460bfec37fa5d7feaada94a165cbdea27f17ae712c6c61eefc7d66f939e"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "636b81bb581608529151dd76af0bc6c292e113803e75fc117697c2bd78d4f2eb"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dfa40be61cab219edc8606af629102a7e83557b0d5256efd711a685dff703774"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 131,
+      "context": "        var e = rows[idx[i]].yi - rowBias[idx[i]];",
+      "from": "rows[idx[i]].yi - rowBias[idx[i]]",
+      "to": "rows[idx[i]].yi + rowBias[idx[i]]",
+      "killed": true,
+      "failures": [
+        "not ok 6 - study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "cc337c9c2c1f120fe23d4de0bf69e57db8050723e53dcb341f953350b0d8d543"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "ba7cd07d0efc735ea5a7261ed6d0c1c7126fb7b8dd3b7db71a148aacb46169fe"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 133,
+      "context": "        S += 1 / rows[idx[i]].vi; r += e / rows[idx[i]].vi;",
+      "from": "1 / rows[idx[i]].vi",
+      "to": "1 * rows[idx[i]].vi",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "499da68ae083a0f91fd35b8b1cc2c6e7fa839f05c257b582b899fe093b4d597d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 135,
+      "context": "      var d = 1 + tau2 * S;",
+      "from": "1 + tau2",
+      "to": "1 - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e4e2254ac41a3641c51c2515faced54b5bdf6547027588a140b40e35fa730298"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 136,
+      "context": "      sc += S / d - (r / d) * (r / d);",
+      "from": "S / d -",
+      "to": "S / d +",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "661d5c32f608649558b368a8ca73a8e0eb951bdffd2f045eac3684b593d24a36"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 138,
+      "context": "    return -0.5 * sc;",
+      "from": "-0.5 *",
+      "to": "-0.6 *",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "cfb051bf312b44ea17a04d2bf7e327e6dac3981557721dcf7978cfbeebe139aa"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "6f707069d012fd22e02c3a7a3abb2d818fe355453ee74c50608d341c70a94ea3"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "f4caa9d71d71039068c5ba9ed71a6dbbbbd3f31a15a24185a374301151ea1308"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "4759c0d419b489c80a67fe9690be428861c1b2ad0092ff35dac31f8b9fddc38b"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4addba8f0887a7b59d307c7630033c2ba793b09868218946a27eaaac2f44e9e1"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1a31a94db938288352d3508d950185f4c1c08088cdfa6f394185f4d6bfdf834b"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "146a8f5216875b1712c847b8feb239fee897f5f6af9acf1393b90b17d09f9b34"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "014196ffc7e3629c068545c1976455f675dcef795dec8b8033168b9aec7fa722"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "43e04686613907330692e0e346dc7e06a96c76c7515b566320b6bb0d699b5f56"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a2e52e57fee39b52be2a8ffaa8213584dd011cc1dde73d196aa1123c23713fb0"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "cf017074143fb26710f38e53e2fa7be4b24ef3400528e3d59fbd4616bae8a530"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5743aa150d3c3e2b9c55156ebfd73fbbbc8514b386862ecdbefcec01271bc039"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 368,
+      "context": "          sInvB += 1 / rr0.vi;",
+      "from": "1 / rr0.vi",
+      "to": "1 * rr0.vi",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "537d69e64a590e92e1c930796599d290224d1da0e08d7a51fe50a2fa3448e14d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 369,
+      "context": "          seB += (rr0.yi - rowBias[ri] - mu[oIdx[rr0.outcome]] - gamma[tIdx[rr0.time]]) / rr0.vi;",
+      "from": "rr0.yi - rowBias[ri]",
+      "to": "rr0.yi + rowBias[ri]",
+      "killed": true,
+      "failures": [
+        "not ok 6 - study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "65e51ed7c18755115479094d9a084fe9019f53320deaa840bcd2292027aa814a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - study effects (BLUP) with RoB shifts: tau2 * sum((y - bias - mu - gamma) / v) / (1 + tau2 * sum(1 / v))"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "ac1a79a2f217e220e1b58a8375d85232164adfbc2059aa5b759d8bfd5f7391c9"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 371,
+      "context": "        delta[sb] = tau2 * seB / (1 + tau2 * sInvB);",
+      "from": "tau2 * seB",
+      "to": "tau2 + seB",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "89763352cbd4f97c55f74722d9f7d381f42237005cdd63fc76b45d16b8aa276d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 371,
+      "context": "        delta[sb] = tau2 * seB / (1 + tau2 * sInvB);",
+      "from": "1 + tau2",
+      "to": "1 - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8316bf459de2c020cabe5ecd256229a6247af1c7b8e009425b5066d59b676ba6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 383,
+      "context": "        ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+      "from": "ci_lo: mu[oo] - Z975 * se",
+      "to": "ci_lo: mu[oo] + Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b47d51bb7f0f7f714f5a64cacf28dfa2672547e5a3439342b63c9e111b2df66e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "43b5d8b42e8fab76196b2e9a59d0d049b8a3ee3f5ca736064780e73323092dd6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 383,
+      "context": "        ci_lo: mu[oo] - Z975 * se, ci_hi: mu[oo] + Z975 * se,",
+      "from": "ci_hi: mu[oo] + Z975 * se",
+      "to": "ci_hi: mu[oo] - Z975 * se",
+      "killed": true,
+      "failures": [
+        "not ok 1 - fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f5fb9bce92a8185e93d0176d515ea633adc521f639e7cc27ed386c7fd6a61b34"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - fit: the final estimates are the exact maximum-likelihood solution (independent solver): tau2, outcome means, time effects, SEs, limits, log-likelihood"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "2d62f63abbcfb4e8e10fc872605cb37dfa85465be7c133a7f559ea83984f2140"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 238,
+      "context": "          var w = 1 / rows[i].vi;",
+      "from": "1 / rows[i].vi",
+      "to": "1 * rows[i].vi",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "da77993bf83e06c58b672b3645092b68f7f866ba984c14908baea85024e84396"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "4edde03039f4574b8f51789b636958c3f546def14f5489b80607591ade8ef6ac"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "dac3ae55a4331316b07e2691e8b79719fcc5b80d746fd32539af319da8e5e9a0"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "caaa24420bae941a089e114308f21d5dec3234346d9f678e00b62889ff6b4877"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "77f643dbd73ca91ffc80d3af54a9f7e30e66696f289c48e9cbff26be973be9dc"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "58fa940b87dfdafda290ea11d4ad23f7c5e46e83410d7bb7c880108cb99afc41"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "eae7713294b301bb3abfc1a05e5dcd074b46c076c81e60dbb2e6b73f1313bf4d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "ad99411d89941194038f365654afe1b696e4076778a5dddcdca9e01b6eac96d4"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "133504b86ca7a4bc6a5110377e1261c5083b2e8c18340c7a1d532be79a5de072"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4b5076d36c4705d6de3078bc486e0f9ff773a7d6f047eb67f2932679ab779bdc"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "be3dfd38d78a813f37a6cba66c14172fa76010027b32184eb594d23dfc07b672"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a50451bb9cdcaded237478828ca8095239e1e226165b4f9d72e3d621bf5305e3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 239,
+      "context": "          swM += w; swyM += w * (rows[i].yi - rowBias[i]);",
+      "from": "rows[i].yi - rowBias[i]",
+      "to": "rows[i].yi + rowBias[i]",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1ab48ce023350a42f589839c95c4f51260f42a9e4ff2a59274cee68c6ef0a6ee"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "a83f535aeac1ccad89cc8eae4cdb6882ff566945e97fa0c91df04e14323bf492"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "93ded6e7a84b4af50aefb714a0234023e86d36000ce974e6a4a15a2342b1fa97"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ed3d3b65d648795b95a829ec18d7574039b6c0c5cc077cf691d19e9bb2d2ada2"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2b38351c3d9ff7802769745e0ce562acae9048c8eda46ba42809782d5c4d4109"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1b6d7117e9fb098ca8846e581c7f82fb5e78b15b9269142bb9566097a5191a41"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "b84588a1fb0fa75e05e7787bd342e478391dde6e9f1cf1e108db7fe7a865dacb"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "34e9a3ea0b9bc3e86e81e851186c8781df373e60fa6716ab4b631d4b25e1a1ca"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "45d8b120caa1d70ed509298b4c6c315c64567fe303f06205d390bba511187239"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ba5591665dade3f7a9aaca85a14863862f899f8dcb7c66fdf18c474d3100fee6"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "9df34a44264a48fc65142f252b5d2857d44134db8a25044d3c1a73eb32aeaafa"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "170bad6921e17d264d7bfd625d507a387da625422857b25c4815dd5e2f632d31"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 255,
+      "context": "          var resid = r2.yi - mu[oIdx[r2.outcome]] - gamma[tIdx[r2.time]] - rowBias[i2];",
+      "from": "r2.yi - mu[oIdx[r2.outcome]]",
+      "to": "r2.yi + mu[oIdx[r2.outcome]]",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dd705fd6d8481cbb63ea335fb36fae7e4aa511c79a0bd33b6426a06cafecb3b3"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "53f59f5863c63e723a22f533f7206de9d5dcf7df44c422a495ce8df11edee708"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "b828bd7457ff4c4af2f36d16c99d0ca5beb54babe5614c8935c61e9ba8ef1d65"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a87737c94c4b82b269fc76d603d4e2d7023b6758bc85e823f3cb7f49d3fd0900"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a3fd749dde59cb7e6290e2b0b7c1c136d8d4c5381cb4deb958a30c543329bf98"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0da86e9e7bd9a253d494ede8fbd1417979990a4a914246174f5ddeee6985790e"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e5f0a11b01c96a9c6d6ac7e342c2b250826ff5c270ca82a6da8c3aac6d03dff4"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "bdcd3fbceaea3652388aec7172ef6058c43d68313ceaebd7c189e39c51eb5ae2"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "b1ff9e3d0029e6a3a4d4f52b63d2613e997819242f0f3efa19ce65250f2af44d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f9bca7af95b5fcdecadb3ad5a8a40c70780380351d24642633fa8a19f964ec98"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e1ef6bdb02a58c4d3e5930b49c65cae3969c31e9bd4146ff030c80390141ae71"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5fbd24acefe067bec7abbdff965d312c48e3e852bd3943646f3459d4d0b0d586"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 256,
+      "context": "          num += resid / r2.vi;",
+      "from": "resid / r2.vi",
+      "to": "resid * r2.vi",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects",
+        "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects",
+            "not ok 4 - RoB shift: fitting with a bias map equals fitting the shifted effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "29a4b37dc5c48ad734765465e1ec21693a1e4cec1b88be93b14655c0350c9c1e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 260,
+      "context": "        Vpost[s] = 1 / denom;",
+      "from": "1 / denom",
+      "to": "2 / denom",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0a89a1349cb7921b0fdfc4ea7870df94aec7ced4e3dfde8a30eaa889b2595535"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "dc0f12b697c2ccf333413258567840bf3332cfcbf042dfcdfcadd432f145233b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ecef1e3bb5a44944d4c121830bcd9a3af75016ca22205c395edab4f9a0bbae95"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b7eff310f4afd334566165d2f7a6a7617534955512d675845a500977bd253b41"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e1abb818b3d7c4940b75bd2c5ecf4b073e0b7632afa78053f8825e9c742ddc92"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c21e276bd010dea1cb296bf1559c9ac669d8a77f242bdf047729d410420f3580"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "36f992ee9e5adca8fa11fd00e7a285c420e284fa545cd7ba51fe3421c3705af9"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "7d25dc077eaebb94939423e5e1fcc54efd1845c33bd9350458d8525f6998dd96"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "f584bb97e0d57407649673e11b1b5cb3f9d625417b2f948f4741740a04514970"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b2631f829cd387e5adef0baff3b0ee08b07b9c5d8cdf1026e6e0584c2d162026"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "f47a825de7c05348fb56f16536e485530b1fe4bebd3911c572529828253e6cf8"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "05ee4a1068c7c04611e192f20b2eb5d045a594918abc79074a9230d6de23cb1c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M28",
+      "line": 266,
+      "context": "      tau2 = Math.max(1e-8, sumD2 / studies.length);",
+      "from": "sumD2 / studies.length",
+      "to": "sumD2 * studies.length",
+      "killed": false,
+      "failures": [],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6f3ee87530e7a7af7bad041983bbee7faa91704474aef751c82d1aff4761db6b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-everything-model.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "45db4716df6e65956f9a7d0aca52d1e5b8592db8e83683c4f50a6f74bd2849db"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-new-features.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "4aeec88c0e63cee1f9721b607c45eece0aac927fb8f275f4574e328be5c0cdcf"
+        },
+        {
+          "file": "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "2101fcc84263c80683640eaa3d8e3bda94b571597ad6aca125df721a5f30451d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-input-reading.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d2932883e561f63b142005ca27a968055ab703cdafa6d554620c2f3bb63ae00d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar-global.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8c4dc91594d9dc5397f1699d020ba8fd69c58eb7828ee0d40cf2f96b0042838a"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-outcomevar.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "a8fcbc3cf24db6d192e3a55ff4bb994fdd1f31beb6ef92d571407c9015f6432d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-precise-studies.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "37a28b05adb3ecda78c49801298ef3a164651bc081257bec9030de1ad0b2fa2d"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-audit7.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "96bc34fd26073e62642c1d264c24ea8d2fb998b431c4a3914486ab33876e8394"
+        },
+        {
+          "file": "hub/shared/tests/unit/everything-model-tau2-scale.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "609fe2b67d1cadb2501560a88687726d3968a8c9c84665481c5e7a97b54e02bf"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-everything-model-no-information.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "1a3f701e136f52730d2849c416498de2b2b4a790dd81d929f6041cba81da44ea"
+        },
+        {
+          "file": "hub/shared/tests/unit/robma-bench-b-everything-model-empty-label.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "19897ece4d03961b60c12909512f994a99c537dbc51490b25a195f275e6b505b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 281,
+      "context": "        gamma[t] = swG > 0 ? swyG / swG : 0;",
+      "from": "swyG / swG",
+      "to": "swyG * swG",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "62d8e2159f0fc789b6cdb7ce207ed868250266a14c7ea42ac752de95805121a5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 294,
+      "context": "        mu[o] = swO > 0 ? swyO / swO : 0;",
+      "from": "swyO / swO",
+      "to": "swyO * swO",
+      "killed": true,
+      "failures": [
+        "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/everything-model-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - page equals the exact ML optimum: tau2, estimates, SEs, log-likelihood, study effects"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8a0e4c6f2b32f0fed59f06dacbf32653439711ad19434f16a57c34a4353a9c66"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

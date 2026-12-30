@@ -104,13 +104,28 @@ console.log(JSON.stringify(out));
 """
 
 
-@pytest.mark.parametrize("case", ["constant", "collinear"])
-def test_singular_entropy_balancing_is_refused(case):
+def _singular(case):
     r = subprocess.run([NODE, "-e", GEN_SINGULAR], capture_output=True, text=True, timeout=60, cwd=str(ROOT))
     assert r.returncode == 0, r.stdout + r.stderr
-    result = json.loads(r.stdout.strip().splitlines()[-1])[case]
+    return json.loads(r.stdout.strip().splitlines()[-1])[case]
+
+
+def test_singular_entropy_balancing_is_refused():
+    result = _singular("collinear")
     assert result["ok"] is False
     assert "did not converge" in result["error"]
+
+
+def test_constant_covariate_at_its_target_is_set_aside_not_failed():
+    # A covariate with one value in every study, target equal to it: the constraint holds for any weights, so it
+    # is set aside and named and the others are balanced (it used to be refused as "did not converge"). No result
+    # is returned after a balancing failure (F25 stands): this fit converged on the remaining covariate.
+    result = _singular("constant")
+    assert result["ok"] is True
+    assert result["transport"]["constantDropped"] == ["sex"]
+    assert result["transport"]["covariates"] == ["age"]
+    assert result["transport"]["converged"] is True
+    assert abs(result["transport"]["achieved"]["age"] - 65) < 1e-9
 
 
 # [B4] The tolerance was an absolute 1e-6, so it was vacuous below unit scale: with effects and SEs x1e-8 every

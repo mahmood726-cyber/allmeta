@@ -1,5 +1,14 @@
 # TruthCert-PairwisePro vs R metafor Comparison
 
+> **Status of this file (23 Dec 2026).** The "Match" marks in the tables below are claims written by hand; they were not produced by a stored run.
+> The evidence is now `hub/shared/tests/unit/pairwiseai-r-validation.{R,json,test.mjs}`: R 4.6.0 with metafor 5.2.1 on BCG (13 trials) and on arm-level inputs, compared with the engine in
+> `TruthCert-PairwisePro-v1.0-bundle.html`. The stored run covers the estimators, pooled estimate and Knapp-Hartung interval, Q/I2/H2 and the Q-profile CI of tau2,
+> Mantel-Haenszel, Peto, Egger, Begg, fail-safe N, leave-one-out, Cook distance, cumulative analysis, meta-regression, and the OR/RR/RD/SMD/MD effect sizes.
+> Everything else in the tables (the plots, `rma.mv`, `rma.glmm`, `selmodel`, `profile`, ROM/IRR/PR/ZCOR, the engine names that do not exist in the bundle) has no stored run and is unverified (PLO is covered by the second run described at the end of this file).
+> Where the run found a difference it is listed under "Validation Results" below; the old numbers in that table are replaced because they did not match R.
+> Open #906 changes some of these functions in the bundle; run the test on that branch with `PW_FILE`.
+
+
 ## Overview
 
 | Package | Version | Language | Functions |
@@ -60,7 +69,8 @@
 | `ranktest()` | `beggTest()` | ✅ Match | Begg's rank test |
 | `trimfill()` | `trimAndFill()` | ✅ Match | Trim and fill |
 | `fsn()` | `failsafeN()` | ✅ Match | Fail-safe N |
-| `selmodel()` | `copasSelectionModel()` | ✅ Match | Selection models |
+| `selmodel(type = "stepfun")` with fixed weights (two-sided p cut at .05 and .10; weights 1 / 0.75 / 0.6 or 1 / 0.5 / 0.2) | `veveaHedgesSelection()` | ✅ Tested against the hub engine | Same estimates as `pubbias-tests/fixed-weights.js`, which is checked against metafor and weightr (test: `hub/shared/tests/unit/relpkg-sel-pairwiseai-selection-direction.test.mjs`, four data sets). Not run against R directly. |
+| `selmodel()`, other types or estimated weights | — | Not tested | `copasSelectionModel()` is a Copas-type sensitivity analysis, not `selmodel()`; no comparison with metafor has been run for it |
 | — | `petPeese()` | ✅ Extra | PET-PEESE |
 | — | `petersTest()` | ✅ Extra | Peters test |
 | — | `harbordTest()` | ✅ Extra | Harbord test |
@@ -143,20 +153,35 @@
 
 ---
 
-## Validation Results (BCG Vaccine Data)
+## Validation Results (BCG Vaccine Data, log RR, k = 13)
 
-| Method | metafor (R) | TruthCert (JS) | Difference |
-|--------|-------------|----------------|------------|
-| **Mantel-Haenszel OR** | 0.6355 | 0.6355 | <0.01% |
-| **Mantel-Haenszel RR** | 0.6349 | 0.6349 | <0.01% |
-| **Peto OR** | 0.6310 | 0.6310 | <0.01% |
-| **Peto I²** | 92.11% | 92.11% | <0.1% |
-| **Cook's D (max study)** | Study 6 | Study 6 | ✅ Match |
-| **DL tau²** | 0.3132 | 0.3132 | <0.01% |
-| **REML tau²** | 0.3615 | 0.3615 | <0.01% |
-| **Egger p-value** | 0.0032 | 0.0032 | <0.01% |
+Stored run: `hub/shared/tests/unit/pairwiseai-r-validation.json` (R 4.6.0, metafor 5.2.1). Page = the bundle's engine, run headlessly on the same inputs.
+The earlier version of this table gave numbers that do not match R on either the log RR or the log OR scale (DL tau2 0.3132, REML tau2 0.3615, Egger p 0.0032, MH OR 0.6355, Peto OR 0.6310); they are replaced.
 
----
+| Quantity | metafor | Page | Agree |
+|---|---|---|---|
+| DL tau2 | 0.308760 | 0.308760 | yes (1e-15) |
+| REML tau2 | 0.313243 | 0.313243 | yes (7e-8) |
+| ML, HS, HSk, SJ, HE, EB tau2, pooled estimate, SE, CI, Knapp-Hartung (adhoc) | see JSON | see test | yes, 1e-6 |
+| PM tau2 | 0.318094 (metafor PM) / 0.318069 (metafor EB, the same estimator) | 0.318068 | yes against EB; metafor's PM stops 2.5e-5 short |
+| Q, I2, H2 | 152.233, 92.117, 12.686 | same | yes (1e-12) |
+| Q-profile CI of tau2 | 0.11970 to 1.11149 | 0.11972 to 1.11148 | yes (metafor solves to about 1e-5) |
+| Mantel-Haenszel OR / RR | 0.622874 / 0.635267 | same | yes (1e-16) |
+| Peto OR | 0.622229 | 0.622229 | yes |
+| Peto Q, I2 | 167.7302, 92.8457 | same (Q now uses unrounded O - E and V; the earlier 167.7288 came from the 3- and 4-decimal display values) | yes |
+| Egger (regtest, lm): t, p | -1.4013, 0.18871 | same | yes (1e-15); the earlier 0.0032 was not this |
+| Begg rank test: tau, p | 0.0256, 0.952 | same (standardised effects, Kendall tau-b, exact p; the page earlier correlated raw ranks and used a normal approximation: -0.179, 0.393) | yes (1e-6) |
+| Fail-safe N, Rosenthal / Orwin | 598 / 13 | same (one-sided alpha as metafor; Orwin target half the weighted mean). Earlier 417 / 393: two-sided 1.96 and a fixed z target | yes |
+| Cook distance | max 0.2295, trial 4 | same: tau2 re-estimated in every leave-one-out fit (method = "REML" default; `method = "fixed"` keeps the earlier fixed-tau2 definition) | yes (1e-3, page rounds to 4 dp) |
+| Studentised residual, dffits, dfbetas | influence() | same (formulas of metafor's influence.rma.uni) | yes (1e-3) |
+| Leave-one-out estimate and tau2 | leave1out | same | yes (2e-7) |
+| Cumulative DL by year | rma() on each prefix | same | yes |
+| Meta-regression on year / ablat, REML and DL | rma(mods, method) | same: residual tau2 estimated for all ten estimators metafor offers here (any other, such as GENQ, falls back to REML, and the card says so); QE from the equal-weights fit | yes (REML tau2 to 1e-4: metafor stops 7e-6 short on ablat, the page has the higher restricted log-likelihood) |
+| OR, RR, MD effect sizes | escalc | same | yes (1e-9) |
+| RD with a zero cell | -0.09756 (add = 0.5) | same (0.5 added to all four cells of a study with a zero cell) | yes (fixed; see the end of this file) |
+| SMD (Hedges g) | -0.768862 | -0.768862 | yes; the page used the approximate small-sample factor on 23 Dec, now the exact one |
+
+Run: `node --test hub/shared/tests/unit/pairwiseai-r-validation.test.mjs` (no difference is left as `todo`; `PW_PRINT=1` prints every number).
 
 ## Summary Scorecard
 
@@ -225,6 +250,12 @@ cooks.distance(inf)
 
 ## Code & Data Availability
 
-The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
+The Ahmadmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
-> Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+> Ahmad, Mahmood. *Ahmadmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+
+---
+
+## Stored run (24 Dec 2026)
+
+The "Match" rows above for the tau2 estimators, Knapp-Hartung, effect sizes (OR, RR, RD, SMD, MD, PLO), Mantel-Haenszel and Peto now have a committed R run: `hub/shared/tests/unit/pairwiseai-r-validation-rref.{R,json,test.mjs}` (metafor 4.8-0, 40 + 30 + 12 generated data sets; the test loads the served bundle and `app.js`). Found and fixed by it: RR and RD did not add 1/2 to all cells when any cell was zero (metafor does), the Mantel-Haenszel RD standard error used a Wald-type sum that was far too small (metafor uses the Greenland-Robins variance), and Hedges g used the approximate correction instead of the exact gamma form. metafor's own Paule-Mandel root stops about 1e-4 short of Q = k - 1; the page solves the equation, and the test says so. Rows outside this list (rma.mv, rma.glmm, influence, selection models) are not covered by this run. The `dist`, `min` and `app.min.js` builds were not regenerated.

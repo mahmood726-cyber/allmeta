@@ -16,7 +16,7 @@ foreach ($s in $jobs) {
   $start = Get-Date
   & $Rscript --vanilla (Join-Path $Dir $s) *>&1 | ForEach-Object { "$_" } | Out-File -Encoding utf8 $log
   $rc = $LASTEXITCODE
-  $line = (Select-String -Path $log -Pattern '^allmeta check: ' | Select-Object -Last 1).Line
+  $line = (Select-String -Path $log -Pattern '^(allmeta|Ahmadmeta) check: ' | Select-Object -Last 1).Line
   $rec = [ordered]@{ script = $s; exit_code = $rc; check_line = $line; seconds = [math]::Round(((Get-Date) - $start).TotalSeconds, 1) }
   ($rec | ConvertTo-Json -Compress) | Add-Content -Encoding utf8 $doneFile
 }

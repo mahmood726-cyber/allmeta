@@ -1,10 +1,12 @@
-# allmeta
+# Ahmadmeta
 
 [![Pages](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml)
 [![shared-tests](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml)
 [![Playwright](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml)
 [![License: MIT with exceptions (see NOTICE)](https://img.shields.io/badge/License-MIT%20with%20exceptions-blue.svg)](#licence)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20516880.svg)](https://doi.org/10.5281/zenodo.20516880)
+
+**Ahmadmeta** (formerly AllMeta) is the statistical analysis engine of the **Ahmad Meta-analysis System (AMS)**. PSX is its paper-based search, screening and extraction workflow. The existing `/allmeta/` URLs, repository slug, saved-project identifiers and historical citations are retained.
 
 Open, browser-only tools for evidence synthesis.
 
@@ -24,9 +26,11 @@ Open http://localhost:8080.
 
 ## What's inside
 
-The hub lists 140 catalog entries — 134 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
+The hub lists 144 catalog entries — 138 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
 
-The hub page shows 130 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
+The hub page shows 134 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
+
+[Checked against R](checked-against-r/) is an offline snapshot of the recorded comparisons, candidate differences and coverage gaps for every page in `validation/r-coverage`. Regenerate its embedded data with `python validation/r-coverage/build_public_page.py`; `--check` verifies freshness. Missing dates, exact inputs and per-tool agreement totals remain explicitly unrecorded.
 
 ## Cross-tool study bus — `ma-studies-v1`
 
@@ -72,8 +76,16 @@ works directly from the GitHub project page.
 
 ## Licence
 
-allmeta is released under the [MIT License](LICENSE), except for two files and the
-third-party material listed below.
+Ahmadmeta is released under the [MIT License](LICENSE), except for the files that contain
+code ported from R packages, one file of compiled libraries, and the third-party material
+listed below.
+
+56 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
+GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
+first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The
+licence texts are in [`LICENSES/`](LICENSES/). If you reuse such a file, or a page that loads it,
+the GPL terms apply. The best known of them is the Kaplan-Meier reconstructor:
 [`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
 **GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
 JavaScript translation of `preprocess()` and `getIPD()` from the R package
@@ -84,9 +96,9 @@ Yanhong Zhou; GPL-2), and it is the default "Guyot 2012" method of the
 unminified, so it is its own complete source. If you reuse or redistribute that file,
 or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
 
-A second file is not MIT either: [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
-[rve-meta](rve-meta/), inlines webR's builds of R's BLAS and LAPACK libraries and is
-**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+The compiled file is [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
+[rve-meta](rve-meta/). It contains LAPACK's eigenvalue routines, compiled from
+their source under modified-BSD licences; the wrapper around them is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
 
@@ -105,4 +117,4 @@ Third-party material in the repository keeps its own licence:
   is CC-BY-NC 4.0). Each dataset's licence is listed in `benchmark/data/ATTRIBUTION.md`,
   `benchmark/data/rob/SOURCE.md` and `screen/validate/SOURCE-README.md`.
 
-The code written for allmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.
+The code written for Ahmadmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Ported in part or in full from: estmeansd 1.0.1 (GPL (>= 3)); R itself (GPL-2-or-later).
+// Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
 // median-to-mean/fivenum-estmeansd.js -- the estmeansd 1.0.1 methods that metafor::conv.fivenum calls for
 // method = "qe", "bc" and "mln", for one study at a time (B8). Follows the estmeansd 1.0.1 / metaBLUE 1.0.0 source
 // (deparsed on pc2): same starts, bounds, optimisers and selection rules, so the page stops where estmeansd stops.
@@ -527,6 +530,12 @@
     var P = prepare(s), x = P.x, sc = P.sc;
     if (x.some(function (v) { return v < 0; })) throw new Error("Box-Cox needs non-negative values");
     var pairs = sc === "S3" ? [[0, 4], [1, 3]] : [[0, 2]], mi = sc === "S3" ? 2 : 1;
+    if (pairs.some(function (pr) { return x[pr[0]] === x[mi] && x[pr[1]] === x[mi]; })) throw new Error("both quartiles (or both extremes) equal the median: the Box-Cox criterion is 0/0 and estmeansd stops");
+    // The lower quantile at the median makes the criterion infinite at every lambda; every upper quantile at the median
+    // makes it constant. optimize() then ends at an arbitrary lambda, which estmeansd reports; so does the page, flagged.
+    if (pairs.some(function (pr) { return x[pr[0]] === x[mi]; }) || pairs.every(function (pr) { return x[pr[1]] === x[mi]; })) {
+      P.warnings.push("the median equals a neighbouring quantile, so the Box-Cox power cannot be identified: lambda, mean and SD are an artefact of the search interval; do not use this estimate");
+    }
     // With a quantile of 0 the transform is -Inf at lambda <= 0; estmeansd's criterion is NaN there (pc2: the real
     // package's lambda is reproduced to 1e-12 only this way), which optimize() replaces by DBL_MAX and carries on.
     var obj = function (l) {

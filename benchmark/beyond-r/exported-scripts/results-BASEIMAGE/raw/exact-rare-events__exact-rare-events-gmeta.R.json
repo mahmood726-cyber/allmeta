@@ -1,0 +1,14 @@
+{
+ "app": "exact-rare-events",
+ "file": "exact-rare-events-gmeta.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "b4723545e431c57476456e8582dfc972987e25722c29c9c254ebac1ff9ba80a6",
+ "seconds": 0.3,
+ "code": 1,
+ "outcome": "failed",
+ "cause": "missing package: gmeta",
+ "rows": [],
+ "stdout": "",
+ "stderr": "Error in library(gmeta) : there is no package called 'gmeta'\r\nExecution halted\r\n"
+}

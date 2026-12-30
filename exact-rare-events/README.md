@@ -27,12 +27,19 @@ stops its tail sums at precision 1e-7. `hub/shared/tests/unit/exact-rare-events-
 On the two flat-likelihood sets R's Nelder-Mead stops at a point that differs from the page's after 1e-16 differences in the
 likelihood evaluations; both stop by R's rule.
 
+## Optimal exact interval (opt-in panel)
+
+`optimal-panel.js` with `shared/exact-optimal.js` gives the exact conditional interval for one common odds ratio or rate ratio from the
+sum of the treatment events (Cunen & Hjort 2026, arXiv 2602.18087), with the mid-p convention and in a strict version. In 36 simulated
+scenarios it was narrower than exact1 (up to 17% with very rare events) with similar coverage, and about level with Mantel-Haenszel.
+It assumes the same ratio in every study. Checks and limits: `validation/exact-optimal/RESULTS.md`.
+
 ## Limits
 
 - R fails with one study (its code drops the matrix dimension); so does the page.
 - The adjusted version is not available when one arm has no events in any study (as in R).
 - Method `exact2` (Tian et al. 2009, risk difference) is not implemented.
-- The interval limits are exact only to uniroot's tolerance of 0.001 on the odds-ratio scale (R's rule).
+- The interval limits are exact only to uniroot's tolerance of 0.001 on the odds-ratio scale (R's rule). For odds ratios below about 0.01 this can put a limit at the end of the search bracket (a power of ten), several times off. The page keeps R's values for parity and, when any value differs by more than 1%, also shows the same confidence distribution solved to full precision (`converged` in the engine result).
 
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
@@ -44,7 +51,7 @@ likelihood evaluations; both stop by R's rule.
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

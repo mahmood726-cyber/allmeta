@@ -1,0 +1,13 @@
+{
+ "app": "analyse-my-data",
+ "file": "analyse-my-data.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "3a791f6e68c4af9731119ebea26bd8f7228917d1fb726efdae14f19480a771d2",
+ "seconds": 1.8,
+ "code": 0,
+ "outcome": "ran-no-comparison",
+ "rows": [],
+ "stdout": "\r\nRandom-Effects Model (k = 13; tau^2 estimator: REML)\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0.3378 (SE = 0.1784)\r\ntau (square root of estimated tau^2 value):      0.5812\r\nI^2 (total heterogeneity / total variability):   92.07%\r\nH^2 (total variability / sampling variability):  12.61\r\n\r\nTest for Heterogeneity:\r\nQ(df = 12) = 163.1649, p-val < .0001\r\n\r\nModel Results:\r\n\r\nestimate      se     tval  df    pval    ci.lb    ci.ub     \r\n -0.7452  0.1867  -3.9908  12  0.0018  -1.1520  -0.3383  ** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n   pred  ci.lb  ci.ub  pi.lb  pi.ub \r\n 0.4746 0.3160 0.7130 0.1255 1.7947 \r\n\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

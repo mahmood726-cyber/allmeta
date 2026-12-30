@@ -326,7 +326,7 @@
   }
 
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : x !== x ? "NA" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : x !== x ? "NA" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var rows = [["scope", "name", "k", "tau2", "est", "se", "lower", "upper", "df", "statistic", "stat_df1", "stat_df2", "p", "method", "tau", "ci"]];
     var base = [res.method, res.tau, res.ci];
     res.groups.forEach(function (g) { rows.push(["subgroup", g.name, g.k, g.tau2, g.est, g.se, g.lo, g.hi, g.df, "", "", "", ""].concat(base)); });

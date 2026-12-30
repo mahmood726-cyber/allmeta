@@ -141,7 +141,7 @@ def main(*, repo_root: Path, workers: int = 4, timeout_s: int = 30) -> int:
 
 def _cli() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--repo-root", default=".", help="allmeta repo root")
+    p.add_argument("--repo-root", default=".", help="Ahmadmeta repo root")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--timeout", type=int, default=30, help="per-app timeout in seconds")
     args = p.parse_args()

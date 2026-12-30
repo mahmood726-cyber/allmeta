@@ -100,14 +100,17 @@ test.describe('living-rob-pool refusals and silent drops', () => {
     await expect(page.locator('#sens tbody tr')).toHaveCount(1);
   });
 
-  test('a RoB rating the map does not know is named (was: counted as no bias without a word)', async ({ page }) => {
+  test('a RoB rating the map does not know is refused by name (was: counted as no bias without a word)', async ({ page }) => {
     await page.goto('/living-rob-pool/index.html');
     await expect(page.locator('#rob-issues')).toHaveText('');
     await page.fill('#src', '-0.3,0.01,2021-01-15,2021-01-15|low\n-0.2,0.01,2021-02-15,2021-02-15|bogus\n-0.1,0.02,2021-05-15,2021-05-15|hgh');
     await page.click('#btn-run');
-    await expect(page.locator('#rob-issues')).toContainText('bogus');
-    await expect(page.locator('#rob-issues')).toContainText('hgh');
-    await expect(page.locator('#rob-issues')).toContainText('counted as no bias: bogus, hgh.');
+    // since #934 an unknown rating is refused outright, not pooled as no bias
+    const out = page.locator('#series tbody');
+    await expect(out).toContainText('Not pooled');
+    await expect(out).toContainText('"bogus" is not in the bias map');
+    await expect(out).toContainText('"hgh" is not in the bias map');
+    await expect(out.locator('tr')).toHaveCount(1);
   });
 });
 

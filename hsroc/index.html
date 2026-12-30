@@ -92,10 +92,14 @@
   <!-- Audited Reitsma ML bivariate DTA engine (shared with dta-sroc). Drives the summary
        operating point, SROC curve, and confidence/prediction regions for k>=4. -->
   <script src="../shared/dta-bivariate.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Bivariate <abbr data-gloss="DTA">DTA</abbr> / <abbr data-gloss="HSROC">HSROC</abbr></h1>
     <p>Meta-analysis of diagnostic test accuracy: bivariate random-effects model on logit(<abbr data-gloss="Se">Se</abbr>) and logit(<abbr data-gloss="FPR">FPR</abbr> = 1−<abbr data-gloss="Sp">Sp</abbr>), with a parametric <abbr data-gloss="HSROC">HSROC</abbr> curve and summary operating point. Fitted by full maximum-likelihood bivariate random effects (Reitsma), matching R's <code>mada::reitsma</code> for k&nbsp;&ge;&nbsp;4; a DerSimonian-Laird per-margin approximation is retained only as a small-sample fallback when k&nbsp;&lt;&nbsp;4.</p>
@@ -125,8 +129,9 @@
         </label>
       </fieldset>
 
-      <!-- axis-controls mount: ROC [0,1]×[0,1] domain; override deferred -->
-      <div id="alm-axis-mount" style="margin-bottom:0.5rem;"></div>
+      <!-- ROC axes use the fixed unit square. -->
+      <div id="alm-axis-mount" aria-describedby="roc-axis-note" style="margin-bottom:0.5rem;"></div>
+      <p id="roc-axis-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 0.5rem">The ROC plot uses the fixed [0,1] domain on both axes. Axis controls are disabled.</p>
 
       <div id="stats-wrap"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
@@ -318,7 +323,7 @@
         var Q = ys.reduce(function (a,y,i) { return a + w[i]*(y-muFE)*(y-muFE); }, 0);
         var df = ys.length - 1;
         var swSq = w.reduce(function (a,b) { return a + b*b; }, 0);
-        var tau2 = Math.max(0, (Q - df) / (sw - swSq/sw));
+        var tau2 = Math.max(0, (function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:413017ed29 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw)));
         var wRE = vs.map(function (v) { return 1/(v + tau2); });
         var swRE = wRE.reduce(function (a,b) { return a+b; }, 0);
         var mu = ys.reduce(function (a,y,i) { return a + wRE[i]*y; }, 0) / swRE;
@@ -438,7 +443,7 @@
       function X(x) { return padL + x * plotW; }
       function Y(y) { return padT + (1-y) * plotH; }
 
-      parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H +
+      parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + (H + 22) +
         '" role="img" aria-label="HSROC plot — observed study points, HSROC curve, and summary operating point" style="background:#fff">');
 
       if (title) parts.push('<text x="' + (W/2) + '" y="18" text-anchor="middle" font-size="14" font-weight="700" fill="#15181d">' + escXml(title) + '</text>');
@@ -517,19 +522,23 @@
         parts.push('<circle cx="' + X(sumFPR) + '" cy="' + Y(sumSe) + '" r="7" fill="#b05a1c" stroke="#fff" stroke-width="2"><title>Summary: Se=' + fmtPct(sumSe) + ', Sp=' + fmtPct(1-sumFPR) + '</title></circle>');
       }
 
-      // Legend
-      parts.push('<circle cx="' + (padL+15) + '" cy="' + (padT+15) + '" r="5" fill="#2c5e8a" fill-opacity="0.8"/>');
-      parts.push('<text x="' + (padL+28) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">study</text>');
-      parts.push('<circle cx="' + (padL+85) + '" cy="' + (padT+15) + '" r="6" fill="#b05a1c" stroke="#fff" stroke-width="2"/>');
-      parts.push('<text x="' + (padL+98) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">summary</text>');
-      parts.push('<line x1="' + (padL+190) + '" y1="' + (padT+15) + '" x2="' + (padL+210) + '" y2="' + (padT+15) + '" stroke="#b05a1c" stroke-width="2"/>');
-      parts.push('<text x="' + (padL+216) + '" y="' + (padT+19) + '" font-size="11" fill="#15181d">HSROC</text>');
+      // Legend, below the plot: inside it, the two sample dots read as a study and a summary point near
+      // 97% sensitivity and 3% or 16% false positives.
+      var legY = H + 8;
+      parts.push('<circle cx="' + (padL+15) + '" cy="' + legY + '" r="5" fill="#2c5e8a" fill-opacity="0.8"/>');
+      parts.push('<text x="' + (padL+28) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">study</text>');
+      parts.push('<circle cx="' + (padL+85) + '" cy="' + legY + '" r="6" fill="#b05a1c" stroke="#fff" stroke-width="2"/>');
+      parts.push('<text x="' + (padL+98) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">summary</text>');
+      parts.push('<line x1="' + (padL+190) + '" y1="' + legY + '" x2="' + (padL+210) + '" y2="' + legY + '" stroke="#b05a1c" stroke-width="2"/>');
+      parts.push('<text x="' + (padL+216) + '" y="' + (legY+4) + '" font-size="11" fill="#15181d">HSROC</text>');
 
       parts.push('</svg>');
       return parts.join("");
     }
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      window.__almMethodsHsroc = null;
       var state = readState();
       var parsed = parseStudies(state.data);
       var studies = parsed.studies;
@@ -610,7 +619,7 @@
         '<tr><td><strong>Pooled Sensitivity</strong></td><td><strong>' + fmtPct(sumSe) + '</strong></td><td>95% CI ' + fmtPct(ciSe[0]) + ' – ' + fmtPct(ciSe[1]) + '</td></tr>' +
         '<tr><td><strong>Pooled Specificity</strong></td><td><strong>' + fmtPct(sumSp) + '</strong></td><td>95% CI ' + fmtPct(ciSp[0]) + ' – ' + fmtPct(ciSp[1]) + '</td></tr>' +
         '<tr><td>τ²(logit Se)</td><td>' + fmt(p.tauSe2, 4) + '</td><td>τ²(logit FPR) = ' + fmt(p.tauFPR2, 4) + '</td></tr>' +
-        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>|ρ|&gt;0.6 → threshold effect: SROC is the right summary (advanced-stats.md).</td></tr>' +
+        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>' + (p.rho > 0.6 ? 'ρ &gt; 0.6: threshold effect likely; SROC is the right summary.' : p.rho < -0.6 ? 'Strongly negative: not a threshold effect, which would make Se and FPR rise together (ρ &gt; 0). Studies differ in accuracy.' : 'ρ &gt; 0.6 would suggest a threshold effect.') + '</td></tr>' +
         '<tr><td>Diagnostic OR (<abbr data-gloss="DOR">DOR</abbr>)</td><td>' + fmt(dorVal, 2) + '</td><td>95% CI ' + fmt(ciDOR[0], 2) + ' to ' + fmt(ciDOR[1], 2) + '</td></tr>' +
         '<tr><td>Positive LR (LR+)</td><td>' + fmt(lrPos, 2) + '</td><td>95% CI ' + fmt(ciLRp[0], 2) + ' to ' + fmt(ciLRp[1], 2) + ' &nbsp;Se/(1-Sp)</td></tr>' +
         '<tr><td>Negative LR (LR-)</td><td>' + fmt(lrNeg, 2) + '</td><td>95% CI ' + fmt(ciLRn[0], 2) + ' to ' + fmt(ciLRn[1], 2) + ' &nbsp;(1-Se)/Sp</td></tr>' +
@@ -618,6 +627,9 @@
           : (!fm.mlUsed ? '<tr><td>SROC area under curve (AUC)</td><td>not available</td><td>Reported only for the bivariate ML fit (<code>mada::AUC</code>); the univariate DL fallback shown here has no mada counterpart.</td></tr>' : '')) +
         '</tbody></table>';
 
+      window.__almMethodsHsroc = {k:studies.length, fit:fit, mlUsed:fm.mlUsed, sens:sumSe, spec:sumSp, sensCI:ciSe, specCI:ciSp, warnings:warnings,
+        correction:anyCorrected ? (ccAll ? 'A zero cell triggered addition of 0.5 to all cells of all studies.' : 'Studies with a zero cell received 0.5 in all four cells.') : 'No continuity correction was needed.'};
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(window.__almMethodsHsroc);
       // Stat chips
       var rhoLabel = fm.mlUsed ? "ρ (between-study)" : "ρ (empirical)";
       var rhoTitle = fm.mlUsed
@@ -641,7 +653,9 @@
       // Push url-state if available
       try {
         if (window.alm && window.alm.urlState && window.alm.urlState.write) {
-          window.alm.urlState.write(state);
+          // A state too long for a link is not written. The address must then not keep an EARLIER analysis: a reload
+          // put it back over the studies entered since (same rule as cumulative-subgroup).
+          if (!window.alm.urlState.write(state) && !window.alm.urlState.isSuspended() && window.location.hash.length > 1) window.alm.urlState.clear();
         }
       } catch(e) {}
     }
@@ -658,6 +672,9 @@
     }
 
     function init() {
+      // Read the share link BEFORE the first render: render() writes its own state into the address, so a link read
+      // after it held the example (or the visitor's own earlier studies) and the shared analysis never appeared.
+      var linked = window.alm && window.alm.urlState ? window.alm.urlState.read() : null;
       loadState();
       render();
 
@@ -692,14 +709,13 @@
         basename: "hsroc",
       });
 
-      // axis-controls: ROC [0,1]×[0,1] — wire in with override deferred
+      // axis-controls: the ROC plot is always the unit square, so every box is disabled
       window.alm.axisControls({
         target: "#alm-axis-mount",
         axes: [
-          { key: "x", label: "1 − Sp axis (FPR)", range: [0, 1], log: false },
-          { key: "y", label: "Se axis (Sensitivity)", range: [0, 1], log: false },
+          { key: "x", label: "1 − Sp axis (FPR)", range: [0, 1], log: false, off: ["min", "max", "log"] },
+          { key: "y", label: "Se axis (Sensitivity)", range: [0, 1], log: false, off: ["min", "max", "log"] },
         ],
-        onChange: function (state) { window.__almAxis = state; },
       });
 
       // results-export
@@ -719,9 +735,8 @@
 
       // url-state init + restore
       window.alm.urlState({ version: 1 });
-      var restored = window.alm.urlState.read();
-      if (restored && Object.keys(restored).length > 0) {
-        window.__almRestore(restored);
+      if (linked && Object.keys(linked).length > 0) {
+        window.__almRestore(linked);
       }
 
       // tooltips
@@ -768,5 +783,6 @@
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="hsroc"></script>
 </body>
 </html>

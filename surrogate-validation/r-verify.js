@@ -89,7 +89,7 @@
     var r = window.__lastSurrogate, pairs = window.__lastSurrogatePairs;
     if (!r || !pairs) throw new Error("No current result on the page (fewer than 3 valid trials): fix the trials and press Validate. No R script was made.");
     var L = [];
-    L.push("# R check of the allmeta Surrogate validation page (surrogate-validation).");
+    L.push("# R check of the Ahmadmeta Surrogate validation page (surrogate-validation).");
     L.push("# Generated " + new Date().toISOString() + " from " + location.href.split("#")[0] + ".");
     L.push("# Data = the trials the page analysed when this script was made; page values are copied at full precision.");
     L.push("# metafor::rma(FE) for slope/intercept/Q/I2; base-R weighted lm for naive and leave-one-out R2 (the pack's oracle,");

@@ -8,8 +8,8 @@ window.AlmCorrValidationPins = {
     },
     {
       "path": "validate/corpus/reference.json",
-      "sha256": "f2e78dc267ae391384277ba1ab837deedc0abff5901ca3564529f2cdccd67a08",
-      "bytes": 379783
+      "sha256": "87b410a9d790aafc6e9877dda1726c803b1ef7a60c06368ff011db833fceb5f5",
+      "bytes": 379789
     }
   ],
   "checks": 17716,

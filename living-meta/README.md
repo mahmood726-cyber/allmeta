@@ -4,4 +4,4 @@ Redirect stub that forwards visitors to the full living-meta-complete.html app, 
 
 Live: https://mahmood726-cyber.github.io/allmeta/living-meta/
 
-Source: part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Source: part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.

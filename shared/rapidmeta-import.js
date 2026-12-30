@@ -1,5 +1,5 @@
 /* rapidmeta-import.js — bridge a RapidMeta dashboard/config (rapidmeta-kit) into
- * the allmeta cross-tool buses so its extracted trials flow into the synthesis
+ * the Ahmadmeta cross-tool buses so its extracted trials flow into the synthesis
  * tools (synthesis-journal PDF, review-project). Maps each RapidMeta `trial` to a
  * study effect on the analysis (log) scale:
  *   1. published effect + CI  (publishedHR / hrLCI / hrUCI)  -> log-HR + SE
@@ -22,8 +22,14 @@
     return null;   // a point estimate with no interval can't yield an SE
   }
   function logFromCounts(t) {
-    var a = t.tE, n1 = t.tN, c = t.cE, n0 = t.cN;
-    if (![a, n1, c, n0].every(function (x) { return isFinite(x) && x >= 0; })) return null;
+    // isFinite(null) and isFinite("") are true, so a missing count was read as 0 events (an invented
+    // zero cell); strings also broke the 0.5 correction by concatenating. Accept numbers and numeric strings only.
+    var cell = function (x) {
+      if (typeof x === "string" && x.trim() !== "") x = Number(x);
+      return (typeof x === "number" && isFinite(x) && x >= 0) ? x : NaN;
+    };
+    var a = cell(t.tE), n1 = cell(t.tN), c = cell(t.cE), n0 = cell(t.cN);
+    if (![a, n1, c, n0].every(function (x) { return x === x; })) return null;
     var b = n1 - a, d = n0 - c;
     if (b < 0 || d < 0) return null;
     // 0.5 continuity correction ONLY when a cell is zero (advanced-stats rule).

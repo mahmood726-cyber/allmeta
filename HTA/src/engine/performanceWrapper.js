@@ -257,7 +257,7 @@ const OptimizedAlgorithms = {
             Q += w[i] * (effects[i] - muFE) ** 2;
         }
 
-        const C = sumW - sumW2 / sumW;
+        const C = /* dl-scale:437b57bafd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
         const tau2 = C > 0 ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
         // Random-effects estimate

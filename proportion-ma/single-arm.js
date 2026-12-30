@@ -9,7 +9,8 @@
  *   i = 0.5 for a study with no events (IR and IRLN only; method.incr = "only0").
  *   Study intervals: normal approximation on the analysis scale (method.ci = "NAsm"), or exact Poisson
  *   (lower = qgamma(0.025, e) / t, upper = qgamma(0.975, e + 1) / t).
- *   Back-transformation: IR x (negative values shown as 0), IRLN exp(x), IRS x^2, IRFT
+ *   Back-transformation: IR x (negative values shown as 0), IRLN exp(x), IRS x^2 (0 for x < 0: meta squares a
+ *   negative limit, which puts the lower limit above the estimate; this page shows 0, as meta does for PAS and IRFT), IRFT
  *   (1 / t - 8 x^2 + 16 t x^4) / (16 x^2 t) with t the harmonic mean of person-time for pooled values
  *   (0 below the transformed value of zero events), as meta prints.
  * Means (n, mean, sd), meta::metamean:
@@ -129,7 +130,9 @@
   function backtransform(x, sm, time) {
     if (typeof x !== 'number' || isNaN(x)) return NaN;
     if (sm === 'IRLN' || sm === 'MLN') return Math.exp(x);
-    if (sm === 'IRS') return x * x;
+    // sqrt(rate) cannot be negative: a limit below 0 on this scale is a rate of 0 (squaring it gives a positive
+    // limit above the estimate; meta 8.3-0 does that for IRS, but returns 0 for PAS, IRFT and IR)
+    if (sm === 'IRS') return x < 0 ? 0 : x * x;
     if (sm === 'IR') return x < 0 ? 0 : x;
     if (sm === 'IRFT') {
       if (x < 0.5 * Math.sqrt(1 / time)) return 0;
@@ -156,7 +159,7 @@
     if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (k < 2) tau2 = NaN;
-    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:69b1a4334a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else { var C = core(); tau2 = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[tauM](yi, vi); }
     var H = k >= 2 ? Math.max(1, Math.sqrt(Q / df)) : NaN, I2 = k >= 2 ? (H * H - 1) / (H * H) : NaN;
     var t2 = isFinite(tau2) ? tau2 : 0, w = vi.map(function (v) { return 1 / (v + t2); }), swr = 0, swry = 0;
@@ -174,6 +177,8 @@
     if (nInc) notes.push('0.5 was added to the events of ' + nInc + ' stud' + (nInc === 1 ? 'y' : 'ies') + ' with no events (meta: incr = 0.5, method.incr = "only0").');
     if (sm === 'IRFT') notes.push('Pooled Freeman-Tukey values are back-transformed with the harmonic mean of person-time (' + Number(hm).toPrecision(6) + '), as meta does; the result depends on that choice. The log rate (IRLN) has no such dependence.');
     if (sm === 'IR' && (cTe - Z975 * cSe < 0 || mu - crit * se < 0 || piLo < 0)) notes.push('A lower limit below 0 is shown as 0, as meta prints it.');
+    if (sm === 'IRS' && (st.some(function (x) { return x.lower < 0; }) || cTe - Z975 * cSe < 0 || mu - crit * se < 0 || piLo < 0))
+      notes.push('A limit below 0 on the square-root scale is shown as 0: a rate cannot be negative. meta squares the negative limit instead, which gives a lower limit above 0 (and can put it above the estimate).');
     var nZ = st.filter(function (x) { return x.zForT; }).length;
     if (nZ) notes.push(nZ + ' stud' + (nZ === 1 ? 'y has' : 'ies have') + ' n = 1: a t interval has no degrees of freedom there, so ' + (nZ === 1 ? 'its' : 'their') + ' interval is the normal one, as meta::metamean gives.');
     if (k === 1) notes.push('One study: there is nothing to pool; the pooled lines repeat the study.');

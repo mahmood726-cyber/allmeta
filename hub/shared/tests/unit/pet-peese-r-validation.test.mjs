@@ -64,7 +64,9 @@ for (const est of ['L0', 'R0', 'Q0']) {
 for (const alpha of ['0.10', '0.05']) {
   test(`the page's results table and PET/PEESE choice at alpha ${alpha} = R, as displayed, for all 169`, () => {
     const p = page();
-    const f3 = x => x.toFixed(3), fp = x => (x < 0.001 ? '<0.001' : x.toFixed(3));
+    // three decimals; more when an SE is below 0.005 (then the FE standard error is shown with two figures)
+    const decimals = se => se.some(s => s < 0.005) ? Math.max(3, Math.ceil(-Math.log10(1 / Math.sqrt(se.reduce((a, s) => a + 1 / (s * s), 0)))) + 1) : 3;
+    const fp = x => (x < 0.001 ? '<0.001' : x.toFixed(3));
     let peeseChosen = 0;
     for (const c of R.cases) {
       const d = byId.get(c.id);
@@ -78,9 +80,10 @@ for (const alpha of ['0.10', '0.05']) {
       assert.ok(Math.abs(c.pet_p1 - Number(alpha)) > 1e-9);
       assert.ok(note.includes('Conditional estimator: ' + want), `${c.id} alpha ${alpha}: ${note} (R one-sided p ${c.pet_p1})`);
       if (c.pet_p1 < Number(alpha)) peeseChosen++;
+      const dp = decimals(d.se), f3 = x => x.toFixed(dp);
       const line = (name, r) => `${name} ${f3(r[0])} ${f3(r[1])} [${f3(r[2])}, ${f3(r[3])}] ${fp(r[4])}`;
       // toFixed of a value within 1e-9 of a rounding boundary may differ; skip the row then
-      const stable = r => r.slice(0, 4).every(x => Math.abs(Math.abs(x * 1000) % 1 - 0.5) > 1e-6);
+      const stable = r => r.slice(0, 4).every(x => Math.abs(Math.abs(x * 10 ** dp) % 1 - 0.5) > 1e-6);
       for (const [name, r] of [['FE meta-analysis', c.fe], ['PET intercept', c.pet], ['PEESE intercept', c.peese]]) {
         if (stable(r)) assert.ok(body.includes(line(name, r)), `${c.id} ${name}: want "${line(name, r)}" in "${body}"`);
       }

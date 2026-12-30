@@ -152,7 +152,7 @@
     var d = prepare(studies);
     if (d.k < 2) throw new Error("rScript: needs at least 2 studies");
     var lines = [];
-    lines.push("# Correlation meta-analysis exported from allmeta correlation-ma (plus panel).");
+    lines.push("# Correlation meta-analysis exported from Ahmadmeta correlation-ma (plus panel).");
     lines.push("# Reproduces the selected analysis: method = " + method + ", CI test = " + test + ", k = " + d.k + ".");
     lines.push("# Requires the metafor package: install.packages(\"metafor\")");
     lines.push("suppressPackageStartupMessages(library(metafor))");

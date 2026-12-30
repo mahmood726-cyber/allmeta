@@ -35,7 +35,7 @@
   function buildScript(snap) {
     var inp = snap.input, r = snap.result, trts = inp.treatments, covs = r.transport.covariates;
     var L = [];
-    L.push("# Population-transported NMA - independent R check of the allmeta transported-nma page.");
+    L.push("# Population-transported NMA - independent R check of the Ahmadmeta transported-nma page.");
     L.push("# Generated from the page's CURRENT inputs. Needs: metafor (entropy balancing, PM tau^2 and P-scores in base R).");
     L.push("TOL <- 1e-6   # the page displays 1-4 decimals (half a unit >= 5e-5), so this is tighter;");
     L.push("              # applied in the units of each quantity (tol_in below), never looser than this absolute bound up to 1000 units");

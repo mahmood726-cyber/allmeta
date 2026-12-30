@@ -212,7 +212,6 @@ code {
 }
 
 .search-field input:focus {
-  outline: 2px solid rgba(199, 91, 57, 0.18);
   border-color: var(--accent);
 }
 
@@ -443,7 +442,7 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
   padding: 24px;
 }
 
-.panel-card h2 {
+.panel-card h2, .panel-card h3 {
   margin: 0 0 10px;
   font-size: 1.3rem;
 }
@@ -712,10 +711,13 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
      below 6 rows. Vertical scroll preserves discoverability without dominating
      the viewport. */
   .filters {
-    max-height: 11.5rem;
-    overflow-y: auto;
+    /* one swipeable row: the old 11.5rem box cut a chip in half with no cue */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 8px;
     -webkit-overflow-scrolling: touch;
   }
+  .filter-chip { flex: 0 0 auto; white-space: nowrap; }
 }
 
 /* Site footer (U-P1-01, U-P1-07) */
@@ -873,3 +875,87 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
 .front-door h2 { margin: 0.1rem 0 0.4rem; }
 .front-door p { margin: 0; max-width: 46rem; }
 .front-door-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+/* ===== Hub usability pass (round 1) ===== */
+.hero { grid-template-columns: 1fr; }
+.hero-copy { padding: 28px 32px; }
+.hero h1 { font-size: 2.4rem; max-width: 24ch; }
+.hero-text { margin-top: 10px; }
+.hero-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0 0; padding: 0; color: var(--muted); font-size: 0.92rem; }
+.hero-stats strong { color: var(--ink); font-size: 1.05rem; }
+
+/* Three routes replace the old hero buttons + banner + "First time?" card. */
+.front-door { align-items: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; padding: 0; border: 0; background: none; }
+.route { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-decoration: none; }
+.route:hover, .route:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(41, 30, 15, 0.10); }
+.route-primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.route-primary .route-eyebrow, .route-primary .route-copy { color: rgba(255, 255, 255, 0.92); }
+.route-eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.route-title { font-size: 1.2rem; }
+.route-copy { font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
+
+.section-title { margin: 0 0 12px; font-size: 1.35rem; }
+.controls-panel { margin-top: 0; padding: 18px 24px; }
+.results-heading { margin: 22px 0 0; }
+.utility-links { margin: 12px 0 0; font-size: 0.92rem; color: var(--muted); }
+.utility-links a { color: var(--accent-cool); font-weight: 600; }
+.filter-chip-set { opacity: 0.85; font-style: italic; }
+
+.group-section { margin-top: 22px; }
+.group-head { cursor: pointer; border-bottom: 2px solid var(--border); padding: 6px 0; min-height: 32px; }
+.group-top { display: inline-block; margin-top: 10px; }
+.group-heading { margin: 0; font-size: 1.15rem; }
+.group-top { font-size: 0.85rem; color: var(--accent-cool); }
+.group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 12px; }
+.catalog-grid.is-grouped { display: block; }
+
+/* Compact catalogue card: the generic icon and glow add nothing, so drop them. */
+.project-card { padding: 14px 16px; display: flex; flex-direction: column; }
+.project-card::before { display: none; }
+.project-card .project-thumb { display: none; }
+.project-summary { margin-top: 8px; font-size: 0.9rem; -webkit-line-clamp: 3; line-clamp: 3; }
+.card-full { margin: 8px 0 0; color: var(--muted); line-height: 1.45; }
+.project-card .project-actions { margin-top: auto; padding-top: 10px; }
+.card-more { margin-top: 8px; font-size: 0.85rem; }
+.card-more > summary { cursor: pointer; color: var(--accent-cool); font-weight: 600; min-height: 24px; }
+.card-more .project-note { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; margin-top: 8px; }
+.card-more .project-link-course { display: inline-block; margin-top: 8px; color: var(--accent-cool); font-weight: 600; }
+
+.featured-strip-row { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.featured-card .project-thumb { display: none; }
+
+.about-title { grid-column: 1 / -1; }
+@media (max-width: 1024px) { .front-door { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .hero-copy { padding: 18px; }
+  .hero h1 { font-size: 1.8rem; }
+  .controls-panel { padding: 14px 16px; }
+}
+
+.recent-card .project-thumb { display: none; }
+.recent-card-summary { -webkit-line-clamp: 2; line-clamp: 2; }
+
+.recent-strip-heading { cursor: pointer; font-size: 1.15rem; font-weight: 700; margin-bottom: 10px; }
+.recent-box:not([open]) .recent-strip-heading { margin-bottom: 0; }
+
+/* round 2 */
+.strip-box > summary, .recent-box > summary { cursor: pointer; min-height: 32px; padding: 6px 0; }
+.featured-strip { margin: 10px 0 0; }
+.recent-strip { margin: 6px 0 14px; }
+.project-req { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: rgba(199, 91, 57, 0.10); font-size: 0.85rem; line-height: 1.4; }
+.utility-links a, .group-top, .footer-links a, .site-footer a { display: inline-block; min-height: 24px; line-height: 24px; }
+.footer-links li { margin: 2px 0; }
+@media (max-width: 720px) {
+  .route:not(.route-primary) .route-copy { display: none; }
+  .route { padding: 12px 16px; }
+  .front-door { gap: 8px; margin: 12px 0; }
+  .hero-text { font-size: 0.95rem; }
+}
+.featured-strip-heading { font-size: 1.15rem; font-weight: 700; cursor: pointer; margin: 0; }
+.jump-link { display: inline-block; margin: 10px 0 0; min-height: 24px; font-size: 0.9rem; color: var(--accent-cool); font-weight: 600; }
+
+/* contrast: the count inside the selected (rust) chip was 3:1 at 55% opacity */
+.filter-chip.is-active .filter-chip-count { opacity: 1; }
+/* and in the other chips it was 3.8:1, 3:1 in the last two: at least 4.5:1 for text of this size */
+.filter-chip:not(.is-active) .filter-chip-count { opacity: 0.75; }
+.filter-chip-set { opacity: 1; }

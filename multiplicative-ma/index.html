@@ -25,7 +25,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.7rem; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     label .lbl { display: block; font-size: 0.85rem; margin-bottom: 0.15rem; font-weight: 500; }
@@ -46,6 +46,8 @@
     #interp { font-size: 0.9rem; margin: 0.5rem 0 0; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css"><link rel="stylesheet" href="buttons.css">
   <script src="../shared/build-info.js"></script>
@@ -55,9 +57,13 @@
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>UWLS — multiplicative heterogeneity</h1>
     <p>Random-effects pooling <em>adds</em> a between-study variance τ²; the multiplicative model <em>inflates</em> the within-study variances by a single factor φ = Q/(k−1). The point estimate is the fixed-effect one; the SE is the fixed-effect SE × √φ. UWLS has been proposed as a primary estimator, notably for observational evidence (Stanley &amp; Doucouliagos 2015); this page compares the estimators and does not assess which assumptions or bias mechanisms apply to your data.</p>
@@ -142,6 +148,8 @@
       return { yi: yi, vi: vi, errs: errs };
     }
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      window.__almMultiplicativeMethods = null;
       var p = parse(document.getElementById("data").value);
       var out = document.getElementById("out");
       if (window.AlmRCheck) window.AlmRCheck.set(null);
@@ -184,6 +192,8 @@
       }
       if (window.AlmRCheck) window.AlmRCheck.set({ yi: p.yi.slice(), sei: p.vi.map(Math.sqrt), exp: ratio,
         rawInput: document.getElementById("data").value, omittedLines: p.errs.slice(), page: { fe: fe, pm: re, uwls: mult }, re: rx, opts: { method: reMethod, test: reTest, details: reDetails } });
+      window.__almMultiplicativeMethods = {k:p.yi.length, mult:mult, rx:rx, method:reMethod, test:reTest, ratio:ratio, excluded:p.errs.slice()};
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(window.__almMultiplicativeMethods);
       var row = function (name, est, lo, hi, se, het, primary) {
         return "<tr" + (primary ? " class='primary'" : "") + "><td>" + name + "</td><td><code>" + f(est) + "</code> (" + f(lo) + ", " + f(hi) + ")</td><td>" + (se == null ? "—" : se.toFixed(4)) + "</td><td>" + het + "</td></tr>";
       };

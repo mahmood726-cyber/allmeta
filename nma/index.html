@@ -98,7 +98,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Network Meta-Analysis</h1>
     <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects estimates (τ² by DerSimonian–Laird, REML or ML) with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
@@ -117,7 +117,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
-            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
+            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). The node-splitting page (/nma-inconsistency/) reads the opposite, A minus B, so swap the two treatments in rows you copy to it. A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
           <label>
             <span class="lbl">Example data (datasets shipped with the R package netmeta)</span>
@@ -231,7 +231,10 @@
 
       <section class="panel" id="alm-nmadisp" aria-labelledby="nd-title"></section>
 
+      <section class="panel" id="alm-smallsample" aria-labelledby="ks-title"></section>
       <section class="panel" id="alm-netheat" aria-labelledby="nh-title"></section>
+      <section class="panel" id="alm-prediction" aria-labelledby="pi-title"></section>
+      <section class="panel" id="alm-ranking" aria-labelledby="rk-title"></section>
       <section class="panel" id="alm-netbin" aria-labelledby="nb-title"></section>
       <section class="panel" id="alm-netposet" aria-labelledby="np-title"></section>
 
@@ -316,6 +319,18 @@
     }
 
     function parseContrasts(text) {
+      // Labels that read the same on screen but are different strings: letter case, any run of white space (a
+      // non-breaking space is not a space), Unicode form (a precomposed accented letter against letter + accent).
+      // They are analysed as typed, as netmeta would; each group is named so a treatment is not split unnoticed.
+      function lookalikeLabels(rows) {
+        const groups = new Map();
+        for (const r of rows) for (const t of [r.t1, r.t2]) {
+          const key = t.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+          if (!groups.has(key)) groups.set(key, new Set());
+          groups.get(key).add(t);
+        }
+        return [...groups.values()].filter(g => g.size > 1).map(g => [...g]);
+      }
       const rows=[], warnings=[], notes=[];
       // netmeta's pairwise() writes TE as treat1 minus treat2; this page's estimate is treatment2 minus treatment1.
       // When the header is netmeta's own (treat1, treat2, TE), each estimate is reversed and the reader is told.
@@ -370,6 +385,9 @@
         if (t1 === t2) { warnings.push(where + ": treatment2 must differ from treatment1."); continue; }
         rows.push({ study, t1, t2, est, se, v: se*se });
       }
+      lookalikeLabels(rows).forEach(function (g) {
+        notes.push("Treatment labels " + g.map(function (t) { return "\u201c" + t + "\u201d"; }).join(" and ") + " look the same but are " + g.length + " different treatments here: they differ only in letter case, in the kind of space (for example a non-breaking space pasted from a document) or in how an accented letter is stored. If they are one treatment, make the labels identical.");
+      });
       if (netmetaOrder && rows.length) notes.push("Read as netmeta pairwise() output: its TE is treat1 minus treat2, so every estimate was reversed to this page's direction (treatment2 minus treatment1).");
       // Never expose a reduced network to any caller.
       return { rows: warnings.length ? [] : rows, warnings, notes: warnings.length ? [] : notes };
@@ -560,6 +578,14 @@
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?2:d); }
+    // Extra decimals for effects in small units (0 while the smallest SE is 0.01 or more): with three decimals an
+    // estimate of -0.0005 with SE 0.0001 was shown as "-0.001" and its limit as "-0.000".
+    function smallUnitDigits(rows) {
+      const se = Math.min.apply(null, rows.map(r => r.se)), e = Math.floor(Math.log10(se));
+      return isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+    }
+    // τ² is in squared units: four significant figures where four decimals would hide it.
+    function fmtTau2(x, more) { return more && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, 4); }
 
     // Width of a bold 16px label: the canvas is sized from it so no label is cut off. The estimate per character is
     // generous for common fonts, but fonts differ between browsers and systems (Firefox on Linux draws wider), so
@@ -658,6 +684,10 @@
 
     function renderResults() {
       const state = readState();
+      // Save what is typed before any early return: a row with a warning, or an empty box, used to skip the
+      // save, so a reload brought back an older version of the data. A reference still waiting for its network
+      // (_pendingRef: the dropdown is filled only by a clean analysis) is saved as chosen, not as empty.
+      try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, state, { ref: _pendingRef || state.ref }))); } catch(e) {}
       const parsed = parseContrasts(state.data);
       const rows = parsed.rows;
       if (parsed.warnings.length || !rows.length) {
@@ -690,21 +720,22 @@
           extras.push(a.error);
           sucraHost.innerHTML = ""; leagueHost.innerHTML = ""; hetHost.innerHTML = ""; refHost.innerHTML = "";
         } else {
-          const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp";
-          const tv = (v) => (v === null || !isFinite(v)) ? "--" : fmt(ex ? Math.exp(v) : v, ex ? 2 : 3);
+          const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp", more = smallUnitDigits(rows);
+          const tv = (v) => (v === null || !isFinite(v)) ? "--" : fmt(ex ? Math.exp(v) : v, (ex ? 2 : 3) + more);
           const pv = (p) => p === null || !isFinite(p) ? "--" : (p < 0.0001 ? "< 0.0001" : fmt(p, 4));
-          if (model === "re") parts.push(statCard("τ²", a.tau2 === null ? "--" : fmt(a.tau2, 4)));
+          if (model === "re") parts.push(statCard("τ²", a.tau2 === null ? "--" : fmtTau2(a.tau2, more)));
           parts.push(statCard("I²", a.I2 === null ? "--" : fmt(100 * a.I2, 1) + "%"));
           if (a.multiArmStudies && a.multiArmStudies.length) {
             extras.push("Multi-arm correction applied to " + a.multiArmStudies.length + " stud" + (a.multiArmStudies.length === 1 ? "y" : "ies") + " (" + a.multiArmStudies.join(", ") + "): correlated contrasts, as netmeta.");
           }
           if (model === "re" && a.likelihood === "netmeta" && a.multiArmStudies && a.multiArmStudies.length) extras.push("This " + a.method + " τ² treats each multi-arm study's contrasts as independent, as netmeta does when it has estimates and SEs alone. netmeta run on pairwise() arm data uses their covariance and gives another τ²: choose \"" + a.method + ", full multi-arm covariance\" for that.");
           (a.varianceDisclosures || []).forEach(function (d) { extras.push(d.message); });
+          (a.toleranceNotes || []).forEach(function (d) { extras.push(d.message); });
           if (a.df === 0) extras.push("No degrees of freedom for heterogeneity (every comparison has a single study and the network has no loops): τ², I² and prediction intervals cannot be estimated.");
           else if (model === "re" && !a.predict) extras.push("Prediction intervals need at least 2 degrees of freedom for heterogeneity.");
           // heterogeneity and inconsistency
           const h = ["<table class=\"het\"><tbody>"];
-          h.push("<tr><th scope=\"row\">τ² (" + escapeXml(tauLabel(state.tau)) + "), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
+          h.push("<tr><th scope=\"row\">τ² (" + escapeXml(tauLabel(state.tau)) + "), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmtTau2(a.tau2, more) + ", " + fmt(a.tau, 4 + more)) + "</td></tr>");
           h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% " + (a.lowerI2 === null || a.upperI2 === null || !isFinite(a.lowerI2) || !isFinite(a.upperI2) ? "(95% CI not estimable)" : "(" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)")) + "</td></tr>");
           const qrow = (lab, q, d, p) => "<tr><th scope=\"row\">" + lab + "</th><td>Q = " + fmt(q, 2) + ", df = " + d + ", p " + (p === null ? "--" : (p < 0.0001 ? "< 0.0001" : "= " + fmt(p, 4))) + "</td></tr>";
           h.push(qrow("Total", a.Q, a.df, a.pvalQ));
@@ -736,7 +767,7 @@
             for (const col of treatments) {
               if (row === col) { tbl.push("<td class=\"diag\">—</td>"); continue; }
               const e = relEffect(a, model, row, col);
-              const cls = e.est > 0 ? "pos" : (e.est < 0 ? "neg" : "");
+              const cls = e.est === 0 ? "" : ((smaller ? e.est < 0 : e.est > 0) ? "pos" : "neg"); // green = row treatment better than column, by the chosen direction
               tbl.push("<td class=\"" + cls + "\">" + tv(e.est) + "<br><span style=\"color:var(--muted);font-size:0.72rem\">[" + tv(e.lo) + ", " + tv(e.hi) + "]</span></td>");
             }
             tbl.push("</tr>");
@@ -766,7 +797,11 @@
 
     function loadSaved() {
       try { const raw = localStorage.getItem(LS_KEY); if (!raw) return false;
-        const p = JSON.parse(raw); if (p && typeof p === "object") { writeState(p); return true; }
+        const p = JSON.parse(raw); if (p && typeof p === "object") {
+          writeState(p);
+          // Data with a warning (or none) cannot confirm the saved reference: hold it until they can (populateRef checks it).
+          if (_pendingRef === null && typeof p.ref === "string" && p.ref) _pendingRef = p.ref;
+          return true; }
       } catch(e) {}
       return false;
     }
@@ -787,7 +822,7 @@
       const svg = buildNetworkSvg(Object.assign({}, state, { ref: document.getElementById("f-ref").value || treatments[0] }), treatments, parsed.rows, null);
       downloadBlob(new Blob([svg], {type:"image/svg+xml;charset=utf-8"}), "nma-"+slugify(state.title,"network")+".svg");
     }
-    function csvCell(v){ var s=String(v==null?"":v); if(/^[=+@\t\r]/.test(s)) s="'"+s; if(/[",\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"'; return s; }
+    function csvCell(v){ var s=String(v==null?"":v); if(/^[=+@\t\r]/.test(s) || (s.charAt(0)==="-" && isNaN(Number(s)) && !/^-[\d\s.,;()\[\]%-]*$/.test(s))) s="'"+s; if(/[",\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"'; return s; }
     function onDownloadLeague() {
       const state = readState();
       const parsed = parseContrasts(state.data);
@@ -797,7 +832,7 @@
       const a = analyseState(parsed.rows, state);
       if (!a.ok) { canExport(); return alert(a.error); }
       if (!canExport()) return;
-      const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp", tv = (v) => fmt(ex ? Math.exp(v) : v, 4);
+      const model = state.model === "re" ? "re" : "fe", ex = state.scale === "exp", more = smallUnitDigits(parsed.rows), tv = (v) => fmt(ex ? Math.exp(v) : v, 4 + more);
       // The corner cell says what the cells hold: model, τ² estimator and interval method, and the scale.
       const corner = "row vs column: " + (model === "re" ? "random effects, τ² by " + tauLabel(state.tau) + (state.ci === "t-dist" && a.df > 0 ? ", t distribution intervals" : "") : "common effect") +
         "; " + (ex ? "exponentiated estimate" : "estimate on the analysis scale") + " [95% CI]";
@@ -812,6 +847,7 @@
         lines.push(cells.map(csvCell).join(","));
       }
       (a.varianceDisclosures || []).forEach(function (d) { lines.push(csvCell("Note: " + d.message)); });
+      (a.toleranceNotes || []).forEach(function (d) { lines.push(csvCell("Note: " + d.message)); });
       downloadBlob(new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8"}), "nma-league.csv");
     }
     function onDownloadJson() {
@@ -966,7 +1002,7 @@
     // Pure-compute hook for R-parity tests: the netmeta-equivalent analysis (deterministic). Effects are
     // versus refTreat (treatment minus reference); P-scores for both directions of benefit.
     window.__almNmaCompute = function (text, refTreat, opts) {
-      const { rows, warnings } = parseContrasts(text);
+      const { rows, warnings, notes } = parseContrasts(text);
       if (warnings.length) return { error: warnings.join(" ") };
       const o = opts || {};
       const tauOpt = tauOptions(o.tau);
@@ -978,7 +1014,7 @@
       const named = (v) => Object.fromEntries(a.treatments.map((t, i) => [t, v[i]]));
       return { treatments: a.treatments, ref, fe: pack(a.common, 0), re: pack(a.random, a.tau2 === null ? 0 : a.tau2),
         pscore: { desirable: { fe: named(a.pscore.common), re: named(a.pscore.random) }, undesirable: { fe: named(b.pscore.common), re: named(b.pscore.random) } },
-        analysis: a,
+        analysis: a, notes: notes || [],
         // The contrasts analysed, in this page's direction (netmeta pairwise() TE already reversed), for callers such
         // as live R validation that must send R exactly what was analysed.
         rows: rows.map(x => ({ study: x.study, t1: x.t1, t2: x.t2, est: x.est, se: x.se })) };
@@ -1027,9 +1063,12 @@
 <script src="../shared/webr-runner.js"></script>
 <script src="validate/adapter.js"></script>
 <link rel="stylesheet" href="displays-panel.css">
+<script src="prediction-panel.js"></script>
+<script src="ranking-panel.js"></script>
 <script src="displays-panel.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="netheat-panel.js"></script>
+<script src="small-sample-panel.js"></script>
 <script src="netmetabin-panel.js"></script>
 <script src="netposet-panel.js"></script>
 </body>

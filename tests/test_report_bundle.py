@@ -47,7 +47,7 @@ def test_buildHtml_outputs_complete_html_doc():
     # Title uses U+2014 em-dash. Use chr() to avoid Windows cp1252 surprises
     # when the .py file is read with the platform default codec.
     em = chr(0x2014)
-    assert f"Test analysis {em} allmeta report" in html
+    assert f"Test analysis {em} Ahmadmeta report" in html
     assert "allmeta" in html
 
 
