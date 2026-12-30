@@ -160,7 +160,7 @@
       <!-- axis-controls mount: axis range + log-scale toggle -->
       <div id="alm-axis-mount"></div>
 
-      <p id="het-method-note" class="hint">The normal CI uses <code>test="z"</code>; the modified Hartung–Knapp CI uses a variance floor of 1 (<code>test="adhoc"</code>). The prediction interval uses the same floored HKSJ SE and t<sub>k−1</sub>, and is undefined for fewer than two studies. Compare with an explicit R formula; metafor prediction defaults to z unless <code>test="knha"</code> is requested (its HKSJ variance is not floored). Q-based I² and model-based I² are labelled separately; Q-profile intervals refer to model-based I².</p>
+      <p id="het-method-note" class="hint">The normal CI uses <code>test="z"</code>; the modified Hartung–Knapp CI uses a variance floor of 1 (<code>test="adhoc"</code>). The prediction interval uses the unadjusted model SE and t<sub>k−1</sub> (<code>test="t"</code>). These are distinct approximations. Q-based I² and model-based I² are labelled separately; Q-profile intervals refer to model-based I².</p>
       <div id="fewpi-mount"></div>
       <div id="stats-wrap"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
@@ -634,10 +634,10 @@
       const chosenKey = dlRefused ? "pm" : (chosen || "pm");
       const tau2 = tau2For(chosenKey, studies);
       const sum = poolSummary(studies, tau2);
-      // Prediction interval uses the displayed floored HKSJ SE and t_(k-1).
-      // Compare using an explicit formula; metafor predict defaults to z.
+      // Prediction interval uses unadjusted model SE and t_(k-1), matching
+      // predict(rma(...,test="t")). This is an approximation, not a universally exact convention.
       const piT = tQuantile975(k-1);
-      const piSE = Math.sqrt(tau2 + sum.seHKSJ*sum.seHKSJ);
+      const piSE = Math.sqrt(tau2 + sum.se*sum.se);
       const pi = { lo: sum.mu - piT*piSE, hi: sum.mu + piT*piSE, t: piT, df: k-1 };
       // Q-profile 95% CI for I² and τ² (Viechtbauer 2007). Distribution-free of the chosen point estimator — it
       // profiles the generalised Q-statistic directly.
@@ -694,7 +694,7 @@
       parts.push(statCard("τ² used", fmtTau2(tau2) + " (" + ({pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"})[res.estimator] + ")"));
       parts.push(statCard("RE pooled (z)", fmt(sum.mu) + " [" + fmt(sum.ciLo) + ", " + fmt(sum.ciHi) + "]"));
       parts.push(statCard("RE pooled (modified HK + t)", fmt(sum.mu) + " [" + fmt(sum.ciLoHKSJ) + ", " + fmt(sum.ciHiHKSJ) + "]"));
-      parts.push(statCard("95% PI (modified HK SE + t)", "[" + fmt(piLo) + ", " + fmt(piHi) + "]"));
+      parts.push(statCard("95% PI (model SE + t)", "[" + fmt(piLo) + ", " + fmt(piHi) + "]"));
 
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
 
@@ -1072,8 +1072,8 @@
         I2_definition:'Q-based; retained for backwards compatibility',
         I2_model_definition:'100*tau2/(tau2+v_typical)',
         I2_ci_definition:'Model-based I2 obtained by transforming Q-profile tau2 limits',
-        normal_interval_test:'z', modified_HK_test:'adhoc', prediction_interval_test:'t(k-1)',
-        prediction_interval_SE:'floored HKSJ SE',
+        normal_interval_test:'z', modified_HK_test:'adhoc', prediction_interval_test:'t',
+        prediction_interval_SE:'unadjusted model SE',
         studies:studies.map(function(x){return Object.assign({},x);}) };
       if (info && info.sum) {
         var s = info.sum;

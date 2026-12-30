@@ -114,5 +114,3 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 - Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
 
 <!-- ALM-AUTO-README-END -->
-
-The main Thompson–Sharp and trim-and-fill rows use REML Fisher scoring with tolerance 1e-10 * max(vi) and at most 100 iterations. This replaces the absolute 1e-5 stopping tolerance. The R dashboard script uses matching control. A standardised refit checks remaining numerical discrepancies.

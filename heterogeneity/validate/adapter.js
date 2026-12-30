@@ -48,7 +48,7 @@
     if (res.tauEstimates.dl != null) chk("tau2DL", C["τ² (DL)"], [res.tauEstimates.dl], [4]);
     chk("REz", C["RE pooled (z)"], [S.mu, S.ciLo, S.ciHi], [3, 3, 3]);
     chk("REhk", C["RE pooled (modified HK + t)"], [S.mu, S.ciLoHKSJ, S.ciHiHKSJ], [3, 3, 3]);
-    chk("PI", C["95% PI (modified HK SE + t)"], [res.pi.lo, res.pi.hi], [3, 3]);
+    chk("PI", C["95% PI (model SE + t)"], [res.pi.lo, res.pi.hi], [3, 3]);
     res.loo.forEach((r, i) => {
       const t = shown.loo[i] || [];
       if (String(r.k) !== t[1]) fails.push(`loo[${i}].k`);
@@ -96,14 +96,9 @@
           const audit=displayAudit(A);displayed+=audit.numbers;displayFails.push(...audit.fails.map(f=>c.id+'/'+key+': '+f));
           if(refRefused || A.dlRefused){refused++;continue;}compared++;
           const id=c.id+'/'+key;
-          // Historical R oracle used model SE for PI. Retain it and derive
-          // the current floored-HK PI from its recorded t and HK interval.
-          const rt=(R.pi_hi-R.pi_lo)/(2*Math.sqrt(R.tau2+R.se*R.se));
-          const hkSE=(R.hk_hi-R.hk_lo)/(2*rt);
-          const half=rt*Math.sqrt(R.tau2+hkSE*hkSE);
           for(const [name,av,rv] of [
             ['tau2',A.tau2,R.tau2],['mu',S.mu,R.mu],['SE',S.se,R.se],['CI lower (z)',S.ciLo,R.ci_lo],['CI upper (z)',S.ciHi,R.ci_hi],
-            ['HKSJ CI lower',S.ciLoHKSJ,R.hk_lo],['HKSJ CI upper',S.ciHiHKSJ,R.hk_hi],['PI lower',A.pi.lo,R.mu-half],['PI upper',A.pi.hi,R.mu+half]
+            ['HKSJ CI lower',S.ciLoHKSJ,R.hk_lo],['HKSJ CI upper',S.ciHiHKSJ,R.hk_hi],['PI lower',A.pi.lo,R.pi_lo],['PI upper',A.pi.hi,R.pi_hi]
           ])check(id,name,av,rv);
           if(A.loo.length!==c.k || A.baujat.length!==c.k)throw new Error('Incomplete app output: '+id);
           A.loo.forEach((l,i)=>{

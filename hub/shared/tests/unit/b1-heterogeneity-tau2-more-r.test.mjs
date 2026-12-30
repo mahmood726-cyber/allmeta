@@ -85,26 +85,20 @@ test('PMM and GENQM: equal rma() with a tight tolerance; with R\'s default toler
 });
 
 test('DLIT and SJIT: variance-scaled iteration agrees with tight R fits; PM remains a separate limit', () => {
-  let n = 0, refused = 0;
-  // R 4.6.0 / metafor 5.2.1, threshold=1e-10*max(vi), maxiter=100:
-  const rRefusals = new Set(['yusuf1985','cohen1981','bcg.first2','sim6','sim12','sim13','sim18','sim19','sim24']);
+  let n = 0;
   for (const f of ours(['DLIT', 'SJIT']).filter(f => f.control === 'tight')) {
-    if (f.method === 'SJIT' && rRefusals.has(f.set)) {
-      assert.throws(() => page(f), e => e.refusal === true && /did not converge/.test(e.message), id(f));
-      refused++; continue;
-    }
     const r = page(f), s = sets.get(f.set), u = unit(f), label = id(f);
     assert.ok(!f.error, label);
     assert.ok(Math.abs(r.tau2 - f.tau2) < 1e-6 * u, `${label} tau2`);
     assert.ok(Math.abs(r.se - f['se.tau2']) < 1e-6 * u, `${label} se(tau2)`);
     assert.ok(Math.abs(r.pooled.est - f.beta) < 1e-6 * Math.sqrt(u), `${label} mean`);
     assert.ok(Math.abs(r.pooled.se - f.se) < 1e-6 * Math.sqrt(u), `${label} se(mean)`);
-    assert.ok(Math.abs(r.I2 - f.I2) < 1e-6, `${label} I2`);
+    assert.ok(Math.abs(r.I2 - f.I2) < 1e-4, `${label} I2 (percent; the two fits stop at different tolerances)`);
     assert.ok(rel(r.limit, core.tau2PM(s.yi, s.vi), 1e-9 * u) < 1e-7, `${label} PM limit`);
     assert.equal(r.tau2R, undefined, 'no claim of reproducing default R stopping');
     n++;
   }
-  assert.equal(n, 87); assert.equal(refused, 9);
+  assert.equal(n, 96);
   const never = P._iterate(t => t + 1, 0, 1e-5, 100);
   assert.equal(never.conv, false); assert.equal(never.iter, 101);
   assert.deepEqual(P._iterate(() => 0, 0, 1e-5, 100), { tau2: 0, iter: 1, conv: true });

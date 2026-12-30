@@ -14,8 +14,8 @@ finder of `../tau2-ci-panel.js`), `tau2-more-reference.R`, `tau2-more-reference-
 |---|---|---|
 | HSk | Hunter-Schmidt with the small-sample factor k/(k-1) | `rma(yi, vi, method = "HSk")` |
 | PMM | median-unbiased Paule-Mandel: generalised Q equal to the median of chi²(k-1) | `rma(yi, vi, method = "PMM")` |
-| DLIT | iterated DerSimonian-Laird | `rma(yi, vi, method = "DLIT", control = list(threshold = 1e-10 * max(vi)))` |
-| SJIT | iterated Sidik-Jonkman | `rma(yi, vi, method = "SJIT", control = list(threshold = 1e-10 * max(vi)))` |
+| DLIT | iterated DerSimonian-Laird | `rma(yi, vi, method = "DLIT", control = list(threshold = 1e-10 * max(vi), maxiter = 10000))` |
+| SJIT | iterated Sidik-Jonkman | `rma(yi, vi, method = "SJIT", control = list(threshold = 1e-10 * max(vi), maxiter = 10000))` |
 | GENQ | generalised-Q moment estimator with weights 1/SE, 1 or 1/variance | `rma(yi, vi, weights = a, method = "GENQ")` |
 | GENQM | median-unbiased GENQ (distribution of Q by Farebrother's algorithm) | `rma(yi, vi, weights = a, method = "GENQM")` |
 
@@ -32,11 +32,9 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
 - HSk and GENQ (closed form): tau², SE, I², H², pooled estimate and interval equal R within 1e-11 (384 fits).
 - PMM and GENQM against R with tight tolerance (192 fits): within 2e-7 (limited by R's absolute tolerance and by the
   1e-10 accuracy of Farebrother's series); on this corpus the PMM equation residual is below 1e-9 times its target.
-- DLIT and SJIT use threshold `1e-10 * max(vi)` with the original 100-iteration limit.
+- DLIT and SJIT use threshold `1e-10 * max(vi)` with at most 10,000 iterations.
   Comparisons use the archived tight-control R fits. The PM solution remains separate;
-  a failed iteration reports no estimate. Nine SJIT inputs in the archived corpus exceed
-  100 iterations with this tolerance; R 4.6.0/metafor 5.2.1 also refuses those inputs
-  with the same control. See [numerical changes](../../validation/decision-fixes/fxF01.md).
+  a failed iteration reports no estimate. All 48 archived SJIT inputs converge. See [numerical changes](../../validation/decision-fixes/fxF01.md).
 
 The separate `hub/shared/tests/unit/b1-heterogeneity-pmm-large-k.test.mjs` regression uses synthetic alternating
 effects -1 and 1 with unit variances at k = 20,000 and 50,000. Here Q(tau²) = k/(1 + tau²), so the exact PMM solution

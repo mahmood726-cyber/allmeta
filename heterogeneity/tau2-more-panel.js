@@ -45,7 +45,7 @@
     unit: { label: "equal weights (GENQ is then HE)", r: "rep(1, length(yi))", f: function () { return 1; } },
     invvar: { label: "1/variance (GENQ is then DL)", r: "1/vi", f: function (v) { return 1 / v; } }
   };
-  var R_THRESHOLD = 1e-10, R_MAXITER = 100;
+  var R_THRESHOLD = 1e-10, R_MAXITER = 10000;   // 100 is too few for this tolerance: SJIT closes in slowly near 0
 
   function deps() {
     var het = global.AlmHetCI, ci = global.AlmTau2CI;
@@ -170,7 +170,7 @@
       var start = method === "DLIT" ? 0 : varPop(yi);
       var threshold = R_THRESHOLD * Math.max.apply(null, vi);
       var r = iterate(step, start, threshold, R_MAXITER);
-      if (!r.conv) throw refuse("Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge within rma()'s iteration limit; no estimate reported.");
+      if (!r.conv) throw refuse("Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge within " + R_MAXITER + " iterations; no estimate reported.");
       out.limit = qRoot(yi, vi, k - 1);                          // the Paule-Mandel solution
       out.iterations = r.iter; out.start = start;
       out.notes.push("Iteration stops at 1e-10 * max(vi), rather than metafor default 1e-5; no PM fallback.");
@@ -228,7 +228,7 @@
   function rCall(row) {
     if (/^GENQ/.test(row.method)) return 'rma(yi, vi, weights = ' + WEIGHTS[row.weights].r + ', method = "' + row.method + '"' + (row.method === "GENQM" ? ', control = list(tol = 1e-12)' : '') + ')';
     if (row.method === "PMM") return 'rma(yi, vi, method = "PMM", control = list(tol = 1e-12))';
-    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '", control = list(threshold = 1e-10 * max(vi)))   # DLIT can cycle; no PM fallback';
+    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '", control = list(threshold = 1e-10 * max(vi), maxiter = 10000))   # DLIT can cycle; no PM fallback';
     return 'rma(yi, vi, method = "' + row.method + '")';
   }
   function rScript(res) {
