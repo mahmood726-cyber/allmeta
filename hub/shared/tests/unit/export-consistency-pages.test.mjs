@@ -101,6 +101,10 @@ test('review-dashboard: editing data clears or refreshes the report source and v
   if (await p.locator('#report').isVisible() && await p.locator('#report').isEnabled()) {
     assert.equal(state((await download(p, '#report')).text).text, changed, 'export still contains the previous data after an edit');
   } else assert.equal(await p.locator('#out').isVisible(), false);
+  // Undoing the edit returns the same analysis; a stray key must not lose a locked plan or exclusions.
+  await p.locator('#data').fill(dashboard);
+  assert.equal(await p.locator('#out').isVisible(), true);
+  assert.equal(state((await download(p, '#report')).text).text, dashboard);
 }));
 
 test('forest-plot: numeric exports agree with stats and methods; HTML report identifies log OR units', async () => withPage('forest-plot', async p => {
