@@ -99,4 +99,5 @@ and listed under Additions with its hash. It must not change a rule above. The o
 after reading this file, through the manual CI workflow; nobody runs it before then.
 
 ## Additions
-(none yet)
+- 30 Dec 2026: the sentence in "Why a third round" that carried a figure from the coordinating session now carries the exact
+  round-2 numbers from that run's `RESULTS-round2.md`. Background text only; no rule, grid, seed, candidate or bar changed.
