@@ -6,10 +6,19 @@ and the grid is the freeze; its hash and the candidate's sha256 are in `FREEZE.t
 
 ## Why a third round
 Round 2 tested MH-JK (Mantel-Haenszel with a leave-one-study-out jackknife interval; `../sparse-round2/PROTOCOL-round2.md`).
-It was reported to me that MH-JK gave no answer in up to about 90% of the hardest replicates, and R's arms did answer there;
-a method that cannot answer when R can does not pass any bar that counts a failure as a miss. (This sentence is a report
-from the coordinating session, not a figure I computed; the round-2 results file is the source and should replace it here
-as an Addition.) Round 2's own text says a dropped candidate may only be tried on new seeds (seedBase 20261230) and a new
+Round 2 was run once, on GitHub Actions (run 52583425973, freeze commit bbf376732, official seedBase 20261229, 1000
+repetitions, R 4.6.0, metafor 5.2.1, meta 8.5.0; dataset SHA-256 4bd4d016...6264). Its verdict, from `RESULTS-round2.md` of
+that run: "did not beat R on sparse unequal-arm counts". The bar was 30 checks (rules 1 to 3 against each of five R arms,
+on Grid A and Grid B, first half, second half and all): 24 passed and 6 failed (Grid A first half: metabin random and
+metabin random with Hartung-Knapp; Grid A second half: metabin random; Grid B in both halves and overall: rma.mh, on rule 1,
+the count of settings in band). Failure to answer: MH-JK had a maximum failure rate (no answer) of 0.914
+in Grid A's first half, 0.912 in the second half and 0.902 over all repetitions, and 0.452 in Grid B overall; the R arms'
+maximum failure rate was 0.071 (about 7%) in Grid A overall for `rma()` default and the three metabin rows, and 0.035 or
+less in Grid B; `rma.mh` and the suggested analysis had 0.520 in Grid A and 0.138 in Grid B. MH-JK's lowest coverage, among settings with at most 1% failures, was 0.916 in Grid A overall; the
+lowest of the five bar R arms ranged from 0.082 (`rma()` default) to 0.606 (`rma.mh`), with 0.132 for metabin random with
+Hartung-Knapp. MH-JK's failures to
+answer, not its coverage, are what this round is designed to fix: it must answer wherever R does (part 0 of the bar below).
+Source: the score artifact of that run (the 1.2 MB `RESULTS-round2.md`); read on 30 Dec 2026, download deleted afterwards. Round 2's own text says a dropped candidate may only be tried on new seeds (seedBase 20261230) and a new
 frozen file. This is that file. Round 2's verdict is not changed by anything here.
 
 ## The candidate (one, fixed): PCL-RE
