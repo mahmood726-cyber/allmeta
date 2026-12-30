@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { harness } from './numerics-harness.mjs';
+import { harness } from '../../../../nma-inconsistency/tests/numerics-harness.mjs';
 
 // Entirely synthetic, independent two-arm studies. No sampled or clinical data.
 const cases = [
@@ -18,7 +18,7 @@ if (process.argv[2] === '--write-inputs') {
   assert.equal(process.argv.length, 4, 'supply one output path');
   writeFileSync(process.argv[3], JSON.stringify(cases) + '\n', 'utf8');
 } else {
-  const oracle = JSON.parse(readFileSync(new URL('../validate/netsplit-followup-reference.json', import.meta.url), 'utf8'));
+  const oracle = JSON.parse(readFileSync(new URL('../../../../nma-inconsistency/validate/netsplit-followup-reference.json', import.meta.url), 'utf8'));
   assert.deepEqual(oracle.inputs, cases, 'reference inputs must equal test inputs');
   const tolerance = 1e-6; // absolute; deterministic common-effect linear fits
   for (const [i, fixture] of cases.entries()) test(`FE netsplit vs R: ${fixture.id}`, () => {
