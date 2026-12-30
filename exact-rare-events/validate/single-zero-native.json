@@ -1,0 +1,55 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "gmeta": "2.3.1",
+    "BiasedUrn": "2.0.12",
+    "jsonlite": "2.0.0"
+  },
+  "call": "gmeta::gmeta(cbind(x, n, y, m), gmi.type = '2x2', method = 'exact1', gmo.xgrid = seq(-4, 4, by = 0.05), ci.level = level, report.error = FALSE)",
+  "scale": "log odds ratio for median and CI; probability for two-sided p-value",
+  "absoluteTolerance": 1e-06,
+  "cases": [
+    {
+      "id": "treated-zero",
+      "x": [0, 2, 4],
+      "n": [80, 120, 100],
+      "y": [3, 4, 7],
+      "m": [90, 110, 120],
+      "level": 0.95,
+      "expected": {
+        "meanAdj": -0.862119417320124,
+        "lowerAdj": -1.97151507800906,
+        "upperAdj": 0.0379360524505562,
+        "pvalueAdj": 0.061216376574764
+      }
+    },
+    {
+      "id": "control-zero",
+      "x": [3, 4, 7],
+      "n": [90, 110, 120],
+      "y": [0, 2, 4],
+      "m": [80, 120, 100],
+      "level": 0.95,
+      "expected": {
+        "meanAdj": 0.862068484069922,
+        "lowerAdj": -0.0380231029418421,
+        "upperAdj": 1.97162285283051,
+        "pvalueAdj": 0.0612332720681634
+      }
+    },
+    {
+      "id": "two-study-zero",
+      "x": [0, 3],
+      "n": [50, 80],
+      "y": [2, 5],
+      "m": [60, 90],
+      "level": 0.95,
+      "expected": {
+        "meanAdj": -0.83695927330143,
+        "lowerAdj": -2.59142644176987,
+        "upperAdj": 0.418071210518053,
+        "pvalueAdj": 0.205732785018379
+      }
+    }
+  ]
+}
