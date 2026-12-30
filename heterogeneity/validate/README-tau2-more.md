@@ -14,8 +14,8 @@ finder of `../tau2-ci-panel.js`), `tau2-more-reference.R`, `tau2-more-reference-
 |---|---|---|
 | HSk | Hunter-Schmidt with the small-sample factor k/(k-1) | `rma(yi, vi, method = "HSk")` |
 | PMM | median-unbiased Paule-Mandel: generalised Q equal to the median of chi²(k-1) | `rma(yi, vi, method = "PMM")` |
-| DLIT | iterated DerSimonian-Laird | `rma(yi, vi, method = "DLIT")` |
-| SJIT | iterated Sidik-Jonkman | `rma(yi, vi, method = "SJIT")` |
+| DLIT | iterated DerSimonian-Laird | `rma(yi, vi, method = "DLIT", control = list(threshold = 1e-10 * max(vi)))` |
+| SJIT | iterated Sidik-Jonkman | `rma(yi, vi, method = "SJIT", control = list(threshold = 1e-10 * max(vi)))` |
 | GENQ | generalised-Q moment estimator with weights 1/SE, 1 or 1/variance | `rma(yi, vi, weights = a, method = "GENQ")` |
 | GENQM | median-unbiased GENQ (distribution of Q by Farebrother's algorithm) | `rma(yi, vi, weights = a, method = "GENQM")` |
 
@@ -32,9 +32,11 @@ range that covers the data): 960 fits of the six estimators plus HE, DL and PM f
 - HSk and GENQ (closed form): tau², SE, I², H², pooled estimate and interval equal R within 1e-11 (384 fits).
 - PMM and GENQM against R with tight tolerance (192 fits): within 2e-7 (limited by R's absolute tolerance and by the
   1e-10 accuracy of Farebrother's series); on this corpus the PMM equation residual is below 1e-9 times its target.
-- DLIT and SJIT: the tau² that R prints by default is reproduced to 1e-11 in all 96 fits (the page runs the same
-  iteration with the same stopping rule). In these reference fits, tight control brings R to the Paule-Mandel
-  solution shown beside it. This does not establish convergence for other inputs; DLIT can cycle.
+- DLIT and SJIT use threshold `1e-10 * max(vi)` with the original 100-iteration limit.
+  Comparisons use the archived tight-control R fits. The PM solution remains separate;
+  a failed iteration reports no estimate. Nine SJIT inputs in the archived corpus exceed
+  100 iterations with this tolerance; R 4.6.0/metafor 5.2.1 also refuses those inputs
+  with the same control. See [numerical changes](../../validation/decision-fixes/fxF01.md).
 
 The separate `hub/shared/tests/unit/b1-heterogeneity-pmm-large-k.test.mjs` regression uses synthetic alternating
 effects -1 and 1 with unit variances at k = 20,000 and 50,000. Here Q(tau²) = k/(1 + tau²), so the exact PMM solution
@@ -53,7 +55,7 @@ These are numerical tolerance checks, not a guarantee of full precision for arbi
   (4 fits, a data set with one far outlier). The page solves the equation and says that R stops.
 - **DLIT and SJIT stop when tau² changes by less than 1e-5** (absolute). The printed value is not the limit: it differs
   from it by more than 1e-6 (relative) in 58 of 96 fits, and SJIT prints a small positive tau² in 11 fits where the
-  limit is 0. For successful iterations the page shows R's value and the PM solution (the limit if convergent).
+  limit is 0. The page now shows the result with variance-scaled tolerance and the separate PM solution.
 - **DLIT need not converge.** For `yi = [-0.8, -0.6, -0.7, -0.5]` and `vi = [0.1, 0.1, 0.001, 0.0001]`, its updates
   alternate between 0 and approximately 0.01845109. The page reports "Not computed" when an iteration exceeds
   `rma()`'s iteration limit, and exports the refusal without numeric estimates. It does not substitute PM or

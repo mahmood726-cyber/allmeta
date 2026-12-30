@@ -282,9 +282,9 @@ describe('MetaAnalysisMethods', () => {
             expect(pi.method).toBe('t-distribution (df=12)');
         });
 
-        test('prediction interval is null for k <= 2', () => {
+        test('prediction interval is null for k < 2', () => {
             const ma = new MetaAnalysisMethods({ method: 'DL', predictionInterval: true });
-            const result = ma.calculatePooledEffect(studies.slice(0, 2));
+            const result = ma.calculatePooledEffect(studies.slice(0, 1));
 
             expect(result.heterogeneity.predictionInterval).toBeNull();
         });
@@ -467,7 +467,7 @@ describe('MetaAnalysisMethods', () => {
             // No heterogeneity with one study
             expect(result.heterogeneity.Q).toBeCloseTo(0, 10);
             expect(result.heterogeneity.I2).toBe(0);
-            // Prediction interval requires k > 2
+            // Prediction interval requires k >= 2
             expect(result.heterogeneity.predictionInterval).toBeNull();
         });
 

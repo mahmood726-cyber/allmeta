@@ -36,11 +36,11 @@ test('keyboard user gets six rows equal to rma(); frozen output and the CI panel
     const ci = (await page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="ci"]`).getAttribute('data-value')).split(' ').map(Number);
     close(ci[0], f['ci.lb'], tol); close(ci[1], f['ci.ub'], tol);
   }
-  // the iterated estimators: the tau^2 column is what rma() prints by default; the limit beside it is Paule-Mandel
+  // the iterated estimators: the tau^2 column uses the variance-scaled stopping tolerance; the limit beside it is Paule-Mandel
   for (const m of ['DLIT', 'SJIT']) {
-    close(await value(page, m, 'tau2'), fit('bcg', m, '', 'default').tau2, 1e-9);
+    close(await value(page, m, 'tau2'), fit('bcg', m, '', 'tight').tau2, 1e-6);
     close(await value(page, m, 'limit'), fit('bcg', 'PM').tau2, 1e-7);
-    await expect(page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="limit"]`)).toContainText(/R stops after \d+ iterations/);
+    await expect(page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="limit"]`)).toContainText(/Stops after \d+ iterations/);
   }
   await expect(page.locator('#t2m-body tr[data-method="GENQ"] th')).toHaveText('GENQ (1/SE)');
   await expect(page.locator('#t2m-body tr[data-method="GENQ"] td[data-key="notes"]')).toContainText('weighted by the same weights');

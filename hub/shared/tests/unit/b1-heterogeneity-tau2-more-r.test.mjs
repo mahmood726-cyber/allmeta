@@ -84,46 +84,40 @@ test('PMM and GENQM: equal rma() with a tight tolerance; with R\'s default toler
   assert.equal(fits.get('bcg.thousandths/GENQM/invse/default').tau2, 0); assert.ok(page({ set: 'bcg.thousandths', method: 'GENQM', weights: 'invse' }).tau2 > 3e-7);
 });
 
-test('DLIT and SJIT: the value rma() prints is reproduced exactly (same iteration, same stopping rule); the limit is Paule-Mandel', () => {
-  let n = 0, worstPrinted = 0, positiveWhereLimitZero = 0, printedOff = 0;
-  for (const f of ours(['DLIT', 'SJIT'])) {
+test('DLIT and SJIT: variance-scaled iteration agrees with tight R fits; PM remains a separate limit', () => {
+  let n = 0, refused = 0;
+  // R 4.6.0 / metafor 5.2.1, threshold=1e-10*max(vi), maxiter=100:
+  const rRefusals = new Set(['yusuf1985','cohen1981','bcg.first2','sim6','sim12','sim13','sim18','sim19','sim24']);
+  for (const f of ours(['DLIT', 'SJIT']).filter(f => f.control === 'tight')) {
+    if (f.method === 'SJIT' && rRefusals.has(f.set)) {
+      assert.throws(() => page(f), e => e.refusal === true && /did not converge/.test(e.message), id(f));
+      refused++; continue;
+    }
     const r = page(f), s = sets.get(f.set), u = unit(f), label = id(f);
     assert.ok(!f.error, label);
-    const pm = fits.get(`${f.set}/PM//tight`).tau2;
-    assert.ok(rel(r.limit, pm, 1e-6 * u) < 1e-6, `${label} limit is PM ${r.limit} ${pm}`);
-    assert.ok(rel(r.limit, core.tau2PM(s.yi, s.vi), 1e-9 * u) < 1e-7, `${label} limit is the page's PM`);
-    if (r.limit > 0) assert.ok(Math.abs(P._qAt(s.yi, s.vi, r.limit).Q - (s.yi.length - 1)) < 1e-9 * s.yi.length, `${label} Q = k - 1`);
-    if (f.control === 'default') {
-      n++;
-      assert.equal(r.tau2, r.tau2R); assert.equal(r.rStops, undefined);
-      const d = rel(r.tau2R, f.tau2, 1e-12 * u); worstPrinted = Math.max(worstPrinted, d);
-      same(r, f, r.tau2R, r.pooled, r.se, 1e-11, label);
-      if (r.limit === 0 && f.tau2 > 0) positiveWhereLimitZero++;
-      if (rel(f.tau2, r.limit, 1e-12 * u) > 1e-6) printedOff++;
-    } else {
-      // iterated to a threshold of 1e-13, R arrives at the limit (to its absolute threshold)
-      assert.ok(Math.abs(f.tau2 - r.limit) < 1e-9 * Math.max(1, r.limit) + 1e-11, `${label} tight ${f.tau2} ${r.limit}`);
-      if (r.limit > 1e-3 * u) assert.ok(rel(r.seLimit, f['se.tau2']) < 1e-7 && rel(r.pooledLimit.est, f.beta, 1e-6 * Math.sqrt(u)) < 1e-7, `${label} limit SE`);
-    }
+    assert.ok(Math.abs(r.tau2 - f.tau2) < 1e-6 * u, `${label} tau2`);
+    assert.ok(Math.abs(r.se - f['se.tau2']) < 1e-6 * u, `${label} se(tau2)`);
+    assert.ok(Math.abs(r.pooled.est - f.beta) < 1e-6 * Math.sqrt(u), `${label} mean`);
+    assert.ok(Math.abs(r.pooled.se - f.se) < 1e-6 * Math.sqrt(u), `${label} se(mean)`);
+    assert.ok(Math.abs(r.I2 - f.I2) < 1e-6, `${label} I2`);
+    assert.ok(rel(r.limit, core.tau2PM(s.yi, s.vi), 1e-9 * u) < 1e-7, `${label} PM limit`);
+    assert.equal(r.tau2R, undefined, 'no claim of reproducing default R stopping');
+    n++;
   }
-  assert.ok(worstPrinted < 1e-11, String(worstPrinted));
-  assert.deepEqual({ n, positiveWhereLimitZero, printedOff }, { n: 96, positiveWhereLimitZero: 11, printedOff: 58 });
-  // stopping rule itself: a step that never settles fails once the counter passes maxiter, as rma() does
-  const never = P._iterate((t) => t + 1, 0, 1e-5, 100); assert.equal(never.conv, false); assert.equal(never.iter, 101);
-  const once = P._iterate(() => 0, 0, 1e-5, 100); assert.deepEqual(once, { tau2: 0, iter: 1, conv: true });
+  assert.equal(n, 87); assert.equal(refused, 9);
+  const never = P._iterate(t => t + 1, 0, 1e-5, 100);
+  assert.equal(never.conv, false); assert.equal(never.iter, 101);
+  assert.deepEqual(P._iterate(() => 0, 0, 1e-5, 100), { tau2: 0, iter: 1, conv: true });
 });
 
 test('scale: multiplying the effects by c multiplies every tau^2 by c^2 (R\'s absolute tolerances do not)', () => {
   const s = sets.get('bcg');
   for (const c of [1e-3, 100]) for (const m of P.METHODS) for (const w of m.startsWith('GENQ') ? ['invse', 'unit', 'invvar'] : [undefined]) {
     const a = P.estimate(s.yi, s.vi, m, { weights: w }), b = P.estimate(s.yi.map((y) => y * c), s.vi.map((v) => v * c * c), m, { weights: w });
-    const pick = (r) => (r.limit !== undefined ? r.limit : r.tau2);
+    const pick = (r) => r.tau2;
     // GENQM rests on Farebrother's series (1e-10); the others are exact
     assert.ok(rel(pick(b), pick(a) * c * c) < (m === 'GENQM' ? 1e-7 : 1e-10), `${m} ${w} ${c}`);
-    // I2 is scale free. For DLIT/SJIT the printed tau2 depends on R's absolute stopping rule, so compare the I2 of the limit instead
-    // (never a value with itself)
-    if (m.endsWith('IT')) { assert.ok(Number.isFinite(a.I2Limit) && Number.isFinite(b.I2Limit), `${m} I2 of the limit`); assert.ok(Math.abs(a.I2Limit - b.I2Limit) < 1e-6, `${m} I2 of the limit ${a.I2Limit} ${b.I2Limit}`); }
-    else if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - b.I2) < 1e-5, `${m} I2`);
+    if (!m.startsWith('GENQ') || w !== 'invse') assert.ok(Math.abs(a.I2 - b.I2) < 1e-6, `${m} I2`);
   }
 });
 

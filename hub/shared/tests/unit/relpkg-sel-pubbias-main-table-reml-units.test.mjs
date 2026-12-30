@@ -1,14 +1,4 @@
-// pubbias-tests main results table (inline engine in pubbias-tests/index.html): the Thompson-Sharp test and the
-// trim-and-fill row estimate tau^2 by REML with Fisher scoring that stops when the change is below 1e-5 in absolute
-// terms (metafor's default threshold, copied on purpose: the table is pinned to metafor). For effects on a small scale
-// (tau^2 near 1e-9) the iteration stops after the first step, so the same studies in another unit give another z, p and
-// estimate: BCG x 1e-4, Thompson-Sharp p 0.4222 -> 0.4256.
-// Decision (24 Dec 2026): KEEP the table's numbers (frozen R-replay contract) and show a note when a refit on
-// standardised effects (divided by the median SE, iterated to 1e-10, scaled back) disagrees with the table.
-// This test checks: the table values are what they were; the standardised refit does not depend on the unit and equals
-// the independently coded panel engines (regtest-variants.js, trimfill-options.js, stop rule 1e-12); the flag and the
-// note appear for small units only.
-// Found with the related-package fault register, lane "sel", altmeta row 219 (absolute tolerances).
+// Main REML rows use variance-scaled tolerances; standardised refits check residual discrepancies.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -48,13 +38,13 @@ const RT = require('../../../../pubbias-tests/regtest-variants.js');
 const V = SE.map((s) => s * s);
 const check = (c) => { const r = rows(c), tf = E.trimFill(r), ts = E.thompsonSharp(r); return { tf, ts, chk: E.remlUnitCheck(r, tf, ts) }; };
 
-test('the table keeps metafor\'s rule: values at the original scale and at x 1e-4 are the ones shown before', () => {
+test('the table gives the same fit at the original scale and at x 1e-4', () => {
   const a = check(1), b = check(1e-4);
-  // values of main before this change (PR #1666 body): the frozen behaviour
+  // Rounded reference values at the ordinary scale, plus scale invariance.
   assert.ok(Math.abs(a.ts.statistic - 0.8026) < 5e-5 && Math.abs(a.ts.p - 0.4222) < 5e-5);
   assert.ok(Math.abs(a.tf.est - 0.65708) < 5e-6 && Math.abs(a.tf.se - 0.17853) < 5e-6 && a.tf.k0 === 1);
-  assert.ok(Math.abs(b.ts.statistic - 0.7968) < 5e-5 && Math.abs(b.ts.p - 0.4256) < 5e-5);
-  assert.ok(Math.abs(b.tf.est / 1e-4 - 0.65716) < 5e-6 && Math.abs(b.tf.se / 1e-4 - 0.17894) < 5e-6);
+  assert.ok(Math.abs(b.ts.statistic - 0.8026) < 5e-5 && Math.abs(b.ts.p - 0.4222) < 5e-5);
+  assert.ok(Math.abs(b.tf.est / 1e-4 - 0.65708) < 5e-6 && Math.abs(b.tf.se / 1e-4 - 0.17853) < 5e-6);
   assert.deepEqual(Object.keys(a.tf), ['k0', 'est', 'se', 'tau2', 'k'], 'trimFill() return object is the frozen contract');
 });
 
@@ -77,18 +67,11 @@ test('standardised refit equals the separately coded panel engines (Fisher scori
   assert.ok(rel(a.trimfill.est, tf.fit.est) < 1e-8 && rel(a.trimfill.se, tf.fit.se) < 1e-8, `estimate ${a.trimfill.est} against ${tf.fit.est}`);
 });
 
-test('flag and note: absent for ordinary units, present for small units and stating the converged values', () => {
-  for (const c of [1, 1e3]) {
+test('flag and note: absent when ordinary and small units agree with the standardised refit', () => {
+  for (const c of [1, 1e3, 1e-4, 1e-6]) {
     const { tf, ts, chk } = check(c);
-    assert.equal(chk.flag, false, 'x' + c); assert.equal(E.remlUnitNote(chk, tf, ts), '');
-  }
-  for (const c of [1e-4, 1e-6]) {
-    const { tf, ts, chk } = check(c);
-    assert.equal(chk.flag, true, 'x' + c); assert.equal(chk.thompsonDiffers, true); assert.equal(chk.trimfillDiffers, true);
-    const note = E.remlUnitNote(chk, tf, ts);
-    assert.match(note, /metafor/); assert.match(note, /median SE/);
-    assert.match(note, /Thompson-Sharp z = 0\.8026, p = 0\.4222 \(table: z = 0\.7968, p = 0\.4256\)/);
-    assert.match(note, /trim and fill k0 = 1, adjusted estimate 6\.5708e-[57]|adjusted estimate 0\.000065708/);
+    assert.equal(chk.flag, false, 'x' + c);
+    assert.equal(E.remlUnitNote(chk, tf, ts), '');
   }
 });
 
@@ -99,11 +82,12 @@ test('page wiring: the note has its own element, hidden until needed, and the ex
   assert.match(html, /if \(unitChk && unitChk\.flag\) _lastResults\.reml_unit_check = /);
 });
 
-// Second review (reviewer D), nit 1: the refit first uses a stop threshold of 1e-10 and, when that does not converge, the
+// Second review (reviewer D), nit 1: the refit first uses a stop threshold of 1e-12 * max(vi) and, when that does not converge, the
 // default threshold on the standardised effects. The note said "Fitted to convergence" in both cases.
 test('review D: the note says "fitted to convergence" only for a refit that met the strict threshold', () => {
-  const r = rows(1e-4), tf = E.trimFill(r), ts = E.thompsonSharp(r);
-  // ordinary case: both refits meet 1e-10
+  // Deliberately perturbed table values exercise the diagnostic text and fallback.
+  const r = rows(1e-4), tf = { ...E.trimFill(r), est: 1 }, ts = { ...E.thompsonSharp(r), statistic: 10 };
+  // ordinary case: both refits meet the strict threshold
   const ok = E.remlUnitCheck(r, tf, ts);
   assert.equal(ok.thompsonStrict, true); assert.equal(ok.trimfillStrict, true);
   assert.match(E.remlUnitNote(ok, tf, ts), /Fitted to convergence on standardised effects/);

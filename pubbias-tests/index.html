@@ -1031,14 +1031,12 @@
       return wmu / sw;
     }
 
-    // Intercept-only port of metafor 5.2-1 rma.uni default Fisher scoring.
-    // HE start; step halving at zero; threshold=1e-5, maxiter=100.
-    // The threshold is an absolute change in tau^2, as in metafor, so the result depends on the unit of the effects
-    // when tau^2 is near or below 1e-5; remlUnitCheck() refits on standardised effects and the page says so when the
-    // two disagree. REML_THR is changed only inside that check (and put back).
-    var REML_THR = 1e-5;
+    // REML Fisher scoring: HE start, step halving at zero, maxiter=100.
+    // Stop at 1e-10 * max(vi), so changing effect units scales the tolerance.
+    // metafor defaults to an absolute 1e-5; R comparisons need matching control.
+    var REML_THR = 1e-10;
     function remlPool(rows) {
-      var thr = REML_THR;
+      var thr = REML_THR * Math.max.apply(null, rows.map(function (r) { return r.se * r.se; }));
       var y=rows.map(function(r){return r.te;}), v=rows.map(function(r){return r.se*r.se;});
       var n=y.length, mean=y.reduce(function(a,b){return a+b;},0)/n;
       if(n===1) return {est:y[0],se:Math.sqrt(v[0]),tau2:0};
@@ -1110,10 +1108,10 @@
     }
 
     function thompsonSharp(rows) {
-      var thr = REML_THR; // metafor's default 1e-5; see remlPool
+      var thr = REML_THR * Math.max.apply(null, rows.map(function (r) { return r.se * r.se; }));
       // Thompson & Sharp (1999) random-effects meta-regression test, as metafor::regtest(rma(yi, vi,
       // method="REML"), model="rma", predictor="sei"): REML meta-regression yi ~ sei, z test of the sei
-      // coefficient. Port of metafor 5.2-1 rma.uni REML Fisher scoring (HE start on centred yi, threshold 1e-5,
+      // coefficient. Port of metafor 5.2-1 rma.uni REML Fisher scoring (HE start on centred yi, threshold 1e-10 * max(vi),
       // maxiter 100, step halving at zero, ll0 check). The previous build tested the intercept of the
       // weighted lm and divided an already dispersion-scaled SE by sqrt(max(1, phi)); it matched R in 0/152.
       var k = rows.length;
@@ -1172,12 +1170,8 @@
       return { statistic: z, p: pz(z), b0: fin.b1, limit: fin.b0, tau2: tau2, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)', k: k };
     }
 
-    // Unit check for the two REML rows of the table (Thompson-Sharp, trim and fill). Both follow metafor's default
-    // Fisher scoring, which stops on an absolute change in tau^2 below 1e-5; for effects in small units the iteration
-    // ends early and z, p, the adjusted estimate and its SE change with the unit. The table keeps metafor's values.
-    // Here the same code is run on standardised effects (every effect and SE divided by the median SE, which makes
-    // the input the same whatever the unit) with a stop threshold of 1e-10, and the results are scaled back.
-    // flag is true when a row of the table differs from that refit by more than REML_UNIT_TOL.
+    // Independent refit on median-SE-standardised effects, with tighter control.
+    // Flag residual numerical discrepancies rather than retaining unit-dependent estimates.
     var REML_UNIT_TOL = 5e-4;
     // fns (tests only) replaces the two fitters, to exercise the fallback.
     function remlUnitCheck(rows, tf, ts, fns) {
@@ -1186,11 +1180,11 @@
       var scale = ses.length % 2 ? ses[h] : (ses[h - 1] + ses[h]) / 2;
       if (!(scale > 0) || !isFinite(scale)) return null;
       var std = rows.map(function (r) { return { te: r.te / scale, se: r.se / scale }; });
-      // threshold 1e-10 (strict: true); if that does not converge, the default threshold on the standardised effects
+      // threshold 1e-12 * max(vi) (strict: true); if that does not converge, the default threshold on the standardised effects
       // (strict: false, and the note must not call it converged); null when neither works
       function refit(fn, set) {
         var keep = REML_THR; set = set || std;
-        try { REML_THR = 1e-10; return { fit: fn(set), strict: true }; }
+        try { REML_THR = 1e-12; return { fit: fn(set), strict: true }; }
         catch (e) { REML_THR = keep; try { return { fit: fn(set), strict: false }; } catch (e2) { return null; } }
         finally { REML_THR = keep; }
       }
@@ -1237,9 +1231,8 @@
         + (allStrict ? '' : hTS) + ' (table: z = ' + sig(ts.statistic, 4) + ', p = ' + sig(ts.p, 4) + ')');
       if (chk.trimfillDiffers) parts.push('trim and fill k0 = ' + chk.trimfill.k0 + ', adjusted estimate ' + sig(chk.trimfill.est, 5) + ', SE ' + sig(chk.trimfill.se, 5)
         + (allStrict ? '' : hTF) + ' (table: k0 = ' + tf.k0 + ', estimate ' + sig(tf.est, 5) + ', SE ' + sig(tf.se, 5) + ')');
-      return 'Unit of the effects: the Thompson-Sharp and trim-and-fill rows estimate \u03C4\u00B2 by REML with metafor\u2019s default stopping rule '
-        + '(stop when \u03C4\u00B2 changes by less than 0.00001, an absolute number), so for effects in small units the search stops early and the '
-        + 'result depends on the unit. The table keeps the value that rule gives. ' + (allStrict ? 'Fitted to convergence' : 'Refitted') + ' on standardised effects (every effect and SE divided by the median SE, '
+      return 'Numerical refit check: the Thompson-Sharp and trim-and-fill rows use REML with a variance-scaled stopping tolerance (1e-10 * max(vi)). '
+        + (allStrict ? 'Fitted to convergence' : 'Refitted') + ' on standardised effects (every effect and SE divided by the median SE, '
         + sig(chk.scale, 4) + ', then scaled back), which does not depend on the unit: ' + parts.join('; ') + '.';
     }
 

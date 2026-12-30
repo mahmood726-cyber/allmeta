@@ -12,12 +12,9 @@ const P=vm.runInNewContext(`(function(){${html.slice(a,b)};return {eggerGeneric,
 const close=(a,b,label)=>assert.ok(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b)),`${label}: ${a} != ${b}`);
 const rows=[-.6,-.2,.1,.3,.8,.4,-.3,.5].map((te,i)=>({te,se:[.12,.21,.15,.3,.23,.18,.26,.17][i]}));
 const scaled=(r,c)=>r.map(s=>({...s,te:s.te*c,se:s.se*Math.abs(c)}));
-const decision={skip:process.env.FXH03_REPLAY_DECISIONS==='1'?false:'decision needed: fix changes numbers'};
 test('pubbias regression extension is the page script target',()=>assert.ok(html.includes('src="regtest-variants.js"')));
 for(const method of ['eggerGeneric','beggMazumdar','thompsonSharp']) {
-  // Thompson-Sharp and trim-and-fill deliberately retain metafor's absolute
-  // stopping rule; these are reproduced, documented numerical limitations.
-  test(`pubbias ${method}: order, units and sign`,method==='thompsonSharp'?decision:{},()=>{
+  test(`pubbias ${method}: order, units and sign`,()=>{
     const a=P[method](rows);
     for(const c of [1,-1,7,.001]){
       const b=P[method](scaled([...rows].reverse(),c));
@@ -25,7 +22,7 @@ for(const method of ['eggerGeneric','beggMazumdar','thompsonSharp']) {
     }
   });
 }
-test('pubbias trim-and-fill: order, units and sign',decision,()=>{
+test('pubbias trim-and-fill: order, units and sign',()=>{
   const a=P.trimFill(rows);
   for(const c of [1,-1,7,.001]){
     const b=P.trimFill(scaled([...rows].reverse(),c));

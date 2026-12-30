@@ -223,7 +223,7 @@
       'out <- list(mu=as.numeric(f$beta[1]), se=f$se, ci_lb=f$ci.lb, ci_ub=f$ci.ub, tau2=f$tau2, QE=f$QE, I2=f$I2, k=f$k)'
     ];
     if (extended) lines.push(
-      'hk <- fit("' + method + '", "adhoc"); pr <- predict(fit("' + method + '", "t"))',
+      'hk <- fit("' + method + '", "adhoc"); half <- qt(.975, f$k-1)*sqrt(f$tau2+hk$se^2); pr <- list(pi.lb=as.numeric(f$beta)-half, pi.ub=as.numeric(f$beta)+half)',
       'dl <- fit("DL"); qp <- confint(fit("PM"), control=list(tol=1e-15,maxiter=100000,tau2.max=1e9))$random',
       'out$I2 <- dl$I2; out$pQ <- f$QEp; out$df <- f$k-1',
       'out$hk_lo <- hk$ci.lb; out$hk_hi <- hk$ci.ub; out$pi_lo <- pr$pi.lb; out$pi_hi <- pr$pi.ub',

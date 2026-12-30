@@ -1,7 +1,7 @@
 /* R script for the "Check in R" button of the at-a-glance panel. state = { res: window._almLastPubbias(), dash: window.__almGlance() }.
  * Compared on the same effect sizes and standard errors the page analysed, with metafor (REML). Each row uses the REML stopping rule of
  * the page's own calculation: the unadjusted row is solved to full precision, so R gets a tight threshold (res); Thompson-Sharp and
- * trim-and-fill follow rma()'s default (threshold 1e-5), so R runs them from a default fit (res0) - regtest() and trimfill() reuse the
+ * trim-and-fill use threshold 1e-10 * max(sei^2), so R uses matching control (res0) - regtest() and trimfill() reuse the
  * control settings of the fit they are given.
  *   unadjusted estimate and Wald CI  rma(); asymmetry p-values  regtest lm (Egger), ranktest (Begg), regtest rma (Thompson-Sharp);
  *   trim-and-fill estimate  trimfill(); PET and PEESE  regtest(model = "lm", predictor = "sei" / "vi") intercept; the PET-PEESE branch
@@ -17,7 +17,7 @@
     var L = ["# Ahmadmeta publication-bias dashboard: R check of the numbers shown in 'At a glance'",
       "suppressPackageStartupMessages(library(metafor))", 'cat(R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")', global.AlmPageRCheck.PRELUDE,
       "yi <- " + vec(r.studies.map(function (s) { return s.te; })), "sei <- " + vec(r.studies.map(function (s) { return s.se; })),
-      'res <- rma(yi, sei = sei, method = "REML", ' + ctl + ")", 'res0 <- rma(yi, sei = sei, method = "REML")  # default stopping rule, as the page uses for Thompson-Sharp and trim-and-fill', 'cat("\\n---- R vs page ----\\n")'];
+      'res <- rma(yi, sei = sei, method = "REML", ' + ctl + ")", 'res0 <- rma(yi, sei = sei, method = "REML", control = list(threshold = 1e-10 * max(sei^2)))  # variance-scaled tolerance', 'cat("\\n---- R vs page ----\\n")'];
     if (u) L.push('chk("unadjusted RE estimate", unname(coef(res)), ' + num(u.est) + ", 1e-6)", 'chk("unadjusted CI lower", res$ci.lb, ' + num(u.lo) + ", 1e-6)", 'chk("unadjusted CI upper", res$ci.ub, ' + num(u.hi) + ", 1e-6)");
     L.push('eg <- regtest(res, model = "lm", predictor = "sei", ret.fit = TRUE)');
     L.push('chk("Egger p", eg$pval, ' + num(r.egger_p) + ", 1e-6)", 'bg <- suppressWarnings(ranktest(res))', 'chk("Begg p (ties: approximate)", unname(bg$pval), ' + num(r.begg_p) + ", 1e-4)");

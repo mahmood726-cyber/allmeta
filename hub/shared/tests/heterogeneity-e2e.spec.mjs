@@ -72,6 +72,14 @@ const R_SMALL = { tau2: 4.862464616e-06, mu: 0.002411656834, tau2CI: [1.40342340
 const R_K2 = { tau2: 0.13905, mu: 0.071, z: [-0.4679330756, 0.6099330756], hk: [-3.422836648, 3.564836648], pi: [-5.815950713, 5.957950713], tau2Lo: 0.01790617565 };
 
 // ---------------------------------------------------------------------------------------------- helpers
+// Keep historical R constants; apply the current PI convention to R-derived quantities.
+const modifiedHKPI = r => {
+  const se = (r.z[1]-r.z[0])/(2*1.959963984540054);
+  const t = (r.pi[1]-r.pi[0])/(2*Math.sqrt(r.tau2+se*se));
+  const hkSE = (r.hk[1]-r.hk[0])/(2*t);
+  const half = t*Math.sqrt(r.tau2+hkSE*hkSE);
+  return [r.mu-half,r.mu+half];
+};
 const f = (x, d) => x.toFixed(d);
 const ci = (a, d) => `[${f(a[0], d)}, ${f(a[1], d)}]`;
 // Mixed tolerance: absolute tol below |reference|=1, relative tol above it.
@@ -120,7 +128,7 @@ test('built-in example: every card equals metafor (PM), and the results JSON hol
   expect(c['τ² used']).toBe(f(R_EX.tau2, 4) + ' (PM)');
   expect(c['RE pooled (z)']).toBe(`${f(R_EX.mu, 3)} ${ci(R_EX.z, 3)}`);
   expect(c['RE pooled (modified HK + t)']).toBe(`${f(R_EX.mu, 3)} ${ci(R_EX.hk, 3)}`);
-  expect(c['95% PI (model SE + t)']).toBe(ci(R_EX.pi, 3));
+  expect(c['95% PI (modified HK SE + t)']).toBe(ci(modifiedHKPI(R_EX), 3));
 
   const j = await resultsJson(page);
   expect(j.k).toBe(8);
@@ -144,7 +152,7 @@ test('estimator menu: each of the eight options gives the metafor numbers on BCG
     expect(c['τ² used'], key).toBe(`${f(r.tau2, 4)} (${NAME[key]})`);
     expect(c['RE pooled (z)'], key).toBe(`${f(r.mu, 3)} ${ci(r.z, 3)}`);
     expect(c['RE pooled (modified HK + t)'], key).toBe(`${f(r.mu, 3)} ${ci(r.hk, 3)}`);
-    expect(c['95% PI (model SE + t)'], key).toBe(ci(r.pi, 3));
+    expect(c['95% PI (modified HK SE + t)'], key).toBe(ci(modifiedHKPI(r), 3));
     // estimator-independent cards do not move
     expect(c['Q (df=12)'], key).toBe(`${f(R_BCG_COMMON.Q, 2)}  p<0.001`);
     expect(c['I² (Q-based)'], key).toBe(f(R_BCG_COMMON.I2Q, 1) + '%');
@@ -246,7 +254,7 @@ test('result exports (JSON, CSV, Markdown, both reports) carry the numbers, esti
   expect(c['τ² used']).toBe(f(j.tau2, 4) + ' (SJ)');
   expect(c['RE pooled (z)']).toBe(`${f(j.mu, 3)} ${ci([j.ci_lb, j.ci_ub], 3)}`);
   expect(c['RE pooled (modified HK + t)']).toBe(`${f(j.mu, 3)} ${ci([j.ci_lb_hksj, j.ci_ub_hksj], 3)}`);
-  expect(c['95% PI (model SE + t)']).toBe(ci([j.pi_lb, j.pi_ub], 3));
+  expect(c['95% PI (modified HK SE + t)']).toBe(ci([j.pi_lb, j.pi_ub], 3));
   expect(c['I² (Q-based)']).toBe(f(j.I2, 1) + '%');
   expect(c['I² (model-based)']).toBe(`${f(j.I2_model, 1)}% ${ci([j.I2_ci_lb, j.I2_ci_ub], 1)} (Q-profile)`);
   expect(c['τ² 95% CI (Q-profile)']).toBe(ci([j.tau2_ci_lb, j.tau2_ci_ub], 4));
@@ -443,7 +451,7 @@ test('edge cases: k = 1, k = 2, zero or negative SE, trailing separator, repeate
   expect(c['τ² used']).toBe(f(R_K2.tau2, 4) + ' (PM)');
   expect(c['RE pooled (z)']).toBe(`${f(R_K2.mu, 3)} ${ci(R_K2.z, 3)}`);
   expect(c['RE pooled (modified HK + t)']).toBe(`${f(R_K2.mu, 3)} ${ci(R_K2.hk, 3)}`);
-  expect(c['95% PI (model SE + t)']).toBe(ci(R_K2.pi, 3));
+  expect(c['95% PI (modified HK SE + t)']).toBe(ci(modifiedHKPI(R_K2), 3));
   expect(c['τ² 95% CI (Q-profile)'].startsWith('[' + f(R_K2.tau2Lo, 4) + ',')).toBe(true);
   await expect(page.locator('#loo-table tr')).toHaveCount(3);
 

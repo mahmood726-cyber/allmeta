@@ -46,8 +46,12 @@ export function compare(pairs) {
 }
 
 export function pooledPairs(actual, expected) {
+  // Preserve the recorded R oracle: derive the new PI from its R t critical
+  // value and modified-HK SE, rather than its historical unadjusted-SE PI.
+  const t = (expected.piHi - expected.piLo) / (2 * Math.sqrt(expected.tau2 + expected.se ** 2));
+  const half = t * Math.sqrt(expected.tau2 + expected.seHKSJ ** 2);
   return [['tau2', actual.tau2, expected.tau2],
     ...['mu', 'se', 'ciLo', 'ciHi', 'I2', 'I2Model', 'seHKSJ', 'ciLoHKSJ', 'ciHiHKSJ']
       .map(key => [key, actual.sum[key], expected[key]]),
-    ['piLo', actual.pi.lo, expected.piLo], ['piHi', actual.pi.hi, expected.piHi]];
+    ['piLo', actual.pi.lo, expected.mu - half], ['piHi', actual.pi.hi, expected.mu + half]];
 }
