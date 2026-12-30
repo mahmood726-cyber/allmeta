@@ -38,6 +38,8 @@ jobs:
           r-version: '4.6.0'
           use-public-rspm: true
       - name: Install R packages (repo DESCRIPTION is not used)
+        env:
+          GITHUB_PAT: ${{ github.token }}
         run: |
           Rscript -e 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/noble/latest")); install.packages(c("synthesisr", "stringdist", "jsonlite", "remotes")); remotes::install_github("camaradesuk/ASySD", dependencies = TRUE); stopifnot(requireNamespace("ASySD"), requireNamespace("synthesisr"))'
       - name: Run
