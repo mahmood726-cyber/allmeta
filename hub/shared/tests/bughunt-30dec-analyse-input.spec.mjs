@@ -51,7 +51,7 @@ test('network meta-analysis: pasting estimates with a typographic minus gives a 
   await page.locator('#f-data').focus();
   await page.evaluate((t) => {
     const dt = new DataTransfer(); dt.setData('text/plain', t);
-    document.getElementById('f-data').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    { const ev = new Event('paste', { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'clipboardData', { value: dt }); document.getElementById('f-data').dispatchEvent(ev); } // Firefox ignores clipboardData in the ClipboardEvent constructor
   }, text);
   await expect(page.locator('#f-data')).toHaveValue(/^s1,A,B,-0\.2,0\.1/);
   await page.locator('#btn-run').click();
@@ -97,7 +97,7 @@ test('HSROC: identical studies show 0.000, not -0.000', async ({ page }) => {
 
 const paste = (page, id, t) => page.evaluate(([id, t]) => {
   const dt = new DataTransfer(); dt.setData('text/plain', t);
-  document.getElementById(id).dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  { const ev = new Event('paste', { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'clipboardData', { value: dt }); document.getElementById(id).dispatchEvent(ev); } // Firefox ignores clipboardData in the ClipboardEvent constructor
 }, [id, t]);
 
 test('pasting: an en dash after a space is a range and stays, U+2212 after a space is a minus', async ({ page }) => {
