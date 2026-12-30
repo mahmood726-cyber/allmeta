@@ -55,7 +55,7 @@ class PartitionedSurvivalEngine {
 
         // Determine cycles
         const cycles = Math.min(
-            Math.ceil(settings.time_horizon / settings.cycle_length),
+            this.cycleCount(settings.time_horizon, settings.cycle_length),
             this.options.maxCycles
         );
 
@@ -563,11 +563,34 @@ class PartitionedSurvivalEngine {
     }
 
     /**
-     * Calculate Restricted Mean Survival Time (area under curve)
+     * Number of cycles that cover the horizon. A horizon that is a whole number of cycles in exact arithmetic must not
+     * gain a cycle from rounding: 28 years of weekly cycles (7 / 365.25) is 1461.0000000000002 in floating point, and
+     * Math.ceil made that 1462, one week of costs, QALYs and life years past the horizon.
+     */
+    cycleCount(horizon, cycleLength) {
+        const n = horizon / cycleLength;
+        const r = Math.round(n);
+        if (Math.abs(n - r) <= 1e-9 * Math.max(1, Math.abs(n))) return r;
+        return Math.ceil(n);
+    }
+
+    /**
+     * Calculate Restricted Mean Survival Time (area under curve) from 0 to maxTime exactly.
+     * Trapezoid rule on the cycle grid; when maxTime is not a whole number of cycles the last, shorter step ends at
+     * maxTime (the sum used to run to the end of the cycle that contains it: RMST to 5.05 years with monthly cycles
+     * was the RMST to 5.0833 years).
      */
     calculateRMST(survFn, maxTime, cycleLength = 1/12) {
+        if (typeof maxTime !== 'number' || !Number.isFinite(maxTime) || maxTime < 0) {
+            throw new RangeError('RMST horizon must be one finite number, 0 or more');
+        }
+        if (typeof cycleLength !== 'number' || !(cycleLength > 0) || !Number.isFinite(cycleLength)) {
+            throw new RangeError('RMST step must be one finite number greater than 0');
+        }
         const sum = new KahanSum();
-        const steps = Math.ceil(maxTime / cycleLength);
+        const whole = this.cycleCount(maxTime, cycleLength);
+        const exact = Math.abs(whole * cycleLength - maxTime) <= 1e-9 * Math.max(1, maxTime);
+        const steps = exact ? whole : Math.floor(maxTime / cycleLength);
 
         for (let i = 0; i <= steps; i++) {
             const t = i * cycleLength;
@@ -575,7 +598,11 @@ class PartitionedSurvivalEngine {
 
             // Trapezoidal integration
             const weight = (i === 0 || i === steps) ? 0.5 : 1;
-            sum.add(s * cycleLength * weight);
+            if (steps > 0) sum.add(s * cycleLength * weight);
+        }
+        if (!exact) {
+            const a = steps * cycleLength;
+            sum.add((maxTime - a) * (survFn(a) + survFn(maxTime)) / 2);
         }
 
         return sum.total();
