@@ -1,0 +1,37 @@
+{
+  "configs_grid": 160,
+  "configs_worked": 2,
+  "configs_scored": 162,
+  "configs_boundary": 9,
+  "k_min": 3,
+  "k_max": 30,
+  "blockA": [5026, 5026],
+  "blockB": [972, 972],
+  "blockC": [648, 810],
+  "blockD": [5, 8],
+  "blockC_fail_peese_far_end": 162,
+  "blockC_fail_other": 0,
+  "grid_select_PEESE": 64,
+  "grid_select_PET": 96,
+  "max_rel_diff_estimates": 3.1e-13,
+  "max_abs_diff_p": 8.4e-12,
+  "max_rel_diff_qt975": 2.8e-15,
+  "mutants": {
+    "M1": [3426, 5026],
+    "M2": [2832, 5026],
+    "M3": [4378, 5026],
+    "M4": [4994, 5026],
+    "M5": [4994, 5026],
+    "M6": [1859, 5026],
+    "M7": [562, 972]
+  },
+  "boundary_met": ["D1", "D2", "D3", "D4", "D8"],
+  "boundary_not_met": ["D5", "D7", "D9"],
+  "demo_rows": [
+    ["FE meta-analysis", "0.198", "0.030", "[0.138, 0.258]", "<0.001"],
+    ["PET intercept", "-0.003", "0.041", "[-0.097, 0.091]", "0.937"],
+    ["PEESE intercept", "0.114", "0.025", "[0.056, 0.171]", "0.002"],
+    ["Trim-and-fill (k₀=4, sensitivity only)", "0.172", "0.029", "[0.116, 0.229]", "<0.001"]
+  ],
+  "demo_note": "Conditional estimator: PET (PET intercept one-sided p ≥ 0.1)."
+}
