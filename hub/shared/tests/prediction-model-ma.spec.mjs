@@ -219,3 +219,33 @@ test('controls have accessible names and the page does not scroll sideways at 39
   expect(w.doc, JSON.stringify(wide)).toBeLessThanOrEqual(w.win);
   await expect(page.locator('#plot svg')).toHaveAttribute('role', 'img');
 });
+
+test('an estimate outside its own confidence interval is refused with the line named', async ({ page }) => {
+  await open(page);
+  const data = page.locator('#f-data'), issues = page.locator('#input-issues');
+  await data.fill('study,cstat,cstat_lower,cstat_upper\nA,0.80,0.10,0.20\nB,0.70,0.60,0.78');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('line 2 (A): the c-statistic 0.8 lies outside its own confidence interval (0.1 to 0.2)');
+  await expect(page.locator('#tbl-main')).toHaveCount(0);
+  expect(await state(page)).toBeNull();
+  await page.locator('#f-measure').selectOption('OE');
+  await data.fill('study,oe,oe_lower,oe_upper\nA,1.50,0.90,1.10\nB,1.00,0.90,1.10');
+  await page.locator('#btn-run').click();
+  await expect(issues).toContainText('line 2 (A): the O:E ratio 1.5 lies outside its own confidence interval (0.9 to 1.1)');
+  expect(await state(page)).toBeNull();
+});
+
+test('R script for an E:O file prints a prediction interval only where the page shows one', async ({ page }) => {
+  await open(page);
+  await example(page, 'mixedoe:OE');
+  let r = await page.evaluate(() => window.__almPredictionModelExports.rScript());
+  expect(r).toContain('pi.lb = tr(pi[1])');                       // random effects, k >= 3: the page shows one
+  await page.locator('#f-tau').selectOption('FE');
+  await page.locator('#btn-run').click();
+  await expect(page.locator('#tbl-main')).toContainText('Common effect');
+  expect((await state(page)).piLb).toBeNaN();
+  r = await page.evaluate(() => window.__almPredictionModelExports.rScript());
+  expect(r).toContain('oecalc(');
+  expect(r).not.toContain('pi.lb');
+  expect(r).not.toContain('qt(');
+});
