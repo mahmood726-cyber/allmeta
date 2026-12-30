@@ -230,7 +230,7 @@
       </section>
 
       <div id="alm-plot-mount"></div>
-      <div id="alm-plot-mount-more"></div>
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <details id="par-panel">
         <summary>Index plots and Baujat options</summary>
         <p class="hint">The diagnostics of the table above, for the same REML model (z test), drawn one study at a time. Influential studies (the table's rule) are red diamonds; dashed lines are the reference values: residuals 0 and &plusmn;1.96 (97.5% normal quantile), DFFITS 0 and &plusmn;3/&radic;(k&minus;1), Cook's D median &chi;&sup2;(1), covariance ratio 1, full-data &tau;&sup2;, full-data Q and its df, hat 1/k and 3/k, weight 100/k, DFBETAS 0 and &plusmn;1. These options change nothing above.</p>
@@ -1106,6 +1106,23 @@
 
     function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
     window.alm.plotExport({
+      target: "#alm-plot-mount", basename: "influence",
+      plots: [
+        { id: "loo", name: "Leave-one-out forest", getSvg: function () { return document.querySelector("#loo-plot"); } },
+        { id: "influence", name: "Influence plot", getSvg: function () { return document.querySelector("#influence-plot"); } },
+        { id: "baujat", name: "Baujat plot", getSvg: function () { return document.querySelector("#baujat-plot"); } },
+        { id: "radial", name: "Radial plot", getSvg: function () { return document.querySelector("#radial-plot"); } }
+      ],
+      getReceiptInput: function () {
+        var s = (window._almStudies && window._almStudies()) || [];
+        if (s.length < 3) return null;
+        return { studies: s.map(function (r) { return { est: r.te, se: r.se }; }),
+          method: "Influence diagnostics (Cook's distance, leave-one-out, DFFITS)",
+          label: "influence-results", results: window.__almResults() };
+      }
+    });
+    // after the first panel: the field ids of that panel (alm-plot-1-...) are keys of saved drafts
+    window.alm.plotExport({
       target: "#alm-plot-mount-more", title: "More plots", basename: "influence",
       plots: [
       { id: "radre-radial", name: "Radial plot, chosen model", getSvg: function () { return almDrawn("radre-radial"); } },
@@ -1121,22 +1138,6 @@
       { id: "par-idx-dfbetas", name: "DFBETAS index plot", getSvg: function () { return almDrawn("par-idx-dfbetas"); } },
       { id: "par-baujat", name: "Baujat plot, chosen symbols", getSvg: function () { return almDrawn("par-baujat"); } }
       ]
-    });
-    window.alm.plotExport({
-      target: "#alm-plot-mount", basename: "influence",
-      plots: [
-        { id: "loo", name: "Leave-one-out forest", getSvg: function () { return document.querySelector("#loo-plot"); } },
-        { id: "influence", name: "Influence plot", getSvg: function () { return document.querySelector("#influence-plot"); } },
-        { id: "baujat", name: "Baujat plot", getSvg: function () { return document.querySelector("#baujat-plot"); } },
-        { id: "radial", name: "Radial plot", getSvg: function () { return document.querySelector("#radial-plot"); } }
-      ],
-      getReceiptInput: function () {
-        var s = (window._almStudies && window._almStudies()) || [];
-        if (s.length < 3) return null;
-        return { studies: s.map(function (r) { return { est: r.te, se: r.se }; }),
-          method: "Influence diagnostics (Cook's distance, leave-one-out, DFFITS)",
-          label: "influence-results", results: window.__almResults() };
-      }
     });
     window.alm.resultsExport({
       target: '#alm-export-mount',

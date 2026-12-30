@@ -222,7 +222,7 @@
       <p id="plus-interpretation"></p>
       <h3>Validate sensitivity comparisons</h3>
 <!-- below the extras panel, so that the frozen #plus pixel references do not move -->
-      <div id="alm-plot-mount-more"></div>
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <div id="alm-plus-validate" aria-label="Independent sensitivity R validation"></div>
     </section>
   </main>
@@ -933,14 +933,6 @@
 
     function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
     window.alm.plotExport({
-      target: '#alm-plot-mount-more', title: 'More plots', basename: 'limit-ma-funnel',
-      plots: [
-      { id: 'loo', name: 'Leave-one-out limit estimates', getSvg: function () { return almDrawn('loo-plot'); } },
-      { id: 'plus-forest', name: 'Comparison forest plot', getSvg: function () { return almDrawn('plus-forest'); } },
-      { id: 'plus-funnel', name: 'Combined sensitivity funnel', getSvg: function () { return almDrawn('plus-funnel'); } }
-      ]
-    });
-    window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'limit-ma-funnel',
       plots: [{ id: 'plot', name: 'Funnel and limit line', getSvg: function () { return document.getElementById('plot'); } }],
@@ -953,6 +945,15 @@
           results: _lastResults,
         };
       },
+    });
+    // after the first panel: the field ids of that panel (alm-plot-1-...) are keys of saved drafts
+    window.alm.plotExport({
+      target: '#alm-plot-mount-more', title: 'More plots', basename: 'limit-ma-funnel',
+      plots: [
+      { id: 'loo', name: 'Leave-one-out limit estimates', getSvg: function () { return almDrawn('loo-plot'); } },
+      { id: 'plus-forest', name: 'Comparison forest plot', getSvg: function () { return almDrawn('plus-forest'); } },
+      { id: 'plus-funnel', name: 'Combined sensitivity funnel', getSvg: function () { return almDrawn('plus-funnel'); } }
+      ]
     });
 
     window.alm.axisControls({
@@ -1094,7 +1095,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'limit-ma' });
+      // The module's default fields, minus the second download panel: the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'limit-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
