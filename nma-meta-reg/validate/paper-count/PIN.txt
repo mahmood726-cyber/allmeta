@@ -1,0 +1,3 @@
+repo: https://github.com/mahmood726-cyber/nma-meta-reg-reproducible
+commit: bd3908f (HEAD when this was replayed, 2026-12-23)
+page under test: archive app/fixed (allmeta df7a2fe), NOT the current main page

@@ -1,0 +1,3 @@
+repo: https://github.com/mahmood726-cyber/mapriors-reproducible
+commit: 887da3d (HEAD when replayed 2026-12-23); verify_archive.py: ARCHIVE PASS 472 hashes; page pin d7a5c398 (allmeta 9c76449)
+the count describes the archived page d7a5c398, NOT current main's mapriors/index.html (sha 651cadd4)
