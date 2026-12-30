@@ -33,6 +33,8 @@ test('oversized input survives Back/Forward with identical data, options, displa
   try {
     const context = await newContext(browser);
     const page = await context.newPage();
+    // The 150-row fill is slow on a busy shared runner (30 s default timed out on several CI runs); longer limit, no assertion changed.
+    page.setDefaultTimeout(120000);
     await page.goto(origin + '/dta-sroc/index.html');
     await page.locator('#f-example').selectOption('AuditC');
     await page.locator('#btn-example').click();
