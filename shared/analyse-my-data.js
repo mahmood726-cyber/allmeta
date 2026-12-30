@@ -209,7 +209,11 @@
     cand.forEach(function (d) { var n = splitLine(lines[0], d).length; if (n > bestN && n > 1) { best = d; bestN = n; } });
     var notes = [], headers = splitLine(lines[0], best).map(function (h) { return h.trim(); });
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
+    // A minus sign copied from a PDF, Word or a web page is U+2212 (or an en dash): read it as "-" in a number cell.
+    var typoMinus = false;
+    rows = rows.map(function (r) { return r.map(function (c) { if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; return "-" + c.slice(1).trim(); } return c; }); });
     var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
+    if (typoMinus) notes.push("Typographic minus signs (\u2212) were read as ordinary minus signs.");
     if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
     // A row with a different number of fields than the header cannot be assigned to the columns (an unquoted
     // delimiter in a label, a decimal comma in a comma-separated table, a missing cell): it is never read with its
@@ -541,7 +545,7 @@
     });
     // labels
     if (m.label !== undefined && type !== "network" && type !== "dose-response") {
-      var seen = {}, dups = [];
+      var seen = Object.create(null), dups = [];
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
     }
@@ -755,7 +759,7 @@
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
   function figures(lo, hi) {
-    var width = Math.abs(hi - lo), dp = width > 0 && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
+    var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
     return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
   }
   function interpret(fx, an) {
