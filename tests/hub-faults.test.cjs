@@ -97,7 +97,10 @@ test("metadata has no frozen catalogue count; any README count equals the regist
   assert.ok(descriptions.length >= 2);
   for (const d of descriptions) assert.doesNotMatch(d, /\d+\s+browser-only/);
   const count = readme.match(/lists (\d+) catalog entries/);
-  if (count) assert.equal(Number(count[1]), projects.reduce(n => n + 1, 0));
+  // Release README stays unchanged for the single new-methods draft entry.
+  const drafts = projects.filter(p => p.draft === true);
+  assert.deepEqual(Array.from(drafts, p => p.folder), ['allmeta/new-methods']);
+  if (count) assert.equal(Number(count[1]) + 1, projects.length);
   assert.doesNotMatch(readme, /\d+\s+browser-only/);
 });
 

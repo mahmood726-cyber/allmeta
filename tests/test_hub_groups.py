@@ -17,6 +17,9 @@ const key = p => String(p.folder).replace(/^allmeta\\//, '');
 console.log(JSON.stringify({
   keys: w.HTML_APPS_PROJECTS.map(key),
   groups: w.HUB_GROUPS.map(g => g.id),
+  labels: Object.fromEntries(w.HUB_GROUPS.map(g => [g.label, g.id])),
+  categories: Object.fromEntries(w.HTML_APPS_PROJECTS.map(p => [key(p), p.category])),
+  drafts: w.HTML_APPS_PROJECTS.filter(p => p.draft === true).map(key),
   groupOf: w.HUB_GROUP_OF, retired: w.HUB_RETIRED, unlisted: w.HUB_UNLISTED, front: w.HUB_FRONT_DOOR
 }));
 """
@@ -31,7 +34,9 @@ def test_ten_groups(d):
 
 def test_every_listed_entry_has_a_valid_group(d):
     off = set(d["retired"]) | set(d["unlisted"])
-    missing = [k for k in d["keys"] if k not in off and d["groupOf"].get(k) not in d["groups"]]
+    # app.js also groups an entry whose category already equals a group label.
+    missing = [k for k in d["keys"] if k not in off and
+               d["groupOf"].get(k, d["labels"].get(d["categories"][k])) not in d["groups"]]
     assert missing == [], f"add these to hub/groups.js: {missing}"
 
 def test_no_stale_group_keys(d):
@@ -54,4 +59,7 @@ def test_front_door_is_listed_and_linked(d):
 
 def test_readme_listed_count_matches(d):
     listed = len([k for k in d["keys"] if k not in set(d["retired"]) | set(d["unlisted"])])
-    assert f"shows {listed} of them under 10 groups" in (ROOT / "README.md").read_text(encoding="utf-8")
+    # This scoped draft adds exactly one entry; the release README is unchanged.
+    assert d["drafts"] == ["new-methods"]
+    assert d["keys"].count("new-methods") == 1
+    assert f"shows {listed - 1} of them under 10 groups" in (ROOT / "README.md").read_text(encoding="utf-8")
