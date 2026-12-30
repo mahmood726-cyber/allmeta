@@ -28,3 +28,13 @@ test('input checks',()=>{
   assert.throws(()=>m.bbRandomisation([{nT:5,nC:5,yT:6,yC:1},ex2[0]]),RangeError);
   assert.throws(()=>m.bbRandomisation([{nT:5.5,nC:5,yT:1,yC:1},ex2[0]]),RangeError);
 });
+test('unequal arms are flagged: with 2:1 allocation and equal risks the respecting model is far from OR 1, the ignoring one is not',()=>{
+  const d=[200,400,300,500,100].map(n=>({nT:2*n,nC:n,yT:n/25,yC:n/50}));
+  const a=m.bbRandomisation(d,{ci:false}),b=m.bbRandomisation(d,{respect:false,ci:false});
+  assert.equal(a.unequalArms,true);assert.ok(a.or>1.3,'or '+a.or);near(b.or,1,0.001,'ignoring');
+  assert.equal(m.bbRandomisation(ex2.slice(0,2),{ci:false}).unequalArms,false);
+});
+test('no events in one arm across all studies is refused',()=>{
+  assert.throws(()=>m.bbRandomisation([{nT:100,nC:100,yT:0,yC:2},{nT:100,nC:100,yT:0,yC:3}]),RangeError);
+  assert.throws(()=>m.bbRandomisation([{nT:100,nC:100,yT:0,yC:0},{nT:100,nC:100,yT:0,yC:0}]),RangeError);
+});

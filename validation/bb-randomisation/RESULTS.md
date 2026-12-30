@@ -12,7 +12,19 @@ Method: Mathes T, Schulz M, Kuss O. arXiv:2606.27971 (2026, **CC BY 4.0**, so it
 | Different sizes, ignoring model | 4.04e14 (does not converge) | -0.2448 (finite; b0 capped at 18) |
 | Heterogeneity example, respecting model | 7.5e13 (does not converge) | -0.2422 (finite) |
 
-The last two rows differ: the paper's software reports a diverging estimate where our capped maximisation returns a finite one on a flat likelihood. Treat both as "not identified" and look at the boundary flag, not the number.
+The last two rows differ. In the third, the likelihood is flat as beta grows and the boundary flag is set: treat the estimate as "not identified". In the fourth, the flag is not set: the likelihood has an ordinary maximum at b0 = 5.55 (log-likelihood -22.0085; a grid over b0, b1 and the log odds ratio finds nothing higher, and it falls to -22.358 as beta grows), so the paper's software appears to have stopped without reaching it.
+
+## Unequal arms: do not use the respecting model
+It conditions on nT + nC only, so the split between the arms is treated as data. Five studies with exactly 2% risk in both arms (200 to 1,000 controls):
+
+| Treated : control | Odds ratio, respecting model |
+|---|---|
+| 1.2 : 1 | 1.19 |
+| 1.5 : 1 | 1.31 |
+| 2 : 1 | 1.38 |
+| 3 : 1 | 1.46 |
+
+The ignoring model gives 1.00 at 2 : 1. The result carries `unequalArms: true` when any study's arms differ by more than 10%.
 
 ## Not done / limits
 - Only the model, not the paper's simulation study (bias, coverage, power) and not its CABG example (numbers are in a figure).
