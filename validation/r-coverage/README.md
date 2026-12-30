@@ -1,5 +1,29 @@
 # R coverage report bundle
 
+The proposed 2026-12-29 renewal is documented in [RENEWAL.md](RENEWAL.md), including
+every changed disposition, old/new counts, exact R errors and local reproductions.
+It records execution commit `c32b31b98` and source-equivalent main `e9fe806d9` in
+R 4.6.0. The artifact's original reports retain stale first-round counts; the
+renewed reports here must be paired with that artifact's `raw/` and manifest.
+The five retained first-round candidate groups are historical findings, with
+repair notes; the new raw ledger has zero candidate-labelled records. This is
+a re-run report, not a numerical-correctness certification.
+
+The public HTML is read-only for this review. Its proposed JSON island was built
+into a local scratch preview; `checked-against-r/index.html` still contains the
+old report until a later production update. Existing public-page tests include
+old-snapshot assumptions (no re-run date and old candidate records); those tests
+need review alongside that later update.
+
+Use the script commands below as written. Direct `python -I verify.py` currently
+omits the sibling-module import directory and fails with `ModuleNotFoundError`;
+this packaging issue is separate from report verification. An isolated invocation
+can explicitly add only this known script directory before executing it:
+
+```text
+python -I -c "import pathlib,runpy,sys; p=pathlib.Path('validation/r-coverage/verify.py').resolve(); sys.path.insert(0,str(p.parent)); sys.argv=[str(p)]+sys.argv[1:]; runpy.run_path(str(p),run_name='__main__')" --reports
+```
+
 The committed files contain reviewed reports, a compact ledger, provenance, code,
 synthetic fixture specifications and a raw manifest. Raw executions are artifacts,
 not repository content. Raw-only references in the reports are plain paths marked

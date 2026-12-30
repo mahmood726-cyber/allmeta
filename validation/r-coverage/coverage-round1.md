@@ -1,5 +1,26 @@
 # R-comparison coverage audit
 
+Re-run on **2026-12-29** at commit `c32b31b98fa2e38934f5ce2491cff749c6099b40` in **R 4.6.0**, metafor 5.2-1 (Ubuntu 26.04.1). Page sources match main `e9fe806d96cf62f8b2467d01758d0b089736fc7d`; the execution commit differs only in the workflow. These are recorded comparisons, not a declaration of numerical correctness.
+
+| Generic disposition | Old | Re-run |
+|---|---:|---:|
+| agree_on_exposed_fields | 253 | 246 |
+| page_refused_R_returned | 64 | 72 |
+| R_could_not_run_raw | 19 | 24 |
+| candidate_defect | 2 | 0 |
+| candidate_range_refusal | 4 | 0 |
+| documented_stopping_rule | 5 | 5 |
+| both_refused | 33 | 33 |
+| no_finite_comparable_output | 4 | 4 |
+| guarded_internal_difference | 3 | 3 |
+
+The current raw ledger has no candidate-labelled records. The five candidate sections below preserve findings at `d091fe8`; they are historical, with subsequent repairs noted. Round-two old/new changes and all 24 R failures are in [RENEWAL.md](RENEWAL.md). The original raw bundle is unavailable; historical numerical passages refer to that old run, not the new manifest.
+
+
+Inventory renewal: 175 tracked index pages = 172 historical rows plus assumption-sliders, checked-against-r and review-checker, copied from the new raw inventory. No R execution is credited to these three pages. Historical rank values and new-page rank values belong to different snapshots; the original run selection is retained, not re-ranked.
+
+## Historical first-round narrative at d091fe8
+
 **Answer: the breadth of R comparisons is substantial, but it is not enough to claim numerical reliability across boundary inputs.** The new runs found five candidate page defects (one since repaired on main), and also cases where the page is more accurate than the default R result. No page code was changed.
 
 Mapped **172 tracked index pages** at `d091fe82baaa3bdbbb8ed03275397e61c8d5e324`. This includes nested landing pages, archives and aliases; they remain individually labelled. The engines each page loads are recorded in the CSV and dependency evidence. The root landing page loads `hub/projects.js`; `hub/index.html` does not exist in this checkout.
