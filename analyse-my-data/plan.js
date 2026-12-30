@@ -114,7 +114,7 @@
           ck.disabled = false; if (mine !== n || !p.isConnected) { st.textContent = "The plan changed while R was running, so this check no longer applies. Run the plan and check again."; return; }
           ro.hidden = false; if (!q.ok) { st.textContent = "R could not finish: " + q.error; ro.textContent = q.error; return; }
           var last = q.stdout.trim().split(/\r?\n/).pop(), m = /^(MATCH|MISMATCH) (\d+)\/(\d+)/.exec(last); ro.textContent = q.stdout; rcheck = q.stdout;
-          st.textContent = !m ? "R finished without a result: " + last : m[1] === "MATCH" ? "All " + m[2] + " numbers agree with R (" + pk.join(", ") + ")." : m[2] + " of " + m[3] + " numbers agree with R. The ones that differ are marked DIFFERS below.";
+          st.textContent = !m ? "R finished without a result: " + last : m[1] === "MATCH" ? "All " + m[2] + " numbers agree with R (" + pk.join(", ") + "). R was given the same columns as the page: this checks the arithmetic, not whether the right columns were used." : m[2] + " of " + m[3] + " numbers agree with R. The ones that differ are marked DIFFERS below.";
         });
       });
       p.appendChild(pre); [dl, cp, ck].forEach(function (b) { r.appendChild(b); }); p.appendChild(r); p.appendChild(st); p.appendChild(ro); return p;
