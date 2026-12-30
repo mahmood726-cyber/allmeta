@@ -92,6 +92,7 @@
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="plot-options.js"></script>
+  <script src="../cumulative-subgroup/subgroup-tests.js"></script>
   <script src="../hub/shared/results-export.js"></script>
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
@@ -613,10 +614,31 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       let firstRecord = true;
+      let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
+        if (firstRecord && parts.length >= 4 && /^(estimate|est|effect|yi)$/i.test(parts[1].trim()) && /^(se|sei|standard[ _-]?error)$/i.test(parts[2].trim())) {
+          firstRecord = false;
+          const cols = parts.slice(3).map(c => c.trim());
+          ext = { cols: cols, groupIdx: cols.findIndex(c => /^(subgroup|group)$/i.test(c)) };
+          continue;
+        }
+        if (ext) {
+          firstRecord = false;
+          const decimalX = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+          const eS = (parts[1] || "").trim(), sS = (parts[2] || "").trim();
+          const e = decimalX.test(eS) ? Number(eS) : NaN, sd = decimalX.test(sS) ? Number(sS) : NaN, vv = sd * sd;
+          if (parts.length < 3 || !Number.isFinite(e) || !Number.isFinite(sd)) { warnings.push("Line " + (i + 1) + ": estimate and SE must be complete finite numbers"); continue; }
+          if (!(sd > 0 && Number.isFinite(vv) && vv > 0 && Number.isFinite(1 / vv) && Number.isFinite(e / vv))) { warnings.push("Line " + (i + 1) + ": SE must be positive and numerically representable"); continue; }
+          if (parts.length > 3 + ext.cols.length) { warnings.push("Line " + (i + 1) + ": more fields than the header names (" + (3 + ext.cols.length) + "); the label cannot contain commas when the header has extra columns"); continue; }
+          const extra = {}; let grp = "";
+          ext.cols.forEach((c, ci) => { const val = (parts[3 + ci] || "").trim(); if (ci === ext.groupIdx) grp = val; else extra[c] = val; });
+          if (ext.groupIdx >= 0 && !grp) { warnings.push("Line " + (i + 1) + ": subgroup is empty; every study needs one when the header has a subgroup column"); continue; }
+          studies.push({ label: parts[0].trim() || ("Study " + (studies.length + 1)), est: e, se: sd, v: vv, group: grp, extra: extra });
+          continue;
+        }
         const estStr = (parts[parts.length - 2] || "").trim();
         const seStr = (parts[parts.length - 1] || "").trim();
         const header = firstRecord && parts.length >= 3 &&
@@ -889,8 +911,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const BOTTOM = O.axisLabelLeft || O.axisLabelRight ? Math.max(110, od("marginBottom", 110)) : od("marginBottom", 110);
       const EXTRA = [["showLower", "lower", "headerLower", "Lower"], ["showUpper", "upper", "headerUpper", "Upper"], ["showZ", "z", "headerZ", "z"], ["showP", "p", "headerP", "p"]].filter(c => O[c[0]]);
       const gapR = od("plotGapRight", 0);
+      const userNames = O.userCols === false ? [] : Array.from(new Set(studies.flatMap(s => Object.keys(s.extra || {}))));
+      const uW = od("userColWidth", 90);
       const EST_W = showEst ? 170 : 0, W_W = showW ? 60 + colGap : 0, SE_W = showSE ? 55 + colGap : 0, EXTRA_W = EXTRA.length * (60 + colGap);
-      const RIGHT = (showW || showSE || EXTRA.length ? Math.max(180, od("marginRight", 180)) : od("marginRight", 180)) + W_W + SE_W + EXTRA_W + gapR;
+      const RIGHT = (showW || showSE || EXTRA.length ? Math.max(180, od("marginRight", 180)) : od("marginRight", 180)) + W_W + SE_W + EXTRA_W + gapR + userNames.length * uW;
       const padTop = od("padRowsTop", 0), padBot = od("padRowsBottom", 0);
       // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
       // names longer still are shortened, with the full text as a tooltip).
@@ -904,13 +928,33 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       };
       const rowH = od("rowHeight", 22);
       const k = studies.length;
+      // Subgroups (a "subgroup" column in the input): rows = heading, studies, subgroup pooled row; meta::metagen(subgroup = ...)
+      const grouped = O.subgroupShow !== false && studies.some(s => s.group);
+      let sgRes = null, sgErr = "";
+      const rows = [];
+      if (grouped) {
+        let names = Array.from(new Set(studies.map(s => s.group || "(none)")));
+        if (O.subgroupOrder === "alpha") names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        try {
+          sgRes = window.AlmSubgroupTests.analyze(studies.map(s => ({ yi: s.est, vi: s.v, group: s.group || "(none)" })),
+            { method: od("subgroupMethod", "PM"), tau: od("subgroupTau", "separate"), ci: od("subgroupCI", "HK") });
+        } catch (e) { sgErr = e && e.message ? e.message : String(e); }
+        names.forEach(nm => {
+          if (O.subgroupHeadings !== false) rows.push({ t: "head", name: nm });
+          studies.forEach((st, i) => { if ((st.group || "(none)") === nm) rows.push({ t: "study", s: st, i: i }); });
+          const g = sgRes && sgRes.groups.find(x => x.name === nm);
+          if (g) rows.push({ t: "sub", g: g });
+        });
+      } else studies.forEach((st, i) => rows.push({ t: "study", s: st, i: i }));
+      const nR = rows.length;
+      const testRow = grouped && O.subgroupTest !== false ? 18 : 0;
       const hasPooled = !!fe && (showFE || showRE);
       const reHasPI = !!(re && isFinite(re.piLo) && isFinite(re.piHi)) && showRE && showPIo;
       const pGap = od("pooledGap", 18);
       // Pooled block: FE diamond + RE diamond + (PI band if k>=3); rows at 18, then pGap apart (PI pGap-4)
       const nPool = (showFE ? 1 : 0) + (showRE && re ? 1 : 0);
       const lastOff = 18 + Math.max(0, nPool - 1) * pGap + (reHasPI ? pGap - 4 : 0);
-      const bodyH = (k + padTop + padBot) * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0);
+      const bodyH = (nR + padTop + padBot) * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0) + testRow;
       const PLOT_W = od("plotWidth", 360);
       const W = LEFT + PLOT_W + RIGHT;
       const H = TOP + bodyH + BOTTOM;
@@ -922,6 +966,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (cl < lo) lo = cl;
         if (ch > hi) hi = ch;
       }
+      if (sgRes) for (const g of sgRes.groups) { if (Number.isFinite(g.lo) && g.lo < lo) lo = g.lo; if (Number.isFinite(g.hi) && g.hi > hi) hi = g.hi; }
       if (hasPooled) {
         if (showFE) { if (fe.lo < lo) lo = fe.lo; if (fe.hi > hi) hi = fe.hi; }
         if (showRE && re) { if (re.lo < lo) lo = re.lo; if (re.hi > hi) hi = re.hi; }
@@ -1022,10 +1067,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       let xx = colEst + EST_W;
       const xcols = EXTRA.map(c => { const o2 = { id: c[1], x: xx, hdr: od(c[2], c[3]) }; xx += 60 + colGap; return o2; });
       const colW = xx;
+      const colUser0 = colW + W_W + SE_W;
       const colSE = colW + W_W;
       p.push("<text x=\"" + lx + "\" y=\"58\" text-anchor=\"" + lAnch + "\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerStudy", "Study")) + "</text>");
       if (showEst) p.push("<text x=\"" + colEst + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(lab.re ? "Est [95% CI]" : od("headerEst", "Est [95% CI]")) + "</text>");
       for (const c of xcols) p.push("<text x=\"" + c.x + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(c.hdr) + "</text>");
+      userNames.forEach((nm, ui) => p.push("<text x=\"" + (colUser0 + ui * uW) + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(nm) + "</text>"));
       if (O.plotHeader) p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"58\" text-anchor=\"middle\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(O.plotHeader) + "</text>");
       if (O.headerLine) p.push("<line x1=\"8\" y1=\"66\" x2=\"" + (W - 8) + "\" y2=\"66\" stroke=\"" + od("headerLineColor", "#7a8294") + "\" stroke-width=\"1\"/>");
       if (showW) p.push("<text x=\"" + colW + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerWeight", "Weight")) + "</text>");
@@ -1034,8 +1081,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       if (O.plotFill) p.push("<rect x=\"" + LEFT + "\" y=\"" + (TOP - 5) + "\" width=\"" + PLOT_W + "\" height=\"" + (bodyH + 19) + "\" fill=\"" + od("plotFillColor", "#f7f9fb") + "\"/>");
       // Zebra stripes and row separators (behind everything else)
       const S0 = TOP + padTop * rowH;
-      if (O.zebra) for (let i = 0; i < k; i += 2) p.push("<rect x=\"0\" y=\"" + (S0 + i * rowH) + "\" width=\"" + W + "\" height=\"" + rowH + "\" fill=\"" + od("zebraColor", "#f3f5f8") + "\"/>");
-      if (O.rowSeparators) for (let i = 1; i < k; i++) p.push("<line x1=\"0\" y1=\"" + (S0 + i * rowH) + "\" x2=\"" + W + "\" y2=\"" + (S0 + i * rowH) + "\" stroke=\"#e3e6ea\" stroke-width=\"0.5\"/>");
+      if (O.zebra) for (let i = 0; i < nR; i += 2) p.push("<rect x=\"0\" y=\"" + (S0 + i * rowH) + "\" width=\"" + W + "\" height=\"" + rowH + "\" fill=\"" + od("zebraColor", "#f3f5f8") + "\"/>");
+      if (O.rowSeparators) for (let i = 1; i < nR; i++) p.push("<line x1=\"0\" y1=\"" + (S0 + i * rowH) + "\" x2=\"" + W + "\" y2=\"" + (S0 + i * rowH) + "\" stroke=\"#e3e6ea\" stroke-width=\"0.5\"/>");
 
       // Axis ticks are computed here because gridlines are drawn first
       const axisY = TOP + bodyH + 14; // Always below pooled diamonds and PI.
@@ -1048,7 +1095,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       if (O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) {
         const rs = O.refStyle || "dashed";
         const dash = rs === "solid" ? "" : " stroke-dasharray=\"" + (rs === "dotted" ? "1 3" : "3 3") + "\"";
-        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20) + "\" stroke=\"" + od("refColor", "#7a8294") + "\"" + dash + " stroke-width=\"" + od("refWidth", 1) + "\"/>");
+        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20 - testRow) + "\" stroke=\"" + od("refColor", "#7a8294") + "\"" + dash + " stroke-width=\"" + od("refWidth", 1) + "\"/>");
       }
 
       if (O.plotFrame) p.push("<rect x=\"" + LEFT + "\" y=\"" + (TOP - 5) + "\" width=\"" + PLOT_W + "\" height=\"" + (bodyH + 19) + "\" fill=\"none\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
@@ -1071,9 +1118,23 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const numCol = od("numColor", "#15181d");
       const arrowHead = (xe, y, dir) => "<polygon points=\"" + (xe + dir * 5) + "," + y + " " + xe + "," + (y - 3.5) + " " + xe + "," + (y + 3.5) + "\" fill=\"" + ciCol + "\"/>";
 
-      for (let i = 0; i < k; i++) {
-        const s = studies[i];
-        const y = S0 + (i + 0.5) * rowH;
+      for (let ri = 0; ri < nR; ri++) {
+        const row = rows[ri];
+        const y = S0 + (ri + 0.5) * rowH;
+        if (row.t === "head") {
+          p.push("<text x=\"12\" y=\"" + (y + 4) + "\" font-size=\"" + labSize + "\" font-weight=\"700\" fill=\"" + od("labelColor", "#15181d") + "\">" + escapeXml(row.name) + "</text>");
+          continue;
+        }
+        if (row.t === "sub") {
+          const g = row.g, sc2 = od("colorRE", "#2c5e8a"), dh = od("diamondHalf", 6) * 0.8;
+          p.push("<polygon points=\"" + [x(g.lo) + "," + y, x(g.est) + "," + (y - dh), x(g.hi) + "," + y, x(g.est) + "," + (y + dh)].join(" ") + "\" fill=\"" + sc2 + "\" stroke=\"" + sc2 + "\" stroke-width=\"1\"" + clip + "/>");
+          p.push("<text x=\"" + lx + "\" y=\"" + (y + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"" + labSize + "\" font-style=\"italic\" fill=\"#15181d\">" + escapeXml(od("labelSub", "Subtotal (RE)") + (O.subgroupShowTau2 ? ", \u03c4\u00b2 = " + fmtTau2(g.tau2) : "") + " k=" + g.k) + "</text>");
+          if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(g.est, g.lo, g.hi)) + "</text>");
+          for (const c of xcols) { if (c.id === "lower" || c.id === "upper") p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(N(fmt(c.id === "lower" ? g.lo : g.hi, estDp))) + "</text>"); }
+          if (showSE && Number.isFinite(g.se)) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N(g.se.toFixed(od("seDecimals", 3))) + "</text>");
+          continue;
+        }
+        const s = row.s, i = row.i;
         const cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         // Label
         p.push("<text x=\"" + lx + "\" y=\"" + (y + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"" + labSize + "\"" + (O.labelBold ? " font-weight=\"700\"" : "") + (O.labelItalic ? " font-style=\"italic\"" : "") + " fill=\"" + od("labelColor", "#15181d") + "\">" + labelText(nameOf(s, i)) + "</text>");
@@ -1114,12 +1175,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N((100 * wp).toFixed(od("weightDecimals", 1))) + "%</text>");
         }
         if (showSE) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N(s.se.toFixed(od("seDecimals", 3))) + "</text>");
+        userNames.forEach((nm, ui) => p.push("<text x=\"" + (colUser0 + ui * uW) + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" fill=\"" + numCol + "\">" + escapeXml((s.extra && s.extra[nm]) || "") + "</text>"));
       }
 
       // Pooled diamond
       if (hasPooled) {
-        if (O.pooledSeparator) p.push("<line x1=\"" + (LEFT - 8) + "\" y1=\"" + (S0 + (k + padBot) * rowH + 3) + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + (S0 + (k + padBot) * rowH + 3) + "\" stroke=\"#7a8294\" stroke-width=\"0.8\"/>");
-        const diamondY = S0 + (k + padBot) * rowH + 18;
+        if (O.pooledSeparator) p.push("<line x1=\"" + (LEFT - 8) + "\" y1=\"" + (S0 + (nR + padBot) * rowH + 3) + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + (S0 + (nR + padBot) * rowH + 3) + "\" stroke=\"#7a8294\" stroke-width=\"0.8\"/>");
+        const diamondY = S0 + (nR + padBot) * rowH + 18;
         const dHalf = od("diamondHalf", 6);
         const pw = O.pooledBold === false ? "400" : "600";
         function diamond(est, l, h, y, color, label, se, isFE) {
@@ -1141,7 +1203,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (showFE) { diamond(fe.mu, fe.lo, fe.hi, yy, od("colorFE", "#b05a1c"), od("labelFE", "FE (IV)") + kSuf, fe.se, true); yy += pGap; }
         if (re && showRE) {
           const yRE = yy;
-          if (O.pooledLine) p.push("<line x1=\"" + x(re.mu) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(re.mu) + "\" y2=\"" + (S0 + (k + padBot) * rowH + 4) + "\" stroke=\"" + od("colorRE", "#2c5e8a") + "\" stroke-dasharray=\"2 3\" stroke-width=\"1\"" + clip + "/>");
+          if (O.pooledLine) p.push("<line x1=\"" + x(re.mu) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(re.mu) + "\" y2=\"" + (S0 + (nR + padBot) * rowH + 4) + "\" stroke=\"" + od("colorRE", "#2c5e8a") + "\" stroke-dasharray=\"2 3\" stroke-width=\"1\"" + clip + "/>");
           diamond(re.mu, re.lo, re.hi, yRE, od("colorRE", "#2c5e8a"), lab.re || od("labelRE", "RE (HKSJ)") + kSuf, re.se, false);
           // Prediction interval — dashed line with end-caps below the RE diamond.
           // Cochrane Handbook v6.5: PI uses t_{k-1}; undefined for k<2.
@@ -1167,6 +1229,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         }
       }
 
+      if (testRow) {
+        const ty = S0 + (nR + padBot) * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0) + 12;
+        const b = sgRes && sgRes.between;
+        const pt = b && Number.isFinite(b.p) ? (b.p < 0.0001 ? "<0.0001" : b.p.toFixed(4)) : "--";
+        const txt = sgRes ? "Test for subgroup differences (" + od("subgroupTau", "separate") + " \u03c4\u00b2, " + (od("subgroupCI", "HK") === "HK" ? "Hartung-Knapp" : "Wald") + "): Q = " + N(fmt(b.Q, 2)) + ", df = " + b.df + ", p = " + N(pt)
+          : "Subgroup pooling unavailable: " + sgErr;
+        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + ty + "\" font-size=\"11\" font-style=\"italic\" fill=\"#15181d\">" + escapeXml(txt) + "</text>");
+      }
       // X-axis
       if (O.axisShowLine !== false) p.push("<line x1=\"" + LEFT + "\" y1=\"" + axisY + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + axisY + "\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
       const tickStep = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
