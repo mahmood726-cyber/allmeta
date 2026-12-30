@@ -403,6 +403,15 @@
   function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, baselines: st.baselines, thresholds: st.thresholds, plan: st.plan }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
+  $("data").addEventListener("input", function () {
+    if (!st) return;
+    st = null;
+    $("settings").hidden = true;
+    $("out").hidden = true;
+    $("reportx").textContent = "";
+    $("reportx").hidden = true;
+    $("load-msg").textContent = "Input changed — show the dashboard again to update the results and report.";
+  });
   $("planfirst").addEventListener("click", function () { load($("data").value, null, true); });
   var MULTI = "outcome,domain,study,year,rob,events_treatment,n_treatment,events_control,n_control\nDeath from any cause,benefit,M1,2008,low,30,400,42,400\nDeath from any cause,benefit,M2,2010,low,22,350,31,340\nDeath from any cause,benefit,M3,2012,some,15,200,20,210\nDeath from any cause,benefit,M4,2014,low,80,1500,105,1500\nDeath from any cause,benefit,M5,2016,high,9,120,12,118\nDeath from any cause,benefit,M6,2018,low,41,800,55,790\nDeath from any cause,benefit,M7,2020,some,12,180,14,175\nHospital admission,benefit,H1,2009,low,20,300,24,300\nHospital admission,benefit,H2,2011,some,18,250,19,255\nHospital admission,benefit,H3,2013,high,25,400,24,405\nHospital admission,benefit,H4,2015,low,150,2000,210,2000\nHospital admission,benefit,H5,2017,some,14,220,15,215\nHospital admission,benefit,H6,2019,low,22,310,25,300\nSerious adverse events,harm,S1,2008,low,20,400,18,400\nSerious adverse events,harm,S2,2010,low,15,350,16,340\nSerious adverse events,harm,S3,2012,some,9,200,8,210\nSerious adverse events,harm,S4,2014,low,52,1500,45,1500\nSerious adverse events,harm,S5,2015,high,6,120,4,118\nSerious adverse events,harm,S6,2017,low,30,800,27,790\nSerious adverse events,harm,S7,2019,some,8,180,9,175\nSerious adverse events,harm,S8,2021,low,25,600,21,610\nNausea,harm,N1,2009,low,40,200,15,200\nNausea,harm,N2,2011,some,60,300,25,300\nNausea,harm,N3,2013,low,25,150,22,150\nNausea,harm,N4,2015,low,90,500,30,500\nNausea,harm,N5,2017,high,12,100,10,100\nNausea,harm,N6,2019,some,70,400,45,400\n"; // ARTIFICIAL numbers made up to show the layout; not from any real trial
   $("ex2").addEventListener("click", function () { $("data").value = MULTI; load(MULTI); });
