@@ -62,3 +62,9 @@ test('presets and the panel controls work; the download carries the settings', a
 });
 import { readFileSync } from 'node:fs';
 function require_fs(p) { return readFileSync(p, 'utf8'); }
+
+test('more settings: highlight, opacity, frame, border, header colour, reference label', async ({ page }) => {
+  await setOpt(page, { highlightSig: true, markerOpacity: 0.5, plotFrame: true, pageBorder: true, headerColor: '#ff0000', refLabel: 'No effect', hetPrefix: 'Heterogeneity:' });
+  const svg = await svgOf(page);
+  for (const t of ['opacity="0.5"', 'fill="#ff0000"', 'No effect', 'Heterogeneity:', 'stroke="#cbd2d9"']) expect(svg).toContain(t);
+});

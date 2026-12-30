@@ -27,6 +27,13 @@
     o("axisTitleShow", "Show axis title", YN, true),
     o("axisTitleFont", "Axis title font size", "num", 11, { min: 6, max: 24 }),
     o("axisColor", "Axis colour", "color", "#15181d"),
+    o("axisTitleBold", "Axis title in bold", YN, false),
+    o("axisTitleColor", "Axis title colour", "color", "#15181d"),
+    o("tickLabelColor", "Tick label colour", "color", "#5c6470"),
+    o("plotFrame", "Frame around the plot area", YN, false),
+    o("plotFill", "Shade the plot area", YN, false),
+    o("plotFillColor", "Plot area shading colour", "color", "#f7f9fb"),
+    o("refLabel", "Text above the reference line (e.g. No effect)", "text", ""),
     o("gridlines", "Vertical gridlines at ticks", YN, false),
     o("gridColor", "Gridline colour", "color", "#e3e6ea"),
     o("plotWidth", "Plot area width (px)", "num", 360, { min: 120, max: 1200 }),
@@ -57,7 +64,13 @@
     o("labelColor", "Study name colour", "color", "#15181d"),
     o("headerStudy", "Header of name column", "text", "Study"),
     o("headerBold", "Column headers in bold", YN, true),
-    o("showOrder", "Number the studies (1, 2, 3 ...)", YN, false)
+    o("showOrder", "Number the studies (1, 2, 3 ...)", YN, false),
+    o("markerOpacity", "Marker opacity (0.1 to 1)", "num", 1, { min: 0.1, max: 1, step: 0.1 }),
+    o("ciOpacity", "Interval line opacity (0.1 to 1)", "num", 1, { min: 0.1, max: 1, step: 0.1 }),
+    o("headerColor", "Column header colour", "color", "#5c6470"),
+    o("headerSize", "Column header font size", "num", 11, { min: 6, max: 24 }),
+    o("highlightSig", "Mark studies whose interval excludes the null (outlined marker)", YN, false),
+    o("highlightColor", "Colour of those markers", "color", "#c0392b")
   ]);
   G("Columns", [
     o("showEst", "Estimate [CI] column", YN, true),
@@ -91,7 +104,11 @@
     o("pooledBold", "Pooled labels in bold", YN, true),
     o("pooledLine", "Dashed line down from the random-effects estimate", YN, false),
     o("piStyle", "Prediction interval style", "sel", "dashed", { opts: ["dashed", "solid", "diamond"] }),
-    o("pooledSeparator", "Line above the pooled rows", YN, false)
+    o("pooledSeparator", "Line above the pooled rows", YN, false),
+    o("pooledLabelSize", "Pooled label font size", "num", 12, { min: 6, max: 28 }),
+    o("diamondOpacity", "Diamond opacity (0.1 to 1)", "num", 1, { min: 0.1, max: 1, step: 0.1 }),
+    o("diamondOutlineColor", "Diamond outline colour (empty = same as fill)", "text", ""),
+    o("piWidth", "Prediction interval line width", "num", 1.5, { min: 0.5, max: 6, step: 0.5 })
   ]);
   G("Heterogeneity text", [
     o("hetShow", "Show heterogeneity line", YN, true),
@@ -101,7 +118,9 @@
     o("hetK", "k", YN, true),
     o("hetSize", "Font size", "num", 10, { min: 6, max: 24 }),
     o("hetAlign", "Alignment", "sel", "center", { opts: ["center", "left", "right"] }),
-    o("hetColor", "Colour", "color", "#5c6470")
+    o("hetColor", "Colour", "color", "#5c6470"),
+    o("hetPrefix", "Text before the line (e.g. Heterogeneity:)", "text", ""),
+    o("hetBold", "Bold", YN, false)
   ]);
   G("Title and text", [
     o("titleShow", "Show title", YN, true),
@@ -117,7 +136,12 @@
     o("background", "Background colour", "color", "#ffffff"),
     o("marginTop", "Top margin (px)", "num", 80, { min: 40, max: 200 }),
     o("marginBottom", "Bottom margin (px)", "num", 110, { min: 60, max: 300 }),
-    o("marginRight", "Right margin (px)", "num", 180, { min: 40, max: 500 })
+    o("marginRight", "Right margin (px)", "num", 180, { min: 40, max: 500 }),
+    o("subtitleColor", "Subtitle colour", "color", "#5c6470"),
+    o("footnoteColor", "Footnote colour", "color", "#5c6470"),
+    o("footnoteAlign", "Footnote alignment", "sel", "left", { opts: ["left", "center", "right"] }),
+    o("pageBorder", "Border around the whole figure", YN, false),
+    o("pageBorderColor", "Border colour", "color", "#cbd2d9")
   ]);
 
   var DEF = {}; S.forEach(function (g) { g.items.forEach(function (it) { DEF[it.key] = it.def; }); });
