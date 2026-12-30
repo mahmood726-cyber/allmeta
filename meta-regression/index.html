@@ -699,9 +699,9 @@
       if (studies.length < 4) return say("The prediction interval needs 4 studies.");
       const x = studies.map(s => s.x), x0 = t === "" ? x.reduce((a, q) => a + q, 0) / x.length : (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN);
       if (!isFinite(x0)) return say("Enter a number, or leave the box empty for the mean of the studies.");
-      try { _newStudy = window.AlmMetaregPrediction.interval(studies.map(s => s.est), studies.map(s => s.v), x, x0); } catch (e) { return say("No prediction interval: " + e.message + "."); }
+      try { _newStudy = window.AlmMetaregPrediction.interval(studies.map(s => s.est), studies.map(s => s.v), x, x0, 0.95, { t: true }); } catch (e) { return say("No prediction interval: " + e.message + "."); }
       say("In a new study with moderator value " + (t === "" ? fmt(x0, 2) + " (the mean of the studies)" : t) + ", the true effect is expected in the range " + fmt(_newStudy.lo, 3) + " to " + fmt(_newStudy.hi, 3) + " (95%). " +
-        "This carries the uncertainty in τ² and uses the normal distribution; the card “95% PI” above, like metafor's predict(), takes τ² as known and uses a t distribution, so the two can differ in either direction (with few studies this one is often the narrower)." +
+        "This carries the uncertainty in τ² and uses t distributions on k−2 degrees of freedom, as the card “95% PI” above and metafor's predict() do, which take τ² as known; it is therefore not narrower than they are." +
         (_newStudy.outside ? " This value is outside the range of the studies (" + Math.min.apply(null, x) + " to " + Math.max.apply(null, x) + "), so the prediction extends the line beyond the data." : ""));
     }
 

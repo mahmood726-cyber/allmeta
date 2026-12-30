@@ -42,21 +42,26 @@
     }
     return out;
   }
-  function limit(ns, p) {
-    var F = function (q) { return ns.reduce(function (s, n) { return s + n.w * pnorm((q - n.m) / n.s); }, 0); }, c = ns[0].m, h = ns[ns.length - 1].s, lo = c - h, hi = c + h, m, i;
+  // t distribution function with df degrees of freedom (from the two-sided tail)
+  function pt(z, df) { var tail = D.ptTwo(Math.abs(z), df) / 2; return z >= 0 ? 1 - tail : tail; }
+  function limit(ns, p, df) {
+    var cdf = df ? function (z) { return pt(z, df); } : pnorm;
+    var F = function (q) { return ns.reduce(function (s, n) { return s + n.w * cdf((q - n.m) / n.s); }, 0); }, c = ns[0].m, h = ns[ns.length - 1].s, lo = c - h, hi = c + h, m, i;
     while (F(lo) > p) { h *= 2; lo = c - h; }
     while (F(hi) < p) { h *= 2; hi = c + h; }
     for (i = 0; i < 200 && hi - lo > 1e-13 * (Math.abs(lo) + Math.abs(hi) + h); i++) { m = (lo + hi) / 2; if (F(m) < p) lo = m; else hi = m; }
     return (lo + hi) / 2;
   }
   /* y: effects, v: variances, x: moderator, x0: value for the new study, level (0.95). Needs 4 studies. */
-  function interval(y, v, x, x0, level) {
-    level = level == null ? 0.95 : level; var k = y.length;
+  // opts.t = true: each component is a t distribution on k-2 degrees of freedom (as the usual interval, metafor::predict with
+  // test = "knha") instead of a normal; never narrower, and the default for the page. Without it the components are normal.
+  function interval(y, v, x, x0, level, opts) {
+    level = level == null ? 0.95 : level; var k = y.length, df = opts && opts.t ? k - 2 : 0;
     if (k < 4 || v.length !== k || x.length !== k) throw new Error("at least 4 studies are needed");
     if (!y.every(isFinite) || !x.every(isFinite) || !isFinite(x0) || !v.every(function (q) { return q > 0 && isFinite(q); })) throw new Error("effects and moderator must be numbers and variances above 0");
     if (x.every(function (q) { return q === x[0]; })) throw new Error("the moderator does not vary");
     var ns = nodes(y, x, v, x0); ns.forEach(function (n) { n.s = Math.sqrt(n.tau2 + n.V); });
-    return { k: k, x0: x0, level: level, lo: limit(ns, (1 - level) / 2), hi: limit(ns, (1 + level) / 2), pTau0: ns[0].tau2 === 0 ? ns[0].w : 0,
+    return { k: k, x0: x0, level: level, lo: limit(ns, (1 - level) / 2, df), hi: limit(ns, (1 + level) / 2, df), t: !!df, pTau0: ns[0].tau2 === 0 ? ns[0].w : 0,
       outside: x0 < Math.min.apply(null, x) || x0 > Math.max.apply(null, x) };
   }
 
@@ -73,7 +78,7 @@
       "  p0 <- up(0); u <- if (p0 < 1) p0 + (1 - p0) * (seq_len(M) - .5) / M else numeric(0)",
       "  solve1 <- function(q) { hi <- 1 / sum(1 / v); while (up(hi) < q) hi <- hi * 4; uniroot(function(t) up(t) - q, c(0, hi), tol = 1e-13 * hi, maxiter = 1e4)$root }",
       "  t2 <- c(0, vapply(u, solve1, 0)); w <- c(p0, rep((1 - p0) / M, length(u))); f <- vapply(t2, fit, numeric(3)); s <- sqrt(t2 + f[\"V\", ])",
-      "  lim <- function(p) uniroot(function(q) sum(w * pnorm((q - f[\"m\", ]) / s)) - p, range(f[\"m\", ]) + c(-1, 1) * 10 * max(s), tol = 1e-12 * max(s), maxiter = 1e4)$root",
+      "  lim <- function(p) uniroot(function(q) sum(w * " + (r.t ? "pt((q - f[\"m\", ]) / s, df)" : "pnorm((q - f[\"m\", ]) / s)") + ") - p, range(f[\"m\", ]) + c(-1, 1) * 10 * max(s), tol = 1e-12 * max(s), maxiter = 1e4)$root",
       "  c(lo = lim((1 - level) / 2), hi = lim((1 + level) / 2))",
       "}",
       "here <- predict_new(yi, vi, xi, x0, level); page <- c(lo = " + r.lo + ", hi = " + r.hi + ")",

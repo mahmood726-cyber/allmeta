@@ -26,9 +26,12 @@ test('the interval on screen equals R on every reference data set', async ({ pag
   for (const s of ref.sets) {
     await run(page, lines(s), s.x0);
     const got = await page.evaluate(() => window.__almNewStudy());
-    expect(Math.abs(got.lo - s.lo), s.name).toBeLessThan(1e-7);
-    expect(Math.abs(got.hi - s.hi), s.name).toBeLessThan(1e-7);
-    await expect(page.locator('#new-study')).toContainText(`${s.lo.toFixed(3)} to ${s.hi.toFixed(3)}`);
+    // The page uses t components (k-2 df): never narrower than the normal-component interval R reproduces
+    // (that one is checked to 1e-7 in unit/metareg-prediction.test.mjs).
+    expect(got.t, s.name).toBe(true);
+    expect(got.lo, s.name).toBeLessThan(s.lo);
+    expect(got.hi, s.name).toBeGreaterThan(s.hi);
+    await expect(page.locator('#new-study')).toContainText(`${got.lo.toFixed(3)} to ${got.hi.toFixed(3)}`);
   }
   expect(errors).toEqual([]);
 });
