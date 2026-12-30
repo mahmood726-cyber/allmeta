@@ -1,0 +1,44 @@
+/** Bug hunt 30 Dec: awkward but ordinary pasted data on "Analyse my data". */
+import { test, expect } from '@playwright/test';
+
+async function analyse(page, text) {
+  await page.goto('/analyse-my-data/index.html');
+  await page.locator('#data').fill(text);
+  await page.locator('#go').click();
+  await page.waitForTimeout(900);
+  return page.locator('#out').innerText();
+}
+
+test('a typographic minus (U+2212, copied from a PDF) is read as a minus sign', async ({ page }) => {
+  const out = await analyse(page, 'study,yi,sei\nA,\u22120.42,0.20\nB,\u22120.18,0.15\nC,\u22120.65,0.31\n');
+  expect(out).toContain('Pooled effect: -0.329');
+  expect(out).not.toContain('non-numeric');
+});
+
+test('identical effects show tidy numbers, not 15 digits', async ({ page }) => {
+  const out = await analyse(page, 'study,yi,sei\nA,-0.4,0.20\nB,-0.4,0.15\nC,-0.4,0.3\n');
+  expect(out).toContain('Pooled effect: -0.400');
+  for (const id of ['#methods', '#out .big']) {
+    const t = await page.locator(id).first().innerText();
+    expect(t, id).not.toMatch(/\d\.\d{6,}/);
+  }
+});
+
+test('forest plot: a typographic minus in the pasted studies is read as a minus sign', async ({ page }) => {
+  await page.goto('/forest-plot/index.html');
+  await page.locator('#f-data').fill('A,\u22120.42,0.2\nB,\u22120.18,0.15\nC,\u22120.65,0.31');
+  await page.locator('#f-data').dispatchEvent('input');
+  await page.waitForTimeout(900);
+  await expect(page.locator('#warn-banner')).not.toContainText('Analysis blocked');
+  await expect(page.locator('#stats-wrap')).toContainText('-0.3');
+});
+
+test('publication-bias tests: a typographic minus in the pasted studies is read as a minus sign', async ({ page }) => {
+  await page.goto('/pubbias-tests/index.html');
+  await page.locator('#src').fill('\u22120.25, 0.08\n\u22120.40, 0.12\n\u22120.1, 0.05\n\u22120.3, 0.1\n\u22120.2, 0.09');
+  await page.locator('#btn-run').click();
+  await page.waitForTimeout(900);
+  const body = await page.locator('#body').innerText();
+  expect(body).toContain('Egger');
+  expect(body).not.toContain('is not a number');
+});
