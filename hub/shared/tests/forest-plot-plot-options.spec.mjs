@@ -68,3 +68,17 @@ test('more settings: highlight, opacity, frame, border, header colour, reference
   const svg = await svgOf(page);
   for (const t of ['opacity="0.5"', 'fill="#ff0000"', 'No effect', 'Heterogeneity:', 'stroke="#cbd2d9"']) expect(svg).toContain(t);
 });
+
+test('typed colours cannot add markup, the largest mark is never below the smallest, columns stay inside', async ({ page }) => {
+  await setOpt(page, { diamondOutlineColor: 'red" onload="1', markerOutline: '"/><script>1</script>' });
+  expect(await page.locator('#svg-host [onload], #svg-host script').count()).toBe(0);
+  await setOpt(page, { diamondOutlineColor: '', markerOutline: '', markerMin: 12, markerMax: 4, showWeight: true, showSE: true, marginRight: 150 });
+  const r = await page.evaluate(() => {
+    const svg = document.querySelector('#svg-host svg'), W = svg.viewBox.baseVal.width;
+    return { widths: [...svg.querySelectorAll('rect[fill="#2c5e8a"]')].map(e => +e.getAttribute('width')),
+      over: [...svg.querySelectorAll('text')].filter(t => { const b = t.getBBox(); return b.x + b.width > W + 1; }).length };
+  });
+  expect(Math.min(...r.widths)).toBe(12);
+  expect(Math.max(...r.widths)).toBe(12);
+  expect(r.over).toBe(0);
+});

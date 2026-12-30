@@ -867,9 +867,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const showFE = O.showFE !== false, showRE = O.showRE !== false, showPIo = O.showPI !== false;
       const showEst = O.showEst !== false, showW = !!O.showWeight, showSE = !!O.showSE;
       const colGap = od("colGap", 0);
-      const TOP = od("marginTop", 80), BOTTOM = od("marginBottom", 110);
+      const TOP = od("marginTop", 80);
+      // "Favours" labels and extra columns need room: small margins must not cut them off
+      const BOTTOM = O.axisLabelLeft || O.axisLabelRight ? Math.max(110, od("marginBottom", 110)) : od("marginBottom", 110);
       const EST_W = showEst ? 170 : 0, W_W = showW ? 60 + colGap : 0, SE_W = showSE ? 55 + colGap : 0;
-      const RIGHT = od("marginRight", 180) + W_W + SE_W;
+      const RIGHT = (showW || showSE ? Math.max(180, od("marginRight", 180)) : od("marginRight", 180)) + W_W + SE_W;
       // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
       // names longer still are shortened, with the full text as a tooltip).
       const longest = Math.max(0, ...studies.map((s, i) => labelWidth(nameOf(s, i))));
@@ -1024,7 +1026,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         return mx;
       })();
       const wSumFE = studies.reduce((a, s) => a + wFixed(s), 0), wSumRE = studies.reduce((a, s) => a + wRand(s), 0);
-      const mMin = od("markerMin", 4), mMax = od("markerMax", 12);
+      const mMin = od("markerMin", 4), mMax = Math.max(mMin, od("markerMax", 12));   // never larger marks for smaller weights
       const ciCol = od("ciColor", "#15181d"), ciW = od("ciWidth", 1);
       const mCol = od("markerColor", "#2c5e8a");
       const mOp = od("markerOpacity", 1) < 1 ? " opacity=\"" + O.markerOpacity + "\"" : "";
@@ -1081,7 +1083,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const pw = O.pooledBold === false ? "400" : "600";
         function diamond(est, l, h, y, color, label, se) {
           const pts = [x(l) + "," + y, x(est) + "," + (y - dHalf), x(h) + "," + y, x(est) + "," + (y + dHalf)];
-          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\"" + (od("diamondOpacity", 1) < 1 ? " fill-opacity=\"" + O.diamondOpacity + "\"" : "") + " stroke=\"" + od("diamondOutlineColor", color) + "\" stroke-width=\"1\"" + clip + "/>");
+          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\"" + (od("diamondOpacity", 1) < 1 ? " fill-opacity=\"" + O.diamondOpacity + "\"" : "") + " stroke=\"" + escapeXml(od("diamondOutlineColor", color)) + "\" stroke-width=\"1\"" + clip + "/>");
           p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"" + od("pooledLabelSize", 12) + "\" font-weight=\"" + pw + "\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
           if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(est, l, h)) + "</text>");
           if (showW) p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + (100).toFixed(od("weightDecimals", 1)) + "%</text>");
