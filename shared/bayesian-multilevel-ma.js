@@ -1,4 +1,4 @@
-/* shared/bayesian-multilevel-ma.js Ã¢â‚¬â€ Bayesian three-level (multilevel) meta-analysis for dependent
+/* shared/bayesian-multilevel-ma.js - Bayesian three-level (multilevel) meta-analysis for dependent
  * effect estimates, computed by deterministic quadrature (no Monte Carlo).
  *
  * Model (Konstantopoulos 2011, Res Synth Methods 2:61-76; the model of
@@ -19,7 +19,7 @@
  *     marginal CDF (complete cells plus re-integrated partial cells).
  * No Monte Carlo error; the reported quadrature error estimate bounds the relative error of the normalising constant.
  *
- * fit(rows, opts) Ã¢â‚¬â€ rows: [{ cluster, es?, y, v }]. opts: { muPrior, sbPrior, swPrior, existingCluster, level }.
+ * fit(rows, opts) - rows: [{ cluster, es?, y, v }]. opts: { muPrior, sbPrior, swPrior, existingCluster, level }.
  * Returns { ok:false, reason } when the model is not identified or input is invalid (never a number in that case).
  * UMD: works in the browser (window.AlmBayesMultilevel) and with require() in node.
  */
@@ -33,7 +33,7 @@
   var SQRT2 = Math.SQRT2, SQRTPI = Math.sqrt(Math.PI);
   function erfcPos(x) { // x >= 0
     if (x < 3) {
-      // erf(x) = 2/sqrt(pi) exp(-x^2) sum_n 2^n x^(2n+1) / (1*3*...*(2n+1)) Ã¢â‚¬â€ all terms positive
+      // erf(x) = 2/sqrt(pi) exp(-x^2) sum_n 2^n x^(2n+1) / (1*3*...*(2n+1)) - all terms positive
       var term = x, sum = x, n = 0;
       while (term > 1e-17 * sum && n < 500) { n++; term *= 2 * x * x / (2 * n + 1); sum += term; }
       return 1 - 2 / SQRTPI * Math.exp(-x * x) * sum;

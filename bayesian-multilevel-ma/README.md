@@ -64,7 +64,7 @@ Regenerate the fixtures:
   (the v_ij are treated as independent, as in the default `rma.mv` call above; use a working covariance matrix in R if
   sampling errors are correlated).
 - No robust-variance (CHE/RVE) correction.
-- Medians and intervals of the ratios I^2 and ICC are read off the weighted cubature nodes (about 1e-3 accuracy);
+- Medians and intervals of the ratios I^2 and ICC are read off the weighted cubature nodes (usually within 0.002; up to about 0.01 off in small data sets);
   their posterior means are exact.
 - The between-cluster SD is weakly identified with few clusters; the posterior then depends on the prior and the page
   says so. The default prior scale assumes a log-ratio or SMD-like scale.
