@@ -38,7 +38,7 @@ jobs:
           r-version: '4.6.0'
           use-public-rspm: true
       - name: System libraries for igraph and stringi
-        run: sudo apt-get update -q && sudo apt-get install -y -q libglpk40 libglpk-dev libicu-dev libxml2-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q libglpk-dev libicu-dev libxml2-dev libpoppler-cpp-dev libmagick++-dev libcurl4-openssl-dev libssl-dev libharfbuzz-dev libfribidi-dev libtiff-dev libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev
       - name: Install R packages (repo DESCRIPTION is not used)
         env:
           GITHUB_PAT: ${{ github.token }}
