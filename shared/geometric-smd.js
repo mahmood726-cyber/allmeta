@@ -26,6 +26,7 @@
   function geometricSMD(studies, opts) {
     const o = Object.assign({ w: 0.5, level: 0.95, approx: false }, opts || {});
     if (!(o.w >= 0 && o.w <= 1)) throw new RangeError('geometricSMD: w must be in [0,1]');
+    if (!(o.level > 0 && o.level < 1)) throw new RangeError('geometricSMD: level must be between 0 and 1, such as 0.95');
     if (!Array.isArray(studies) || studies.length < 1) throw new RangeError('geometricSMD: need at least one study');
     const per = studies.map((s) => one(s, o.w, o));
     let pooled = null;

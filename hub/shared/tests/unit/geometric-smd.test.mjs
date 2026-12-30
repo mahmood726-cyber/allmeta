@@ -24,6 +24,7 @@ test('approximate bias factor is close to the exact one',()=>{
 test('refuses bad input',()=>{
   assert.throws(()=>m.geometricSMD([{m1:1,m0:0,s1:0,s0:1,n1:10,n0:10}]),RangeError);
   assert.throws(()=>m.geometricSMD([s20],{w:2}),RangeError);
+  assert.throws(()=>m.geometricSMD([s20],{level:95}),RangeError);
 });
 test('pooling returns fixed and random effect for 3 studies',()=>{
   const r=m.geometricSMD([s20,{m1:1,m0:0,s1:2,s0:1,n1:30,n0:30},{m1:2,m0:1,s1:3,s0:1.5,n1:25,n0:25}]);

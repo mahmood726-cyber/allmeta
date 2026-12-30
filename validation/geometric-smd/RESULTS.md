@@ -15,4 +15,4 @@ Draft, `shared/geometric-smd.js`. Independent implementation from the printed fo
 metafor `escalc` has SMD, SMDH (unequal variances, arithmetic) and ROM; effectsize has Hedges g and Glass delta. No geometric weighting found there (CRAN NAMESPACE/function lists, not an exhaustive search). The method is closed form, so R could compute it in a few lines once the formulas are known: the new thing is the estimand and bias correction, not heavy computation.
 
 ## Limits
-Choice of w changes the numbers a lot when variances differ (10.2 to 10.8 on study 20). The paper's simulations are not re-run here. Do not call it better than other SMDs; it is a different estimand.
+Choice of w changes the numbers a lot when variances differ (on study 20, g is 45.7 at w = 0, 10.5 at w = 0.5 and 2.4 at w = 1; the two sample-size weights give 10.2 and 10.8). The paper's simulations are not re-run here. Do not call it better than other SMDs; it is a different estimand.
