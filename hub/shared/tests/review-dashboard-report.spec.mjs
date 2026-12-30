@@ -184,3 +184,21 @@ test.describe('Review dashboard: smallest effect that matters', () => {
     expect(rerrors.filter(e => !/frame-ancestors/.test(e))).toEqual([]); expect(errors).toEqual([]);
   });
 });
+
+test.describe('Review dashboard: funnel zones', () => {
+  test('significance zones and the random-effects funnel can be switched on and off', async ({ page }) => {
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(PAGE); await page.click('#ex'); await page.waitForSelector('#article h1');
+    const fig = page.locator('#article section', { hasText: 'Do the small studies tell a different story?' });
+    const before = await fig.locator('svg polygon').count();
+    await page.check('#funnel-zones');
+    expect(await fig.locator('svg polygon').count()).toBe(before + 4);
+    await expect(fig.locator('figcaption')).toContainText('Shaded: the study');
+    await page.check('#funnel-re');
+    expect(await fig.locator('svg polyline').count()).toBe(2);
+    await expect(fig.locator('figcaption')).toContainText('Dashed:');
+    await page.uncheck('#funnel-zones'); await page.uncheck('#funnel-re');
+    expect(await fig.locator('svg polygon').count()).toBe(before);
+    expect(errors).toEqual([]);
+  });
+});
