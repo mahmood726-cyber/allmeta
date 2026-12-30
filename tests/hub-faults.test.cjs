@@ -37,7 +37,7 @@ function hub(search = "", projects = fixture) {
   const location = new URL("http://127.0.0.1:8000/" + search);
   let finish;
   const pending = new Promise(resolve => { finish = resolve; });
-  const window = { HTML_APPS_PROJECTS: projects, location, addEventListener() {}, history: { replaceState(_a, _b, url) { location.href = new URL(url, location).href; } } };
+  const window = { HTML_APPS_PROJECTS: projects, HUB_STARTING_POINTS: ["alpha", "beta", "external"], location, addEventListener() {}, history: { replaceState(_a, _b, url) { location.href = new URL(url, location).href; } } };
   const context = { window, location, URL, URLSearchParams, console, setTimeout, clearTimeout,
     fetch: () => pending,
     document: { readyState: "complete", getElementById: k => ids[k] || null, createElement: t => new Element(t), createDocumentFragment: () => new Element("fragment") }
@@ -101,10 +101,12 @@ test("metadata has no frozen catalogue count; any README count equals the regist
   assert.doesNotMatch(readme, /\d+\s+browser-only/);
 });
 
-test("featured copy describes recommendations and its count comes from flags or tiers", async () => {
+test("starting points are the curated HUB_STARTING_POINTS list (in list order, regardless of tier), not every flagged tool", async () => {
   const h = hub(); await h.loaded();
-  const expected = fixture.reduce((n, p) => n + Number(tiers[p.folder].tier === 1 && p.mode === "file"), 0);
-  assert.equal(byClass(h.ids["featured-strip"], "featured-card").length, expected);
+  // Curated keys in display order; tier and the legacy featured flag no longer decide membership.
+  const expected = ["Alpha pooling", "Beta", "External"];
+  const cards = byClass(h.ids["featured-strip"], "featured-card");
+  assert.deepEqual(cards.map(c => walk(c).find(n => n.className.split(/\s+/).includes("featured-card-name")).textContent), expected);
   assert.match(read("index.html"), /aria-label="Recommended starting points"/);
   assert.match(byClass(h.ids["featured-strip"], "featured-strip-sub")[0].textContent, /^Recommended starting points/);
   assert.doesNotMatch(read("index.html") + read("hub/app.js"), /most-used tools/i);
@@ -135,4 +137,15 @@ test("prefetch obeys connection budget, preserving all targets on unrestricted c
     assert.equal(links.length, Number(budget) * targets.length, JSON.stringify(connection));
     if (budget) assert.deepEqual(links.map(l => l.href), targets);
   }
+});
+
+test("cards say when a tool is hosted elsewhere, and a description too long for three lines is given in full", async () => {
+  const long = "A description that runs on well past the three lines a card can show, so that its end is cut off on the card itself.";
+  const h = hub("", fixture.map(p => p.name === "Alpha pooling" ? { ...p, summary: long } : p)); await h.loaded();
+  const cards = byClass(h.ids["project-grid"], "project-card");
+  const card = name => cards.find(c => walk(c).some(n => n.textContent === name && n.tagName && /^h3$/i.test(n.tagName)));
+  assert.equal(byClass(card("Alpha pooling"), "card-full")[0].textContent, long);
+  const hosted = fixture.filter(p => p.mode === "url");
+  assert.ok(hosted.length);
+  hosted.forEach(p => assert.equal(byClass(card(p.name), "pill")[0].textContent, "Hosted elsewhere"));
 });

@@ -66,6 +66,10 @@
   <script src="../shared/fragility.js"></script>
   <script src="page-policy.js"></script>
   <script src="result-export.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -172,6 +176,7 @@
     var _rstate = null; // inputs + displayed numbers for the R check (r-check.js)
     window.__almFragilityRState = function () { return _rstate; };
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _rstate = null;
       document.getElementById("btn-export").disabled = true;
       // any re-run makes a displayed R verdict describe an earlier analysis
@@ -202,6 +207,7 @@
         page: { est: tx(r.pooled.est), lo: tx(r.pooled.lo), hi: tx(r.pooled.hi), sig: (r.pooled.hi < 0) || (r.pooled.lo > 0),
                 FI: Number.isFinite(r.FI) ? r.FI : null, FQ: Number.isFinite(r.FQ) ? r.FQ : null, dir: r.dir, mods: r.modifications || [] } };
       document.getElementById("btn-export").disabled = !_rstate;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_rstate);
       var pooled = r.pooled
         ? "<code>" + fmt(tx(r.pooled.est)) + "</code> (95% CI <code>" + fmt(tx(r.pooled.lo)) + "</code>–<code>" + fmt(tx(r.pooled.hi)) + "</code>)"
         : "—";

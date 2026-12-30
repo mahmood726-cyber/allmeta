@@ -83,3 +83,10 @@ window.HUB_UNLISTED = [
 
 /* The page the hub puts first, above the search box. */
 window.HUB_FRONT_DOOR = "analyse-my-data";
+
+/* Common starting points shown above the catalogue (hand-picked, not a usage ranking).
+ * Order is the display order. Every tool, including these, stays in the catalogue. */
+window.HUB_STARTING_POINTS = [
+  "analyse-my-data", "review-dashboard", "forest-plot", "rob2",
+  "prisma-flow", "grade-sof", "bayesian-nma", "dta-sroc"
+];

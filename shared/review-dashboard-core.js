@@ -239,6 +239,21 @@
     var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && b[k] >= 0.1 && b[k] < 1000) out[k] = b[k]; });
     return out;
   }
+  /* Smallest effect that matters, as the reader typed it on the displayed scale (ratio scales: above 0, not 1; other scales: not 0), by outcome number. */
+  function cleanThresholds(b) {
+    var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && isFinite(b[k]) && b[k] !== 0 && Math.abs(b[k]) < 1e6) out[k] = b[k]; }); return out;
+  }
+  function validThreshold(v, scale) { return typeof v === "number" && isFinite(v) && v !== 0 && Math.abs(v) < 1e6 && (scale !== "log" || (v > 0 && v !== 1)) && (scale !== "fisher" || Math.abs(v) < 1); }
+  /* Where the pooled interval sits against the smallest effect that matters. The band is symmetric around no effect (ratio: t and 1/t).
+     fitR is on the analysis scale, so a correlation threshold is taken to Fisher's z first. text: the band with enough decimals to show the
+     threshold as typed and to keep both ends apart from no effect. Returns null for scales with no no-effect value. */
+  function importance(fitR, thr, scale) {
+    if (nullOf(scale) === null || !fitR || !validThreshold(thr, scale)) return null;
+    var h = Math.abs(scale === "log" ? Math.log(thr) : scale === "fisher" ? Math.atanh(thr) : thr), lo = fitR.lo, hi = fitR.hi, inside = lo > -h && hi < h, beyond = hi < -h || lo > h, zero = lo <= 0 && hi >= 0;
+    var band = [back(-h, scale), back(h, scale)], nul = nullOf(scale), near = Math.min(Math.abs(band[0] - nul), Math.abs(band[1] - nul), scale === "log" ? band[0] : Infinity);
+    var typed = (/^-?\d+\.(\d+)$/.exec(String(thr)) || ["", ""])[1].length, d = Math.min(8, Math.max(2, Math.min(typed, 6), Math.ceil(-Math.log10(near)) + 1));
+    return { kind: beyond ? "beyond" : inside ? (zero ? "trivial" : "small") : "straddle", side: beyond ? (lo > h ? "above" : "below") : null, band: band, text: band.map(function (v) { return v.toFixed(d); }) };
+  }
   function decodeState(s) {
     try {
       var b = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
@@ -249,7 +264,7 @@
       var excl = {}; if (o.excludeAll && typeof o.excludeAll === "object") Object.keys(o.excludeAll).forEach(function (k) { if (/^\d{1,3}$/.test(k)) excl[k] = indices(o.excludeAll[k]); }); // studies left out, per outcome
       return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
         outcome: Number.isInteger(o.outcome) && o.outcome >= 0 && o.outcome < 500 ? o.outcome : 0,
-        exclude: indices(o.exclude), excludeAll: excl, baselines: cleanBaselines(o.baselines), plan: cleanPlan(o.plan) };
+        exclude: indices(o.exclude), excludeAll: excl, baselines: cleanBaselines(o.baselines), thresholds: cleanThresholds(o.thresholds), plan: cleanPlan(o.plan) };
     } catch (e) { return null; }
   }
 
@@ -267,7 +282,7 @@
     var v = studies.filter(function (x, i) { return !ex[i] && isFinite(x.c0); }).map(function (x) { return x.c0; }).sort(function (a, b) { return a - b; }); if (!v.length) return null;
     var m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; return { median: m, min: v[0], max: v[v.length - 1], n: v.length };
   }
-  var api = { absoluteRisk: absoluteRisk, controlRisk: controlRisk, cleanBaselines: cleanBaselines, METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  var api = { importance: importance, validThreshold: validThreshold, cleanThresholds: cleanThresholds, absoluteRisk: absoluteRisk, controlRisk: controlRisk, cleanBaselines: cleanBaselines, METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);
