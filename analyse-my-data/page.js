@@ -145,14 +145,14 @@
   }
 
   // ---- methods paragraph (shared/methods-text.js) ----
-  function renderMethods(fx, an, verified, mt, notes) {
-    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified }); return; }
+  function renderMethods(fx, an, verified, mt, notes, cols) {
+    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified, columns: cols }); return; }
     var r = window.AlmMethodsText.write({ k: an.k, countText: A.countText(fx.studies), independence: A.independenceText(fx.studies), measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
       model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
       zeroCells: { countText: A.independenceText(fx.studies) ? A.countText(fx.studies.filter(function (s) { return s.zero; })) : undefined, studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
       excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the Ahmadmeta 'Analyse my data' page" }, rVerified: verified || undefined,
       result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
-    mt.textContent = r.paragraph + (r.results ? " " + r.results : "");
+    mt.textContent = r.paragraph + (r.results ? " " + r.results : "") + (cols ? " Values were read from the columns " + cols + "." : "") + (verified ? " The R check was given the same columns as the page, so it covers the arithmetic only, not whether these were the right columns." : "");
     while (notes.firstChild) notes.removeChild(notes.firstChild);
     var todo = r.missing.filter(function (x) { return !/software/.test(x); });
     if (todo.length) notes.appendChild(msg("info", "Still to add before you reuse this: " + todo.join("; ") + "."));
@@ -377,7 +377,7 @@
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
-    renderMethods(fx, an, false, mt, mnote);
+    renderMethods(fx, an, false, mt, mnote, A.columnsUsed(table, det));
     var cb = el("button", null, "Copy"); cb.type = "button"; cb.addEventListener("click", function () { copy(mt.textContent, cb); }); p6.appendChild(cb); out.appendChild(p6);
     // 7 R
     var script = A.rScript(table, det, fx, an), p7 = panel("R script and check against R", 7);
@@ -408,7 +408,7 @@
         if (!r.ok) { st.textContent = "WebR failed: " + r.error; ro.textContent = "WebR error: " + r.error; return; }
         var last = r.stdout.trim().split(/\r?\n/).pop(), v = r.versions || {};
         st.textContent = "R (WebR " + (v.webR || "?") + ", metafor " + (v.metafor || "?") + "): " + last; ro.textContent = r.stdout;
-        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes")); }
+        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes"), A.columnsUsed(table, det)); }
       });
     });
   }
