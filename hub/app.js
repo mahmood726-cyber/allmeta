@@ -254,7 +254,7 @@
     if (counts.total) counts.total.textContent = String(projects.length);
     counts.launchable.textContent = String(projects.filter((project) => project.mode === "file").length);
     counts.server.textContent = String(projects.filter((project) => project.mode === "url").length);
-    // Validated apps = tier 1. Falls back to 0 when triage.json hasn't loaded yet.
+    // Apps with tests or a recorded exemption = tier 1 (not an R check). Falls back to 0 when triage.json hasn't loaded yet.
     counts.validated.textContent = String(
       projects.filter((p) => (triageByKey[projectKey(p)] || {}).tier === 1).length
     );
@@ -476,11 +476,11 @@
     if (triageRec && triageRec.tier === 1) {
       const badge = document.createElement("span");
       badge.className = "tier-badge tier-badge--validated";
-      badge.textContent = "Validated";
+      badge.textContent = "Has tests";   // tier 1 comes from tests and recorded exemptions, not from agreement with R
       badge.tabIndex = 0;
       const reasons = (triageRec.reasons || []).join("\n");
       if (reasons) badge.setAttribute("data-reasons", reasons);
-      badge.setAttribute("aria-label", "Validated — " + (reasons || "tier 1"));
+      badge.setAttribute("aria-label", "Has tests (not an R check) — " + (reasons || "tier 1"));
       head.appendChild(badge);
     }
     article.appendChild(head);

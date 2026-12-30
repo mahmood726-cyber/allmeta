@@ -263,15 +263,14 @@
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        // Skip header rows: if any of the last 4 comma-separated tokens are non-numeric
         var parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 4) { warnings.push("Line " + (i+1) + ": need at least 4 columns"); continue; }
-        var tn = parseFloat(parts[parts.length - 1]);
-        var fn = parseFloat(parts[parts.length - 2]);
-        var fp = parseFloat(parts[parts.length - 3]);
-        var tp = parseFloat(parts[parts.length - 4]);
+        // The whole cell must be a number: parseFloat would read "33abc" as 33.
+        var cells = parts.slice(-4).map(function (c) { return c === "" ? NaN : Number(c); });
+        var tp = cells[0], fp = cells[1], fn = cells[2], tn = cells[3];
         if (![tp, fp, fn, tn].every(function (v) { return Number.isFinite(v) && v >= 0; })) {
-          if (studies.length === 0 && i < 3) continue; // tolerate header
+          // A heading has four words where the counts go; a first study with a missing or negative count is not a heading.
+          if (studies.length === 0 && warnings.length === 0 && i < 3 && parts.slice(-4).every(function (c) { return /[a-z]/i.test(c) && !Number.isFinite(parseFloat(c)) && !/^(na|n\/a|nan|nr|null|none|nil|missing|inf|-inf|infinity|-infinity)$/i.test(c); })) continue;
           warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
@@ -297,6 +296,9 @@
           vSe: vSe, vFPR: vFPR,
         });
       }
+      // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+      // reduced set of studies reads as the user's data.
+      if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
       return { studies: studies, warnings: warnings };
     }
 

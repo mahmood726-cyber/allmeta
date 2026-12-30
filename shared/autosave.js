@@ -15,6 +15,11 @@
  *     version: 1
  *   }
  *
+ * A draft the user never answered ("Restore" or "Discard") is not overwritten:
+ * the first save of the new visit moves it to `alm-autosave-earlier:<appKey>`
+ * ({version, drafts:[{savedAt, values}]}, newest first, at most 3). Earlier
+ * drafts are offered on the next load until restored or deleted.
+ *
  * Quota: stays well under 5 KB per app. If a single input exceeds 100 KB
  * (e.g. a giant pasted dataset), it's skipped — the ma-studies bus is the
  * right channel for that.
@@ -30,6 +35,8 @@
   'use strict';
 
   const STORAGE_PREFIX = 'alm-autosave:';
+  const EARLIER_PREFIX = 'alm-autosave-earlier:';
+  const MAX_EARLIER = 3;
   const VERSION = 1;
   const PER_FIELD_LIMIT = 100_000;
   const DEFAULT_DEBOUNCE = 600;
@@ -58,6 +65,47 @@
       // not a correctness feature, so don't surface the failure to the user.
       return false;
     }
+  }
+
+  // Apps whose offered draft has been neither restored nor discarded on this page.
+  const unanswered = new Set();
+
+  function _sameValues(a, b) { return JSON.stringify(a.values) === JSON.stringify(b.values); }
+
+  function _getEarlier(appKey) {
+    try {
+      const obj = JSON.parse(global.localStorage.getItem(EARLIER_PREFIX + appKey));
+      if (!obj || obj.version !== VERSION || !Array.isArray(obj.drafts)) return [];
+      return obj.drafts.filter(d => d && d.values && typeof d.values === 'object');
+    } catch (_) { return []; }
+  }
+
+  function _setEarlier(appKey, drafts) {
+    try {
+      const key = EARLIER_PREFIX + appKey;
+      if (drafts.length === 0) global.localStorage.removeItem(key);
+      else global.localStorage.setItem(key, JSON.stringify({ version: VERSION, drafts: drafts.slice(0, MAX_EARLIER) }));
+    } catch (_) {}
+  }
+
+  function _dropEarlier(appKey, draft) {
+    const all = _getEarlier(appKey);
+    const left = all.filter(d => !_sameValues(d, draft));
+    if (left.length !== all.length) _setEarlier(appKey, left);
+  }
+
+  // Save the form. An unanswered draft that this would replace is kept as an earlier draft first.
+  function _save(appKey, values) {
+    const now = { values };
+    if (unanswered.has(appKey)) {
+      const old = _getStored(appKey);
+      if (old && old.values && !_sameValues(old, now)) {
+        const rest = _getEarlier(appKey).filter(d => !_sameValues(d, old));
+        _setEarlier(appKey, [{ savedAt: old.savedAt, values: old.values }].concat(rest));
+        unanswered.delete(appKey);
+      }
+    }
+    if (_setStored(appKey, values)) _dropEarlier(appKey, now);  // restored drafts are the current one again
   }
 
   function _readField(el) {
@@ -113,10 +161,16 @@
     return out;
   }
 
+  // Fields with neither id nor name are saved under their position. Restore must number them the same way: it runs
+  // before the first save, when no field has a number yet, and used to skip them and then save them as empty.
+  function _numberFields(elements) {
+    elements.forEach((el, i) => { if (!el.dataset.autosaveIndex) el.dataset.autosaveIndex = String(i); });
+  }
+
   function _snapshot(elements) {
     const values = {};
-    elements.forEach((el, i) => {
-      if (!el.dataset.autosaveIndex) el.dataset.autosaveIndex = String(i);
+    _numberFields(elements);
+    elements.forEach(el => {
       const v = _readField(el);
       if (v === undefined) return;
       const sv = typeof v === 'string' ? v : String(v);
@@ -129,6 +183,7 @@
   function _restore(elements, values) {
     if (!values || typeof values !== 'object') return 0;
     let n = 0;
+    _numberFields(elements);
     elements.forEach(el => {
       const k = _fieldKey(el);
       if (Object.prototype.hasOwnProperty.call(values, k)) {
@@ -147,6 +202,58 @@
     };
   }
 
+  function _age(savedAt) {
+    const mins = Math.max(1, Math.round((Date.now() - Date.parse(savedAt)) / 60000));
+    return mins < 60 ? mins + ' min' : Math.round(mins/60) + ' h';
+  }
+
+  // A closed list under the restore banner: one row per earlier draft.
+  function _showEarlier(drafts, banner, onRestore, onDelete) {
+    const doc = global.document;
+    if (!doc || !doc.body) return;
+    const top = banner ? Math.round(banner.getBoundingClientRect().bottom) + 8 : 14;  // the banner wraps on phones
+    const box = doc.createElement('div');  // not <details>: some pages restyle it
+    box.dataset.almEarlierDrafts = '';
+    box.style.cssText =
+      `position:fixed;top:${top}px;left:50%;transform:translateX(-50%);z-index:9998;` +
+      'background:var(--surface-raised,#1f2937);color:var(--text-primary,#f3f4f6);' +
+      'border:1px solid var(--border-default,#374151);border-radius:10px;padding:8px 14px;' +
+      'font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.18);width:max-content;max-width:min(480px,calc(100vw - 28px));';
+    const head = doc.createElement('button');
+    head.type = 'button';
+    head.style.cssText = 'background:transparent;color:inherit;border:0;padding:4px;cursor:pointer;font:inherit;text-decoration:underline;';
+    const list = doc.createElement('div');
+    list.hidden = true;
+    head.setAttribute('aria-expanded', 'false');
+    head.addEventListener('click', () => { list.hidden = !list.hidden; head.setAttribute('aria-expanded', String(!list.hidden)); });
+    const title = n => { head.textContent = n + (n === 1 ? ' earlier draft kept' : ' earlier drafts kept'); };
+    let left = drafts.length;
+    title(left);
+    box.appendChild(head);
+    box.appendChild(list);
+    drafts.forEach(d => {
+      const row = doc.createElement('div');
+      row.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px;';
+      const txt = doc.createElement('span');
+      txt.textContent = `From ${_age(d.savedAt)} ago`;
+      row.appendChild(txt);
+      [['Restore', () => { onRestore(d); box.remove(); }],
+       ['Delete', () => { onDelete(d); row.remove(); left -= 1; if (left) title(left); else box.remove(); }]].forEach(([label, act]) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', `${label} the draft from ${_age(d.savedAt)} ago`);
+        b.style.cssText = 'background:transparent;color:inherit;border:1px solid var(--border-default,#374151);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;';
+        b.addEventListener('click', act);
+        row.appendChild(b);
+      });
+      list.appendChild(row);
+    });
+    doc.body.appendChild(box);
+    // Goes away like the banner unless it was opened; the drafts stay stored.
+    setTimeout(() => { try { if (list.hidden) box.remove(); } catch (_) {} }, 30_000);
+  }
+
   function _showRestoreToast(savedAt, onAccept, onDecline) {
     // Use the in-app Toast if present, else fall back to a styled inline div.
     if (global.Toast && typeof global.Toast.show === 'function') {
@@ -154,7 +261,7 @@
       // handle, so we render our own inline banner regardless.
     }
     const doc = global.document;
-    if (!doc || !doc.body) return;
+    if (!doc || !doc.body) return null;
     const banner = doc.createElement('div');
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
@@ -165,9 +272,7 @@
       'font:13px/1.4 system-ui,sans-serif;display:flex;gap:10px;align-items:center;' +
       'box-shadow:0 8px 24px rgba(0,0,0,0.18);max-width:480px;';
     const txt = doc.createElement('span');
-    const ageMs = Date.now() - Date.parse(savedAt);
-    const mins = Math.max(1, Math.round(ageMs / 60000));
-    txt.textContent = `Draft from ${mins < 60 ? mins + ' min' : Math.round(mins/60) + ' h'} ago found. Restore?`;
+    txt.textContent = `Draft from ${_age(savedAt)} ago found. Restore?`;
     const yes = doc.createElement('button');
     yes.type = 'button';
     yes.textContent = 'Restore';
@@ -184,6 +289,7 @@
     doc.body.appendChild(banner);
     // Auto-dismiss after 30 s
     setTimeout(() => { try { banner.remove(); } catch (_) {} }, 30_000);
+    return banner;
   }
 
   function install(opts) {
@@ -199,22 +305,33 @@
 
     // 1) Offer restore on load
     const stored = _getStored(appKey);
-    if (stored && stored.values && Object.keys(stored.values).length > 0) {
-      const els = _resolveElements(selectors);
-      const doRestore = () => {
-        const n = _restore(els, stored.values);
-        if (typeof opts.onRestore === 'function') {
-          try { opts.onRestore(n, stored.values); } catch (_) {}
-        }
+    const offered = !!(stored && stored.values && Object.keys(stored.values).length > 0);
+    const earlier = _getEarlier(appKey);
+    const doRestore = draft => {
+      const n = _restore(_resolveElements(selectors), draft.values);
+      if (typeof opts.onRestore === 'function') {
+        try { opts.onRestore(n, draft.values); } catch (_) {}
+      }
+    };
+    unanswered.delete(appKey);
+    let banner = null;
+    if (offered) {
+      unanswered.add(appKey);
+      const discard = () => {
+        unanswered.delete(appKey);
+        // Work typed since the page opened may already be stored under the key: delete only the offered draft.
+        const now = _getStored(appKey);
+        if (now && now.savedAt === stored.savedAt) { try { global.localStorage.removeItem(_key(appKey)); } catch (_) {} }
+        _dropEarlier(appKey, stored);
       };
-      const discard = () => { try { global.localStorage.removeItem(_key(appKey)); } catch (_) {} };
-      _showRestoreToast(stored.savedAt, doRestore, discard);
+      banner = _showRestoreToast(stored.savedAt, () => { unanswered.delete(appKey); doRestore(stored); }, discard);
     }
+    if (earlier.length) _showEarlier(earlier, banner, doRestore, d => _dropEarlier(appKey, d));
 
     // 2) Wire change events
     const save = _debounce(() => {
       const els = _resolveElements(selectors);
-      _setStored(appKey, _snapshot(els));
+      _save(appKey, _snapshot(els));
     }, debounceMs);
 
     selectors.forEach(sel => {
@@ -226,7 +343,12 @@
   }
 
   function clear(appKey) {
-    try { global.localStorage.removeItem(_key(appKey)); return true; }
+    unanswered.delete(String(appKey || 'default'));
+    try {
+      global.localStorage.removeItem(_key(appKey));
+      global.localStorage.removeItem(EARLIER_PREFIX + String(appKey || 'default'));
+      return true;
+    }
     catch (_) { return false; }
   }
 
