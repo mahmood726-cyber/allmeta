@@ -5,11 +5,12 @@ benchmark/known-truth/sparse-round3/PROTOCOL-round3.md is the protocol of that c
 No run with seedBase 20261230 existed at this commit. Only a development check at seedBase 20260101 (see the protocol).
 
 Harness (added 30 Dec 2026, before any run with seedBase 20261230)
-Commit with the harness: a624d8480cc80b47f8eaceab0d23504402fe7a99
+Commit with the harness: 95b811f010806c690bfa237fbaf620c36cfb2189
 Date: 2026-12-30
 No official data existed; seedBase 20261230 had never been run.
 The candidate (shared/pcl-re.js) and the grid (conditions.json) are those of the frozen commit 42b9dd12e, unchanged.
-sha256 ca7847a71bb84e0ecce11448a1af2ef1bfc680461fa5aa68ea6238ec486e592e .github/scripts/sparse_round3_gate.py
+Correction: the conditions.json sha256 above (0a710dcb...) was taken on a Windows working copy with CRLF line endings; the committed LF bytes, unchanged since 42b9dd12e, hash to dcf432c9e24f4f8cb1054c073d128da41b8866f85f8036ef619e3037b6aa4227. The content is the same.
+sha256 dcad5e7c06c35286aaef7a95bf8a91e39c34baae71b6a512522fd847b9f1e537 .github/scripts/sparse_round3_gate.py
 sha256 749db9e453bc8539baac550fb72823525dce2c12b346434a9b31aabdf9af7ef6 .github/workflows/sparse-round2-benchmark.yml
 sha256 358143040875105a767330c6864e45aa448fd102c09985cb336685f06b349744 benchmark/known-truth/sparse-round3/run-round3.cjs
 sha256 a5a8275057beae1ef1b761e02f39c0c6287fd65a14f9d132125aa10c7b04ff5b benchmark/known-truth/sparse-round3/r-run-round3.cjs
