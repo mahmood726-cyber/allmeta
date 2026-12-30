@@ -1,3 +1,4 @@
+/** R-parity for HFpEF in the Forest Plot app vs metafor::rma.uni across nine model runs. */
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { models, rTolerance } from './fixtures/hfpef/fixture.mjs';
