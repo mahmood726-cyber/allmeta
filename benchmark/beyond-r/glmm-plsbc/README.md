@@ -15,6 +15,7 @@ x_i ~ Bin(n_i, expit(b + tau u_i)), n_i log-uniform 20-200, target b; p = 0.15 (
 - Failures: at p=0.03, k=3, 6-7 of 400 sets had no fit (all zero events); k=5, tau=1, 2 sets. They are excluded from every method's denominator.
 
 ## Not done / limits
-- R: `r-equivalents.R` rebuilds the profile deviance with `lme4::glmer` and an offset (unrun: no R in the container). The page's ML fit is already pinned against `rma.glmm`/`metaprop` by existing tests; the new interval has no R oracle, and the paper's authors' code was not run.
+- R: `r-interval-check.R` solves the two limits from `lme4::glmer` deviance profiles (nAGQ = 7) on one 5-study example; they equal the page's to 6 decimals (-3.365499, -0.448546). That is one example, not a coverage check. The page's ML fit is already pinned against `rma.glmm`/`metaprop` by existing tests. The paper's authors' code was not run.
+- Very sparse data: the 7-point quadrature (the lme4 and `rma.glmm` setting) is rough at the large tau^2 the profile then reaches. With 0/100, 0/60 and 2/90 the page's upper limit is 62%, exact integration gives 77%; both say only that the data cannot tell. With ordinary data the two agreed to within 0.005 on the logit scale in two examples.
 - Binomial single-group data only; one data-generating mechanism; k <= 10; 400 sets per cell.
 - The wide k=3 intervals (width up to 11 on the logit scale) are the method's price, not a defect: the interval is almost uninformative with three studies.

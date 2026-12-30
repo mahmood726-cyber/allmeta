@@ -26,7 +26,7 @@
     return tr;
   }
   // Few-study interval: profile likelihood with the simplified Bartlett correction (Hanada and Sugimoto, Biometrics 2026). Shown beside the Wald
-  // interval of the GLMM (which undercovers with few studies); the Wald row above is unchanged. Not an R-validated quantity: see benchmark/beyond-r/cd-propagation.
+  // interval of the GLMM (which undercovers with few studies); the Wald row above is unchanged. Limits compared with R (lme4) on one example only; coverage simulation: benchmark/beyond-r/glmm-plsbc.
   function plsbcRow(r) {
     const label = 'Few-study 95% CI: profile likelihood + simplified Bartlett correction';
     try {

@@ -1,4 +1,4 @@
-## R side of benchmark/beyond-r/glmm-plsbc. NOT RUN in the container that produced the PR (no R there): run it before relying on it.
+## R side of benchmark/beyond-r/glmm-plsbc. This file itself has not been run; r-interval-check.R, which solves the same limits, was (R 4.6.0).
 ## 2. PLSBC (Hanada and Sugimoto): the deviance profile for a fixed pooled logit b0, with lme4 as rma.glmm uses it.
 library(lme4)
 rows <- data.frame(x = c(1, 9, 3, 14, 2), n = c(30, 40, 25, 35, 22)); rows$id <- factor(seq_len(nrow(rows)))
