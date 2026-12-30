@@ -244,6 +244,7 @@ const NO_FREE_TEXT = {
   'pubbias-tests/fsn-ui.js': 'numbers and fixed names',
   'pubbias-tests/plus-ui.js': 'numbers and fixed names',
   'pubbias-tests/regtest-variants-ui.js': 'numbers and fixed names',
+  'pubbias-tests/sensitivity-ui.js': 'numbers, fixed names and warning text the page writes itself; a study cell starts with a number, so user text never leads a cell',
   'pubbias-tests/selmodel-panel.js': 'numbers and fixed names',
   'pubbias-tests/tes-ui.js': 'numbers and fixed names',
   'pubbias-tests/trimfill-options-ui.js': 'numbers and fixed names',
