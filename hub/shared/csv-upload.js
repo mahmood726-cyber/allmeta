@@ -268,6 +268,14 @@
       destinations.add(destination);
     }
 
+    // A numeric column declared required must be named in the header (a missing label column is left to the page). Without this a file with no SE column
+    // (only lower and upper limits, say) loaded as rows with the SE missing, with no message at all.
+    var missingReq = columns.filter(function (c) { return c.required && (c.type === 'float' || c.type === 'int') && !destinations.has(c.name); }).map(function (c) { return c.name; });
+    if (missingReq.length) {
+      warnings.push('CSV rejected: no column is headed ' + missingReq.join(', ') + ' (required). Found: ' + rawHeaders.map(function (h) { return '"' + h + '"'; }).join(', ') + '. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
+
     // A row with more non-empty cells than the header cannot be assigned to
     // columns: an unquoted comma in a label ("Smith et al., 2001,0.04,0.0361")
     // would shift every later cell left (yi=2001, vi=0.04). Refuse the whole
