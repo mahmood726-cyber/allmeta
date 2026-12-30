@@ -1,16 +1,20 @@
 # Planted defects, batch 2: results
 
-Offline Node campaign; 30 curated single edits per page. Scope, paper mapping, reproducible commands and hardcode disclosure: [README](README.md). The four B4 pages and all existing tests are unchanged. Production files were never mutated on disk.
+Offline Node campaign; 30 curated single edits per page. Scope, paper mapping, reproducible commands and hardcode disclosure: [README](README.md). The four B4 pages and all existing tests are unchanged. The original Node campaign never mutated production files on disk; the Python recount temporarily planted the same edits and restored every source byte for byte.
 
-| Page | Planted | Killed before | Killed after | Equivalent | Cosmetic | Tests added |
-|---|---:|---:|---:|---:|---:|---:|
-| nmi | 30 | 18 | 30 | 0 | 0 | 7 |
-| multi-outcome-nma | 30 | 26 | 28 | 2 | 0 | 2 |
-| cross-network | 30 | 30 | 30 | 0 | 0 | 0 |
-| living-rob-pool | 30 | 30 | 30 | 0 | 0 | 0 |
-| everything-model | 30 | 23 | 23 | 2 | 5 | 0 |
-| cross-design | 30 | 29 | 30 | 0 | 0 | 1 |
-| **Total** | **180** | **156** | **171** | **4** | **5** | **10** |
+| Page | Planted | Killed before, recorded Node tests | Killed after | Equivalent | Cosmetic | Tests added | Gaps closed in the Node tests | Also caught by older Python tests | Real gaps in all existing tests (offline scope below) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| nmi | 30 | 18 | 30 | 0 | 0 | 7 | 12 | 0 | 12 |
+| multi-outcome-nma | 30 | 26 | 28 | 2 | 0 | 2 | 2 | 0 | 2 |
+| cross-network | 30 | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 0 |
+| living-rob-pool | 30 | 30 | 30 | 0 | 0 | 0 | 0 | 0 | 0 |
+| everything-model | 30 | 23 | 23 | 2 | 5 | 0 | 0 | 0 | 0 |
+| cross-design | 30 | 29 | 30 | 0 | 0 | 1 | 1 | 0 | 1 |
+| **Total** | **180** | **156** | **171** | **4** | **5** | **10** | **15** | **0** | **15** |
+
+Combined accounting: **180 planted; 156 caught before by the recorded Node tests; 0 additional defects caught by older Python tests; 15 real gaps; 4 equivalent; 5 cosmetic**. Node plus Python therefore caught **156** before the additions. The published **15 gaps closed** remains the historical Node-only figure; the repository-wide figure is **15** after this recount ([Python test IDs](python-kills.json)).
+
+Real gaps counts distinct planted defects requiring additional coverage, not the number of new test cases: one Node case can kill several defects. The original Tests added count is retained. The all-existing-tests label is bounded by the offline discovery and browser exclusions below.
 
 “Tests added” counts top-level Node test cases, not assertions or test files. Killed after is the total caught by existing plus added tests. Equivalent and cosmetic columns classify remaining survivors; neither is counted as killed. Counts describe this curated batch only and must not be added to historical experiments as independent coverage.
 
@@ -47,8 +51,13 @@ Source line numbers are tied to the LF-normalized source hashes in mutants.json 
 
 ## Evidence and limits
 
-Final direct verification on original sources: **341/341 tests pass across 47 files**, 0 failures, 0 skipped. Command and source hashes: [final-verification.json](results/final-verification.json); complete [TAP](results/final-tests.tap). Checkout: 732298ee7aabba742bb8432e23f4c731cb96afc8, Node v24.15.0.
+Archived final direct Node verification on original sources: **341/341 tests pass across 47 files**, 0 failures, 0 skipped. Command and source hashes: [final-verification.json](results/final-verification.json); complete [TAP](results/final-tests.tap). Checkout: 732298ee7aabba742bb8432e23f4c731cb96afc8, Node v24.15.0. This historical run was not rerun or overwritten by the counts-only repair.
 
+Python recount on 2026-12-29, checkout d9ccb52b7fa4f67071043eff0d71d026d485ae79: all 24 initial Node survivors were checked, including the equivalent/cosmetic cases. 73 original-source tests pass before planting and again after restoration; 29 serial pytest invocations cover the mutants. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1; no test files were edited. [Execution records and byte hashes](results/python-verification.json) retain passing baselines, failed test IDs, test fingerprints, source-load counts and restoration evidence.
+
+- Discovery: six engine-specific Python files use Node require; tests/test_achana2014_citation.py uses Path.read_text and git grep on the working tree; tests/test_real_data_calibration.py contributes its two BCG tests for cross-design/cross-network. Other matching Python files check catalogues, metadata, README text, other engines or static HTML without loading these shared engines; the discovery record explains exclusions.
+- Not run under the no-network constraint: `webr-validator/tests/test_refused_input_handoff.py::test_refused_input_opens_no_validator[cross-design-5]` (playwright-core is not a loadable Node package at the fixture's configured path; the unmutated refusal baseline failed with MODULE_NOT_FOUND before browser startup. Both cases share that harness; no dependency was installed.); `webr-validator/tests/test_refused_input_handoff.py::test_valid_input_opens_the_validator_with_the_page_studies[cross-design]` (playwright-core is not a loadable Node package at the fixture's configured path; the unmutated refusal baseline failed with MODULE_NOT_FOUND before browser startup. Both cases share that harness; no dependency was installed.). These browser exclusions are not passes or kills.
+- All four engines with initial survivors match their archived normalized source hashes. Cross-network has no initial survivors and its current engine differs from the archive after the dominant-weight arithmetic change; only current-source Python baselines were run there. Its historical Node counts are retained, not revalidated on the changed source. All six current engine files retain their original raw SHA-256 hashes.
 - [Manifest](mutants.json): all 180 edits and frozen existing-test lists. [Raw results](results/): per-mutant before/after outcomes and passing original baselines. Scratch TAP logs retain complete failure diagnostics.
 - NMI additions use analytic matrix, correlation, covariance, response-plane and independent subgroup examples, plus standard normal quantiles. Multi-outcome NMA additions use three identical-effect independent study inputs, reducing exactly to SE/sqrt(3). These are declared artificial unit fixtures, not study findings. No archived R reference was regenerated or changed.
 - [Differential runner](compare-survivors.mjs) compares every output field and records numeric differences separately from diagnostics. Multi-outcome inputs: 72 unchanged archived networks plus 70 seeded matrix probes. Everything-model inputs: the unchanged historical battery-em.mjs (98 shared-variance fits and 34 outcome-specific fits). All numerical equivalence judgements use 1e-6 scaled tolerance; finite batteries are not universal proofs.
