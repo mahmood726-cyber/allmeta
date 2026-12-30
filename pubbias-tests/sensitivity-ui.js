@@ -1,5 +1,5 @@
 /* pubbias-tests "Sensitivity analysis for publication bias" panel (#alm-sens): reads the studies above with the page's
- * own parser and study set, runs sensitivity.js (a port of the R package PublicationBias 2.4.0), and shows the corrected
+ * own parser and study set, runs sensitivity.js (the method of the R package PublicationBias 2.4.0), and shows the corrected
  * estimate, the worst case, the S-values, a table over selection ratios, the significance funnel and the R code.
  * Results clear whenever the studies or the panel's options change. */
 (function () {
@@ -209,7 +209,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  const stale = () => { if (state) clear('Inputs changed: press Run sensitivity analysis.'); };
+  const stale = () => { if (state) clear('Inputs changed: press Run publication bias sensitivity.'); };
   for (const id of INPUTS.concat(['src', 'format'])) { el(id).addEventListener('input', stale); el(id).addEventListener('change', stale); }
   const recheck = () => { if (state && state.key !== inputKey()) stale(); };
   for (const ev of ['click', 'change']) document.addEventListener(ev, () => setTimeout(recheck, 0), true);

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // (unit/b3-pubbias-sens-r.test.mjs checks pubbias-tests/sensitivity.js against the R package PublicationBias 2.4.0),
 // results clear when the input changes, and the main results table is untouched.
 test.beforeEach(async ({ page }) => { await page.goto('/pubbias-tests/index.html'); });
-const run = (page) => page.getByRole('button', { name: 'Run sensitivity analysis', exact: true });
+const run = (page) => page.getByRole('button', { name: 'Run publication bias sensitivity', exact: true });
 const cell = (page, row, key) => page.locator(`#alm-sens tr[data-sens-row="${row}"] td[data-sens-key="${key}"]`);
 const value = async (page, row, key) => Number(await cell(page, row, key).getAttribute('data-sens-value'));
 // Lodder-style clustered example typed by a user: 12 estimates from 5 studies.
@@ -105,7 +105,7 @@ test('changing the studies clears stale results and the CSV; the CSV carries ful
   await page.fill('#src', (await page.inputValue('#src')) + '\n0.6, 0.3');
   await expect(page.locator('#sens-out')).toBeHidden();
   await expect(page.locator('#sens-csv')).toBeDisabled();
-  await expect(page.locator('#sens-status')).toHaveText('Inputs changed: press Run sensitivity analysis.');
+  await expect(page.locator('#sens-status')).toHaveText('Inputs changed: press Run publication bias sensitivity.');
 });
 
 test('bad options, a wrong number of cluster labels and one-sided data are refused with a reason and no numbers', async ({ page }) => {

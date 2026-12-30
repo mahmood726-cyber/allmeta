@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Ported in part or in full from: PublicationBias 2.4.0 (GPL-2 only); robumeta 2.1 (GPL-2 only).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests sensitivity analysis for publication bias (Mathur & VanderWeele 2020), a port of the R package
  * PublicationBias 2.4.0: pubbias_meta() (estimate corrected for a chosen selection ratio), its worst-case meta-analysis
  * of the non-affirmative studies (fit_meta_worst) and pubbias_svalue() (the selection ratio needed to move the estimate,
