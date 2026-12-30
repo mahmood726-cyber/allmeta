@@ -947,7 +947,7 @@ footer p{margin:.4rem 0}
     bar.innerHTML = html;
     var sel = bar.querySelector('select');
     sel.style.cssText = 'width:auto;min-width:0;max-width:none;display:inline-block;font:inherit;height:26px;box-sizing:border-box;padding:0 .3rem;margin-left:.2rem;border:1px solid var(--border,#cbd5e1);border-radius:5px;background:var(--panel,#fff);color:var(--ink,#15181d)';
-    var note = document.createElement('span'); note.setAttribute('role', 'status'); note.style.cssText = 'margin-left:.4rem;font-weight:400';
+    var note = document.createElement('span'); note.setAttribute('aria-live', 'polite'); note.style.cssText = 'margin-left:.4rem;font-weight:400';
     bar.appendChild(note);
 
     bar.addEventListener('click', function (e) {
