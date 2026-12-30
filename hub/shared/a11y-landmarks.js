@@ -69,8 +69,9 @@
     var fixed = text.replace(RE, function (m, a, b) { return (a || b || '') + '-'; });
     if (fixed === text) return;
     e.preventDefault();
-    if (!document.execCommand || !document.execCommand('insertText', false, fixed)) {
-      var s = t.selectionStart, en = t.selectionEnd, v = t.value;
+    var s = t.selectionStart, en = t.selectionEnd, v = t.value, done = false;
+    try { done = !!document.execCommand && document.execCommand('insertText', false, fixed) && t.value !== v; } catch (err) { done = false; }
+    if (!done) {
       t.value = v.slice(0, s) + fixed + v.slice(en);
       t.selectionStart = t.selectionEnd = s + fixed.length;
       t.dispatchEvent(new Event('input', { bubbles: true }));
