@@ -1,9 +1,10 @@
-'use strict';
 // Main page RCS fit, not the separate parity utilities. Synthetic inputs only.
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
 const { loadPage } = require('../../../../nma-dose-response-app/tests/p61_page.cjs');
 
 const cases = [
@@ -22,13 +23,13 @@ const cases = [
 if (process.argv.includes('--inputs')) {
   process.stdout.write(JSON.stringify(cases));
 } else {
-  const reference = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../nma-dose-response-app/tests/fixtures/rcs-curve-reference.json'), 'utf8'));
+  const reference = JSON.parse(fs.readFileSync(new URL('../../../../nma-dose-response-app/tests/fixtures/rcs-curve-reference.json', import.meta.url), 'utf8'));
   assert.deepEqual(reference.cases.map(c => c.input), cases, 'reference inputs must match the test');
   const TOL = 1e-6; // Absolute tolerance: deterministic weighted least squares.
   let pagePromise;
   for (const [index, input] of cases.entries()) {
     test(`main RCS curve vs R: ${input.id}`, async () => {
-      const page = await (pagePromise ||= loadPage(path.resolve(__dirname, '../../../../nma-dose-response-app')));
+      const page = await (pagePromise ||= loadPage(fileURLToPath(new URL('../../../../nma-dose-response-app', import.meta.url))));
       assert.ok(page.loaded.includes('app.js'), 'load the actual page engine');
       const api = page.ctx.__p61;
       api.state.freeBaseline = input.freeBaseline;

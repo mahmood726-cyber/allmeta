@@ -5,7 +5,8 @@ for (pkg in c('Hmisc', 'jsonlite')) {
 }
 script <- sub('^--file=', '', grep('^--file=', commandArgs(FALSE), value=TRUE)[1])
 here <- dirname(normalizePath(script, mustWork=TRUE))
-input_file <- file.path(here, '..', 'rcs-curve-r.test.cjs')
+input_file <- file.path(here, '..', '..', '..', 'hub', 'shared', 'tests', 'unit',
+                        'nma-dose-response-app-rcs-curve-r.test.mjs')
 node <- Sys.which('node')
 if (!nzchar(node)) stop('Node is required to read the explicit test inputs')
 raw <- system2(node, c(shQuote(input_file), '--inputs'), stdout=TRUE)
