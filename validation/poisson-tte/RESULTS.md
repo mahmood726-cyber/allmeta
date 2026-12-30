@@ -1,6 +1,6 @@
 # Poisson approximation for aggregate time-to-event meta-analysis (shared/poisson-tte.js)
 
-Method: White, Turner, Riley, Fisher. Res Synth Methods 2026, doi:10.1017/rsm.2026.10139 (CC BY 4.0). Implemented from the paper's text only; the authors' Stata code (UCL/metafish, GPL-3.0) was not read. **No R equivalent found** (pc2 search: Stata only).
+Method: White, Turner, Riley, Fisher. Res Synth Methods 2026, doi:10.1017/rsm.2026.10139 (CC BY 4.0). Implemented from the paper's text only; the authors' Stata code (UCL/metafish, GPL-3.0) was not read. **No R package found** (pc2 search: Stata only), but base R fits the same model once the pseudo-data are made: `glm(d ~ treat + study + offset(log(p)), poisson, weights = w)`. On four made-up studies, one with a zero arm, it gives the same estimate and SE to nine decimals, unweighted and weighted (second check, R 4.5.1).
 
 ## Reproduction of printed numbers (all in the paper, tests in `hub/shared/tests/unit/poisson-tte.test.mjs`)
 | Item | Paper | This library |
@@ -14,6 +14,7 @@ Method: White, Turner, Riley, Fisher. Res Synth Methods 2026, doi:10.1017/rsm.20
 
 ## Scope and limits
 - Common-effect model only. The paper's random-effects Poisson (ML, study-centred treatment) is NOT implemented.
+- With no event in one arm over all studies there is no estimate and the function refuses.
 - Single-zero studies use supplied person-time; double-zero studies are dropped (as the paper). Not tested against the paper (no printed example).
 - The paper's own simulations (bias towards the null / allocation ratio) were not re-run. The claim that matters here is only that the printed worked examples are reproduced; do not say "more accurate than R".
 - The exact normal-approximation bias is real on the paper's examples, but is small unless estimates are very spread out (H diagnostic, `hDiagnostic`).

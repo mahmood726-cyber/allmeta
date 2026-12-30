@@ -38,3 +38,9 @@ test('scale check: same ratios with 10x events give the same estimate',()=>{
   const a=m.poissonTTE(T1).est,b=m.poissonTTE([{d1:100,d0:400,b:Math.log(.25),se:Math.sqrt(1/100+1/400)},{d1:600,d0:600,b:0,se:Math.sqrt(2/600)}]).est;
   near(a,b,1e-9,'est');
 });
+test('no events at all in one arm is refused; far offsets still reach the maximum',()=>{
+  assert.throws(()=>m.poissonTTE([{d1:0,d0:4,p1:100,p0:100},{d1:0,d0:6,p1:90,p0:95}]),/no events/);
+  // Two studies with the same log ratio 4 (or 60): the estimate must be that ratio, whatever the event counts
+  for(const b of [4,-4,60])near(m.poissonTTE([{d1:50,d0:5000,b,se:.2},{d1:60,d0:4000,b,se:.2}]).est,b,1e-9,'est');
+  assert.throws(()=>m.normalCommon([{b:1}]),RangeError);assert.equal(m.normalCommon([...T1,{d1:0,d0:3,p1:1,p0:1}]).k,2);
+});

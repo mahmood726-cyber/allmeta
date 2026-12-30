@@ -6,6 +6,7 @@
  *   p0 = 1, p1 = d1/d0 * exp(-b); optional weight w = (1/d1 + 1/d0)/s^2. A Poisson model with a study intercept is fitted; conditional on the
  *   study total this is a binomial model with logit(pi_i) = log(p1_i/p0_i) + beta, solved here by Newton-Raphson (the same ML estimate).
  * Single-zero studies (one arm has 0 events) need person-time per arm (p1, p0) instead of b, s, and weight 1. Double-zero studies are dropped.
+ * In R the same fit is glm(d ~ treat + study + offset(log(p)), poisson, weights = w) on the pseudo-data.
  * Only the common-effect model is implemented; the random-effects Poisson (ML, centred treatment) is not.
  * Not a claim of better accuracy than the normal approximation in every setting: see validation/poisson-tte/RESULTS.md.
  */
@@ -37,21 +38,26 @@
   function poissonTTE(studies, opts) {
     opts = opts || {};
     const level = opts.level || 0.95, rows = prep(studies, !!opts.weighted);
-    let beta = 0, I = 0;
-    for (let it = 0; it < 200; it++) {
+    // With no event in one arm over all studies the likelihood has no maximum: refuse instead of printing where the search stopped.
+    if (!rows.some(r => r.d1 > 0) || !rows.some(r => r.d1 < r.d)) throw new RangeError('poissonTTE: one arm has no events in any study; the log ratio cannot be estimated');
+    let beta = 0, I = 0, done = false;
+    for (let it = 0; it < 1000 && !done; it++) {
       let U = 0; I = 0;
       for (const r of rows) { const pi = 1 / (1 + Math.exp(-(r.off + beta))); U += r.w * (r.d1 - r.d * pi); I += r.w * r.d * pi * (1 - pi); }
-      const step = U / I; beta += step; if (Math.abs(step) < 1e-13) break;
+      // Steps of at most 1: the log likelihood is concave, so this reaches the maximum from any start.
+      const step = Math.max(-1, Math.min(1, U / I)); beta += step; done = Math.abs(step) < 1e-12 * (1 + Math.abs(beta));
     }
+    if (!done || !Number.isFinite(beta)) throw new RangeError('poissonTTE: the fit did not converge');
     const se = 1 / Math.sqrt(I), z = zq(1 - (1 - level) / 2);
     return { est: beta, se, lo: beta - z * se, hi: beta + z * se, k: rows.length, weighted: !!opts.weighted };
   }
-  // Normal approximation (inverse variance, common effect) on the same inputs, for comparison; and the H diagnostic of section 2.3.
+  // Normal approximation (inverse variance, common effect) on the same inputs, for comparison (studies without b and se are left out: see k); and the H diagnostic of section 2.3.
   function normalCommon(studies, level) {
-    level = level || 0.95; let sw = 0, sb = 0;
-    for (const s of studies) { if (!(s.se > 0) || !Number.isFinite(s.b)) continue; const w = 1 / (s.se * s.se); sw += w; sb += w * s.b; }
+    level = level || 0.95; let sw = 0, sb = 0, k = 0;
+    for (const s of studies) { if (!(s.se > 0) || !Number.isFinite(s.b)) continue; const w = 1 / (s.se * s.se); sw += w; sb += w * s.b; k++; }
+    if (!k) throw new RangeError('normalCommon: no study with a log ratio and se > 0');
     const est = sb / sw, se = 1 / Math.sqrt(sw), z = zq(1 - (1 - level) / 2);
-    return { est, se, lo: est - z * se, hi: est + z * se };
+    return { est, se, lo: est - z * se, hi: est + z * se, k };
   }
   function hDiagnostic(studies, weighted) {
     const ss = studies.filter(s => Number.isFinite(s.b) && s.se > 0), pooled = normalCommon(ss).est; let n = 0, d = 0;
