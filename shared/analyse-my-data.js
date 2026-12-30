@@ -573,6 +573,20 @@
       var seenAt = {}, sets = table.headers.map(function (h, j) { var v = {}; rows.forEach(function (r) { if (r[j]) v[r[j]] = 1; }); return { h: h, n: Object.keys(v).length }; }).filter(function (c) { return c.n > 1 && /^(outcome|endpoint|analysis|analysisid|analysisname|analysisnumber|outcomename|outcomemeasure|outcometype|timepoint|followuptime|subset|dataset)s?$/.test(norm(c.h)); });
       if (sets.length && rows.some(function (r) { var k = String(r[m.label]).toLowerCase(), was = seenAt[k]; seenAt[k] = true; return was; })) add("warn", "SEVERAL_OUTCOMES", "Column '" + sets[0].h + "' has " + sets[0].n + " different values, so this table may hold more than one analysis. Under \"Columns and rows\" you can use the rows of one at a time.");
     }
+    // No study column was recognised: study labels become "row n", so the repeated-study checks cannot run. If a text column
+    // that is not used has repeated values, the rows are probably several outcomes or arms of fewer studies and that column is
+    // probably a misspelt study heading ("Authots"). Say so; never assume which column it is.
+    if (m.label === undefined && type !== "network" && type !== "dose-response" && rows.length > 2) {
+      var usedCols = {}; Object.keys(m).forEach(function (role) { usedCols[m[role]] = true; });
+      var cand = table.headers.map(function (h, j) {
+        if (usedCols[j]) return null;
+        var vals = rows.map(function (r) { return String(r[j] == null ? "" : r[j]).trim(); }).filter(Boolean), distinct = Object.create(null);
+        vals.forEach(function (v) { distinct[v.toLowerCase()] = 1; });
+        var nd = Object.keys(distinct).length, textual = vals.length > 0 && vals.filter(function (v) { return isNaN(num(v)); }).length >= vals.length * 0.8;
+        return textual && nd > 1 && nd < vals.length ? { h: h, n: vals.length, d: nd } : null;
+      }).filter(Boolean)[0];
+      if (cand) add("warn", "STUDY_COLUMN_NOT_FOUND", "No study column was recognised, so every row is treated as a separate study and the checks for the same study entered twice are off. Column '" + cand.h + "' has " + cand.n + " rows but only " + cand.d + " different values: if it names the studies, " + cand.n + " rows from " + cand.d + " studies would be analysed as " + cand.n + " independent studies. Rename that heading to Study, or add the line  # columns: kind=\"effect\" label=\"" + cand.h + "\"  above the table, then run again.");
+    }
     if (det.pooled) add("warn", "MIXED_COMPARISONS", "These rows compare different treatments with each other. One pooled result averages over " + det.pooled + " different comparisons and does not say how any two treatments compare.");
     else if (m.treat !== undefined && !/^group$/.test(norm(table.headers[m.treat])) && /^(effect-se|effect-ci|binary|continuous)$/.test(type)) {
       var kinds = {}; rows.forEach(function (r) { var k = String(r[m.treat] || "").trim().toLowerCase(); if (k) kinds[k] = 1; }); kinds = Object.keys(kinds).length;
