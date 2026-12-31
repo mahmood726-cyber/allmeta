@@ -74,6 +74,7 @@ test('decision tree: refusals (good outcome, time frame, standard error that no 
   await expect(page.locator('#pm-bridge')).toContainText('discounted at 3.5% a year'); await expect(page.locator('#pm-bridge')).toContainText('No first-year budget impact');
   await expect(page.locator('#pm-bridge')).not.toContainText('QALY loss of the event is larger');
   await page.fill('#pm-t-frame', '1'); await page.fill('#pm-t-loss', '4'); await run(page); await expect(page.locator('#pm-bridge')).toContainText('QALY loss of the event is larger'); await expect(page.locator('#pm-bridge')).not.toContainText('NICE asks');
+  await expect(page.locator('#pm-refcase')).toContainText('part of it falls later'); await expect(page.locator('#pm-refcase')).not.toContainText('progression');
   await page.fill('#pm-t-loss', '0.3');
   // a harmful ratio on the tree: the new treatment is dominated, in words
   await page.fill('#pm-ratio', '1.3'); await page.fill('#pm-lo', '1.1'); await page.fill('#pm-hi', '1.5'); await run(page);

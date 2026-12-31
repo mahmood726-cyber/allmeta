@@ -138,7 +138,7 @@
         var rcSpec = tree ? { settings: { horizon: spec.tree.timeFrame, discountCosts: 0, discountQalys: 0 } } : spec;
         var alive = null;
         if (!tree) { var tr = det.intervention.trace, trc = det.comparator.trace; alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]); }
-        var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, scenariosRun: false, psaRun: true, dQaly: prob.meanDeltaQaly });
+        var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, laterLosses: tree && spec.tree.qalyLoss > spec.tree.utility * spec.tree.timeFrame, scenariosRun: false, psaRun: true, dQaly: prob.meanDeltaQaly });
         var ul = $('pm-refcase'); ul.textContent = '';
         var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
         rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });

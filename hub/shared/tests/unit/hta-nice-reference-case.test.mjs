@@ -53,3 +53,9 @@ test('a decision tree: no cohort trace, discounting not needed up to a year and 
   assert.equal(by(tree(1), 'discount').status, 'met'); assert.equal(by(tree(2), 'discount').status, 'departs'); assert.match(by(tree(2), 'discount').text, /2 years/);
   assert.equal(by(tree(1), 'horizon').status, 'not_checked');
 });
+
+test('decision tree: discounting by time frame, later losses, no cohort trace, wording about one event', () => {
+  const t = (o) => N.check({ settings: {} }, Object.assign({}, good, { tree: true, timeFrame: 1, scenariosRun: false }, o));
+  assert.equal(by(t(), 'discount').status, 'met'); assert.equal(by(t({ timeFrame: 2 }), 'discount').status, 'departs'); assert.equal(by(t({ laterLosses: true }), 'discount').status, 'not_checked');
+  assert.equal(by(t(), 'horizon').status, 'not_checked'); assert.match(by(t(), 'scenarios').text, /one event/); assert.doesNotMatch(by(t(), 'scenarios').text, /progression/);
+});
