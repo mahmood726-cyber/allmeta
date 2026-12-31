@@ -25,8 +25,10 @@ test('decision tree: the page shows the tree numbers, they equal a hand roll-bac
   await page.selectOption('#pm-direction', 'bad'); await page.selectOption('#pm-measure', 'HR');
   await page.fill('#pm-ratio', '0.7'); await page.fill('#pm-lo', '0.57'); await page.fill('#pm-hi', '0.86'); await page.fill('#pm-iter', '500'); await page.fill('#pm-pop', '1000');
   await run(page); await expect(page.locator('#pm-results')).toBeVisible();
-  await expect(page.locator('#pm-arms tr')).toHaveCount(2); await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(8);
+  await expect(page.locator('#pm-arms tr')).toHaveCount(2); await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(10);
   await expect(page.locator('#pm-headline')).toContainText('Event risk over the time frame');
+  await expect(page.locator('#pm-refcase')).toContainText('no discounting'); await expect(page.locator('#pm-refcase')).not.toContainText('still alive');
+  expect(JSON.parse(await page.inputValue('#pm-handoff')).discount_rate).toBeNull();
   // hand roll-back for the placeholder inputs: p0 0.2, HR 0.7 on a probability, T 1, utility 0.8, loss 0.3, costs 1500 / 200 / 8000 / 100
   const p0 = 0.2, p1 = 1 - Math.pow(1 - p0, 0.7), u = 0.8, T = 1, loss = 0.3;
   const costInt = p1 * (1500 + 8000) + (1 - p1) * (1500 + 100), costComp = p0 * (200 + 8000) + (1 - p0) * (200 + 100);
@@ -37,7 +39,7 @@ test('decision tree: the page shows the tree numbers, they equal a hand roll-bac
   expect(det.nmb).toBeCloseTo(30000 * (qInt - qComp) - (costInt - costComp), 6);
   const json = JSON.parse(await page.inputValue('#pm-handoff'));
   for (const k of ['source', 'comparator', 'intervention', 'icer_per_qaly', 'nmb_at_20k', 'nmb_at_30k', 'prob_ce_20k', 'prob_ce_30k', 'incremental_cost', 'incremental_qaly', 'budget_impact_year1', 'model_type', 'discount_rate', 'horizon_years', 'nice_reference_case_flags']) expect(json, k).toHaveProperty(k);
-  expect(json.model_type).toBe('decision_tree_2arm'); expect(json.discount_rate).toBe(0); expect(json.horizon_years).toBe(1);
+  expect(json.model_type).toBe('decision_tree_2arm'); expect(json.discount_rate).toBeNull(); expect(json.horizon_years).toBe(1);
   expect(json.budget_impact_year1).toBeCloseTo(1000 * (costInt - costComp), 5);
   expect(json.nice_reference_case_flags).toEqual(expect.arrayContaining(['placeholder_inputs_unchanged', 'decision_tree_not_discounted', 'single_effect_on_event_risk_only']));
   expect(json.nice_reference_case_flags).not.toContain('discount_3.5pc_costs_and_qalys');
@@ -69,6 +71,10 @@ test('decision tree: refusals (good outcome, time frame, standard error that no 
   await page.fill('#pm-t-se-p0', '0.03'); await page.fill('#pm-pop', '1000'); await run(page); await expect(page.locator('#pm-results')).toBeVisible();
   const json = JSON.parse(await page.inputValue('#pm-handoff'));
   expect(json.budget_impact_year1).toBeNull(); expect(json.nice_reference_case_flags).toContain('decision_tree_time_frame_over_1_year');
+  await expect(page.locator('#pm-bridge')).toContainText('discounted at 3.5% a year'); await expect(page.locator('#pm-bridge')).toContainText('No first-year budget impact');
+  await expect(page.locator('#pm-bridge')).not.toContainText('QALY loss of the event is larger');
+  await page.fill('#pm-t-frame', '1'); await page.fill('#pm-t-loss', '4'); await run(page); await expect(page.locator('#pm-bridge')).toContainText('QALY loss of the event is larger'); await expect(page.locator('#pm-bridge')).not.toContainText('NICE asks');
+  await page.fill('#pm-t-loss', '0.3');
   // a harmful ratio on the tree: the new treatment is dominated, in words
   await page.fill('#pm-ratio', '1.3'); await page.fill('#pm-lo', '1.1'); await page.fill('#pm-hi', '1.5'); await run(page);
   await expect(page.locator('#pm-headline')).toContainText('is dominated');

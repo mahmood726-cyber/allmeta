@@ -47,3 +47,9 @@ test('the 2026 rules: EQ-5D-5L is the reference case, 3L depends on the date, th
 test('a pooled effect alone is not taken as a systematic review', () => {
   assert.equal(by(N.check(spec(), Object.assign({}, good, { systematicReview: undefined })), 'evidence').status, 'not_checked');
 });
+
+test('a decision tree: no cohort trace, discounting not needed up to a year and a departure above it', () => {
+  const tree = (tf) => N.check({ settings: { horizon: tf, discountCosts: 0, discountQalys: 0 } }, Object.assign({}, good, { tree: true, timeFrame: tf, aliveAtHorizon: null }));
+  assert.equal(by(tree(1), 'discount').status, 'met'); assert.equal(by(tree(2), 'discount').status, 'departs'); assert.match(by(tree(2), 'discount').text, /2 years/);
+  assert.equal(by(tree(1), 'horizon').status, 'not_checked');
+});

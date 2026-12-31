@@ -67,13 +67,14 @@ test('probabilistic run: reproducible by seed, nothing dropped, prediction wider
 });
 
 test('hand-off to the Evidence to Decision page has the agreed fields and says what the tree is', () => {
-  const s = base(), det = T.run(s, null, [20000, 30000]), prob = T.psa(s, 300, 1, [20000, 30000]);
+  const s = base(), det = T.run(s, null, [20000, 25000, 30000, 35000]), prob = T.psa(s, 300, 1, [20000, 25000, 30000, 35000]);
   const h = T.handoff(s, det, prob, { population: 1000 });
-  ['source', 'comparator', 'intervention', 'icer_per_qaly', 'nmb_at_20k', 'nmb_at_30k', 'prob_ce_20k', 'prob_ce_30k', 'incremental_cost', 'incremental_qaly', 'budget_impact_year1', 'model_type', 'discount_rate', 'horizon_years', 'nice_reference_case_flags'].forEach(k => assert.ok(k in h, k));
-  assert.equal(h.model_type, 'decision_tree_2arm'); assert.equal(h.discount_rate, 0); assert.equal(h.horizon_years, 1); assert.equal(h.source, 'hta');
+  ['source', 'comparator', 'intervention', 'icer_per_qaly', 'nmb_at_20k', 'nmb_at_25k', 'nmb_at_30k', 'nmb_at_35k', 'prob_ce_20k', 'prob_ce_25k', 'prob_ce_30k', 'prob_ce_35k', 'incremental_cost', 'incremental_qaly', 'budget_impact_year1', 'model_type', 'discount_rate', 'horizon_years', 'nice_reference_case_flags'].forEach(k => assert.ok(k in h, k));
+  assert.equal(h.model_type, 'decision_tree_2arm'); assert.equal(h.discount_rate, null, 'a tree of one year or less is not discounted: say null, not 0%'); assert.equal(h.horizon_years, 1); assert.equal(h.source, 'hta');
   near(h.budget_impact_year1, 1000 * (det.intervention.cost - det.comparator.cost), 1e-12, 'budget');
   assert.equal(T.handoff(s, det, prob, {}).budget_impact_year1, null);
-  s.tree.timeFrame = 2; assert.equal(T.handoff(s, T.run(s), prob, { population: 1000 }).budget_impact_year1, null, 'costs of a 2-year tree are not a first-year budget');
+  s.tree.timeFrame = 2; assert.equal(T.handoff(s, T.run(s), prob, {}).discount_rate, 0, 'over a year the tree is undiscounted, and the hand-off says 0');
+  assert.equal(T.handoff(s, T.run(s), prob, { population: 1000 }).budget_impact_year1, null, 'costs of a 2-year tree are not a first-year budget');
 });
 
 // ---- against R: the fixture is committed, so a missing or empty one is a failure, never a skip ----
