@@ -380,6 +380,9 @@
 
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
+    // A t statistic from a near-zero SE can be 1e15 or more: fixed decimals would print every digit. From 1e6 up it is
+    // printed in scientific notation with 4 significant digits; smaller values are unchanged.
+    function fmtT(x, d) { return (typeof x === "number" && isFinite(x) && Math.abs(x) >= 1e6) ? x.toExponential(3) : fmt(x, d); }
     // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
     // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
     // SE and its interval are printed with 4 significant digits; everything else is unchanged.
@@ -542,7 +545,7 @@
         rowsHtml += '<tr><th scope="row">' + esc(coefNames[j]) + "</th>" +
           "<td>" + fmtEst(s.estimate, 3, s.se) + "</td>" +
           "<td>" + fmtEst(s.se, 3, s.se) + "</td>" +
-          "<td>" + fmt(s.t, 2) + "</td>" +
+          "<td>" + fmtT(s.t, 2) + "</td>" +
           "<td>" + fmt(s.df, 2) + "</td>" +
           "<td>" + fmtEst(s.ci_lo, 3, s.se) + ", " + fmtEst(s.ci_hi, 3, s.se) + "</td>" +
           "<td>" + (s.p < 0.001 ? "&lt;0.001" : fmt(s.p, 3)) + "</td></tr>";
