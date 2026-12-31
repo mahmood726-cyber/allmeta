@@ -2,8 +2,8 @@
  * meta-analysis and for network meta-analysis of independent two-arm comparisons.
  * Follows: "Bias-aware meta-analysis: beyond fixed-effect and random-effects meta-analyses", arXiv:2610.32183
  * (Oct 2026): Assumption 3 and Theorems 1 and 2 (pairwise), Assumption 6 and Theorems 4, 5 and 6 (network).
- * Independent implementation from the paper's formulas. At the time of writing no R package was found for it, so the
- * checks are the paper's printed example numbers, closed-form identities, brute-force enumeration and base-R
+ * Independent implementation from the paper's formulas. The authors' R package is BAmeta (github.com/mingxuanzou/BAmeta,
+ * not on CRAN; named under "Data availability"); this file has not been compared with it yet. The checks so far are the paper's printed example numbers, closed-form identities, brute-force enumeration and base-R
  * qnorm/pnorm/pchisq (validation/bias-aware-ma/).
  *
  * Model: study j estimates its own effect tau_j = tau + Delta_j with |Delta_j| <= b * sqrt(J) * sigma_FE.
@@ -15,7 +15,8 @@
  *   bamaPairwise(y, se, opts)          treatment-control / single-contrast meta-analysis
  *   bamaNetwork(rows, K, opts)         rows: {t1, t2, y, se}: y estimates mu[t2] - mu[t1]; treatments 0..K-1
  * opts: zeta (0.05), d (target contrast vector, network only), maxEnum (largest J with exact sign enumeration, 40 pairwise / 22 network)
- * Limits: the study is the independent unit, so multi-arm trials must be entered as one comparison each (not handled here);
+ * Limits: every row must be an independent two-arm comparison. A multi-arm trial is refused when its rows carry the same
+ * `study`; without study names it cannot be recognised. The paper's Appendix A extends the method to multi-arm trials (not done here);
  * above maxEnum the exact noncentrality is replaced by the paper's conservative upper bound.
  */
 (function (global) {

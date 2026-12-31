@@ -7,18 +7,19 @@ What it adds: for a fixed-effect result it reports how large a study-specific bi
 (maximum bias for significance), how much bias the heterogeneity implies (minimum bias for compatibility), and the interval at any chosen bias level
 using a folded-normal critical value. Network version: per-contrast bias thresholds (the factor kappa_d), a global test, and the network Q-test.
 
-R equivalent: none found (checked CRAN names and the paper; the paper announces no package). So the checks are:
+R equivalent: the authors' own package BAmeta (github.com/mingxuanzou/BAmeta, not on CRAN; named in the paper under "Data availability", with the replication
+materials). It has NOT been run against this file yet; that comparison is still owed. The checks so far are:
 1. Paper Table 1 (Williams et al. 2026 reanalysis): maximum bias for significance reproduced from the printed t-statistics and study counts:
    PAT 5.671 (J=8, t=-17.686), TADs 20.475 (J=15, t=-80.944), and the approximations 6.253 and 20.900; Q p-value 0.033 for PAT. The study-level data are not
-   public in the paper, so the minimum bias for compatibility (3.358, 0.270) and the optimistic intervals cannot be reproduced here; only their approximations
-   (4.012, 1.111) were checked by hand from sigma_B and sigma_FE.
+   printed in the paper (they come with BAmeta), so the minimum bias for compatibility (3.358, 0.270) is not reproduced yet; its approximations (4.012, 1.111)
+   follow from sigma_B and sigma_FE, and the optimistic intervals follow from the printed minimum bias to the third decimal.
 2. `reference.R`: separate base-R code (pnorm, qnorm, pchisq with ncp, uniroot, MASS::ginv, brute-force enumeration of all 2^J sign vectors) run in webR
    (R 4.5.1); output saved as `reference.json`. 7 pairwise sets (including J=2, tau^2=0, equal variances, null result, sign-flipped effects) and
    4 network sets (indirect-only star, loops, heterogeneous loops, relabelled reference). The library agrees to 1e-8 or better.
 3. Simulations in the unit test: coverage is 0.95 under the least-favourable common bias (sharpness), and the Q-test rejection rate at the true bias with the
    worst-case sign pattern is about 0.05 and not above.
 
-Limits: independent two-arm comparisons only (a multi-arm trial must be entered as one comparison, otherwise it throws); exact sign enumeration up to 40
+Limits: independent two-arm comparisons only (a multi-arm trial is refused only when its rows carry the same `study` name; the paper's Appendix A covers such trials, this file does not); exact sign enumeration up to 40
 studies (pairwise) and 22 comparisons (network), above that the paper's conservative bound is used; the paper's own network example (Lumley 2002, Appendix A.4)
 was not reproduced.
 Both the paper and this check share the same formulas, so a mistake in the paper itself would not be caught beyond the printed Table 1 numbers.
