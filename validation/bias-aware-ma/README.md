@@ -11,7 +11,7 @@ R equivalent: the authors' own package BAmeta (github.com/mingxuanzou/BAmeta, no
 materials). It has NOT been run against this file yet; that comparison is still owed. The checks so far are:
 1. Paper Table 1 (Williams et al. 2026 reanalysis): maximum bias for significance reproduced from the printed t-statistics and study counts:
    PAT 5.671 (J=8, t=-17.686), TADs 20.475 (J=15, t=-80.944), and the approximations 6.253 and 20.900; Q p-value 0.033 for PAT. The study-level data are not
-   printed in the paper (they come with BAmeta), so the minimum bias for compatibility (3.358, 0.270) is not reproduced yet; its approximations (4.012, 1.111)
+   printed in the paper (they come with BAmeta), so the minimum bias for compatibility (3.358 for TADs, 0.270 for PAT) is not reproduced yet; its approximations (4.012, 1.111)
    follow from sigma_B and sigma_FE, and the optimistic intervals follow from the printed minimum bias to the third decimal.
 2. `reference.R`: separate base-R code (pnorm, qnorm, pchisq with ncp, uniroot, MASS::ginv, brute-force enumeration of all 2^J sign vectors) run in webR
    (R 4.5.1); output saved as `reference.json`. 7 pairwise sets (including J=2, tau^2=0, equal variances, null result, sign-flipped effects) and

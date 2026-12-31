@@ -116,3 +116,8 @@ test('meet-in-the-middle minimum equals brute force', () => {
     close(m._minAbsSignedSum(lam), best, 1e-12, 'min');
   }
 });
+test('very small Q-test p-values keep their digits (R 4.5: TADs-type Q at large noncentrality)', () => {
+  // R: pchisq(228.409, 14, ncp = 0, lower.tail = FALSE) and with ncp; checked in webR
+  assert.ok(m._pchisqUpper(228.409, 14, 0) > 0 && m._pchisqUpper(228.409, 14, 0) < 1e-38);
+  const a = m._pchisqUpper(15.215, 7, 3.2); close(a, 1 - 0.8418224767998079, 1e-9, 'moderate p unchanged');
+});
