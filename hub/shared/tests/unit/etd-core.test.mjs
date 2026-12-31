@@ -250,7 +250,7 @@ const MAGIC={name:'x',sections:[{sectionId:1,picos:[],recommendations:[],subSect
 test('MAGICapp import: PICO text, ratio rows with per-1,000 baseline, other outcomes as text, lowest critical certainty',()=>{
   const r=E.fromMagicapp(MAGIC); assert.equal(r.picos.length,1); const p=r.picos[0];
   assert.equal(p.population,'Adults A'); assert.equal(p.intervention,'Drug D');
-  assert.equal(p.rows.length,1); assert.deepEqual(p.rows[0],{outcome:'Death',kind:'',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'8.2',note:p.rows[0].note});
+  assert.equal(p.rows.length,1); assert.deepEqual(p.rows[0],{outcome:'Death',kind:'',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'8.2',importance:'9',note:p.rows[0].note});
   assert.ok(p.texts.some(t=>/Rash.*no usable ratio/.test(t)),'an interval without width is not an interval'); assert.match(p.rows[0].note,/importance 9\/9, critical.*certainty low/);
   assert.equal(p.texts.length,3); assert.ok(p.texts.some(t=>/Odd.*no usable ratio/.test(t))); assert.ok(p.texts.some(t=>/BP.*continuous/.test(t)));
   assert.equal(p.lowestCritical,'very low');
@@ -278,4 +278,47 @@ test('MAGICapp merge: same outcome and type updates numbers, keeps good/bad and 
   const own=m.outcomes.map(x=>({...x})); own[0].kind='harm'; own[0].baseline='9'; own[0].effect='0.5';
   m=E.mergeMagic(own,rows); assert.equal(m.added,0); assert.equal(m.updated,1); assert.equal(m.outcomes[0].kind,'harm'); assert.equal(m.outcomes[0].baseline,'9'); assert.equal(m.outcomes[0].effect,'0.8');
   const noBase=[{...own[0],baseline:''}]; assert.equal(E.mergeMagic(noBase,rows).outcomes[0].baseline,'8.2');
+});
+
+// ---- importance, plain words, references, adolopment record ----
+const withOut=(o)=>{const s=E.blank(); s.intervention='drug A'; s.comparator='placebo'; s.outcomes=o; return s;};
+test('importance: unrated outcomes are named; critical outcomes point to the lowest certainty', () => {
+  const s=withOut([{outcome:'Death',importance:'9'},{outcome:'Rash',importance:''},{outcome:'Pain',importance:'3'}]);
+  const t=E.importanceCheck(s).map(c=>c.text).join(' | ');
+  assert.match(t,/1 of 3 outcomes have no importance rating.*Rash/); assert.match(t,/Critical outcomes: Death/); assert.match(t,/lowest certainty/);
+  assert.equal(E.impClass('7'),'critical'); assert.equal(E.impClass('6'),'important'); assert.equal(E.impClass('3'),'limited'); assert.equal(E.impClass('10'),''); assert.equal(E.impClass('7.5'),'');
+  assert.deepEqual(E.importanceCheck(E.blank()),[]);
+  const none=withOut([{outcome:'A',importance:'5'}]); assert.match(E.importanceCheck(none)[0].text,/No outcome is rated critical/);
+});
+test('plain words: counts out of 1,000, honest about intervals that include no effect, nothing when not computable', () => {
+  const s=withOut([{outcome:'stroke',kind:'harm',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100'},{outcome:'rash',effectType:'RR',effect:'1.1',ciLo:'0.8',ciHi:'1.5',baseline:'50'},{outcome:'bad',effectType:'RR',effect:'x',ciLo:'',ciHi:'',baseline:''}]);
+  s.criteria.certainty.judgement='low';
+  const p=E.plainSummary(s);
+  assert.equal(p.length,3); assert.match(p[0],/about 100 would have stroke with placebo\. With drug A, about 80 would \(20 fewer; it could be 70 to 90\)/);
+  assert.match(p[1],/cannot tell whether it helps, harms or makes no difference/); assert.match(p[2],/How sure are we\?/);
+  assert.deepEqual(E.plainSummary(E.blank()),[]);
+});
+test('references: citations must have entries; unused entries are noted; junk entries are ignored', () => {
+  const s=E.blank(); s.refs=[{text:'Smith 2020'},{text:'  '},null,{text:'Jones 2021'}]; s.criteria.certainty.evidence='see [R1] and [R5]'; s.rec.rationale='[R2]';
+  assert.equal(E.refList(s).length,2);
+  const t=E.refCheck(s).map(c=>c.text).join('|'); assert.match(t,/Cited \[R5\] but the reference list has 2/); assert.doesNotMatch(t,/Not cited/);
+  s.criteria.certainty.evidence=''; s.rec.rationale=''; assert.match(E.refCheck(s)[0].text,/Not cited.*R1, R2/);
+  assert.deepEqual(E.refCheck(E.blank()),[]);
+});
+test('adolopment record: route needs a source, adopt must have no differences, adapt must say what changed', () => {
+  const s=E.blank(); assert.deepEqual(E.adaptCheck(s),[]);
+  s.adapt.mode='adopt'; assert.match(E.adaptCheck(s)[0].text,/Name the source/);
+  s.adapt.source='Panel X 2024, rec 3'; s.adapt.changed.values=true; assert.match(E.adaptCheck(s)[0].text,/adopted as it stands/);
+  s.adapt.mode='adapt'; s.adapt.changed={}; assert.match(E.adaptCheck(s)[0].text,/no difference from the source/);
+  s.adapt.changes='lower threshold'; assert.deepEqual(E.adaptCheck(s),[]);
+  s.adapt.changed.resources=true; assert.match(E.adaptCheck(s)[0].text,/Say why/);
+  s.adapt.mode='denovo'; assert.match(E.adaptCheck(s)[0].text,/new recommendation/);
+  const bad=E.blank(); bad.adapt=null; assert.deepEqual(E.adaptCheck(bad),[]);
+});
+test('exports carry the new sections and escape their text', () => {
+  const s=withOut([{outcome:'stroke',kind:'harm',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',importance:'8'}]);
+  s.refs=[{text:'A <b>x</b> | y'}]; s.adapt.mode='adapt'; s.adapt.source='<i>S</i>';
+  const m=E.toMarkdown(s), h=E.toHtml(s);
+  assert.match(m,/rated 8 of 9/); assert.match(m,/## In plain words/); assert.match(m,/## References/); assert.match(m,/## Source of the recommendation/);
+  assert.doesNotMatch(m,/<b>/); assert.doesNotMatch(h,/<b>x|<i>S/); assert.match(h,/&lt;b&gt;x/);
 });

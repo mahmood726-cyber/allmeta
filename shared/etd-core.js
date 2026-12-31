@@ -45,6 +45,7 @@
     var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
     return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
       outcomes: [], hta: {}, thresholds: "", appraisal: {}, coi: [], comments: [], living: null, members: [], threshold: 0.7, criteria: cr, votes: {},
+      refs: [], adapt: { mode: "", source: "", sourceRec: "", reasons: "", changes: "", changed: {} },
       rec: { type: "", rationale: "", paradigmatic: "", conditions: "", implementation: "", monitoring: "", research: "" } };
   }
   function judgement(state, id) { var c = state && state.criteria && state.criteria[id]; return c ? str(c.judgement) : ""; }
@@ -145,7 +146,7 @@
     if (np === 0 && nt === 0) return [{ level: "note", text: "Evidence watch" + when + ": no new publications or trial updates " + tail + ". This does not show the search was complete." }];
     return [{ level: "note", text: "Evidence watch" + when + ": " + q(np, "publication candidate(s)") + " and " + q(nt, "trial record update(s)") + " " + tail + "; one count is missing, so no all-clear is given." }];
   }
-  function check(state) { return checkCore(state).concat(livingCheck(state), panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
+  function check(state) { return checkCore(state).concat(livingCheck(state), panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state), importanceCheck(state), refCheck(state), adaptCheck(state)); }
   // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
   // NICE reference case (health technology evaluations manual, economic evaluation): NHS and PSS costs, QALYs, 3.5% a year on costs and
   // health effects (1.5% only in narrow circumstances), horizon long enough for all important differences, PSA with CEAC and the
@@ -233,7 +234,7 @@
         var f = PER1000[str(o.comparatorEffectType)], ce = nnum(o.comparatorEffect), base = f && ce >= 0 && ce * f <= 1000 ? Math.round(ce * f * 1000) / 1000 : "";
         var say = (name || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (crit ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "");
         if (["RR", "OR", "HR"].indexOf(ty) >= 0 && isFinite(e) && isFinite(lo) && isFinite(hi) && lo > 0 && lo < hi && lo <= e && e <= hi)
-          rows.push({ outcome: name, kind: "", effectType: ty, effect: String(e), ciLo: String(lo), ciHi: String(hi), baseline: base === "" ? "" : String(base), note: say });
+          rows.push({ outcome: name, kind: "", effectType: ty, effect: String(e), ciLo: String(lo), ciHi: String(hi), baseline: base === "" ? "" : String(base), importance: imp >= 1 && imp <= 9 ? String(imp) : "", note: say });
         else texts.push(say + "; no usable ratio estimate with an interval, so no numbers were imported");
       });
       [["continuousOutcomes", "continuous outcome, no per-1,000 figure"], ["nonPoolableOutcomes", "not pooled in the guideline, no numbers imported"]].forEach(function (kind) {
@@ -264,9 +265,9 @@
       var at = -1; out.forEach(function (x, i) { if (at < 0 && !used[i] && r.outcome && x.outcome === r.outcome && x.effectType === r.effectType) at = i; });
       used[at >= 0 ? at : out.length] = true;
       var v = { effect: r.effect, ciLo: r.ciLo, ciHi: r.ciHi };
-      if (at >= 0) { out[at] = Object.assign({}, out[at], v, { baseline: str(out[at].baseline).trim() ? out[at].baseline : r.baseline }); updated++; }
+      if (at >= 0) { out[at] = Object.assign({}, out[at], v, { importance: str(out[at].importance).trim() ? out[at].importance : str(r.importance), baseline: str(out[at].baseline).trim() ? out[at].baseline : r.baseline }); updated++; }
       else if (out.length >= 50) left++;
-      else { out.push({ outcome: r.outcome, kind: "", effectType: r.effectType, effect: r.effect, ciLo: r.ciLo, ciHi: r.ciHi, baseline: r.baseline }); added++; }
+      else { out.push({ outcome: r.outcome, kind: "", effectType: r.effectType, effect: r.effect, ciLo: r.ciLo, ciHi: r.ciHi, baseline: r.baseline, importance: str(r.importance) }); added++; }
     });
     return { outcomes: out, added: added, updated: updated, left: left };
   }
@@ -392,6 +393,86 @@
     return { votes: out, taken: taken };
   }
 
+
+  // ---- Outcome importance (1 to 9), plain-language lines, references, adolopment record. Our own design; prompts only. ----
+  function impNum(v) { var t = str(v).trim(); return /^[1-9]$/.test(t) ? +t : NaN; }
+  function impClass(v) { var n = impNum(v); return isNaN(n) ? "" : n >= 7 ? "critical" : n >= 4 ? "important" : "limited"; }
+  function impTag(o) { var n = impNum(o && o.importance); return isNaN(n) ? "" : " [" + impClass(n) + " for decisions, rated " + n + " of 9]"; }
+  function importanceCheck(state) {
+    var out = [], os = (state && Array.isArray(state.outcomes)) ? state.outcomes.filter(function (o) { return o && str(o.outcome).trim(); }) : [];
+    if (!os.length) return out;
+    var unrated = os.filter(function (o) { return isNaN(impNum(o.importance)); }), crit = os.filter(function (o) { return impClass(o.importance) === "critical"; });
+    if (unrated.length) out.push({ level: "note", text: unrated.length + " of " + os.length + " outcomes have no importance rating (1 to 9, set by the panel before looking at results): " + unrated.map(function (o) { return str(o.outcome).trim(); }).join(", ") + "." });
+    else if (!crit.length) out.push({ level: "note", text: "No outcome is rated critical (7 to 9). The overall certainty is usually taken from the critical outcomes, so say which outcomes drive the decision." });
+    if (crit.length) out.push({ level: "note", text: "Critical outcomes: " + crit.map(function (o) { return str(o.outcome).trim(); }).join(", ") + ". The certainty judgement should rest on the lowest certainty among these, not on the best-supported outcome." });
+    return out;
+  }
+  // "In plain words": one sentence per outcome for readers who do not read tables. Says nothing when the absolute effect cannot be computed.
+  function plainLine(o, state) {
+    var a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline); if (!a) return "";
+    var name = str(o.outcome).trim() || "this outcome", iv = str(state && state.intervention).trim() || "the intervention", cmp = str(state && state.comparator).trim() || "the comparison", w = a.baseline + a.diff;
+    var s = "Out of 1,000 people, about " + a.baseline + " would have " + name + " with " + cmp + ". With " + iv + ", " + (a.crosses ? "it could be anywhere from " + Math.max(0, a.baseline + a.diffLo) + " to " + Math.max(0, a.baseline + a.diffHi) + ", so we cannot tell whether it helps, harms or makes no difference" : "about " + Math.max(0, w) + " would (" + (a.diff === 0 ? "no change" : Math.abs(a.diff) + (a.diff < 0 ? " fewer" : " more")) + "; it could be " + Math.max(0, a.baseline + a.diffLo) + " to " + Math.max(0, a.baseline + a.diffHi) + ")") + ".";
+    return s;
+  }
+  function plainSummary(state) {
+    var out = [], os = Array.isArray(state && state.outcomes) ? state.outcomes : [];
+    os.forEach(function (o) { if (o && typeof o === "object") { var l = plainLine(o, state); if (l) out.push(l); } });
+    var cj = judgement(state, "certainty"), co = optOf("certainty", cj);
+    if (out.length && co && cj !== NA) out.push("How sure are we? " + co.label + " certainty in the evidence.");
+    return out;
+  }
+  var REF_RE = /\[R(\d{1,3})\]/g;
+  function refList(state) { return Array.isArray(state && state.refs) ? state.refs.filter(function (r) { return r && typeof r === "object" && str(r.text).trim(); }) : []; }
+  function citedIds(state) {
+    var seen = {}, texts = [];
+    CRITERIA.forEach(function (c) { var cc = (state.criteria || {})[c.id] || {}; texts.push(str(cc.evidence), str(cc.considerations)); });
+    var r = state.rec || {}; ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { texts.push(str(r[k])); });
+    texts.forEach(function (t) { var m; REF_RE.lastIndex = 0; while ((m = REF_RE.exec(t))) seen[+m[1]] = true; });
+    return seen;
+  }
+  function refCheck(state) {
+    var out = [], refs = refList(state), cited = citedIds(state), ids = Object.keys(cited).map(Number);
+    var missing = ids.filter(function (n) { return n < 1 || n > refs.length; });
+    if (missing.length) out.push({ level: "warn", text: "Cited [R" + missing.join("], [R") + "] but the reference list has " + refs.length + " entries." });
+    var uncited = []; refs.forEach(function (r, i) { if (!cited[i + 1]) uncited.push("R" + (i + 1)); });
+    if (refs.length && uncited.length) out.push({ level: "note", text: "Not cited in any judgement or the recommendation: " + uncited.join(", ") + "." });
+    return out;
+  }
+  var ADAPT_MODES = [["", "Not stated"], ["adopt", "Adopt a recommendation from another guideline as it stands"], ["adapt", "Adapt a recommendation from another guideline"], ["denovo", "New recommendation (de novo)"]];
+  var ADAPT_ITEMS = [["population", "Population or setting differs"], ["options", "Intervention or comparator differs"], ["outcomes", "Outcomes or their importance differ"], ["evidence", "Newer or local evidence was added"], ["values", "Values and preferences differ"], ["resources", "Costs or resources differ"], ["feasibility", "Feasibility or acceptability differs"]];
+  function adaptCheck(state) {
+    var a = state && state.adapt && typeof state.adapt === "object" ? state.adapt : {}, out = [], m = str(a.mode);
+    if (!m) return out;
+    var changed = ADAPT_ITEMS.filter(function (i) { return a.changed && a.changed[i[0]] === true; });
+    if ((m === "adopt" || m === "adapt") && !str(a.source).trim()) out.push({ level: "warn", text: "Name the source guideline and its recommendation (who, year, which recommendation) so readers can trace it." });
+    if (m === "adopt" && changed.length) out.push({ level: "warn", text: "Marked as adopted as it stands, but " + changed.length + " difference(s) are ticked (" + changed.map(function (i) { return i[1].toLowerCase(); }).join("; ") + "). Either adapt it or untick them." });
+    if (m === "adapt" && !changed.length && !str(a.changes).trim()) out.push({ level: "warn", text: "Marked as adapted, but no difference from the source is ticked or described. Say what was changed and why." });
+    if (m === "adapt" && changed.length && !str(a.reasons).trim()) out.push({ level: "note", text: "Say why the ticked differences justify a change from the source recommendation." });
+    if (m === "denovo" && str(a.source).trim()) out.push({ level: "note", text: "A source guideline is named for a new recommendation; say how it was used, or change the route to adopt or adapt." });
+    return out;
+  }
+  function extraMd(state) {
+    var L = [], a = state.adapt || {}, refs = refList(state), ps = plainSummary(state);
+    if (ps.length) { L.push("", "## In plain words", ""); ps.forEach(function (t) { L.push("- " + md(t)); }); }
+    if (str(a.mode)) { var mo = ADAPT_MODES.filter(function (x) { return x[0] === a.mode; })[0]; if (mo) {
+      L.push("", "## Source of the recommendation", "", "- Route: " + mo[1]); if (str(a.source).trim()) L.push("- Source: " + md(a.source)); if (str(a.sourceRec).trim()) L.push("- Source recommendation (paraphrased by the panel): " + md(a.sourceRec));
+      var ch = ADAPT_ITEMS.filter(function (i) { return a.changed && a.changed[i[0]] === true; }); if (ch.length) L.push("- Differences: " + ch.map(function (i) { return md(i[1]); }).join("; "));
+      if (str(a.changes).trim()) L.push("- What was changed: " + md(a.changes)); if (str(a.reasons).trim()) L.push("- Why: " + md(a.reasons)); } }
+    if (refs.length) { L.push("", "## References", ""); refs.forEach(function (r, i) { L.push("- [R" + (i + 1) + "] " + md(r.text)); }); }
+    return L;
+  }
+  function extraHtml(state) {
+    var h = [], a = state.adapt || {}, refs = refList(state), ps = plainSummary(state);
+    if (ps.length) h.push("<h2>In plain words</h2><ul>" + ps.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>");
+    if (str(a.mode)) { var mo = ADAPT_MODES.filter(function (x) { return x[0] === a.mode; })[0]; if (mo) {
+      var ch = ADAPT_ITEMS.filter(function (i) { return a.changed && a.changed[i[0]] === true; }), li = ["Route: " + mo[1]];
+      if (str(a.source).trim()) li.push("Source: " + str(a.source)); if (str(a.sourceRec).trim()) li.push("Source recommendation (paraphrased by the panel): " + str(a.sourceRec));
+      if (ch.length) li.push("Differences: " + ch.map(function (i) { return i[1]; }).join("; ")); if (str(a.changes).trim()) li.push("What was changed: " + str(a.changes)); if (str(a.reasons).trim()) li.push("Why: " + str(a.reasons));
+      h.push("<h2>Source of the recommendation</h2><ul>" + li.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"); } }
+    if (refs.length) h.push("<h2>References</h2><ol>" + refs.map(function (r) { return "<li>[R" + (refs.indexOf(r) + 1) + "] " + esc(r.text) + "</li>"; }).join("") + "</ol>");
+    return h;
+  }
+
   function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
   // Markdown: user text may not carry raw HTML or break a table cell.
@@ -401,7 +482,7 @@
     L.push("# " + (md(state.title) || "Evidence to Decision"), "");
     L.push("DRAFT prepared for the guideline panel. The panel decides; nothing below is a recommendation until the panel adopts it.", "");
     [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].forEach(function (p) { if (str(p[1]).trim()) L.push("- **" + p[0] + ":** " + md(str(p[1]).trim())); });
-    if (state.outcomes && state.outcomes.length) { L.push("", "## Absolute effects", ""); state.outcomes.forEach(function (x) { L.push("- " + md(outcomeLine(x))); }); }
+    if (state.outcomes && state.outcomes.length) { L.push("", "## Absolute effects", ""); state.outcomes.forEach(function (x) { L.push("- " + md(outcomeLine(x) + impTag(x))); }); }
     L.push("", "## Judgements", "", "| Criterion | Judgement | Panel votes | Evidence | Additional considerations |", "|---|---|---|---|---|");
     CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
       if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
@@ -411,6 +492,7 @@
     if (Array.isArray(state.coi) && state.coi.length) { L.push("", "## Competing interests", ""); state.coi.forEach(function (r) { L.push("- " + md(r.member) + ": " + ({ none: "no competing interests", has: "has interests: " + md(r.detail) + (str(r.managed).trim() ? "; managed: " + md(r.managed) : "") }[r.status] || "not recorded")); }); }
     if (Array.isArray(state.comments) && state.comments.length) { L.push("", "## Comment log", ""); state.comments.forEach(function (c) { L.push("- " + md(c.date) + " " + md(c.who) + " (" + md(c.about) + "): " + md(c.text)); }); }
     if (state.living) { L.push("", "## Evidence watch", ""); livingCheck(state).forEach(function (c) { L.push("- " + md(c.text)); }); }
+    extraMd(state).forEach(function (l) { L.push(l); });
     L.push("", "## Recommendation (draft)", "");
     if (rt) { L.push("**" + rt.label + "**", "", md(wording(state)), ""); } else L.push("Not yet chosen by the panel.", "");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + md(str(p[1]).trim()), ""); });
@@ -422,7 +504,7 @@
     h.push("<h1>" + esc(str(state.title) || "Evidence to Decision") + "</h1>", "<p><em>Draft prepared for the guideline panel. The panel decides; nothing below is a recommendation until the panel adopts it.</em></p>");
     var meta = [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].filter(function (p) { return str(p[1]).trim(); });
     if (meta.length) h.push("<ul>" + meta.map(function (p) { return "<li><strong>" + p[0] + ":</strong> " + esc(str(p[1]).trim()) + "</li>"; }).join("") + "</ul>");
-    if (state.outcomes && state.outcomes.length) h.push("<h2>Absolute effects</h2><ul>" + state.outcomes.map(function (x) { return "<li>" + esc(outcomeLine(x)) + "</li>"; }).join("") + "</ul>");
+    if (state.outcomes && state.outcomes.length) h.push("<h2>Absolute effects</h2><ul>" + state.outcomes.map(function (x) { return "<li>" + esc(outcomeLine(x) + impTag(x)) + "</li>"; }).join("") + "</ul>");
     h.push("<h2>Judgements</h2><table border=\"1\" cellspacing=\"0\" cellpadding=\"4\"><tr><th>Criterion</th><th>Judgement</th><th>Panel votes</th><th>Evidence</th><th>Additional considerations</th></tr>");
     CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
       if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
@@ -433,6 +515,7 @@
     if (Array.isArray(state.coi) && state.coi.length) h.push("<h2>Competing interests</h2><ul>" + state.coi.map(function (r) { return "<li>" + esc(r.member) + ": " + esc({ none: "no competing interests", has: "has interests: " + str(r.detail) + (str(r.managed).trim() ? "; managed: " + str(r.managed) : "") }[r.status] || "not recorded") + "</li>"; }).join("") + "</ul>");
     if (Array.isArray(state.comments) && state.comments.length) h.push("<h2>Comment log</h2><ul>" + state.comments.map(function (c) { return "<li>" + esc(c.date) + " " + esc(c.who) + " (" + esc(c.about) + "): " + esc(c.text) + "</li>"; }).join("") + "</ul>");
     if (state.living) h.push("<h2>Evidence watch</h2><ul>" + livingCheck(state).map(function (c) { return "<li>" + esc(c.text) + "</li>"; }).join("") + "</ul>");
+    extraHtml(state).forEach(function (x) { h.push(x); });
     h.push("<h2>Recommendation (draft)</h2>");
     if (rt) h.push("<p><strong>" + esc(rt.label) + "</strong></p><p>" + esc(wording(state)) + "</p>"); else h.push("<p>Not yet chosen by the panel.</p>");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) h.push("<p><strong>" + p[0] + ".</strong> " + esc(str(p[1]).trim()) + "</p>"); });
@@ -441,6 +524,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, fromMagicapp: fromMagicapp, mergeMagic: mergeMagic, otherQuestion: otherQuestion, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, fromMagicapp: fromMagicapp, mergeMagic: mergeMagic, otherQuestion: otherQuestion, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, importanceCheck: importanceCheck, impClass: impClass, plainSummary: plainSummary, plainLine: plainLine, refCheck: refCheck, refList: refList, adaptCheck: adaptCheck, ADAPT_MODES: ADAPT_MODES, ADAPT_ITEMS: ADAPT_ITEMS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);
