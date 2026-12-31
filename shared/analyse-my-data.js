@@ -231,7 +231,9 @@
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim().replace(/%$/, ""); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- column roles ----------
-  var T = "(t|e|trt|tx|treat\\w*|int\\w*|exp\\w*|active|drug|experimental|1)", C = "(c|ctrl|ctl|control\\w*|plac\\w*|comp\\w*|0|2)";
+  // Whole words only. "treat\\w*" and "int\\w*" used to match any word that starts so: "Intervention Mean" and "Treatment Mean" then
+  // matched <T>+"n" (one letter n at the end) and were read as the group size, so means ended up in the sample-size boxes.
+  var T = "((t|e|trt|tx|treat|treated|treatment|treatments|int|intervention|interventions|exp|expt|exposed|experimental|active|drug|1)(group|arm)?)", C = "((c|ctrl|ctl|control|controls|controlled|plac|placebo|comp|comparator|comparison|0|2)(group|arm)?)";
   function R(s) { return new RegExp("^(" + s + ")$"); }
   var ROLE = {
     label: R("study|studlab|studlabel|studyid|studylabel|trial|trialid|id|author|authors|firstauthor|name|reference|ref|label|studyname|record"),
