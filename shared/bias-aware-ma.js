@@ -55,6 +55,13 @@
     z -= 1; let x = c[0]; for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
     const t = z + g + 0.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
   }
+  function pgammaUpper(a, x) { // regularised upper incomplete gamma Q(a, x), tail digits kept
+    if (x <= 0) return 1;
+    if (x < a + 1) return 1 - pgammaLower(a, x);
+    let b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+    for (let i = 1; i < 5000; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break; }
+    return Math.exp(-x + a * Math.log(x) - lgamma(a)) * h;
+  }
   function pgammaLower(a, x) { // regularised lower incomplete gamma P(a, x)
     if (x <= 0) return 0;
     if (x < a + 1) { let ap = a, del = 1 / a, sum = del; for (let n = 0; n < 5000; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; } return sum * Math.exp(-x + a * Math.log(x) - lgamma(a)); }
@@ -69,6 +76,16 @@
     const logw = (j) => -lam + j * Math.log(lam) - lgamma(j + 1);
     for (let j = j0; j < j0 + 100000; j++) { const w = Math.exp(logw(j)); total += w * pgammaLower(df / 2 + j, q / 2); if (j > lam && w < 1e-17) break; }
     for (let j = j0 - 1; j >= 0; j--) { const w = Math.exp(logw(j)); total += w * pgammaLower(df / 2 + j, q / 2); if (w < 1e-17) break; }
+    return Math.min(1, total);
+  }
+
+  function pchisqUpper(q, df, ncp) { // upper tail summed directly so very small p-values keep their digits
+    if (q <= 0) return 1;
+    if (!ncp) return pgammaUpper(df / 2, q / 2);
+    const lam = ncp / 2, j0 = Math.floor(lam); let total = 0;
+    const logw = (j) => -lam + j * Math.log(lam) - lgamma(j + 1);
+    for (let j = j0; j < j0 + 100000; j++) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (j > lam && w < 1e-17 * total) break; }   // stop on size relative to the total: in a far tail the terms that matter have tiny weights
+    for (let j = j0 - 1; j >= 0; j--) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (w < 1e-17 * total) break; }
     return Math.min(1, total);
   }
 
@@ -176,7 +193,7 @@
     let minSq, exactEnum = J <= maxEnum;
     if (exactEnum) { const m = minAbsSignedSum(lam); minSq = m * m; } else minSq = 0; // conservative: Lambda_b = J b^2
     const ncpPerB2 = J * (1 - minSq);
-    const pQ = (b) => 1 - pchisq(Q, df, ncpPerB2 * b * b);
+    const pQ = (b) => pchisqUpper(Q, df, ncpPerB2 * b * b);
     const ciAt = (b) => { const L = foldedQuantile(root * b, zeta); return { b, lo: est - seFE * L, hi: est + seFE * L, radius: L, p: pAtBias(t, root, b) }; };
     const zc = qnorm(1 - zeta / 2);
     const bMax = maxBiasForSignificance(t, root, zeta);
@@ -223,14 +240,14 @@
     const exactEnum = J <= maxEnum;
     const maxS = exactEnum ? maxQuadSign(Ms) : J * lambdaMax(Ms); // conservative bound above maxEnum
     const ncpPerB2 = J / (K - 1) * maxS;
-    const pQ = dfQ > 0 ? (b) => 1 - pchisq(Q, dfQ, ncpPerB2 * b * b) : null;
+    const pQ = dfQ > 0 ? (b) => pchisqUpper(Q, dfQ, ncpPerB2 * b * b) : null;
     const bMin = pQ ? bisectIncreasing(pQ, zeta, tau2 === null ? 1 : Math.sqrt(tau2 * trR / J) + 1) : null;
     // global Wald test
     const T = (() => { let s = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) s += mu[i] * (CtWC[i][j]) * mu[j]; return s; })(); // mu' Sigma^+ mu, Sigma^+ = C'WC
     const Mg = []; // D W C Sig C' W D
     for (let i = 0; i < J; i++) { Mg.push(new Array(J)); for (let j = 0; j < J; j++) Mg[i][j] = Dm[i] * H[i][j] * Dm[j]; }
     const supKappa2 = (exactEnum ? maxQuadSign(Mg) : J * lambdaMax(Mg)) / (K - 1);
-    const pG = (b) => 1 - pchisq(T, K - 1, J * b * b * supKappa2);
+    const pG = (b) => pchisqUpper(T, K - 1, J * b * b * supKappa2);
     const bGlobal = bisectIncreasing((b) => pG(b), zeta, Math.sqrt(T / (J * supKappa2)) + 1);
     // contrasts: all pairs or the requested vector
     const contrast = (d) => {
@@ -254,7 +271,7 @@
     };
   }
 
-  const api = { foldedQuantile, bamaPairwise, bamaNetwork, pAtBias, maxBiasForSignificance, _pnorm: pnorm, _qnorm: qnorm, _pchisq: pchisq, _minAbsSignedSum: minAbsSignedSum, _maxQuadSign: maxQuadSign, _pinvSym: pinvSym };
+  const api = { foldedQuantile, bamaPairwise, bamaNetwork, pAtBias, maxBiasForSignificance, _pnorm: pnorm, _qnorm: qnorm, _pchisq: pchisq, _pchisqUpper: pchisqUpper, _minAbsSignedSum: minAbsSignedSum, _maxQuadSign: maxQuadSign, _pinvSym: pinvSym };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmBiasAwareMA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
