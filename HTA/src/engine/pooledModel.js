@@ -13,11 +13,12 @@
  *   State counts: "life-table" (half weight at t = 0 and t = N), "beginning" (t = 0..N-1) or "end" (t = 1..N),
  *   discounted (1 + r)^-t, the counting conventions of the Markov engine and of heemod.
  *
- * Probabilistic analysis: log effect ~ Normal(estimate, se^2) (or, for a prediction, se^2 + tau2); the other inputs
+ * Probabilistic analysis: log effect ~ Normal(estimate, se^2) (or, for a prediction, se^2 + tau2), or the same location and scale
+ * with a t distribution on effect.df degrees of freedom when the interval was a Hartung-Knapp one; the other inputs
  * are Beta (probabilities, utilities) and Gamma (costs) by mean and standard error. The probabilistic ICER is
  * mean(delta cost) / mean(delta QALY) as in BCEA and dampack; EVPI = E[max(INB, 0)] - max(E[INB], 0).
  *
- * Nothing here talks to the page. Reference: hub/shared/tests/unit/hta-pooled-model-r-validation.R (base R) and
+ * Nothing here talks to the page. Reference: HTA/validation/pooled-model-reference.R (base R) and
  * HTA/validation/pooled-model-real-packages.R (heemod, dampack, BCEA, voi, run where they are installed).
  */
 (function (root) {
@@ -32,7 +33,10 @@
     function applyEffect(measure, p0, ratio) {
         if (measure === 'HR') return 1 - Math.pow(1 - p0, ratio);
         if (measure === 'RR') return Math.min(1, p0 * ratio);
-        if (measure === 'OR') return p0 * ratio / (1 - p0 + p0 * ratio);   // odds(p1) = odds(p0) * OR, written so that p0 = 1 gives 1 (not Infinity / Infinity)
+        if (measure === 'OR') {   // odds(p1) = odds(p0) * OR; the end points and an infinite ratio are handled so that no Infinity / Infinity (NaN) arises
+            if (p0 >= 1) return 1; if (p0 <= 0) return 0;
+            var odds = p0 / (1 - p0) * ratio; return odds === Infinity ? 1 : odds / (1 + odds);
+        }
         throw new Error('Unknown effect measure: ' + measure);
     }
 
@@ -109,11 +113,15 @@
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
         var pt = point(spec, draw);
-        if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
+        // A draw far out in the effect's harmful tail can ask for more progression than there are people left after deaths. It is
+        // held at that most, not dropped: dropping only the harmful draws would flatter the new treatment.
+        var capped = !!draw && pt.comp.pe + pt.comp.dBg <= 1 && pt.inter.dBg <= 1 && pt.inter.pe + pt.inter.dBg > 1;
+        if (capped) pt.inter.pe = 1 - pt.inter.dBg;
+        else if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
         var a = runArm(pt.inter, spec.settings), b = runArm(pt.comp, spec.settings);
         var dC = a.cost - b.cost, dQ = a.qaly - b.qaly;
         if (!isNum(dC) || !isNum(dQ)) return { errors: ['The model gave a value that is not a number; check the inputs.'] };
-        var out = { errors: [], intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
+        var out = { errors: [], capped: capped, intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
             pEventIntervention: pt.inter.pe, pEventComparator: pt.comp.pe, icer: dQ !== 0 ? dC / dQ : null, nmb: {} };
         (wtps || []).forEach(function (w) { out.nmb[w] = w * dQ - dC; });
         out.quadrant = dC >= 0 ? (dQ >= 0 ? 'NE' : 'NW') : (dQ >= 0 ? 'SE' : 'SW');
@@ -135,12 +143,16 @@
     function sample(spec, n, seed, kind) {
         var rng = new (typeof PCG32 !== 'undefined' ? PCG32 : root.PCG32)(seed || 20261231), u = spec.uncertainty || {}, e = spec.effect, out = [], i;
         var sd = kind === 'prediction' ? Math.sqrt(e.se * e.se + (e.tau2 || 0)) : e.se;
+        var df = isNum(e.df) && e.df > 0 ? e.df : null;   // degrees of freedom of the interval the se came from (Hartung-Knapp: k - 1); none = normal
         var bp = betaFrom(spec.baseline.pEvent, u.pEvent), bd = betaFrom(spec.baseline.dProg, u.dProg), bb = betaFrom(spec.baseline.dBg, u.dBg);
         var bw = betaFrom(spec.utilities.well, u.uWell), bq = betaFrom(spec.utilities.prog, u.uProg);
         var gw = gammaFrom(spec.costs.well, u.cWell), gp = gammaFrom(spec.costs.prog, u.cProg);
         var gi = gammaFrom(spec.costs.drugInt, u.drugInt), gc = gammaFrom(spec.costs.drugComp, u.drugComp);
         for (i = 0; i < n; i++) {
             var d = { logEffect: sd > 0 ? rng.normal(e.logEst, sd) : e.logEst };
+            // A Hartung-Knapp interval is estimate +/- t(df) x se, so the draws must be t-distributed too (a normal draw with
+            // that se spans far less than the interval: 46% of it for 3 studies). t = z / sqrt(chi2_df / df).
+            if (df && sd > 0) d.logEffect = e.logEst + (d.logEffect - e.logEst) / Math.sqrt(rng.gamma(df / 2, 2) / df);
             if (bp) d.pEvent = rng.beta(bp.a, bp.b); if (bd) d.dProg = rng.beta(bd.a, bd.b); if (bb) d.dBg = rng.beta(bb.a, bb.b);
             if (bw) d.uWell = rng.beta(bw.a, bw.b); if (bq) d.uProg = rng.beta(bq.a, bq.b);
             if (gw) d.cWell = rng.gamma(gw.shape, gw.scale); if (gp) d.cProg = rng.gamma(gp.shape, gp.scale);
@@ -171,15 +183,16 @@
     function psa(spec, n, seed, wtps, kind) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
-        var draws = sample(spec, n, seed, kind), dC = [], dQ = [], skipped = 0;
+        var draws = sample(spec, n, seed, kind), dC = [], dQ = [], skipped = 0, capped = 0;
         draws.forEach(function (d) {
             var r = run(spec, d, []);
             if (r.errors && r.errors.length) { skipped++; return; }
+            if (r.capped) capped++;
             dC.push(r.incrementalCost); dQ.push(r.incrementalQaly);
         });
         if (dC.length === 0) return { errors: ['Every probabilistic draw was rejected (progression plus background death above 1, or a value that is not a number), so there is nothing to summarise.'], skipped: skipped };
         var s = summarise(dC, dQ, wtps);
-        s.skipped = skipped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
+        s.skipped = skipped; s.capped = capped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
         return s;
     }
 

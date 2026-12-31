@@ -17,7 +17,10 @@ res <- list(); rec <- function(name, pkg, ok, diff) { res[[length(res) + 1]] <<-
 why <- list()
 have <- function(p) tryCatch({ loadNamespace(p); TRUE }, error = function(e) { why[[p]] <<- conditionMessage(e); FALSE })
 ok_if <- function(d, tol) isTRUE(is.finite(d) && d < tol)   # NA / NaN / Inf is a failure, never a pass
-for (p in c("heemod", "dampack", "BCEA", "voi")) cat(p, if (have(p)) as.character(packageVersion(p)) else paste0("NOT AVAILABLE: ", gsub("\\s+", " ", why[[p]])), "\n")
+installed <- function(p) tryCatch(as.character(packageVersion(p)), error = function(e) "not installed")
+cat(R.version.string, "\n")
+for (p in c("heemod", "dampack", "BCEA", "voi", "mgcv", "jsonlite")) cat(sprintf("%-9s installed %-12s %s\n", p, installed(p), if (have(p)) "loads" else paste0("DOES NOT LOAD: ", gsub("\\s+", " ", why[[p]]))))
+cat("heemod counting names \"beginning\"/\"end\"/\"life-table\" are the ones used below; they are right from heemod 0.14.0 (installed:", installed("heemod"), ")\n")
 # ---- heemod: deterministic cases ----
 if (have("heemod")) {
   suppressPackageStartupMessages(library(heemod))
@@ -40,18 +43,27 @@ if (have("heemod")) {
     m_end <- run("end")
     cn <- as.data.frame(get_counts(m_end)); cn <- cn[cn$.strategy_names == "Int", ]
     tr <- do.call(rbind, lapply(e$traceInt, unlist)); tr <- tr[-1, , drop = FALSE]   # page trace t = 1..N
-    got <- sapply(c("Well", "Prog", "Dead"), function(sn) { z <- cn[cn$state_names == sn, ]; z$count[order(z$model_time)] })
-    dtr <- if (nrow(got) == nrow(tr)) max(abs(got - tr)) else NA
+    # explicit keys: every state must have exactly the cycles 1..N once each, then compare by cycle number
+    got <- tryCatch(sapply(c("Well", "Prog", "Dead"), function(sn) {
+      z <- cn[cn$state_names == sn, ]; stopifnot(identical(sort(z$model_time), as.integer(seq_len(st$horizon))) || identical(sort(as.numeric(z$model_time)), as.numeric(seq_len(st$horizon))))
+      z$count[match(seq_len(st$horizon), z$model_time)] }), error = function(e) NULL)
+    dtr <- if (!is.null(got) && nrow(got) == nrow(tr) && all(is.finite(got))) max(abs(got - tr)) else NA
     rec(paste0("det ", i, " cohort trace t=1..N (intervention) vs heemod"), "heemod", ok_if(dtr, 1e-9), dtr)
     if (st$discountCosts == 0 && st$discountQalys == 0) {
       m <- run(st$counting)
       tot <- aggregate(value ~ .strategy_names + value_names, data = as.data.frame(get_values(m)), FUN = sum)
-      cmp <- function(strat, nm) tot$value[tot$.strategy_names == strat & tot$value_names == nm]
-      d <- max(abs(cmp("Int", "cost") - e$costInt), abs(cmp("Comp", "cost") - e$costComp), abs(cmp("Int", "qaly") - e$qalyInt), abs(cmp("Comp", "qaly") - e$qalyComp))
+      # each of the four totals must exist exactly once, else the check is a failure (a missing group must not shrink the comparison)
+      cmp <- function(strat, nm) { z <- tot$value[tot$.strategy_names == strat & tot$value_names == nm]; if (length(z) == 1 && is.finite(z)) z else NA_real_ }
+      dd <- abs(c(cmp("Int", "cost") - e$costInt, cmp("Comp", "cost") - e$costComp, cmp("Int", "qaly") - e$qalyInt, cmp("Comp", "qaly") - e$qalyComp))
+      d <- if (any(is.na(dd))) NA_real_ else max(dd)
       rec(paste0("det ", i, " totals (undiscounted, ", st$counting, ") vs heemod run_model"), "heemod", ok_if(d, 1e-8), d)
     }
   }
 } else rec("heemod checks (package not available; nothing compared)", "heemod", NA, NA)
+# ---- the page's own EVPPI on the stored draws (node; the engine is JavaScript) ----
+page_evppi <- tryCatch(fromJSON(paste(system2("node", c("HTA/validation/pooled-model-page-evppi.mjs", "30000"), stdout = TRUE, stderr = FALSE), collapse = ""), simplifyVector = FALSE), error = function(e) NULL)
+if (!is.null(page_evppi) && length(page_evppi) != length(fx$psa)) page_evppi <- NULL
+if (is.null(page_evppi)) page_evppi <- vector("list", length(fx$psa))
 # ---- dampack / BCEA / voi: PSA cases ----
 for (i in seq_along(fx$psa)) {
   q <- fx$psa[[i]]; dC <- unlist(q$dC); dQ <- unlist(q$dQ); wtp <- unlist(q$wtp); evpi <- unlist(q$evpi); ceac_page <- unlist(q$ceac)
@@ -85,6 +97,12 @@ for (i in seq_along(fx$psa)) {
     fit <- sapply(1:2, function(j) fitted(mgcv::gam(y ~ te(x, bs = "cr"), data = data.frame(y = nb[, j], x = pars$logEffect))))
     ref <- mean(apply(fit, 1, max)) - max(colMeans(fit)); d <- abs(ev$evppi - ref)
     rec(paste0("psa ", i, " EVPPI (log effect, WTP 30000) vs hand-coded mgcv regression: ", signif(ev$evppi, 6)), "voi", ok_if(d, 1e-6 * max(1, abs(ref))), d)
+    # the page's own EVPPI (HTA/src/engine/evppi.js, an unpenalised cubic regression spline, 400 draws) on the same draws. A different smoother from voi's
+    # penalised gam, so the two are two estimates of one quantity from the same sample: agreement is judged against the EVPI at that WTP, not at machine precision.
+    pg <- page_evppi[[i]]
+    if (is.null(pg)) rec(paste0("psa ", i, " EVPPI voi vs page evppi.js (node not available; nothing compared)"), "voi", NA, NA)
+    else { d <- abs(ev$evppi - pg$evppi)
+      rec(paste0("psa ", i, " EVPPI voi ", signif(ev$evppi, 5), " vs page evppi.js ", signif(pg$evppi, 5), " (within 10% of EVPI ", signif(evpi[ik], 5), ")"), "voi", pg$n == length(dC) && pg$wtp == k0 && ok_if(d, 0.10 * evpi[ik]), d) }
     ub <- evpi[ik]; viol <- max(0, -ev$evppi, ev$evppi - ub)
     rec(paste0("psa ", i, " 0 <= EVPPI <= EVPI at WTP 30000 (EVPI ", signif(ub, 6), ")"), "voi", is.finite(ub) && is.finite(ev$evppi) && viol <= 1e-6 * max(1, ub), viol)
   } else rec(paste0("psa ", i, " voi (package not available; nothing compared)"), "voi", NA, NA)

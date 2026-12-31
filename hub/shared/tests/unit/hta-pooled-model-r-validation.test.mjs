@@ -93,9 +93,8 @@ test('an impossible standard error or tau2 is refused, not turned into certainty
   const c = base(); c.uncertainty.cProg = -5; assert.ok(M.validate(c).length, 'negative SE');
   const d = base(); d.costs.drugComp = 0; d.uncertainty.drugComp = 50; assert.ok(M.validate(d).length, 'zero mean with a standard error');
 });
-test('a probabilistic run in which every draw is rejected returns an error, not NaN', () => {
-  const s = base(); s.effect = { measure: 'RR', logEst: Math.log(2), se: 0, tau2: 0 }; s.baseline = { pEvent: 0.5, dBg: 0.1, dProg: 0.2 }; s.uncertainty = {};
-  const r = M.psa(s, 10, 1, [20000]); assert.ok(r.errors.length > 0 && r.skipped === 10, JSON.stringify(r.errors));
+test('a probabilistic run with nothing to summarise returns an error, not NaN', () => {
+  const r = M.psa(base(), 0, 1, [20000]); assert.ok(r.errors.length > 0, JSON.stringify(r));
 });
 
 // ---- against R: the fixture is committed, so a missing or empty one is a failure, never a skip ----
@@ -127,3 +126,28 @@ if (haveFx) {
     });
   });
 }
+
+test('Hartung-Knapp interval: the probabilistic draws span the interval they came from (t draws, not normal)', () => {
+  // 3 studies, pooled HR 0.6708 with a Hartung-Knapp 95% interval 0.50 to 0.90 (t with 2 df = 4.3027).
+  const s = base(); s.uncertainty = {}; s.effect.logEst = Math.log(Math.sqrt(0.45));
+  s.effect.se = M.seFromInterval(0.5, 0.9, 3, 'hk', 0.95); s.effect.df = 2;
+  const n = 40000, le = M.sample(s, n, 7).map(d => d.logEffect).sort((a, b) => a - b);
+  const lo = Math.exp(le[Math.floor(0.025 * n)]), hi = Math.exp(le[Math.floor(0.975 * n)]);
+  assert.ok(Math.abs(lo - 0.5) < 0.02 && Math.abs(hi - 0.9) < 0.03, `draws span ${lo} to ${hi}, the interval is 0.5 to 0.9`);
+  // a Wald interval keeps its normal draws
+  s.effect.se = M.seFromInterval(0.5, 0.9, 3, 'z', 0.95); s.effect.df = null;
+  const lz = M.sample(s, n, 7).map(d => d.logEffect).sort((a, b) => a - b);
+  assert.ok(Math.abs(Math.exp(lz[Math.floor(0.025 * n)]) - 0.5) < 0.01 && Math.abs(Math.exp(lz[Math.floor(0.975 * n)]) - 0.9) < 0.015);
+});
+test('few studies: harmful draws are held at the highest possible risk, not dropped, and no draw gives a non-number', () => {
+  // 2 studies: t with 1 degree of freedom, whose far tail overflows exp(). Dropping those draws would flatter the new treatment.
+  ['HR', 'RR', 'OR'].forEach(meas => {
+    const s = base(); s.uncertainty = {}; s.effect = { measure: meas, logEst: Math.log(0.05 * 12) / 2, se: M.seFromInterval(0.05, 12, 2, 'hk', 0.95), tau2: 0, df: 1 };
+    const r = M.psa(s, 40000, 7, [20000]);
+    assert.equal(r.skipped, 0, meas); assert.equal(r.n, 40000); assert.ok(r.capped > 0, meas + ' capped');
+    assert.ok(Number.isFinite(r.meanDeltaCost) && Number.isFinite(r.meanDeltaQaly), meas + ' finite');
+    const worst = M.run(s, { logEffect: 800 }); assert.ok(Math.abs(worst.pEventIntervention - 0.98) < 1e-12 && worst.capped, meas + ' worst');
+  });
+  const s = base(); s.effect.measure = 'RR'; s.effect.logEst = Math.log(20);
+  assert.ok(M.run(s).errors.length, 'the point estimate itself is still refused');
+});
