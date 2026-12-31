@@ -18,8 +18,12 @@
   var PAST = { pool: "pooled", fit: "fitted", average: "averaged", compare: "compared" };
   function past(s) { return s.replace(/\bWe will (pool|fit|average|compare)\b/g, function (m, v) { return "We " + PAST[v]; }).replace(/^Also planned\. /, "Further analyses. "); }
   function methodsText(plan, table, det, build) { return P().protocolText(plan, table, det).map(past).concat("Software. The analyses were run in " + version(build) + ". The R script that repeats them is supplied."); }
+  function exclusionsText(out) {
+    var dropped = out.ctx && out.ctx.fx && out.ctx.fx.dropped || [];
+    return dropped.length ? [dropped.length + (dropped.length === 1 ? " row was" : " rows were") + " excluded: " + dropped.map(function (r) { return r.label + " (row " + r.row + "): " + r.reason; }).join("; ")] : [];
+  }
   function resultsText(out) {
-    var L = []; out.results.forEach(function (r) {
+    var L = exclusionsText(out); out.results.forEach(function (r) {
       if (r.error) { L.push(r.title + ". Not done: " + r.error); return; }
       var s = (r.say || []).concat(r.warn || []); L.push(r.title + ". " + (s.length ? s.join(" ") : "See the table in the report."));
     });
@@ -41,6 +45,7 @@
     (c.figs || figures(c.out)).forEach(function (f) { figs[f.id] = f; });
     methodsText(c.plan, c.table, c.det, c.build).forEach(function (s) { h.push("<p>" + esc(s) + "</p>"); });
     h.push("<h2>Results</h2>");
+    exclusionsText(c.out).forEach(function (s) { h.push('<p class="w">' + esc(s) + "</p>"); });
     c.out.results.forEach(function (r) {
       h.push("<h3>" + esc(r.title) + (r.primary ? " (main analysis)" : "") + "</h3>"); if (r.error) { h.push('<p class="w">Not done: ' + esc(r.error) + "</p>"); return; }
       (r.say || []).forEach(function (s) { h.push("<p>" + esc(s) + "</p>"); }); (r.warn || []).forEach(function (s) { h.push('<p class="w">' + esc(s) + "</p>"); });

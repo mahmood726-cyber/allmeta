@@ -5,6 +5,69 @@ const require=createRequire(import.meta.url);
 const A=require('../../../../shared/analyse-my-data.js');
 const EX=require('../../../../analyse-my-data/examples.js');
 const core=require('../../../../shared/ma-core.js');
+const P=require('../../../../shared/analysis-plan.js');
+require('../../../../shared/analysis-plan-pairwise.js');
+const Package=require('../../../../shared/plan-package.js');
+
+test('ambiguous comma groups require a decimal convention, except in semicolon tables',()=>{
+  // Least surprising rule: never guess whether 1,000 means 1 or 1000 in TSV or a single column.
+  // Semicolons explicitly retain the existing decimal-comma convention.
+  for(const raw of ['study\tyi\tsei\nA\t1,000\t100\nB\t2,000\t100','yi\n1,000\n2,000','study,yi,sei\nA,"1,000",100\nB,"2,000",100']) {
+    const t=A.parseTable(raw), d=A.detect(t);
+    assert.ok(A.validate(t,d).some(f=>f.severity==='error' && /decimal convention/i.test(f.msg)));
+    assert.equal(A.toEffects(t,d,{}).studies.length,0);
+  }
+  const t=A.parseTable('study;yi;sei\nA;1,000;0,100\nB;2,000;0,100'), fx=A.toEffects(t,A.detect(t),{});
+  assert.equal(fx.studies[0].yi,1000/1000);
+  assert.ok(Math.abs(fx.studies[0].vi-(100/1000)**2)<1e-12);
+});
+
+test('percent events are excluded until percent-to-count conversion is confirmed',()=>{
+  const raw='study,events,total\nA,10%,200\nB,20%,300', t=A.parseTable(raw), d=A.detect(t);
+  assert.ok(A.validate(t,d).some(f=>f.code==='PERCENT' && f.severity==='error'));
+  const fx=A.toEffects(t,d,{}); assert.equal(fx.studies.length,0);
+  assert.ok(fx.dropped.every(r=>/percent.*confirm/i.test(r.reason)));
+  const confirmed=A.parseTable(A.withReading(raw,{columns:{kind:'proportion',label:'study',events:'events',total:'total',counts:'percent'},rows:[]}));
+  const f=A.toEffects(confirmed,A.detect(confirmed),{}), events=Math.round(10*200/100);
+  assert.ok(Math.abs(f.studies[0].yi-Math.log(events/(200-events)))<1e-12);
+  assert.ok(Math.abs(f.studies[0].vi-(1/events+1/(200-events)))<1e-12);
+});
+
+test('decimal normalisation preserves numeric-looking study identifiers',()=>{
+  const t=A.parseTable('study;yi;sei\n1,000;0,1;0,2\n1.000;0,3;0,2'), d=A.detect(t), fx=A.toEffects(t,d,{});
+  assert.deepEqual(fx.studies.map(s=>s.label),['1,000','1.000']);
+  assert.ok(!A.validate(t,d).some(f=>f.code==='DUP_LABEL'));
+  assert.ok(Math.abs(fx.studies[0].vi-(2/10)**2)<1e-12);
+});
+
+test('quoted multiline fields form one record and retain escaped quotes',()=>{
+  const t=A.parseTable('# Note: "quoted fields may span lines\nstudy,yi,sei\n"A\nTrial",1,.1\n"B ""Trial""",2,.2'), fx=A.toEffects(t,A.detect(t),{});
+  assert.deepEqual(fx.studies.map(s=>s.label),['A\nTrial','B "Trial"']);
+  assert.equal(fx.dropped.length,0);
+  const an=A.analyse(fx,{method:'FE',knha:false}), weights=[1/(1/10)**2,1/(2/10)**2];
+  assert.ok(Math.abs(an.mu-(weights[0]+2*weights[1])/(weights[0]+weights[1]))<1e-12);
+});
+
+test('leading plus is accepted for decimal commas',()=>{
+  const t=A.parseTable('study;yi;sei\nA;+0,25;+0,1\nB;+0,50;+0,2'), d=A.detect(t), fx=A.toEffects(t,d,{});
+  assert.ok(!A.validate(t,d).some(f=>f.severity==='error'));
+  assert.equal(fx.studies[0].yi,25/100);
+  assert.ok(Math.abs(fx.studies[0].vi-(1/10)**2)<1e-12);
+});
+
+test('exported text and HTML disclose exclusions with count, labels and reasons',()=>{
+  const t=A.parseTable('study,yi,sei\nA,1,.1\nB,2,.2\nInvalid SE,3,0\nInvalid input,oops,.3'), d=A.detect(t), plan=P.propose(P.design(t,d));
+  P.setOption(plan,'main','model','common');
+  const out=P.run(plan,t,d), result=out.results.find(r=>r.id==='main');
+  const weights=[1/.1**2,1/.2**2];
+  assert.ok(Math.abs(result.fit.mu-(weights[0]+2*weights[1])/(weights[0]+weights[1]))<1e-12);
+  const ctx={name:'Input exclusions',table:t,det:d,plan,out,script:'',figs:[]};
+  for(const text of [Package.resultsText(out).join('\n'),Package.report(ctx)]) {
+    assert.match(text,/2 rows (?:were )?excluded/i);
+    assert.match(text,/Invalid SE[^\n]*standard error/i);
+    assert.match(text,/Invalid input[^\n]*invalid|Invalid input[^\n]*non-numeric/i);
+  }
+});
 const run=(k,opts)=>{const t=A.parseTable(EX[k].text),d=A.detect(t),f=A.validate(t,d);return {t,d,f,fx:d.type&&!['dta','network','dose-response'].includes(d.type)?A.toEffects(t,d,opts||{}):null};};
 
 test('each example is recognised as the right kind of data (9 types)',()=>{
