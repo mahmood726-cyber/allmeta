@@ -1,10 +1,12 @@
 // The hub's front door and the worked example: BCG trials from data to forest plot and methods text, beside metafor's published numbers.
 import { test, expect } from '@playwright/test';
 
-test('hub leads with Analyse my data and a worked example', async ({ page }) => {
+test('hub leads with Analyse my data and a worked example; the tool groups start closed', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('.route-primary')).toHaveAttribute('href', './analyse-my-data/');
   await expect(page.locator('.route-example')).toHaveAttribute('href', /example=binary-bcg&tour=1/);
+  await page.waitForSelector('details.group-section');
+  expect(await page.locator('details.group-section[open]').count()).toBe(0);
   await page.fill('#search-input', 'forest');
   await expect(page.locator('.project-card:visible').first()).toBeVisible();
 });
