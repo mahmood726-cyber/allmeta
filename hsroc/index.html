@@ -91,6 +91,7 @@
   <script src="../shared/autosave.js"></script>
   <!-- Audited Reitsma ML bivariate DTA engine (shared with dta-sroc). Drives the summary
        operating point, SROC curve, and confidence/prediction regions for k>=4. -->
+  <script src="../shared/dta-columns.js"></script>
   <script src="../shared/dta-bivariate.js"></script>
   <script src="../shared/methods-text.js"></script>
   <script src="../shared/methods-panel.js"></script>
@@ -259,7 +260,11 @@
 
     function parseStudies(text) {
       var studies = [], warnings = [];
-      var lines = String(text || "").split(/\r?\n/);
+      // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
+      var cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text) : { text: text, notes: [], problems: [] };
+      if (typeof EXAMPLE_DATA !== "undefined" && text === EXAMPLE_DATA) cols.notes = cols.notes.filter(function (n) { return !/^No heading row/.test(n); }); // the page's own example is headerless by design
+      if (cols.problems.length) return { studies: [], warnings: ["Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN."].concat(cols.problems) };
+      var lines = String(cols.text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
@@ -299,7 +304,7 @@
       // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
       // reduced set of studies reads as the user's data.
       if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
-      return { studies: studies, warnings: warnings };
+      return { studies: studies, warnings: cols.notes.slice(), notes: cols.notes.slice() };
     }
 
     // The logits the fitted model used. The bivariate fit adds 0.5 to every cell of every study

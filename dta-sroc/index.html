@@ -87,6 +87,7 @@
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
   <script src="../hub/shared/tooltips.js"></script>
+  <script src="../shared/dta-columns.js"></script>
   <script src="../shared/dta-bivariate.js"></script>
   <script src="example-datasets.js"></script>
   <script src="../shared/build-info.js"></script>
@@ -370,7 +371,12 @@
     // Rows: label, TP, FP, FN, TN [, covariate]. Labels may contain commas (all leading fields).
     function parseStudies(text, covMode) {
       const studies = [], warnings = [], numericTail = [], byLabel = new Map();
-      const lines = String(text || '').split(/\r?\n/);
+      // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
+      const cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text, {covariate: covMode === 'last'}) : {text, notes: [], problems: []};
+      // The page's own examples are headerless by design; the 'no heading row' note is for a table the reader brought.
+      if ((typeof EXAMPLE !== "undefined" && text === EXAMPLE) || (window.DTA_EXAMPLES && Object.keys(window.DTA_EXAMPLES).some(k => window.DTA_EXAMPLES[k].data === text))) cols.notes = cols.notes.filter(n => !/^No heading row/.test(n));
+      if (cols.problems.length) return {studies: [], warnings: ['Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN.'].concat(cols.problems), notes: []};
+      const lines = String(cols.text || '').split(/\r?\n/);
       const nc = covMode === 'last' ? 5 : 4;
       let firstRecord = true;
       for (let i = 0; i < lines.length; i++) {
@@ -422,7 +428,7 @@
         byLabel.get(label).push(i + 1);
       }
       if (warnings.length) warnings.unshift('Analysis blocked: correct all study rows before fitting any model.');
-      const notes = [];
+      const notes = cols.notes.slice();
       if (!warnings.length) {
         const cols = 'TP, FP, FN, TN' + (covMode === 'last' ? ', covariate' : '');
         numericTail.slice(0, 3).forEach(t => notes.push(`Line ${t.line} (${t.label}): the label ends in a number, so this row has more columns than a label and ${nc} data columns. The last ${nc} columns were read as ${cols} = ${t.read}. If a count was typed with a thousands separator or a decimal comma, or the row has an extra column, correct it.`));
