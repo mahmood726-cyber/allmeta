@@ -83,5 +83,20 @@ test("nma bias panel: pairwise view equals the pairwise engine; a loop-free netw
   await page.selectOption("#bm-mode", "network"); await page.click("#btn-run"); await page.click("#bm-run");
   await expect(page.locator("#bm-status")).toContainText("Calculated for 2 comparisons among 3 treatments");
   await expect(page.locator("#bm-global")).toContainText("no closed loop or repeated comparison");
+  // Reset assigns the data without an input event: the old tables must not stay on screen
+  await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
+  page.on("dialog", (d) => d.accept());
+  await page.click("#btn-reset");
+  await expect(page.locator("#bm-status")).toContainText("Inputs changed");
+  expect(await page.locator("#bm-out table").count()).toBe(0);
+  // a b above the slider's end is used as typed, the slider widens, and a corrected entry clears the old complaint
+  await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
+  await page.fill("#bm-bnum", "bad"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).toContainText("not a number");
+  await page.fill("#bm-bnum", "50"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).not.toContainText("not a number");
+  expect(await page.evaluate(() => Number(document.getElementById("bm-b").max))).toBeGreaterThanOrEqual(50);
   expect(errs).toEqual([]);
 });

@@ -18,7 +18,7 @@
     host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Bias sensitivity (bias-aware)", { id: "bm-title" }));
-    host.appendChild(el("p", "This is a sensitivity analysis, not a correction. The bias limit b is your assumption: nothing here estimates how biased the studies really are. b is counted in typical study standard errors, so b = 1 lets each study's result be off by about one of its own standard errors, in the worst direction for you. For each contrast the table gives the largest b at which the usual fixed-effect result is still significant (the maximum bias for significance), and the 95% interval that remains valid at the b you choose (Zou and Ding 2026, arXiv:2610.32183). The model check asks how much bias the data themselves call for; the interval at that smallest compatible bias is optimistic and is NOT a valid confidence interval. Independent two-arm comparisons only.", { "class": "note" }));
+    host.appendChild(el("p", "This is a sensitivity analysis, not a correction. The bias limit b is your assumption: nothing here estimates how biased the studies really are. Every study may be off by at most b × √J × the pooled standard error (the same limit for each study, in the direction worst for you); when the studies are of similar size that is about b of a typical study's own standard errors. For each contrast the table gives the largest b at which the usual fixed-effect result is still significant (the maximum bias for significance), and the 95% interval that remains valid at the b you choose (Zou and Ding 2026, arXiv:2610.32183). The model check asks how much bias the data themselves call for; the interval at that smallest compatible bias is optimistic and is NOT a valid confidence interval. Independent two-arm comparisons only.", { "class": "note" }));
     var mode = K.field("View", "bm-mode", "network", { select: [["network", "Whole network: every contrast"], ["pairwise", "Direct evidence of each comparison on its own"]] });
     var run = el("button", "Run bias sensitivity", { type: "button", id: "bm-run", "class": "secondary" });
     var bar = el("div", null, { "class": "actions", style: "flex-wrap:wrap;gap:.6rem;align-items:flex-end" });
@@ -31,8 +31,10 @@
     slWrap.style.display = "none";
     var status = el("p", "Not calculated.", { id: "bm-status", role: "status", "aria-live": "polite", "class": "note" }), out = el("div", null, { id: "bm-out" });
     [bar, status, slWrap, out].forEach(function (n) { host.appendChild(n); });
-    var last = null;
+    var last = null, stamp = "";
     var f = function (id) { var e = document.getElementById(id); return e ? e.value : ""; };
+    function fingerprint() { return [f("f-data"), f("f-ref"), f("f-tau"), f("f-ci"), mode.input.value].join("\u0001"); }
+    function stale() { if (last && fingerprint() !== stamp) { clear(); return true; } return false; }
     function clear(msg) { last = null; out.replaceChildren(); slWrap.style.display = "none"; status.textContent = msg || "Inputs changed. Run again."; }
     function pv(x) { return x == null || !isFinite(x) ? "NA" : x < 1e-4 ? x.toExponential(2) : x.toFixed(4); }
     function ci(lo, hi) { return K.fmt(lo, 3) + " to " + K.fmt(hi, 3); }
@@ -44,12 +46,12 @@
       if (typeof global.__almNmaCompute !== "function") throw new Error("the page's analysis is not available.");
       var base = global.__almNmaCompute(f("f-data"), f("f-ref"), { tau: f("f-tau") || "DL", randomCi: f("f-ci") || "classic" });
       if (!base || !base.rows || !base.rows.length) throw new Error((base && base.error) || "the page has no usable data.");
-      var names = base.treatments.slice(), idx = {}; names.forEach(function (t, i) { idx[t] = i; });
+      var names = base.treatments.slice(), idx = Object.create(null); names.forEach(function (t, i) { idx[t] = i; });
       var rows = base.rows.map(function (r) { return { study: String(r.study), t1: idx[r.t1], t2: idx[r.t2], y: r.est, se: r.se }; });
       return { names: names, rows: rows };
     }
     function multiArm(rows) {
-      var seen = {}, dup = [];
+      var seen = Object.create(null), dup = [];
       rows.forEach(function (r) { if (seen[r.study] === 1) dup.push(r.study); seen[r.study] = (seen[r.study] || 0) + 1; });
       return dup.filter(function (s, i) { return dup.indexOf(s) === i; });
     }
@@ -57,7 +59,8 @@
     function computeNetwork(pg) {
       var dup = multiArm(pg.rows);
       if (dup.length) throw new Error("This network has multi-arm trials (" + dup.slice(0, 6).join(", ") + (dup.length > 6 ? ", and " + (dup.length - 6) + " more" : "") + "), and bias-aware analysis here needs independent two-arm comparisons, so nothing was calculated and nothing was approximated; enter each trial as one comparison or remove the multi-arm trials to run it.");
-      var res = B.bamaNetwork(pg.rows, pg.names.length, {});
+      if (pg.rows.length > 60) throw new Error("This network has " + pg.rows.length + " comparisons. Above 60 the calculation would freeze the page, so it is not run here; use the pairwise view or fewer comparisons.");
+      var res = B.bamaNetwork(pg.rows.map(function (r) { return { t1: r.t1, t2: r.t2, y: r.y, se: r.se }; }), pg.names.length, {});
       var bTop = 0;
       res.contrasts.forEach(function (c) { var m = c.maxBiasForSignificance.exact; if (isFinite(m) && m > bTop) bTop = m; });
       return { mode: "network", names: pg.names, res: res, bTop: bTop };
@@ -118,8 +121,10 @@
       out.replaceChildren.apply(out, parts);
     }
     function setB(v) {
-      if (!last) return;
-      last.b = Math.max(0, v); slider.value = String(Math.min(last.b, Number(slider.max)));
+      if (!last || stale()) return;
+      last.b = Math.max(0, v);
+      if (last.b > Number(slider.max)) slider.max = String(Math.ceil(last.b * 100) / 100);
+      slider.value = String(Math.min(last.b, Number(slider.max)));
       bnum.input.value = String(Number(last.b.toFixed(4)));
       slider.setAttribute("aria-valuetext", "b = " + K.fmt(last.b, 3));
       render();
@@ -132,7 +137,7 @@
       setTimeout(function () {
         var pg, r;
         try { pg = readPage(); r = m === "pairwise" ? computePairwise(pg) : computeNetwork(pg); } catch (e) { status.textContent = "Bias sensitivity refused: " + (e.message || e); return; }
-        last = r; last.b = 0;
+        last = r; last.b = 0; stamp = fingerprint();
         var top = Math.max(Math.ceil(r.bTop * 100) / 100, 0.5);
         slider.max = String(top);
         slWrap.style.display = "flex";
@@ -143,10 +148,13 @@
     slider.addEventListener("input", function () { setB(Number(slider.value)); });
     bnum.input.addEventListener("change", function () {
       var v; try { v = K.num(bnum.input.value, "Bias level b"); if (v < 0) throw new Error("Bias level b must be 0 or more."); } catch (e) { status.textContent = e.message; return; }
+      if (last) status.textContent = "Calculated. Move the slider to choose the bias level b.";
       setB(v);
     });
     mode.input.addEventListener("change", function () { clear("View changed. Run again."); });
     ["input", "change"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && /^f-/.test(e.target.id || "")) clear(); }, true); });
+    // Reset, Load example, JSON and extraction imports assign the data without an input event: compare what was analysed with what is there now
+    document.addEventListener("click", function () { setTimeout(stale, 0); setTimeout(stale, 300); }, true);
     global.__almBamaLast = function () { return last; };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
