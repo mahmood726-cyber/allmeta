@@ -569,9 +569,32 @@
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
     }
+    // A row that looks like the table's own total ("Total", "Overall", "Pooled"...) is analysed as one more study, which counts every study twice
+    // and takes the weight of the combined estimate. Found by the 31 Dec 2026 sweep (an Excel summary line under the data). A warning, not a refusal:
+    // it names the row and says what to do; the analysis is unchanged.
+    if (m.label !== undefined && type !== "network" && type !== "dose-response") {
+      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
+      var sumRows = [];
+      rows.forEach(function (r, i) { var l = String(r[m.label] == null ? "" : r[m.label]).trim(); if (l && l.length <= 40 && SUMMARY.test(l)) sumRows.push(i + 1); });
+      if (sumRows.length) add("warn", "SUMMARY_ROW", "Row" + (sumRows.length > 1 ? "s " : " ") + sumRows.join(", ") + " (\"" + String(rows[sumRows[0] - 1][m.label]).trim() + "\") looks like a total or pooled result, not a study. It is analysed as a study, so every study would be counted twice. Delete the row if it is a summary line.", sumRows);
+    }
     if (m.label !== undefined) {
       var seenAt = {}, sets = table.headers.map(function (h, j) { var v = {}; rows.forEach(function (r) { if (r[j]) v[r[j]] = 1; }); return { h: h, n: Object.keys(v).length }; }).filter(function (c) { return c.n > 1 && /^(outcome|endpoint|analysis|analysisid|analysisname|analysisnumber|outcomename|outcomemeasure|outcometype|timepoint|followuptime|subset|dataset)s?$/.test(norm(c.h)); });
       if (sets.length && rows.some(function (r) { var k = String(r[m.label]).toLowerCase(), was = seenAt[k]; seenAt[k] = true; return was; })) add("warn", "SEVERAL_OUTCOMES", "Column '" + sets[0].h + "' has " + sets[0].n + " different values, so this table may hold more than one analysis. Under \"Columns and rows\" you can use the rows of one at a time.");
+    }
+    // No study column was recognised: study labels become "row n", so the repeated-study checks cannot run. If a text column
+    // that is not used has repeated values, the rows are probably several outcomes or arms of fewer studies and that column is
+    // probably a misspelt study heading ("Authots"). Say so; never assume which column it is.
+    if (m.label === undefined && type !== "network" && type !== "dose-response" && rows.length > 2) {
+      var usedCols = {}; Object.keys(m).forEach(function (role) { usedCols[m[role]] = true; });
+      var cand = table.headers.map(function (h, j) {
+        if (usedCols[j]) return null;
+        var vals = rows.map(function (r) { return String(r[j] == null ? "" : r[j]).trim(); }).filter(Boolean), distinct = Object.create(null);
+        vals.forEach(function (v) { distinct[v.toLowerCase()] = 1; });
+        var nd = Object.keys(distinct).length, textual = vals.length > 0 && vals.filter(function (v) { return isNaN(num(v)); }).length >= vals.length * 0.8;
+        return textual && nd > 1 && nd < vals.length ? { h: h, n: vals.length, d: nd } : null;
+      }).filter(Boolean)[0];
+      if (cand) add("warn", "STUDY_COLUMN_NOT_FOUND", "No study column was recognised, so every row is treated as a separate study and the checks for the same study entered twice are off. Column '" + cand.h + "' has " + cand.n + " rows but only " + cand.d + " different values: if it names the studies, " + cand.n + " rows from " + cand.d + " studies would be analysed as " + cand.n + " independent studies. Rename that heading to Study, or add the line  # columns: kind=\"effect\" label=\"" + cand.h + "\"  above the table, then run again.");
     }
     if (det.pooled) add("warn", "MIXED_COMPARISONS", "These rows compare different treatments with each other. One pooled result averages over " + det.pooled + " different comparisons and does not say how any two treatments compare.");
     else if (m.treat !== undefined && !/^group$/.test(norm(table.headers[m.treat])) && /^(effect-se|effect-ci|binary|continuous)$/.test(type)) {
@@ -782,6 +805,15 @@
     var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
     return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
   }
+  // A prediction interval is shown with its OWN figures (the CI's width decides how many digits the CI needs, not the PI's),
+  // and a limit that is not zero is never shown as 0.00: "-1.22 to 0.00" hid that the interval crossed zero.
+  function piText(pi, nullV) {
+    if (!pi || !isFinite(pi.lo) || !isFinite(pi.hi)) return "NA";
+    var g = figures(pi.lo, pi.hi), one = function (x) { var t = g(x); return x !== 0 && Number(t) === 0 ? x.toPrecision(2) : t; };
+    var t = one(pi.lo) + " to " + one(pi.hi);
+    if (nullV !== null && nullV !== undefined && pi.lo <= nullV && pi.hi >= nullV) t += " (includes " + nullV + ", no effect)";
+    return t;
+  }
   function interpret(fx, an) {
     var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, g = figures(S.lo, S.hi), out = [];
     var intro = "Across " + countText(fx.studies) + " the pooled " + name + " is " + g(S.est) + " (95% CI " + g(S.lo) + " to " + g(S.hi) + ").";
@@ -795,8 +827,8 @@
     }
     var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : f(an.tau2, 3)) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
-    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + g(S.pi.lo) + " to " + g(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
-    else if (an.shown.pi) out.push("The 95% prediction interval is " + g(S.pi.lo) + " to " + g(S.pi.hi) + ".");
+    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + piText(S.pi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
+    else if (an.shown.pi) out.push("The 95% prediction interval is " + piText(S.pi) + ".");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
   }
@@ -896,7 +928,7 @@
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { columnsUsed: columnsUsed, studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, uninformative: uninformative, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
-    figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+    figures: figures, piText: piText, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   api.rowChoice=rowChoice;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;

@@ -71,6 +71,7 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/input-guard.js"></script>
   <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
@@ -211,6 +212,7 @@
     }
 
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
