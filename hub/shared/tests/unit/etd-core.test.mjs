@@ -187,7 +187,7 @@ test('evidence watch: reads an EvidenceOS report, rejects other JSON, warns on n
   assert.equal(E.fromEvidenceOs({}),null); assert.equal(E.fromEvidenceOs(null),null); assert.equal(E.fromEvidenceOs({schema:'other',summary:{}}),null);
   const s=E.blank(); s.living=l; const c=E.check(s).find(x=>/Evidence watch/.test(x.text)); assert.equal(c.level,'warn'); assert.match(c.text,/anchor date may differ/);
   s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:0,new_trial_updates_since_anchor:0}}); const z=E.check(s).find(x=>/Evidence watch/.test(x.text)); assert.equal(z.level,'note'); assert.match(z.text,/does not show the search was complete/);
-  s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:'x'}}); assert.match(E.check(s).find(x=>/Evidence watch|no counts/.test(x.text)).text,/no counts/);
+  s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:'x'}}); assert.match(E.check(s).find(x=>/Evidence watch|usable counts/.test(x.text)).text,/usable counts/);
   assert.doesNotMatch(E.toHtml(Object.assign(E.blank(),{living:E.fromEvidenceOs({...rep,topic:'<b>t</b>'})})),/<b>t/);
 });
 test('NICE 2026 thresholds: 25k/35k results count as recorded; fromHta prints them; old 20k/30k still read',()=>{
@@ -197,4 +197,27 @@ test('NICE 2026 thresholds: 25k/35k results count as recorded; fromHta prints th
   const t=E.niceCheck(full).map(c=>c.text).join(' '); assert.match(t,/25,000 to 35,000 per QALY from 2026/);
   const r=E.fromHta({prob_ce_25k:0.5,prob_ce_35k:0.7,nmb_at_25k:100,nmb_at_35k:300});
   assert.match(r.evidence,/net monetary benefit 100 at 25,000 per QALY/); assert.match(r.evidence,/probability cost-effective 70% at 35,000/);
+});
+test('evidence watch: a missing or invalid count is never read as zero; only two explicit zeros give the quiet note',()=>{
+  const mk=(sum)=>E.fromEvidenceOs({schema:'evidenceos.report.v1',summary:sum});
+  const s=E.blank(); const txt=()=>E.check(s).filter(c=>/Evidence watch|usable counts/.test(c.text)).map(c=>c.text).join(' ');
+  s.living=mk({new_publications_since_anchor:0}); assert.match(txt(),/one count is missing, so no all-clear/); assert.doesNotMatch(txt(),/no new publications or trial updates/);
+  s.living=mk({new_publications_since_anchor:-3,new_trial_updates_since_anchor:'x'}); assert.match(txt(),/no usable counts/);
+  s.living=mk({new_publications_since_anchor:2}); assert.match(txt(),/2 new publication.*unknown number of new trial record/);
+  s.living=mk({new_publications_since_anchor:0,new_trial_updates_since_anchor:0}); assert.match(txt(),/no new publications or trial updates/);
+  assert.equal(E.fromEvidenceOs({schema:['evidenceos.report.v0.1'],summary:{}}),null); assert.equal(E.fromEvidenceOs({schema:'evidenceos.report.v1',summary:[]}),null);
+});
+test('discount rate unit: 0.035 and 3.5 are the same; 0.5 is flagged as ambiguous, not read as 50%',()=>{
+  const base={horizon_years:40,model_type:'m',prob_ce_25k:.5,nmb_at_25k:1};
+  assert.deepEqual(E.niceCheck({...base,discount_rate:0.035}),[]); assert.deepEqual(E.niceCheck({...base,discount_rate:3.5}),[]);
+  const t=E.niceCheck({...base,discount_rate:0.5}); assert.equal(t.length,1); assert.match(t[0].text,/fraction or a percent/);
+  assert.ok(E.niceCheck({...base,discount_rate:1}).some(c=>c.level==='warn'&&/1%/.test(c.text)));
+});
+test('the thresholds prompt follows magnitude judgements only, not "Don\'t know"',()=>{
+  assert.deepEqual(E.gradePrompts(st({desirable:'dk'})),[]); assert.deepEqual(E.gradePrompts(st({undesirable:'varies'})),[]);
+  assert.ok(E.gradePrompts(st({undesirable:'small'})).some(c=>/Guidance 42/.test(c.text)));
+});
+test('str never throws on odd input',()=>{
+  const bad={toString:null}; const o=E.fromSof({outcomes:[{outcome:bad,effect:bad,certainty:bad}]},0); assert.equal(o.certainty,null);
+  const s=E.blank(); s.title=bad; assert.doesNotThrow(()=>E.toMarkdown(s)); assert.doesNotThrow(()=>E.toHtml(s));
 });

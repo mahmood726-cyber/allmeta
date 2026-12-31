@@ -4,15 +4,17 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  // Text from a saved or imported file: a string or a finite number, nothing else (an object with a broken toString must not throw).
+  function S(v, max) { var t = typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : ""; return max ? t.slice(0, max) : t; }
   function load(obj) {
     var b = E.blank(); if (!obj || typeof obj !== "object") return b;
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { if (typeof obj[k] === "string") b[k] = obj[k]; });
     if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
-    E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
-    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object"; }).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
+    E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: S(s.evidence), considerations: S(s.considerations) }; } });
+    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); }).map(function (x) { return { outcome: S(x.outcome), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: S(x.effect), ciLo: S(x.ciLo), ciHi: S(x.ciHi), baseline: S(x.baseline) }; });
     if (obj.hta && typeof obj.hta === "object" && !Array.isArray(obj.hta)) ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_25k","nmb_at_30k","nmb_at_35k","prob_ce_20k","prob_ce_25k","prob_ce_30k","prob_ce_35k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (obj.hta[k] !== undefined && obj.hta[k] !== null && typeof obj.hta[k] !== "object") b.hta[k] = obj.hta[k]; });
-    if (Array.isArray(obj.coi)) b.coi = obj.coi.slice(0, 100).filter(function (r) { return r && typeof r === "object" && !E.badName(r.member); }).map(function (r) { return { member: String(r.member).trim().slice(0, 80), status: ["none", "has"].indexOf(r.status) >= 0 ? r.status : "", detail: String(r.detail || "").slice(0, 2000), managed: String(r.managed || "").slice(0, 2000) }; });
-    if (Array.isArray(obj.comments)) b.comments = obj.comments.slice(0, 300).filter(function (c) { return c && typeof c === "object" && String(c.text || "").trim(); }).map(function (c) { return { who: String(c.who || "").slice(0, 80), about: String(c.about || "").slice(0, 80), text: String(c.text).slice(0, 2000), date: /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) ? c.date : "" }; });
+    if (Array.isArray(obj.coi)) b.coi = obj.coi.slice(0, 100).filter(function (r) { return r && typeof r === "object" && !Array.isArray(r) && typeof r.member === "string" && !E.badName(r.member); }).map(function (r) { return { member: S(r.member, 80).trim(), status: ["none", "has"].indexOf(r.status) >= 0 ? r.status : "", detail: S(r.detail).slice(0, 2000), managed: S(r.managed).slice(0, 2000) }; });
+    if (Array.isArray(obj.comments)) b.comments = obj.comments.slice(0, 300).filter(function (c) { return c && typeof c === "object" && !Array.isArray(c) && S(c.text).trim(); }).map(function (c) { return { who: S(c.who).slice(0, 80), about: S(c.about).slice(0, 80), text: S(c.text, 2000), date: /^\d{4}-\d{2}-\d{2}$/.test(S(c.date)) ? S(c.date) : "" }; });
     if (obj.living && typeof obj.living === "object") { var lv = E.fromEvidenceOs({ schema: "evidenceos.report.saved", summary: { new_publications_since_anchor: obj.living.newPublications, new_trial_updates_since_anchor: obj.living.newTrialUpdates, verdict: obj.living.verdict }, generated_at: obj.living.generated, topic: obj.living.topic }); if (lv) b.living = lv; }
     if (typeof obj.thresholds === "string") b.thresholds = obj.thresholds;
     if (obj.appraisal && typeof obj.appraisal === "object") E.APPRAISAL.forEach(function (d) { if (["yes", "partly", "no"].indexOf(obj.appraisal[d.id]) >= 0) b.appraisal[d.id] = obj.appraisal[d.id]; });
@@ -67,8 +69,8 @@
     state.coi.forEach(function (r, i) {
       var st = el("select", {}); E.COI_STATUS.forEach(function (o) { st.appendChild(el("option", { value: o[0], text: o[1] })); }); st.value = r.status; st.setAttribute("aria-label", "Declaration for " + r.member);
       st.addEventListener("change", function () { r.status = st.value; changed(); });
-      var dt = el("input", { type: "text", value: r.detail }); dt.setAttribute("aria-label", "Interests of " + r.member); dt.addEventListener("input", function () { r.detail = dt.value; changed(true); });
-      var mg = el("input", { type: "text", value: r.managed }); mg.setAttribute("aria-label", "How managed for " + r.member); mg.addEventListener("input", function () { r.managed = mg.value; changed(true); });
+      var dt = el("input", { type: "text", value: r.detail, maxLength: 2000 }); dt.setAttribute("aria-label", "Interests of " + r.member); dt.addEventListener("input", function () { r.detail = dt.value; changed(true); });
+      var mg = el("input", { type: "text", value: r.managed, maxLength: 2000 }); mg.setAttribute("aria-label", "How managed for " + r.member); mg.addEventListener("input", function () { r.managed = mg.value; changed(true); });
       var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.coi.splice(i, 1); renderPanel(); changed(); });
       cb.appendChild(el("tr", {}, [el("td", { text: r.member }), el("td", {}, [st]), el("td", {}, [dt]), el("td", {}, [mg]), el("td", {}, [rm])]));
     });
@@ -115,8 +117,8 @@
       var i = parseInt($("sof-outcome").value, 10) || 0, r = E.fromSof(sofSnap, i), x = sofSnap.outcomes[i] || {};
       add("desirable", r.evidence);
       // one outcome's rating is not the overall certainty (GRADE takes the lowest among the critical outcomes), so it goes in as evidence
-      if (r.certainty) add("certainty", (String(x.outcome || "") || "Outcome " + (i + 1)) + ": " + E.optOf("certainty", r.certainty).label.toLowerCase());
-      if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: String(x.outcome || ""), kind: "", effectType: x.effectType, effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: "" });
+      if (r.certainty) add("certainty", (S(x.outcome) || "Outcome " + (i + 1)) + ": " + E.optOf("certainty", r.certainty).label.toLowerCase());
+      if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: S(x.outcome), kind: "", effectType: x.effectType, effect: S(x.effect), ciLo: S(x.ciLo), ciHi: S(x.ciHi), baseline: "" });
       $("in-msg").textContent = "Copied the effect into the evidence column" + (r.certainty ? " and its certainty rating beside the certainty criterion" : "") + ". Set 'Event is' and the baseline risk in section 3; if this outcome is a harm, move the text to Undesirable effects."; paint(); save();
     });
     $("btn-load-pooled").addEventListener("click", function () {
@@ -124,7 +126,7 @@
       if (!list.length) { $("in-msg").textContent = "No pooled result is waiting. Open this page from Analyse my data, or use the pooled-result button on a pooling page."; return; }
       var rows = 0, texts = 0;
       list.slice(0, 50).forEach(function (r) {
-        var m = String(r.measure || ""), nm = String(r.label || "").slice(0, 120), fin = isFinite(r.pointEstimate) && isFinite(r.ciLo) && isFinite(r.ciHi);
+        var m = S(r.measure), nm = S(r.label).slice(0, 120), fin = isFinite(r.pointEstimate) && isFinite(r.ciLo) && isFinite(r.ciHi);
         if (!fin) return;
         if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) { state.outcomes.push({ outcome: nm, kind: "", effectType: m, effect: String(r.pointEstimate), ciLo: String(r.ciLo), ciHi: String(r.ciHi), baseline: "" }); rows++; }
         else { add("desirable", (nm || "Pooled result") + ": " + (m || "effect") + " " + r.pointEstimate + " (95% CI " + r.ciLo + " to " + r.ciHi + ")" + (r.k ? ", " + r.k + " studies" : "") + ". Not an RR, OR or HR, so no per-1,000 figure."); texts++; }

@@ -87,10 +87,10 @@
 
   <section aria-labelledby="h-pan"><h2 id="h-pan">Panel record</h2>
     <p class="hint">Competing interests, one row per member (members who have voted are prompted if they have no row), and a dated comment log. Both are exported.</p>
-    <div class="row"><label>Member<input id="coi-name" type="text" autocomplete="off"></label><button id="btn-coi" type="button" class="sec">Add declaration row</button></div>
+    <div class="row"><label>Member<input id="coi-name" type="text" maxlength="80" autocomplete="off"></label><button id="btn-coi" type="button" class="sec">Add declaration row</button></div>
     <div class="wrap"><table id="t-coi"><thead><tr><th>Member</th><th>Declaration</th><th>Interests</th><th>How managed</th><th></th></tr></thead><tbody></tbody></table></div>
-    <div class="row"><label>Who<input id="log-who" type="text"></label><label>About<select id="log-about"></select></label></div>
-    <label>Comment or decision note<textarea id="log-text"></textarea></label>
+    <div class="row"><label>Who<input id="log-who" type="text" maxlength="80"></label><label>About<select id="log-about"></select></label></div>
+    <label>Comment or decision note<textarea id="log-text" maxlength="2000"></textarea></label>
     <div class="row"><button id="btn-log" type="button" class="sec">Add to log</button></div>
     <div class="wrap"><table id="t-log"><thead><tr><th>Date</th><th>Who</th><th>About</th><th>Comment</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>

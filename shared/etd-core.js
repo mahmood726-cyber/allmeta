@@ -40,7 +40,7 @@
   function critById(id) { for (var i = 0; i < CRITERIA.length; i++) if (CRITERIA[i].id === id) return CRITERIA[i]; return null; }
   function optOf(id, v) { var c = critById(id); if (!c) return null; for (var i = 0; i < c.options.length; i++) if (c.options[i].v === v) return c.options[i]; return null; }
   function recOf(v) { for (var i = 0; i < REC_TYPES.length; i++) if (REC_TYPES[i].v === v) return REC_TYPES[i]; return null; }
-  function str(x) { return x === undefined || x === null ? "" : String(x); }
+  function str(x) { return typeof x === "string" ? x : (typeof x === "number" && isFinite(x)) || typeof x === "boolean" ? String(x) : ""; }
   function blank() {
     var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
     return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
@@ -128,18 +128,22 @@
   }
   // Living-evidence alert from an EvidenceOS report (schema evidenceos.report.*). Only the counts, topic and dates are kept.
   function fromEvidenceOs(rep) {
-    if (!rep || typeof rep !== "object" || !/^evidenceos\.report\./.test(str(rep.schema)) || !rep.summary || typeof rep.summary !== "object") return null;
-    var cnt = function (k) { var v = rep.summary[k]; return typeof v === "number" && isFinite(v) && v >= 0 ? Math.floor(v) : null; };
+    if (!rep || typeof rep !== "object" || typeof rep.schema !== "string" || !/^evidenceos\.report\./.test(rep.schema) || !rep.summary || typeof rep.summary !== "object" || Array.isArray(rep.summary)) return null;
+    var cnt = function (k) { var v = rep.summary[k]; return typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v ? v : null; };
     var d = str(rep.generated_at); if (!/^\d{4}-\d{2}-\d{2}/.test(d)) d = "";
     return { topic: str(rep.topic && typeof rep.topic === "object" ? rep.topic.name || rep.topic.title || "" : rep.topic).slice(0, 200), generated: d.slice(0, 10), newPublications: cnt("new_publications_since_anchor"), newTrialUpdates: cnt("new_trial_updates_since_anchor"), verdict: str(rep.summary.verdict).slice(0, 100) };
   }
   function livingCheck(state) {
     var l = state.living; if (!l || typeof l !== "object") return [];
-    var np = l.newPublications, nt = l.newTrialUpdates, out = [];
-    if (np === null && nt === null) return [{ level: "note", text: "The evidence-watch report has no counts of new publications or trial updates." }];
-    var any = (np || 0) > 0 || (nt || 0) > 0, when = l.generated ? " (report of " + l.generated + ")" : "";
-    out.push({ level: any ? "warn" : "note", text: any ? "Evidence watch" + when + ": " + (np === null ? "?" : np) + " new publication candidate(s) and " + (nt === null ? "?" : nt) + " trial record update(s) since the report's own anchor date. Check whether they change the pooled result before relying on this recommendation. The anchor date may differ from the date this recommendation was drafted." : "Evidence watch" + when + ": no new publications or trial updates since the report's anchor date. This does not show the search was complete." });
-    return out;
+    var np = l.newPublications, nt = l.newTrialUpdates, when = l.generated ? " (report of " + l.generated + ")" : "";
+    var known = function (v) { return typeof v === "number" && isFinite(v) && v >= 0; };
+    if (!known(np) && !known(nt)) return [{ level: "note", text: "The evidence-watch report has no usable counts of new publications or trial updates." }];
+    var q = function (v, what) { return known(v) ? v + " new " + what : "an unknown number of new " + what + " (not in the report)"; };
+    var tail = "since the report's own anchor date";
+    if ((known(np) && np > 0) || (known(nt) && nt > 0))
+      return [{ level: "warn", text: "Evidence watch" + when + ": " + q(np, "publication candidate(s)") + " and " + q(nt, "trial record update(s)") + " " + tail + ". Check whether they change the pooled result before relying on this recommendation. The anchor date may differ from the date this recommendation was drafted." }];
+    if (np === 0 && nt === 0) return [{ level: "note", text: "Evidence watch" + when + ": no new publications or trial updates " + tail + ". This does not show the search was complete." }];
+    return [{ level: "note", text: "Evidence watch" + when + ": " + q(np, "publication candidate(s)") + " and " + q(nt, "trial record update(s)") + " " + tail + "; one count is missing, so no all-clear is given." }];
   }
   function check(state) { return checkCore(state).concat(livingCheck(state), panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
   // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
@@ -151,7 +155,8 @@
     if (!h || typeof h !== "object" || !Object.keys(h).length) return out;
     var d = g("discount_rate");
     if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
-    else { var pct = d > 0 && d < 1 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
+    else if (d > 0.25 && d < 1) out.push({ level: "note", text: "NICE reference case: discount_rate " + d + " could be a fraction or a percent. Give it as a fraction (0.035) or a percent of 1 or more (3.5) so it can be checked against 3.5%." });
+    else { var pct = d > 0 && d <= 0.25 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
       if (pct === 1.5) out.push({ level: "note", text: "NICE reference case: 1.5% discounting is allowed only in narrow circumstances (a severe or fatal condition, restoration to near-full health, benefits sustained over a long time). Say which applies." });
       else if (pct !== 3.5) out.push({ level: "warn", text: "NICE reference case: the discount rate is " + pct + "%, not 3.5% a year. Say why, or show 3.5% as well." }); }
     if (g("horizon_years") === null) out.push({ level: "note", text: "NICE reference case: the time horizon is not recorded (long enough to capture all important differences, usually lifetime when survival or lasting benefits differ)." });
@@ -171,7 +176,7 @@
       if (!rc) out.push({ level: "note", text: "The certainty of the evidence on resources is not judged. GRADE Guidance 23 rates cost evidence with directness, risk of bias, heterogeneity in incremental cost per QALY and publication bias, and summarises it in an economic evidence profile." });
       if (ce && ce !== "noneval" && ce !== NA && !ceEv) out.push({ level: "note", text: "Cost-effectiveness is judged but no numbers are recorded in its evidence column (incremental cost and QALYs, ICER, what drove the uncertainty)." });
     }
-    var effJudged = judgement(state, "desirable") || judgement(state, "undesirable");
+    var mag = ["trivial", "small", "moderate", "large"], effJudged = mag.indexOf(judgement(state, "desirable")) >= 0 || mag.indexOf(judgement(state, "undesirable")) >= 0;
     if (effJudged && !str(state.thresholds).trim()) out.push({ level: "note", text: "The size of the effects is judged but no decision thresholds are stated. GRADE Guidance 42 asks for outcome-specific thresholds for trivial, small, moderate and large effects (calculated from the outcome's value or surveyed from decision makers)." });
     return out;
   }
