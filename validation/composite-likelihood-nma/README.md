@@ -3,10 +3,8 @@
 This is an independent, clean-room implementation from Liu, Zhang, Chu and Chen,
 *Network meta-analysis made simple: A composite likelihood approach*, Research
 Synthesis Methods 16 (2025), 272-290, DOI 10.1017/rsm.2024.12. The engine was
-written from the paper alone, before the authors' repository was read. Afterwards
-the repository's label comments and saved output files were read as data to
-identify the IOP treatment ids; none of their code was run or copied into this
-repository. No Cochrane data was used. The paper is OA under CC BY 4.0.
+written from the paper alone, before the authors' repository was read. Afterwards their scripts, label comments and saved outputs were read to check definitions and treatment ids; none of their code was run or copied.
+No Cochrane data was used. The paper is OA under CC BY 4.0.
 
 **not beyond R: the authors' R package xmeta (CRAN, GPL) implements it**
 
