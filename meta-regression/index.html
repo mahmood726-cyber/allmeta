@@ -507,14 +507,25 @@
     window._almTQuantile975 = function (df) { return tQuantile975(df); };
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Magnitude of the entered data, set by render(): a value below 1e-12 of it is numerical residue.
+    var _dataMag = 1;
+    // Fixed decimals, except: residue prints as an unsigned zero, and a genuinely non-zero value that
+    // would round to zero prints with 2 significant figures (never "-0.0000" for a real -2.9e-7).
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      if (Math.abs(x) >= 1e12) return x.toExponential(3); /* toFixed would print 3.781316793397812e+32 in full */
+      d = d == null ? 3 : d;
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      return (x === 0 || Math.abs(x) < 1e-12 * _dataMag) ? (0).toFixed(d) : x.toPrecision(2);
+    }
     // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
     // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
     // SE and its interval are printed with 4 significant digits; everything else is unchanged.
     function fmtEst(x, d, se) {
       var a = Math.abs(se);
       if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
-      if (x === 0) return "0";
+      if (x === 0 || Math.abs(x) < 1e-12 * _dataMag) return "0";
       var m = Math.abs(x);
       return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
     }
@@ -709,6 +720,7 @@
     function render() {
       const state = readState();
       const parsed = readStudies(state.data);
+      _dataMag = parsed.studies.reduce(function (m, q) { return Math.max(m, Math.abs(q.est), Math.abs(q.se || 0)); }, 0) || 1;
       const fitted = fitPM(parsed.studies);
 
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
@@ -829,14 +841,14 @@
       if (!f || !hk) return null;
       const b = f.fit, tc = tQuantile975(hk.df), se1 = Math.sqrt(hk.varB1), t = _lastSlopeTest;
       const pStr = (p) => (isFinite(p) && p < 0.001 ? "p < 0.001" : "p = " + pTxt(p));
-      const num = (x, d) => isFinite(x) ? x.toFixed(d) : "NA";
+      const num = (x, d) => isFinite(x) ? fmt(x, d) : "NA";
       let r = "In the random-effects meta-regression of " + k + " studies, the slope per one-unit increase in the moderator was " + num(b.b1, 4) +
         " (95% CI " + num(b.b1 - tc * se1, 4) + " to " + num(b.b1 + tc * se1, 4) + "; t(" + hk.df + ") = " + num(t.t, 2) + ", " + pStr(t.p) + "), on the scale of the entered effects" +
         "; residual tau-squared " + num(f.tau2, 4) + (_lastR2 !== null && _lastR2 !== undefined ? ", R-squared " + num(100 * _lastR2, 1) + "%" : "") +
         (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pStr(_lastQE.pQE) + ")" : "") + ".";
       return { assumption: "rows are effect, standard error and moderator on the analysis scale; " + (_lastSkipped ? _lastSkipped + " input warning(s) (see Notes above, usually lines that could not be read) were raised, so check that every study you intended is in the " + k + "." : "no input lines were skipped."), k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
         extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
-          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with equal (inverse sampling variance) weights on k-2 degrees of freedom."] };
+          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with inverse sampling variance weights (tau-squared fixed at 0) on k-2 degrees of freedom."] };
     }
     if (window.AlmMethodsPanel) {
       const host = document.createElement("section"); host.id = "methods-panel"; host.className = "panel"; host.setAttribute("data-alm-noautosave", "");
@@ -1199,11 +1211,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       return {
         data:        ta ? ta.value : '',
         title:       ti ? ti.value : '',
         modlabel:    ml ? ml.value : '',
-        effectlabel: el ? el.value : 'Effect (logOR)'
+        effectlabel: el ? el.value : 'Effect (logOR)',
+        newx:        nx ? nx.value : '',
+        scale:       sc ? sc.checked : false
       };
     };
 
@@ -1215,10 +1231,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       if (ta) ta.value = isEmpty ? '' : (snap.data        != null ? snap.data        : '');
       if (ti) ti.value = isEmpty ? '' : (snap.title       != null ? snap.title       : '');
       if (ml) ml.value = isEmpty ? '' : (snap.modlabel    != null ? snap.modlabel    : '');
       if (el) el.value = isEmpty ? 'Effect (logOR)' : (snap.effectlabel != null ? snap.effectlabel : 'Effect (logOR)');
+      // Links and drafts saved before these two keys existed omit them: new-study empty, location-scale off.
+      if (nx) nx.value = isEmpty ? '' : (snap.newx != null ? String(snap.newx) : '');
+      if (sc) sc.checked = !isEmpty && snap.scale === true;
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -1269,6 +1290,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

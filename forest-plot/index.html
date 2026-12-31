@@ -90,6 +90,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
+  <script src="../shared/input-guard.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="plot-options.js"></script>
@@ -616,6 +617,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     function parseStudies(text) {
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
+      // Headings and trailing columns are read by shared/input-guard.js, except for the page's own extended header (label, est, se, subgroup, n...).
+      const firstLine = lines.find(l => l.trim() && l.trim()[0] !== "#") || "";
+      if (typeof window !== "undefined" && window.AlmInputGuard && !/^[^,\t]*[,\t]\s*(estimate|est|effect|yi)\s*[,\t]\s*(se|sei|standard[ _-]?error)\s*[,\t]/i.test(firstLine)) {
+        const guard = window.AlmInputGuard.check(text, { cellsHandled: true }).problems;
+        if (guard.length) return { studies: [], warnings: ["Analysis blocked: the table cannot be read safely as label, estimate, SE."].concat(guard) };
+      }
       let firstRecord = true;
       let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
@@ -1988,6 +1995,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

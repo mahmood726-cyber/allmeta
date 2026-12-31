@@ -638,9 +638,15 @@
     }
     // Shown p-values: 0.0002 is '< 0.001', never '0.000'.
     function fmtP(p) { return p < 0.001 ? '&lt; 0.001' : fmt(p, 3); }
+    // Magnitude of the entered effects and SEs (set per run): a value below 1e-12 of it is numerical residue.
+    var _dataMag = 1;
     function fmt(x, d) {
       d = d === undefined ? 3 : d;
-      return Number.isFinite(x) ? x.toFixed(d) : '&#8212;';
+      if (!Number.isFinite(x)) return '&#8212;';
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      // rounds to zero: residue prints as an unsigned zero, a genuinely non-zero value with 2 significant figures
+      return (x === 0 || Math.abs(x) < 1e-12 * _dataMag) ? (0).toFixed(d) : x.toPrecision(2);
     }
 
     // [B3/C1] Small-sample caution. Funnel-asymmetry tests have low power and distorted type I error with few
@@ -1304,6 +1310,7 @@
         return;
       }
 
+      _dataMag = rows.reduce(function (m, r) { return Math.max(m, Math.abs(r.te), Math.abs(r.se)); }, 0) || 1;
       var equal = equalPrecision(rows);
       if (equal) throw new Error(equal);
       var egger = eggerGeneric(rows);
@@ -1515,7 +1522,9 @@
     function restore(snap) {
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       // Undo / Clear all set #src programmatically (no event): tell its input listeners (the selection-model and
       // regtest panels) too.
       (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
@@ -1711,6 +1720,8 @@
     } else {
       run();
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

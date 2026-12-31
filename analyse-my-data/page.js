@@ -160,14 +160,14 @@
   }
 
   // ---- methods paragraph (shared/methods-text.js) ----
-  function renderMethods(fx, an, verified, mt, notes, cols) {
-    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified, columns: cols }); return; }
+  function renderMethods(fx, an, verified, mt, notes, cols, extra) {
+    if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified, columns: cols, notes: extra }); return; }
     var r = window.AlmMethodsText.write({ k: an.k, countText: A.countText(fx.studies), independence: A.independenceText(fx.studies), measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
       model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
       zeroCells: { countText: A.independenceText(fx.studies) ? A.countText(fx.studies.filter(function (s) { return s.zero; })) : undefined, studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
       excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the Ahmadmeta 'Analyse my data' page" }, rVerified: verified || undefined,
       result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
-    mt.textContent = r.paragraph + (r.results ? " " + r.results : "") + (cols ? " Values were read from the columns " + cols + "." : "") + (verified ? " The R check was given the same columns as the page, so it covers the arithmetic only, not whether these were the right columns." : "");
+    mt.textContent = r.paragraph + (r.results ? " " + r.results : "") + (cols ? " Values were read from the columns " + cols + "." : "") + (extra ? " " + extra.text : "") + (verified ? " The R check was given the same columns as the page, so it covers the arithmetic only, not whether these were the right columns." : "");
     while (notes.firstChild) notes.removeChild(notes.firstChild);
     var todo = r.missing.filter(function (x) { return !/software/.test(x); });
     if (todo.length) notes.appendChild(msg("info", "Still to add before you reuse this: " + todo.join("; ") + "."));
@@ -264,15 +264,17 @@
   }
   function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
   function addModerators(table, det, fx, out) {
-    var M = window.AlmModerators, cols = M.extraColumns(table, det);
+    var M = window.AlmModerators, cols = M.extraColumns(table, det).filter(function (c) { return !M.circularName(c.name); });
     if (!cols.length) return;
     var p = panel("Does something explain the differences between studies?"), row = el("div", "row"), lab = el("label", "hint", "Compare by column: "), sel = el("select"), body = el("div");
     p.id = "moderators"; p.appendChild(el("p", "hint", "These are exploratory, observational comparisons, separate from the main result and any saved analysis plan. Numeric columns use one-moderator regression; text categories use subgroup analysis. The quick-analysis R download includes all candidate columns; the main R check still checks only the main pooled result. Moderator results are not included in the report or saved plan."));
     lab.setAttribute("for", "mod-col"); sel.id = "mod-col"; body.id = "mod-out"; body.setAttribute("aria-live", "polite");
+    var none = el("option", null, "No column chosen: nothing is compared"); none.value = ""; sel.appendChild(none);
     cols.forEach(function (c, i) { var o = el("option", null, c.name + (c.kind === "numeric" ? " (number: regression)" : " (groups: subgroup analysis)")); o.value = String(i); sel.appendChild(o); });
     row.appendChild(lab); row.appendChild(sel); p.appendChild(row); p.appendChild(body); out.appendChild(p);
     function show() {
-      body.textContent = ""; var c = cols[Number(sel.value)], cell = function (s) { return table.rows[s.row - 1][c.index]; };
+      body.textContent = ""; if (sel.value === "") { body.appendChild(el("p", "hint", "Pick a column above to compare studies by it. Nothing is chosen for you: each comparison you run is one more look at the data.")); return; }
+      var c = cols[Number(sel.value)], cell = function (s) { return table.rows[s.row - 1][c.index]; };
       if (c.kind === "numeric") {
         var r = M.metaReg(fx, cell);
         if (r.excluded) {
@@ -294,6 +296,7 @@
         g.groups.forEach(function (q) { var tr = el("tr"); [q.name, String(q.k), fmt(q.shown.est), fmt(q.shown.lo) + " to " + fmt(q.shown.hi), fmt(q.I2)].forEach(function (t) { tr.appendChild(el("td", null, t)); }); tb.appendChild(tr); });
         tw.tabIndex = 0; tw.setAttribute("role", "region"); tw.setAttribute("aria-label", "Subgroup estimates"); tw.appendChild(tb); body.appendChild(tw);
         if (g.unlabelled.length) body.appendChild(msg("warn", "Excluded " + g.unlabelled.length + " rows with missing group values: " + g.unlabelled.join(", ") + "."));
+        if (M.smallGroupNote(g.groups)) body.appendChild(msg("warn", M.smallGroupNote(g.groups)));
         body.appendChild(msg("info", g.note));
       }
     }
@@ -369,7 +372,7 @@
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
-    var fp = A.figures(S.lo, S.hi);
+    var fp = A.figures(S.lo, S.hi, fx.scale === "logit" ? undefined : fx.scale === "log" ? 1 : 0);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
     p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
@@ -393,7 +396,7 @@
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
     var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
-    renderMethods(fx, an, false, mt, mnote, A.columnsUsed(table, det));
+    renderMethods(fx, an, false, mt, mnote, A.columnsUsed(table, det), A.reportNotes(table, det));
     var cb = el("button", null, "Copy"); cb.type = "button"; cb.addEventListener("click", function () { copy(mt.textContent, cb); }); p6.appendChild(cb); out.appendChild(p6);
     // 7 R
     var script = A.rScript(table, det, fx, an), p7 = panel("R script and check against R", 7);
@@ -424,7 +427,7 @@
         if (!r.ok) { st.textContent = "WebR failed: " + r.error; ro.textContent = "WebR error: " + r.error; return; }
         var last = r.stdout.trim().split(/\r?\n/).pop(), v = r.versions || {};
         st.textContent = "R (WebR " + (v.webR || "?") + ", metafor " + (v.metafor || "?") + "): " + last; ro.textContent = r.stdout;
-        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes"), A.columnsUsed(table, det)); }
+        if (/^MATCH \d+\/\d+$/.test(last)) { var mp = $("methods"); if (mp) renderMethods(fx, an, { metaforVersion: v.metafor || "" }, mp, $("methods-notes"), A.columnsUsed(table, det), A.reportNotes(table, det)); }
       });
     });
   }

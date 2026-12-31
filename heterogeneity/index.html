@@ -485,7 +485,17 @@
       var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
       return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
     }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?_effectDp:d); }
+    // A value that rounds to zero never prints a minus sign ("-0.000" for a pooled effect of -3.6e-19). Residue below 1e-9
+    // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      var dp = d==null ? _effectDp : d, s = x.toFixed(dp);
+      if (/^-?0(\.0*)?$/.test(s)) {
+        if (d==null && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+        return s.replace("-", "");
+      }
+      return s;
+    }
     // tau^2 is on the squared scale of the effects, so 4 decimals can print a non-zero value as "0.0000" (effects of
     // order 0.001 give tau^2 of order 1e-6). The 4-decimal number stays first; a value that would show fewer than two
     // significant digits is followed by its scientific form.
@@ -655,7 +665,7 @@
         const t2 = subset.length >= 2 ? tau2For(looKey, subset) : 0;
         const s2 = poolSummary(subset, t2);
         loo.push({ label: studies[i].label, k: subset.length, mu: s2.mu, se: s2.se, ciLo: s2.ciLo, ciHi: s2.ciHi,
-                   I2: s2.I2, tau2: t2, estimator: looKey });
+                   I2: subset.length >= 2 ? s2.I2 : null, tau2: subset.length >= 2 ? t2 : null, estimator: looKey });
       }
       // Baujat (Baujat et al. 2002; metafor::baujat): x = squared Pearson residual (y_i - mu)^2 / (v_i + tau2);
       // y = (mu - mu_(-i))^2 / Var(mu_(-i)), from the leave-one-out refit above (tau2 re-estimated). The plot used to
@@ -707,7 +717,7 @@
       const rows = [];
       rows.push("<tr><th>Omitted</th><th>k</th><th>μ</th><th title=\"Normal (z) interval — the main panel's pooled CI uses HKSJ+t\">95% CI (z)</th><th title=\"Q-based I² of the remaining studies, as in the I² (Q-based) card\">I² (Q-based)</th><th>τ²</th></tr>");
       for (const r of res.loo) {
-        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu) + "</td><td>[" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]</td><td>" + fmt(r.I2,1) + "%</td><td>" + fmtTau2(r.tau2) + "</td></tr>");
+        rows.push("<tr><td>" + escapeXml(r.label) + "</td><td>" + r.k + "</td><td>" + fmt(r.mu) + "</td><td>[" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]</td><td>" + (r.I2 == null ? "not estimable" : fmt(r.I2,1) + "%") + "</td><td>" + (r.tau2 == null ? "not estimable" : fmtTau2(r.tau2)) + "</td></tr>");
       }
       // DL is not offered below 10 studies, so with DL chosen and k = 10 every leave-one-out fit (9 studies) uses PM.
       const looSwitched = res.estimator === "dl" && res.loo.some(r => r.estimator !== "dl");
@@ -1196,6 +1206,8 @@
       // The first render precedes __almSnapshot: check locally restored data for URL overflow now.
       window.__almRestore(window.__almSnapshot());
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
