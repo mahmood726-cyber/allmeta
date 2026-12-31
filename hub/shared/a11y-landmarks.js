@@ -101,8 +101,15 @@
         var p = s.parentElement;
         if (!p) continue;
         if (narrow) {
+          if (s.getAttribute('data-alm-plot-nofit') === '1') continue;
+          var before = p.clientWidth, had = p.style.overflowX, fresh = p.getAttribute('data-alm-plot-scroll') !== '1';
           s.style.minWidth = Math.round(vb.width * 0.8) + 'px';
-          if (p.getAttribute('data-alm-plot-scroll') !== '1') { p.style.overflowX = 'auto'; p.setAttribute('data-alm-plot-scroll', '1'); }
+          if (fresh) { p.style.overflowX = 'auto'; p.setAttribute('data-alm-plot-scroll', '1'); }
+          // Where the page layout lets the box grow with the chart, the whole page would scroll sideways instead: leave that chart as it was.
+          if (p.clientWidth > before + 1) {
+            s.style.minWidth = ''; s.setAttribute('data-alm-plot-nofit', '1');
+            if (fresh) { p.style.overflowX = had; p.removeAttribute('data-alm-plot-scroll'); }
+          }
         } else if (p.getAttribute('data-alm-plot-scroll') === '1') {
           s.style.minWidth = ''; p.style.overflowX = ''; p.removeAttribute('data-alm-plot-scroll');
         }

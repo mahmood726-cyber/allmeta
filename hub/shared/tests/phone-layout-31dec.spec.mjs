@@ -26,3 +26,13 @@ test('forest-plot: preview chart keeps text above 8 px on a phone and scrolls in
   expect(r.sw).toBeLessThanOrEqual(392);
   expect(r.ox).toBe('auto');
 });
+
+// The wider chart must scroll inside its box; where the layout lets the box grow, it must not push the whole page sideways.
+for (const app of ['bayesian-ma', 'nma-meta-reg', 'prisma-flow', 'search-translator']) {
+  test(`${app}: the wider chart does not make the page scroll sideways at 390 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`/${app}/index.html`);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+}
