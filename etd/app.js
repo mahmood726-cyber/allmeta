@@ -12,7 +12,7 @@
     if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
     E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: S(s.evidence), considerations: S(s.considerations) }; } });
     if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object" && !Array.isArray(x); }).map(function (x) { return { outcome: S(x.outcome), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: S(x.effect), ciLo: S(x.ciLo), ciHi: S(x.ciHi), baseline: S(x.baseline) }; });
-    if (obj.hta && typeof obj.hta === "object" && !Array.isArray(obj.hta)) ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_25k","nmb_at_30k","nmb_at_35k","prob_ce_20k","prob_ce_25k","prob_ce_30k","prob_ce_35k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (obj.hta[k] !== undefined && obj.hta[k] !== null && typeof obj.hta[k] !== "object") b.hta[k] = obj.hta[k]; });
+    b.hta = E.keepHta(obj.hta);
     if (Array.isArray(obj.coi)) b.coi = obj.coi.slice(0, 100).filter(function (r) { return r && typeof r === "object" && !Array.isArray(r) && typeof r.member === "string" && !E.badName(r.member); }).map(function (r) { return { member: S(r.member, 80).trim(), status: ["none", "has"].indexOf(r.status) >= 0 ? r.status : "", detail: S(r.detail).slice(0, 2000), managed: S(r.managed).slice(0, 2000) }; });
     if (Array.isArray(obj.comments)) b.comments = obj.comments.slice(0, 300).filter(function (c) { return c && typeof c === "object" && !Array.isArray(c) && S(c.text).trim(); }).map(function (c) { return { who: S(c.who).slice(0, 80), about: S(c.about).slice(0, 80), text: S(c.text, 2000), date: /^\d{4}-\d{2}-\d{2}$/.test(S(c.date)) ? S(c.date) : "" }; });
     if (obj.living && typeof obj.living === "object") { var lv = E.fromEvidenceOs({ schema: "evidenceos.report.saved", summary: { new_publications_since_anchor: obj.living.newPublications, new_trial_updates_since_anchor: obj.living.newTrialUpdates, verdict: obj.living.verdict }, generated_at: obj.living.generated, topic: obj.living.topic }); if (lv) b.living = lv; }
@@ -124,15 +124,10 @@
     $("btn-load-pooled").addEventListener("click", function () {
       var list = (window.MaPooled && window.MaPooled.read && window.MaPooled.read()) || [];
       if (!list.length) { $("in-msg").textContent = "No pooled result is waiting. Open this page from Analyse my data, or use the pooled-result button on a pooling page."; return; }
-      var rows = 0, texts = 0;
-      list.slice(0, 50).forEach(function (r) {
-        var m = S(r.measure), nm = S(r.label).slice(0, 120), fin = isFinite(r.pointEstimate) && isFinite(r.ciLo) && isFinite(r.ciHi);
-        if (!fin) return;
-        if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) { state.outcomes.push({ outcome: nm, kind: "", effectType: m, effect: String(r.pointEstimate), ciLo: String(r.ciLo), ciHi: String(r.ciHi), baseline: "" }); rows++; }
-        else { add("desirable", (nm || "Pooled result") + ": " + (m || "effect") + " " + r.pointEstimate + " (95% CI " + r.ciLo + " to " + r.ciHi + ")" + (r.k ? ", " + r.k + " studies" : "") + ". Not an RR, OR or HR, so no per-1,000 figure."); texts++; }
-      });
+      var r = E.fromPooled(list, state.outcomes); state.outcomes = r.outcomes;
+      r.texts.forEach(function (t) { add("desirable", t); });
       try { window.MaPooled.clear(); } catch (e) {}
-      $("in-msg").textContent = "Loaded " + rows + " outcome row(s)" + (texts ? " and " + texts + " result(s) as evidence text" : "") + ". Say whether each event is good or bad, and enter a baseline risk. Judgements are yours."; renderOutcomes(); paint(); save();
+      $("in-msg").textContent = "Loaded " + r.added + " new outcome row(s)" + (r.updated ? ", updated " + r.updated + " with new numbers" : "") + (r.texts.length ? " and wrote " + r.texts.length + " result(s) into the Desirable effects evidence; move any that is a harm to Undesirable effects" : "") + "." + (r.left ? " " + r.left + " could not be loaded (no usable numbers, or more than 50 outcomes)." : "") + " Say whether each event is good or bad, and enter a baseline risk. Judgements are yours."; paint(); save();
     });
     $("btn-hta-load").addEventListener("click", function () {
       var raw = null; try { raw = JSON.parse(localStorage.getItem("hta-handoff-v1")); } catch (e) {}
@@ -146,7 +141,7 @@
     $("btn-hta").addEventListener("click", function () {
       var o; try { o = JSON.parse($("in-hta").value); } catch (e) { $("in-msg").textContent = "That is not valid JSON."; return; }
       var r = E.fromHta(o); if (!r.evidence && !r.resources) { $("in-msg").textContent = "No usable fields found."; return; }
-      state.hta = {}; ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_25k","nmb_at_30k","nmb_at_35k","prob_ce_20k","prob_ce_25k","prob_ce_30k","prob_ce_35k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (o && o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") state.hta[k] = o[k]; });
+      state.hta = E.keepHta(o);
       add("costeff", r.evidence); if (r.resources) add("resources", r.resources);
       $("in-msg").textContent = "Copied into the cost-effectiveness and resources evidence. Judgements are yours to set."; paint(); save();
     });

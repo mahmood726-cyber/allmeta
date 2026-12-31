@@ -149,8 +149,8 @@ test('an outcome whose ratio type is not chosen is not worked out as a risk rati
   assert.match(E.outcomeLine({...x,effectType:''}),/not computed/); assert.match(E.outcomeLine(x),/not computed/);
 });
 test('NICE check: discount rate 3.5 passes, 1.5 and others are flagged, fraction accepted, missing is not recorded',()=>{
-  const ok=E.niceCheck({discount_rate:3.5,horizon_years:40,model_type:'markov',prob_ce_20k:.6,nmb_at_20k:1},'NHS and PSS'); assert.deepEqual(ok,[]);
-  assert.equal(E.niceCheck({discount_rate:0.035,horizon_years:40,model_type:'m',prob_ce_20k:.6,nmb_at_20k:1}).length,0);
+  const ok=E.niceCheck({discount_rate:3.5,horizon_years:40,model_type:'markov',prob_ce_25k:.6,nmb_at_25k:1},'NHS and PSS'); assert.deepEqual(ok,[]);
+  assert.equal(E.niceCheck({discount_rate:0.035,horizon_years:40,model_type:'m',prob_ce_25k:.6,nmb_at_25k:1}).length,0);
   assert.ok(E.niceCheck({discount_rate:1.5}).some(c=>/1.5% discounting is allowed only/.test(c.text)));
   assert.ok(E.niceCheck({discount_rate:5}).some(c=>c.level==='warn'&&/not 3.5%/.test(c.text)));
   assert.ok(E.niceCheck({icer_per_qaly:1}).some(c=>/discount rate is not recorded/.test(c.text)));
@@ -193,7 +193,7 @@ test('evidence watch: reads an EvidenceOS report, rejects other JSON, warns on n
 test('NICE 2026 thresholds: 25k/35k results count as recorded; fromHta prints them; old 20k/30k still read',()=>{
   const full={discount_rate:3.5,horizon_years:40,model_type:'m'};
   assert.deepEqual(E.niceCheck({...full,prob_ce_25k:.5,nmb_at_35k:10}),[]);
-  assert.deepEqual(E.niceCheck({...full,prob_ce_20k:.5,nmb_at_30k:10}),[]);
+  assert.match(E.niceCheck({...full,prob_ce_20k:.5,nmb_at_30k:10}).map(c=>c.text).join(' '),/^The results are recorded at 20,000 or 30,000 per QALY only/);
   const t=E.niceCheck(full).map(c=>c.text).join(' '); assert.match(t,/25,000 to 35,000 per QALY from 2026/);
   const r=E.fromHta({prob_ce_25k:0.5,prob_ce_35k:0.7,nmb_at_25k:100,nmb_at_35k:300});
   assert.match(r.evidence,/net monetary benefit 100 at 25,000 per QALY/); assert.match(r.evidence,/probability cost-effective 70% at 35,000/);
@@ -220,4 +220,23 @@ test('the thresholds prompt follows magnitude judgements only, not "Don\'t know"
 test('str never throws on odd input',()=>{
   const bad={toString:null}; const o=E.fromSof({outcomes:[{outcome:bad,effect:bad,certainty:bad}]},0); assert.equal(o.certainty,null);
   const s=E.blank(); s.title=bad; assert.doesNotThrow(()=>E.toMarkdown(s)); assert.doesNotThrow(()=>E.toHtml(s));
+});
+test('HTA findings travel with the result: example inputs and a different QALY discount rate are said; only NHS and PSS count as the reference perspective',()=>{
+  const full={discount_rate:0.035,horizon_years:40,model_type:'m',prob_ce_25k:.5,nmb_at_35k:10};
+  const k=E.keepHta({...full,incremental_cost:null,extra:{a:1},junk:3,nice_reference_case_flags:['placeholder_inputs_unchanged','reference_case_discount_departs',5]});
+  assert.deepEqual(k,{...full,nice_reference_case_flags:['placeholder_inputs_unchanged','reference_case_discount_departs']});
+  const t=E.niceCheck(k); assert.equal(t.length,2); assert.ok(t.every(c=>c.level==='warn')); assert.match(t[0].text,/example inputs, unchanged/); assert.match(t[1].text,/not both discounted at 3.5%/);
+  assert.deepEqual(E.keepHta(null),{}); assert.deepEqual(E.keepHta([1]),{});
+  for(const p of ['NHS','NHS and PSS','UK National Health Service','personal social services']) assert.deepEqual(E.niceCheck(full,p),[],p);
+  for(const p of ['US private payer','health system','societal']) assert.equal(E.niceCheck(full,p).length,1,p);
+});
+test('pooled results: ratios become rows, other scales and an unnamed ratio become text, loading again updates and keeps the panel entries',()=>{
+  const P=(o)=>({pointEstimate:0.7834567,ciLo:0.6512345,ciHi:0.9423456,scale:'ratio',measure:'RR',k:7,label:'Death',...o});
+  const a=E.fromPooled([P(),P({measure:undefined,label:'X'}),P({scale:'linear',measure:'MD',pointEstimate:-1.23456,ciLo:-2,ciHi:-0.5,label:'Pain',k:1}),P({pointEstimate:null})],[]);
+  assert.deepEqual(a.outcomes,[{outcome:'Death',kind:'',effectType:'RR',effect:'0.7835',ciLo:'0.6512',ciHi:'0.9423',baseline:''}]);
+  assert.equal(a.left,1); assert.match(a.texts[0],/^X: ratio, type not stated, 0\.7835/); assert.match(a.texts[1],/^Pain: MD -1\.235 \(95% CI -2 to -0\.5\), 1 study\./);
+  a.outcomes[0].kind='harm'; a.outcomes[0].baseline='100';
+  const b=E.fromPooled([P({pointEstimate:0.8}),P({measure:'OR'})],a.outcomes);
+  assert.equal(b.updated,1); assert.equal(b.added,1); assert.equal(b.outcomes.length,2); assert.equal(b.outcomes[0].effect,'0.8'); assert.equal(b.outcomes[0].kind,'harm'); assert.equal(b.outcomes[0].baseline,'100');
+  const many=E.fromPooled(Array.from({length:52},(_,i)=>P({label:'o'+i})),[]); assert.equal(many.outcomes.length,50); assert.equal(many.left,2);
 });
