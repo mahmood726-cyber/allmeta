@@ -15,7 +15,7 @@ test("the page chooses no moderator by itself and never lists a circular column"
   const browser = await chromium.launch();
   try {
     const page = await (await browser.newContext()).newPage();
-    await page.route("**/*", (r) => { const u = new URL(r.request().url()); return r.fulfill({ path: resolve(ROOT, decodeURIComponent(u.pathname).replace(/^\//, "")) }).catch(() => r.abort()); });
+    await page.route("file:///**", (r) => r.fulfill({ path: fileURLToPath(r.request().url()) }).catch(() => r.abort()));   // fileURLToPath is right on Windows and Linux; stripping the leading slash of the pathname is only right on Windows
     await page.goto(pathToFileURL(resolve(ROOT, "analyse-my-data/index.html")).href);
     await page.fill("#data", "Study\tEffect\tSE\tWeight\tYear\tSetting\na\t-0.5\t0.2\t10\t2001\tclinic\nb\t-0.4\t0.15\t12\t2003\tcommunity\nc\t-0.7\t0.25\t8\t2005\tclinic\nd\t-0.2\t0.1\t20\t2007\tcommunity\ne\t-0.6\t0.3\t6\t2009\tclinic\nf\t-0.45\t0.2\t11\t2011\tcommunity");
     await page.click("#go"); await page.waitForTimeout(1500);
