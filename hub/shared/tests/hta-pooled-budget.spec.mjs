@@ -39,10 +39,14 @@ test('budget impact: the page table equals a hand calculation with each cohort a
   await run(page); await expect(page.locator('#pm-results')).toBeVisible(); await expect(page.locator('#pm-bia-box')).toBeHidden();
   const plain = JSON.parse(await page.inputValue('#pm-handoff')); expect(plain.budget_impact).toBeUndefined(); expect(plain.nice_reference_case_flags).not.toContain('budget_impact_cohort_timing');
   const full = handBudget({ ...input, uptake: [1, 1, 1, 1], mode: 'new' }); expect(plain.budget_impact_year1).toBeCloseTo(full.rows[0].inc, 4);
+  await expect(page.locator('#pm-handoff-budget')).toContainText('100% uptake');
+  // uptake typed as fractions is read as percentages, and the page says so
+  await page.fill('#pm-bia-years', '4'); await page.fill('#pm-bia-uptake', '0.2, 0.4, 0.6, 0.8'); await run(page);
+  await expect(page.locator('#pm-bia-note')).toContainText('CHECK THE UPTAKE'); await expect(page.locator('#pm-handoff-budget')).toContainText('uptake typed for year 1');
   // typed uptake, new patients each year, no discounting (the default)
   await expect(page.locator('#pm-bia-dr')).toHaveValue('0');
   await page.fill('#pm-bia-years', '4'); await page.fill('#pm-bia-uptake', '20, 40, 60.5, 80'); await run(page);
-  await expect(page.locator('#pm-message')).toHaveText(''); await expect(page.locator('#pm-bia-box')).toBeVisible(); await expect(page.locator('#pm-bia-rows tr')).toHaveCount(4);
+  await expect(page.locator('#pm-message')).toHaveText(''); await expect(page.locator('#pm-bia-box')).toBeVisible(); await expect(page.locator('#pm-bia-rows tr')).toHaveCount(4); await expect(page.locator('#pm-bia-note')).not.toContainText('CHECK THE UPTAKE');
   const h = handBudget({ ...input, mode: 'new' });
   const got = await page.evaluate(() => { const b = window.HtaPooledModelUI.last().bia; return { total: b.total, totalDisc: b.totalDiscounted, year1: b.year1, y100: b.year1At100, rows: b.rows.map(y => ({ pat: y.patientsOnNew, without: y.without, withNew: y.withNew, inc: y.incremental })) }; });
   h.rows.forEach((r, i) => { expect(got.rows[i].pat).toBe(r.pat); expect(got.rows[i].inc).toBeCloseTo(r.inc, 4); expect(got.rows[i].without).toBeCloseTo(r.without, 4); expect(got.rows[i].withNew).toBeCloseTo(r.withNew, 4); });

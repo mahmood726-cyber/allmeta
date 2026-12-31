@@ -120,7 +120,8 @@
             var tr = document.createElement('tr');
             [String(y.year), fmt(y.patientsOnNew, 0), fmt(y.without, 0), fmt(y.withNew, 0), fmt(y.incremental, 0)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr);
         });
-        put('pm-bia-note', 'Net budget impact over ' + bia.years + ' year(s): ' + fmt(bia.total, 0) + (bia.discountRate > 0 ? ', discounted at ' + fmt(bia.discountRate * 100, 1) + '% a year (the first year is not discounted): ' + fmt(bia.totalDiscounted, 0) : ', not discounted') + '. '
+        var low = bia.rows.length && bia.uptakeTyped.some(function (u) { return u > 0; }) && bia.uptakeTyped.every(function (u) { return u <= 0.01; });
+        put('pm-bia-note', (low ? 'CHECK THE UPTAKE: every value typed is 1% or less. It is typed as a percentage: for one fifth type 20, not 0.2. ' : '') + 'Net budget impact over ' + bia.years + ' year(s): ' + fmt(bia.total, 0) + (bia.discountRate > 0 ? ', discounted at ' + fmt(bia.discountRate * 100, 1) + '% a year (the first year is not discounted): ' + fmt(bia.totalDiscounted, 0) : ', not discounted') + '. '
             + (bia.mode === 'new' ? 'Eligible patients are NEW patients starting treatment in each year (' + fmt(bia.eligible, 0) + ' a year); the budget of each year adds up everyone who started in that or an earlier year, each at their own year since starting.' : 'Eligible patients are ONE group of ' + fmt(bia.eligible, 0) + ' who all start in year 1 and are followed; no one starts later.')
             + ' Uptake is the share of the people starting in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Patients are rounded to whole patients. Costs come from the model\'s state counts (deaths and progression are in them). Only the point estimate of the model is used, not the probabilistic analysis. Year 1 is the first-year budget in the hand-off.');
         box.style.display = 'block';
@@ -193,10 +194,12 @@
         }
         if (bud) {
             bia = bud.errors ? bud : PooledBudget.run(spec, bud);
+            bia.uptakeTyped = bud.uptake;
             if (bia.errors && bia.errors.length) { msg.textContent = 'Budget impact: ' + bia.errors.join(' '); showBudget(null); return; }
             PooledBudget.applyToHandoff(h, bia);
         }
         showBudget(bia);
+        put('pm-handoff-budget', h.budget_impact_year1 === undefined || h.budget_impact_year1 === null ? '' : bia ? 'budget_impact_year1 in the hand-off is the first year of the budget table above, at the uptake typed for year 1.' : 'budget_impact_year1 in the hand-off assumes that ALL eligible patients get the new treatment in year 1 (100% uptake), because no uptake was typed.');
         var flags = ['effect_from_pooled_meta_analysis', tree ? 'single_effect_on_event_risk_only' : psm ? (spec.target === 'pfs' ? 'single_effect_on_progression_free_survival_only' : 'single_effect_on_overall_survival_only') : 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
         if (psm) flags.push('survival_curves_typed_and_fixed_in_psa');
         if (tree) { flags.push('decision_tree_not_discounted'); if (spec.tree.timeFrame > 1) flags.push('decision_tree_time_frame_over_1_year'); }
