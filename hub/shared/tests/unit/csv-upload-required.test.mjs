@@ -7,7 +7,8 @@ const ctx = { console, document: {}, FileReader: function () {} };
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(readFileSync(new URL('../../csv-upload.js', import.meta.url), 'utf8'), ctx);
-const parse = ctx.alm.csvUpload.parse;
+const parseRaw = ctx.alm.csvUpload.parse;
+const parse = (t, c) => parseRaw(t, c, { requireHeaders: true }); // opt-in: several pages give their own reason from the rows (semicolon, tab) and rely on rows being present
 const cols = [
   { name: 'label', required: false, type: 'string' },
   { name: 'yi', required: true, type: 'float' },
@@ -32,4 +33,10 @@ test('a required numeric column named by a synonym still loads (mapped, with its
 test('a missing label column is left to the page', () => {
   const r = parse('yi,sei\n0.3,0.1', cols);
   assert.equal(r.rows.length, 1);
+});
+
+test('by default nothing changes: without the option the file still loads as before, so a page that explains a missing column itself is not pre-empted', () => {
+  const r = parseRaw('label,yi,lower,upper\nA,0.3,0.1,0.5', cols);
+  assert.equal(r.rows.length, 1);
+  assert.doesNotMatch(r.warnings.join(' '), /no column is headed/);
 });
