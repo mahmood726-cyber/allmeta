@@ -1,0 +1,122 @@
+# Independent equation-level oracle. Base/recommended R distribution only;
+# no external packages, no authors' implementation. Run from any directory:
+# Rscript validation/composite-likelihood-nma/oracle.R
+args <- commandArgs(trailingOnly = FALSE)
+script <- sub('^--file=', '', args[grepl('^--file=', args)])
+base <- dirname(normalizePath(script, mustWork = TRUE))
+
+row <- function(study, t1, t2, y, se) {
+  data.frame(study = as.character(study), t1 = t1, t2 = t2, y = y, se = se)
+}
+triangle <- rbind(row(1, 'A', 'B', 0.3, 0.2), row(2, 'A', 'B', 1.1, 0.3),
+                  row(3, 'A', 'C', -0.5, 0.25), row(4, 'A', 'C', 0.7, 0.4),
+                  row(5, 'B', 'C', -0.8, 0.2), row(6, 'B', 'C', 0.2, 0.35))
+multiarm <- rbind(row('three', 'A', 'B', 0.2, 0.4), row('three', 'A', 'C', -0.6, 0.5),
+                  row('three', 'B', 'C', -0.8, 0.45), row(2, 'A', 'B', 1.4, 0.3),
+                  row(3, 'B', 'D', 0.5, 0.6), row(4, 'C', 'D', 1.9, 0.4),
+                  row(5, 'A', 'D', 0.1, 0.3), row(6, 'C', 'D', 0.4, 0.7),
+                  row(7, 'A', 'C', 0.3, 0.5))
+star <- rbind(row(1:3, 'A', 'B', c(-0.2, 0.3, 1.4), c(0.3, 0.4, 0.25)),
+              row(4:6, 'A', 'C', c(0.4, 1.8, 2.5), c(0.2, 0.5, 0.4)),
+              row(7:9, 'A', 'D', c(-1.4, -0.1, -0.6), c(0.25, 0.3, 0.5)))
+unbalanced <- rbind(row(1:5, 'A', 'B', c(-1, 0.4, 1.2, 0.2, 0.7), c(0.15, 0.7, 0.3, 1.1, 0.2)),
+                    row(6:7, 'A', 'C', c(0.2, 1.6), c(0.25, 0.8)),
+                    row(8, 'B', 'C', -0.4, 0.3), row(9, 'B', 'D', 0.8, 0.5),
+                    row(10, 'C', 'D', 1.7, 0.9))
+iop <- read.csv(file.path(base, 'iop-125-contrasts.csv'), stringsAsFactors = FALSE)
+cp <- read.csv(file.path(base, 'cpcpps-contrasts.csv'), stringsAsFactors = FALSE)
+stopifnot(identical(names(iop), c('studyid', 'tt1', 'tt2', 'md', 'semd')),
+          all(c('studlab', 'treat1', 'treat2', 'TE', 'seTE') %in% names(cp)))
+# Source effects are first minus second; swap labels, preserving source effects.
+ioprows <- row(iop$studyid, as.character(iop$tt2), as.character(iop$tt1), iop$md, iop$semd)
+cprows <- row(cp$studlab, as.character(cp$treat2), as.character(cp$treat1), cp$TE, cp$seTE)
+
+oracle <- function(dat, ref, reml) {
+  treatments <- sort(unique(c(dat$t1, dat$t2)))
+  basic <- setdiff(treatments, ref)
+  X <- vapply(basic, function(t) as.numeric(dat$t2 == t) - as.numeric(dat$t1 == t), numeric(nrow(dat)))
+  y <- dat$y; s2 <- dat$se^2; K <- ncol(X)
+  objective <- function(par) {
+    v <- s2 + par[K + 1]; e <- y - drop(X %*% par[seq_len(K)])
+    H <- crossprod(X, X / v)
+    0.5 * sum(log(v) + e^2 / v) + if (reml) sum(log(diag(chol(H)))) else 0
+  }
+  gradient <- function(par) {
+    v <- s2 + par[K + 1]; e <- y - drop(X %*% par[seq_len(K)])
+    H <- crossprod(X, X / v)
+    a <- if (reml) rowSums((X %*% solve(H)) * X) / v^2 else rep(0, length(v))
+    c(-drop(crossprod(X, e / v)), 0.5 * sum(1 / v - e^2 / v^2 - a))
+  }
+  # Joint constrained numerical minimization in K+1 dimensions, unlike JS's
+  # alternating linear solves and scalar variance step. Multiple initial points.
+  starts <- c(0, median(s2), var(y))
+  fits <- lapply(starts, function(tau) {
+    mu <- solve(crossprod(X, X / (s2 + tau)), crossprod(X, y / (s2 + tau)))
+    nlminb(c(mu, tau), objective, gradient = gradient,
+           lower = c(rep(-Inf, K), 0),
+           control = list(iter.max = 5000, eval.max = 10000, rel.tol = 1e-14, x.tol = 1e-13))
+  })
+  f <- fits[[which.min(vapply(fits, function(z) z$objective, numeric(1)))]]
+  par <- f$par
+  # Numerical-Hessian Newton polishing removes optimizer stopping noise at the
+  # requested absolute 1e-6 tolerance; retain only feasible downhill updates.
+  for (iteration in seq_len(8)) {
+    if (par[K + 1] < 1e-10) {
+      par <- c(solve(crossprod(X, X / s2), crossprod(X, y / s2)), 0)
+      break
+    }
+    step <- solve(optimHess(par, objective, gradient), gradient(par))
+    nextpar <- par - step
+    if (nextpar[K + 1] < 0 || objective(nextpar) > objective(par) + 1e-12) break
+    par <- nextpar
+    if (max(abs(step)) < 1e-12) break
+  }
+  grad <- gradient(par)
+  projected <- c(grad[seq_len(K)], if (par[K + 1] == 0) min(0, grad[K + 1]) else grad[K + 1])
+  stopifnot(max(abs(projected)) < 1e-7)
+  tau <- par[K + 1]; mu <- par[seq_len(K)]; v <- s2 + tau
+  Hinv <- solve(crossprod(X, X / v)); e <- y - drop(X %*% mu)
+  scores <- X * (e / v); h <- rowSums((X %*% Hinv) * X) / v
+  stopifnot(all(h < 1 - 1e-12))
+  covariances <- lapply(c(none = 0, KC = 0.5, MD = 1), function(power) {
+    adjusted <- scores / (1 - h)^power
+    Hinv %*% crossprod(adjusted) %*% Hinv
+  })
+  names(mu) <- basic
+  ses <- lapply(covariances, function(V) as.list(setNames(sqrt(diag(V)), basic)))
+  list(reml = reml, ref = ref, basic = as.list(basic), mu = as.list(mu), tau2 = tau,
+       se = ses, V = lapply(covariances, function(V) lapply(seq_len(K), function(i) as.list(unname(V[i, ])))),
+       diagnostics = list(nlminb_code = f$convergence, projected_gradient = max(abs(projected))))
+}
+
+# Minimal JSON writer: named lists are objects, unnamed lists are arrays. No
+# packages needed. Fail closed on non-finite numbers and quote all text safely.
+json <- function(x) {
+  if (is.null(x)) return('null')
+  if (is.list(x)) {
+    if (is.null(names(x))) return(paste0('[', paste(vapply(x, json, ''), collapse = ','), ']'))
+    return(paste0('{', paste(paste0(vapply(names(x), json, ''), ':', vapply(x, json, '')), collapse = ','), '}'))
+  }
+  stopifnot(length(x) == 1)
+  if (is.character(x)) return(encodeString(enc2utf8(x), quote = '"'))
+  if (is.logical(x)) return(if (x) 'true' else 'false')
+  stopifnot(is.numeric(x), is.finite(x))
+  sprintf('%.17g', x)
+}
+fixtures <- list(triangle = triangle, multiarm = multiarm, star = star, unbalanced = unbalanced,
+                 iop = ioprows, cpcpps = cprows)
+sets <- lapply(names(fixtures), function(name) {
+  dat <- fixtures[[name]]; ref <- if (name == 'iop') '15' else if (name == 'cpcpps') '1' else 'A'
+  message('Joint base-R oracle: ', name, ' (', nrow(dat), ' rows, ', length(unique(dat$study)), ' studies)')
+  list(name = name, ref = ref, nRows = nrow(dat), nStudies = length(unique(dat$study)),
+       rows = lapply(seq_len(nrow(dat)), function(i) as.list(dat[i, ])),
+       fits = list(oracle(dat, ref, FALSE), oracle(dat, ref, TRUE)))
+})
+output <- list(meta = list(source = 'Independent base-R joint nlminb optimization of paper equations',
+                           R = R.version.string, correction = '-0.5 log det(X transpose W X)',
+                           sandwich = 'row scores; KC exponent -0.5; MD exponent -1',
+                           iop_md5 = unname(tools::md5sum(file.path(base, 'iop-125-contrasts.csv'))),
+                           cpcpps_md5 = unname(tools::md5sum(file.path(base, 'cpcpps-contrasts.csv')))),
+               sets = sets)
+writeLines(json(output), file.path(base, 'reference.json'), useBytes = TRUE)
+message('Wrote reference.json; all projected gradients < 1e-7')
