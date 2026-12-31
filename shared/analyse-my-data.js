@@ -821,7 +821,7 @@
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
   function figures(lo, hi) {
     var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
-    return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
+    return function (x) { if (dp === null || !isFinite(x)) return f(x); var t = x.toFixed(dp); return x !== 0 && Number(t) === 0 ? f(x) : t; /* a nonzero value never prints as 0.0000 or -0.0000 */ };
   }
   // A prediction interval is shown with its OWN figures (the CI's width decides how many digits the CI needs, not the PI's),
   // and a limit that is not zero is never shown as 0.00: "-1.22 to 0.00" hid that the interval crossed zero.
