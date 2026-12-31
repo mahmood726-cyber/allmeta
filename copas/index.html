@@ -364,6 +364,11 @@
       return text.split(/\r?\n/).map(function (l) {
         var toks = l.trim().split(/[\s,]+/).filter(function (t) { return t.length > 0; });
         if (toks.length < 2) return null;
+        // Not a study: an empty cell in the first two comma fields ("0.4,,100,A" read the sample size as the SE), or a year before the effect and SE
+        // ("2020 0.4 0.1" read the year as the effect). Same rule as AlmCopasInput.scanLines, which lists these lines as not read.
+        var cf = l.indexOf(',') >= 0 ? l.trim().split(/\s*,\s*/) : null;
+        if (cf && (cf[0] === '' || cf[1] === '') && /\d/.test(l)) return null;
+        if (toks.length >= 3 && /^(1[89]|20)\d\d$/.test(toks[0]) && Number.isFinite(num(toks[1])) && Number.isFinite(num(toks[2]))) return null;
         var te = num(toks[0]), se = num(toks[1]);
         if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
         // P21: the study label is additive; which rows are accepted does not change.
