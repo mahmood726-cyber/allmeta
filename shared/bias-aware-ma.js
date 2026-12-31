@@ -71,6 +71,7 @@
   }
   function pchisq(q, df, ncp) { // lower tail; ncp > 0 by Poisson mixture around its mode
     if (q <= 0) return 0;
+    if (!isFinite(ncp) || !isFinite(q)) throw new RangeError('pchisq: non-finite argument');
     if (!ncp) return pgammaLower(df / 2, q / 2);
     const lam = ncp / 2, j0 = Math.floor(lam); let total = 0;
     const logw = (j) => -lam + j * Math.log(lam) - lgamma(j + 1);
@@ -81,6 +82,7 @@
 
   function pchisqUpper(q, df, ncp) { // upper tail summed directly so very small p-values keep their digits
     if (q <= 0) return 1;
+    if (!isFinite(ncp) || !isFinite(q)) throw new RangeError('pchisq: non-finite argument');
     if (!ncp) return pgammaUpper(df / 2, q / 2);
     const lam = ncp / 2, j0 = Math.floor(lam); let total = 0;
     const logw = (j) => -lam + j * Math.log(lam) - lgamma(j + 1);
@@ -113,7 +115,8 @@
   function matMul(A, B) { const n = A.length, m = B[0].length, p = B.length, R = []; for (let i = 0; i < n; i++) { R.push(new Array(m).fill(0)); for (let k = 0; k < p; k++) { const a = A[i][k]; if (a !== 0) for (let j = 0; j < m; j++) R[i][j] += a * B[k][j]; } } return R; }
   function transpose(A) { return A[0].map((_, j) => A.map((r) => r[j])); }
   function jacobiEig(S) { // symmetric eigen-decomposition
-    const n = S.length, A = S.map((r) => r.slice()), V = []; for (let i = 0; i < n; i++) { V.push(new Array(n).fill(0)); V[i][i] = 1; }
+    let sc = 0; for (const r of S) for (const x of r) sc = Math.max(sc, Math.abs(x)); if (!(sc > 0)) sc = 1;
+    const n = S.length, A = S.map((r) => r.map((x) => x / sc)), V = []; for (let i = 0; i < n; i++) { V.push(new Array(n).fill(0)); V[i][i] = 1; }
     for (let sweep = 0; sweep < 100; sweep++) {
       let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] * A[i][j];
       if (off < 1e-30) break;
@@ -125,7 +128,7 @@
         for (let k = 0; k < n; k++) { const kp = V[k][p], kq = V[k][q]; V[k][p] = c * kp - s * kq; V[k][q] = s * kp + c * kq; }
       }
     }
-    return { values: A.map((r, i) => r[i]), vectors: V };
+    return { values: A.map((r, i) => r[i] * sc), vectors: V };
   }
   function pinvSym(S, rank) { // Moore-Penrose inverse of a symmetric PSD matrix of known rank
     const { values, vectors } = jacobiEig(S), n = S.length, idx = values.map((v, i) => i).sort((a, b) => values[b] - values[a]).slice(0, rank);
@@ -188,6 +191,7 @@
     const est = y.reduce((a, v, i) => a + lam[i] * v, 0), seFE = Math.sqrt(1 / sw), t = est / seFE;
     const Q = y.reduce((a, v, i) => a + w[i] * (v - est) * (v - est), 0), df = J - 1;
     const tau2 = Math.max(0, (Q - df) / (sw - w.reduce((a, x) => a + x * x, 0) / sw));
+    if (!isFinite(Q) || !isFinite(tau2) || !isFinite(t)) throw new RangeError('the effects and standard errors are on scales that overflow the calculation; rescale the inputs');
     const root = Math.sqrt(J);
     // noncentrality at bias b: J b^2 (1 - min_s (sum lam_j s_j)^2)
     let minSq, exactEnum = J <= maxEnum;
@@ -205,7 +209,7 @@
       minBiasForCompatibility: { exact: bMin, approx: Math.sqrt(tau2) / (root * seFE) },
       optimistic: { b: bMin, lo: opt.lo, hi: opt.hi, p: opt.p },
       nullResult: bMin >= bMax, // Proposition 2: interval [b_min, b_max) empty
-      exactEnumeration: exactEnum, minSignedSumSq: minSq,
+      exactEnumeration: exactEnum, conservativeBound: !exactEnum, minSignedSumSq: minSq,
       ciAt, pQ,
     };
   }
@@ -223,8 +227,9 @@
     const WC = C.map((c, j) => c.map((x) => w[j] * x)), CtWC = matMul(transpose(C), WC);
     const Sig = pinvSym(CtWC, K - 1); // (C'WC)^+
     // connectedness: rank of C'WC must be K-1
-    const ev = jacobiEig(CtWC).values.slice().sort((a, b) => b - a);
-    if (!(ev[K - 2] > 1e-9 * ev[0]) || (K > 1 && Math.abs(ev[K - 1]) > 1e-8 * ev[0])) throw new RangeError('the network is not connected: the contrasts do not span K-1 dimensions');
+    const par = Array.from({ length: K }, (_, i) => i), find = (x) => (par[x] === x ? x : (par[x] = find(par[x])));
+    for (const r of rows) par[find(r.t1)] = find(r.t2);
+    if (new Set(par.map((_, i) => find(i))).size !== 1) throw new RangeError('the network is not connected: the contrasts do not span K-1 dimensions');
     const mu = matMul(Sig, matMul(transpose(WC), rows.map((r) => [r.y]))).map((r) => r[0]);
     const resid = rows.map((r, j) => r.y - (C[j][0] * 0 + C[j].reduce((a, x, k) => a + x * mu[k], 0)));
     const Q = resid.reduce((a, e, j) => a + w[j] * e * e, 0), dfQ = J - K + 1;
@@ -234,6 +239,7 @@
     const R = Wm.map((r, i) => r.map((x, j) => x - H[i][j]));
     const trR = R.reduce((a, r, i) => a + r[i], 0);
     const tau2 = dfQ > 0 ? Math.max(0, (Q - dfQ) / trR) : null;
+    if (!isFinite(Q) || (tau2 !== null && !isFinite(tau2))) throw new RangeError('the effects and standard errors are on scales that overflow the calculation; rescale the inputs');
     const cSc = C.map((c) => Math.sqrt(c.reduce((a, ci, i) => a + ci * c.reduce((b, cj, j) => b + Sig[i][j] * cj, 0), 0))); // sqrt(c_j' Sig c_j)
     const Dm = cSc, Ms = []; // D (W - W C Sig C' W) D
     for (let i = 0; i < J; i++) { Ms.push(new Array(J)); for (let j = 0; j < J; j++) Ms[i][j] = Dm[i] * R[i][j] * Dm[j]; }
@@ -261,13 +267,13 @@
       return { estimate: est, se: sed, t, kappa, ciFE: { lo: est - zc * sed, hi: est + zc * sed }, maxBiasForSignificance: { exact: bMax, approx: Math.abs(t) / scale }, optimistic: bMin == null ? null : (() => { const o = ciAt(bMin); return { b: bMin, lo: o.lo, hi: o.hi, p: o.p }; })(), nullResult: bMin == null ? null : bMin >= bMax, ciAt };
     };
     const contrasts = [];
-    if (opts.d) { if (opts.d.length !== K || Math.abs(opts.d.reduce((a, b) => a + b, 0)) > 1e-12) throw new RangeError('d must have length K and sum to zero'); contrasts.push({ d: opts.d, ...contrast(opts.d) }); }
+    if (opts.d) { if (opts.d.length !== K || opts.d.some((x) => !isFinite(x)) || Math.abs(opts.d.reduce((a, b) => a + b, 0)) > 1e-12 || opts.d.every((x) => x === 0)) throw new RangeError('d must be a nonzero finite vector of length K that sums to zero'); contrasts.push({ d: opts.d, ...contrast(opts.d) }); }
     else for (let i = 0; i < K; i++) for (let j = i + 1; j < K; j++) { const d = new Array(K).fill(0); d[j] = 1; d[i] = -1; contrasts.push({ i, j, d, ...contrast(d) }); }
     return {
       J, K, zeta, mu, Q, df: dfQ, pQ0: pQ ? pQ(0) : null, tau2,
       minBiasForCompatibility: { exact: bMin, approx: tau2 == null ? null : Math.sqrt(tau2) / Math.sqrt(J / w.reduce((a, b) => a + b, 0)) },
       global: { T, pG0: pG(0), supKappa2, maxBiasForSignificance: { exact: bGlobal, approx: Math.sqrt(T) / (root * Math.sqrt(supKappa2)) }, pG },
-      contrasts, exactEnumeration: exactEnum, pQ,
+      contrasts, exactEnumeration: exactEnum, conservativeBound: !exactEnum, pQ,
     };
   }
 

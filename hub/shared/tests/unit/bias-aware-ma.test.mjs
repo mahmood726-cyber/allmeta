@@ -124,3 +124,13 @@ test('very small Q-test p-values keep their digits, with and without a noncentra
     .forEach(([q, df, ncp, r]) => assert.ok(Math.abs(m._pchisqUpper(q, df, ncp) / r - 1) < 1e-10, `Q ${q}, df ${df}, ncp ${ncp}: ${m._pchisqUpper(q, df, ncp)} vs R ${r}`));
   close(m._pchisqUpper(15.215, 7, 3.2), 1 - 0.8418224767998079, 1e-9, 'moderate p unchanged');
 });
+test('robustness: overflow refused (no hang), scale-free connectivity, bad contrast vector, conservative flag', () => {
+  assert.throws(() => m.bamaPairwise([0, 1e9], [1, 1e8]), /overflow|rescale/);
+  const tri = (k, se) => m.bamaNetwork([{ t1: 0, t2: 1, y: 0.1 * k, se: se[0] * k }, { t1: 1, t2: 2, y: 0.2 * k, se: se[1] * k }, { t1: 0, t2: 2, y: 0.25 * k, se: se[2] * k }, { t1: 0, t2: 1, y: 0.15 * k, se: se[0] * k }], 3);
+  const a = tri(1, [0.1, 0.1, 0.1]), b = tri(1e8, [0.1, 0.1, 0.1]); close(b.contrasts[0].maxBiasForSignificance.exact, a.contrasts[0].maxBiasForSignificance.exact, 1e-9, 'scale-free');
+  assert.doesNotThrow(() => tri(1, [1, 1e5, 1e5]));
+  assert.throws(() => m.bamaNetwork([{ t1: 0, t2: 1, y: 0.1, se: 0.1 }, { t1: 0, t2: 1, y: 0.2, se: 0.1 }, { t1: 0, t2: 1, y: 0.3, se: 0.1 }], 3, { d: [0, 0, 0] }), /connected|nonzero/);
+  const rows = [{ t1: 0, t2: 1, y: 0.1, se: 0.1 }, { t1: 1, t2: 2, y: 0.2, se: 0.2 }, { t1: 0, t2: 2, y: 0.3, se: 0.15 }, { t1: 0, t2: 1, y: 0.2, se: 0.1 }];
+  assert.throws(() => m.bamaNetwork(rows, 3, { d: [0, 0, 0] }), /nonzero/);
+  assert.equal(m.bamaNetwork(rows, 3).conservativeBound, false); assert.equal(m.bamaNetwork(rows, 3, { maxEnum: 2 }).conservativeBound, true);
+});
