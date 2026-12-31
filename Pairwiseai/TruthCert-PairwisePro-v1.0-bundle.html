@@ -16128,7 +16128,8 @@ function buildThreatLedger(e, t) {
   n.push({
     name: "Prediction Interval",
     status: f.crossesNull ? "amber" : "green",
-    detail: void 0 !== f.lo ? `[${f.lo.toFixed(3)}, ${f.hi.toFixed(3)}]` : "N/A",
+    // f.lo / f.hi are on the analysis scale (log for OR/RR/HR); show them as the Analysis tab does.
+    detail: void 0 !== f.lo ? `[${formatEffect(f.lo, AppState.results && AppState.results.measure)}, ${formatEffect(f.hi, AppState.results && AppState.results.measure)}]` : "N/A",
     weight: f.crossesNull ? 1 : 0
   });
   const _ = e.permutationCI || {};
