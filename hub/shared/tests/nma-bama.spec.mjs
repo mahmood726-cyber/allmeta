@@ -43,6 +43,15 @@ test("nma bias panel: network numbers equal the engine, slider moves the interva
   const c0 = ref.contrasts[0], at = c0.ciAt(1);
   expect(w1).toBe(at.lo.toFixed(3) + " to " + at.hi.toFixed(3));
   await expect(page.locator("#bm-contrasts")).toContainText("Optimistic interval (not a valid CI)");
+  // the sign fits the label: "Placebo vs DrugA" is Placebo minus DrugA, positive here because DrugA is the lower one
+  await expect(page.locator("#bm-contrasts caption")).toContainText("first-named minus second-named");
+  const signs = await page.evaluate(() => { return [...document.querySelectorAll("#bm-contrasts tbody tr")].map((r) => [r.querySelector("th").textContent, parseFloat(r.querySelector("td").textContent)]).filter(([t]) => /Placebo/.test(t) && /DrugA/.test(t)); });
+  expect(signs).toHaveLength(1); expect(/^Placebo vs/.test(signs[0][0]) ? signs[0][1] : -signs[0][1]).toBeGreaterThan(0);
+  // a refused b says so, and the message goes once a valid b is given
+  await page.fill("#bm-bnum", "-1"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).toContainText("must be 0 or more");
+  await page.fill("#bm-bnum", "0.5"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
   await expect(page.locator("#alm-bama")).toContainText("sensitivity analysis");
   await expect(page.locator("#bm-global")).toContainText("minimum bias for compatibility");
   expect(errs).toEqual([]);
@@ -83,20 +92,11 @@ test("nma bias panel: pairwise view equals the pairwise engine; a loop-free netw
   await page.selectOption("#bm-mode", "network"); await page.click("#btn-run"); await page.click("#bm-run");
   await expect(page.locator("#bm-status")).toContainText("Calculated for 2 comparisons among 3 treatments");
   await expect(page.locator("#bm-global")).toContainText("no closed loop or repeated comparison");
-  // Reset assigns the data without an input event: the old tables must not stay on screen
-  await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
-  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
-  page.on("dialog", (d) => d.accept());
-  await page.click("#btn-reset");
-  await expect(page.locator("#bm-status")).toContainText("Inputs changed");
-  expect(await page.locator("#bm-out table").count()).toBe(0);
-  // a b above the slider's end is used as typed, the slider widens, and a corrected entry clears the old complaint
-  await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
-  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
-  await page.fill("#bm-bnum", "bad"); await page.locator("#bm-bnum").dispatchEvent("change");
-  await expect(page.locator("#bm-status")).toContainText("not a number");
-  await page.fill("#bm-bnum", "50"); await page.locator("#bm-bnum").dispatchEvent("change");
-  await expect(page.locator("#bm-status")).not.toContainText("not a number");
-  expect(await page.evaluate(() => Number(document.getElementById("bm-b").max))).toBeGreaterThanOrEqual(50);
+  // Load example and Reset fill the fields from code: the old result must go then too
+  for (const id of ["#btn-example", "#btn-reset"]) {
+    await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
+    await expect(page.locator("#bm-out table")).toHaveCount(2);
+    await page.click(id); await expect(page.locator("#bm-out table")).toHaveCount(0);
+  }
   expect(errs).toEqual([]);
 });

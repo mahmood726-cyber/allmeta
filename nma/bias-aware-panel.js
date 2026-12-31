@@ -8,7 +8,8 @@
  * Two modes: the whole network (Theorems 4, 5 and 6) or the direct evidence of each comparison on its own (Theorems 1 and 2).
  * Independent two-arm comparisons only: if the network has a multi-arm trial the network mode is refused, with one plain sentence.
  * Engine: shared/bias-aware-ma.js (checked in validation/bias-aware-ma/). Uses the data of the page; changes nothing above.
- * No R package for this method was found when it was written, so there is no netmeta-style parity claim here.
+ * R equivalent: the authors' package BAmeta (github.com/mingxuanzou/BAmeta, not on CRAN), which also handles multi-arm trials;
+ * the engine agrees with it on independent comparisons.
  */
 (function (global) {
   "use strict";
@@ -18,7 +19,7 @@
     host.__almReady = true;
     var el = K.el;
     host.appendChild(el("h2", "Bias sensitivity (bias-aware)", { id: "bm-title" }));
-    host.appendChild(el("p", "This is a sensitivity analysis, not a correction. The bias limit b is your assumption: nothing here estimates how biased the studies really are. Every study may be off by at most b × √J × the pooled standard error (the same limit for each study, in the direction worst for you); when the studies are of similar size that is about b of a typical study's own standard errors. For each contrast the table gives the largest b at which the usual fixed-effect result is still significant (the maximum bias for significance), and the 95% interval that remains valid at the b you choose (Zou and Ding 2026, arXiv:2610.32183). The model check asks how much bias the data themselves call for; the interval at that smallest compatible bias is optimistic and is NOT a valid confidence interval. Independent two-arm comparisons only.", { "class": "note" }));
+    host.appendChild(el("p", "This is a sensitivity analysis, not a correction. The bias limit b is your assumption: nothing here estimates how biased the studies really are. b is counted in standard errors of a typical study in the analysis, not of each study itself: b = 1 lets every study be off by about one typical standard error, so for a large study it is more than one of its own standard errors and for a small study less. The directions are taken as the worst possible. For each contrast the table gives the largest b at which the usual fixed-effect result is still significant (the maximum bias for significance), and the 95% interval that remains valid at the b you choose (Zou and Ding 2026, arXiv:2610.32183). The model check asks how much bias the data themselves call for; the interval at that smallest compatible bias is optimistic and is NOT a valid confidence interval. Independent two-arm comparisons only.", { "class": "note" }));
     var mode = K.field("View", "bm-mode", "network", { select: [["network", "Whole network: every contrast"], ["pairwise", "Direct evidence of each comparison on its own"]] });
     var run = el("button", "Run bias sensitivity", { type: "button", id: "bm-run", "class": "secondary" });
     var bar = el("div", null, { "class": "actions", style: "flex-wrap:wrap;gap:.6rem;align-items:flex-end" });
@@ -31,10 +32,8 @@
     slWrap.style.display = "none";
     var status = el("p", "Not calculated.", { id: "bm-status", role: "status", "aria-live": "polite", "class": "note" }), out = el("div", null, { id: "bm-out" });
     [bar, status, slWrap, out].forEach(function (n) { host.appendChild(n); });
-    var last = null, stamp = "";
+    var last = null;
     var f = function (id) { var e = document.getElementById(id); return e ? e.value : ""; };
-    function fingerprint() { return [f("f-data"), f("f-ref"), f("f-tau"), f("f-ci"), mode.input.value].join("\u0001"); }
-    function stale() { if (last && fingerprint() !== stamp) { clear(); return true; } return false; }
     function clear(msg) { last = null; out.replaceChildren(); slWrap.style.display = "none"; status.textContent = msg || "Inputs changed. Run again."; }
     function pv(x) { return x == null || !isFinite(x) ? "NA" : x < 1e-4 ? x.toExponential(2) : x.toFixed(4); }
     function ci(lo, hi) { return K.fmt(lo, 3) + " to " + K.fmt(hi, 3); }
@@ -93,7 +92,7 @@
             mx === 0 ? "0 (not significant even with no bias)" : K.fmt(mx, 3) + tag, ci(at.lo, at.hi), pv(at.p),
             opt ? ci(opt.lo, opt.hi) + " at b = " + K.fmt(opt.b, 3) : "not available"]);
         });
-        parts.push(K.table("Treatment contrasts (second treatment minus first) at bias level b = " + K.fmt(b, 3),
+        parts.push(K.table("Treatment contrasts (first-named minus second-named, on the scale of the data: log ratios stay log ratios) at bias level b = " + K.fmt(b, 3),
           ["Contrast", "Estimate (95% CI), no bias", "Network factor (kappa)", "Maximum bias for significance", "Bias-aware 95% CI at b", "p at b", "Optimistic interval (not a valid CI)"], rowsT, { id: "bm-contrasts" }));
         var g = r.global;
         parts.push(K.table("Model check and global test at bias level b = " + K.fmt(b, 3), ["Test", "Statistic", "p with no bias", "p at b", "Bias level that matters"], [
@@ -110,7 +109,7 @@
           rowsP.push([it.label, String(x.J), est(x.estimate, x.ciFE.lo, x.ciFE.hi), mx === 0 ? "0 (not significant even with no bias)" : K.fmt(mx, 3) + tag,
             bfmt(x.minBiasForCompatibility.exact), ci(x.optimistic.lo, x.optimistic.hi), ci(at.lo, at.hi), pv(at.p), pv(x.pQ(b))]);
         });
-        parts.push(K.table("Direct evidence of each comparison (second treatment minus first) at bias level b = " + K.fmt(b, 3),
+        parts.push(K.table("Direct evidence of each comparison (first-named minus second-named, on the scale of the data: log ratios stay log ratios) at bias level b = " + K.fmt(b, 3),
           ["Comparison", "Studies", "Estimate (95% CI), no bias", "Maximum bias for significance", "Minimum bias for compatibility", "Optimistic interval (not a valid CI)", "Bias-aware 95% CI at b", "p at b", "Model check p at b"], rowsP, { id: "bm-pairs" }));
         if (flagsP) fine.push("* Inconclusive: the smallest bias the data are compatible with is at least the bias at which this comparison stops being significant.");
         if (last.skipped) fine.push(last.skipped + " comparison" + (last.skipped === 1 ? " has" : "s have") + " a single direct study and " + (last.skipped === 1 ? "is" : "are") + " left out: one study cannot be checked against another.");
@@ -121,10 +120,9 @@
       out.replaceChildren.apply(out, parts);
     }
     function setB(v) {
-      if (!last || stale()) return;
-      last.b = Math.max(0, v);
-      if (last.b > Number(slider.max)) slider.max = String(Math.ceil(last.b * 100) / 100);
-      slider.value = String(Math.min(last.b, Number(slider.max)));
+      if (!last) return;
+      status.textContent = last.done;
+      last.b = Math.max(0, v); if (last.b > Number(slider.max)) slider.max = String(Math.ceil(last.b * 100) / 100); slider.value = String(Math.min(last.b, Number(slider.max)));
       bnum.input.value = String(Number(last.b.toFixed(4)));
       slider.setAttribute("aria-valuetext", "b = " + K.fmt(last.b, 3));
       render();
@@ -137,24 +135,24 @@
       setTimeout(function () {
         var pg, r;
         try { pg = readPage(); r = m === "pairwise" ? computePairwise(pg) : computeNetwork(pg); } catch (e) { status.textContent = "Bias sensitivity refused: " + (e.message || e); return; }
-        last = r; last.b = 0; stamp = fingerprint();
+        last = r; last.b = 0;
         var top = Math.max(Math.ceil(r.bTop * 100) / 100, 0.5);
         slider.max = String(top);
         slWrap.style.display = "flex";
-        status.textContent = "Calculated for " + (r.mode === "network" ? r.res.J + " comparisons among " + r.res.K + " treatments" : r.items.length + " comparison" + (r.items.length === 1 ? "" : "s") + " with direct evidence") + ". Move the slider to choose the bias level b (largest value: the biggest maximum bias for significance).";
+        last.done = "Calculated for " + (r.mode === "network" ? r.res.J + " comparisons among " + r.res.K + " treatments" : r.items.length + " comparison" + (r.items.length === 1 ? "" : "s") + " with direct evidence") + ". Move the slider or type a number to choose the bias level b.";
         setB(Math.round(top * 50) / 100);
       }, 0);
     });
     slider.addEventListener("input", function () { setB(Number(slider.value)); });
     bnum.input.addEventListener("change", function () {
       var v; try { v = K.num(bnum.input.value, "Bias level b"); if (v < 0) throw new Error("Bias level b must be 0 or more."); } catch (e) { status.textContent = e.message; return; }
-      if (last) status.textContent = "Calculated. Move the slider to choose the bias level b.";
       setB(v);
     });
     mode.input.addEventListener("change", function () { clear("View changed. Run again."); });
     ["input", "change"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && /^f-/.test(e.target.id || "")) clear(); }, true); });
-    // Reset, Load example, JSON and extraction imports assign the data without an input event: compare what was analysed with what is there now
-    document.addEventListener("click", function () { setTimeout(stale, 0); setTimeout(stale, 300); }, true);
+    // these buttons fill the page's fields from code, which sends no input event
+    document.addEventListener("click", function (e) { var t = e.target && e.target.closest && e.target.closest("#btn-example,#btn-reset,#btn-bus"); if (t && last) clear(); }, true);
+    document.addEventListener("change", function (e) { if (e.target && e.target.id === "file-import" && last) clear(); }, true);
     global.__almBamaLast = function () { return last; };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
