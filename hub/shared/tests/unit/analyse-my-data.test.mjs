@@ -22,6 +22,30 @@ test('ambiguous comma groups require a decimal convention, except in semicolon t
   assert.ok(Math.abs(fx.studies[0].vi-(100/1000)**2)<1e-12);
 });
 
+test('clear decimal commas are read in tab-separated tables, and settle 1,125 beside them',()=>{
+  const ys=raw=>{const t=A.parseTable(raw),d=A.detect(t);return A.toEffects(t,d,{}).studies.map(s=>s.yi);};
+  assert.deepEqual(ys('study\tyi\tsei\nA\t0,125\t0,210\nB\t-0,333\t0,205'),[0.125,-0.333]);
+  assert.deepEqual(ys('study\tyi\tsei\nA\t1,125\t0,21\nB\t0,333\t0,205'),[1.125,0.333]);
+  // decimal points in the same table: 1,125 is still not guessed
+  assert.deepEqual(ys('study\tyi\tsei\nA\t1,125\t0.21\nB\t0.333\t0.205'),[0.333]);
+});
+
+test('a moderator column keeps its decimal commas and typographic minus signs as numbers',()=>{
+  for(const [raw,first] of [['study;yi;sei;age\nA;0,1;0,2;54,3\nB;0,3;0,2;60,1\nC;0,2;0,1;48,5\nD;0,5;0,2;66,2','54.3'],
+    ['study,yi,sei,temp\nA,0.1,0.2,\u22125\nB,0.3,0.2,\u22123\nC,0.2,0.1,4\nD,0.5,0.2,6','-5']]) {
+    const t=A.parseTable(raw), m=P.design(t,A.detect(t)).moderators;
+    assert.equal(t.rows[0][3],first); assert.deepEqual(m.map(x=>x.kind),['number']);
+  }
+});
+
+test('a stray or unclosed quote spoils its own row only and the row is reported',()=>{
+  for(const first of ['A 5" catheter','"A']) {
+    const t=A.parseTable('study,yi,sei\n'+first+',0.1,0.2\nB,0.3,0.2\nC,0.2,0.1'), d=A.detect(t), fx=A.toEffects(t,d,{});
+    assert.deepEqual(fx.studies.map(s=>s.label),['B','C']); assert.equal(fx.dropped.length,1);
+    assert.ok(A.validate(t,d).some(f=>f.code==='ROW_WIDTH'));
+  }
+});
+
 test('percent events are excluded until percent-to-count conversion is confirmed',()=>{
   const raw='study,events,total\nA,10%,200\nB,20%,300', t=A.parseTable(raw), d=A.detect(t);
   assert.ok(A.validate(t,d).some(f=>f.code==='PERCENT' && f.severity==='error'));

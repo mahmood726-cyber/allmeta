@@ -202,12 +202,17 @@
     return t;
   }
   function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; if(o) o.sourceHeaders=t.headers.slice(); return o ? applyReading(t, o) : t; }
-  // Split records outside quotes, keeping escaped quotes and embedded newlines for splitLine.
+  // Split records outside quotes. A quote opens a field only at its start and only if it is closed again at the end of a
+  // field; a stray quote (5" catheter, or one never closed) must not swallow the rows below it.
   function splitRecords(text) {
-    var records = [], start = 0, quoted = false;
+    var records = [], start = 0;
+    function closing(i) {
+      for (i++; i < text.length; i++) if (text[i] === '"') { if (text[i + 1] === '"') i++; else return /^[ ]*([,;\t|\r\n]|$)/.test(text.slice(i + 1, i + 40)) ? i : -1; }
+      return -1;
+    }
     for (var i = 0; i < text.length; i++) {
-      if (text[i] === '"' && !/^\s*#/.test(text.slice(start, i))) { if (quoted && text[i + 1] === '"') i++; else quoted = !quoted; }
-      else if (!quoted && (text[i] === "\n" || text[i] === "\r")) {
+      if (text[i] === '"' && /(^|[,;\t|])[ ]*$/.test(text.slice(start, i)) && !/^\s*#/.test(text.slice(start, i))) { var e = closing(i); if (e > 0) i = e; }
+      else if (text[i] === "\n" || text[i] === "\r") {
         records.push(text.slice(start, i));
         if (text[i] === "\r" && text[i + 1] === "\n") i++;
         start = i + 1;
@@ -215,19 +220,25 @@
     }
     records.push(text.slice(start)); return records;
   }
+  // Every column may hold numbers (a moderator such as age has no role) except study, group and treatment names.
   function numericColumns(headers, reading) {
     var numeric = {}, textual = /^(label|effectid|treat|t1|t2)$/;
-    headers.forEach(function (h, j) { Object.keys(ROLE).forEach(function (role) { if (!textual.test(role) && ROLE[role].test(norm(h))) numeric[j] = true; }); });
+    headers.forEach(function (h, j) {
+      var roles = Object.keys(ROLE).filter(function (role) { return ROLE[role].test(norm(h)); });
+      numeric[j] = !roles.length || roles.some(function (role) { return !textual.test(role); });
+    });
     if (reading) Object.keys(reading.columns).forEach(function (role) {
       if (!WORD[role]) return; var j = columnAt(headers, reading.columns[role]);
-      if (j >= 0) { if (textual.test(role)) delete numeric[j]; else numeric[j] = true; }
+      if (j >= 0) numeric[j] = !textual.test(role);
     });
     return numeric;
   }
+  // 1,000 can be one or one thousand; 0,125 and 1234,567 can only be decimals.
+  var AMBIGUOUS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
   function ambiguousComma(table, r) {
     if (table.delimiter === ";") return false;
     var numeric = numericColumns(table.headers, table.reading);
-    return r.some(function (v, j) { return numeric[j] && /^[+-]?\d+,\d{3}$/.test(v); });
+    return r.some(function (v, j) { return numeric[j] && AMBIGUOUS.test(v); });
   }
   var DECIMAL_CHOICE = "Ambiguous comma followed by three digits. Choose a decimal convention: use decimal points, remove thousands separators, or use semicolon-delimited decimal-comma data.";
   function parseLines(text) {
@@ -239,10 +250,13 @@
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
     // Only numeric columns are normalised; study and treatment identifiers are source text.
     var numeric = numericColumns(headers, readingOf(text)), typoMinus = false, decComma = false;
+    // One clear decimal comma settles 1,250 in the same table, unless decimal points are used there too.
+    var cells = [].concat.apply([], rows.map(function (r) { return r.filter(function (c, j) { return numeric[j]; }); }));
+    var settled = best === ";" || (cells.some(function (c) { return /^[+\-\u2212\u2012\u2013]?\s*\d+,\d+$/.test(c) && !AMBIGUOUS.test(c.replace(/^[\u2212\u2012\u2013]\s*/, "-")); }) && !cells.some(function (c) { return /^[^\d]*\d*\.\d+$/.test(c); }));
     rows = rows.map(function (r) { return r.map(function (c, j) {
       if (!numeric[j]) return c;
       if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; c = "-" + c.slice(1).trim(); }
-      if ((best === ";" || best === "\t" || best === "") && /^[+-]?\d+,\d+$/.test(c) && (best === ";" || !/^[+-]?\d+,\d{3}$/.test(c))) { decComma = true; c = c.replace(",", "."); }
+      if ((best === ";" || best === "\t" || best === "") && /^[+-]?\d+,\d+$/.test(c) && (settled || !AMBIGUOUS.test(c))) { decComma = true; c = c.replace(",", "."); }
       return c;
     }); });
     if (typoMinus) notes.push("Typographic minus signs (\u2212) were read as ordinary minus signs.");
