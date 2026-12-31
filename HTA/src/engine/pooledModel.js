@@ -31,6 +31,7 @@
 
     /** Probability in the intervention arm from the comparator's and the pooled effect (a ratio, not logged). */
     function applyEffect(measure, p0, ratio) {
+        if (MEASURES.indexOf(measure) >= 0) { if (p0 <= 0) return 0; if (p0 >= 1) return measure === 'RR' ? Math.min(1, ratio) : 1; }   // end points stay end points (pow(1, Infinity) is NaN in JavaScript); a risk ratio still scales a risk of 1
         if (measure === 'HR') return 1 - Math.pow(1 - p0, ratio);
         if (measure === 'RR') return Math.min(1, p0 * ratio);
         if (measure === 'OR') {   // odds(p1) = odds(p0) * OR; the end points and an infinite ratio are handled so that no Infinity / Infinity (NaN) arises
@@ -139,9 +140,21 @@
         return { shape: mean * mean / (se * se), scale: se * se / mean };
     }
 
+    /**
+     * One draw of the pooled log effect: normal with sd, or, for a Hartung-Knapp interval (df = k - 1), t-distributed so the draws span
+     * the interval they came from (a normal draw with that se spans far less than the interval: 46% of it for 3 studies).
+     * t = z / sqrt(chi2_df / df). Shared by every model type that is driven by the pooled effect.
+     */
+    function drawEffect(rng, logEst, sd, df) {
+        var z = sd > 0 ? rng.normal(logEst, sd) : logEst;
+        if (df && sd > 0) z = logEst + (z - logEst) / Math.sqrt(rng.gamma(df / 2, 2) / df);
+        return z;
+    }
+    function makeRng(seed) { return new (typeof PCG32 !== 'undefined' ? PCG32 : root.PCG32)(seed || 20261231); }
+
     /** n draws. spec.uncertainty: { pEvent, dProg, dBg, uWell, uProg (se), cWell, cProg, drugInt, drugComp (se) }. */
     function sample(spec, n, seed, kind) {
-        var rng = new (typeof PCG32 !== 'undefined' ? PCG32 : root.PCG32)(seed || 20261231), u = spec.uncertainty || {}, e = spec.effect, out = [], i;
+        var rng = makeRng(seed), u = spec.uncertainty || {}, e = spec.effect, out = [], i;
         var sd = kind === 'prediction' ? Math.sqrt(e.se * e.se + (e.tau2 || 0)) : e.se;
         var df = isNum(e.df) && e.df > 0 ? e.df : null;   // degrees of freedom of the interval the se came from (Hartung-Knapp: k - 1); none = normal
         var bp = betaFrom(spec.baseline.pEvent, u.pEvent), bd = betaFrom(spec.baseline.dProg, u.dProg), bb = betaFrom(spec.baseline.dBg, u.dBg);
@@ -149,10 +162,7 @@
         var gw = gammaFrom(spec.costs.well, u.cWell), gp = gammaFrom(spec.costs.prog, u.cProg);
         var gi = gammaFrom(spec.costs.drugInt, u.drugInt), gc = gammaFrom(spec.costs.drugComp, u.drugComp);
         for (i = 0; i < n; i++) {
-            var d = { logEffect: sd > 0 ? rng.normal(e.logEst, sd) : e.logEst };
-            // A Hartung-Knapp interval is estimate +/- t(df) x se, so the draws must be t-distributed too (a normal draw with
-            // that se spans far less than the interval: 46% of it for 3 studies). t = z / sqrt(chi2_df / df).
-            if (df && sd > 0) d.logEffect = e.logEst + (d.logEffect - e.logEst) / Math.sqrt(rng.gamma(df / 2, 2) / df);
+            var d = { logEffect: drawEffect(rng, e.logEst, sd, df) };
             if (bp) d.pEvent = rng.beta(bp.a, bp.b); if (bd) d.dProg = rng.beta(bd.a, bd.b); if (bb) d.dBg = rng.beta(bb.a, bb.b);
             if (bw) d.uWell = rng.beta(bw.a, bw.b); if (bq) d.uProg = rng.beta(bq.a, bq.b);
             if (gw) d.cWell = rng.gamma(gw.shape, gw.scale); if (gp) d.cProg = rng.gamma(gp.shape, gp.scale);
@@ -255,7 +265,7 @@
         return (Math.log(hi) - Math.log(lo)) / (2 * q);
     }
 
-    var api = { qt: qt, seFromInterval: seFromInterval, applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
+    var api = { drawEffect: drawEffect, makeRng: makeRng, betaFrom: betaFrom, gammaFrom: gammaFrom, isNum: isNum, qt: qt, seFromInterval: seFromInterval, applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
     if (typeof window !== 'undefined') window.PooledModel = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.PooledModel = api;

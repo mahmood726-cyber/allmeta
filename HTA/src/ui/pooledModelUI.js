@@ -1,37 +1,62 @@
 /**
  * Section "Evidence to model" (HTA/index.html #section-pooled-model): reads the form, runs PooledModel, draws the result.
  * The pooled effect arrives either typed by hand or from the review (shared/review-path.js, entry "HTA", which fills the same
- * boxes and presses #pm-run). Nothing here calculates a statistic: pooledModel.js does.
+ * boxes and presses #pm-run). Nothing here calculates a statistic: pooledModel.js (Markov) or pooledTree.js (decision tree) does.
  */
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
     var WTP = [0, 10000, 20000, 30000, 40000, 50000, 75000, 100000];
     var SEED = 20261231;
-    var placeholders = null;      // the model inputs as shipped; the hand-off says so while they are unchanged
+    var placeholders = null;      // the model inputs as shipped, per model type; the hand-off says so while they are unchanged
     var last = null;              // { spec, det, prob, text } of the latest run
 
     function num(id) { var n = $(id); if (!n) return NaN; var t = String(n.value).trim().replace(/,(?=\d)/g, function (m, o, s) { return m; }); if (t === '') return NaN; return Number(t.replace(',', '.')); }
     function put(id, text) { var n = $(id); if (n) n.textContent = text; }
     function fmt(x, d) { return x === null || x === undefined || !isFinite(x) ? 'not defined' : Number(x).toLocaleString('en-GB', { minimumFractionDigits: d === undefined ? 0 : d, maximumFractionDigits: d === undefined ? 0 : d }); }
-    function snapshot() { return ['pm-p0', 'pm-dbg', 'pm-dprog', 'pm-c-int', 'pm-c-comp', 'pm-c-well', 'pm-c-prog', 'pm-u-well', 'pm-u-prog', 'pm-horizon', 'pm-dc', 'pm-dq', 'pm-counting'].map(function (i) { return $(i).value; }).join('|'); }
+    var MARKOV_IDS = ['pm-p0', 'pm-dbg', 'pm-dprog', 'pm-c-int', 'pm-c-comp', 'pm-c-well', 'pm-c-prog', 'pm-u-well', 'pm-u-prog', 'pm-horizon', 'pm-dc', 'pm-dq', 'pm-counting'];
+    var TREE_IDS = ['pm-t-p0', 'pm-t-frame', 'pm-t-u', 'pm-t-loss', 'pm-t-c-int', 'pm-t-c-comp', 'pm-t-c-event', 'pm-t-c-none'];
+    function modelType() { var n = $('pm-model-type'); return n && n.value === 'tree' ? 'tree' : 'markov'; }
+    function snapshot(type) { return (type === 'tree' ? TREE_IDS : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
+    function showType() { var t = modelType() === 'tree'; $('pm-markov-card').style.display = t ? 'none' : ''; $('pm-tree-card').style.display = t ? '' : 'none'; }
 
     function readSpec() {
+        var ef = readEffect();
+        if (ef.errors.length) return { errors: ef.errors };
+        return modelType() === 'tree' ? readTreeSpec(ef.effect) : readMarkovSpec(ef.effect);
+    }
+
+    /** The pooled effect part of the form, shared by both model types: { errors, effect }. */
+    function readEffect() {
         var errs = [], measure = $('pm-measure').value, ratio = num('pm-ratio'), lo = num('pm-lo'), hi = num('pm-hi'), k = num('pm-k');
-        if (!$('pm-direction').value) return { errors: ['Say what the ratio counts: an event to avoid, or a good outcome. The model needs an event to avoid.'] };
+        if (!$('pm-direction').value) return { errors: ['Say what the ratio counts: an event to avoid, or a good outcome. The model needs an event to avoid.'], effect: null };
         if ($('pm-direction').value === 'good') {
-            return { errors: ['This model needs an event to avoid (progression, relapse, death). A ratio for a good outcome (response, remission, survival) would have to be turned around first, and the page does not guess that for you. Re-run the meta-analysis with the event as the outcome, or enter the ratio for the opposite event.'] };
+            return { errors: ['This model needs an event to avoid (progression, relapse, death). A ratio for a good outcome (response, remission, survival) would have to be turned around first, and the page does not guess that for you. Re-run the meta-analysis with the event as the outcome, or enter the ratio for the opposite event.'], effect: null };
         }
         if (!(ratio > 0)) errs.push('The pooled ratio must be a positive number (a ratio, not its logarithm).');
         if (!(lo > 0 && hi > lo)) errs.push('Give the lower and upper limit of the 95% interval as ratios, lower below upper.');
         else if (ratio > 0 && !(lo <= ratio && ratio <= hi)) errs.push('The pooled ratio lies outside its own interval.');
         if (!(k >= 1)) errs.push('Give the number of studies.');
         if ($('pm-ci').value === 'hk' && !(k >= 2)) errs.push('A Hartung-Knapp interval needs at least 2 studies.');
-        if (errs.length) return { errors: errs };
+        if (errs.length) return { errors: errs, effect: null };
         var se = PooledModel.seFromInterval(lo, hi, k, $('pm-ci').value, 0.95);
         var tau2 = num('pm-tau2'); if (!(tau2 >= 0)) tau2 = 0;
+        return { errors: [], effect: { measure: measure, logEst: Math.log(ratio), se: se, tau2: tau2, df: $('pm-ci').value === 'hk' ? k - 1 : null } };
+    }
+
+    // A blank standard error means 0 (the value is fixed); a negative or non-numeric one is kept as typed so that the model refuses it.
+    function seMap(map) { var o = {}; Object.keys(map).forEach(function (k) { var el = $(map[k]), raw = el ? String(el.value).trim() : ''; o[k] = raw === '' ? 0 : num(map[k]); }); return o; }
+
+    function readTreeSpec(effect) {
+        return { effect: effect, errors: [],
+            tree: { pEvent: num('pm-t-p0'), timeFrame: num('pm-t-frame'), utility: num('pm-t-u'), qalyLoss: num('pm-t-loss'),
+                costs: { drugInt: num('pm-t-c-int'), drugComp: num('pm-t-c-comp'), event: num('pm-t-c-event'), noEvent: num('pm-t-c-none') } },
+            uncertainty: seMap({ pEvent: 'pm-t-se-p0', utility: 'pm-t-se-u', qalyLoss: 'pm-t-se-loss', drugInt: 'pm-t-se-cint', drugComp: 'pm-t-se-ccomp', cEvent: 'pm-t-se-cevent', cNoEvent: 'pm-t-se-cnone' }) };
+    }
+
+    function readMarkovSpec(effect) {
         var spec = {
-            effect: { measure: measure, logEst: Math.log(ratio), se: se, tau2: tau2, df: $('pm-ci').value === 'hk' ? k - 1 : null },
+            effect: effect,
             baseline: { pEvent: num('pm-p0'), dBg: num('pm-dbg'), dProg: num('pm-dprog') },
             costs: { drugInt: num('pm-c-int'), drugComp: num('pm-c-comp'), well: num('pm-c-well'), prog: num('pm-c-prog') },
             utilities: { well: num('pm-u-well'), prog: num('pm-u-prog') },
@@ -75,11 +100,12 @@
         var spec = readSpec();
         if (spec.errors.length) { msg.textContent = spec.errors.join(' '); return; }
         var n = Math.max(100, Math.min(20000, Math.floor(num('pm-iter')) || 2000));
-        var det = PooledModel.run(spec, null, WTP);
+        var tree = modelType() === 'tree', M = tree ? PooledTree : PooledModel;
+        var det = M.run(spec, null, WTP);
         if (det.errors && det.errors.length) { msg.textContent = det.errors.join(' '); return; }
         var kind = $('pm-psa-effect').value;
         if (kind === 'prediction' && !(spec.effect.tau2 > 0)) { msg.textContent = 'The prediction option needs a between-study variance above 0.'; return; }
-        var prob = PooledModel.psa(spec, n, SEED, WTP, kind);
+        var prob = M.psa(spec, n, SEED, WTP, kind);
         if (prob.errors && prob.errors.length) { msg.textContent = prob.errors.join(' '); return; }
         var arms = $('pm-arms'); arms.textContent = '';
         [['New treatment', det.intervention], ['Comparator', det.comparator]].forEach(function (r) {
@@ -88,11 +114,12 @@
         var head = $('pm-headline'); head.textContent = '';
         [['Extra cost', fmt(det.incrementalCost, 0)], ['Extra QALYs', fmt(det.incrementalQaly, 3)],
          ['ICER (cost per QALY)', icerText(det.incrementalCost, det.incrementalQaly)],
-         ['Progression risk per year', fmt(det.pEventIntervention * 100, 1) + '% vs ' + fmt(det.pEventComparator * 100, 1) + '%']].forEach(function (p) {
+         [tree ? 'Event risk over the time frame' : 'Progression risk per year', fmt(det.pEventIntervention * 100, 1) + '% vs ' + fmt(det.pEventComparator * 100, 1) + '%']].forEach(function (p) {
             var d = document.createElement('div'); d.className = 'info-item'; var l = document.createElement('label'), v = document.createElement('div'); l.textContent = p[0]; v.textContent = p[1]; v.style.fontWeight = '600'; v.style.fontSize = '1.1rem'; d.appendChild(l); d.appendChild(v); head.appendChild(d);
         });
         put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval' : 'confidence interval') + '): mean extra cost ' + fmt(prob.meanDeltaCost, 0) + ', mean extra QALYs ' + fmt(prob.meanDeltaQaly, 3) + ', ICER of the means ' + icerText(prob.meanDeltaCost, prob.meanDeltaQaly) + '. The ICER is the mean cost difference over the mean QALY difference, as BCEA and dampack compute it. The effect enters on the log scale with the standard error backed out of the interval you gave (' + fmt(spec.effect.se, 4) + '), ' + (spec.effect.df ? 'drawn from a t distribution with ' + spec.effect.df + ' degrees of freedom, so the draws span the Hartung-Knapp interval.' : 'drawn from a normal distribution.')
-            + (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : '')
+            + (tree ? ' The ' + ({ HR: 'hazard', RR: 'risk', OR: 'odds' })[spec.effect.measure] + ' ratio is applied to the event risk over the whole time frame of ' + spec.tree.timeFrame + ' year(s)' + (spec.effect.measure === 'HR' ? ', as a constant hazard.' : '; if your trials followed people for a different length of time, a hazard ratio fits better.') + ' The tree is not discounted.'
+                : (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : ''))
             + (prob.capped ? ' In ' + prob.capped + ' draw(s) the effect was so harmful that the progression risk was held at the most possible (1 minus the risk of death).' : '')
             + (prob.skipped ? ' ' + prob.skipped + ' draw(s) were left out because progression plus death went above 1; the summaries describe the remaining ' + prob.n + '.' : ''));
         var rows = $('pm-ceac-rows'); rows.textContent = '';
@@ -101,15 +128,16 @@
         });
         plot(prob.ceac);
         put('pm-quad', 'Cost-effectiveness plane, share of draws: more costly and more effective ' + fmt(prob.quadrants.NE / prob.n * 100, 1) + '%, less costly and more effective ' + fmt(prob.quadrants.SE / prob.n * 100, 1) + '%, more costly and less effective ' + fmt(prob.quadrants.NW / prob.n * 100, 1) + '%, less costly and less effective ' + fmt(prob.quadrants.SW / prob.n * 100, 1) + '%.');
-        var h = PooledModel.handoff(spec, det, prob, { population: num('pm-pop') });
-        var flags = ['effect_from_pooled_meta_analysis', 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
-        if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
-        if (placeholders === snapshot()) flags.push('placeholder_inputs_unchanged');
+        var h = M.handoff(spec, det, prob, { population: num('pm-pop') });
+        var flags = ['effect_from_pooled_meta_analysis', tree ? 'single_effect_on_event_risk_only' : 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
+        if (tree) { flags.push('decision_tree_not_discounted'); if (spec.tree.timeFrame > 1) flags.push('decision_tree_time_frame_over_1_year'); }
+        else if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
+        if (placeholders && placeholders[modelType()] === snapshot(modelType())) flags.push('placeholder_inputs_unchanged');
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
-        last = { spec: spec, det: det, prob: prob, handoff: h };
+        last = { type: tree ? 'tree' : 'markov', spec: spec, det: det, prob: prob, handoff: h };
     }
 
     function download(name, text, type) {
@@ -117,6 +145,7 @@
     }
     function rScript() {
         if (!last) return '';
+        if (last.type === 'tree') return rScriptTree();
         var s = last.spec, e = s.effect, b = s.baseline, c = s.costs, u = s.utilities, t = s.settings;
         return ['# Base-R re-run of the "Evidence to model" result of the HTA page (deterministic part). Same model, written as a matrix recursion.',
             'measure <- "' + e.measure + '"; ratio <- ' + Math.exp(e.logEst) + '; p0 <- ' + b.pEvent + '; dBg <- ' + b.dBg + '; dProg <- ' + b.dProg,
@@ -131,9 +160,21 @@
             'cat("page: extra cost ' + last.det.incrementalCost + ', extra QALYs ' + last.det.incrementalQaly + '\\n")', ''].join('\n');
     }
 
+    function rScriptTree() {
+        var s = last.spec, e = s.effect, t = s.tree, c = t.costs;
+        return ['# Base-R re-run of the "Evidence to model" decision tree of the HTA page (deterministic part): probabilities x payoffs, rolled back.',
+            'measure <- "' + e.measure + '"; ratio <- ' + Math.exp(e.logEst) + '; p0 <- ' + t.pEvent + '; T <- ' + t.timeFrame + '; utility <- ' + t.utility + '; qalyLoss <- ' + t.qalyLoss,
+            'drugInt <- ' + c.drugInt + '; drugComp <- ' + c.drugComp + '; cEvent <- ' + c.event + '; cNone <- ' + c.noEvent,
+            'p1 <- if (p0 <= 0) 0 else if (p0 >= 1) { if (measure == "RR") min(1, ratio) else 1 } else switch(measure, HR = 1 - (1 - p0)^ratio, RR = min(1, p0 * ratio), OR = p0 * ratio / (1 - p0 + p0 * ratio))',
+            'arm <- function(p, drug) c(cost = p * (drug + cEvent) + (1 - p) * (drug + cNone), qaly = p * (utility * T - qalyLoss) + (1 - p) * utility * T)',
+            'a <- arm(p1, drugInt); b <- arm(p0, drugComp); print(rbind(new = a, comparator = b)); cat("extra cost", a[1] - b[1], " extra QALYs", a[2] - b[2], " ICER", (a[1] - b[1]) / (a[2] - b[2]), "\\n")',
+            'cat("page: extra cost ' + last.det.incrementalCost + ', extra QALYs ' + last.det.incrementalQaly + '\\n")', ''].join('\n');
+    }
+
     function init() {
         if (!$('pm-run')) return;
-        placeholders = snapshot();
+        placeholders = { markov: snapshot('markov'), tree: snapshot('tree') };
+        showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
         ['input', 'change'].forEach(function (ev) { $('section-pooled-model').addEventListener(ev, function (e) {
@@ -147,7 +188,7 @@
         var note = function () { try { var r = num('pm-ratio'), lo = num('pm-lo'), hi = num('pm-hi'), k = num('pm-k'); if (r > 0 && lo > 0 && hi > lo) put('pm-se-note', 'Implied standard error on the log scale: ' + PooledModel.seFromInterval(lo, hi, k, $('pm-ci').value, 0.95).toFixed(4) + ' (from the interval, ' + ($('pm-ci').value === 'hk' ? 't with ' + (k - 1) + ' degrees of freedom' : 'normal') + ').'); else put('pm-se-note', ''); } catch (e) { put('pm-se-note', ''); } };
         ['pm-ratio', 'pm-lo', 'pm-hi', 'pm-k', 'pm-ci'].forEach(function (id) { $(id).addEventListener('input', note); $(id).addEventListener('change', note); });
         note();
-        window.HtaPooledModelUI = { run: run, rScript: rScript, last: function () { return last; } };
+        window.HtaPooledModelUI = { run: run, modelType: modelType, rScript: rScript, last: function () { return last; } };
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
