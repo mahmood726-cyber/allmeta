@@ -285,6 +285,8 @@ test('HTA hand-off: a null discount rate over a one-year frame is "not applicabl
   assert.match(t({source:'hta',discount_rate:null,horizon_years:1}),/no discounting was applied because the time frame is one year or less/); assert.doesNotMatch(t({source:'hta',discount_rate:null,horizon_years:1}),/not recorded \(3\.5/);
   assert.match(t({source:'hta',discount_rate:null,horizon_years:5}),/discount rate is not recorded/); assert.match(t({source:'hta',discount_rate:0,horizon_years:5}),/is 0%/);
   assert.equal(E.keepHta({discount_rate:null}).discount_na,undefined);
+  const saved=E.keepHta(JSON.parse(JSON.stringify(E.keepHta({discount_rate:null,horizon_years:1})))); assert.equal(saved.discount_na,true,'the note stays the same after a reload'); assert.equal(E.keepHta({discount_rate:0.05,horizon_years:1,discount_na:true}).discount_na,undefined);
+  assert.equal(E.keepHta({discount_rate:null,horizon_years:1,nice_reference_case_flags:['reference_case_discount_not_checked']}).discount_na,undefined,'the HTA page could not tell: not called expected');
 });
 
 // ---- importance, plain words, references, adolopment record ----
