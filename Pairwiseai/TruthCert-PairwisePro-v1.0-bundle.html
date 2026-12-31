@@ -3076,7 +3076,7 @@ function addStudyRow(e = null, t = !0) {
       a = "text" === t.type ? sanitizeHTML(String(n)) : n,
       i = t.step ? `step="${t.step}"` : "",
       r = "number" === t.type && "yi" !== t.key ? 'min="0"' : "";
-    o += `<td><input type="${t.type}" class="input input--sm ${"number"===t.type?"input--mono":""}" \n          placeholder="${t.placeholder}" ${r} ${i} value="${a}" data-key="${t.key}" aria-label="${t.placeholder}"></td>`
+    o += `<td><input type="${t.type}" class="input input--sm ${"number"===t.type?"input--mono":""}" \n          placeholder="${t.placeholder}" ${r} ${i} value="${a}" data-key="${t.key}" aria-label="${t.label || t.key}"></td>`
   }), o += '<td><button class="btn btn--ghost btn--icon btn--sm remove-study-btn" title="Remove study" aria-label="Remove study">×</button></td>', r.innerHTML = o, n.appendChild(r), r.querySelector(".remove-study-btn").addEventListener("click", () => {
     canUseUndoManager() && UndoManager.saveState("Remove study row"), r.remove(), renumberRows(), updateDataSummary()
   }), r.querySelectorAll("input").forEach(e => {
