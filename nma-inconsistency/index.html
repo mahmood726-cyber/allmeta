@@ -199,13 +199,24 @@ A, D, -0.48, 0.14</textarea>
           if (c === '\n') { records.push(row); row = []; }
         } else if (c !== '\r' || quoted) field += c;
       }
-      if (quoted) return [];
-      return records.map((parts, i) => {
-        const te = Number(parts[2]), se = Number(parts[3]);
-        if (!parts[0] || !parts[1] || parts[0] === parts[1] ||
-            !parts[2] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { A: parts[0], B: parts[1], te, se, study: parts[4] || `row_${i + 1}` };
-      }).filter(Boolean);
+      const rows = [], issues = [];
+      if (quoted) issues.push('row ' + (records.length + 1) + ': unterminated quoted field');
+      const numeric = value => {
+        const token = String(value ?? '').trim().replace(/\u2212/g, '-');
+        return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ? Number(token) : NaN;
+      };
+      records.forEach((parts, i) => {
+        if (parts.length === 1 && !parts[0]) return;
+        const te = numeric(parts[2]), se = numeric(parts[3]);
+        let reason;
+        if (parts.length !== 4 && parts.length !== 5) reason = 'expected 4 fields, or 5 with study ID; got ' + parts.length;
+        else if (!parts[0] || !parts[1] || parts[0] === parts[1]) reason = 'two distinct treatment labels are required';
+        else if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) reason = 'effect must be numeric and SE must be a positive number';
+        if (reason) issues.push('row ' + (i + 1) + ': ' + reason);
+        else rows.push({ A: parts[0], B: parts[1], te, se, study: parts[4] || `row_${i + 1}` });
+      });
+      if (issues.length) rows.inputIssues = issues;
+      return rows;
     }
     function escapeMarkup(value) {
       return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -218,6 +229,7 @@ A, D, -0.48, 0.14</textarea>
       document.getElementById("dbt").textContent = reason;
     }
     function inputIssue(rows) {
+      if (rows.inputIssues?.length) return `Analysis refused: ${rows.inputIssues.length} row(s) rejected. ${rows.inputIssues.join("; ")}.`;
       if (rows.length < 3) return "At least 3 valid contrasts are required.";
       const studies = new Map();
       for (const r of rows) {

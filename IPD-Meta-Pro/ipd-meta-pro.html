@@ -34647,17 +34647,18 @@ function parseDelimited(text, delimiter) {
    const h = headers[j];
    const val = rec[j].v.trim();
    const num = val.indexOf('−') >= 0 ? val.replace(/−/g, '-') : val;   // U+2212 MINUS SIGN is a minus
-   if (numRe.test(num)) row[h] = Number(num);
+   const identifier = /^(study|trial|patient|participant|subject|id|label|name)([ _-]?(id|label|name))?$/i.test(h);
+   if (identifier) row[h] = rec[j].v;
+   else if (numRe.test(num)) row[h] = Number(num);
    else if (decComma.test(num)) {
-    // Decimal comma: unambiguous when the comma is not the delimiter (semicolon/tab files); in a comma file
-    // "11,148881" could be a thousands separator, so it stays text and the user is told.
-    if (delimiter !== ',') row[h] = Number(num.replace(',', '.'));
+    const ambiguous = /^[+-]?\d{1,3},\d{3}(?:[eE][+-]?\d+)?$/.test(num);
+    if (delimiter !== ',' && !ambiguous) row[h] = Number(num.replace(',', '.'));
     else { row[h] = val; commaCols.add(h); }
    } else row[h] = val;
   }
   data.push(row);
  }
- if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold values with a decimal comma in a comma-delimited file; they were kept as text, not read as numbers. Save the file with a semicolon delimiter, or with decimal points.');
+ if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold ambiguous comma numbers (decimal comma or thousands separators); they were kept as text, not read as numbers. Use decimal points and remove thousands separators before loading again.');
  return { headers, data, delimiter, warnings };
 }
 
