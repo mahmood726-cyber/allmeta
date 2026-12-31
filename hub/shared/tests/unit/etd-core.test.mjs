@@ -240,3 +240,30 @@ test('pooled results: ratios become rows, other scales and an unnamed ratio beco
   assert.equal(b.updated,1); assert.equal(b.added,1); assert.equal(b.outcomes.length,2); assert.equal(b.outcomes[0].effect,'0.8'); assert.equal(b.outcomes[0].kind,'harm'); assert.equal(b.outcomes[0].baseline,'100');
   const many=E.fromPooled(Array.from({length:52},(_,i)=>P({label:'o'+i})),[]); assert.equal(many.outcomes.length,50); assert.equal(many.left,2);
 });
+// Synthetic fixture shaped like a published MAGICapp guideline (field names seen in one real public file); no real guideline text.
+const MAGIC={name:'x',sections:[{sectionId:1,picos:[],recommendations:[],subSections:[{sectionId:2,subSections:[],recommendations:[],picos:[{picoId:9,population:'Adults A',intervention:'Drug D',comparator:'Placebo',setting:'',outcomes:{
+  dichotomousOutcomes:[
+   {outcome:'Death',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'LOW',relativeEffectType:'RR',relativeEffect:0.8,relativeEffectConfidenceLow:0.7,relativeEffectConfidenceHigh:0.9,comparatorEffect:82,comparatorEffectType:'TEN_THOUSAND'},
+   {outcome:'Rash',importanceLevel:'LEVEL_4',qualityOfEvidenceLevel:'HIGH',relativeEffectType:'HR',relativeEffect:1,relativeEffectConfidenceLow:1,relativeEffectConfidenceHigh:1,comparatorEffect:5,comparatorEffectType:'HUNDRED'},
+   {outcome:'Odd',importanceLevel:'LEVEL_7',qualityOfEvidenceLevel:'VERY_LOW',relativeEffectType:'RR',relativeEffect:3,relativeEffectConfidenceLow:1,relativeEffectConfidenceHigh:2}],
+  continuousOutcomes:[{outcome:'BP',importanceLevel:'LEVEL_8',qualityOfEvidenceLevel:'MODERATE'}],nonPoolableOutcomes:[]}}]}]}]};
+test('MAGICapp import: PICO text, ratio rows with per-1,000 baseline, other outcomes as text, lowest critical certainty',()=>{
+  const r=E.fromMagicapp(MAGIC); assert.equal(r.picos.length,1); const p=r.picos[0];
+  assert.equal(p.population,'Adults A'); assert.equal(p.intervention,'Drug D');
+  assert.equal(p.rows.length,2); assert.deepEqual(p.rows[0],{outcome:'Death',kind:'',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'8.2',note:p.rows[0].note});
+  assert.equal(p.rows[1].baseline,'50'); assert.match(p.rows[0].note,/importance 9\/9, critical.*certainty low/);
+  assert.equal(p.texts.length,2); assert.ok(p.texts.some(t=>/Odd.*no ratio estimate/.test(t))); assert.ok(p.texts.some(t=>/BP.*continuous/.test(t)));
+  assert.equal(p.lowestCritical,'very low');
+});
+test('MAGICapp import: refuses other JSON, ignores bad rows, never imports recommendations',()=>{
+  assert.equal(E.fromMagicapp({}),null); assert.equal(E.fromMagicapp(null),null); assert.equal(E.fromMagicapp({sections:{}}),null);
+  assert.deepEqual(E.fromMagicapp({sections:[null,[],{picos:[null,5,{outcomes:{dichotomousOutcomes:[null,7,{outcome:{toString:null}}]}}]}]}).picos.length,1);
+  assert.doesNotMatch(JSON.stringify(E.fromMagicapp({sections:[{picos:[{population:'p'}],recommendations:[{text:'SECRET REC'}]}]})),/SECRET/);
+});
+test('MAGICapp merge: same outcome and type updates numbers, keeps good/bad and baseline',()=>{
+  const rows=E.fromMagicapp(MAGIC).picos[0].rows;
+  let m=E.mergeMagic([],rows); assert.equal(m.added,2); assert.equal(m.updated,0);
+  const own=m.outcomes.map(x=>({...x})); own[0].kind='harm'; own[0].baseline='9'; own[0].effect='0.5';
+  m=E.mergeMagic(own,rows); assert.equal(m.added,0); assert.equal(m.updated,2); assert.equal(m.outcomes[0].kind,'harm'); assert.equal(m.outcomes[0].baseline,'9'); assert.equal(m.outcomes[0].effect,'0.8');
+  const noBase=[{...own[0],baseline:''}]; assert.equal(E.mergeMagic(noBase,rows).outcomes[0].baseline,'8.2');
+});

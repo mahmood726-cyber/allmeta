@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
+  var magicPicos = [], activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
   function $(id) { return document.getElementById(id); }
   function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -128,6 +128,19 @@
       r.texts.forEach(function (t) { add("desirable", t); });
       try { window.MaPooled.clear(); } catch (e) {}
       $("in-msg").textContent = "Loaded " + r.added + " new outcome row(s)" + (r.updated ? ", updated " + r.updated + " with new numbers" : "") + (r.texts.length ? " and wrote " + r.texts.length + " result(s) into the Desirable effects evidence; move any that is a harm to Undesirable effects" : "") + "." + (r.left ? " " + r.left + " could not be loaded (no usable numbers, or more than 50 outcomes)." : "") + " Say whether each event is good or bad, and enter a baseline risk. Judgements are yours."; paint(); save();
+    });
+    $("in-magic").addEventListener("change", function () { readFile($("in-magic"), function (o) {
+      var r = E.fromMagicapp(o); if (!r || !r.picos.length) { $("in-msg").textContent = "No PICOs found. Load the full published guideline JSON of a MAGICapp guideline (sections with picos)."; magicPicos = []; return; }
+      magicPicos = r.picos; var s = $("magic-pico"); s.textContent = ""; r.picos.forEach(function (p, i) { s.appendChild(el("option", { value: String(i), text: (i + 1) + ". " + (p.label || "PICO") })); });
+      $("in-msg").textContent = "Found " + r.picos.length + " PICO(s). Pick one and press Import this PICO. Check the guideline's own licence before reusing its text."; }); });
+    $("btn-magic").addEventListener("click", function () {
+      var p = magicPicos[parseInt($("magic-pico").value, 10)]; if (!p) { $("in-msg").textContent = "Load a MAGICapp file first."; return; }
+      var filled = [];
+      [["population", "population"], ["intervention", "intervention"], ["comparator", "comparator"], ["setting", "setting"]].forEach(function (k) { if (!state[k[0]].trim() && p[k[1]]) { state[k[0]] = p[k[1]]; filled.push(k[0]); } });
+      var m = E.mergeMagic(state.outcomes, p.rows); state.outcomes = m.outcomes;
+      p.rows.forEach(function (r) { add("desirable", r.note + " (MAGICapp)."); }); p.texts.forEach(function (t) { add("desirable", t + " (MAGICapp)."); });
+      if (p.lowestCritical) add("certainty", "Lowest certainty among the critical outcomes of this MAGICapp PICO: " + p.lowestCritical + ". A prompt only: the overall judgement is the panel's.");
+      $("in-msg").textContent = "Imported " + m.added + " new outcome row(s)" + (m.updated ? ", updated " + m.updated : "") + (filled.length ? "; filled " + filled.join(", ") + " (only empty boxes are filled)" : "") + ". Whether each event is good or bad, and any baseline risk not given, is for you to set. Recommendations are not imported."; paint(); save();
     });
     $("btn-hta-load").addEventListener("click", function () {
       var raw = null; try { raw = JSON.parse(localStorage.getItem("hta-handoff-v1")); } catch (e) {}
