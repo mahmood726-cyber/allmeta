@@ -18,7 +18,7 @@
     var TREE_IDS = ['pm-t-p0', 'pm-t-frame', 'pm-t-u', 'pm-t-loss', 'pm-t-c-int', 'pm-t-c-comp', 'pm-t-c-event', 'pm-t-c-none'];
     function modelType() { var n = $('pm-model-type'); return n && n.value === 'tree' ? 'tree' : 'markov'; }
     function snapshot(type) { return (type === 'tree' ? TREE_IDS : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
-    function showType() { var t = modelType() === 'tree'; $('pm-markov-card').style.display = t ? 'none' : ''; $('pm-tree-card').style.display = t ? '' : 'none'; }
+    function showType() { var t = modelType() === 'tree'; $('pm-markov-card').style.display = t ? 'none' : ''; $('pm-tree-card').style.display = t ? '' : 'none'; $('pm-bia-card').style.display = t ? 'none' : ''; }
 
     function readSpec() {
         var ef = readEffect();
@@ -92,6 +92,29 @@
         return fmt(dC / dQ, 0) + (dQ < 0 ? ' saved per QALY lost' : '');
     }
 
+    /** The budget-impact inputs: null when the uptake is empty (skipped); { errors } when it cannot be read; else the budget for PooledBudget. */
+    function readBudget() {
+        var raw = $('pm-bia-uptake').value.trim();
+        if (raw === '') return null;
+        var parts = raw.split(/[,;\s]+/).filter(function (x) { return x !== ''; }), up = parts.map(function (x) { return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(x) ? Number(x) / 100 : NaN; });
+        if (up.some(function (u) { return !isFinite(u); })) return { errors: ['The uptake must be numbers (percentages) separated by commas.'] };
+        var dr = String($('pm-bia-dr').value).trim() === '' ? 0 : num('pm-bia-dr');
+        return { eligible: num('pm-pop'), mode: $('pm-bia-mode').value, uptake: up, years: num('pm-bia-years'), discountRate: dr };
+    }
+
+    function showBudget(bia) {
+        var box = $('pm-bia-box'), rows = $('pm-bia-rows'); rows.textContent = ''; box.style.display = 'none';
+        if (!bia || bia.errors.length) return;
+        bia.rows.forEach(function (y) {
+            var tr = document.createElement('tr');
+            [String(y.year), fmt(y.patientsOnNew, 0), fmt(y.without, 0), fmt(y.withNew, 0), fmt(y.incremental, 0)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr);
+        });
+        put('pm-bia-note', 'Net budget impact over ' + bia.years + ' year(s): ' + fmt(bia.total, 0) + (bia.discountRate > 0 ? ', discounted at ' + fmt(bia.discountRate * 100, 1) + '% a year (the first year is not discounted): ' + fmt(bia.totalDiscounted, 0) : ', not discounted') + '. '
+            + (bia.mode === 'new' ? 'Eligible patients are NEW patients starting treatment in each year (' + fmt(bia.eligible, 0) + ' a year); the budget of each year adds up everyone who started in that or an earlier year, each at their own year since starting.' : 'Eligible patients are ONE group of ' + fmt(bia.eligible, 0) + ' who all start in year 1 and are followed; no one starts later.')
+            + ' Uptake is the share of the people starting in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Patients are rounded to whole patients. Costs come from the model\'s state counts (deaths and progression are in them). Only the point estimate of the model is used, not the probabilistic analysis. Year 1 is the first-year budget in the hand-off.');
+        box.style.display = 'block';
+    }
+
     function run() {
         // this section needs no model file: open the layout if the page is still on its drop zone, then show the section
         if (window.app && typeof window.app.showMainContent === 'function' && !$('main-content').classList.contains('active')) window.app.showMainContent();
@@ -131,6 +154,18 @@
         plot(prob.ceac);
         put('pm-quad', 'Cost-effectiveness plane, share of draws: more costly and more effective ' + fmt(prob.quadrants.NE / prob.n * 100, 1) + '%, less costly and more effective ' + fmt(prob.quadrants.SE / prob.n * 100, 1) + '%, more costly and less effective ' + fmt(prob.quadrants.NW / prob.n * 100, 1) + '%, less costly and less effective ' + fmt(prob.quadrants.SW / prob.n * 100, 1) + '%.');
         var h = M.handoff(spec, det, prob, { population: num('pm-pop') });
+        var bia = null, bud = modelType() === 'markov' ? readBudget() : null;
+        if (modelType() === 'markov' && num('pm-pop') > 0) {   // the first-year budget at 100% uptake: the model's year-1 cost difference, counted the way the model counts (the same figure the budget table starts from)
+            var one = PooledBudget.run(spec, { eligible: 1, mode: 'new', uptake: [1], years: 1, discountRate: 0 }), y1 = num('pm-pop') * one.year1;
+            if (one.errors.length || !isFinite(y1)) { msg.textContent = 'Budget impact: ' + (one.errors.length ? one.errors.join(' ') : 'the first-year budget is too large to calculate.'); showBudget(null); return; }   // never keep a hand-off figure counted another way
+            h.budget_impact_year1 = y1;
+        }
+        if (bud) {
+            bia = bud.errors ? bud : PooledBudget.run(spec, bud);
+            if (bia.errors && bia.errors.length) { msg.textContent = 'Budget impact: ' + bia.errors.join(' '); showBudget(null); return; }
+            PooledBudget.applyToHandoff(h, bia);
+        }
+        showBudget(bia);
         var flags = ['effect_from_pooled_meta_analysis', tree ? 'single_effect_on_event_risk_only' : 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
         if (tree) { flags.push('decision_tree_not_discounted'); if (spec.tree.timeFrame > 1) flags.push('decision_tree_time_frame_over_1_year'); }
         else if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
@@ -143,11 +178,12 @@
         var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
         rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
         flags = flags.concat(NiceReferenceCase.flags(rc));
+        if (bia && !(bia.errors && bia.errors.length)) flags.push('budget_impact_cohort_timing');
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
-        last = { type: tree ? 'tree' : 'markov', spec: spec, det: det, prob: prob, handoff: h };
+        last = { type: tree ? 'tree' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia };
     }
 
     function download(name, text, type) {

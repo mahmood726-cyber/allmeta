@@ -2436,7 +2436,17 @@
                                     <select id="pm-perspective" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="nhs_pss">NHS and Personal Social Services</option><option value="societal">Societal</option><option value="payer_other">Other payer</option></select></div>
                                 <div class="info-item"><label for="pm-utility-source">Source of the utilities</label>
                                     <select id="pm-utility-source" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="eq5d_5l_uk">EQ-5D-5L, UK value set (2026)</option><option value="eq5d_3l_uk">EQ-5D-3L, UK tariff</option><option value="other_tariff">EQ-5D, values of another country</option><option value="mapped">Mapped from another measure</option><option value="other_measure">Another measure, or published values</option></select></div>
-                                <div class="info-item"><label for="pm-pop">Eligible patients in year 1 (for budget impact, optional)</label><input type="number" id="pm-pop" value="" step="any" min="0" step="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-pop">Eligible patients (for budget impact, optional; a whole number)</label><input type="number" id="pm-pop" value="" step="any" min="0" step="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                            </div>
+                        </div>
+                        <div class="card" id="pm-bia-card" style="margin-bottom:16px;">
+                            <h4>4. Budget impact (Markov model only, optional)</h4>
+                            <p style="font-size:13px;color:var(--text-muted);margin:8px 0;">Leave the uptake empty to skip it. The model gives the yearly cost per patient of each arm for each year since starting treatment (undiscounted). A patient who starts in budget year 2 is in the model's year 1 in budget year 2, so each year's budget adds up the people who started in each earlier year at their own model year. Uptake is the share of the people STARTING treatment in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Nothing here is a default: the uptake is yours.</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                <div class="info-item"><label for="pm-bia-mode">What "eligible patients" means</label><select id="pm-bia-mode" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="new">NEW patients starting treatment in each year</option><option value="one">ONE group, all starting in year 1, followed</option></select></div>
+                                <div class="info-item"><label for="pm-bia-years">Budget years</label><input type="number" id="pm-bia-years" value="5" step="1" min="1" max="10" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-uptake">Uptake, % of those starting that year who start on the new treatment (one value per year, separated by commas)</label><input type="text" id="pm-bia-uptake" value="" placeholder="for example 20, 40, 60, 70, 80" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-dr">Discount rate for the budget (0 = none, the usual for budget impact)</label><input type="number" id="pm-bia-dr" value="0" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                             </div>
                         </div>
                         <p id="pm-message" role="alert" style="min-height:1.2em;color:#b91c1c;font-weight:600;"></p>
@@ -2445,6 +2455,10 @@
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th></th><th>Cost</th><th>QALYs</th></tr></thead><tbody id="pm-arms"></tbody></table></div>
                                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:16px;" id="pm-headline"></div>
                                 <p id="pm-bridge" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" id="pm-bia-box" style="margin-bottom:16px;display:none;"><h4>Budget impact</h4>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Budget year</th><th>Patients started on the new treatment so far</th><th>Budget without the new treatment</th><th>Budget with it</th><th>Difference</th></tr></thead><tbody id="pm-bia-rows"></tbody></table></div>
+                                <p id="pm-bia-note" style="font-size:13px;color:var(--text-muted);"></p>
                             </div>
                             <div class="card" style="margin-bottom:16px;"><h4>Cost-effectiveness acceptability curve and value of information</h4>
                                 <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
@@ -4728,6 +4742,7 @@
     <script src="src/engine/evppi.js"></script>
     <script src="src/engine/pooledModel.js"></script>
     <script src="src/engine/pooledTree.js"></script>
+    <script src="src/engine/pooledBudget.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>
     <script src="src/engine/survival.js"></script>
