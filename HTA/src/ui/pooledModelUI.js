@@ -93,6 +93,7 @@
         });
         put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval' : 'confidence interval') + '): mean extra cost ' + fmt(prob.meanDeltaCost, 0) + ', mean extra QALYs ' + fmt(prob.meanDeltaQaly, 3) + ', ICER of the means ' + icerText(prob.meanDeltaCost, prob.meanDeltaQaly) + '. The ICER is the mean cost difference over the mean QALY difference, as BCEA and dampack compute it. The effect enters on the log scale with the standard error backed out of the interval you gave (' + fmt(spec.effect.se, 4) + '), ' + (spec.effect.df ? 'drawn from a t distribution with ' + spec.effect.df + ' degrees of freedom, so the draws span the Hartung-Knapp interval.' : 'drawn from a normal distribution.')
             + (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : '')
+            + (prob.capped ? ' In ' + prob.capped + ' draw(s) the effect was so harmful that the progression risk was held at the most possible (1 minus the risk of death).' : '')
             + (prob.skipped ? ' ' + prob.skipped + ' draw(s) were left out because progression plus death went above 1; the summaries describe the remaining ' + prob.n + '.' : ''));
         var rows = $('pm-ceac-rows'); rows.textContent = '';
         prob.ceac.forEach(function (c, i) {

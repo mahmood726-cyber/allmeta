@@ -115,3 +115,15 @@ test('Hartung-Knapp interval: the probabilistic draws span the interval they cam
   const lz = M.sample(s, n, 7).map(d => d.logEffect).sort((a, b) => a - b);
   assert.ok(Math.abs(Math.exp(lz[Math.floor(0.025 * n)]) - 0.5) < 0.01 && Math.abs(Math.exp(lz[Math.floor(0.975 * n)]) - 0.9) < 0.015);
 });
+test('few studies: harmful draws are held at the highest possible risk, not dropped, and no draw gives a non-number', () => {
+  // 2 studies: t with 1 degree of freedom, whose far tail overflows exp(). Dropping those draws would flatter the new treatment.
+  ['HR', 'RR', 'OR'].forEach(meas => {
+    const s = base(); s.uncertainty = {}; s.effect = { measure: meas, logEst: Math.log(0.05 * 12) / 2, se: M.seFromInterval(0.05, 12, 2, 'hk', 0.95), tau2: 0, df: 1 };
+    const r = M.psa(s, 40000, 7, [20000]);
+    assert.equal(r.skipped, 0, meas); assert.equal(r.n, 40000); assert.ok(r.capped > 0, meas + ' capped');
+    assert.ok(Number.isFinite(r.meanDeltaCost) && Number.isFinite(r.meanDeltaQaly), meas + ' finite');
+    const worst = M.run(s, { logEffect: 800 }); assert.ok(Math.abs(worst.pEventIntervention - 0.98) < 1e-12 && worst.capped, meas + ' worst');
+  });
+  const s = base(); s.effect.measure = 'RR'; s.effect.logEst = Math.log(20);
+  assert.ok(M.run(s).errors.length, 'the point estimate itself is still refused');
+});

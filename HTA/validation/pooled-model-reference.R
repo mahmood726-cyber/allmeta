@@ -22,6 +22,7 @@ model <- function(s, d = list()) {
   dBg <- g("dBg", s$baseline$dBg); dP <- g("dProg", s$baseline$dProg); cWell <- g("cWell", s$costs$well); cP <- g("cProg", s$costs$prog)
   uW <- g("uWell", s$utilities$well); uP <- g("uProg", s$utilities$prog)
   p1 <- apply_effect(s$effect$measure, p0, r); st <- s$settings
+  if (length(d)) p1 <- min(p1, 1 - dBg)   # as the page: a draw's risk is held at what is left after deaths
   a <- arm(p1, dBg, dP, cWell + g("drugInt", s$costs$drugInt), cP, uW, uP, st$horizon, st$counting, st$discountCosts, st$discountQalys)
   b <- arm(p0, dBg, dP, cWell + g("drugComp", s$costs$drugComp), cP, uW, uP, st$horizon, st$counting, st$discountCosts, st$discountQalys)
   list(costInt = a$cost, qalyInt = a$qaly, costComp = b$cost, qalyComp = b$qaly, dC = a$cost - b$cost, dQ = a$qaly - b$qaly, pInt = p1, year1Int = a$year1, year1Comp = b$year1, traceInt = a$trace)

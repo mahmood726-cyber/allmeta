@@ -18,7 +18,7 @@
  * are Beta (probabilities, utilities) and Gamma (costs) by mean and standard error. The probabilistic ICER is
  * mean(delta cost) / mean(delta QALY) as in BCEA and dampack; EVPI = E[max(INB, 0)] - max(E[INB], 0).
  *
- * Nothing here talks to the page. Reference: hub/shared/tests/unit/hta-pooled-model-r-validation.R (base R) and
+ * Nothing here talks to the page. Reference: HTA/validation/pooled-model-reference.R (base R) and
  * HTA/validation/pooled-model-real-packages.R (heemod, dampack, BCEA, voi, run where they are installed).
  */
 (function (root) {
@@ -33,7 +33,7 @@
     function applyEffect(measure, p0, ratio) {
         if (measure === 'HR') return 1 - Math.pow(1 - p0, ratio);
         if (measure === 'RR') return Math.min(1, p0 * ratio);
-        if (measure === 'OR') { var odds = p0 / (1 - p0) * ratio; return odds / (1 + odds); }
+        if (measure === 'OR') { var odds = p0 / (1 - p0) * ratio; return odds === Infinity ? 1 : odds / (1 + odds); }
         throw new Error('Unknown effect measure: ' + measure);
     }
 
@@ -107,10 +107,14 @@
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
         var pt = point(spec, draw);
-        if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
+        // A draw far out in the effect's harmful tail can ask for more progression than there are people left after deaths. It is
+        // held at that most, not dropped: dropping only the harmful draws would flatter the new treatment.
+        var capped = !!draw && pt.comp.pe + pt.comp.dBg <= 1 && pt.inter.dBg <= 1 && pt.inter.pe + pt.inter.dBg > 1;
+        if (capped) pt.inter.pe = 1 - pt.inter.dBg;
+        else if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
         var a = runArm(pt.inter, spec.settings), b = runArm(pt.comp, spec.settings);
         var dC = a.cost - b.cost, dQ = a.qaly - b.qaly;
-        var out = { errors: [], intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
+        var out = { errors: [], capped: capped, intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
             pEventIntervention: pt.inter.pe, pEventComparator: pt.comp.pe, icer: dQ !== 0 ? dC / dQ : null, nmb: {} };
         (wtps || []).forEach(function (w) { out.nmb[w] = w * dQ - dC; });
         out.quadrant = dC >= 0 ? (dQ >= 0 ? 'NE' : 'NW') : (dQ >= 0 ? 'SE' : 'SW');
@@ -172,14 +176,15 @@
     function psa(spec, n, seed, wtps, kind) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
-        var draws = sample(spec, n, seed, kind), dC = [], dQ = [], skipped = 0;
+        var draws = sample(spec, n, seed, kind), dC = [], dQ = [], skipped = 0, capped = 0;
         draws.forEach(function (d) {
             var r = run(spec, d, []);
             if (r.errors && r.errors.length) { skipped++; return; }
+            if (r.capped) capped++;
             dC.push(r.incrementalCost); dQ.push(r.incrementalQaly);
         });
         var s = summarise(dC, dQ, wtps);
-        s.skipped = skipped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
+        s.skipped = skipped; s.capped = capped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
         return s;
     }
 
