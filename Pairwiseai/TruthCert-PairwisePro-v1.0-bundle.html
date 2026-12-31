@@ -4261,34 +4261,52 @@ function generalizedQUpperTailMC(e, t, n, a, s) {
   return i / a
 }
 
-/* P(sum_j lambda_j * chi2_1 >= x) for positive lambda_j, deterministic (Ruben 1962 / Farebrother 1984 series: a mixture of
-   central chi-square distributions with beta = 0.90625 * min(lambda)). Replaces the Monte Carlo estimate, whose error (up to
-   0.009 on tau2 at k=2) came from sampling. */
+/* P(sum_j lambda_j * chi2_1 >= x) for positive lambda_j, deterministic. Same two methods as shared/tau2-extra.js:
+   Laplace inversion on Talbot's contour (Abate and Valko 2004) for up to 20 terms, Imhof's integral beyond that.
+   The Ruben/Farebrother series first used here stopped early when its leading coefficient was tiny (variances spread over
+   several orders of magnitude: 60 studies gave tau2 0.0223 where metafor GENQM gives 0.1423) and needed tens of thousands
+   of terms, each O(k), when one study was much more precise than the rest (8.9 s for 8 studies, and 2e-4 off). */
 function generalizedQUpperTail(x, lambdas) {
-  const lam = lambdas.filter(v => v > 0);
-  const m = lam.length;
-  if (!m) return x > 0 ? 0 : 1;
+  let lam = lambdas.filter(v => v > 0);
+  if (!lam.length) return x > 0 ? 0 : 1;
   if (!(x > 0)) return 1;
-  const lmin = Math.min(...lam),
-    beta = 0.90625 * lmin,
-    gam = lam.map(v => 1 - beta / v);
-  let a0 = 1;
-  for (const v of lam) a0 *= Math.sqrt(beta / v);
-  const aa = [a0],
-    g = [0];
-  let cdf = a0 * pchisq(x / beta, m),
-    mass = a0;
-  for (let k = 1; k < 20000; k++) {
-    let gk = 0;
-    for (const v of gam) gk += Math.pow(v, k);
-    g[k] = gk;
-    let sum = 0;
-    for (let r = 1; r <= k; r++) sum += g[r] * aa[k - r];
-    const ak = sum / (2 * k);
-    aa[k] = ak;
-    cdf += ak * pchisq(x / beta, m + 2 * k);
-    mass += ak;
-    if (Math.abs(1 - mass) < 1e-13 || (k > 20 && Math.abs(ak) < 1e-18)) break;
+  const tot = lam.reduce((a, b) => a + b, 0);
+  lam = lam.filter(v => v > 1e-10 * tot);
+  const m = lam.length;
+  let cdf;
+  if (m <= 20) {
+    const M = 24, r = 2 * M / 5;
+    let acc = 0;
+    for (let n = 0; n < M; n++) {
+      const th = n * Math.PI / M;
+      let zr, zi, sig;
+      if (n === 0) { zr = r; zi = 0; sig = 0 } else { const ct = Math.cos(th) / Math.sin(th); zr = r * th * ct; zi = r * th; sig = th + (th * ct - 1) * ct }
+      let lr = 0, ar = 0;
+      for (let i = 0; i < m; i++) { const c = 2 * lam[i] / x, p = 1 + c * zr, q = c * zi; lr -= 0.25 * Math.log(p * p + q * q); ar -= 0.5 * Math.atan2(q, p) }
+      lr -= 0.5 * Math.log(zr * zr + zi * zi); ar -= Math.atan2(zi, zr);
+      const e = Math.exp(zr + lr), a2 = zi + ar;
+      acc += (n === 0 ? 0.5 : 1) * e * (Math.cos(a2) - sig * Math.sin(a2))
+    }
+    cdf = acc * r / M
+  } else {
+    let lmax = 0;
+    for (const v of lam) if (v > lmax) lmax = v;
+    const f = u => {
+      if (u === 0) return 0.5 * tot - 0.5 * x;
+      let th = -0.5 * x * u, lr = 0;
+      for (let i = 0; i < m; i++) { th += 0.5 * Math.atan(lam[i] * u); lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u) }
+      return Math.sin(th) / (u * Math.exp(lr))
+    };
+    const tail = u => { let lr = 0; for (let i = 0; i < m; i++) lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u); return Math.exp(-lr) / (m / 2) / Math.PI };
+    let U = 1 / lmax, guard = 0;
+    while (tail(U) > 1e-13 && guard++ < 80) U *= 2;
+    let h = Math.min(0.05 / Math.max(0.5 * x + 0.5 * tot, 1e-12), 0.05 / lmax), n = Math.ceil(U / h);
+    if (n % 2) n++;
+    if (n > 4e6) n = 4e6;
+    h = U / n;
+    let s = f(0) + f(U);
+    for (let i = 1; i < n; i++) s += f(i * h) * (i % 2 ? 4 : 2);
+    cdf = 1 - (0.5 + s * h / 3 / Math.PI)
   }
   return Math.min(1, Math.max(0, 1 - cdf));
 }
