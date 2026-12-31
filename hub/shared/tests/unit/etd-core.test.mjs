@@ -278,4 +278,10 @@ test('MAGICapp merge: same outcome and type updates numbers, keeps good/bad and 
   const own=m.outcomes.map(x=>({...x})); own[0].kind='harm'; own[0].baseline='9'; own[0].effect='0.5';
   m=E.mergeMagic(own,rows); assert.equal(m.added,0); assert.equal(m.updated,1); assert.equal(m.outcomes[0].kind,'harm'); assert.equal(m.outcomes[0].baseline,'9'); assert.equal(m.outcomes[0].effect,'0.8');
   const noBase=[{...own[0],baseline:''}]; assert.equal(E.mergeMagic(noBase,rows).outcomes[0].baseline,'8.2');
+
+test('HTA hand-off: a null discount rate over a one-year frame is "not applicable", over a longer frame it is missing, and 0 stays 0', () => {
+  const t=(o)=>E.niceCheck(E.keepHta(o),'NHS').map(c=>c.text).join('|');
+  assert.match(t({source:'hta',discount_rate:null,horizon_years:1}),/no discounting was applied because the time frame is one year or less/); assert.doesNotMatch(t({source:'hta',discount_rate:null,horizon_years:1}),/not recorded \(3\.5/);
+  assert.match(t({source:'hta',discount_rate:null,horizon_years:5}),/discount rate is not recorded/); assert.match(t({source:'hta',discount_rate:0,horizon_years:5}),/is 0%/);
+  assert.equal(E.keepHta({discount_rate:null}).discount_na,undefined);
 });

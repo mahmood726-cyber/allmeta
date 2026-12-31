@@ -154,7 +154,8 @@
     var out = [], g = function (k) { var v = num(h && h[k]); return isFinite(v) ? v : null; };
     if (!h || typeof h !== "object" || !Object.keys(h).length) return out;
     var d = g("discount_rate");
-    if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
+    if (d === null && h && h.discount_na === true) out.push({ level: "note", text: "NICE reference case: no discounting was applied because the time frame is one year or less, which is expected." });
+    else if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
     else if (d > 0.25 && d < 1) out.push({ level: "note", text: "NICE reference case: discount_rate " + d + " could be a fraction or a percent. Give it as a fraction (0.035) or a percent of 1 or more (3.5) so it can be checked against 3.5%." });
     else { var pct = d > 0 && d <= 0.25 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
       if (pct === 1.5) out.push({ level: "note", text: "NICE reference case: 1.5% discounting is allowed only in narrow circumstances (a severe or fatal condition, restoration to near-full health, benefits sustained over a long time). Say which applies." });
@@ -305,6 +306,8 @@
     HTA_KEYS.forEach(function (k) { if (o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") r[k] = o[k]; });
     var fl = Array.isArray(o.nice_reference_case_flags) ? o.nice_reference_case_flags.filter(function (x) { return typeof x === "string"; }).slice(0, 50).map(function (x) { return x.slice(0, 100); }) : [];
     if (fl.length) r.nice_reference_case_flags = fl;
+    // A null discount rate with a time frame of one year or less means "not applicable" (nothing to discount), not "missing".
+    var hz = num(o.horizon_years); if (o.discount_rate === null && isFinite(hz) && hz > 0 && hz <= 1) r.discount_na = true;
     return r;
   }
   // Pooled results from another page (ma-pooled-v1). RR, OR and HR become outcome rows; anything else becomes a line of evidence text.
