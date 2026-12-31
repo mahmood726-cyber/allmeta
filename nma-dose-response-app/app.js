@@ -10267,7 +10267,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const stats = [];
     const minDose = range.minDose;
     const maxDose = range.maxDose === range.minDose ? range.minDose + 1 : range.maxDose;
-    const steps = 80;
+    // Composite Simpson on an even number of panels; the 80-panel trapezoid missed the exact log-linear integral by up to 4e-5 (R check, 31 Dec 2026).
+    const steps = 400;
     const bootstrap = state.bootstrapResult;
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
@@ -10307,11 +10308,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const delta = dose - prevDose;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        auc += (prevVal + val) * 0.5 * delta;
+        // Simpson weights over the 400 equal panels: 1,4,2,4,...,4,1 times h/3.
+        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) * (maxDose - minDose) / steps / 3;
+        if (i === 1) { auc += prevVal * (maxDose - minDose) / steps / 3; }
+        auc += val * wSimpson;
         prevVal = val;
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        aucAvg += (prevValAvg + valAvg) * 0.5 * delta;
+        if (i === 1) { aucAvg += prevValAvg * (maxDose - minDose) / steps / 3; }
+        aucAvg += valAvg * wSimpson;
         prevValAvg = valAvg;
         prevDose = dose;
       }
