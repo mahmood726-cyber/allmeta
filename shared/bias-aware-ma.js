@@ -3,7 +3,7 @@
  * Follows: "Bias-aware meta-analysis: beyond fixed-effect and random-effects meta-analyses", arXiv:2610.32183
  * (Oct 2026): Assumption 3 and Theorems 1 and 2 (pairwise), Assumption 6 and Theorems 4, 5 and 6 (network).
  * Independent implementation from the paper's formulas. The authors' R package is BAmeta (github.com/mingxuanzou/BAmeta,
- * not on CRAN; named under "Data availability"); this file has not been compared with it yet. The checks so far are the paper's printed example numbers, closed-form identities, brute-force enumeration and base-R
+ * not on CRAN; named under "Data availability"); the two agree on independent comparisons (validation/bias-aware-ma/README.md). The other checks are the paper's printed example numbers, closed-form identities, brute-force enumeration and base-R
  * qnorm/pnorm/pchisq (validation/bias-aware-ma/).
  *
  * Model: study j estimates its own effect tau_j = tau + Delta_j with |Delta_j| <= b * sqrt(J) * sigma_FE.
@@ -230,6 +230,10 @@
     const par = Array.from({ length: K }, (_, i) => i), find = (x) => (par[x] === x ? x : (par[x] = find(par[x])));
     for (const r of rows) par[find(r.t1)] = find(r.t2);
     if (new Set(par.map((_, i) => find(i))).size !== 1) throw new RangeError('the network is not connected: the contrasts do not span K-1 dimensions');
+    // With standard errors more than about 300,000-fold apart the smallest eigenvalue drowns in rounding and the estimates go wrong
+    // without a sign of it (0.2% off at 10^7, 8% at 10^8), so such a network is refused.
+    const ev = jacobiEig(CtWC).values.slice().sort((a, b) => b - a);
+    if (K > 2 && !(ev[K - 2] > 1e-11 * ev[0])) throw new RangeError('the standard errors of the comparisons are too far apart for a reliable calculation; check them for typing slips');
     const mu = matMul(Sig, matMul(transpose(WC), rows.map((r) => [r.y]))).map((r) => r[0]);
     const resid = rows.map((r, j) => r.y - (C[j][0] * 0 + C[j].reduce((a, x, k) => a + x * mu[k], 0)));
     const Q = resid.reduce((a, e, j) => a + w[j] * e * e, 0), dfQ = J - K + 1;

@@ -134,3 +134,9 @@ test('robustness: overflow refused (no hang), scale-free connectivity, bad contr
   assert.throws(() => m.bamaNetwork(rows, 3, { d: [0, 0, 0] }), /nonzero/);
   assert.equal(m.bamaNetwork(rows, 3).conservativeBound, false); assert.equal(m.bamaNetwork(rows, 3, { maxEnum: 2 }).conservativeBound, true);
 });
+test('standard errors too far apart to compute with are refused, not answered wrongly', () => {
+  // comparison 1-2 rests on two studies of SE r: estimate 0.4 r, SE r / sqrt(2), whatever the precise pair 0-1 says
+  const net = (r) => m.bamaNetwork([{ t1: 0, t2: 1, y: 0.1, se: 1 }, { t1: 0, t2: 1, y: 0.3, se: 1 }, { t1: 1, t2: 2, y: 0.2 * r, se: r }, { t1: 1, t2: 2, y: 0.6 * r, se: r }], 3).contrasts.find((c) => c.i === 1 && c.j === 2);
+  for (const r of [1, 1e2, 1e4, 1e5]) { const c = net(r); close(c.estimate / (0.4 * r), 1, 1e-6, 'estimate ' + r); close(c.se / (r / Math.SQRT2), 1, 1e-6, 'se ' + r); }
+  for (const r of [1e6, 1e7, 1e8]) assert.throws(() => net(r), /too far apart/);
+});
