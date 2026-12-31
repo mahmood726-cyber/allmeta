@@ -796,6 +796,15 @@
     var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
     return function (x) { return dp === null || !isFinite(x) ? f(x) : x.toFixed(dp); };
   }
+  // A prediction interval is shown with its OWN figures (the CI's width decides how many digits the CI needs, not the PI's),
+  // and a limit that is not zero is never shown as 0.00: "-1.22 to 0.00" hid that the interval crossed zero.
+  function piText(pi, nullV) {
+    if (!pi || !isFinite(pi.lo) || !isFinite(pi.hi)) return "NA";
+    var g = figures(pi.lo, pi.hi), one = function (x) { var t = g(x); return x !== 0 && Number(t) === 0 ? x.toPrecision(2) : t; };
+    var t = one(pi.lo) + " to " + one(pi.hi);
+    if (nullV !== null && nullV !== undefined && pi.lo <= nullV && pi.hi >= nullV) t += " (includes " + nullV + ", no effect)";
+    return t;
+  }
   function interpret(fx, an) {
     var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, g = figures(S.lo, S.hi), out = [];
     var intro = "Across " + countText(fx.studies) + " the pooled " + name + " is " + g(S.est) + " (95% CI " + g(S.lo) + " to " + g(S.hi) + ").";
@@ -809,8 +818,8 @@
     }
     var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : f(an.tau2, 3)) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
-    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + g(S.pi.lo) + " to " + g(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
-    else if (an.shown.pi) out.push("The 95% prediction interval is " + g(S.pi.lo) + " to " + g(S.pi.hi) + ".");
+    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + piText(S.pi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
+    else if (an.shown.pi) out.push("The 95% prediction interval is " + piText(S.pi) + ".");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
   }
@@ -910,7 +919,7 @@
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
   var api = { columnsUsed: columnsUsed, studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, uninformative: uninformative, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
-    figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
+    figures: figures, piText: piText, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   api.rowChoice=rowChoice;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmAnalyse = api;
