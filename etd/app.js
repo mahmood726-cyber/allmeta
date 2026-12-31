@@ -41,7 +41,7 @@
     var tb = $("t-out").tBodies[0]; tb.textContent = "";
     state.outcomes.forEach(function (x, i) {
       function inp(k, type, label) { var n = el("input", { type: type || "text", value: x[k] }); n.setAttribute("aria-label", label); n.addEventListener("input", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
-      function sel(k, opts, label) { var n = el("select", {}); opts.forEach(function (o) { n.appendChild(el("option", { value: o[0], text: o[1] })); }); n.value = x[k]; n.setAttribute("aria-label", label); n.addEventListener("change", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
+      function sel(k, opts, label) { var n = el("select", {}); opts.forEach(function (o) { n.appendChild(el("option", { value: o[0], text: o[1] })); }); n.value = x[k] || ""; n.setAttribute("aria-label", label); n.addEventListener("change", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
       var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.outcomes.splice(i, 1); renderOutcomes(); changed(); });
       tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["", "Choose"], ["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["", "Choose"], ["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
         el("td", {}, [inp("effect", "text", "Effect")]), el("td", {}, [inp("ciLo", "text", "CI low")]), el("td", {}, [inp("ciHi", "text", "CI high")]), el("td", {}, [inp("baseline", "text", "Baseline per 1000")]), el("td", {}, [sel("importance", [["", "Not rated"], ["9", "9 critical"], ["8", "8 critical"], ["7", "7 critical"], ["6", "6 important"], ["5", "5 important"], ["4", "4 important"], ["3", "3 limited"], ["2", "2 limited"], ["1", "1 limited"]], "Importance for decisions, 1 to 9")]), el("td", { id: "o-res-" + i }), el("td", {}, [rm])]));
@@ -68,7 +68,7 @@
   function renderExtras() {
     var pl = $("plain"); pl.textContent = ""; E.plainSummary(state).forEach(function (t) { pl.appendChild(el("li", { text: t })); });
     var rt = $("t-refs").tBodies[0]; rt.textContent = "";
-    state.refs.forEach(function (r, i) { var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.refs.splice(i, 1); renderExtras(); changed(); });
+    state.refs.forEach(function (r, i) { var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { var hit = E.removeRef(state, i); paint(); save(); $("in-msg").textContent = "Reference removed; later numbers and their citations moved down by one." + (hit ? " " + hit + " citation(s) of it now read [reference removed]." : ""); });
       rt.appendChild(el("tr", {}, [el("td", { text: "[R" + (i + 1) + "]" }), el("td", { text: r.text }), el("td", {}, [rm])])); });
   }
   function changed(typing) { save(); renderVotes(); renderRec(); renderExtras(); }

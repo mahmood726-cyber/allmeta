@@ -295,7 +295,7 @@ test('plain words: counts out of 1,000, honest about intervals that include no e
   s.criteria.certainty.judgement='low';
   const p=E.plainSummary(s);
   assert.equal(p.length,3); assert.match(p[0],/about 100 would have stroke with placebo\. With drug A, about 80 would \(20 fewer; it could be 70 to 90\)/);
-  assert.match(p[1],/cannot tell whether it helps, harms or makes no difference/); assert.match(p[2],/How sure are we\?/);
+  assert.match(p[1],/about 55 would \(5 more; it could be 40 to 75, which includes no difference\)/); assert.match(p[2],/How sure are we\?/);
   assert.deepEqual(E.plainSummary(E.blank()),[]);
 });
 test('references: citations must have entries; unused entries are noted; junk entries are ignored', () => {
@@ -321,4 +321,14 @@ test('exports carry the new sections and escape their text', () => {
   const m=E.toMarkdown(s), h=E.toHtml(s);
   assert.match(m,/rated 8 of 9/); assert.match(m,/## In plain words/); assert.match(m,/## References/); assert.match(m,/## Source of the recommendation/);
   assert.doesNotMatch(m,/<b>/); assert.doesNotMatch(h,/<b>x|<i>S/); assert.match(h,/&lt;b&gt;x/);
+});
+test('plain words: no long decimals, never below 0 or above 1,000, no studies said plainly', () => {
+  const s=withOut([{outcome:'x',effectType:'RR',effect:'0.9',ciLo:'0.8',ciHi:'0.95',baseline:'8.2'}]); s.criteria.certainty.judgement='none';
+  const p=E.plainSummary(s); assert.doesNotMatch(p[0],/\d\.\d\d/); assert.match(p[0],/about 7\.4 would \(0\.8 fewer/); assert.equal(p[1],'How sure are we? No studies were found.');
+});
+test('removing a reference keeps the other citations on their own sources', () => {
+  const s=E.blank(); s.refs=[{text:'A'},{text:'B'},{text:'C'}]; s.criteria.certainty.evidence='a [R1], b [R2], c [R3], none [R9]'; s.rec.rationale='c [R3]';
+  assert.equal(E.removeRef(s,1),1); assert.deepEqual(s.refs.map(r=>r.text),['A','C']);
+  assert.equal(s.criteria.certainty.evidence,'a [R1], b [reference removed], c [R2], none [R9]'); assert.equal(s.rec.rationale,'c [R2]'); assert.equal(E.removeRef(s,7),0);
+  const a=E.blank(); a.adapt.mode='adopt'; a.adapt.source='X'; a.adapt.changes='dose'; assert.match(E.adaptCheck(a)[0].text,/a change is described/);
 });
