@@ -341,3 +341,17 @@ test('removing a reference keeps the other citations on their own sources', () =
   assert.equal(s.criteria.certainty.evidence,'a [R1], b [reference removed], c [R2], none [R9]'); assert.equal(s.rec.rationale,'c [R2]'); assert.equal(E.removeRef(s,7),0);
   const a=E.blank(); a.adapt.mode='adopt'; a.adapt.source='X'; a.adapt.changes='dose'; assert.match(E.adaptCheck(a)[0].text,/a change is described/);
 });
+
+test('Codex round 3 (import): hostile tag run is fast, inherited names are not ratings, late very-low critical outcome counts, near-null pooled interval keeps its width', () => {
+  const t0=Date.now(); const big='<a'.repeat(200000);
+  const p=E.fromMagicapp({sections:[{picos:[{population:big,outcomes:{dichotomousOutcomes:[{outcome:big,importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'constructor'}]}}]}]}).picos[0];
+  assert.ok(Date.now()-t0<1500,'slow'); assert.equal(p.criticalUnrated,1); assert.equal(p.lowestCritical,'');
+  const many=Array.from({length:250},()=>({outcome:'o',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'HIGH'})).concat([{outcome:'late',importanceLevel:'LEVEL_8',qualityOfEvidenceLevel:'VERY_LOW'}]);
+  assert.equal(E.fromMagicapp({sections:[{picos:[{outcomes:{dichotomousOutcomes:many}}]}]}).picos[0].lowestCritical,'very low');
+  const r=E.fromPooled([{scale:'ratio',measure:'RR',label:'x',pointEstimate:1.00004,ciLo:1.00001,ciHi:1.00007}],[]).outcomes[0]; assert.ok(+r.ciLo<+r.effect&&+r.effect<+r.ciHi&&+r.ciLo>1);
+});
+
+test('plain words: a capped risk says so', () => {
+  const s=E.blank(); s.outcomes=[{outcome:'x',kind:'harm',effectType:'RR',effect:'2',ciLo:'1.5',ciHi:'3',baseline:'800'}];
+  assert.match(E.plainSummary(s)[0],/stop at 1,000; check the baseline/);
+});
