@@ -185,7 +185,18 @@
     });
     return L.length ? '\n# Exploratory analyses of all candidate extra columns (separate from the main analysis).\n'+L.join('\n')+'\n' : '';
   }
-  var api = { rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
+  // A column that holds an effect size, its standard error, variance, interval, weight or another number the page derived is the
+  // outcome itself or built from it: comparing studies by it is circular, so the page never offers it as a moderator.
+  function circularName(name) {
+    return /(^|[^a-z])(se|sei|sem|std\.? ?err\w*|standard ?errors?|variances?|var|yi|vi|effects?( ?sizes?)?|es|smd|md|hedges\W*g|cohen\W*d|log\W*(or|rr|hr)|ln\W*(or|rr|hr)|derived|lower|upper|lcl|ucl|ci|weights?|z|p|pvalue)([^a-z]|$)/i.test(String(name).replace(/_/g, " "));
+  }
+  // Subgroups with one or two studies: their estimate rests on almost nothing and a group of one has no heterogeneity at all.
+  function smallGroupNote(groups) {
+    var tiny = (groups || []).filter(function (q) { return q.k <= 2; });
+    if (!tiny.length) return "";
+    return "Group" + (tiny.length > 1 ? "s " : " ") + tiny.map(function (q) { return "'" + q.name + "' (" + q.k + (q.k === 1 ? " study" : " studies") + ")"; }).join(", ") + (tiny.length > 1 ? " have" : " has") + " only one or two studies, so " + (tiny.length > 1 ? "their estimates are" : "its estimate is") + " very imprecise and I-squared means little (it is undefined for a single study). A difference between groups that rests on such a group should not be read as a finding.";
+  }
+  var api = { circularName: circularName, smallGroupNote: smallGroupNote, rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
   global.AlmModerators = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
