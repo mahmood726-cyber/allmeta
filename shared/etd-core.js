@@ -410,15 +410,16 @@
   // "In plain words": one sentence per outcome for readers who do not read tables. Says nothing when the absolute effect cannot be computed.
   function plainLine(o, state) {
     var a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline); if (!a) return "";
-    var name = str(o.outcome).trim() || "this outcome", iv = str(state && state.intervention).trim() || "the intervention", cmp = str(state && state.comparator).trim() || "the comparison", w = a.baseline + a.diff;
-    var s = "Out of 1,000 people, about " + a.baseline + " would have " + name + " with " + cmp + ". With " + iv + ", " + (a.crosses ? "it could be anywhere from " + Math.max(0, a.baseline + a.diffLo) + " to " + Math.max(0, a.baseline + a.diffHi) + ", so we cannot tell whether it helps, harms or makes no difference" : "about " + Math.max(0, w) + " would (" + (a.diff === 0 ? "no change" : Math.abs(a.diff) + (a.diff < 0 ? " fewer" : " more")) + "; it could be " + Math.max(0, a.baseline + a.diffLo) + " to " + Math.max(0, a.baseline + a.diffHi) + ")") + ".";
+    var r1 = function (x) { return Math.round(Math.max(0, Math.min(1000, x)) * 10) / 10; };
+    var name = str(o.outcome).trim() || "this outcome", iv = str(state && state.intervention).trim() || "the intervention", cmp = str(state && state.comparator).trim() || "the comparison";
+    var s = "Out of 1,000 people, about " + a.baseline + " would have " + name + " with " + cmp + ". With " + iv + ", about " + r1(a.baseline + a.diff) + " would (" + (a.diff === 0 ? "no change" : Math.abs(a.diff) + (a.diff < 0 ? " fewer" : " more")) + "; it could be " + r1(a.baseline + a.diffLo) + " to " + r1(a.baseline + a.diffHi) + (a.crosses ? ", which includes no difference" : "") + ").";
     return s;
   }
   function plainSummary(state) {
     var out = [], os = Array.isArray(state && state.outcomes) ? state.outcomes : [];
     os.forEach(function (o) { if (o && typeof o === "object") { var l = plainLine(o, state); if (l) out.push(l); } });
     var cj = judgement(state, "certainty"), co = optOf("certainty", cj);
-    if (out.length && co && cj !== NA) out.push("How sure are we? " + co.label + " certainty in the evidence.");
+    if (out.length && co && cj !== NA) out.push("How sure are we? " + (cj === "none" ? "No studies were found." : co.label + " certainty in the evidence."));
     return out;
   }
   var REF_RE = /\[R(\d{1,3})\]/g;
@@ -429,6 +430,15 @@
     var r = state.rec || {}; ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { texts.push(str(r[k])); });
     texts.forEach(function (t) { var m; REF_RE.lastIndex = 0; while ((m = REF_RE.exec(t))) seen[+m[1]] = true; });
     return seen;
+  }
+  // Remove one reference and keep every citation pointing at the same source: later numbers move down by one, and a citation of the
+  // removed entry becomes "[reference removed]". Changes the state; returns the number of citations of the removed entry.
+  function removeRef(state, i) {
+    var hit = 0, fix = function (t) { return str(t).replace(REF_RE, function (m, d) { var n = +d; if (n === i + 1) { hit++; return "[reference removed]"; } return n > i + 1 && n <= state.refs.length ? "[R" + (n - 1) + "]" : m; }); };
+    if (!Array.isArray(state.refs) || !state.refs[i]) return 0;
+    CRITERIA.forEach(function (c) { var cc = state.criteria[c.id]; cc.evidence = fix(cc.evidence); cc.considerations = fix(cc.considerations); });
+    ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { state.rec[k] = fix(state.rec[k]); });
+    state.refs.splice(i, 1); return hit;
   }
   function refCheck(state) {
     var out = [], refs = refList(state), cited = citedIds(state), ids = Object.keys(cited).map(Number);
@@ -446,6 +456,7 @@
     var changed = ADAPT_ITEMS.filter(function (i) { return a.changed && a.changed[i[0]] === true; });
     if ((m === "adopt" || m === "adapt") && !str(a.source).trim()) out.push({ level: "warn", text: "Name the source guideline and its recommendation (who, year, which recommendation) so readers can trace it." });
     if (m === "adopt" && changed.length) out.push({ level: "warn", text: "Marked as adopted as it stands, but " + changed.length + " difference(s) are ticked (" + changed.map(function (i) { return i[1].toLowerCase(); }).join("; ") + "). Either adapt it or untick them." });
+    if (m === "adopt" && !changed.length && str(a.changes).trim()) out.push({ level: "warn", text: "Marked as adopted as it stands, but a change is described. Choose adapt, or remove the description." });
     if (m === "adapt" && !changed.length && !str(a.changes).trim()) out.push({ level: "warn", text: "Marked as adapted, but no difference from the source is ticked or described. Say what was changed and why." });
     if (m === "adapt" && changed.length && !str(a.reasons).trim()) out.push({ level: "note", text: "Say why the ticked differences justify a change from the source recommendation." });
     if (m === "denovo" && str(a.source).trim()) out.push({ level: "note", text: "A source guideline is named for a new recommendation; say how it was used, or change the route to adopt or adapt." });
@@ -469,7 +480,7 @@
       if (str(a.source).trim()) li.push("Source: " + str(a.source)); if (str(a.sourceRec).trim()) li.push("Source recommendation (paraphrased by the panel): " + str(a.sourceRec));
       if (ch.length) li.push("Differences: " + ch.map(function (i) { return i[1]; }).join("; ")); if (str(a.changes).trim()) li.push("What was changed: " + str(a.changes)); if (str(a.reasons).trim()) li.push("Why: " + str(a.reasons));
       h.push("<h2>Source of the recommendation</h2><ul>" + li.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"); } }
-    if (refs.length) h.push("<h2>References</h2><ol>" + refs.map(function (r) { return "<li>[R" + (refs.indexOf(r) + 1) + "] " + esc(r.text) + "</li>"; }).join("") + "</ol>");
+    if (refs.length) h.push("<h2>References</h2><ul>" + refs.map(function (r, i) { return "<li>[R" + (i + 1) + "] " + esc(r.text) + "</li>"; }).join("") + "</ul>");
     return h;
   }
 
@@ -524,6 +535,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, fromMagicapp: fromMagicapp, mergeMagic: mergeMagic, otherQuestion: otherQuestion, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, importanceCheck: importanceCheck, impClass: impClass, plainSummary: plainSummary, plainLine: plainLine, refCheck: refCheck, refList: refList, adaptCheck: adaptCheck, ADAPT_MODES: ADAPT_MODES, ADAPT_ITEMS: ADAPT_ITEMS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, fromMagicapp: fromMagicapp, mergeMagic: mergeMagic, otherQuestion: otherQuestion, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, importanceCheck: importanceCheck, impClass: impClass, plainSummary: plainSummary, plainLine: plainLine, refCheck: refCheck, refList: refList, removeRef: removeRef, adaptCheck: adaptCheck, ADAPT_MODES: ADAPT_MODES, ADAPT_ITEMS: ADAPT_ITEMS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);
