@@ -12,7 +12,7 @@
  *   - threshold: 25,000 to 35,000 pounds per QALY, before that 20,000 to 30,000
  *     (https://indepth.nice.org.uk/changes-to-nices-cost-effectiveness-thresholds/index.html);
  *   - utilities: NICE published an interim methods statement on 27 August 2026 adopting the EQ-5D-5L value set (in place of the
- *     3L set used since 2012). NICE's FAQ (https://www.nice.org.uk/what-nice-does/faqs/the-eq-5d-5l) ties it to topics that start
+ *     3L set used before). NICE's FAQ (https://www.nice.org.uk/what-nice-does/faqs/the-eq-5d-5l) ties it to topics that start
  *     their evaluation after the updated methods apply (for technology appraisals, after the invitation to participate), not to a
  *     calendar date. Which topics are covered is read from the statement itself; the page does not decide it. Read again when
  *     the manual is next updated.
@@ -50,7 +50,7 @@
         out.push(item('outcome', 'met', 'Health effects are in QALYs.'));
         out.push(item('utilities', opts.utilitySource === 'eq5d_5l_uk' ? 'met' : opts.utilitySource === 'not_stated' || !opts.utilitySource || opts.utilitySource === 'eq5d_3l_uk' ? 'not_checked' : 'departs',
             opts.utilitySource === 'eq5d_5l_uk' ? 'Utilities are EQ-5D-5L with the UK value set, which NICE adopted in its interim methods statement of 27 August 2026 for topics that start their evaluation under it. An earlier topic may still use EQ-5D-3L values.'
-                : opts.utilitySource === 'eq5d_3l_uk' ? 'Utilities are EQ-5D-3L with the UK tariff, the set NICE used since 2012. Its interim methods statement of 27 August 2026 adopts EQ-5D-5L with the UK value set for topics that start their evaluation under it (for technology appraisals, after the invitation to participate). Check in the statement which applies to yours.'
+                : opts.utilitySource === 'eq5d_3l_uk' ? 'Utilities are EQ-5D-3L with the UK tariff, the set NICE used before. Its interim methods statement of 27 August 2026 adopts EQ-5D-5L with the UK value set for topics that start their evaluation under it (for technology appraisals, after the invitation to participate). Check in the statement which applies to yours.'
                 : opts.utilitySource === 'not_stated' || !opts.utilitySource ? 'The source of the utilities has not been stated. NICE prefers EQ-5D valued by the UK general population (EQ-5D-5L under the interim methods statement of 27 August 2026).'
                 : 'The utilities are not EQ-5D with UK values. NICE asks for the reasons and for the effect on the results to be shown.'));
         out.push(item('psa', opts.psaRun ? 'met' : 'departs', opts.psaRun ? 'Uncertainty is shown by a probabilistic sensitivity analysis, with the acceptability curve. The table gives the probability of being cost-effective at 25,000 and 35,000 per QALY, NICE\'s range since 2026 in pounds, and at 20,000 and 30,000, the range before.' : 'No probabilistic sensitivity analysis was run.'));
