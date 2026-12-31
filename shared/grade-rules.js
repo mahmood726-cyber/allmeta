@@ -10,7 +10,16 @@
   var LEVELS = { 4: "high", 3: "moderate", 2: "low", 1: "verylow" };
   var DOMAINS = { rob: "risk of bias", inc: "inconsistency", ind: "indirectness", imp: "imprecision", pub: "publication bias" };
   function int(x) { return x | 0; }
-  function num(x) { if (x === undefined || x === null || String(x).trim() === "") return NaN; var v = parseFloat(String(x).replace(/,/g, "")); return isFinite(v) ? v : NaN; }
+  // A number must be written as one. parseFloat read "12%" as 12, "0.2-0.8" as 0.2, and deleting every comma turned a decimal comma
+  // ("0,25", "1,5") into 25 and 15. A comma is accepted only as a thousands separator (1,234 / 12,345.6).
+  var PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, THOUSANDS = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;
+  function num(x) { if (x === undefined || x === null) return NaN; var t = String(x).trim(); if (t === "") return NaN; if (THOUSANDS.test(t)) t = t.replace(/,/g, ""); if (!PLAIN.test(t)) return NaN; var v = Number(t); return isFinite(v) ? v : NaN; }
+  // Inputs that were typed but cannot be read as numbers: named, never dropped without a word.
+  function unreadable(o, aux) {
+    var out = [], f = [["effect", o.effect], ["lower limit", o.ciLo], ["upper limit", o.ciHi], ["participants", o.participants], ["I-squared", aux.i2], ["prediction interval lower", aux.piLo], ["prediction interval upper", aux.piHi], ["optimal information size", aux.ois], ["events (high risk)", aux.nHigh], ["events (total)", aux.nTotal], ["number of studies", aux.k], ["Egger p", aux.eggerP]];
+    f.forEach(function (p) { if (p[1] !== undefined && p[1] !== null && String(p[1]).trim() !== "" && !isFinite(num(p[1]))) out.push(p[0] + ' "' + String(p[1]).trim() + '"'); });
+    return out;
+  }
   function compute(g) {
     var obs = g && g.design === "obs", start = obs ? 2 : 4;
     var down = int(g.rob) + int(g.inc) + int(g.ind) + int(g.imp) + int(g.pub), up = 0;
@@ -99,6 +108,8 @@
     if (g.design !== "obs" && (int(g.large) || g.dose || g.conf)) msgs.push({ kind: "prompt", domain: "design", text: "Upgrades apply only to observational evidence; they are ignored for an RCT start." });
     if (g.design === "obs" && c.down > 0 && (int(g.large) || g.dose || g.conf)) msgs.push({ kind: "prompt", domain: "design", text: "An upgrade is ignored when any domain is downgraded (the arithmetic counts upgrades only with no downgrade)." });
     if (o.certainty && o.certainty !== "notassessed" && o.certainty !== c.level) msgs.push({ kind: "prompt", domain: "certainty", text: "The certainty shown (" + o.certainty + ") differs from the level the five domains give (" + c.level + ": start " + c.start + ", downgrades " + c.down + ", upgrades " + c.up + ")." });
+    var bad = unreadable(o, aux);
+    if (bad.length) msgs.unshift({ kind: "prompt", domain: "input", text: "Not read as a number, so no rule used it: " + bad.join("; ") + ". Write plain numbers with a decimal point (a percent sign, a range and a decimal comma are not read)." });
     return { suggestions: sug, messages: msgs, computed: c };
   }
   var api = { compute: compute, suggest: suggest, check: check, LEVELS: LEVELS };
