@@ -569,6 +569,15 @@
       rows.forEach(function (r, i) { var k = (r[m.label] || "").toLowerCase(); if (!k) return; if (seen[k] !== undefined) dups.push(i + 1); else seen[k] = i; });
       if (dups.length) add("warn", "DUP_LABEL", "Study label used more than once (row" + (dups.length > 1 ? "s " : " ") + dups.join(", ") + "). Two entries of the same study would be counted twice.", dups);
     }
+    // A row that looks like the table's own total ("Total", "Overall", "Pooled"...) is analysed as one more study, which counts every study twice
+    // and takes the weight of the combined estimate. Found by the 31 Dec 2026 sweep (an Excel summary line under the data). A warning, not a refusal:
+    // it names the row and says what to do; the analysis is unchanged.
+    if (m.label !== undefined && type !== "network" && type !== "dose-response") {
+      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
+      var sumRows = [];
+      rows.forEach(function (r, i) { var l = String(r[m.label] == null ? "" : r[m.label]).trim(); if (l && l.length <= 40 && SUMMARY.test(l)) sumRows.push(i + 1); });
+      if (sumRows.length) add("warn", "SUMMARY_ROW", "Row" + (sumRows.length > 1 ? "s " : " ") + sumRows.join(", ") + " (\"" + String(rows[sumRows[0] - 1][m.label]).trim() + "\") looks like a total or pooled result, not a study. It is analysed as a study, so every study would be counted twice. Delete the row if it is a summary line.", sumRows);
+    }
     if (m.label !== undefined) {
       var seenAt = {}, sets = table.headers.map(function (h, j) { var v = {}; rows.forEach(function (r) { if (r[j]) v[r[j]] = 1; }); return { h: h, n: Object.keys(v).length }; }).filter(function (c) { return c.n > 1 && /^(outcome|endpoint|analysis|analysisid|analysisname|analysisnumber|outcomename|outcomemeasure|outcometype|timepoint|followuptime|subset|dataset)s?$/.test(norm(c.h)); });
       if (sets.length && rows.some(function (r) { var k = String(r[m.label]).toLowerCase(), was = seenAt[k]; seenAt[k] = true; return was; })) add("warn", "SEVERAL_OUTCOMES", "Column '" + sets[0].h + "' has " + sets[0].n + " different values, so this table may hold more than one analysis. Under \"Columns and rows\" you can use the rows of one at a time.");
