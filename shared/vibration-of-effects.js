@@ -193,6 +193,12 @@
           throw new Error("Line " + (r + 1) + ": events must not exceed a positive arm size.");
       } else {
         row.yi = num(f[idx("yi")]);
+        // Both a vi and a sei column: vi was used and sei dropped without a word, so two columns that disagree gave a result from the one that was wrong.
+        if (idx("vi") >= 0 && idx("sei") >= 0) {
+          var v0 = num(f[idx("vi")]), s0 = num(f[idx("sei")]);
+          if (isFinite(v0) && isFinite(s0) && v0 > 0 && s0 > 0 && Math.abs(s0 * s0 - v0) > 1e-3 * Math.max(v0, s0 * s0))
+            throw new Error("Line " + (r + 1) + ": vi (" + v0 + ") and sei (" + s0 + ") disagree: sei squared is " + Number((s0 * s0).toPrecision(6)) + ". Give only one of them, or fix the one that is wrong.");
+        }
         var se = idx("vi") >= 0 ? NaN : num(f[idx("sei")]);
         row.vi = idx("vi") >= 0 ? num(f[idx("vi")]) : se > 0 ? se * se : NaN;
         if (!isFinite(row.yi) || !(row.vi > 0) || !isFinite(1 / row.vi) || !isFinite(row.vi)) throw new Error("Line " + (r + 1) + ": need a finite yi and a positive vi/sei.");

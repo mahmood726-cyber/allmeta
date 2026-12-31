@@ -513,6 +513,7 @@
     // would round to zero prints with 2 significant figures (never "-0.0000" for a real -2.9e-7).
     function fmt(x,d) {
       if (!isFinite(x)) return "--";
+      if (Math.abs(x) >= 1e12) return x.toExponential(3); /* toFixed would print 3.781316793397812e+32 in full */
       d = d == null ? 3 : d;
       var s = x.toFixed(d);
       if (+s !== 0) return s;
@@ -847,7 +848,7 @@
         (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pStr(_lastQE.pQE) + ")" : "") + ".";
       return { assumption: "rows are effect, standard error and moderator on the analysis scale; " + (_lastSkipped ? _lastSkipped + " input warning(s) (see Notes above, usually lines that could not be read) were raised, so check that every study you intended is in the " + k + "." : "no input lines were skipped."), k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
         extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
-          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with equal (inverse sampling variance) weights on k-2 degrees of freedom."] };
+          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with inverse sampling variance weights (tau-squared fixed at 0) on k-2 degrees of freedom."] };
     }
     if (window.AlmMethodsPanel) {
       const host = document.createElement("section"); host.id = "methods-panel"; host.className = "panel"; host.setAttribute("data-alm-noautosave", "");
@@ -1210,11 +1211,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       return {
         data:        ta ? ta.value : '',
         title:       ti ? ti.value : '',
         modlabel:    ml ? ml.value : '',
-        effectlabel: el ? el.value : 'Effect (logOR)'
+        effectlabel: el ? el.value : 'Effect (logOR)',
+        newx:        nx ? nx.value : '',
+        scale:       sc ? sc.checked : false
       };
     };
 
@@ -1226,10 +1231,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       if (ta) ta.value = isEmpty ? '' : (snap.data        != null ? snap.data        : '');
       if (ti) ti.value = isEmpty ? '' : (snap.title       != null ? snap.title       : '');
       if (ml) ml.value = isEmpty ? '' : (snap.modlabel    != null ? snap.modlabel    : '');
       if (el) el.value = isEmpty ? 'Effect (logOR)' : (snap.effectlabel != null ? snap.effectlabel : 'Effect (logOR)');
+      // Links and drafts saved before these two keys existed omit them: new-study empty, location-scale off.
+      if (nx) nx.value = isEmpty ? '' : (snap.newx != null ? String(snap.newx) : '');
+      if (sc) sc.checked = !isEmpty && snap.scale === true;
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };

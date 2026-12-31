@@ -30,7 +30,14 @@
     return v;
   }
   function numList(text, name) {
-    var parts = String(text).split(/[\s,;]+/).filter(function (s) { return s !== ""; });
+    var raw = String(text);
+    // A list written with ";" (or a tab) between numbers has its decimals as commas ("0,25; 0,50"), and a space-separated list whose
+    // every item is digits, a comma, digits ("1,234 2,345") is a decimal comma or a thousands separator: both were split at the comma
+    // into four numbers. Neither is guessed; the reader is asked for decimal points and commas between numbers.
+    var items = raw.split(/[\s;]+/).filter(function (x) { return x !== ""; });
+    if (/;/.test(raw) && items.some(function (x) { return /^[-+]?\d*,\d+$/.test(x); })) throw new Error(name + ": \"" + items.filter(function (x) { return /,/.test(x); })[0] + "\" looks like a decimal comma. Write decimals with a point, and separate the numbers with commas or spaces.");
+    if (items.length > 1 && items.every(function (x) { return /^[-+]?\d+,\d+$/.test(x); })) throw new Error(name + ": \"" + items[0] + "\" could be a decimal comma, a thousands separator, or two numbers. Write decimals with a point, and separate the numbers with commas or spaces.");
+    var parts = raw.split(/[\s,;]+/).filter(function (s) { return s !== ""; });
     if (!parts.length) throw new Error(name + " is empty.");
     return parts.map(function (p) { return num(p, name); });
   }

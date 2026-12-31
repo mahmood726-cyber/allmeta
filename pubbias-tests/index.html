@@ -1515,7 +1515,9 @@
     function restore(snap) {
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       // Undo / Clear all set #src programmatically (no event): tell its input listeners (the selection-model and
       // regtest panels) too.
       (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));

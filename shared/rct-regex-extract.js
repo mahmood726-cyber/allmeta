@@ -119,6 +119,10 @@
     if (stop) window = window.slice(0, stop.index);
     var m = P_RE.exec(window);
     if (!m) return { value: null, text: null };
+    // "P=0,03" is read as 0, then ",03": a whole-number p followed by a comma and digits is a decimal comma; "P=0.2-0.8" is a range, not p = 0.2.
+    // Neither is an exact p-value, so none is reported.
+    var tail = window.slice(m.index + m[0].length);
+    if ((!/[.\u00B7]/.test(m[2]) && /^,\d/.test(tail)) || /^\s*(?:[-\u2013\u2014]|to\b)\s*[.\u00B7]?\d/i.test(tail)) return { value: null, text: null };
     var v = num(m[2]), exp = m[3] || m[4], pow = P_POWER.exec(window.slice(m.index + m[0].length - m[2].length));
     if (exp) v = Number(v + "e-" + exp);
     else if (v === 10 && pow) v = Number("1e-" + pow[1]);
@@ -147,6 +151,13 @@
         if (c.m.ratio && UNIT.test(m[0].slice(m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) + m[2].length))) continue;
         if (c.m.ratio && TIME_UNIT.test(text.slice(m.index + m[0].length, m.index + m[0].length + 20))) continue;   // "65 (95% CI 60 to 70) years"
         var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
+        // "0.8 to 2,5": the upper limit stops at the comma, so 2.5 was reported as 2. A limit with no decimal point that is followed by a comma
+        // and digits is a decimal comma (or a thousands separator): nothing is taken from it, and it is named.
+        if (!/[.\u00B7]/.test(sHi) && /^,\d/.test(text.slice(m.index + m[0].length))) {
+          var cm = c.m.type + ": the upper limit is followed by a comma and digits (\"" + m[0].replace(/\s+/g, " ").trim() + text.slice(m.index + m[0].length, m.index + m[0].length + 4) + "\"), which is a decimal comma or thousands separator, so nothing was taken from it. Write decimals with a point.";
+          if (refused.indexOf(cm) < 0) refused.push(cm);
+          continue;
+        }
         // A logarithm of a ratio is not a ratio, whatever its sign: "log hazard ratio (HR) 0.1 (95% CI -0.05 to 0.3)".
         if (c.m.ratio && c.m.logBefore.test(text.slice(Math.max(0, m.index - 60), m.index))) continue;
         if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
