@@ -485,7 +485,17 @@
       var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
       return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
     }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?_effectDp:d); }
+    // A value that rounds to zero never prints a minus sign ("-0.000" for a pooled effect of -3.6e-19). Residue below 1e-9
+    // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      var dp = d==null ? _effectDp : d, s = x.toFixed(dp);
+      if (/^-?0(\.0*)?$/.test(s)) {
+        if (d==null && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+        return s.replace("-", "");
+      }
+      return s;
+    }
     // tau^2 is on the squared scale of the effects, so 4 decimals can print a non-zero value as "0.0000" (effects of
     // order 0.001 give tau^2 of order 1e-6). The 4-decimal number stays first; a value that would show fewer than two
     // significant digits is followed by its scientific form.
