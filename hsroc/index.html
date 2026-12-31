@@ -569,6 +569,7 @@
         summaryWrap.innerHTML  = "";
         srocHost.innerHTML = "";
         statsWrap.innerHTML = "";
+        persistState(state);
         return;
       }
 
@@ -654,7 +655,12 @@
       // SROC plot
       srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
 
-      // Persist to localStorage
+      persistState(state);
+    }
+
+    // Persist the current inputs (localStorage + share link). An empty or too-short input is saved too, so a reload
+    // after Clear all stays empty instead of bringing the cleared studies back.
+    function persistState(state) {
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
 
       // Push url-state if available
@@ -671,7 +677,7 @@
       // localStorage first, then example (url-state read happens after module init)
       try {
         var saved = localStorage.getItem(LS_KEY);
-        if (saved) { var obj = JSON.parse(saved); if (obj && obj.data) { writeState(obj); return; } }
+        if (saved) { var obj = JSON.parse(saved); if (obj && typeof obj.data === "string") { writeState(obj); return; } }
       } catch(e) {}
       // Default example
       document.getElementById("f-data").value = EXAMPLE_DATA;
