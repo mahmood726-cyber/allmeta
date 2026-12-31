@@ -1197,6 +1197,8 @@
       window.__almRestore(window.__almSnapshot());
     }
 
+    window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
+
     window.alm.resetUndo({
       target: '#alm-undo-mount',
       snapshot: function () { return window.__almSnapshot(); },
