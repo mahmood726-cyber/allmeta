@@ -14,6 +14,7 @@
   var ROLE = [
     ["se", /^(se|sei|s\.?e\.?|se\s*\(.*\)|std\.?\s*err(or)?|standard\s*error|sd\s*error)$/i],
     ["variance", /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i],
+    ["sd", /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i],
     ["ratio", /^(or|rr|hr|irr|odds\s*ratio|risk\s*ratio|rate\s*ratio|hazard\s*ratio)$/i],
     ["limit", /(^|\W)(ci|conf|confidence|lower|upper|lo|hi|ll|ul|limit|bound)(\W|$)/i],
     ["effect", /^(est|estimate|effect|effect\s*size|yi|te|y|d|g|smd|md|rd|logor|logrr|loghr|ln\s*(or|rr|hr)|log\s*(or|rr|hr)|log\s*(odds|risk|hazard|rate)\s*ratio|fisher'?s?\s*z|z)$/i]
@@ -45,6 +46,8 @@
       var iSE = roles.indexOf("se"), iEff = roles.indexOf("effect");
       if (header.length === expect) {
         if (iSE >= 0 && iEff >= 0 && iSE < iEff) problems.push("Line " + rows[0].n + ": the headings put the SE (\"" + header[iSE] + "\") before the estimate (\"" + header[iEff] + "\"). This page reads the last two columns as estimate, then SE, so they would be swapped. Reorder the columns.");
+        if (roles[expect - 1] === "sd") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n)). This page needs the standard error.");
+        if (roles[expect - 2] === "variance" || roles[expect - 2] === "sd" || roles[expect - 2] === "se") problems.push("Line " + rows[0].n + ": the estimate column (\"" + header[expect - 2] + "\") is named as a " + (roles[expect - 2] === "se" ? "standard error" : roles[expect - 2] === "sd" ? "standard deviation" : "variance") + ", not an effect estimate.");
         if (!lastIsVar && roles[expect - 1] === "variance") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a variance. This page needs the standard error (the square root of the variance).");
         if (lastIsVar && roles[expect - 1] === "se") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a standard error, but this page reads variances there. Square it (variance = SE squared) or choose the standard-error option, then paste again.");
         if (roles[expect - 2] === "ratio") problems.push("Line " + rows[0].n + ": the estimate column (\"" + header[expect - 2] + "\") is a ratio on its natural scale. This page pools on the log scale: give the log of the ratio and the SE of that log.");
@@ -56,6 +59,8 @@
       var est = f[f.length - 2].trim(), se = f[f.length - 1].trim();
       var YEAR = /^(1[89]|20)\d\d$/, p3 = f.length > 3 ? f[f.length - 3].trim() : "", p4 = f.length > 4 ? f[f.length - 4].trim() : "";
       if (NUM.test(p3) && NUM.test(p4) && !YEAR.test(p3)) problems.push("Line " + r.n + ": two numbers come before the estimate (" + p4 + ", " + p3 + "). They may be a decimal comma split in two (0,25 is read as 0 and 25) or extra columns; only the last two fields are read, as estimate " + est + " and SE " + se + ". Use a decimal point and exactly label, estimate, SE.");
+      // An SE that is a year or a sample size: the real SE is further left. 0.4 with "SE" 2020 or 100 is not a study's precision.
+      if (NUM.test(est) && NUM.test(se) && Number(se) >= 30 && Number(se) > 20 * Math.max(1, Math.abs(Number(est))) && /^\d+$/.test(se)) problems.push("Line " + r.n + ": the standard error " + se + " is a whole number far larger than the estimate " + est + ", which looks like a year or a sample size read from an extra column. Remove extra columns, or put the estimate and its SE last.");
       if (opts && opts.cellsHandled) return; // the page reads each row by itself and names every row it cannot use (a bad cell is never pooled), so only the table-wide problems stop it
       [["estimate", est], ["SE", se]].forEach(function (p) {
         if (p[1] === "" || NUM.test(p[1])) return;
