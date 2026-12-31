@@ -13,11 +13,13 @@
 
   /* One p-value per line, then optionally its weight. */
   function readData() {
-    const lines = el('hmp-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
+    const lines = el('hmp-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), raw: l, no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
     const p = [], w = []; let width = 0;
     lines.forEach((l, idx) => {
       const where = 'line ' + l.no + ' ("' + l.text.slice(0, 40) + '")', f = l.text.split(/[\s,;]+/).filter((t) => t !== '');
       if (idx === 0 && !/\d/.test(l.text) && /^p\b/i.test(l.text)) return;                                            // heading: p weight
+      // An empty p-value cell was dropped by the split below, so the weight beside it became the p-value (",0.2" was read as p = 0.2).
+      if (/[,;\t]/.test(l.raw) && /\d/.test(l.text) && l.raw.split(/[,;\t]/)[0].trim() === '') throw Error(where + ' has an empty p-value cell: fill it in, or delete the line.');
       if (/^[+-]?\d+\s*,\s*\d+/.test(l.text)) throw Error(where + ' looks like it uses a decimal comma: write numbers with a decimal point.');
       if (/^[<>=≤≥]/.test(l.text)) throw Error(where + ' is a limit, not a number: enter the limit itself (for "p < 0.001" enter 0.001, which can only make the combined p larger).');
       if (f.length > 2) throw Error(where + ' has ' + f.length + ' values; a line holds a p-value and, optionally, its weight.');

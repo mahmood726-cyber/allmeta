@@ -146,7 +146,9 @@
   }
 
   /**
-   * parse(text, columns) -> { headers, rows, warnings }
+   * parse(text, columns, { requireHeaders }) -> { headers, rows, warnings }
+   * requireHeaders (opt-in): a required float/int column that no header names refuses the file (no rows). Off by default because several pages
+   * give their own, more specific reason from the rows (semicolon, tab, metafor names) and keep the page's input when rows are absent.
    *
    * text    — raw CSV string (RFC-4180)
    * columns — array of { name: string, type?: 'int'|'float'|'string' }
@@ -154,7 +156,7 @@
    * Fuzzy header matching: any header within Levenshtein <= 2 of a declared
    * column name is silently remapped (with a warning in the warnings array).
    */
-  function parse(text, columns) {
+  function parse(text, columns, options) {
     columns = columns || [];
     var warnings = [];
     var matrix = _splitCSV(text);
@@ -302,6 +304,15 @@
       if (anyEmptyTail || numericTail) return _refuseRow(tailFilled[tf]);
     }
 
+    // A numeric column declared required must be named in the header (a missing label column is left to the page). Without this a file with no SE column
+    // (only lower and upper limits, say) loaded as rows with the SE missing, with no message at all. Checked after the row-shape refusals above so
+    // their more specific reasons (decimal comma, unquoted comma, extra cells) are given first.
+    var missingReq = !(options && options.requireHeaders) ? [] : columns.filter(function (c) { return c.required && (c.type === 'float' || c.type === 'int') && !destinations.has(c.name); }).map(function (c) { return c.name; });
+    if (missingReq.length) {
+      warnings.push('CSV rejected: no column is headed ' + missingReq.join(', ') + ' (required). Found: ' + rawHeaders.map(function (h) { return '"' + h + '"'; }).join(', ') + '. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
+
     var rows = [];
     for (var r = 1; r < matrix.length; r++) {
       var rowArr = matrix[r];
@@ -380,7 +391,7 @@
     const warnEl = target.querySelector('[data-section="warnings"]');
     function _emit(text) {
       // Apps needing stricter schemas may supply their own parser; default unchanged.
-      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns);
+      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns, { requireHeaders: opts.requireHeaders === true });
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
       onParse(result);

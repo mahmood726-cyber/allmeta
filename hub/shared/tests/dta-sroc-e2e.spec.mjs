@@ -225,11 +225,18 @@ test('pasted data: tabs, header row, comments, CRLF, BOM and no-break spaces are
     await expect(card(page, 'Summary Sp (REML)'), name).toHaveText(GENERIC_SP);
     await expect(notes(page), name).not.toContainText('Analysis blocked');
   }
+  // Columns in R's mada order (TP, FN, FP, TN) under a heading row are read by heading, not by position: the same studies give the same
+  // results as GENERIC, and the page says it rearranged them. (Before, the heading row was refused as a non-count; a table whose
+  // headings are ignored would have swapped FP and FN silently, which is what this case guards against.)
+  await data.fill('study, TP, FN, FP, TN\n' + GENERIC.map(l => { const f = l.split(', '); return [f[0], f[1], f[3], f[2], f[4]].join(', '); }).join('\n'));
+  await expect(card(page, 'k'), 'mada order').toHaveText('7');
+  await expect(card(page, 'Summary Se (REML)'), 'mada order').toHaveText(GENERIC_SE);
+  await expect(card(page, 'Summary Sp (REML)'), 'mada order').toHaveText(GENERIC_SP);
+  await expect(notes(page), 'mada order').toContainText('rearranged by heading');
   const refused = {
     semicolons: [GENERIC.map(l => l.replace(/, /g, ';')).join('\n'), 'Line 1 (Study A;85;10;15;140): missing TP, FP, FN, TN'],
     'decimal count': [['A, 85.5, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
     'unicode minus': [['A, −85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
-    'header in R (mada) column order': ['study, TP, FN, FP, TN\n' + GENERIC.join('\n'), 'Line 1 (study): TP must be a non-negative whole-person count'],
     'no diseased participants': [['A, 0, 10, 0, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP + FN and FP + TN must both be positive'],
     'missing label': [['85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (85): missing TN'],
   };

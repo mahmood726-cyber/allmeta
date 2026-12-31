@@ -246,7 +246,11 @@
       if (/^\s*$/.test(l) || /^\s*#/.test(l)) return;
       var toks = l.trim().split(/[\s,]+/).filter(function (t) { return t.length > 0; });
       var te = toks.length >= 2 ? CC.parseNumToken(toks[0]) : NaN, se = toks.length >= 2 ? CC.parseNumToken(toks[1]) : NaN;
-      if (!isFin(te) || !isFin(se) || !(se > 0)) out.unread.push(i + 1); else out.used++;
+      // Same two rules as the page's parse(): an empty cell among the first two comma fields, and a year before the effect and SE.
+      var cf = l.indexOf(',') >= 0 ? l.trim().split(/\s*,\s*/) : null;
+      var blank = !!(cf && (cf[0] === '' || cf[1] === '') && /\d/.test(l));
+      var yearFirst = toks.length >= 3 && /^(1[89]|20)\d\d$/.test(toks[0]) && isFin(CC.parseNumToken(toks[1])) && isFin(CC.parseNumToken(toks[2]));
+      if (blank || yearFirst || !isFin(te) || !isFin(se) || !(se > 0)) out.unread.push(i + 1); else out.used++;
       if (dec.test(l)) out.decimalComma.push(i + 1);
     });
     return out;
