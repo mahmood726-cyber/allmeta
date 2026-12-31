@@ -84,8 +84,13 @@
     const show = () => {
       const r = abbr.getBoundingClientRect();
       tip.style.top = (window.scrollY + r.bottom + 6) + 'px';
-      tip.style.left = (window.scrollX + r.left) + 'px';
+      // Keep the tip on screen: lay it out at the left margin to learn its natural width, then
+      // shift it left only as far as needed (a term near the right edge otherwise squeezes or overflows it).
+      const vw = document.documentElement.clientWidth, margin = 8;
+      tip.style.left = (window.scrollX + margin) + 'px';
       tip.classList.add('is-visible');
+      const maxLeft = Math.max(margin, vw - tip.offsetWidth - margin);
+      tip.style.left = (window.scrollX + Math.max(margin, Math.min(r.left, maxLeft))) + 'px';
     };
     const hide = () => tip.classList.remove('is-visible');
     abbr.addEventListener('mouseenter', show);
