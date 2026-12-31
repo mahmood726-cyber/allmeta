@@ -105,6 +105,12 @@
         var flags = ['effect_from_pooled_meta_analysis', 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
         if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
         if (placeholders === snapshot()) flags.push('placeholder_inputs_unchanged');
+        var tr = det.intervention.trace, trc = det.comparator.trace, alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]);
+        var rc = NiceReferenceCase.check(spec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, scenariosRun: false, psaRun: true, pooledEffect: true, dQaly: prob.meanDeltaQaly });
+        var ul = $('pm-refcase'); ul.textContent = '';
+        var label = { met: 'In line', departs: 'Departs', not_checked: 'Not checked' };
+        rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
+        flags = flags.concat(NiceReferenceCase.flags(rc));
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }

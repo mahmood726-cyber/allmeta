@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   './src/engine/metaMethods.js',
   './src/engine/nma.js',
   './src/engine/pooledModel.js',
+  './src/engine/niceReferenceCase.js',
   './src/ui/pooledModelUI.js',
   './src/ui/app.js',
   './src/ui/advancedSynthesis.js',
