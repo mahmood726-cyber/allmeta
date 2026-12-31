@@ -25,8 +25,8 @@ only BAmeta handles multi-arm trials, this library refuses them. Raw BAmeta outp
    worst-case sign pattern is about 0.05 and not above.
 
 Limits: independent two-arm comparisons only (a multi-arm trial is refused only when its rows carry the same `study` name; the paper's Appendix A covers such trials, this file does not); exact sign enumeration up to 40
-studies (pairwise) and 22 comparisons (network), above that the paper's conservative bound is used; the paper's own network example (Lumley 2002, Appendix A.4)
-was not reproduced.
+studies (pairwise) and 22 comparisons (network), above that the paper's conservative bound is used; the paper's own Lumley 3-arm example (Appendix A.4)
+cannot run here (BAmeta reproduces it; our independent-comparison subset equals BAmeta).
 Both the paper and this check share the same formulas, so a mistake in the paper itself would not be caught beyond the printed Table 1 numbers.
 
 Run: `node --test hub/shared/tests/unit/bias-aware-ma.test.mjs`.
