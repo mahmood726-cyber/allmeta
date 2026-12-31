@@ -646,7 +646,23 @@
   // ---------------- text input ----------------
   // Lines: "label, y1, v1, y2, v2, ..., yp, vp[, r12, r13, ..., r(p-1)p]"; NA or empty = missing. Optional first
   // line "outcomes: A, B, C" names the outcomes (else O1..Op inferred from the first data row's width).
+  // A decimal comma (1,5 for 1.5) in a table that otherwise uses decimal points splits into two whole numbers, which changes the row width, so the
+  // table can still be valid at a width the user did not intend (3 outcomes read as 4). The value cannot tell the two apart; two adjacent whole
+  // numbers on a row of a table that has decimal points elsewhere is the only sign, so that is named. A notice: no result changes.
   function parseText(text, pHint) {
+    var r = parseTextCore(text, pHint);
+    if (r && !r.error && !pHint && r.rows) {
+      var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#" && !/^outcomes\s*:/i.test(l); });
+      var anyPoint = lines.some(function (l) { return /\d\.\d|\.\d/.test(l.split(",").slice(1).join(",")); }), hits = [];
+      if (anyPoint) lines.forEach(function (l, i) {
+        var f = l.split(",").map(function (c) { return c.trim(); }).slice(1);
+        for (var k = 0; k + 1 < f.length; k++) if (/^-?\d{1,3}$/.test(f[k]) && /^\d{1,3}$/.test(f[k + 1]) && !/^0\d/.test(f[k + 1])) { hits.push("Row " + (i + 1) + ": \"" + f[k] + "\" and \"" + f[k + 1] + "\""); break; }
+      });
+      if (hits.length) r.warnings = (r.warnings || []).concat(["Two whole numbers side by side in a table that otherwise uses decimal points (" + hits.slice(0, 3).join("; ") + "). If one of these was a decimal comma (1,5 for 1.5), the row has an extra value and was read as " + r.p + " outcomes. Use a decimal point, or add a first line \"outcomes: A, B, ...\" so a wrong width is refused."]);
+    }
+    return r;
+  }
+  function parseTextCore(text, pHint) {
     var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; });
     if (!lines.length) return { error: "No data rows." };
     var names = null;
