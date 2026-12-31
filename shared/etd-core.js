@@ -307,7 +307,7 @@
     var fl = Array.isArray(o.nice_reference_case_flags) ? o.nice_reference_case_flags.filter(function (x) { return typeof x === "string"; }).slice(0, 50).map(function (x) { return x.slice(0, 100); }) : [];
     if (fl.length) r.nice_reference_case_flags = fl;
     // A null discount rate with a time frame of one year or less means "not applicable" (nothing to discount), not "missing".
-    var hz = num(o.horizon_years); if (o.discount_rate === null && isFinite(hz) && hz > 0 && hz <= 1) r.discount_na = true;
+    var hz = num(o.horizon_years); if ((o.discount_rate === null || (o.discount_rate === undefined && o.discount_na === true)) && isFinite(hz) && hz > 0 && hz <= 1 && fl.indexOf("reference_case_discount_not_checked") < 0) r.discount_na = true;   // discount_na: this page's own saved copy, read again
     return r;
   }
   // Pooled results from another page (ma-pooled-v1). RR, OR and HR become outcome rows; anything else becomes a line of evidence text.
