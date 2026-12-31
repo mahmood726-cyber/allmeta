@@ -1049,29 +1049,80 @@ class BeginnerMode {
         return interpretation;
     }
 
+    // Pasted text -> { rows: [[study, effect, se, year]], problems: [], skippedHeader }. The grid reads column 2 as the effect and column 3 as its
+    // standard error by POSITION, so a heading that says otherwise (SE before the effect, a variance, an SD, confidence limits) is refused
+    // rather than analysed, and a cell that is not a plain number (decimal comma, percent, range, "NA") is named, not blanked.
+    static parsePaste(text) {
+        const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+        const lines = String(text == null ? '' : text).replace(/^\uFEFF/, '').split(/\r?\n/).filter(r => r.trim());
+        const problems = [], rows = [];
+        let skippedHeader = false;
+        lines.forEach((line, i) => {
+            const cols = line.split('\t').map(c => c.trim());
+            const n = i + 1;
+            if (i === 0 && cols.length >= 3 && !PLAIN.test(cols[1]) && !PLAIN.test(cols[2])) {
+                skippedHeader = true;
+                const role = h => /^(se|sei|s\.?e\.?|std\.? ?err\w*|standard ?error)$/i.test(h) ? 'se'
+                    : /^(var|variance|vi|v)$/i.test(h) ? 'variance' : /^(sd|std\.? ?dev\w*|standard ?deviation)$/i.test(h) ? 'sd'
+                    : /^(lower|upper|lcl|ucl|ci|ci_?low\w*|ci_?up\w*|ci_?lb|ci_?ub)$/i.test(h) ? 'limit' : /^(year|yr)$/i.test(h) ? 'year' : 'other';
+                const r1 = role(cols[1]), r2 = role(cols[2]);
+                if (r1 === 'se' || r1 === 'variance' || r1 === 'sd') problems.push('Heading: column 2 ("' + cols[1] + '") is read as the effect, but it names a spread. This grid reads study, effect, standard error, year in that order.');
+                if (r2 === 'variance' || r2 === 'sd') problems.push('Heading: column 3 ("' + cols[2] + '") is a ' + (r2 === 'sd' ? 'standard deviation' : 'variance') + ', not a standard error (SE = SD / sqrt(n); SE = sqrt(variance)).');
+                if (r1 === 'limit' || r2 === 'limit') problems.push('Heading: a column holds confidence limits. This grid needs the effect and its standard error.');
+                return;
+            }
+            if (cols.length < 3) { problems.push('Row ' + n + ': needs study, effect and standard error separated by tabs.'); return; }
+            const bad = [['effect', cols[1]], ['standard error', cols[2]]].filter(p => !PLAIN.test(p[1]));
+            bad.forEach(p => problems.push('Row ' + n + ': the ' + p[0] + ' "' + p[1] + '" is not a plain number (a decimal comma, a percent sign, a range or text is not read).'));
+            if (cols[3] !== undefined && cols[3] !== '' && !/^\d{1,4}$/.test(cols[3])) problems.push('Row ' + n + ': the year "' + cols[3] + '" is not a whole number.');
+            rows.push([cols[0], cols[1], cols[2], cols[3] || '']);
+        });
+        return { rows, problems, skippedHeader };
+    }
+
+    static escapeAttr(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Grid rows -> { studies, dropped: [reason] }. A row that cannot be analysed is named; it is never dropped without a word.
+    static collectStudies(rowsData) {
+        const studies = [], dropped = [];
+        rowsData.forEach((r, i) => {
+            const n = i + 1, study = String(r.study || '').trim();
+            const effect = r.effect === '' ? NaN : Number(r.effect), se = r.se === '' ? NaN : Number(r.se);
+            const year = parseInt(r.year, 10) || null;
+            if (!study) { dropped.push('Row ' + n + ': no study name'); return; }
+            if (!Number.isFinite(effect)) { dropped.push('Row ' + n + ' (' + study + '): the effect is empty or not a number'); return; }
+            if (!(Number.isFinite(se) && se > 0)) { dropped.push('Row ' + n + ' (' + study + '): the standard error must be a number above 0'); return; }
+            studies.push({ study, effect, se, year });
+        });
+        return { studies, dropped };
+    }
+
     async pasteFromClipboard() {
         try {
             const text = await navigator.clipboard.readText();
-            const rows = text.split('\n').filter(r => r.trim());
+            const parsed = BeginnerMode.parsePaste(text);
             const tbody = document.getElementById('data-grid-body');
+            const toast = (m, k) => { if (window.app && window.app.showToast) window.app.showToast(m, k); };
+            if (parsed.problems.length) {
+                toast('Nothing was pasted. ' + parsed.problems.slice(0, 4).join(' '), 'error');
+                return;
+            }
+            const esc = BeginnerMode.escapeAttr;
             tbody.innerHTML = '';
-
-            rows.forEach((row, i) => {
-                const cols = row.split('\t');
+            parsed.rows.forEach(cols => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><input type="text" value="${cols[0] || ''}" data-col="study"></td>
-                    <td><input type="number" step="any" value="${cols[1] || ''}" data-col="effect"></td>
-                    <td><input type="number" step="any" value="${cols[2] || ''}" data-col="se"></td>
-                    <td><input type="number" value="${cols[3] || ''}" data-col="year"></td>
+                    <td><input type="text" value="${esc(cols[0])}" data-col="study"></td>
+                    <td><input type="number" step="any" value="${esc(cols[1])}" data-col="effect"></td>
+                    <td><input type="number" step="any" value="${esc(cols[2])}" data-col="se"></td>
+                    <td><input type="number" value="${esc(cols[3])}" data-col="year"></td>
                     <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()">X</button></td>
                 `;
                 tbody.appendChild(tr);
             });
-
-            if (window.app && window.app.showToast) {
-                window.app.showToast(`Pasted ${rows.length} rows`, 'success');
-            }
+            toast(`Pasted ${parsed.rows.length} rows` + (parsed.skippedHeader ? ' (the heading row was not counted)' : ''), 'success');
         } catch (e) {
             console.error('Paste error:', e);
         }
@@ -1080,18 +1131,21 @@ class BeginnerMode {
     analyzeEnteredData() {
         const tbody = document.getElementById('data-grid-body');
         const rows = tbody.querySelectorAll('tr');
-        const studies = [];
+        const data = [];
+        rows.forEach(row => data.push({
+            study: row.querySelector('[data-col="study"]').value,
+            effect: row.querySelector('[data-col="effect"]').value,
+            se: row.querySelector('[data-col="se"]').value,
+            year: row.querySelector('[data-col="year"]').value
+        }));
+        const { studies, dropped } = BeginnerMode.collectStudies(data);
 
-        rows.forEach(row => {
-            const study = row.querySelector('[data-col="study"]').value.trim();
-            const effect = parseFloat(row.querySelector('[data-col="effect"]').value);
-            const se = parseFloat(row.querySelector('[data-col="se"]').value);
-            const year = parseInt(row.querySelector('[data-col="year"]').value) || null;
-
-            if (study && !isNaN(effect) && !isNaN(se) && se > 0) {
-                studies.push({ study, effect, se, year });
+        if (dropped.length) {
+            if (window.app && window.app.showToast) {
+                window.app.showToast('Not analysed: ' + dropped.slice(0, 4).join('; ') + (dropped.length > 4 ? '; and ' + (dropped.length - 4) + ' more' : '') + '. Fix or remove those rows first.', 'error');
             }
-        });
+            return;
+        }
 
         if (studies.length < 2) {
             if (window.app && window.app.showToast) {
