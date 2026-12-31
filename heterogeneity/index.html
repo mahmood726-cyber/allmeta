@@ -38,6 +38,8 @@
     .layout > * { min-width:0; }
     /* The tau2 CI panel's "R call" script has long lines: it scrolls inside its own box too. */
     #t2ci-rcall { overflow-x:auto; max-width:100%; }
+    /* The leave-one-out table scrolls inside its own box too (a long unbroken study label would otherwise widen the page). */
+    #loo-table { overflow-x:auto; max-width:100%; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
