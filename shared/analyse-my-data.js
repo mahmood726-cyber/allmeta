@@ -339,6 +339,23 @@
     if (m.se !== undefined && m.vi !== undefined) why.push("Column " + table.headers[m.vi] + " (a variance) is not used, because a standard error column is present.");
     return why;
   }
+  // Several columns carry the same heading ("Std err" three times: one for the uncorrected SMD, one for Hedges' g, one for the raw
+  // difference). The name cannot say which belongs to the effect, so the column NEXT TO the effect is the only one the page
+  // takes, and it says so; when no single column is next to the effect, nothing is pooled until the reader chooses.
+  function tiedSpread(table, m, role) {
+    var also = (m._also || {})[role]; if (m[role] === undefined || !also || !also.length) return null;
+    var nm = norm(table.headers[m[role]]), tied = [m[role]].concat(also.filter(function (i) { return rankOf(role, norm(table.headers[i])) === rankOf(role, nm); }));
+    return tied.length > 1 ? tied.sort(function (a, b) { return a - b; }) : null;
+  }
+  function letter(j) { var s = ""; for (j++; j > 0; j = Math.floor((j - 1) / 26)) s = String.fromCharCode(65 + (j - 1) % 26) + s; return s; }
+  function resolveTies(table, m, role) {
+    var tied = tiedSpread(table, m, role); if (!tied) return null;
+    var H = table.headers, what = role === "se" ? "standard error" : "variance", list = tied.map(function (i) { return "column " + letter(i) + " (" + H[i] + ")"; }).join(", ");
+    var next = tied.filter(function (i) { return i === m.est + 1; }), before = tied.filter(function (i) { return i === m.est - 1; }), pick = next.length === 1 ? next[0] : !next.length && before.length === 1 ? before[0] : -1;
+    var block = tied.some(function (i) { return tied.indexOf(i + 1) >= 0; }); if (pick < 0 || block) return { stop: "Several columns have the same heading as the " + what + ": " + list + ", and none can be told apart as the one right beside the effect (" + H[m.est] + ", column " + letter(m.est) + "). The page does not guess which one belongs to the effect. Rename them, or choose one under Columns and rows." };
+    m[role] = pick; m._also[role] = m._also[role].filter(function (i) { return i !== pick; }).concat(tied.filter(function (i) { return i !== pick && m._also[role].indexOf(i) < 0; }));
+    return { note: "Several columns have the same heading as the " + what + ": " + list + ". The one right beside the effect (" + H[m.est] + ") was taken: column " + letter(pick) + ". Check that it belongs to the effect; if not, choose another under Columns and rows." };
+  }
   // The kinds of data and the columns each needs; one of the alternatives must be complete.
   var EFFECT = [["est", "se"], ["est", "vi"], ["est", "lo", "hi"]];
   var KINDS = {
@@ -444,9 +461,12 @@
     if (has(m, "est", "lo", "hi") && !has(m, "se")) preferInsideLimits(table, m);
     if (has(m, "est", "lo", "hi") && !has(m, "se")) return fin("effect-ci", ["An effect with its confidence limits (" + table.headers[m.est] + ", " + table.headers[m.lo] + ", " + table.headers[m.hi] + "): standard errors are derived from the interval.", "The limits are read as 95% limits: SE = (upper - lower) / (2 x 1.96), on the log scale for ratios. If the file holds 90% or 99% limits the standard errors will be wrong (16% too small for 90% limits); convert them to standard errors first."].concat(othersNotUsed(table, m)));
     if (has(m, "est", "se") || (has(m, "est", "vi"))) {
+      var tie = resolveTies(table, m, m.se !== undefined ? "se" : "vi");
+      if (tie && tie.stop) return { type: null, mapping: m, confidence: "none", headers: table.headers, reasons: [tie.stop] };
       var why = ["An effect size with its standard error or variance: generic inverse-variance meta-analysis.",
         "Effect column: " + table.headers[m.est] + "; " + (m.se !== undefined ? "standard error column: " + table.headers[m.se] : "variance column: " + table.headers[m.vi]) + "."];
-      return fin("effect-se", why.concat(othersNotUsed(table, m)));
+      if (tie) why.push(tie.note);
+      return fin("effect-se", why.concat(othersNotUsed(table, m)), tie ? "medium" : undefined);
     }
     if(has(m,'est') && /^(smd|cohensd|hedgesg|hedges|g|d)$/.test(norm(table.headers[m.est])) && has(m,'n1','n0')) return {type:null,mapping:m,confidence:'none',headers:table.headers,reasons:["SMD with group sizes: is the effect Cohen's d or Hedges' g? Choose SMD and group sizes under Columns and rows and confirm the definition; no standard error is guessed."]};
     if(has(m,'est') && /^(md|meandifference|diff)$/.test(norm(table.headers[m.est]))) return {type:null,mapping:m,confidence:'none',headers:table.headers,reasons:['A mean difference cannot get a standard error from group sizes alone. For paired observations choose Paired mean difference and confirm that SD is the SD of within-person differences and n is the number of pairs. For independent groups, give both SDs and group sizes, or an SE or confidence limits.']};

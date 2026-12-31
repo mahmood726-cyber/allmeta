@@ -24,6 +24,7 @@
   function btn(text, id, fn) { var b = el("button", null, text); b.type = "button"; b.id = id; b.addEventListener("click", fn); return b; }
   function select(id, list, value) { var s = el("select"); s.id = id; list.forEach(function (q) { var o = el("option", null, q[1]); o.value = q[0]; s.appendChild(o); }); s.value = value === undefined ? "" : String(value); if (s.selectedIndex < 0) s.selectedIndex = 0; return s; }
   function field(label, s) { var d = el("div", "plan-opt"), l = el("label", null, label); l.htmlFor = s.id; d.appendChild(l); d.appendChild(s); return d; }
+  function kindOf(d) { return A.kindOf(d); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   // What the name of the effect column says about its scale; "" when it says nothing.
   function scaleOf(h) { h = String(h || "").toLowerCase().replace(/[^a-z0-9]/g, ""); var log = /^(log|ln)/.test(h), s = h.replace(/^(log|ln)/, ""), m = /^(or|oddsratio)$/.test(s) ? "OR" : /^(rr|riskratio)$/.test(s) ? "RR" : /^(hr|hazardratio)$/.test(s) ? "HR" : /^(irr|rateratio|ratio)$/.test(s) ? "ratio" : ""; return m ? (log ? "log" : "") + m : /^(yi|te|smd|md|g|d|gi|hedges|hedgesg|cohensd|diff|meandifference|rd)$/.test(h) ? "difference" : ""; }
@@ -83,6 +84,10 @@
       if (c.est !== undefined && c.kind!=='smd-groups' && c.kind!=='paired-md') { c.scale = val("col-scale"); if (!c.scale) { trouble.appendChild(el("div", "msg warn", "Say what kind of effect the column \"" + (H[val("col-est")] || "") + "\" holds. A ratio and its logarithm look alike, so the page does not guess.")); document.getElementById("col-scale").focus(); return; } }
       if (val("col-people")) c.people = val("col-people");
       if (val("col-counts")) c.counts = val("col-counts");
+      // Only the rows were chosen: the boxes still show the page's own guess. Writing that guess into the data as "matched by the
+      // reader" would drop the page's warnings (for example about repeated "Std err" headings) and credit the choice to the reader.
+      var untouched = d.type && !Object.keys(now.columns).length && c.kind === kindOf(d) && ASK[c.kind].every(function (k) { var v = val("col-" + k); return v === "" ? d.mapping[k] === undefined : d.mapping[k] !== undefined && Number(v) === d.mapping[k]; }) && (c.est === undefined || c.scale === scaleOf(H[c.est])) && !c.people && !c.counts && ["definition", "rho", "measure"].every(function (k) { return !c[k]; });
+      if (untouched) { o.apply(A.withReading(o.text, { columns: {}, rows: f }), JSON.stringify(f) !== JSON.stringify(now.rows), f.map(function (x) { return x.value; }).join(", ")); return; }
       o.apply(A.withReading(o.text, { columns: c, rows: f }), JSON.stringify(f) !== JSON.stringify(now.rows), f.map(function (x) { return x.value; }).join(", "));
     }));
     if (now.rows.length || Object.keys(now.columns).length) r.appendChild(btn("Back to the page's own reading", "col-auto", function () { o.apply(A.withReading(o.text, null), now.rows.length > 0, ""); }));
