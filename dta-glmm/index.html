@@ -267,12 +267,13 @@
         "  true = c(rbind(dat$TP, dat$TN)), n = c(rbind(dat$TP + dat$FN, dat$FP + dat$TN)))",
         "long <- long[long$n > 0, ]",
         (oneGroup ? "# Some studies report one group only. lme4 then stops (\"number of observations < number of random effects\")\n# unless this check is switched off; the model is still identified.\n" : "") +
-        "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + (oneGroup ? ",\n  control = glmerControl(check.nobs.vs.nRE = \"ignore\"))" : ")"),
+        "# tolPwrss tightens lme4's inner (PIRLS) tolerance from its default 1e-7; at the default glmer stops slightly short of the\n# Laplace optimum (the page's log-likelihood is the higher one, and lme4's own objective agrees once tolPwrss is 1e-10 or smaller).\n" +
+        "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + ",\n  control = glmerControl(" + (oneGroup ? "check.nobs.vs.nRE = \"ignore\", " : "") + "tolPwrss = 1e-10))",
         "summary(fit)", "plogis(fixef(fit))                       # summary sensitivity and specificity",
         "plogis(confint(fit, parm = \"beta_\", method = \"Wald\", level = " + f.level + "))", "VarCorr(fit)", "",
         "# Page result (logit scale): sensitivity " + f.logitSens.estimate + " (SE " + f.logitSens.se + "), specificity " + f.logitSpec.estimate + " (SE " + f.logitSpec.se + ")",
         "# Between-study variances " + f.between.varSens + " and " + f.between.varSpec + ", correlation " + f.between.corr + "; log-likelihood " + f.logLik];
-      if (f.nAGQ === 1) L.push("# glmer stops a little before the optimum that the page reaches; expect agreement to about 1e-4 on the", "# logit estimates and 1e-3 on the variances (more when the covariance matrix is on its boundary).");
+      if (f.nAGQ === 1) L.push("# With tolPwrss = 1e-10 glmer reaches the page's optimum; expect agreement to about 1e-5 on the logit estimates", "# (less when the covariance matrix is on its boundary).");
       else L.push("# The page used " + f.nAGQ + " x " + f.nAGQ + " quadrature points. glmer can only use the Laplace approximation (nAGQ = 1) for", "# this model, so its numbers differ slightly; Stata metandi and SAS NLMIXED use quadrature.");
       return L.join("\n") + "\n";
     }
