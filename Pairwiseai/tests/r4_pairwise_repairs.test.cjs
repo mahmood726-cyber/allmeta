@@ -43,3 +43,8 @@ test('Gauss-Hermite nodes are distinct and integrate x^8 exactly (the old genera
     assert.ok(Math.abs(m8 / (105 * sp / 16) - 1) < 1e-10, 'n=' + n);
   }
 });
+test('profile-likelihood tau2 is converged: weights match metafor to 1e-8 (k=3, tau2 at the boundary; R 47.97441364605544)', () => {
+  const t = m.estimateTau2_ProfileLikelihood([-0.05, 0.18, 0.35], [0.04, 0.09, 0.0625]).tau2;
+  const v = [0.04, 0.09, 0.0625], w = v.map((x) => 1 / (x + t)), sw = w.reduce((a, b) => a + b);
+  assert.ok(Math.abs(100 * w[0] / sw - 47.97441364605544) < 1e-8);
+});

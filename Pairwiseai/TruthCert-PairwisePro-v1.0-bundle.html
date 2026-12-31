@@ -3905,7 +3905,7 @@ function estimateTau2_REML_local(e, t, n = 100, a = 1e-8) {
   }
 }
 
-function estimateTau2_ProfileLikelihood(e, t, n = null, a = 50) {
+function estimateTau2_ProfileLikelihood(e, t, n = null, a = 200) {
   // One study: tau2 is not identifiable. Say so with the conventional 0 (metafor's REML gives 0) instead of an arbitrary optimizer value.
   if (e.length < 2) return {
     tau2: 0,
@@ -3935,7 +3935,7 @@ function estimateTau2_ProfileLikelihood(e, t, n = null, a = 50) {
   let d = Math.max(0, o - r / 50),
     c = o + r / 50;
   const u = (1 + Math.sqrt(5)) / 2;
-  for (let e = 0; e < a && !(c - d < 1e-8); e++) {
+  for (let e = 0; e < a && !(c - d < 1e-13); e++) {
     const e = c - (c - d) / u,
       t = d + (c - d) / u;
     s(e) > s(t) ? c = t : d = e
