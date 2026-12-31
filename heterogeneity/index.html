@@ -610,7 +610,8 @@
       const labelled = new Set();
       for (const i of order) {
         const p = points[i]; if (!visible(p)) continue;
-        const px = x(p.x), py = y(p.y), w = 7.2 * String(p.label).length;
+        p._txt = baujatLabelText(p.label);
+        const px = x(p.x), py = y(p.y), w = 7.2 * p._txt.length;
         const left = px + 8 + w > L + plotW;
         const box = { x0: left ? px - 8 - w : px + 8, x1: left ? px - 8 : px + 8 + w, y0: py - 9, y1: py + 5 };
         const hitsPoint = points.some((q, j) => j !== i && x(q.x) + 6 > box.x0 && x(q.x) - 6 < box.x1 && y(q.y) + 6 > box.y0 && y(q.y) - 6 < box.y1);
@@ -621,7 +622,7 @@
         if (!visible(p)) return;
         parts.push("<circle cx=\""+x(p.x)+"\" cy=\""+y(p.y)+"\" r=\"5\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.8\"><title>"+escapeXml(p.label)+"</title></circle>");
         if (labelled.has(i))
-          parts.push("<text x=\""+(x(p.x)+(p._left ? -8 : 8))+"\" y=\""+(y(p.y)+4)+"\" font-size=\"13\" fill=\"#15181d\""+(p._left ? " text-anchor=\"end\"" : "")+">"+escapeXml(p.label)+"</text>");
+          parts.push("<text x=\""+(x(p.x)+(p._left ? -8 : 8))+"\" y=\""+(y(p.y)+4)+"\" font-size=\"13\" fill=\"#15181d\""+(p._left ? " text-anchor=\"end\"" : "")+">"+escapeXml(p._txt)+"</text>");
       });
       // Labels that would overprint are left out. Say how many, in the figure and under it, so a saved figure is not silently partial.
       const shownPoints=points.filter(visible).length, unlabelled=shownPoints-labelled.size;
@@ -632,6 +633,8 @@
       return parts.join("");
     }
 
+    // A printed Baujat label is at most 28 characters (ellipsis after that); the full text stays in the point's tooltip.
+    function baujatLabelText(l) { const c = Array.from(String(l)); return c.length > 28 ? c.slice(0, 27).join("").trimEnd() + "\u2026" : c.join(""); }
     const LOO_PM_NOTE = "Each leave-one-out fit has 9 studies, fewer than the 10 that DerSimonian-Laird needs here: the leave-one-out rows (μ, CI, τ²) and the Baujat influence axis use Paule-Mandel, while the full analysis uses DerSimonian-Laird.";
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
