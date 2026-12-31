@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
+  var activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
   function $(id) { return document.getElementById(id); }
   function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -9,7 +9,7 @@
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { if (typeof obj[k] === "string") b[k] = obj[k]; });
     if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
     E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
-    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "RR", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
+    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object"; }).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
     if (obj.votes && typeof obj.votes === "object") Object.keys(obj.votes).forEach(function (m) { var r = E.merge(b.votes, m, obj.votes[m]); b.votes = r.votes; });
     if (obj.rec && typeof obj.rec === "object") { Object.keys(b.rec).forEach(function (k) { if (typeof obj.rec[k] === "string") b.rec[k] = obj.rec[k]; }); if (b.rec.type && !E.recOf(b.rec.type)) b.rec.type = ""; }
     return b;
@@ -33,7 +33,7 @@
       function inp(k, type, label) { var n = el("input", { type: type || "text", value: x[k] }); n.setAttribute("aria-label", label); n.addEventListener("input", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
       function sel(k, opts, label) { var n = el("select", {}); opts.forEach(function (o) { n.appendChild(el("option", { value: o[0], text: o[1] })); }); n.value = x[k]; n.setAttribute("aria-label", label); n.addEventListener("change", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
       var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.outcomes.splice(i, 1); renderOutcomes(); changed(); });
-      tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["", "Choose"], ["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
+      tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["", "Choose"], ["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["", "Choose"], ["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
         el("td", {}, [inp("effect", "text", "Effect")]), el("td", {}, [inp("ciLo", "text", "CI low")]), el("td", {}, [inp("ciHi", "text", "CI high")]), el("td", {}, [inp("baseline", "text", "Baseline per 1000")]), el("td", { id: "o-res-" + i }), el("td", {}, [rm])]));
       showOut(i);
     });
@@ -75,7 +75,7 @@
     $("r-type").addEventListener("change", function () { state.rec.type = $("r-type").value; changed(); });
     ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).addEventListener("input", function () { state.rec[k] = $("r-" + k).value; changed(true); }); });
     $("f-thr").addEventListener("input", function () { var v = parseFloat($("f-thr").value); if (v > 0 && v <= 100) { state.threshold = v / 100; changed(); } });
-    $("btn-addout").addEventListener("click", function () { state.outcomes.push({ outcome: "", kind: "", effectType: "RR", effect: "", ciLo: "", ciHi: "", baseline: "" }); renderOutcomes(); changed(); });
+    $("btn-addout").addEventListener("click", function () { state.outcomes.push({ outcome: "", kind: "", effectType: "", effect: "", ciLo: "", ciHi: "", baseline: "" }); renderOutcomes(); changed(); });
     $("in-sof").addEventListener("change", function () { readFile($("in-sof"), function (o) { sofSnap = o; var r = E.fromSof(o, 0), s = $("sof-outcome"); s.textContent = ""; r.outcomes.forEach(function (n, i) { s.appendChild(el("option", { value: String(i), text: n || "Outcome " + (i + 1) })); }); $("in-msg").textContent = r.outcomes.length ? "Loaded " + r.outcomes.length + " outcome(s). Pick one and press Use this outcome." : "No outcomes found in that file."; }); });
     $("btn-sof").addEventListener("click", function () {
       if (!sofSnap) { $("in-msg").textContent = "Load a SoF file first."; return; }
@@ -94,12 +94,15 @@
     });
     $("btn-vsheet").addEventListener("click", function () {
       var name = $("v-name").value.trim(); if (!name) { $("v-name").focus(); return; }
+      if (E.badName(name)) { $("in-msg").textContent = "That member name cannot be used; choose another."; return; }
+      activeMember = name;
       var mine = (state.votes[name] || {}), tb = $("t-vs").tBodies[0]; tb.textContent = ""; $("v-sheet").hidden = false;
       E.CRITERIA.forEach(function (c) { var s = el("select", {}); fillOptions(s, c.options, "No vote"); s.value = mine[c.id] || ""; s.setAttribute("aria-label", c.label + " vote");
-        s.addEventListener("change", function () { var r = E.merge(state.votes, name, {}); state.votes = r.votes; if (s.value) state.votes[name][c.id] = s.value; else delete state.votes[name][c.id]; changed(); });
+        s.addEventListener("change", function () { var r = E.merge(state.votes, name, {}); state.votes = r.votes; if (!state.votes[name]) return; if (s.value) state.votes[name][c.id] = s.value; else delete state.votes[name][c.id]; changed(); });
         tb.appendChild(el("tr", {}, [el("td", { text: c.label }), el("td", {}, [s])])); });
     });
-    $("btn-vexport").addEventListener("click", function () { var name = $("v-name").value.trim(); if (!name) { $("v-name").focus(); return; } download("votes-" + name.replace(/[^A-Za-z0-9]+/g, "-") + ".json", "application/json", JSON.stringify({ _schema: "etd-votes-v1", member: name, votes: state.votes[name] || {} }, null, 2)); });
+    $("v-name").addEventListener("input", function () { activeMember = ""; $("v-sheet").hidden = true; });
+    $("btn-vexport").addEventListener("click", function () { var name = activeMember; if (!name) { $("in-msg").textContent = "Press Fill my votes for this name first."; return; } download("votes-" + name.replace(/[^A-Za-z0-9]+/g, "-") + ".json", "application/json", JSON.stringify({ _schema: "etd-votes-v1", member: name, votes: state.votes[name] || {} }, null, 2)); });
     $("v-import").addEventListener("change", function () { readFile($("v-import"), function (o) { var r = E.merge(state.votes, o && o.member, o && o.votes); if (!r.taken) { $("in-msg").textContent = "No votes found in that file."; return; } state.votes = r.votes; changed(); $("in-msg").textContent = "Took " + r.taken + " vote(s) from " + o.member + "."; }); });
     $("b-md").addEventListener("click", function () { download("etd-" + slug() + ".md", "text/markdown", E.toMarkdown(state)); });
     $("b-doc").addEventListener("click", function () { download("etd-" + slug() + ".doc", "application/msword", "<html><head><meta charset=\"utf-8\"><title>EtD</title></head><body>" + E.toHtml(state) + "</body></html>"); });

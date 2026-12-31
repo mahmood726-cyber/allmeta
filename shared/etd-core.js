@@ -96,6 +96,8 @@
     CRITERIA.forEach(function (c) { var j = judgement(state, c.id); if (!j) unset.push(c.label); else if (j === NA) dk.push(c.label); });
     if (unset.length) out.push({ level: "note", text: unset.length + " of 12 criteria have no judgement yet: " + unset.join(", ") + "." });
     if (dk.length) out.push({ level: "note", text: "Judged \"Don't know\": " + dk.join(", ") + ". Say in the evidence column what would settle it." });
+    var bt = tally(state.votes, "balance", state.threshold);
+    if (bt.n > 0 && !bt.agreed) out.push({ level: "warn", text: "Panel votes on the balance of effects are below the agreement level (" + Math.round(bt.share * 100) + "% for the leading answer, level " + Math.round(bt.threshold * 100) + "%). Record how the disagreement was settled." });
     if (!rt) { out.push({ level: "note", text: "No recommendation chosen yet." }); return out; }
     var cert = judgement(state, "certainty"), bal = score(state, "balance"), sg = suggest(state);
     if (rt.strong && (cert === "low" || cert === "verylow" || cert === "none") && !str(r.paradigmatic).trim())
@@ -109,8 +111,6 @@
         out.push({ level: "note", text: "Recommending for the intervention while " + CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + " is judged '" + optOf(id, judgement(state, id)).label.toLowerCase() + "': say why in the rationale." }); });
     }
     if (!rt.strong && rt.dir !== 0 && !str(r.conditions).trim()) out.push({ level: "note", text: "A conditional recommendation should say under what conditions it applies." });
-    var bt = tally(state.votes, "balance", state.threshold);
-    if (bt.n > 0 && !bt.agreed) out.push({ level: "warn", text: "Panel votes on the balance of effects are below the agreement level (" + Math.round(bt.share * 100) + "% for the leading answer, level " + Math.round(bt.threshold * 100) + "%). Record how the disagreement was settled." });
     return out;
   }
 
@@ -183,7 +183,7 @@
     if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > e || e > h) return null;   // an estimate outside its own interval is a typing slip
     var f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
     var crosses = l <= 1 && h >= 1;
-    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, capped: type === "RR" && b * h > 1 };
+    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
   }
   // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
   // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
@@ -192,17 +192,20 @@
     if (!a) return name + ": absolute effect not computed (needs RR, OR or HR inside its interval, written with a decimal point, and a baseline risk per 1,000 between 0 and 1,000).";
     var w = function (d) { return d === 0 ? "0" : Math.abs(d) + (d < 0 ? " fewer" : " more"); };
     var t = name + ": " + w(a.diff) + (a.diff === 0 ? " fewer or more" : "") + " per 1,000 (95% CI " + w(a.diffLo) + " to " + w(a.diffHi) + "; from " + a.baseline + " per 1,000)";
-    if (a.crosses) t += "; the interval includes no effect, so both a benefit and a harm are possible";
+    if (a.touches) t += "; the interval ends at no effect, so no difference cannot be ruled out";
+    else if (a.crosses) t += "; the interval includes no effect, so both a benefit and a harm are possible";
     else if (o.kind === "harm" || o.kind === "benefit") t += ", " + ((o.kind === "harm") === (num(o.effect) < 1) ? "a desirable" : "an undesirable") + " effect";
     else t += "; say whether the event is good or bad";
     if (a.capped) t += ". The risk ratio takes the risk above 1,000 per 1,000 at this baseline, so it was stopped there; check the baseline";
     return t + ".";
   }
 
+  // A member name that would clash with an inherited property ("__proto__", "constructor", "toString", ...) is refused.
+  function badName(n) { n = str(n).trim(); return !n || n in Object.prototype || n.length > 80; }
   // Merge one member's exported votes into the panel's votes. Returns the new votes object and the number of answers taken.
   function merge(votes, member, theirs) {
     var out = {}, k, taken = 0; for (k in (votes || {})) if (Object.prototype.hasOwnProperty.call(votes, k)) out[k] = Object.assign({}, votes[k]);
-    var name = str(member).trim(); if (!name || name === "__proto__" || name === "constructor" || name === "prototype") return { votes: out, taken: 0 };
+    var name = str(member).trim(); if (badName(name)) return { votes: out, taken: 0 };
     out[name] = out[name] || {};
     CRITERIA.forEach(function (c) { var v = theirs && theirs[c.id]; if (v && optOf(c.id, v)) { out[name][c.id] = v; taken++; } });
     return { votes: out, taken: taken };
@@ -210,20 +213,22 @@
 
   function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
+  // Markdown: user text may not carry raw HTML or break a table cell.
+  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
   function toMarkdown(state) {
     var L = [], r = state.rec || {}, rt = recOf(r.type);
-    L.push("# " + (str(state.title) || "Evidence to Decision"), "");
+    L.push("# " + (md(state.title) || "Evidence to Decision"), "");
     L.push("DRAFT prepared for the guideline panel. The panel decides; nothing below is a recommendation until the panel adopts it.", "");
-    [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].forEach(function (p) { if (str(p[1]).trim()) L.push("- **" + p[0] + ":** " + str(p[1]).trim()); });
-    if (state.outcomes && state.outcomes.length) { L.push("", "## Absolute effects", ""); state.outcomes.forEach(function (x) { L.push("- " + outcomeLine(x)); }); }
+    [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].forEach(function (p) { if (str(p[1]).trim()) L.push("- **" + p[0] + ":** " + md(str(p[1]).trim())); });
+    if (state.outcomes && state.outcomes.length) { L.push("", "## Absolute effects", ""); state.outcomes.forEach(function (x) { L.push("- " + md(outcomeLine(x))); }); }
     L.push("", "## Judgements", "", "| Criterion | Judgement | Panel votes | Evidence | Additional considerations |", "|---|---|---|---|---|");
     CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
       if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
-      L.push("| " + c.label + " | " + label(c.id, cc.judgement) + " | " + vs + " | " + str(cc.evidence).replace(/\|/g, "/").replace(/\n/g, " ") + " | " + str(cc.considerations).replace(/\|/g, "/").replace(/\n/g, " ") + " |"); });
+      L.push("| " + c.label + " | " + label(c.id, cc.judgement) + " | " + vs + " | " + md(cc.evidence) + " | " + md(cc.considerations) + " |"); });
     L.push("", "## Recommendation (draft)", "");
-    if (rt) { L.push("**" + rt.label + "**", "", wording(state), ""); } else L.push("Not yet chosen by the panel.", "");
-    [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + str(p[1]).trim(), ""); });
-    var ck = check(state); if (ck.length) { L.push("## Open points", ""); ck.forEach(function (c) { L.push("- " + c.text); }); }
+    if (rt) { L.push("**" + rt.label + "**", "", md(wording(state)), ""); } else L.push("Not yet chosen by the panel.", "");
+    [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + md(str(p[1]).trim()), ""); });
+    var ck = check(state); if (ck.length) { L.push("## Open points", ""); ck.forEach(function (c) { L.push("- " + md(c.text)); }); }
     return L.join("\n");
   }
   function toHtml(state) {
@@ -244,6 +249,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);

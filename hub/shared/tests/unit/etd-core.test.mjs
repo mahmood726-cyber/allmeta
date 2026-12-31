@@ -100,7 +100,7 @@ test('pasted HTML is escaped in the HTML export and the pipe is neutralised in M
   const s=E.blank(); s.title='<img src=x onerror=alert(1)>'; s.criteria.problem.evidence='a|b <script>x</script>'; s.rec.rationale='<b>r</b>';
   s.outcomes=[{outcome:'<i>o</i>',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',kind:'harm'}];
   const h=E.toHtml(s); assert.doesNotMatch(h,/<img|<script|<b>|<i>/); assert.match(h,/&lt;img/);
-  const m=E.toMarkdown(s); assert.match(m,/a\/b/);
+  const m=E.toMarkdown(s); assert.match(m,/a\\\|b/);
 });
 test('exports carry the draft notice and leave an unchosen recommendation unchosen',()=>{
   const m=E.toMarkdown(E.blank()); assert.match(m,/The panel decides/); assert.match(m,/Not yet chosen by the panel/);
@@ -124,4 +124,23 @@ test('fromHta: dominance is said from the increments, not from a negative ICER',
   assert.match(E.fromHta({icer_per_qaly:-5000,incremental_cost:500,incremental_qaly:-0.1}).evidence,/is dominated/);
   assert.match(E.fromHta({icer_per_qaly:5000,incremental_cost:-500,incremental_qaly:-0.1}).evidence,/saved per QALY lost/);
   assert.match(E.fromHta({icer_per_qaly:-5000}).evidence,/negative/);
+});
+test('member names that clash with inherited properties are refused and nothing is polluted',()=>{
+  ['__proto__','constructor','toString','hasOwnProperty',''].forEach(n=>{assert.equal(E.badName(n),true); const r=E.merge({},n,{balance:'fi'}); assert.equal(r.taken,0);});
+  assert.equal(E.badName('Ann'),false); assert.equal(({}).balance,undefined);
+});
+test('an interval that ends at no effect is worded as touching it, not as a harm and a benefit',()=>{
+  const l=E.outcomeLine({outcome:'X',effectType:'RR',effect:0.8,ciLo:0.5,ciHi:1,baseline:100,kind:'harm'});
+  assert.match(l,/ends at no effect/); assert.doesNotMatch(l,/both a benefit and a harm/);
+});
+test('vote disagreement is reported even before a recommendation is chosen',()=>{
+  const s=E.blank(); s.votes={a:{balance:'fi'},b:{balance:'fc'}}; s.threshold=0.8;
+  assert.ok(E.check(s).some(c=>/below the agreement level/.test(c.text)));
+});
+test('markdown export neutralises raw HTML and table pipes without changing the text',()=>{
+  const s=E.blank(); s.title='<img src=x onerror=1>'; s.criteria.problem.evidence='a|b'; const m=E.toMarkdown(s);
+  assert.doesNotMatch(m,/<img/); assert.match(m,/&lt;img/); assert.match(m,/a\\\|b/);
+});
+test('recommending against is not weakened by low acceptability or feasibility',()=>{
+  assert.equal(E.suggest(st({balance:'fc',certainty:'high',accept:'no',feasible:'no'})).rec,'strong_against');
 });
