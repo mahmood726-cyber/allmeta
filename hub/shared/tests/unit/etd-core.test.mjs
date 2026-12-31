@@ -240,3 +240,10 @@ test('pooled results: ratios become rows, other scales and an unnamed ratio beco
   assert.equal(b.updated,1); assert.equal(b.added,1); assert.equal(b.outcomes.length,2); assert.equal(b.outcomes[0].effect,'0.8'); assert.equal(b.outcomes[0].kind,'harm'); assert.equal(b.outcomes[0].baseline,'100');
   const many=E.fromPooled(Array.from({length:52},(_,i)=>P({label:'o'+i})),[]); assert.equal(many.outcomes.length,50); assert.equal(many.left,2);
 });
+
+test('HTA hand-off: a null discount rate over a one-year frame is "not applicable", over a longer frame it is missing, and 0 stays 0', () => {
+  const t=(o)=>E.niceCheck(E.keepHta(o),'NHS').map(c=>c.text).join('|');
+  assert.match(t({source:'hta',discount_rate:null,horizon_years:1}),/no discounting was applied because the time frame is one year or less/); assert.doesNotMatch(t({source:'hta',discount_rate:null,horizon_years:1}),/not recorded \(3\.5/);
+  assert.match(t({source:'hta',discount_rate:null,horizon_years:5}),/discount rate is not recorded/); assert.match(t({source:'hta',discount_rate:0,horizon_years:5}),/is 0%/);
+  assert.equal(E.keepHta({discount_rate:null}).discount_na,undefined);
+});
