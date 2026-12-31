@@ -20,11 +20,13 @@ test('MID ranking does not punish whichever treatment is the reference', async (
   const second = await page.evaluate(() => ({ ref: AppState.results.reference, rows: AppState.midRankingResult.rankings.map(r => ({ t: r.treatment, mid: r.midPscore, best: r.pMeaningfullyBest })) }));
   expect(second.ref).toBe(other);
   const after = second.rows.find(r => r.t === other);
-  // Same treatment, same data: choosing it as reference must not collapse its MID score (the pairwise draws ignore covariance, so some shift is inherent).
-  expect(Math.abs(after.mid - before.mid)).toBeLessThan(0.15);
-  expect(Math.abs(after.best - before.best)).toBeLessThan(0.2);
+  // Same treatment, same data: choosing it as reference must not collapse its MID score (the effects are drawn jointly with their covariances, so only simulation error is left; separate draws moved P(meaningfully best) of TNK from 0.33 to 0.25).
+  expect(Math.abs(after.mid - before.mid)).toBeLessThan(0.05);
+  expect(Math.abs(after.best - before.best)).toBeLessThan(0.06);
   // The old reference must not be inflated either.
   const oldBefore = first.rows.find(r => r.t === first.ref).mid;
   const oldAfter = second.rows.find(r => r.t === first.ref).mid;
-  expect(Math.abs(oldAfter - oldBefore)).toBeLessThan(0.15);
+  expect(Math.abs(oldAfter - oldBefore)).toBeLessThan(0.05);
+  // every treatment, not only the two that swap places
+  for (const r of first.rows) { const s2 = second.rows.find(x => x.t === r.t); expect(Math.abs(s2.mid - r.mid)).toBeLessThan(0.05); expect(Math.abs(s2.best - r.best)).toBeLessThan(0.06); }
 });

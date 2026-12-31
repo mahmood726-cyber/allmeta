@@ -3670,11 +3670,29 @@ const seedVal=AppState.rankingSeed||0x9E3779B9;
 let s=[seedVal>>>0,(seedVal*2654435761)>>>0,(seedVal*2246822519)>>>0,(seedVal*3266489917)>>>0];
 function xoshiro(){let t=s[1]<<9,r;s[2]^=s[0];s[3]^=s[1];s[1]^=s[2];s[0]^=s[3];s[2]^=t;s[3]=(s[3]<<11)|(s[3]>>>21);r=s[0]+s[3];return(r>>>0)/4294967296;}
 function rnorm(){let u,v,ss;do{u=2*xoshiro()-1;v=2*xoshiro()-1;ss=u*u+v*v}while(ss>=1||ss===0);return u*Math.sqrt(-2*Math.log(ss)/ss);}
+// Joint draws: effects against a common reference are correlated. Drawing each one on its own (the earlier behaviour, kept only when
+// no covariance matrix is at hand) made the ranking depend on which treatment was the reference.
+let cholL=null,cholPos=null,cholM=0,zJoint=null;
+{const er=nmaResults.results?.effects,trts=nmaResults.results?.treatments,V=er?.vcov,cf=er?.correctionFactor||1;
+if(Array.isArray(V)&&Array.isArray(trts)&&V.length===trts.length-1&&trts[0]===refTrt){
+const pos=ranking.map(r=>trts.indexOf(r.treatment)-1);
+if(pos.every((j,i)=>!validMask[i]||j>=0||ranking[i].treatment===refTrt)){
+const m=V.length,L=Array.from({length:m},()=>new Float64Array(m));let ok=true;
+for(let a=0;a<m&&ok;a++)for(let b=0;b<=a;b++){let sum=(V[a]?.[b]??NaN)*cf;for(let k=0;k<b;k++)sum-=L[a][k]*L[b][k];if(!Number.isFinite(sum)){ok=false;break}if(a===b)L[a][a]=Math.sqrt(Math.max(0,sum));else L[a][b]=L[b][b]>1e-12?sum/L[b][b]:0}
+if(ok){cholL=L;cholPos=pos;cholM=m;zJoint=new Float64Array(m)}
+}}}
 const midRankProbs=Array.from({length:T},()=>new Float64Array(T));
 const pMeaningfullyBest=new Float64Array(T);
 const meanMidRank=new Float64Array(T);
 for(let sim=0;sim<nSim;sim++){
-const sampled=effects.map((e,i)=>validMask[i]?(ses[i]>0?e+ses[i]*rnorm():e):0);
+let sampled;
+if(cholL){
+// one joint draw of all effects against the reference, with their covariances, so the result does not depend on the reference chosen
+for(let k=0;k<cholM;k++)zJoint[k]=rnorm();
+sampled=effects.map((e,i)=>{if(!validMask[i])return 0;const j=cholPos[i];if(j<0)return e;let x=e;for(let k=0;k<=j;k++)x+=cholL[j][k]*zJoint[k];return x});
+}else{
+sampled=effects.map((e,i)=>validMask[i]?(ses[i]>0?e+ses[i]*rnorm():e):0);
+}
 const wins=new Float64Array(T);
 for(let a=0;a<T;a++){
 if(!validMask[a])continue;
