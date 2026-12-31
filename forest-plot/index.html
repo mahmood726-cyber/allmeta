@@ -932,7 +932,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
       // names longer still are shortened, with the full text as a tooltip).
       const groupNames = lab.re || O.subgroupShow === false ? [] : studies.map(s => s.group || "");
-      const longest = Math.max(0, ...studies.map((s, i) => labelWidth(nameOf(s, i))), ...groupNames.map(g => (g.length > 18 ? 1.1 : 0) * labelWidth(g)));
+      // the study labels' own size and weight (labelWidth measures 12px regular), so a larger or bold label is not clipped
+      const labScale = (Number(labSize) > 0 ? Number(labSize) / 12 : 1) * (O.labelBold ? 1.08 : 1);
+      const labW = t => labelWidth(t) * labScale;
+      const longest = Math.max(0, ...studies.map((s, i) => labW(nameOf(s, i))), ...groupNames.map(g => (g.length > 18 ? 1.1 : 0) * labelWidth(g)));
       // text shortened to a width in px (font size fs), the full text kept as a tooltip
       const fitText = (t, w, fs) => {
         const wide = q => { const n = String(q).length; return (n <= 18 ? 0.6 * n * 12 : labelWidth(q)) * fs / 12; };
@@ -943,9 +946,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       };
       const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16)) + od("leftPad", 0);
       const labelText = t => {
-        if (labelWidth(t) <= LEFT - 16) return escapeXml(t);
+        if (labW(t) <= LEFT - 16) return escapeXml(t);
         const c = Array.from(String(t));
-        while (c.length > 1 && labelWidth(c.join("") + "\u2026") > LEFT - 16) c.pop();
+        while (c.length > 1 && labW(c.join("") + "\u2026") > LEFT - 16) c.pop();
         return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
       };
       const rowH = od("rowHeight", 22);
