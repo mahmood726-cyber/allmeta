@@ -369,7 +369,7 @@
     state = { type: det.type, measure: fx.measure, table: table, det: det, fx: fx, an: an };
     // 4 results
     var p4 = panel("Result", 4), S = an.shown;
-    var fp = A.figures(S.lo, S.hi);
+    var fp = A.figures(S.lo, S.hi, fx.scale === "logit" ? undefined : fx.scale === "log" ? 1 : 0);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
     p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
