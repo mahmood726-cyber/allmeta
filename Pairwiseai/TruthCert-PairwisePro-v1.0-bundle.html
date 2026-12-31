@@ -8016,6 +8016,12 @@ function bcaBootstrapCI(e, t, n = .05, a = 2e3) {
   }
 }
 
+// One reading of the fragility contract {available, fragility_index, reason}: the Fragility Index as a number,
+// or null when it is unavailable or not applicable (so nothing downstream scores it).
+function pwFragilityValue(f) {
+  return f && f.available && "number" == typeof f.fragility_index && isFinite(f.fragility_index) ? f.fragility_index : null
+}
+
 function fragilityIndex(e, t) {
   if ("binary" !== AppState.settings.dataType) return {
     available: !1,
@@ -8027,8 +8033,8 @@ function fragilityIndex(e, t) {
     reason: "Requires at least 2 studies with binary outcomes"
   };
   if (!(t && t.p_value < .05)) return {
-    available: !0,
-    fragility_index: 0,
+    available: !1,
+    reason: "Result is not statistically significant; Fragility Index not applicable",
     interpretation: "Result is not statistically significant; Fragility Index not applicable",
     reverse_fragility: null
   };
@@ -16104,12 +16110,12 @@ function buildThreatLedger(e, t) {
       good: 3,
       moderate: 1
     },
-    g = h.fi;
+    g = pwFragilityValue(h);
   n.push({
     name: "Fragility Index",
-    status: ">50" === g || g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
-    detail: void 0 !== g ? `FI = ${g}` : "N/A (non-binary)",
-    weight: void 0 !== g && ">50" !== g && g < v.good ? 1 : 0
+    status: null === g ? "na" : g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
+    detail: null !== g ? `FI = ${g}` : "N/A (" + sanitizeHTML(String(h.reason || "not available")) + ")",
+    weight: null !== g && g < v.good ? 1 : 0
   });
   const f = e.predictionInterval || {};
   n.push({
@@ -16170,8 +16176,8 @@ function determineSeverity(e, t) {
   const d = s.breakdown?.good || .3;
   o("Low breakdown point", a.lowBreakdown || 1, (e.breakdownPoint?.fractionNull || 0) < d);
   const c = s.fragility?.good || 3,
-    u = e.fragilityIndex?.fi;
-  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
+    u = pwFragilityValue(e.fragilityIndex);
+  o("Low fragility", a.lowFragility || 1, null !== u && u < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
   const p = s.influence?.maxFlagged || 2;
   return o("Multiple influential", a.highInfluence || 1, (e.influence?.nFlagged || 0) >= p), {
     total: r,
@@ -19764,7 +19770,7 @@ function runTruthCertAnalysis() {
       }),
       o = i(() => trimAndFill(a, s, "auto", "L0", 100, AppState.settings.tau2Method), {}),
       l = i(() => breakdownPoint(n, t, C), {}),
-      d = i(() => fragilityIndex(n, C), {}),
+      d = i(() => fragilityIndex(n, t), {}),
       c = i(() => permutationCI(n, C), {}),
       u = i(() => rhoSweep(n, void 0, C), []),
       p = i(() => calcOIS(n, C), {}),
@@ -19892,7 +19898,7 @@ function renderVerdictPanel() {
     name: "Verdict Safe",
     pass: "NOT ASSESSED" === e.verdict.verdict ? null : "UNCERTAIN" !== e.verdict.verdict
   }];
-  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: needs an MCID)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${Math.round(e.results.ois.effectiveN).toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
+  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: needs an MCID)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${Math.round(e.results.ois.effectiveN).toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = null !== pwFragilityValue(e.results.fragilityIndex) ? `<p><strong>FI = ${pwFragilityValue(e.results.fragilityIndex)}</strong></p>` : `<p>${sanitizeHTML(String(e.results.fragilityIndex.reason || "Fragility Index not available"))}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
 }
 
 function populateHTADropdowns() {
