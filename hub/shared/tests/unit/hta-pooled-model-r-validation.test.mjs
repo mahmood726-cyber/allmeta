@@ -1,0 +1,94 @@
+// HTA pooledModel.js (pooled effect -> two-strategy Markov model) against base R (HTA/validation/pooled-model-reference.R),
+// plus checks that need no R: a ratio of 1 changes nothing, hand-worked one-cycle totals, effect-measure directions, errors.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadHTA, CORE, relDiff } from './_hta_load.mjs';
+
+const { PooledModel: M } = loadHTA([...CORE, 'engine/pooledModel.js'], ['PooledModel']);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const fxPath = path.join(here, 'hta-pooled-model-r-validation.json');
+const near = (got, want, tol, msg) => assert.ok(relDiff(got, want) <= tol || Math.abs(got - want) <= tol, `${msg}: ${got} vs R ${want}`);
+
+const base = () => ({ effect: { measure: 'HR', logEst: Math.log(0.7), se: 0.1, tau2: 0.01 }, baseline: { pEvent: 0.15, dBg: 0.02, dProg: 0.2 },
+  costs: { drugInt: 6000, drugComp: 500, well: 800, prog: 4000 }, utilities: { well: 0.85, prog: 0.6 },
+  settings: { horizon: 20, counting: 'life-table', discountCosts: 0.035, discountQalys: 0.035 },
+  uncertainty: { pEvent: 0.02, dProg: 0.03, dBg: 0.005, uWell: 0.03, uProg: 0.05, cWell: 100, cProg: 600, drugInt: 600, drugComp: 50 } });
+
+test('effect measures act on the progression probability in the right direction', () => {
+  assert.ok(Math.abs(M.applyEffect('HR', 0.15, 0.5) - (1 - Math.sqrt(0.85))) < 1e-15);   // hazard ratio scales the rate, not the probability
+  assert.ok(Math.abs(M.applyEffect('RR', 0.15, 0.5) - 0.075) < 1e-15);
+  assert.ok(Math.abs(M.applyEffect('OR', 0.2, 0.5) - (0.125 / 1.125)) < 1e-15);        // odds 0.25 x 0.5
+  assert.ok(M.applyEffect('HR', 0.15, 0.5) > M.applyEffect('RR', 0.15, 0.5), 'the same ratio of 0.5 as HR gives a smaller drop than as RR');
+  assert.equal(M.applyEffect('RR', 0.6, 3), 1);
+  ['HR', 'RR', 'OR'].forEach(m => { const s = base(); s.effect.measure = m; s.effect.logEst = Math.log(0.6); const r = M.run(s);
+    assert.ok(r.pEventIntervention < r.pEventComparator, m); });
+});
+
+test('a ratio of 1 and equal drug cost give identical arms; harmful effect lowers QALYs', () => {
+  const s = base(); s.effect.logEst = 0; s.costs.drugInt = s.costs.drugComp;
+  const r = M.run(s); near(r.incrementalCost, 0, 1e-9, 'dC'); near(r.incrementalQaly, 0, 1e-12, 'dQ');
+  s.effect.logEst = Math.log(1.3); assert.ok(M.run(s).incrementalQaly < 0);
+});
+
+test('hand-worked totals: one cycle, counting "beginning", no discounting', () => {
+  const s = base(); s.settings = { horizon: 1, counting: 'beginning', discountCosts: 0, discountQalys: 0 };
+  const r = M.run(s);                       // only t = 0 counts: everybody is Well
+  near(r.intervention.cost, 800 + 6000, 1e-12, 'cost int'); near(r.comparator.cost, 800 + 500, 1e-12, 'cost comp');
+  near(r.intervention.qaly, 0.85, 1e-12, 'qaly');
+  s.settings.counting = 'end';              // only t = 1 counts: Well = 1 - p - dBg, Prog = p
+  const e = M.run(s), p1 = 1 - Math.pow(0.85, 0.7);
+  near(e.intervention.qaly, (1 - p1 - 0.02) * 0.85 + p1 * 0.6, 1e-12, 'qaly end');
+});
+
+test('errors are returned, not thrown, and nothing is invented', () => {
+  const s = base(); s.effect.measure = 'SMD'; assert.ok(M.run(s).errors.length);
+  const t = base(); t.baseline.pEvent = 0.99; assert.ok(M.run(t).errors.length, 'progression + background death > 1');
+  const u = base(); u.settings.horizon = 2.5; assert.ok(M.run(u).errors.length);
+  const v = base(); v.effect.se = -1; assert.ok(M.validate(v).length);
+});
+
+test('PSA is reproducible by seed; a prediction interval is wider than the confidence interval for the effect', () => {
+  const s = base(), w = [0, 20000, 30000, 50000];
+  const a = M.psa(s, 500, 7, w), b = M.psa(s, 500, 7, w);
+  assert.deepEqual(a.ceac, b.ceac);
+  const sd = x => { const m = x.reduce((p, c) => p + c, 0) / x.length; return Math.sqrt(x.reduce((p, c) => p + (c - m) ** 2, 0) / (x.length - 1)); };
+  const lo = M.sample(s, 4000, 3, 'mean').map(d => d.logEffect), hi = M.sample(s, 4000, 3, 'prediction').map(d => d.logEffect);
+  assert.ok(sd(hi) > sd(lo) * 1.2, 'prediction sd ' + sd(hi) + ' vs ' + sd(lo));
+  a.evpi.forEach(x => assert.ok(x.evpi >= -1e-9));
+  assert.equal(a.evpi[0].evpi, 0);          // at a willingness to pay of 0 the answer is "do not adopt", with no doubt
+});
+
+test('hand-off to the Evidence to Decision page has the agreed fields', () => {
+  const s = base(), det = M.run(s, null, [20000, 30000]), prob = M.psa(s, 300, 1, [20000, 30000]);
+  const h = M.handoff(s, det, prob, { population: 1000 });
+  ['source', 'comparator', 'intervention', 'icer_per_qaly', 'nmb_at_20k', 'nmb_at_30k', 'prob_ce_20k', 'prob_ce_30k', 'incremental_cost', 'incremental_qaly', 'budget_impact_year1', 'model_type', 'discount_rate', 'horizon_years', 'nice_reference_case_flags']
+    .forEach(k => assert.ok(k in h, k));
+  assert.equal(h.source, 'hta'); near(h.budget_impact_year1, 1000 * (det.intervention.year1Cost - det.comparator.year1Cost), 1e-12, 'budget');
+  assert.equal(M.handoff(s, det, prob, {}).budget_impact_year1, null);
+});
+
+// ---- against R (skipped, loudly, until the fixture is made; the pc2 run writes it) ----
+const haveFx = fs.existsSync(fxPath);
+test('R reference file is present', { skip: haveFx ? false : 'hta-pooled-model-r-validation.json not made yet (run HTA/validation/pooled-model-reference.R)' }, () => assert.ok(haveFx));
+if (haveFx) {
+  const fx = JSON.parse(fs.readFileSync(fxPath, 'utf8'));
+  test('deterministic cases match R: totals, increments, probability, trace', () => {
+    fx.det.forEach((c, i) => { const r = M.run(c.spec), e = c.expected, tag = 'case ' + (i + 1);
+      near(r.intervention.cost, e.costInt, 1e-12, tag + ' cost int'); near(r.comparator.cost, e.costComp, 1e-12, tag + ' cost comp');
+      near(r.intervention.qaly, e.qalyInt, 1e-12, tag + ' qaly int'); near(r.comparator.qaly, e.qalyComp, 1e-12, tag + ' qaly comp');
+      near(r.pEventIntervention, e.pInt, 1e-13, tag + ' p'); near(r.intervention.year1Cost, e.year1Int, 1e-12, tag + ' year 1');
+      e.traceInt.forEach((row, t) => row.forEach((v, k) => near(r.intervention.trace[t][k], v, 1e-12, tag + ' trace ' + t + ',' + k)));
+    });
+  });
+  test('probabilistic cases match R draw by draw and in ICER, CEAC and EVPI', () => {
+    fx.psa.forEach((q, i) => { const s = q.spec, tag = 'psa ' + (i + 1), dC = [], dQ = [];
+      q.draws.forEach((d, j) => { const r = M.run(s, d, []); near(r.incrementalCost, q.dC[j], 1e-11, tag + ' dC ' + j); near(r.incrementalQaly, q.dQ[j], 1e-12, tag + ' dQ ' + j); dC.push(r.incrementalCost); dQ.push(r.incrementalQaly); });
+      const sm = M.summarise(dC, dQ, q.wtp);
+      near(sm.icer, q.icer, 1e-11, tag + ' ICER');
+      sm.ceac.forEach((c, k) => { near(c.prob, q.ceac[k], 1e-12, tag + ' ceac ' + q.wtp[k]); near(c.meanInb, q.meanInb[k], 1e-10, tag + ' mean INB ' + q.wtp[k]); near(sm.evpi[k].evpi, q.evpi[k], 1e-9, tag + ' EVPI ' + q.wtp[k]); });
+    });
+  });
+}
