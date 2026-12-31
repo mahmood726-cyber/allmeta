@@ -89,3 +89,7 @@ test('Codex round 3 (guideline): votes are bound to this guideline, an empty fil
   const md=G.toMarkdown((()=>{const h=mk(); G.addRec(h,{type:'gps',text:'![x](https://example.org/pixel) [a](https://b.org)'}); return h;})()); assert.doesNotMatch(md,/!\[x\]\(/); assert.doesNotMatch(md,/[^\\]\]\(https/);
   const links=G.blank(); G.addQuestion(links,etdLike()); const r=G.addRec(links,{text:'t',questionIds:Array.from({length:60},(_,i)=>'Q'+(i+1))}); assert.equal(G.load(JSON.parse(JSON.stringify(links))).recs[0].questionIds.length,60);
 });
+test('a recommendation is never given a number that a saved file would lose', () => {
+  const g=G.load({_schema:'guideline-v1',recs:[{id:'R9998',text:'a',type:'gps'}]}); assert.equal(G.addRec(g,{text:'b'}).id,'R9999'); assert.equal(G.addRec(g,{text:'c'}),null);
+  assert.deepEqual(G.load(JSON.parse(JSON.stringify(g))).recs.map(r=>r.id),['R9998','R9999']); assert.equal(G.load({_schema:'guideline-v1',nextRec:5e5}).nextRec,1);
+});

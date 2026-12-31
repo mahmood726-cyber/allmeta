@@ -43,7 +43,9 @@
     q.id = "Q" + n; g.questions.push(q); return { ok: true, id: q.id, replaced: false };
   }
   function addRec(g, init) {
-    if (g.recs.length >= MAXR) return null; var n = Math.max(1, +g.nextRec || 1); g.recs.forEach(function (x) { var m = /^R(\d+)$/.exec(x.id); if (m && +m[1] >= n) n = +m[1] + 1; }); g.nextRec = n + 1;
+    if (g.recs.length >= MAXR) return null; var n = Math.max(1, +g.nextRec || 1); g.recs.forEach(function (x) { var m = /^R(\d+)$/.exec(x.id); if (m && +m[1] >= n) n = +m[1] + 1; });
+    if (n > 9999) return null;   // a saved file is read back with numbers of up to four digits
+    g.nextRec = n + 1;
     var r = { id: "R" + n, type: "", text: "", questionIds: [], notes: "" }; if (init) Object.keys(init).forEach(function (k) { if (k in r) r[k] = init[k]; }); g.recs.push(r); return r;
   }
   // Removing a recommendation also removes the votes cast on it, and its number is never used again in this guideline.
@@ -210,7 +212,7 @@
       if (!g.questions.some(function (x) { return x.id === s.id; })) g.questions.push(s); });
     if (Array.isArray(o.recs)) o.recs.slice(0, MAXR).forEach(function (r) { if (!r || typeof r !== "object" || !/^R\d{1,4}$/.test(str(r.id)) || g.recs.some(function (x) { return x.id === r.id; })) return;
       g.recs.push({ id: r.id, type: recType(r.type) ? r.type : "", text: cap(r.text, 3000), notes: cap(r.notes, 2000), questionIds: (Array.isArray(r.questionIds) ? r.questionIds : []).filter(function (i) { return typeof i === "string" && /^Q\d{1,4}$/.test(i); }).slice(0, 100) }); });
-    g.recs.forEach(function (r) { var m = /^R(\d+)$/.exec(r.id); if (m && +m[1] >= g.nextRec) g.nextRec = +m[1] + 1; }); if (typeof o.nextRec === "number" && isFinite(o.nextRec) && o.nextRec > g.nextRec && o.nextRec < 1e6) g.nextRec = Math.floor(o.nextRec);
+    g.recs.forEach(function (r) { var m = /^R(\d+)$/.exec(r.id); if (m && +m[1] >= g.nextRec) g.nextRec = +m[1] + 1; }); if (typeof o.nextRec === "number" && isFinite(o.nextRec) && o.nextRec > g.nextRec && o.nextRec <= 10000) g.nextRec = Math.floor(o.nextRec);
     if (o.votes && typeof o.votes === "object" && !Array.isArray(o.votes)) Object.keys(o.votes).slice(0, 200).forEach(function (m) { if (E.badName(m) || !o.votes[m] || typeof o.votes[m] !== "object") return; var cur = {};
       Object.keys(o.votes[m]).forEach(function (id) { var v = o.votes[m][id]; if (/^R\d{1,4}$/.test(id) && v && ["agree", "disagree", "abstain"].indexOf(v.vote) >= 0) cur[id] = { vote: v.vote, comment: cap(v.comment, 500), of: cap(v.of, 40) }; }); g.votes[m] = cur; });
     if (o.nma && typeof o.nma === "object") { var n = o.nma; g.nma.effectType = ["RR", "OR", "HR"].indexOf(n.effectType) >= 0 ? n.effectType : ""; g.nma.baseline = cap(n.baseline, 30); g.nma.reference = cap(n.reference, 100); g.nma.outcome = cap(n.outcome, 200);
