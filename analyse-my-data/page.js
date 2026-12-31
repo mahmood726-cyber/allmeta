@@ -591,7 +591,7 @@
     var p = panel("Worked example: 13 BCG vaccine trials, checked against R");
     p.appendChild(el("p", null, "This is the standard example from the metafor package for R (13 trials of BCG vaccine against tuberculosis). The table on the left is what you would paste from a spreadsheet; follow the panels below."));
     var ol = el("ol"); ol.style.cssText = "margin:.3rem 0 .6rem;padding-left:1.3rem";
-    [["", "The table of trials (one row each) was recognised them as events and totals in two groups and checked them."], ["#forest-step", "Forest plot and table: one square per trial, the diamond is the pooled risk ratio."], ["#methods-step", "A methods paragraph for your report, written from what was actually run."], ["#r-step", "The R script, and a button that runs the same analysis in real R (metafor) inside your browser and compares every number."]].forEach(function (x, i) {
+    [["", "The table of trials (one row each) was recognised as events and totals in two groups, and checked."], ["#forest-step", "Forest plot and table: one square per trial, the diamond is the pooled risk ratio."], ["#methods-step", "A methods paragraph for your report, written from what was actually run."], ["#r-step", "The R script, and a button that runs the same analysis in real R (metafor) inside your browser and compares every number."]].forEach(function (x, i) {
       var li = el("li"); if (x[0]) { var a = el("a", null, x[1]); a.href = x[0]; li.appendChild(a); } else li.textContent = x[1]; ol.appendChild(li); });
     p.appendChild(ol);
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
