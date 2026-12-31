@@ -127,12 +127,14 @@
       if (typeof v === "string" && v.trim() !== "") return Number(v);
       return NaN;
     }
-    var rows = [];
+    var rows = [], excluded = [];
     for (var r0 = 0; r0 < (rowsIn || []).length; r0++) {
       var rr = rowsIn[r0];
       if (!rr) continue;
       var st = _label(rr.study), sgl = _label(rr.subgroup), yv = _num(rr.yi), vv = _num(rr.vi);
       if (st && sgl && isFinite(yv) && isFinite(vv) && vv > 0) rows.push({ study: st, subgroup: sgl, yi: yv, vi: vv });
+      // A row that was left out is named, with the reason: a missing effect ("NA") used to vanish and k fell by one with no word.
+      else excluded.push({ row: r0 + 1, study: st || null, reason: !st ? "no study name" : !sgl ? "no subgroup" : !isFinite(yv) ? "missing or non-numeric effect" : "missing, non-numeric or non-positive variance" });
     }
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
@@ -207,6 +209,8 @@
       ? mcPi.predictionInterval({ mu: overall.mu, se: overall.se, tau2: sigma2_between, k: sgRows.length }, 0.95) : null;
     return {
       ok: true,
+      excluded: excluded,
+      warnings: excluded.length ? [excluded.length + " row(s) were left out: " + excluded.slice(0, 6).map(function (x) { return (x.study || "row " + x.row) + " (" + x.reason + ")"; }).join("; ") + (excluded.length > 6 ? "; and " + (excluded.length - 6) + " more" : "") + "."] : [],
       overall: {
         mu: overall.mu, se: overall.se,
         ci_lo: overall.mu - Z975 * overall.se,
