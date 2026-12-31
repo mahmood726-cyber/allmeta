@@ -568,7 +568,7 @@ test('share link and reload: the address reopens the same data, options, title a
 });
 
 // The screen shows the exported value rounded (a value that would show as zero keeps 2 significant figures); the export keeps full precision.
-const rounded = (x, d) => { const s = x.toFixed(d); return +s !== 0 ? s : (x === 0 || Math.abs(x) < 1e-12 ? (0).toFixed(d) : x.toPrecision(2)); };
+const rounded = (x, d, isP) => { const s = x.toFixed(d); return +s !== 0 ? s : (x === 0 || (!isP && Math.abs(x) < 1e-12) ? (0).toFixed(d) : x.toPrecision(2)); };
 test('extras: load a reference configuration, fit, export; the JSON equals the screen (rounded) and changes clear old results', async ({ page }) => {
   await open(page);
   await page.locator('#plus-fit').click();
@@ -583,7 +583,7 @@ test('extras: load a reference configuration, fit, export; the JSON equals the s
   expect(j.studies).toBe(30);
   expect(j.input).toMatchObject({ method: 'reml', correction: 'all', at: 0, prevalence: 0.1 });
   expect(j.input.rows).toHaveLength(30);
-  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(rounded(j.coefficients[i][k], 4));
+  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(rounded(j.coefficients[i][k], 4, k === 'p'));
   for (const k of ['sens', 'spec', 'positive', 'negative']) await expect(page.locator(`#plus-results [data-value="prediction.${k}"]`)).toHaveText(rounded(j.prediction[k], 3));
   // Bayes: P(D | +) = prev * sens / (prev * sens + (1 - prev) * (1 - spec))
   expect(j.prediction.positive).toBeCloseTo(0.1 * j.prediction.sens / (0.1 * j.prediction.sens + 0.9 * (1 - j.prediction.spec)), 12);

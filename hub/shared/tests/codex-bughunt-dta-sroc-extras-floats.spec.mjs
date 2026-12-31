@@ -23,3 +23,8 @@ test('extras results are displayed rounded; the exported JSON keeps full precisi
     expect(Number(t)).toBeCloseTo(j.coefficients[i][k], 4);
   }
 });
+
+test('a very small p-value keeps its size, a rounding residue in a coefficient does not', async ({ page }) => {
+  await page.goto('/dta-sroc/index.html');
+  expect(await page.evaluate(() => [window.AlmDTAPlusUI.show(3.2e-20, 4, true), window.AlmDTAPlusUI.show(3.2e-20, 4)])).toEqual(['3.2e-20', '0.0000']);
+});
