@@ -3906,6 +3906,14 @@ function estimateTau2_REML_local(e, t, n = 100, a = 1e-8) {
 }
 
 function estimateTau2_ProfileLikelihood(e, t, n = null, a = 50) {
+  // One study: tau2 is not identifiable. Say so with the conventional 0 (metafor's REML gives 0) instead of an arbitrary optimizer value.
+  if (e.length < 2) return {
+    tau2: 0,
+    converged: !0,
+    method: "Profile Likelihood",
+    loglik: NaN,
+    note: "Single study: tau2 is not identifiable; set to 0."
+  };
   e.length;
 
   function s(n) {
@@ -4253,6 +4261,38 @@ function generalizedQUpperTailMC(e, t, n, a, s) {
   return i / a
 }
 
+/* P(sum_j lambda_j * chi2_1 >= x) for positive lambda_j, deterministic (Ruben 1962 / Farebrother 1984 series: a mixture of
+   central chi-square distributions with beta = 0.90625 * min(lambda)). Replaces the Monte Carlo estimate, whose error (up to
+   0.009 on tau2 at k=2) came from sampling. */
+function generalizedQUpperTail(x, lambdas) {
+  const lam = lambdas.filter(v => v > 0);
+  const m = lam.length;
+  if (!m) return x > 0 ? 0 : 1;
+  if (!(x > 0)) return 1;
+  const lmin = Math.min(...lam),
+    beta = 0.90625 * lmin,
+    gam = lam.map(v => 1 - beta / v);
+  let a0 = 1;
+  for (const v of lam) a0 *= Math.sqrt(beta / v);
+  const aa = [a0],
+    g = [0];
+  let cdf = a0 * pchisq(x / beta, m),
+    mass = a0;
+  for (let k = 1; k < 20000; k++) {
+    let gk = 0;
+    for (const v of gam) gk += Math.pow(v, k);
+    g[k] = gk;
+    let sum = 0;
+    for (let r = 1; r <= k; r++) sum += g[r] * aa[k - r];
+    const ak = sum / (2 * k);
+    aa[k] = ak;
+    cdf += ak * pchisq(x / beta, m + 2 * k);
+    mass += ak;
+    if (Math.abs(1 - mass) < 1e-13 || (k > 20 && Math.abs(ak) < 1e-18)) break;
+  }
+  return Math.min(1, Math.max(0, 1 - cdf));
+}
+
 function medianAbsoluteDeviation(e) {
   if (!Array.isArray(e) || 0 === e.length) return 0;
   const t = [...e].sort((e, t) => e - t),
@@ -4408,7 +4448,7 @@ function estimateTau2_GENQM(e, t) {
       const n = buildSPSSMatrix(t, a, s.sumW, e),
         d = jacobiEigenvaluesSymmetric(n).sort((e, t) => t - e).slice(0, i).map(e => Math.max(0, e));
       if (!d.length || d.every(e => 0 === e)) return 1;
-      const c = generalizedQUpperTailMC(l, d, o, r, i);
+      const c = generalizedQUpperTail(l, d);
       return 1 - c
     };
   let c = 0,
@@ -4440,10 +4480,10 @@ function estimateTau2_GENQM(e, t) {
   let v = c,
     g = p,
     f = v;
-  for (let e = 0; e < 40; e++) {
+  for (let e = 0; e < 100; e++) {
     const t = .5 * (v + g),
       n = d(t);
-    if (f = t, !isFinite(n) || Math.abs(n - .5) < 5e-4 || Math.abs(g - v) < 1e-7) break;
+    if (f = t, !isFinite(n) || Math.abs(n - .5) < 1e-13 || Math.abs(g - v) < 1e-12) break;
     n > .5 ? v = t : g = t
   }
   return {
@@ -24707,7 +24747,7 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
   };
   const measure = options.measure || "OR",
     method = options.method || "ML",
-    nQuad = Math.max(7, Math.min(41, options.nQuad || 13)),
+    nQuad = Math.max(7, Math.min(61, options.nQuad || 61)),
     continuity = options.continuity || .5,
     n1 = ai.map((e, t) => e + bi[t]),
     n2 = ci.map((e, t) => e + di[t]),
@@ -24770,11 +24810,67 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
     return logBinomial(ai[e], n1[e], a) + logBinomial(ci[e], n2[e], n)
   }
 
+  const alphaStart = ci.map((e, t) => {
+      const a = (e + continuity) / (n2[t] + 2 * continuity);
+      return Math.log(a / (1 - a))
+    }),
+    logExpit = x => x >= 0 ? -Math.log1p(Math.exp(-x)) : x - Math.log1p(Math.exp(x)),
+    lgChoose = (n, x) => lgamma(n + 1) - lgamma(x + 1) - lgamma(n - x + 1);
+
+  /* log of the integral over theta ~ N(mu, tau^2) of Bin(a | n1, expit(alpha + theta/2)) * Bin(c | n2, expit(alpha - theta/2)),
+     maximized over alpha (Newton on the exact score, warm-started from the previous alpha of the same study). */
+  function umfsStudy(i, mu, tau) {
+    const nodes = ghNodes.nodes, lw = ghNodes.weights.map(w => Math.log(Math.max(w, 1e-300))), nn = nodes.length,
+      th = nodes.map(x => mu + Math.SQRT2 * tau * x);
+    const evalAt = al => {
+      const ker = new Array(nn);
+      let mx = -Infinity;
+      for (let j = 0; j < nn; j++) {
+        const x = al + th[j] / 2, y = al - th[j] / 2;
+        ker[j] = lw[j] + ai[i] * logExpit(x) + bi[i] * logExpit(-x) + ci[i] * logExpit(y) + di[i] * logExpit(-y);
+        if (ker[j] > mx) mx = ker[j]
+      }
+      let sum = 0;
+      for (let j = 0; j < nn; j++) sum += Math.exp(ker[j] - mx);
+      return { g: mx + Math.log(sum), ker, mx, sum }
+    };
+    let al = Math.max(-20, Math.min(20, alphaStarts[i]));
+    let cur = evalAt(al);
+    for (let it = 0; it < 80; it++) {
+      let score = 0, info = 0;
+      for (let j = 0; j < nn; j++) {
+        const w = Math.exp(cur.ker[j] - cur.mx) / cur.sum, p1 = 1 / (1 + Math.exp(-(al + th[j] / 2))), p2 = 1 / (1 + Math.exp(-(al - th[j] / 2)));
+        score += w * (ai[i] - n1[i] * p1 + ci[i] - n2[i] * p2);
+        info += w * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2))
+      }
+      if (!isFinite(score) || !(info > 1e-12)) break;
+      let step = Math.max(-2, Math.min(2, score / info)), moved = false;
+      for (let h = 0; h < 30; h++) {
+        const cand = Math.max(-20, Math.min(20, al + step)), ev = evalAt(cand);
+        if (ev.g >= cur.g - 1e-15) { al = cand; cur = ev; moved = true; break }
+        step /= 2
+      }
+      if (!moved || Math.abs(step) < 1e-11) break
+    }
+    alphaStarts[i] = al;
+    return cur.g - .5 * Math.log(Math.PI) + lgChoose(n1[i], ai[i]) + lgChoose(n2[i], ci[i])
+  }
+  const alphaStarts = alphaStart.slice();
+
   function logLikelihood(e, t) {
     if (!isFinite(e) || !isFinite(t) || t < 0) return -1 / 0;
     const n = Math.max(t, 1e-8);
     let a = 0;
     for (let t = 0; t < k; t++) {
+      if ("OR" === measure) {
+        // metafor UM.FS: logit(treated) = alpha_i + theta_i / 2, logit(control) = alpha_i - theta_i / 2, theta_i ~ N(mu, tau^2), alpha_i a fixed study intercept.
+        // alpha_i is maximized OUTSIDE the quadrature over theta_i (profile), not solved inside it; the old page solved a
+        // conditional baseline at every quadrature node, which is a different likelihood (R check, 31 Dec 2026).
+        const v = umfsStudy(t, e, n);
+        if (!isFinite(v)) return -1 / 0;
+        a += v;
+        continue
+      }
       const s = [];
       for (let i = 0; i < ghNodes.nodes.length; i++) {
         const r = e + Math.sqrt(2) * n * ghNodes.nodes[i],
@@ -24839,14 +24935,40 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
       [muInit, .8]
     ],
     candidates = starts.map(e => localOptimize(e[0], e[1])),
-    best = candidates.reduce((e, t) => !e || t.ll > e.ll ? t : e, null),
-    h = 1e-3,
-    ll0 = best.ll,
-    llP = logLikelihood(best.mu + h, best.tau),
-    llM = logLikelihood(best.mu - h, best.tau),
-    d2ll = (llP - 2 * ll0 + llM) / (h * h),
-    fallbackInfo = vi.reduce((e, t) => e + 1 / (t + best.tau * best.tau), 0),
-    seMu = d2ll < -1e-10 ? Math.sqrt(-1 / d2ll) : Math.sqrt(1 / Math.max(fallbackInfo, 1e-8)),
+    best0 = candidates.reduce((e, t) => !e || t.ll > e.ll ? t : e, null),
+    best = (function (b0) {
+      // Nested golden-section polish to 1e-10: the coordinate search above stops at 1e-4 and zigzags along the mu-tau ridge.
+      const gold = (f, lo, hi, iters) => {
+        const g = (Math.sqrt(5) - 1) / 2;
+        let a = lo, b = hi, x1 = b - g * (b - a), x2 = a + g * (b - a), f1 = f(x1), f2 = f(x2);
+        for (let q = 0; q < iters && b - a > 1e-11; q++) {
+          if (f1 > f2) { b = x2; x2 = x1; f2 = f1; x1 = b - g * (b - a); f1 = f(x1) } else { a = x1; x1 = x2; f1 = f2; x2 = a + g * (b - a); f2 = f(x2) }
+        }
+        return (a + b) / 2
+      };
+      const muFor = t => gold(m => logLikelihood(m, t), b0.mu - 0.75, b0.mu + 0.75, 70),
+        prof = t => logLikelihood(muFor(t), t);
+      const lo = b0.tau < 1e-3 ? 1e-8 : Math.max(1e-8, b0.tau / 3), hi = b0.tau < 1e-3 ? 0.15 : b0.tau * 3 + 0.05;
+      const tau = gold(prof, lo, hi, 70), mu = muFor(tau), ll = logLikelihood(mu, tau);
+      return ll >= b0.ll - 1e-9 ? { mu, tau, ll, iterations: b0.iterations } : b0
+    })(best0),
+    seMu = (function (b) {
+      // Wald SE of mu from the full 2 x 2 observed information over (mu, tau), with the study intercepts profiled
+      // (the old SE used only the mu curvature at fixed tau, which ignores their covariance).
+      const f = (m, t) => logLikelihood(m, t), hm = 0.01, ht = Math.min(0.01, b.tau / 3);
+      const fallback = (function () {
+        const h = 1e-3, d2 = (f(b.mu + h, b.tau) - 2 * b.ll + f(b.mu - h, b.tau)) / (h * h);
+        const fb = vi.reduce((e, t) => e + 1 / (t + b.tau * b.tau), 0);
+        return d2 < -1e-10 ? Math.sqrt(-1 / d2) : Math.sqrt(1 / Math.max(fb, 1e-8))
+      })();
+      if (!(b.tau > 3e-3)) return fallback;
+      const d2 = (fp2, fp1, f0, fm1, fm2, h) => (-fp2 + 16 * fp1 - 30 * f0 + 16 * fm1 - fm2) / (12 * h * h);
+      const Imm = -d2(f(b.mu + 2 * hm, b.tau), f(b.mu + hm, b.tau), b.ll, f(b.mu - hm, b.tau), f(b.mu - 2 * hm, b.tau), hm),
+        Itt = -d2(f(b.mu, b.tau + 2 * ht), f(b.mu, b.tau + ht), b.ll, f(b.mu, b.tau - ht), f(b.mu, b.tau - 2 * ht), ht),
+        Imt = -(f(b.mu + hm, b.tau + ht) - f(b.mu + hm, b.tau - ht) - f(b.mu - hm, b.tau + ht) + f(b.mu - hm, b.tau - ht)) / (4 * hm * ht),
+        det = Imm * Itt - Imt * Imt;
+      return Imm > 0 && Itt > 0 && det > 0 ? Math.sqrt(Itt / det) : fallback
+    })(best),
     tau2 = best.tau * best.tau,
     ciLowerLog = best.mu - 1.96 * seMu,
     ciUpperLog = best.mu + 1.96 * seMu,
@@ -25160,6 +25282,23 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
   const c = /* dl-scale:02135a507c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w_fe, sumW_fe);
   const tau2_reml = Math.max(0, ((w_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
+  // The REML estimate is the continuous maximum of the restricted likelihood (root of its score), not a grid point:
+  // the grid maximum was 0.1 where metafor REML gives 0.115 (R check, 31 Dec 2026).
+  const remlScore = function (t2) {
+    let sw = 0, swy = 0, sw2 = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sw += w; sw2 += w * w; swy += w * yi[i]; }
+    const th = swy / sw; let sc = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sc += w * w * Math.pow(yi[i] - th, 2) - w; }
+    return sc + sw2 / sw;
+  };
+  let tau2_hat = 0;
+  if (k >= 2 && remlScore(0) > 0) {
+    let lo = 0, hi = Math.max(1, Q);
+    while (remlScore(hi) > 0 && hi < 1e12) hi *= 2;
+    for (let it = 0; it < 200; it++) { const mid = 0.5 * (lo + hi); if (remlScore(mid) > 0) lo = mid; else hi = mid; }
+    tau2_hat = 0.5 * (lo + hi);
+  }
+
   // Define range for profiling
   let profileRange;
   if (range) {
@@ -25204,7 +25343,7 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
     if (parameter === 'tau2') {
       ll = restrictedLogLikelihood(paramValue);
     } else if (parameter === 'mu') {
-      ll = restrictedLogLikelihood(tau2_reml, paramValue);
+      ll = restrictedLogLikelihood(tau2_hat, paramValue);
     }
 
     profile.push({
@@ -25216,6 +25355,17 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
     if (ll > maxLL) {
       maxLL = ll;
       maxParam = paramValue;
+    }
+  }
+  // Replace the grid maximum by the continuous one (when it lies inside the profiled range).
+  {
+    const est = parameter === 'tau2' ? tau2_hat : (function () {
+      const w = vi.map(v => 1 / (v + tau2_hat)), sw = w.reduce((a, b) => a + b, 0);
+      return yi.reduce((s, y, i) => s + w[i] * y, 0) / sw;
+    })();
+    if (est >= Math.min(profileRange[0], profileRange[1]) && est <= Math.max(profileRange[0], profileRange[1])) {
+      const llEst = parameter === 'tau2' ? restrictedLogLikelihood(est) : restrictedLogLikelihood(tau2_hat, est);
+      if (llEst >= maxLL - 1e-9) { maxLL = Math.max(maxLL, llEst); maxParam = est; }
     }
   }
 
