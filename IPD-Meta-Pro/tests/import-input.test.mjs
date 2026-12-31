@@ -16,3 +16,10 @@ test('tab delimiter does not resolve ambiguous thousands-looking cells', () => {
   assert.match(r.warnings.join(' '), /ambiguous|thousands/i);
   assert.match(r.warnings.join(' '), /y/);
 });
+test('a decimal comma with three decimals is a decimal in a semicolon file, and in a tab file when the column shows it', () => {
+  assert.deepEqual(Array.from(c.parseDelimited('study;time\nA;12,345\nA;0,125\nA;1,5').data, r => r.time), [12.345, 0.125, 1.5]);
+  assert.deepEqual(Array.from(c.parseDelimited('study\ttime\nA\t12,345\nA\t0,125').data, r => r.time), [12.345, 0.125]);
+});
+test('blanks around a study name do not split the study in two', () => {
+  assert.deepEqual(Array.from(c.parseDelimited('study,y\nA ,1\nA,2').data, r => r.study), ['A', 'A']);
+});

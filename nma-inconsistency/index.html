@@ -207,6 +207,8 @@ A, D, -0.48, 0.14</textarea>
       };
       records.forEach((parts, i) => {
         if (parts.length === 1 && !parts[0]) return;
+        // a heading (treat1, treat2, TE, seTE): first line, both number cells are words
+        if (i === 0 && parts.length >= 4 && [parts[2], parts[3]].every(v => /^[A-Za-z_][A-Za-z_. ]*$/.test(v) && !/^(na|nan|null|inf|infinity)$/i.test(v))) return;
         const te = numeric(parts[2]), se = numeric(parts[3]);
         let reason;
         if (parts.length !== 4 && parts.length !== 5) reason = 'expected 4 fields, or 5 with study ID; got ' + parts.length;

@@ -22,3 +22,10 @@ for (const row of ['A,C,1,234.5,0.2,S4', 'A,C,NA,0.1,S4']) {
     assert.match(elements.get('dbt').textContent, /field|number|numeric/i);
   });
 }
+
+test('a heading on the first line is not a rejected row', () => {
+  const {c} = harness();
+  const rows = c.parse('treat1,treat2,TE,seTE,studlab\n' + base);
+  assert.equal(rows.length, 3);
+  assert.equal(rows.inputIssues, undefined);
+});
