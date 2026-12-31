@@ -24747,7 +24747,7 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
   };
   const measure = options.measure || "OR",
     method = options.method || "ML",
-    nQuad = Math.max(7, Math.min(61, options.nQuad || 61)),
+    nQuad = Math.max(7, Math.min(61, options.nQuad || 15)),
     continuity = options.continuity || .5,
     n1 = ai.map((e, t) => e + bi[t]),
     n2 = ci.map((e, t) => e + di[t]),
@@ -24818,28 +24818,47 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
     lgChoose = (n, x) => lgamma(n + 1) - lgamma(x + 1) - lgamma(n - x + 1);
 
   /* log of the integral over theta ~ N(mu, tau^2) of Bin(a | n1, expit(alpha + theta/2)) * Bin(c | n2, expit(alpha - theta/2)),
-     maximized over alpha (Newton on the exact score, warm-started from the previous alpha of the same study). */
+     maximized over alpha (Newton on the score, warm-started from the previous alpha of the same study). The Gauss-Hermite nodes are
+     ADAPTIVE: centred on the mode of the integrand in theta and scaled by its curvature, as metafor/lme4 do with nAGQ. Plain nodes
+     centred on mu are far off for a peaked study (ll error 1e-3 at 41 nodes, and it swung with the node count). */
   function umfsStudy(i, mu, tau) {
     const nodes = ghNodes.nodes, lw = ghNodes.weights.map(w => Math.log(Math.max(w, 1e-300))), nn = nodes.length,
-      th = nodes.map(x => mu + Math.SQRT2 * tau * x);
+      t2 = tau * tau, lognorm = 0.5 * Math.log(2) - Math.log(tau) - 0.5 * Math.log(2 * Math.PI);
+    const prep = al => {
+      let th = mu;
+      for (let it = 0; it < 40; it++) {
+        const p1 = 1 / (1 + Math.exp(-(al + th / 2))), p2 = 1 / (1 + Math.exp(-(al - th / 2)));
+        const g1 = -(th - mu) / t2 + 0.5 * (ai[i] - n1[i] * p1) - 0.5 * (ci[i] - n2[i] * p2),
+          g2 = -1 / t2 - 0.25 * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2));
+        const d = g1 / g2;
+        th -= Math.max(-5 * tau - 5, Math.min(5 * tau + 5, d));
+        if (Math.abs(d) < 1e-12 * (1 + Math.abs(th))) break
+      }
+      const p1 = 1 / (1 + Math.exp(-(al + th / 2))), p2 = 1 / (1 + Math.exp(-(al - th / 2)));
+      const curv = 1 / t2 + 0.25 * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2));
+      return { th, sd: 1 / Math.sqrt(curv) }
+    };
     const evalAt = al => {
-      const ker = new Array(nn);
+      const { th: m0, sd } = prep(al), thj = new Array(nn), ker = new Array(nn);
       let mx = -Infinity;
       for (let j = 0; j < nn; j++) {
-        const x = al + th[j] / 2, y = al - th[j] / 2;
-        ker[j] = lw[j] + ai[i] * logExpit(x) + bi[i] * logExpit(-x) + ci[i] * logExpit(y) + di[i] * logExpit(-y);
+        const t = m0 + Math.SQRT2 * sd * nodes[j];
+        thj[j] = t;
+        const x = al + t / 2, y = al - t / 2,
+          h = -0.5 * (t - mu) * (t - mu) / t2 + ai[i] * logExpit(x) + bi[i] * logExpit(-x) + ci[i] * logExpit(y) + di[i] * logExpit(-y);
+        ker[j] = lw[j] + nodes[j] * nodes[j] + h + Math.log(sd) + lognorm;
         if (ker[j] > mx) mx = ker[j]
       }
       let sum = 0;
       for (let j = 0; j < nn; j++) sum += Math.exp(ker[j] - mx);
-      return { g: mx + Math.log(sum), ker, mx, sum }
+      return { g: mx + Math.log(sum), ker, mx, sum, thj }
     };
     let al = Math.max(-20, Math.min(20, alphaStarts[i]));
     let cur = evalAt(al);
     for (let it = 0; it < 80; it++) {
       let score = 0, info = 0;
       for (let j = 0; j < nn; j++) {
-        const w = Math.exp(cur.ker[j] - cur.mx) / cur.sum, p1 = 1 / (1 + Math.exp(-(al + th[j] / 2))), p2 = 1 / (1 + Math.exp(-(al - th[j] / 2)));
+        const w = Math.exp(cur.ker[j] - cur.mx) / cur.sum, p1 = 1 / (1 + Math.exp(-(al + cur.thj[j] / 2))), p2 = 1 / (1 + Math.exp(-(al - cur.thj[j] / 2)));
         score += w * (ai[i] - n1[i] * p1 + ci[i] - n2[i] * p2);
         info += w * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2))
       }
@@ -24853,7 +24872,7 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
       if (!moved || Math.abs(step) < 1e-11) break
     }
     alphaStarts[i] = al;
-    return cur.g - .5 * Math.log(Math.PI) + lgChoose(n1[i], ai[i]) + lgChoose(n2[i], ci[i])
+    return cur.g + lgChoose(n1[i], ai[i]) + lgChoose(n2[i], ci[i])
   }
   const alphaStarts = alphaStart.slice();
 
@@ -24955,7 +24974,7 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
     seMu = (function (b) {
       // Wald SE of mu from the full 2 x 2 observed information over (mu, tau), with the study intercepts profiled
       // (the old SE used only the mu curvature at fixed tau, which ignores their covariance).
-      const f = (m, t) => logLikelihood(m, t), hm = 0.01, ht = Math.min(0.01, b.tau / 3);
+      const f = (m, t) => logLikelihood(m, t), hm = 0.02, ht = Math.min(0.02, b.tau / 3);
       const fallback = (function () {
         const h = 1e-3, d2 = (f(b.mu + h, b.tau) - 2 * b.ll + f(b.mu - h, b.tau)) / (h * h);
         const fb = vi.reduce((e, t) => e + 1 / (t + b.tau * b.tau), 0);
@@ -24965,7 +24984,8 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
       const d2 = (fp2, fp1, f0, fm1, fm2, h) => (-fp2 + 16 * fp1 - 30 * f0 + 16 * fm1 - fm2) / (12 * h * h);
       const Imm = -d2(f(b.mu + 2 * hm, b.tau), f(b.mu + hm, b.tau), b.ll, f(b.mu - hm, b.tau), f(b.mu - 2 * hm, b.tau), hm),
         Itt = -d2(f(b.mu, b.tau + 2 * ht), f(b.mu, b.tau + ht), b.ll, f(b.mu, b.tau - ht), f(b.mu, b.tau - 2 * ht), ht),
-        Imt = -(f(b.mu + hm, b.tau + ht) - f(b.mu + hm, b.tau - ht) - f(b.mu - hm, b.tau + ht) + f(b.mu - hm, b.tau - ht)) / (4 * hm * ht),
+        mixed = (h1, h2) => (f(b.mu + h1, b.tau + h2) - f(b.mu + h1, b.tau - h2) - f(b.mu - h1, b.tau + h2) + f(b.mu - h1, b.tau - h2)) / (4 * h1 * h2),
+        Imt = -(4 * mixed(hm / 2, ht / 2) - mixed(hm, ht)) / 3,
         det = Imm * Itt - Imt * Imt;
       return Imm > 0 && Itt > 0 && det > 0 ? Math.sqrt(Itt / det) : fallback
     })(best),
@@ -25030,28 +25050,40 @@ function hermitePolyAndPrev(e, t) {
 function gaussHermiteNodes(n) {
   const e = Math.max(3, Math.floor(n || 13));
   if (GAUSS_HERMITE_CACHE[e]) return GAUSS_HERMITE_CACHE[e];
-  const t = new Array(e),
-    a = new Array(e),
-    s = Math.floor((e + 1) / 2),
-    i = 1e-14;
-  for (let n = 1; n <= s; n++) {
-    let s = Math.sqrt(2 * e + 1) * Math.cos(Math.PI * (4 * n - 1) / (4 * e + 2));
-    for (let t = 0; t < 60; t++) {
-      const n = hermitePolyAndPrev(e, s),
-        a = n.hn / (2 * e * n.hn1);
-      if (s -= a, Math.abs(a) < i) break
+  /* Gauss-Hermite nodes and weights for exp(-x^2) (Numerical Recipes gauher: Newton on the orthonormal Hermite recurrence with the
+     standard starting guesses). The previous generator returned repeated roots (5 distinct nodes for n = 7, 27 for n = 41), so the
+     quadrature was wrong by up to 1e-3 and changed non-monotonically with n. */
+  const nodes = new Array(e), weights = new Array(e), m = Math.floor((e + 1) / 2), PIM4 = Math.pow(Math.PI, -0.25);
+  let z = 0;
+  for (let i = 0; i < m; i++) {
+    if (i === 0) z = Math.sqrt(2 * e + 1) - 1.85575 * Math.pow(2 * e + 1, -1 / 6);
+    else if (i === 1) z -= 1.14 * Math.pow(e, 0.426) / z;
+    else if (i === 2) z = 1.86 * z - 0.86 * nodes[0];
+    else if (i === 3) z = 1.91 * z - 0.91 * nodes[1];
+    else z = 2 * z - nodes[i - 2];
+    let pp = 1;
+    for (let it = 0; it < 100; it++) {
+      let p1 = PIM4, p2 = 0;
+      for (let j = 0; j < e; j++) {
+        const p3 = p2;
+        p2 = p1;
+        p1 = z * Math.sqrt(2 / (j + 1)) * p2 - Math.sqrt(j / (j + 1)) * p3
+      }
+      pp = Math.sqrt(2 * e) * p2;
+      const dz = p1 / pp;
+      z -= dz;
+      if (Math.abs(dz) < 1e-14) break
     }
-    const r = hermitePolyAndPrev(e, s),
-      o = (e - 1) * Math.log(2) + lgamma(e + 1) + .5 * Math.log(Math.PI) - 2 * Math.log(e) - 2 * Math.log(Math.abs(r.hn1)),
-      l = Math.exp(o);
-    t[n - 1] = -s, t[e - n] = s, a[n - 1] = l, a[e - n] = l
+    nodes[i] = z;
+    nodes[e - 1 - i] = -z;
+    weights[i] = 2 / (pp * pp);
+    weights[e - 1 - i] = weights[i]
   }
-  const r = a.reduce((e, t) => e + t, 0),
-    o = Math.sqrt(Math.PI) / (r || 1);
-  for (let e = 0; e < a.length; e++) a[e] *= o;
+  // ascending order, as before
+  const order = nodes.map((x, i) => i).sort((p, q) => nodes[p] - nodes[q]);
   const l = {
-    nodes: t,
-    weights: a
+    nodes: order.map(i => nodes[i]),
+    weights: order.map(i => weights[i])
   };
   return GAUSS_HERMITE_CACHE[e] = l, l
 }

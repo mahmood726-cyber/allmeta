@@ -8,7 +8,7 @@ const NAMES = ['glmmMetaAnalysis', 'gaussHermiteNodes', 'lgamma', 'estimateTau2_
   'pairwiseDLCoefficient', 'resolveGenQWeights', 'gammainc', 'gamma', 'pchisq', 'estimateTau2_GENQM', 'estimateTau2_GENQ', 'buildSPSSMatrix',
   'jacobiEigenvaluesSymmetric', 'generalizedQUpperTail', 'medianAbsoluteDeviation', 'createChiSquareSamples', 'computeInterceptProjectionStats',
   'createLCG', 'estimateTau2_ProfileLikelihood', 'profileLikelihood'];
-const m = load(NAMES, ['glmmMetaAnalysis', 'estimateTau2_GENQM', 'estimateTau2_ProfileLikelihood', 'profileLikelihood', 'generalizedQUpperTail'], PRE);
+const m = load(NAMES, ['glmmMetaAnalysis', 'gaussHermiteNodes', 'estimateTau2_GENQM', 'estimateTau2_ProfileLikelihood', 'profileLikelihood', 'generalizedQUpperTail'], PRE);
 const sq = (a) => a.map((x) => x * x);
 
 test('single study: profile-likelihood tau2 is 0 (not identifiable), as in metafor REML', () => {
@@ -25,10 +25,21 @@ test('generalized-Q upper tail equals the chi-square tail for one eigenvalue', (
 test('profileLikelihood estimate is the continuous REML maximum (metafor REML k=2: 0.115)', () => {
   assert.ok(Math.abs(m.profileLikelihood([-0.1, 0.5], [0.04, 0.09]).estimate - 0.115) < 1e-9);
 });
-test('GLMM (UM.FS, intercepts maximized outside the quadrature) agrees with metafor::rma.glmm to 1e-4', () => {
-  const r = m.glmmMetaAnalysis([12, 20, 8, 31, 5, 18], [68, 70, 72, 69, 55, 62], [18, 17, 15, 23, 10, 21], [62, 73, 65, 77, 50, 59], { nQuad: 61 });
-  assert.ok(Math.abs(r.estimate.log - -0.1566773978557442) < 1e-4, 'mu ' + r.estimate.log);
-  assert.ok(Math.abs(r.estimate.se - 0.19205538347669762) < 1e-4, 'se ' + r.estimate.se);
-  assert.ok(Math.abs(r.tau2 - 0.04436137599850778) < 1e-4, 'tau2 ' + r.tau2);
-  assert.ok(Math.abs(r.logLikelihood - -29.64046843851103) < 1e-3, 'll ' + r.logLikelihood);
+test('GLMM (UM.FS, intercepts maximized outside the quadrature) agrees with metafor::rma.glmm to 1e-5 at any node count', () => {
+  for (const nQuad of [15, 21, 41]) {
+    const r = m.glmmMetaAnalysis([12, 20, 8, 31, 5, 18], [68, 70, 72, 69, 55, 62], [18, 17, 15, 23, 10, 21], [62, 73, 65, 77, 50, 59], { nQuad });
+    assert.ok(Math.abs(r.estimate.log - -0.1566773978557442) < 1e-5, nQuad + ' mu ' + r.estimate.log);
+    assert.ok(Math.abs(r.estimate.se - 0.19205538347669762) < 1e-5, nQuad + ' se ' + r.estimate.se);
+    assert.ok(Math.abs(r.tau2 - 0.04436137599850778) < 1e-5, nQuad + ' tau2 ' + r.tau2);
+    assert.ok(Math.abs(r.logLikelihood - -29.64046843851103) < 1e-5, nQuad + ' ll ' + r.logLikelihood);
+  }
+});
+test('Gauss-Hermite nodes are distinct and integrate x^8 exactly (the old generator repeated roots)', () => {
+  const sp = Math.sqrt(Math.PI);
+  for (const n of [7, 15, 21, 41]) {
+    const g = m.gaussHermiteNodes(n);
+    assert.equal(new Set(g.nodes.map((x) => x.toFixed(9))).size, n);
+    const m8 = g.nodes.reduce((a, x, i) => a + g.weights[i] * x ** 8, 0);
+    assert.ok(Math.abs(m8 / (105 * sp / 16) - 1) < 1e-10, 'n=' + n);
+  }
 });
