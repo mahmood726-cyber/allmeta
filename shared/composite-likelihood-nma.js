@@ -1,5 +1,5 @@
 /* Clean-room equal-tau contrast composite likelihood, Liu et al. (2025),
- * equations (2), Algorithm 1. No other implementation was consulted.
+ * equations (2), Algorithm 1. Written from the paper alone, before the authors' repository was read.
  * y = effect(t2) - effect(t1). See validation/composite-likelihood-nma/README.md.
  * Study-cluster sandwich by default; legacy row scores are an explicit option.
  */
