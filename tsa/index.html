@@ -214,7 +214,7 @@
     const NUMBER_CELL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     const MISSING_CELL = /^(na|n\/a|nan|null|none|missing|inf|infinity|[-.?])$/i;
     function parseStudies(text) {
-      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text, { cellsHandled: true }).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies=[], warnings=[];
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {

@@ -33,6 +33,14 @@ test("the four pages that read the last two columns load the guard and call it b
     const h = fs.readFileSync(new URL(`../../../../${p}/index.html`, import.meta.url), "utf8");
     assert.match(h, /<script src="\.\.\/shared\/input-guard\.js"><\/script>/, p);
     const i = h.indexOf("function parseStudies(text) {");
-    assert.ok(h.slice(i, i + 400).includes("AlmInputGuard.check(text)"), p + " calls the guard first");
+    assert.ok(h.slice(i, i + 400).includes("AlmInputGuard.check(text"), p + " calls the guard first");
   }
+});
+
+test("cellsHandled: a page that names its own unreadable rows is not refused for a bad cell, but still for table-wide problems", () => {
+  const G = createRequire(import.meta.url)("../../../../shared/input-guard.js");
+  assert.equal(G.check("S1, 1.95x, 0.8\nS2, 0.4, 0.2", { cellsHandled: true }).problems.length, 0);
+  assert.ok(G.check("S1, 1.95x, 0.8\nS2, 0.4, 0.2").problems.length);
+  assert.ok(G.check("label,n,estimate,se,year\nA,100,0.5,0.11,2001", { cellsHandled: true }).problems.length);
+  assert.ok(G.check("label,se,estimate\nA,0.11,0.5", { cellsHandled: true }).problems.length);
 });
