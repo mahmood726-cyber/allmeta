@@ -28,3 +28,7 @@ test('pasted text cannot break out of an HTML attribute', () => {
   const e = B.escapeAttr('x" onfocus="alert(1)"><img src=x onerror=alert(1)>');
   assert.ok(!/["<>]/.test(e)); assert.match(e, /&quot;/);
 });
+test('blank grid rows are ignored, not reported as dropped', () => {
+  const r = B.collectStudies([{ study: 'A', effect: '0.5', se: '0.1', year: '' }, { study: '', effect: '', se: '', year: '' }, { study: 'B', effect: '0.4', se: '0.2', year: '' }, { study: '', effect: '', se: '', year: '' }]);
+  assert.equal(r.studies.length, 2); assert.equal(r.dropped.length, 0);
+});

@@ -1088,6 +1088,8 @@ class BeginnerMode {
     static collectStudies(rowsData) {
         const studies = [], dropped = [];
         rowsData.forEach((r, i) => {
+            // A row with nothing in it (the grid starts with blank rows) is not a row the user entered.
+            if (!String(r.study || '').trim() && r.effect === '' && r.se === '' && !String(r.year || '').trim()) return;
             const n = i + 1, study = String(r.study || '').trim();
             const effect = r.effect === '' ? NaN : Number(r.effect), se = r.se === '' ? NaN : Number(r.se);
             const year = parseInt(r.year, 10) || null;
