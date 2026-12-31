@@ -1551,7 +1551,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const canvas = document.createElement("canvas");
         canvas.width = W * scale; canvas.height = H * scale;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // "Transparent background" (Plot options) must reach the PNG too: no white backing fill then.
+        if (!(window.AlmForestOpts && window.AlmForestOpts.get().transparentBg)) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
         canvas.toBlob(function (blob) {
