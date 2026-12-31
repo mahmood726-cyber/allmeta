@@ -66,6 +66,29 @@
     }
   }
 
+  // Read the colours of the page's light theme, also when the reader's screen is dark: pale dark-theme text
+  // and lines are unreadable on white paper (same as chart-export-auto.js).
+  function _withLightTheme(fn) {
+    const undo = [];
+    [document.documentElement, document.body].forEach(function (el) {
+      const t = el && el.getAttribute('data-theme');
+      if (t && /dark/i.test(t)) { el.setAttribute('data-theme', 'light'); undo.push(function () { el.setAttribute('data-theme', t); }); }
+    });
+    function walk(rules) {
+      for (let i = 0; rules && i < rules.length; i++) {
+        const m = rules[i].media;
+        if (m && /prefers-color-scheme:\s*dark/i.test(m.mediaText)) (function (m, old) {
+          m.mediaText = 'not all'; undo.push(function () { m.mediaText = old; });
+        })(m, m.mediaText);
+        else if (rules[i].cssRules) walk(rules[i].cssRules);
+      }
+    }
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      try { walk(document.styleSheets[i].cssRules); } catch (e) { /* a sheet from another site cannot be read */ }
+    }
+    try { fn(); } finally { undo.forEach(function (f) { f(); }); }
+  }
+
   function _padViewBox(srcSvg, dstSvg) {
     const vb = srcSvg.getAttribute('viewBox');
     if (vb) {
@@ -81,8 +104,17 @@
 
   function _prepareSvg(src) {
     const clone = src.cloneNode(true);
-    _inlineStyles(src, clone);
+    _withLightTheme(function () { _inlineStyles(src, clone); });
     _padViewBox(src, clone);
+    // The exports are read on white paper: a white backing over the whole padded viewBox (the padding and the
+    // TruthCert footer sit outside the chart's own background), and light-theme colours (above).
+    const [bx, by, bw, bh] = clone.getAttribute('viewBox').split(/[\s,]+/).map(Number);
+    if ([bx, by, bw, bh].every(Number.isFinite)) {
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('x', bx); bg.setAttribute('y', by); bg.setAttribute('width', bw); bg.setAttribute('height', bh);
+      bg.setAttribute('fill', '#fff');
+      clone.insertBefore(bg, clone.firstChild);
+    }
     if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     return clone;
   }
