@@ -84,8 +84,8 @@
     if (!ncp) return pgammaUpper(df / 2, q / 2);
     const lam = ncp / 2, j0 = Math.floor(lam); let total = 0;
     const logw = (j) => -lam + j * Math.log(lam) - lgamma(j + 1);
-    for (let j = j0; j < j0 + 100000; j++) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (j > lam && w < 1e-17) break; }
-    for (let j = j0 - 1; j >= 0; j--) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (w < 1e-17) break; }
+    for (let j = j0; j < j0 + 100000; j++) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (j > lam && w < 1e-17 * total) break; }   // stop on size relative to the total: in a far tail the terms that matter have tiny weights
+    for (let j = j0 - 1; j >= 0; j--) { const w = Math.exp(logw(j)); total += w * pgammaUpper(df / 2 + j, q / 2); if (w < 1e-17 * total) break; }
     return Math.min(1, total);
   }
 

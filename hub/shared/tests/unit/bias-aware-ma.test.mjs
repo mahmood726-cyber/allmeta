@@ -116,8 +116,11 @@ test('meet-in-the-middle minimum equals brute force', () => {
     close(m._minAbsSignedSum(lam), best, 1e-12, 'min');
   }
 });
-test('very small Q-test p-values keep their digits (R 4.5: TADs-type Q at large noncentrality)', () => {
-  // R: pchisq(228.409, 14, ncp = 0, lower.tail = FALSE) and with ncp; checked in webR
-  assert.ok(m._pchisqUpper(228.409, 14, 0) > 0 && m._pchisqUpper(228.409, 14, 0) < 1e-38);
-  const a = m._pchisqUpper(15.215, 7, 3.2); close(a, 1 - 0.8418224767998079, 1e-9, 'moderate p unchanged');
+test('very small Q-test p-values keep their digits, with and without a noncentrality', () => {
+  // R 4.5.1 (webR): the Poisson mixture of pchisq(q, df + 2j, lower.tail = FALSE, log.p = TRUE), summed on the log scale
+  // (pchisq(..., ncp, lower.tail = FALSE) itself loses these digits).
+  [[228.409, 14, 0, 8.196005689138676e-41], [228.409, 14, 3.2, 4.678401159606684e-35], [228.409, 14, 20, 2.099534708448871e-23],
+   [500, 14, 60, 1.023615344857244e-45], [900, 3, 400, 1.146715233751375e-23], [6552, 1, 5000, 6.999760589215072e-25], [40, 2, 0, 2.061153622438558e-09]]
+    .forEach(([q, df, ncp, r]) => assert.ok(Math.abs(m._pchisqUpper(q, df, ncp) / r - 1) < 1e-10, `Q ${q}, df ${df}, ncp ${ncp}: ${m._pchisqUpper(q, df, ncp)} vs R ${r}`));
+  close(m._pchisqUpper(15.215, 7, 3.2), 1 - 0.8418224767998079, 1e-9, 'moderate p unchanged');
 });
