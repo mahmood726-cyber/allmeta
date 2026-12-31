@@ -3310,17 +3310,17 @@ function bindEventListeners() {
   }), document.getElementById("clearAllBtn").addEventListener("click", () => {
     confirm("Clear all study data?") && (canUseUndoManager() && UndoManager.saveState("Clear all data"), initializeStudyTable())
   }), document.getElementById("runAnalysisBtn").addEventListener("click", runAnalysis), document.getElementById("tau2MethodSelect").addEventListener("change", e => {
-    AppState.settings.tau2Method = e.target.value, document.getElementById("tau2MethodSelectPanel").value = e.target.value
+    AppState.settings.tau2Method = e.target.value, document.getElementById("tau2MethodSelectPanel").value = e.target.value, pwStaleCheck()
   }), document.getElementById("tau2MethodSelectPanel").addEventListener("change", e => {
-    AppState.settings.tau2Method = e.target.value, document.getElementById("tau2MethodSelect").value = e.target.value
+    AppState.settings.tau2Method = e.target.value, document.getElementById("tau2MethodSelect").value = e.target.value, pwStaleCheck()
   }), document.getElementById("effectMeasureSelect").addEventListener("change", e => {
-    AppState.settings.effectMeasure = e.target.value
+    AppState.settings.effectMeasure = e.target.value, pwStaleCheck()
   }), document.getElementById("dataTypeSelect").addEventListener("change", e => {
     AppState.settings.dataType = e.target.value, updateEffectMeasures();
     const t = document.getElementById("ccSettingGroup");
     t && (t.style.display = "binary" === e.target.value ? "block" : "none"), rebuildTable()
   }), document.getElementById("hksjCheckbox").addEventListener("change", e => {
-    AppState.settings.hksj = e.target.checked
+    AppState.settings.hksj = e.target.checked, pwStaleCheck()
   }), document.getElementById("bayesianCheckbox").addEventListener("change", e => {
     AppState.settings.bayesian = e.target.checked, document.getElementById("bayesianSettings").style.display = e.target.checked ? "block" : "none", document.getElementById("hksjCheckbox").disabled = e.target.checked
   }), document.getElementById("priorTypeSelect").addEventListener("change", e => {
@@ -12356,7 +12356,7 @@ function showGRADEDetails() {
   } else alert("GRADE: " + t.overall)
 }
 
-function runAnalysis() {
+function runAnalysis() { { const sb = document.getElementById("pwStaleBanner"); sb && sb.remove() }
   const e = document.getElementById("runAnalysisBtn"),
     t = e.innerHTML;
   e.classList.add("btn--loading"), e.innerHTML = '<span class="btn-spinner">⟳</span> Running...', setTimeout(() => {
@@ -13165,6 +13165,18 @@ function pwExportCode(code, m, r) {
   if (!/<-/.test(code) || /^bt <- /m.test(code)) return code;
   const at = code.search(/^library\(metafor\)[^\n]*\n/m), defs = pwExportBt(m, r);
   return at < 0 ? defs + code : code.replace(/^library\(metafor\)[^\n]*\n/m, x => x + defs);
+}
+
+// Effect measure, tau2 estimator or HKSJ changed after a run: the cards on screen (and the exports) still describe
+// the completed run, so say so. The banner lives inside the analysis panel, which a new run re-renders.
+function pwStaleCheck() {
+  const panel = document.getElementById("panel-analysis"), r = AppState.results, o = r && r.analysisSettings;
+  if (!panel) return;
+  let b = document.getElementById("pwStaleBanner");
+  const s = AppState.settings, changed = !!o && (o.effectMeasure !== s.effectMeasure || o.tau2Method !== s.tau2Method || !!o.hksj !== !!s.hksj);
+  if (!changed) return void(b && b.remove());
+  if (!b) { b = document.createElement("div"); b.id = "pwStaleBanner"; b.className = "alert alert-warning"; b.setAttribute("role", "status"); b.style.marginBottom = "var(--space-4)"; panel.insertBefore(b, panel.firstChild) }
+  b.textContent = "Settings changed: press Run Analysis to update. The results below are from the previous run (" + o.effectMeasure + ", " + o.tau2Method + (o.hksj ? ", HKSJ" : "") + ")."
 }
 
 // A run that fails must not leave the results of an earlier run on screen.
