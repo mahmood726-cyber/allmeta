@@ -610,6 +610,7 @@
   ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", tourHide); });
   $("clear").addEventListener("click", tourHide);
   (function startFromAddress() {
+    if (typeof URLSearchParams === "undefined" || !location.search) return;
     var q = new URLSearchParams(location.search), k = q.get("example");
     if (location.hash || !k || !Object.prototype.hasOwnProperty.call(EX, k)) return;
     $("example").value = k; $("data").value = EX[k].text; V.fresh(true);
