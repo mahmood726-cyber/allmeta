@@ -50,6 +50,7 @@
 
   <section aria-labelledby="h-in"><h2 id="h-in">2. Bring in results</h2>
     <p class="hint">Summary of Findings: load the JSON exported from the GRADE SoF page. HTA: paste the result object from the HTA page (fields: icer_per_qaly, incremental_cost, incremental_qaly, nmb_at_20k, nmb_at_30k, prob_ce_20k, prob_ce_30k, budget_impact_year1, model_type, discount_rate, horizon_years). Missing fields are ignored. Facts are copied into the evidence column; no judgement is set. The certainty rating of the outcome you pick is copied as evidence; the overall certainty is the panel's to judge, usually the lowest among the critical outcomes.</p>
+    <div class="row noprint"><button id="btn-load-pooled" type="button" class="sec">Load pooled results from Analyse my data or another page</button><button id="btn-hta-load" type="button" class="sec">Load the latest result from the HTA pooled-model page</button></div>
     <div class="row noprint"><label>SoF JSON file<input id="in-sof" type="file" accept="application/json,.json"></label>
       <label>Outcome<select id="sof-outcome"><option value="0">First outcome</option></select></label><button id="btn-sof" type="button" class="sec">Use this outcome</button></div>
     <label>HTA result (JSON)<textarea id="in-hta" rows="3" spellcheck="false"></textarea></label>
@@ -115,7 +116,9 @@
     <p class="hint">The criteria and answer options follow the GRADE Evidence to Decision framework; the questions are worded here in short form. The JSON uses this page&#39;s own format (etd-v1), not a GRADEpro or MAGICapp format.</p>
   </section>
 </main>
+<script src="../shared/ma-pooled-v1.js"></script>
 <script src="../shared/etd-core.js"></script>
 <script src="app.js"></script>
+<script src="../shared/review-path.js" data-page="etd"></script>
 </body>
 </html>

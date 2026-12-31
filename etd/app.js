@@ -119,6 +119,28 @@
       if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: String(x.outcome || ""), kind: "", effectType: x.effectType, effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: "" });
       $("in-msg").textContent = "Copied the effect into the evidence column" + (r.certainty ? " and its certainty rating beside the certainty criterion" : "") + ". Set 'Event is' and the baseline risk in section 3; if this outcome is a harm, move the text to Undesirable effects."; paint(); save();
     });
+    $("btn-load-pooled").addEventListener("click", function () {
+      var list = (window.MaPooled && window.MaPooled.read && window.MaPooled.read()) || [];
+      if (!list.length) { $("in-msg").textContent = "No pooled result is waiting. Open this page from Analyse my data, or use the pooled-result button on a pooling page."; return; }
+      var rows = 0, texts = 0;
+      list.slice(0, 50).forEach(function (r) {
+        var m = String(r.measure || ""), nm = String(r.label || "").slice(0, 120), fin = isFinite(r.pointEstimate) && isFinite(r.ciLo) && isFinite(r.ciHi);
+        if (!fin) return;
+        if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) { state.outcomes.push({ outcome: nm, kind: "", effectType: m, effect: String(r.pointEstimate), ciLo: String(r.ciLo), ciHi: String(r.ciHi), baseline: "" }); rows++; }
+        else { add("desirable", (nm || "Pooled result") + ": " + (m || "effect") + " " + r.pointEstimate + " (95% CI " + r.ciLo + " to " + r.ciHi + ")" + (r.k ? ", " + r.k + " studies" : "") + ". Not an RR, OR or HR, so no per-1,000 figure."); texts++; }
+      });
+      try { window.MaPooled.clear(); } catch (e) {}
+      $("in-msg").textContent = "Loaded " + rows + " outcome row(s)" + (texts ? " and " + texts + " result(s) as evidence text" : "") + ". Say whether each event is good or bad, and enter a baseline risk. Judgements are yours."; renderOutcomes(); paint(); save();
+    });
+    $("btn-hta-load").addEventListener("click", function () {
+      var raw = null; try { raw = JSON.parse(localStorage.getItem("hta-handoff-v1")); } catch (e) {}
+      var h = raw && raw._schema === "hta-handoff-v1" && raw.handoff && typeof raw.handoff === "object" ? raw.handoff : null;
+      if (!h) { $("in-msg").textContent = "No saved result from the HTA pooled-model page in this browser. Run the model there first, or paste its hand-off below."; return; }
+      $("in-hta").value = JSON.stringify(h, null, 2);
+      if (!state.intervention.trim() && typeof h.intervention === "string" && h.intervention !== "Intervention") state.intervention = h.intervention.slice(0, 200);
+      if (!state.comparator.trim() && typeof h.comparator === "string" && h.comparator !== "Comparator") state.comparator = h.comparator.slice(0, 200);
+      $("btn-hta").click();
+    });
     $("btn-hta").addEventListener("click", function () {
       var o; try { o = JSON.parse($("in-hta").value); } catch (e) { $("in-msg").textContent = "That is not valid JSON."; return; }
       var r = E.fromHta(o); if (!r.evidence && !r.resources) { $("in-msg").textContent = "No usable fields found."; return; }
