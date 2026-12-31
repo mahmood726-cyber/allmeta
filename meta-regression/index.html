@@ -1199,11 +1199,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       return {
         data:        ta ? ta.value : '',
         title:       ti ? ti.value : '',
         modlabel:    ml ? ml.value : '',
-        effectlabel: el ? el.value : 'Effect (logOR)'
+        effectlabel: el ? el.value : 'Effect (logOR)',
+        newx:        nx ? nx.value : '',
+        scale:       sc ? sc.checked : false
       };
     };
 
@@ -1215,10 +1219,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       if (ta) ta.value = isEmpty ? '' : (snap.data        != null ? snap.data        : '');
       if (ti) ti.value = isEmpty ? '' : (snap.title       != null ? snap.title       : '');
       if (ml) ml.value = isEmpty ? '' : (snap.modlabel    != null ? snap.modlabel    : '');
       if (el) el.value = isEmpty ? 'Effect (logOR)' : (snap.effectlabel != null ? snap.effectlabel : 'Effect (logOR)');
+      // Links and drafts saved before these two keys existed omit them: new-study empty, location-scale off.
+      if (nx) nx.value = isEmpty ? '' : (snap.newx != null ? String(snap.newx) : '');
+      if (sc) sc.checked = !isEmpty && snap.scale === true;
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
