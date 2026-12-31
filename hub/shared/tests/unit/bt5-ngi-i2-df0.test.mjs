@@ -17,8 +17,10 @@ const NETS = {
 for (const [name, src] of Object.entries(NETS)) test(`${name}: I² with df = 0 is not estimable, never 100%`, () => {
   const { body, last } = run(src);
   assert.equal(last.full.df, 0);
-  assert.equal(last.full.I2, 0);
-  assert.match(body, /Design \(full\) 0\.00 0 0\.0000 not estimable$/);
+  // Unestimable is null in the export, never a numerical 0 (it was exported as I2 = 0 and tau2 = 0).
+  assert.equal(last.full.I2, null);
+  assert.equal(last.full.tau2, null);
+  assert.match(body, /Design \(full\) 0\.00 0 not estimable not estimable$/);
 });
 
 test('I² with df above 0 is unchanged', () => {
