@@ -190,3 +190,11 @@ test('evidence watch: reads an EvidenceOS report, rejects other JSON, warns on n
   s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:'x'}}); assert.match(E.check(s).find(x=>/Evidence watch|no counts/.test(x.text)).text,/no counts/);
   assert.doesNotMatch(E.toHtml(Object.assign(E.blank(),{living:E.fromEvidenceOs({...rep,topic:'<b>t</b>'})})),/<b>t/);
 });
+test('NICE 2026 thresholds: 25k/35k results count as recorded; fromHta prints them; old 20k/30k still read',()=>{
+  const full={discount_rate:3.5,horizon_years:40,model_type:'m'};
+  assert.deepEqual(E.niceCheck({...full,prob_ce_25k:.5,nmb_at_35k:10}),[]);
+  assert.deepEqual(E.niceCheck({...full,prob_ce_20k:.5,nmb_at_30k:10}),[]);
+  const t=E.niceCheck(full).map(c=>c.text).join(' '); assert.match(t,/25,000 to 35,000 per QALY from 2026/);
+  const r=E.fromHta({prob_ce_25k:0.5,prob_ce_35k:0.7,nmb_at_25k:100,nmb_at_35k:300});
+  assert.match(r.evidence,/net monetary benefit 100 at 25,000 per QALY/); assert.match(r.evidence,/probability cost-effective 70% at 35,000/);
+});

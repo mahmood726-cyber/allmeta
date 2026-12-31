@@ -145,7 +145,7 @@
   // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
   // NICE reference case (health technology evaluations manual, economic evaluation): NHS and PSS costs, QALYs, 3.5% a year on costs and
   // health effects (1.5% only in narrow circumstances), horizon long enough for all important differences, PSA with CEAC and the
-  // probability of cost-effectiveness at 20,000 and 30,000 per QALY, a justified model structure.
+  // probability of cost-effectiveness at the threshold (25,000 to 35,000 per QALY from 2026; 20,000 to 30,000 before), a justified model structure.
   function niceCheck(h, perspective) {
     var out = [], g = function (k) { var v = num(h && h[k]); return isFinite(v) ? v : null; };
     if (!h || typeof h !== "object" || !Object.keys(h).length) return out;
@@ -156,8 +156,9 @@
       else if (pct !== 3.5) out.push({ level: "warn", text: "NICE reference case: the discount rate is " + pct + "%, not 3.5% a year. Say why, or show 3.5% as well." }); }
     if (g("horizon_years") === null) out.push({ level: "note", text: "NICE reference case: the time horizon is not recorded (long enough to capture all important differences, usually lifetime when survival or lasting benefits differ)." });
     if (!str(h.model_type).trim()) out.push({ level: "note", text: "NICE reference case: the model type is not recorded; its structure should be justified for this decision problem." });
-    if (g("prob_ce_20k") === null && g("prob_ce_30k") === null) out.push({ level: "note", text: "NICE reference case: no probabilistic result is recorded (probability of cost-effectiveness at 20,000 and 30,000 per QALY, acceptability curve, plane)." });
-    if (g("nmb_at_20k") === null && g("nmb_at_30k") === null) out.push({ level: "note", text: "NICE reference case: net health or monetary benefit at 20,000 and 30,000 per QALY is not recorded." });
+    var W = ["20k", "25k", "30k", "35k"], anyOf = function (pre) { return W.some(function (w) { return g(pre + w) !== null; }); };
+    if (!anyOf("prob_ce_")) out.push({ level: "note", text: "NICE reference case: no probabilistic result is recorded (probability of cost-effectiveness at the threshold, acceptability curve, plane). NICE's standard range is 25,000 to 35,000 per QALY from 2026 (20,000 to 30,000 before)." });
+    if (!anyOf("nmb_at_")) out.push({ level: "note", text: "NICE reference case: net health or monetary benefit at the threshold is not recorded (25,000 and 35,000 per QALY from 2026; 20,000 and 30,000 before)." });
     var pv = str(perspective).trim();
     if (pv && !/nhs|pss|personal social|health system|health service|payer/i.test(pv)) out.push({ level: "note", text: "NICE reference case counts NHS and personal social services costs; the perspective here is '" + pv + "'. Wider costs belong in a separate analysis." });
     return out;
@@ -232,10 +233,8 @@
     else if (ic !== null) parts.push("ICER " + ic + " per QALY");
     if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
     if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
-    if (f("nmb_at_20k") !== null) parts.push("net monetary benefit " + f("nmb_at_20k") + " at 20,000 per QALY");
-    if (f("nmb_at_30k") !== null) parts.push("net monetary benefit " + f("nmb_at_30k") + " at 30,000 per QALY");
-    if (f("prob_ce_20k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_20k") * 1000) / 10 + "% at 20,000");
-    if (f("prob_ce_30k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_30k") * 1000) / 10 + "% at 30,000");
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { var n = w.replace("k", ",000"); if (f("nmb_at_" + w) !== null) parts.push("net monetary benefit " + f("nmb_at_" + w) + " at " + n + " per QALY"); });
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_" + w) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
     if (str(h.model_type)) parts.push("model: " + str(h.model_type));
     if (f("discount_rate") !== null) parts.push("discount rate " + f("discount_rate"));
     if (f("horizon_years") !== null) parts.push("horizon " + f("horizon_years") + " years");
