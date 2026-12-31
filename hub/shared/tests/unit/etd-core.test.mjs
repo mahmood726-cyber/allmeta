@@ -288,3 +288,12 @@ test('HTA hand-off: a null discount rate over a one-year frame is "not applicabl
   const saved=E.keepHta(JSON.parse(JSON.stringify(E.keepHta({discount_rate:null,horizon_years:1})))); assert.equal(saved.discount_na,true,'the note stays the same after a reload'); assert.equal(E.keepHta({discount_rate:0.05,horizon_years:1,discount_na:true}).discount_na,undefined);
   assert.equal(E.keepHta({discount_rate:null,horizon_years:1,nice_reference_case_flags:['reference_case_discount_not_checked']}).discount_na,undefined,'the HTA page could not tell: not called expected');
 });
+
+test('Codex round 3 (import): hostile tag run is fast, inherited names are not ratings, late very-low critical outcome counts, near-null pooled interval keeps its width', () => {
+  const t0=Date.now(); const big='<a'.repeat(200000);
+  const p=E.fromMagicapp({sections:[{picos:[{population:big,outcomes:{dichotomousOutcomes:[{outcome:big,importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'constructor'}]}}]}]}).picos[0];
+  assert.ok(Date.now()-t0<1500,'slow'); assert.equal(p.criticalUnrated,1); assert.equal(p.lowestCritical,'');
+  const many=Array.from({length:250},()=>({outcome:'o',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'HIGH'})).concat([{outcome:'late',importanceLevel:'LEVEL_8',qualityOfEvidenceLevel:'VERY_LOW'}]);
+  assert.equal(E.fromMagicapp({sections:[{picos:[{outcomes:{dichotomousOutcomes:many}}]}]}).picos[0].lowestCritical,'very low');
+  const r=E.fromPooled([{scale:'ratio',measure:'RR',label:'x',pointEstimate:1.00004,ciLo:1.00001,ciHi:1.00007}],[]).outcomes[0]; assert.ok(+r.ciLo<+r.effect&&+r.effect<+r.ciHi&&+r.ciLo>1);
+});

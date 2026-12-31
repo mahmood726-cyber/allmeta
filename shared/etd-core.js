@@ -212,7 +212,9 @@
   var QRANK = { VERY_LOW: 1, LOW: 2, MODERATE: 3, HIGH: 4 };
   function nnum(x) { var v = typeof x === "number" ? x : typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x.trim()) ? parseFloat(x) : NaN; return isFinite(v) ? v : NaN; }
   // Text fields can hold formatting tags; "<65 years" is not one.
-  function plain(x, max) { return str(x).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, max); }
+  function own(t, k) { return Object.prototype.hasOwnProperty.call(t, k) ? t[k] : undefined; }
+  // Input is cut first so a long run of "<a<a<a" cannot make the tag pattern slow.
+  function plain(x, max) { return str(x).slice(0, Math.max(4000, max * 4)).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, max); }
   function importance(l) { var m = /^LEVEL_(\d)$/.exec(str(l)); return m ? +m[1] : NaN; }
   function walkSections(secs, out, depth) {
     if (!Array.isArray(secs) || depth > 12) return;
@@ -225,12 +227,13 @@
     var raw = []; walkSections(g.sections, raw, 0); var picos = [];
     raw.forEach(function (p, i) {
       var oc = p.outcomes && typeof p.outcomes === "object" ? p.outcomes : {}, rows = [], texts = [], worstCrit = 9, unrated = 0;
-      var rate = function (o, crit) { if (!crit) return; var k = QRANK[str(o.qualityOfEvidenceLevel)]; if (!k) unrated++; else if (k < worstCrit) worstCrit = k; };
+      var rate = function (o, crit) { if (!crit) return; var k = own(QRANK, str(o.qualityOfEvidenceLevel)); if (!k) unrated++; else if (k < worstCrit) worstCrit = k; };
+      // The certainty summary looks at every outcome (up to 5,000 per list); only the rows and text lines shown are capped at 200.
+      ["dichotomousOutcomes", "continuousOutcomes", "nonPoolableOutcomes"].forEach(function (k) { (Array.isArray(oc[k]) ? oc[k] : []).slice(0, 5000).forEach(function (o) { if (o && typeof o === "object") rate(o, importance(o.importanceLevel) >= 7); }); });
       (Array.isArray(oc.dichotomousOutcomes) ? oc.dichotomousOutcomes : []).slice(0, 200).forEach(function (o) {
         if (!o || typeof o !== "object") return;
         var name = plain(o.outcome, 200), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
-        var q = QUALITY[str(o.qualityOfEvidenceLevel)], imp = importance(o.importanceLevel), crit = imp >= 7;
-        rate(o, crit);
+        var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel), crit = imp >= 7;
         var f = PER1000[str(o.comparatorEffectType)], ce = nnum(o.comparatorEffect), base = f && ce >= 0 && ce * f <= 1000 ? Math.round(ce * f * 1000) / 1000 : "";
         var say = (name || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (crit ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "");
         if (["RR", "OR", "HR"].indexOf(ty) >= 0 && isFinite(e) && isFinite(lo) && isFinite(hi) && lo > 0 && lo < hi && lo <= e && e <= hi)
@@ -239,14 +242,13 @@
       });
       [["continuousOutcomes", "continuous outcome, no per-1,000 figure"], ["nonPoolableOutcomes", "not pooled in the guideline, no numbers imported"]].forEach(function (kind) {
         (Array.isArray(oc[kind[0]]) ? oc[kind[0]] : []).slice(0, 200).forEach(function (o) {
-          if (!o || typeof o !== "object") return; var q = QUALITY[str(o.qualityOfEvidenceLevel)], imp = importance(o.importanceLevel);
+          if (!o || typeof o !== "object") return; var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel);
           texts.push((plain(o.outcome, 200) || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (imp >= 7 ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "") + "; " + kind[1]);
-          rate(o, imp >= 7);
         });
       });
       var wc = worstCrit < 9 ? Object.keys(QRANK).filter(function (k) { return QRANK[k] === worstCrit; })[0] : "";
       picos.push({ index: i, label: [p.population, p.intervention, p.comparator].map(function (x) { return plain(x, 80); }).join(" | "), population: plain(p.population, 300), intervention: plain(p.intervention, 300), comparator: plain(p.comparator, 300), setting: plain(p.setting, 300),
-        rows: rows, texts: texts, lowestCritical: wc ? QUALITY[wc] : "", criticalUnrated: unrated });
+        rows: rows, texts: texts, lowestCritical: wc ? own(QUALITY, wc) : "", criticalUnrated: unrated });
     });
     return { picos: picos };
   }
@@ -314,10 +316,15 @@
   // An outcome loaded again under the same name and ratio type gets the new numbers and keeps the panel's own entries.
   function fromPooled(list, outcomes) {
     var rows = (outcomes || []).slice(), texts = [], added = 0, updated = 0, left = 0;
-    var r4 = function (x) { return String(+(+x).toPrecision(4)); }, fin = function (x) { return typeof x === "number" && isFinite(x); };
+    var r4 = function (x) { return String(+(+x).toPrecision(4)); },
+      // Four significant digits unless rounding would move an end of the interval across 1 or onto the estimate; then more digits are kept.
+      trio = function (e, lo, hi) { var sg = function (z) { return z < 1 ? -1 : z > 1 ? 1 : 0; };
+        for (var p = 4; p <= 12; p++) { var f = function (z) { return +(+z).toPrecision(p); }, E2 = f(e), L = f(lo), H = f(hi);
+          if (sg(E2) === sg(e) && sg(L) === sg(lo) && sg(H) === sg(hi) && (L < H) === (lo < hi) && (L < E2) === (lo < e) && (E2 < H) === (e < hi)) return [String(E2), String(L), String(H)]; }
+        return [String(e), String(lo), String(hi)]; }, fin = function (x) { return typeof x === "number" && isFinite(x); };
     (Array.isArray(list) ? list : []).forEach(function (r) {
       if (!r || !fin(r.pointEstimate) || !fin(r.ciLo) || !fin(r.ciHi)) { left++; return; }
-      var m = str(r.measure), nm = str(r.label).slice(0, 120), v = { effect: r4(r.pointEstimate), ciLo: r4(r.ciLo), ciHi: r4(r.ciHi) };
+      var m = str(r.measure), nm = str(r.label).slice(0, 120), tr = trio(r.pointEstimate, r.ciLo, r.ciHi), v = { effect: tr[0], ciLo: tr[1], ciHi: tr[2] };
       if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) {
         var at = -1; rows.forEach(function (x, i) { if (nm && x.outcome === nm && x.effectType === m) at = i; });
         if (at >= 0) { rows[at] = Object.assign({}, rows[at], v); updated++; }
