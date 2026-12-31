@@ -78,6 +78,15 @@ def test_absorbing_utility_uses_type_and_preserves_explicit_value(explicit):
     assert js(p)["total_qalys"] == pytest.approx(expected, abs=1e-12)
 
 
+def test_absorbing_state_without_utility_is_named():
+    p = model()  # labelled "Mortality": not a name the engine knows, so the reader is told how it is counted
+    result = js(p)
+    assert result["life_years"] == pytest.approx(sum(.5**t / 1.05**t for t in range(2)))  # none while dead
+    assert any("absorbing state dead" in w["message"] and "counted as death" in w["message"] for w in result["warnings"])
+    p["states"]["dead"]["label"] = "Dead"
+    assert not any("absorbing state dead" in w["message"] for w in js(p)["warnings"])
+
+
 def test_missing_nonabsorbing_utility_warns():
     p = model()
     del p["states"]["alive"]["utility"]

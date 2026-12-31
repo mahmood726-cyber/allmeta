@@ -593,7 +593,9 @@ class MarkovEngine {
                 } catch (e) {
                     this.warnOnce(`state_utility.${stateId}`, `Failed to evaluate utility for ${stateId}: ${e.message}`);
                 }
-            } else if (state.type !== 'absorbing') {
+            } else if (state.type === 'absorbing') {
+                if (!appearsDead) this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for absorbing state ${stateId}. It is counted as death: utility 0 and no life-years. Give it a utility if patients in it are alive.`);
+            } else {
                 this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for ${stateId}. Defaulting to 1.`);
             }
 
