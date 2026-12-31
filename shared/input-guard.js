@@ -52,6 +52,7 @@
       var est = f[f.length - 2].trim(), se = f[f.length - 1].trim();
       var YEAR = /^(1[89]|20)\d\d$/, p3 = f.length > 3 ? f[f.length - 3].trim() : "", p4 = f.length > 4 ? f[f.length - 4].trim() : "";
       if (NUM.test(p3) && NUM.test(p4) && !YEAR.test(p3)) problems.push("Line " + r.n + ": two numbers come before the estimate (" + p4 + ", " + p3 + "). They may be a decimal comma split in two (0,25 is read as 0 and 25) or extra columns; only the last two fields are read, as estimate " + est + " and SE " + se + ". Use a decimal point and exactly label, estimate, SE.");
+      if (opts && opts.cellsHandled) return; // the page reads each row by itself and names every row it cannot use (a bad cell is never pooled), so only the table-wide problems stop it
       [["estimate", est], ["SE", se]].forEach(function (p) {
         if (p[1] === "" || NUM.test(p[1])) return;
         problems.push("Line " + r.n + ": the " + p[0] + " cell \"" + p[1] + "\" is not a plain number" + (/%/.test(p[1]) ? " (a percentage is not a proportion; give 0.45 for 45%)" : /\d\s*(to|-|\u2013|,)\s*\d|\(/.test(p[1]) ? " (a range or a bracketed value cannot be read as one number)" : "") + ".");
