@@ -1,7 +1,7 @@
 // Moe B4: after a reload the plan said "Nothing has been calculated for you to see yet" about data whose result had been shown.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 const ROOT = resolve(fileURLToPath(new URL("../../../../", import.meta.url)));
@@ -10,8 +10,8 @@ test("a reload remembers that this data's result was seen, and a different table
   const browser = await chromium.launch();
   try {
     const page = await (await browser.newContext()).newPage();
-    await page.route("**/*", (r) => { const u = new URL(r.request().url()); return r.fulfill({ path: resolve(ROOT, decodeURIComponent(u.pathname).replace(/^\//, "")) }).catch(() => r.abort()); });
-    const url = "file:///" + ROOT.replace(/\\/g, "/") + "/analyse-my-data/index.html";
+    await page.route("**/*", (r) => r.fulfill({ path: fileURLToPath(r.request().url()) }).catch(() => r.abort())); // a path made from the URL, so it also works off Windows
+    const url = pathToFileURL(resolve(ROOT, "analyse-my-data/index.html")).href;
     await page.goto(url); await page.fill("#data", data); await page.click("#go"); await page.waitForTimeout(1500);
     assert.ok(await page.evaluate(() => document.querySelector("#out").innerText.includes("Pooled")), "a result was shown");
     await page.reload(); await page.fill("#data", data); await page.click("#go-plan"); await page.waitForTimeout(1500);

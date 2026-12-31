@@ -1,15 +1,15 @@
 // Moe U2: opening another entry discarded plan changes that had not been run, without a word.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 const ROOT = resolve(fileURLToPath(new URL("../../../../", import.meta.url)));
 const d1 = "Study\tEffect\tSE\na\t-0.5\t0.2\nb\t-0.4\t0.15\nc\t-0.7\t0.25\nd\t-0.2\t0.1", d2 = d1.replace("-0.2\t0.1", "-0.3\t0.1");
 async function setup(browser) {
   const page = await (await browser.newContext()).newPage();
-  await page.route("**/*", (r) => { const u = new URL(r.request().url()); return r.fulfill({ path: resolve(ROOT, decodeURIComponent(u.pathname).replace(/^\//, "")) }).catch(() => r.abort()); });
-  await page.goto("file:///" + ROOT.replace(/\\/g, "/") + "/analyse-my-data/index.html");
+  await page.route("**/*", (r) => r.fulfill({ path: fileURLToPath(r.request().url()) }).catch(() => r.abort())); // a path made from the URL, so it also works off Windows
+  await page.goto(pathToFileURL(resolve(ROOT, "analyse-my-data/index.html")).href);
   await page.fill("#outcome-name", "Out A"); await page.fill("#data", d1); await page.click("#go"); await page.waitForTimeout(1200);
   await page.click("text=Add another outcome"); await page.waitForTimeout(300);
   await page.fill("#outcome-name", "Out B"); await page.fill("#data", d2); await page.click("#go-plan"); await page.waitForTimeout(1200);
