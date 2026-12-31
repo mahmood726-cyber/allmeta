@@ -49,7 +49,7 @@
   </section>
 
   <section aria-labelledby="h-in"><h2 id="h-in">2. Bring in results</h2>
-    <p class="hint">Summary of Findings: load the JSON exported from the GRADE SoF page. HTA: paste the result object from the HTA page (fields: icer_per_qaly, incremental_cost, incremental_qaly, nmb_at_20k, nmb_at_30k, prob_ce_20k, prob_ce_30k, budget_impact_year1, model_type, discount_rate, horizon_years). Missing fields are ignored. Facts are copied into the evidence column; no judgement is set, except that the certainty row is offered from the SoF rating.</p>
+    <p class="hint">Summary of Findings: load the JSON exported from the GRADE SoF page. HTA: paste the result object from the HTA page (fields: icer_per_qaly, incremental_cost, incremental_qaly, nmb_at_20k, nmb_at_30k, prob_ce_20k, prob_ce_30k, budget_impact_year1, model_type, discount_rate, horizon_years). Missing fields are ignored. Facts are copied into the evidence column; no judgement is set. The certainty rating of the outcome you pick is copied as evidence; the overall certainty is the panel's to judge, usually the lowest among the critical outcomes.</p>
     <div class="row noprint"><label>SoF JSON file<input id="in-sof" type="file" accept="application/json,.json"></label>
       <label>Outcome<select id="sof-outcome"><option value="0">First outcome</option></select></label><button id="btn-sof" type="button" class="sec">Use this outcome</button></div>
     <label>HTA result (JSON)<textarea id="in-hta" rows="3" spellcheck="false"></textarea></label>
@@ -57,7 +57,7 @@
   </section>
 
   <section aria-labelledby="h-abs"><h2 id="h-abs">3. Absolute effects per 1,000</h2>
-    <p class="hint">Computed from the ratio and a baseline risk by the usual GRADE formulas: RR times risk; OR through the odds; HR as 1 minus (1 minus risk) to the power HR. &quot;Harm&quot; marks an outcome where an event is bad, so fewer events reads as a benefit.</p>
+    <p class="hint">Computed from the ratio and a baseline risk by the usual GRADE formulas: RR times risk; OR through the odds; HR as 1 minus (1 minus risk) to the power HR. Say whether the event is good or bad (death is bad), so that fewer events is read the right way round. Write decimals with a point.</p>
     <div class="wrap"><table id="t-out"><thead><tr><th>Outcome</th><th>Event is</th><th>Ratio</th><th>Effect</th><th>CI low</th><th>CI high</th><th>Baseline per 1,000</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="row noprint"><button id="btn-addout" type="button" class="sec">Add outcome</button></div>
   </section>
@@ -93,7 +93,7 @@
 
   <section class="noprint" aria-labelledby="h-ex"><h2 id="h-ex">7. Export</h2>
     <div class="row"><button id="b-md" type="button">Markdown</button><button id="b-doc" type="button">Word (.doc)</button><button id="b-json" type="button">JSON</button><button id="b-print" type="button" class="sec">Print</button>
-      <label>Load saved JSON<input id="b-load" type="file" accept="application/json,.json"></label><button id="b-clear" type="button" class="sec">Clear everything</button></div>
+      <label>Load saved JSON<input id="b-load" type="file" accept="application/json,.json"></label><button id="b-clear" type="button" class="sec">Clear everything</button><span id="b-msg" class="hint" role="status"></span></div>
     <p class="hint">The criteria and answer options follow the GRADE Evidence to Decision framework; the questions are worded here in short form. The JSON uses this page&#39;s own format (etd-v1), not a GRADEpro or MAGICapp format.</p>
   </section>
 </main>

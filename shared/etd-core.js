@@ -32,8 +32,9 @@
   var REC_TYPES = [
     { v: "strong_for", label: "Strong recommendation for the intervention", verb: "recommends", dir: 1, strong: true },
     { v: "cond_for", label: "Conditional recommendation for the intervention", verb: "suggests", dir: 1, strong: false },
-    { v: "cond_against", label: "Conditional recommendation against the intervention", verb: "suggests not", dir: -1, strong: false },
-    { v: "strong_against", label: "Strong recommendation against the intervention", verb: "recommends not", dir: -1, strong: true },
+    { v: "cond_either", label: "Conditional recommendation for either the intervention or the comparison", verb: "suggests either", dir: 0, strong: false },
+    { v: "cond_against", label: "Conditional recommendation against the intervention", verb: "suggests against", dir: -1, strong: false },
+    { v: "strong_against", label: "Strong recommendation against the intervention", verb: "recommends against", dir: -1, strong: true },
     { v: "none", label: "No recommendation (more evidence needed)", verb: "makes no recommendation on", dir: 0, strong: false }
   ];
   function critById(id) { for (var i = 0; i < CRITERIA.length; i++) if (CRITERIA[i].id === id) return CRITERIA[i]; return null; }
@@ -67,7 +68,7 @@
     if (!bal) return { direction: null, strength: null, rec: "", rule: "Judge the balance of effects first; no suggestion is made until then.", reasons: [] };
     if (bal === "varies" || bal === NA || s === null) return { direction: null, strength: null, rec: "", rule: "The balance is '" + (optOf("balance", bal) || {}).label + "', so no direction is suggested.", reasons: [] };
     var reasons = [];
-    if (s === 0) return { direction: 0, strength: null, rec: "", rule: "The balance favours neither option; a recommendation either way would need another reason, which the panel states.", reasons: [] };
+    if (s === 0) return { direction: 0, strength: "conditional", rec: "cond_either", rule: "The balance favours neither option; a recommendation for only one of them would need another reason, which the panel states. This is a prompt for the panel, not a decision.", reasons: [] };
     var dir = s > 0 ? 1 : -1, clear = Math.abs(s) === 2;
     var certHigh = cert === "high" || cert === "moderate";
     var rule = "Balance '" + optOf("balance", bal).label + "'";
@@ -78,7 +79,7 @@
       var sc = score(state, id), j = judgement(state, id);
       if (j && sc !== null) {
         if (id === "values" && sc <= -1) reasons.push("values: " + optOf(id, j).label.toLowerCase());
-        else if ((id === "accept" || id === "feasible") && sc < 0) reasons.push(CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + ": " + optOf(id, j).label.toLowerCase());
+        else if ((id === "accept" || id === "feasible") && sc < 0 && dir > 0) /* a reason against the intervention, so it does not weaken a recommendation against it */ reasons.push(CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + ": " + optOf(id, j).label.toLowerCase());
         else if ((id === "costeff" || id === "resources" || id === "equity") && sc !== 0 && ((sc > 0) !== (dir > 0))) reasons.push(CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + " points the other way (" + optOf(id, j).label.toLowerCase() + ")");
       }
     });
@@ -117,11 +118,14 @@
     var r = (state && state.rec) || {}, rt = recOf(r.type); if (!rt) return "";
     var iv = str(state.intervention).trim() || "[intervention]", cp = str(state.comparator).trim(), pop = str(state.population).trim() || "[population]";
     var cert = judgement(state, "certainty"), co = optOf("certainty", cert);
-    var sentence = "The panel " + rt.verb + " " + (rt.dir === 0 ? "" : "") + iv + (cp ? " rather than " + cp : "") + " for " + pop + (str(state.setting).trim() ? " (" + str(state.setting).trim() + ")" : "") + ".";
-    var tail = rt.dir === 0 ? "" : " (" + (rt.strong ? "strong" : "conditional") + " recommendation" + (co ? "; certainty of the evidence: " + co.label.toLowerCase() : "; certainty of the evidence not judged") + ")";
+    var link = r.type === "cond_either" ? " or " + (cp || "[comparison]") : cp ? (rt.dir > 0 ? " rather than " : " compared with ") + cp : "";
+    var sentence = "The panel " + rt.verb + " " + iv + link + " for " + pop + (str(state.setting).trim() ? " (" + str(state.setting).trim() + ")" : "") + ".";
+    var tail = r.type === "none" ? "" : " (" + (rt.strong ? "strong" : "conditional") + " recommendation" + (co ? "; certainty of the evidence: " + co.label.toLowerCase() : "; certainty of the evidence not judged") + ")";
     return sentence.replace(/\.$/, "") + tail + ".";
   }
 
+  // A ratio or a risk typed by the reader. "0,75" (decimal comma) is refused, not read as 75; "1,000" is a thousand.
+  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
   function num(x) { var v = parseFloat(str(x).replace(/,/g, "")); return isFinite(v) ? v : NaN; }
   // Copy facts only. Judgements stay empty except the certainty row, which restates the certainty the SoF table already holds.
   function fromSof(snap, index) {
@@ -142,7 +146,13 @@
     if (!h || typeof h !== "object") return out;
     var f = function (k) { return isFinite(num(h[k])) ? num(h[k]) : null; };
     var parts = [];
-    if (f("icer_per_qaly") !== null) parts.push("ICER " + f("icer_per_qaly") + " per QALY");
+    // The sign of an ICER does not say which option is better, so say it from the two increments.
+    var dc = f("incremental_cost"), dq = f("incremental_qaly"), ic = f("icer_per_qaly");
+    if (dc !== null && dq !== null && dc <= 0 && dq >= 0 && (dc < 0 || dq > 0)) parts.push("the intervention dominates (no more costly, no fewer QALYs)");
+    else if (dc !== null && dq !== null && dc >= 0 && dq <= 0 && (dc > 0 || dq < 0)) parts.push("the intervention is dominated (no less costly, no more QALYs)");
+    else if (ic !== null && dc < 0 && dq < 0) parts.push("ICER " + ic + " saved per QALY lost");
+    else if (ic !== null && ic < 0) parts.push("ICER " + ic + " per QALY (negative: one option dominates; the increments are needed to say which)");
+    else if (ic !== null) parts.push("ICER " + ic + " per QALY");
     if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
     if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
     if (f("nmb_at_20k") !== null) parts.push("net monetary benefit " + f("nmb_at_20k") + " at 20,000 per QALY");
@@ -169,21 +179,24 @@
     return NaN;
   }
   function absolute(type, est, lo, hi, baselinePer1000) {
-    var b = num(baselinePer1000) / 1000, e = num(est), l = num(lo), h = num(hi);
-    if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > h) return null;
-    var r0 = b * 1000, f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
+    var per = typed(baselinePer1000), b = per / 1000, e = typed(est), l = typed(lo), h = typed(hi);
+    if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > e || e > h) return null;   // an estimate outside its own interval is a typing slip
+    var f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
     var crosses = l <= 1 && h >= 1;
-    return { baseline: r0, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses };
+    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, capped: type === "RR" && b * h > 1 };
   }
-  // One sentence for one outcome. "harm" says the outcome is bad: fewer events then reads as a benefit.
+  // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
+  // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
   function outcomeLine(o) {
     var name = str(o.outcome).trim() || "this outcome", a = absolute(str(o.effectType || "RR"), o.effect, o.ciLo, o.ciHi, o.baseline);
-    if (!a) return name + ": absolute effect not computed (needs RR, OR or HR with its interval, and a baseline risk per 1,000 between 0 and 1,000).";
-    var harm = o.kind === "harm", d = a.diff, ad = Math.abs(d);
-    var span = a.diffLo + " to " + a.diffHi + " per 1,000";
-    if (a.crosses) return name + ": the interval includes no effect (" + span + " from " + a.baseline + " per 1,000); the data are compatible with a " + (harm ? "harm and a benefit" : "benefit and a harm") + ", so 'no difference' is not shown.";
-    var fewer = d < 0, good = harm ? fewer : !fewer;
-    return name + ": " + ad + " " + (fewer ? "fewer" : "more") + " per 1,000 (" + span + ", from " + a.baseline + " per 1,000), a " + (good ? "desirable" : "undesirable") + " effect.";
+    if (!a) return name + ": absolute effect not computed (needs RR, OR or HR inside its interval, written with a decimal point, and a baseline risk per 1,000 between 0 and 1,000).";
+    var w = function (d) { return d === 0 ? "0" : Math.abs(d) + (d < 0 ? " fewer" : " more"); };
+    var t = name + ": " + w(a.diff) + (a.diff === 0 ? " fewer or more" : "") + " per 1,000 (95% CI " + w(a.diffLo) + " to " + w(a.diffHi) + "; from " + a.baseline + " per 1,000)";
+    if (a.crosses) t += "; the interval includes no effect, so both a benefit and a harm are possible";
+    else if (o.kind === "harm" || o.kind === "benefit") t += ", " + ((o.kind === "harm") === (num(o.effect) < 1) ? "a desirable" : "an undesirable") + " effect";
+    else t += "; say whether the event is good or bad";
+    if (a.capped) t += ". The risk ratio takes the risk above 1,000 per 1,000 at this baseline, so it was stopped there; check the baseline";
+    return t + ".";
   }
 
   // Merge one member's exported votes into the panel's votes. Returns the new votes object and the number of answers taken.

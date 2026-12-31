@@ -34,7 +34,7 @@ test('a harmful outcome with fewer events reads as desirable; more events as und
 });
 test('an interval that includes no effect is never worded as no difference',()=>{
   const l=E.outcomeLine({outcome:'X',effectType:'RR',effect:0.9,ciLo:0.7,ciHi:1.2,baseline:100,kind:'benefit'});
-  assert.match(l,/includes no effect/); assert.match(l,/benefit and a harm/); assert.doesNotMatch(l,/little or no difference|no difference\b(?!' is not)/);
+  assert.match(l,/includes no effect/); assert.match(l,/benefit and a harm/); assert.match(l,/^X: 10 fewer per 1,000 \(95% CI 30 fewer to 20 more; from 100/); assert.doesNotMatch(l,/little or no difference|no difference\b(?!' is not)/);
 });
 test('tally: counts, tie, agreement level, ignores unknown answers',()=>{
   const v={a:{balance:'fi'},b:{balance:'fi'},c:{balance:'pfi'},d:{balance:'bogus'}};
@@ -43,9 +43,10 @@ test('tally: counts, tie, agreement level, ignores unknown answers',()=>{
   t=E.tally({a:{balance:'fi'},b:{balance:'fc'}},'balance',0.5); assert.equal(t.tie,true); assert.equal(t.agreed,false);
   assert.equal(E.tally({},'balance',0.7).agreed,false);
 });
-test('suggest: nothing until balance is judged; none for varies, dk, neither',()=>{
+test('suggest: nothing until balance is judged; none for varies, dk; either for neither',()=>{
   assert.equal(E.suggest(E.blank()).rec,'');
-  ['varies','dk','neither'].forEach(b=>assert.equal(E.suggest(st({balance:b})).rec,''));
+  ['varies','dk'].forEach(b=>assert.equal(E.suggest(st({balance:b})).rec,''));
+  assert.equal(E.suggest(st({balance:'neither'})).rec,'cond_either');
 });
 test('suggest: strong needs clear balance, moderate+ certainty, nothing pointing the other way',()=>{
   assert.equal(E.suggest(st({balance:'fi',certainty:'high'})).rec,'strong_for');
@@ -75,7 +76,8 @@ test('wording: strong recommends, conditional suggests, none, and empty',()=>{
   const s=st({certainty:'moderate'}); s.intervention='Drug A'; s.comparator='placebo'; s.population='adults with X';
   assert.equal(E.wording(s),'');
   s.rec.type='strong_for'; assert.equal(E.wording(s),'The panel recommends Drug A rather than placebo for adults with X (strong recommendation; certainty of the evidence: moderate).');
-  s.rec.type='cond_against'; assert.match(E.wording(s),/suggests not Drug A/);
+  s.rec.type='cond_against'; assert.match(E.wording(s),/suggests against Drug A compared with placebo for adults/);
+  s.rec.type='cond_either'; assert.match(E.wording(s),/suggests either Drug A or placebo for adults with X \(conditional/);
   s.rec.type='none'; assert.match(E.wording(s),/makes no recommendation on Drug A.*for adults with X\.$/);
 });
 test('fromSof copies facts and offers certainty only when it is a real rating',()=>{
@@ -102,4 +104,24 @@ test('pasted HTML is escaped in the HTML export and the pipe is neutralised in M
 });
 test('exports carry the draft notice and leave an unchosen recommendation unchosen',()=>{
   const m=E.toMarkdown(E.blank()); assert.match(m,/The panel decides/); assert.match(m,/Not yet chosen by the panel/);
+});
+test('absolute effects: a decimal comma or an estimate outside its interval is refused, never misread',()=>{
+  assert.equal(E.absolute('RR','0,75','0,60','0,94',100),null); assert.equal(E.absolute('RR',0,0.7,0.9,100),null);
+  assert.equal(E.absolute('RR',1.8,0.7,0.9,100),null); assert.equal(E.absolute('RR','0.8 or so',0.7,0.9,100),null);
+  assert.equal(E.absolute('RR',0.8,0.7,0.9,70).baseline,70); assert.equal(E.absolute('OR',0.8,0.7,0.9,'1,000'),null);
+});
+test('an outcome not yet marked good or bad is not called desirable; a capped risk is said',()=>{
+  const b={outcome:'Death',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100'};
+  assert.doesNotMatch(E.outcomeLine(b),/desirable/); assert.match(E.outcomeLine(b),/good or bad/);
+  assert.match(E.outcomeLine({...b,effect:'2',ciLo:'1.5',ciHi:'3',baseline:'600',kind:'harm'}),/above 1,000 per 1,000/);
+});
+test('suggest: low acceptability weakens a recommendation for, not one against',()=>{
+  assert.equal(E.suggest(st({balance:'fc',certainty:'high',accept:'no'})).rec,'strong_against');
+  assert.equal(E.suggest(st({balance:'fi',certainty:'high',accept:'no'})).rec,'cond_for');
+});
+test('fromHta: dominance is said from the increments, not from a negative ICER',()=>{
+  assert.match(E.fromHta({icer_per_qaly:-5000,incremental_cost:-500,incremental_qaly:0.1}).evidence,/dominates/);
+  assert.match(E.fromHta({icer_per_qaly:-5000,incremental_cost:500,incremental_qaly:-0.1}).evidence,/is dominated/);
+  assert.match(E.fromHta({icer_per_qaly:5000,incremental_cost:-500,incremental_qaly:-0.1}).evidence,/saved per QALY lost/);
+  assert.match(E.fromHta({icer_per_qaly:-5000}).evidence,/negative/);
 });

@@ -9,7 +9,7 @@
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { if (typeof obj[k] === "string") b[k] = obj[k]; });
     if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
     E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
-    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" ? "harm" : "benefit", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "RR", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
+    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "RR", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
     if (obj.votes && typeof obj.votes === "object") Object.keys(obj.votes).forEach(function (m) { var r = E.merge(b.votes, m, obj.votes[m]); b.votes = r.votes; });
     if (obj.rec && typeof obj.rec === "object") { Object.keys(b.rec).forEach(function (k) { if (typeof obj.rec[k] === "string") b.rec[k] = obj.rec[k]; }); if (b.rec.type && !E.recOf(b.rec.type)) b.rec.type = ""; }
     return b;
@@ -33,7 +33,7 @@
       function inp(k, type, label) { var n = el("input", { type: type || "text", value: x[k] }); n.setAttribute("aria-label", label); n.addEventListener("input", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
       function sel(k, opts, label) { var n = el("select", {}); opts.forEach(function (o) { n.appendChild(el("option", { value: o[0], text: o[1] })); }); n.value = x[k]; n.setAttribute("aria-label", label); n.addEventListener("change", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
       var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.outcomes.splice(i, 1); renderOutcomes(); changed(); });
-      tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
+      tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["", "Choose"], ["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
         el("td", {}, [inp("effect", "text", "Effect")]), el("td", {}, [inp("ciLo", "text", "CI low")]), el("td", {}, [inp("ciHi", "text", "CI high")]), el("td", {}, [inp("baseline", "text", "Baseline per 1000")]), el("td", { id: "o-res-" + i }), el("td", {}, [rm])]));
       showOut(i);
     });
@@ -64,6 +64,8 @@
     renderOutcomes(); renderVotes(); renderRec();
   }
   function download(name, mime, text) { var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  // adds a line below what is there already; never replaces text the panel wrote
+  function add(id, text) { var c = state.criteria[id]; if (text && c.evidence.split("\n").indexOf(text) < 0) c.evidence = (c.evidence.trim() ? c.evidence.replace(/\s+$/, "") + "\n" : "") + text; }
   function slug() { return (state.title || "etd").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "etd"; }
   function readFile(inp, cb) { var f = inp.files && inp.files[0]; if (!f) return; if (f.size > 2e6) { $("in-msg").textContent = "That file is over 2 MB; not read."; return; } var r = new FileReader(); r.onload = function () { try { cb(JSON.parse(r.result)); } catch (e) { $("in-msg").textContent = "That file is not valid JSON."; } inp.value = ""; }; r.readAsText(f); }
   function init() {
@@ -73,19 +75,21 @@
     $("r-type").addEventListener("change", function () { state.rec.type = $("r-type").value; changed(); });
     ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).addEventListener("input", function () { state.rec[k] = $("r-" + k).value; changed(true); }); });
     $("f-thr").addEventListener("input", function () { var v = parseFloat($("f-thr").value); if (v > 0 && v <= 100) { state.threshold = v / 100; changed(); } });
-    $("btn-addout").addEventListener("click", function () { state.outcomes.push({ outcome: "", kind: "benefit", effectType: "RR", effect: "", ciLo: "", ciHi: "", baseline: "" }); renderOutcomes(); changed(); });
+    $("btn-addout").addEventListener("click", function () { state.outcomes.push({ outcome: "", kind: "", effectType: "RR", effect: "", ciLo: "", ciHi: "", baseline: "" }); renderOutcomes(); changed(); });
     $("in-sof").addEventListener("change", function () { readFile($("in-sof"), function (o) { sofSnap = o; var r = E.fromSof(o, 0), s = $("sof-outcome"); s.textContent = ""; r.outcomes.forEach(function (n, i) { s.appendChild(el("option", { value: String(i), text: n || "Outcome " + (i + 1) })); }); $("in-msg").textContent = r.outcomes.length ? "Loaded " + r.outcomes.length + " outcome(s). Pick one and press Use this outcome." : "No outcomes found in that file."; }); });
     $("btn-sof").addEventListener("click", function () {
       if (!sofSnap) { $("in-msg").textContent = "Load a SoF file first."; return; }
       var i = parseInt($("sof-outcome").value, 10) || 0, r = E.fromSof(sofSnap, i), x = sofSnap.outcomes[i] || {};
-      state.criteria.desirable.evidence = r.evidence; if (r.certainty && !state.criteria.certainty.judgement) state.criteria.certainty.judgement = r.certainty;
-      if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: String(x.outcome || ""), kind: "benefit", effectType: x.effectType, effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: "" });
-      $("in-msg").textContent = "Copied the effect into the evidence column" + (r.certainty ? " and offered its certainty rating" : "") + ". Set 'Event is' and the baseline risk in section 3; if this outcome is a harm, move the text to Undesirable effects."; paint(); save();
+      add("desirable", r.evidence);
+      // one outcome's rating is not the overall certainty (GRADE takes the lowest among the critical outcomes), so it goes in as evidence
+      if (r.certainty) add("certainty", (String(x.outcome || "") || "Outcome " + (i + 1)) + ": " + E.optOf("certainty", r.certainty).label.toLowerCase());
+      if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: String(x.outcome || ""), kind: "", effectType: x.effectType, effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: "" });
+      $("in-msg").textContent = "Copied the effect into the evidence column" + (r.certainty ? " and its certainty rating beside the certainty criterion" : "") + ". Set 'Event is' and the baseline risk in section 3; if this outcome is a harm, move the text to Undesirable effects."; paint(); save();
     });
     $("btn-hta").addEventListener("click", function () {
       var o; try { o = JSON.parse($("in-hta").value); } catch (e) { $("in-msg").textContent = "That is not valid JSON."; return; }
       var r = E.fromHta(o); if (!r.evidence && !r.resources) { $("in-msg").textContent = "No usable fields found."; return; }
-      state.criteria.costeff.evidence = r.evidence; if (r.resources) state.criteria.resources.evidence = r.resources;
+      add("costeff", r.evidence); if (r.resources) add("resources", r.resources);
       $("in-msg").textContent = "Copied into the cost-effectiveness and resources evidence. Judgements are yours to set."; paint(); save();
     });
     $("btn-vsheet").addEventListener("click", function () {
@@ -101,7 +105,9 @@
     $("b-doc").addEventListener("click", function () { download("etd-" + slug() + ".doc", "application/msword", "<html><head><meta charset=\"utf-8\"><title>EtD</title></head><body>" + E.toHtml(state) + "</body></html>"); });
     $("b-json").addEventListener("click", function () { download("etd-" + slug() + ".json", "application/json", JSON.stringify(state, null, 2)); });
     $("b-print").addEventListener("click", function () { window.print(); });
-    $("b-load").addEventListener("change", function () { readFile($("b-load"), function (o) { state = load(o); paint(); save(); }); });
+    $("b-load").addEventListener("change", function () { readFile($("b-load"), function (o) {
+      if (!o || o._schema !== "etd-v1") { $("in-msg").textContent = $("b-msg").textContent = "That file was not saved by this page; nothing was changed."; return; }
+      state = load(o); paint(); save(); $("b-msg").textContent = "Loaded."; }); });
     $("b-clear").addEventListener("click", function () { if (window.confirm("Clear everything on this page?")) { state = E.blank(); paint(); save(); } });
     try { var s = localStorage.getItem(KEY); if (s) state = load(JSON.parse(s)); } catch (e) {}
     paint();
