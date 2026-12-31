@@ -188,11 +188,11 @@
   // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
   // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
   function outcomeLine(o) {
-    var name = str(o.outcome).trim() || "this outcome", a = absolute(str(o.effectType || "RR"), o.effect, o.ciLo, o.ciHi, o.baseline);
+    var name = str(o.outcome).trim() || "this outcome", a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline);
     if (!a) return name + ": absolute effect not computed (needs RR, OR or HR inside its interval, written with a decimal point, and a baseline risk per 1,000 between 0 and 1,000).";
     var w = function (d) { return d === 0 ? "0" : Math.abs(d) + (d < 0 ? " fewer" : " more"); };
     var t = name + ": " + w(a.diff) + (a.diff === 0 ? " fewer or more" : "") + " per 1,000 (95% CI " + w(a.diffLo) + " to " + w(a.diffHi) + "; from " + a.baseline + " per 1,000)";
-    if (a.touches) t += "; the interval ends at no effect, so no difference cannot be ruled out";
+    if (a.touches) t += "; the interval ends at no effect, so \"no difference\" can't be ruled out";
     else if (a.crosses) t += "; the interval includes no effect, so both a benefit and a harm are possible";
     else if (o.kind === "harm" || o.kind === "benefit") t += ", " + ((o.kind === "harm") === (num(o.effect) < 1) ? "a desirable" : "an undesirable") + " effect";
     else t += "; say whether the event is good or bad";

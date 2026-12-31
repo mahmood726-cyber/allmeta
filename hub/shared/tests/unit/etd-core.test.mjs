@@ -144,3 +144,7 @@ test('markdown export neutralises raw HTML and table pipes without changing the 
 test('recommending against is not weakened by low acceptability or feasibility',()=>{
   assert.equal(E.suggest(st({balance:'fc',certainty:'high',accept:'no',feasible:'no'})).rec,'strong_against');
 });
+test('an outcome whose ratio type is not chosen is not worked out as a risk ratio',()=>{
+  const x={outcome:'X',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',kind:'harm'};
+  assert.match(E.outcomeLine({...x,effectType:''}),/not computed/); assert.match(E.outcomeLine(x),/not computed/);
+});
