@@ -80,9 +80,34 @@ test('hand-off to the Evidence to Decision page has the agreed fields', () => {
   assert.equal(M.handoff(s, det, prob, {}).budget_impact_year1, null);
 });
 
-// ---- against R (skipped, loudly, until the fixture is made; the pc2 run writes it) ----
+// ---- inputs the model must refuse or handle at the boundary (second review of the model, 2026-12-31) ----
+test('an odds ratio at a baseline risk of 1 stays a probability; a ratio never gives NaN without an error', () => {
+  assert.equal(M.applyEffect('OR', 1, 0.7), 1); assert.equal(M.applyEffect('OR', 0, 0.7), 0);
+  const s = base(); s.effect.measure = 'OR'; s.baseline = { pEvent: 1, dBg: 0, dProg: 0.2 }; s.uncertainty = {};
+  const r = M.run(s); assert.ok(r.errors.length === 0 && Number.isFinite(r.incrementalQaly), 'p0 = 1, OR 0.7');
+  assert.ok(Math.abs(M.applyEffect('OR', 0.2, 0.5) - 0.125 / 1.125) < 1e-15);
+});
+test('an impossible standard error or tau2 is refused, not turned into certainty', () => {
+  const a = base(); a.uncertainty.pEvent = 0.4; assert.ok(M.validate(a).length, 'SE 0.4 on a risk of 0.15 (variance above p(1-p))');
+  const b = base(); b.effect.tau2 = -0.02; assert.ok(M.validate(b).some(e => /tau2/.test(e)));
+  const c = base(); c.uncertainty.cProg = -5; assert.ok(M.validate(c).length, 'negative SE');
+  const d = base(); d.costs.drugComp = 0; d.uncertainty.drugComp = 50; assert.ok(M.validate(d).length, 'zero mean with a standard error');
+});
+test('a probabilistic run in which every draw is rejected returns an error, not NaN', () => {
+  const s = base(); s.effect = { measure: 'RR', logEst: Math.log(2), se: 0, tau2: 0 }; s.baseline = { pEvent: 0.5, dBg: 0.1, dProg: 0.2 }; s.uncertainty = {};
+  const r = M.psa(s, 10, 1, [20000]); assert.ok(r.errors.length > 0 && r.skipped === 10, JSON.stringify(r.errors));
+});
+
+// ---- against R: the fixture is committed, so a missing or empty one is a failure, never a skip ----
 const haveFx = fs.existsSync(fxPath);
-test('R reference file is present', { skip: haveFx ? false : 'hta-pooled-model-r-validation.json not made yet (run HTA/validation/pooled-model-reference.R)' }, () => assert.ok(haveFx));
+test('R reference file is present and has the agreed coverage', () => {
+  assert.ok(haveFx, 'hta-pooled-model-r-validation.json is missing (run HTA/validation/pooled-model-reference.R on a machine with R)');
+  const f = JSON.parse(fs.readFileSync(fxPath, 'utf8'));
+  assert.equal(f.det.length, 10); assert.equal(f.psa.length, 3);
+  f.det.forEach((c, i) => { assert.equal(c.expected.traceInt.length, c.spec.settings.horizon + 1, 'det ' + (i + 1) + ' trace rows'); c.expected.traceInt.forEach(r => assert.equal(r.length, 3)); });
+  f.psa.forEach((q, i) => { const n = q.draws.length; assert.ok(n >= 100, 'psa ' + (i + 1) + ' draws'); assert.equal(q.dC.length, n); assert.equal(q.dQ.length, n);
+    assert.ok(q.wtp.length >= 5); assert.equal(q.ceac.length, q.wtp.length); assert.equal(q.evpi.length, q.wtp.length); assert.equal(q.meanInb.length, q.wtp.length); });
+});
 if (haveFx) {
   const fx = JSON.parse(fs.readFileSync(fxPath, 'utf8'));
   test('deterministic cases match R: totals, increments, probability, trace', () => {

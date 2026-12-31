@@ -24,7 +24,7 @@ if (have("heemod")) {
   for (i in seq_along(fx$det)) {
     s <- fx$det[[i]]$spec; e <- fx$det[[i]]$expected; st <- s$settings
     p0 <- s$baseline$pEvent; r <- exp(s$effect$logEst)
-    p1 <- switch(s$effect$measure, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = { o <- p0 / (1 - p0) * r; o / (1 + o) })
+    p1 <- switch(s$effect$measure, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = p0 * r / (1 - p0 + p0 * r))
     mk <- function(pe, drug) {
       tm <- define_transition(1 - pe - s$baseline$dBg, pe, s$baseline$dBg, 0, 1 - s$baseline$dProg, s$baseline$dProg, 0, 0, 1, state_names = c("Well", "Prog", "Dead"))
       define_strategy(transition = tm,

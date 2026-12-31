@@ -6,9 +6,11 @@
 # checks the page's model per draw and the CEAC / EVPI / ICER summaries, not the page's random numbers.
 suppressPackageStartupMessages(library(jsonlite))
 set.seed(20261231)
-apply_effect <- function(m, p0, r) switch(m, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = { o <- p0 / (1 - p0) * r; o / (1 + o) })
+apply_effect <- function(m, p0, r) switch(m, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = p0 * r / (1 - p0 + p0 * r))
 w_of <- function(counting, N) { t <- 0:N; switch(counting, "life-table" = ifelse(t == 0 | t == N, 0.5, 1), beginning = as.numeric(t < N), end = as.numeric(t >= 1)) }
 arm <- function(pe, dBg, dProg, cW, cP, uW, uP, N, counting, rc, rq) {
+  # the page refuses a transition row that leaves [0, 1] (progression + background death above 1); the reference stops rather than compute from negative occupancy
+  if (!is.finite(pe) || pe < 0 || pe + dBg > 1) stop("invalid transition: progression + background death outside [0, 1]")
   P <- matrix(c(1 - pe - dBg, pe, dBg,  0, 1 - dProg, dProg,  0, 0, 1), 3, 3, byrow = TRUE)
   x <- c(1, 0, 0); X <- matrix(0, N + 1, 3)
   for (t in 0:N) { X[t + 1, ] <- x; x <- as.vector(x %*% P) }

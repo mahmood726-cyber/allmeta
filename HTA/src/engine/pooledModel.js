@@ -7,7 +7,7 @@
  *
  * Model (annual cycles, N = horizon):
  *   comparator  Well -> Progressed = p0;  intervention  Well -> Progressed = p1 = f(p0, effect)
- *       HR: p1 = 1 - (1 - p0)^HR     RR: p1 = min(1, p0 * RR)     OR: odds(p1) = odds(p0) * OR
+ *       HR: p1 = 1 - (1 - p0)^HR     RR: p1 = min(1, p0 * RR)     OR: odds(p1) = odds(p0) * OR (p1 = p0 OR / (1 - p0 + p0 OR))
  *   Well -> Dead = dBg (both arms), Progressed -> Dead = dProg (both arms), Dead absorbing.
  *   Cost per cycle: Well = cWell (+ drug cost of the arm), Progressed = cProg. Utility: uWell, uProg, Dead 0.
  *   State counts: "life-table" (half weight at t = 0 and t = N), "beginning" (t = 0..N-1) or "end" (t = 1..N),
@@ -32,7 +32,7 @@
     function applyEffect(measure, p0, ratio) {
         if (measure === 'HR') return 1 - Math.pow(1 - p0, ratio);
         if (measure === 'RR') return Math.min(1, p0 * ratio);
-        if (measure === 'OR') { var odds = p0 / (1 - p0) * ratio; return odds / (1 + odds); }
+        if (measure === 'OR') return p0 * ratio / (1 - p0 + p0 * ratio);   // odds(p1) = odds(p0) * OR, written so that p0 = 1 gives 1 (not Infinity / Infinity)
         throw new Error('Unknown effect measure: ' + measure);
     }
 
@@ -57,7 +57,10 @@
         // a standard error that no Beta or Gamma distribution can have is refused: the input would otherwise be held fixed without a word
         var q = spec.uncertainty || {}, beta = [['pEvent', b.pEvent, 'progression risk'], ['dBg', b.dBg, 'death when Well'], ['dProg', b.dProg, 'death when Progressed'], ['uWell', u.well, 'utility when Well'], ['uProg', u.prog, 'utility when Progressed']];
         beta.forEach(function (x) { if (q[x[0]] > 0 && isNum(x[1]) && !(q[x[0]] * q[x[0]] < x[1] * (1 - x[1]))) errs.push('The standard error of the ' + x[2] + ' is too large for a value of ' + x[1] + '; make it smaller, or 0 to keep the value fixed.'); });
-        [['cWell', c.well, 'other cost when Well'], ['cProg', c.prog, 'cost when Progressed'], ['drugInt', c.drugInt, 'new treatment cost'], ['drugComp', c.drugComp, 'comparator cost']].forEach(function (x) { if (q[x[0]] > 0 && x[1] < 0) errs.push('The ' + x[2] + ' is negative, so its standard error must be 0.'); });
+        [['cWell', c.well, 'other cost when Well'], ['cProg', c.prog, 'cost when Progressed'], ['drugInt', c.drugInt, 'new treatment cost'], ['drugComp', c.drugComp, 'comparator cost']].forEach(function (x) { if (q[x[0]] > 0 && !(x[1] > 0)) errs.push('The ' + x[2] + ' is ' + (x[1] < 0 ? 'negative' : 'zero') + ', so its standard error must be 0.'); });
+        if (e.tau2 !== undefined && e.tau2 !== null && !(isNum(e.tau2) && e.tau2 >= 0)) errs.push('tau2 must be a number of at least 0.');
+        var uq = spec.uncertainty || {};
+        Object.keys(uq).forEach(function (k) { if (uq[k] !== undefined && uq[k] !== null && !(isNum(uq[k]) && uq[k] >= 0)) errs.push('The standard error for ' + k + ' must be a number of at least 0.'); });
         return errs;
     }
 
@@ -109,6 +112,7 @@
         if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
         var a = runArm(pt.inter, spec.settings), b = runArm(pt.comp, spec.settings);
         var dC = a.cost - b.cost, dQ = a.qaly - b.qaly;
+        if (!isNum(dC) || !isNum(dQ)) return { errors: ['The model gave a value that is not a number; check the inputs.'] };
         var out = { errors: [], intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
             pEventIntervention: pt.inter.pe, pEventComparator: pt.comp.pe, icer: dQ !== 0 ? dC / dQ : null, nmb: {} };
         (wtps || []).forEach(function (w) { out.nmb[w] = w * dQ - dC; });
@@ -173,6 +177,7 @@
             if (r.errors && r.errors.length) { skipped++; return; }
             dC.push(r.incrementalCost); dQ.push(r.incrementalQaly);
         });
+        if (dC.length === 0) return { errors: ['Every probabilistic draw was rejected (progression plus background death above 1, or a value that is not a number), so there is nothing to summarise.'], skipped: skipped };
         var s = summarise(dC, dQ, wtps);
         s.skipped = skipped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
         return s;
