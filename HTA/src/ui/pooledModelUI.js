@@ -209,7 +209,7 @@
         var alive = null;
         if (psm) { var os1 = det.intervention.trace.os, os0 = det.comparator.trace.os; alive = Math.max(os1[os1.length - 1], os0[os0.length - 1]); }   // overall survival at the horizon, the larger of the two arms
         else if (!tree) { var tr = det.intervention.trace, trc = det.comparator.trace; alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]); }
-        var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, laterLosses: tree && spec.tree.qalyLoss > spec.tree.utility * spec.tree.timeFrame, scenariosRun: false, psaRun: true, dQaly: prob.meanDeltaQaly });
+        var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, laterLosses: tree && spec.tree.qalyLoss > spec.tree.utility * spec.tree.timeFrame, scenariosRun: false, psaRun: true, curvesFixed: psm, effectOn: psm ? (spec.target === 'pfs' ? 'progression-free survival' : 'overall survival') : undefined, dQaly: prob.meanDeltaQaly });
         var ul = $('pm-refcase'); ul.textContent = '';
         var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
         rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });

@@ -72,6 +72,8 @@ test('partitioned survival: the page shows numbers equal to a hand calculation, 
   }
   // the ratio on OS instead: life-years move, PFS does not
   await page.selectOption('#pm-s-target', 'os'); await run(page); await expect(page.locator('#pm-bridge')).toContainText('overall survival only');
+  // the NICE card names the curve the ratio acts on, and does not call a run with fixed curves in line
+  await expect(page.locator('#pm-refcase')).toContainText('one effect to overall survival only'); await expect(page.locator('#pm-refcase')).toContainText('Departs: The survival curves are fixed');
   const o = await page.evaluate(() => window.HtaPooledModelUI.last().det.incrementalLifeYears); expect(o).toBeGreaterThan(0);
   const ho = hand({ ...input, target: 'os' }); expect(await page.evaluate(() => window.HtaPooledModelUI.last().det.incrementalCost)).toBeCloseTo(ho.dC, 5); expect(o).toBeCloseTo(ho.dLy, 8);
   const j2 = JSON.parse(await page.inputValue('#pm-handoff')); expect(j2.nice_reference_case_flags).toContain('single_effect_on_overall_survival_only');
