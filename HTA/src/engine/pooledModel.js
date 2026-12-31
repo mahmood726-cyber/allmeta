@@ -13,7 +13,8 @@
  *   State counts: "life-table" (half weight at t = 0 and t = N), "beginning" (t = 0..N-1) or "end" (t = 1..N),
  *   discounted (1 + r)^-t, the counting conventions of the Markov engine and of heemod.
  *
- * Probabilistic analysis: log effect ~ Normal(estimate, se^2) (or, for a prediction, se^2 + tau2); the other inputs
+ * Probabilistic analysis: log effect ~ Normal(estimate, se^2) (or, for a prediction, se^2 + tau2), or the same location and scale
+ * with a t distribution on effect.df degrees of freedom when the interval was a Hartung-Knapp one; the other inputs
  * are Beta (probabilities, utilities) and Gamma (costs) by mean and standard error. The probabilistic ICER is
  * mean(delta cost) / mean(delta QALY) as in BCEA and dampack; EVPI = E[max(INB, 0)] - max(E[INB], 0).
  *
@@ -131,12 +132,16 @@
     function sample(spec, n, seed, kind) {
         var rng = new (typeof PCG32 !== 'undefined' ? PCG32 : root.PCG32)(seed || 20261231), u = spec.uncertainty || {}, e = spec.effect, out = [], i;
         var sd = kind === 'prediction' ? Math.sqrt(e.se * e.se + (e.tau2 || 0)) : e.se;
+        var df = isNum(e.df) && e.df > 0 ? e.df : null;   // degrees of freedom of the interval the se came from (Hartung-Knapp: k - 1); none = normal
         var bp = betaFrom(spec.baseline.pEvent, u.pEvent), bd = betaFrom(spec.baseline.dProg, u.dProg), bb = betaFrom(spec.baseline.dBg, u.dBg);
         var bw = betaFrom(spec.utilities.well, u.uWell), bq = betaFrom(spec.utilities.prog, u.uProg);
         var gw = gammaFrom(spec.costs.well, u.cWell), gp = gammaFrom(spec.costs.prog, u.cProg);
         var gi = gammaFrom(spec.costs.drugInt, u.drugInt), gc = gammaFrom(spec.costs.drugComp, u.drugComp);
         for (i = 0; i < n; i++) {
             var d = { logEffect: sd > 0 ? rng.normal(e.logEst, sd) : e.logEst };
+            // A Hartung-Knapp interval is estimate +/- t(df) x se, so the draws must be t-distributed too (a normal draw with
+            // that se spans far less than the interval: 46% of it for 3 studies). t = z / sqrt(chi2_df / df).
+            if (df && sd > 0) d.logEffect = e.logEst + (d.logEffect - e.logEst) / Math.sqrt(rng.gamma(df / 2, 2) / df);
             if (bp) d.pEvent = rng.beta(bp.a, bp.b); if (bd) d.dProg = rng.beta(bd.a, bd.b); if (bb) d.dBg = rng.beta(bb.a, bb.b);
             if (bw) d.uWell = rng.beta(bw.a, bw.b); if (bq) d.uProg = rng.beta(bq.a, bq.b);
             if (gw) d.cWell = rng.gamma(gw.shape, gw.scale); if (gp) d.cProg = rng.gamma(gp.shape, gp.scale);

@@ -102,3 +102,16 @@ if (haveFx) {
     });
   });
 }
+
+test('Hartung-Knapp interval: the probabilistic draws span the interval they came from (t draws, not normal)', () => {
+  // 3 studies, pooled HR 0.6708 with a Hartung-Knapp 95% interval 0.50 to 0.90 (t with 2 df = 4.3027).
+  const s = base(); s.uncertainty = {}; s.effect.logEst = Math.log(Math.sqrt(0.45));
+  s.effect.se = M.seFromInterval(0.5, 0.9, 3, 'hk', 0.95); s.effect.df = 2;
+  const n = 40000, le = M.sample(s, n, 7).map(d => d.logEffect).sort((a, b) => a - b);
+  const lo = Math.exp(le[Math.floor(0.025 * n)]), hi = Math.exp(le[Math.floor(0.975 * n)]);
+  assert.ok(Math.abs(lo - 0.5) < 0.02 && Math.abs(hi - 0.9) < 0.03, `draws span ${lo} to ${hi}, the interval is 0.5 to 0.9`);
+  // a Wald interval keeps its normal draws
+  s.effect.se = M.seFromInterval(0.5, 0.9, 3, 'z', 0.95); s.effect.df = null;
+  const lz = M.sample(s, n, 7).map(d => d.logEffect).sort((a, b) => a - b);
+  assert.ok(Math.abs(Math.exp(lz[Math.floor(0.025 * n)]) - 0.5) < 0.01 && Math.abs(Math.exp(lz[Math.floor(0.975 * n)]) - 0.9) < 0.015);
+});
