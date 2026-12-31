@@ -125,10 +125,10 @@
       var raw = global.localStorage.getItem(KEY);
       if (!raw) return { studies: [] };
       var p = JSON.parse(raw);
-      if (!p || p._schema !== SCHEMA) return { studies: [], error: "Unsupported study bus schema: " + (p && p._schema) };
-      if (Array.isArray(p.studies)) return { studies: p.studies };
-    } catch (_) { /* unreadable data must not be overwritten implicitly */ }
-    return { studies: [], error: "Malformed study bus envelope" };
+      if (p && p._schema && p._schema !== SCHEMA) return { studies: [], error: "Unsupported study bus schema: " + p._schema };
+      if (p && p._schema === SCHEMA && Array.isArray(p.studies)) return { studies: p.studies };
+    } catch (_) { /* not JSON: nothing in it can be read by any page */ }
+    return { studies: [], error: "The saved shared studies are damaged and cannot be read; saving studies again replaces them.", damaged: true };
   }
 
   function read() {
@@ -141,9 +141,11 @@
   function write(studies, opts) {
     if (!_hasStorage()) return false;
     var state = _readState();
-    if (state.error && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
+    if (state.error && !state.damaged && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
+    // Mixed measures are stored with a warning, not refused: Extract, Review project and Forest plot read them back and
+    // name the mix there, and a refused write would leave the previous studies on the bus for the next page to open.
     var consistency = measureConsistency(studies || []);
-    if (!consistency.ok) { _busWarning("Mixed study measures refused: " + consistency.measures.join(", ")); return false; }
+    if (!consistency.ok) _busWarning("These studies use different measures (" + consistency.measures.join(", ") + "). Do not pool them together.");
     var env = buildEnvelope(studies);
     try {
       global.localStorage.setItem(KEY, JSON.stringify(env));
@@ -155,7 +157,7 @@
 
   function merge(studies, opts) {
     var state = _readState();
-    if (state.error && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
+    if (state.error && !state.damaged && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
     var seen = new Set();
     var combined = state.studies.concat(studies || []).filter(function (s) {
       if (!s) return true;
@@ -667,9 +669,13 @@
       btnLoad.addEventListener("click", function () {
         var studies = read();
         if (!studies.length) { notify("No shared studies yet.", "warn"); return; }
-        ta.value = textareaFromStudies(opts.plainLabels
-          ? studies.map(function (s) { return Object.assign({}, s, { label: lineLabel(s.label, true) }); })
-          : studies, fmt);
+        // The page reads these lines with its own parser (effect, SE, label), so the measure column and CSV quoting of the
+        // lossless format stay out of them; a line break in a name becomes a space.
+        ta.value = studies.map(function (s) {
+          var name = opts.plainLabels ? lineLabel(s.label, true) : String(s.label == null ? "" : s.label).replace(/\s*[\r\n]+\s*/g, " ");
+          if (fmt === "est-se-label" || fmt === "est-se-label-mod") return [s.est, s.se, name].concat(fmt === "est-se-label-mod" && s.moderator != null ? [s.moderator] : []).join(", ");
+          return textareaFromStudies([Object.assign({}, s, { label: name, measure: null })], fmt);
+        }).join("\n");
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         if (typeof opts.onAfterLoad === "function") opts.onAfterLoad(studies);
       });

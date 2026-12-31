@@ -378,7 +378,7 @@ STORAGE_STUB = """
 
 
 @pytest.mark.parametrize("measures", [['OR', 'RR'], ['HR', 'IRR'], ['OR', 'MD']])
-def test_bus_write_refuses_mixed_measures(measures):
+def test_bus_write_keeps_mixed_measures_with_a_warning(measures):
     out = _run_node(f"""
         const M = require({json.dumps(str(MODULE))});
         {STORAGE_STUB}
@@ -387,9 +387,22 @@ def test_bus_write_refuses_mixed_measures(measures):
         const ok = M.write({json.dumps(measures)}.map(measure => ({{label:'A', est:.2, se:.1, measure}})));
         console.log(JSON.stringify({{ok, unchanged:stored === before, warnings}}));
     """)
-    assert out['ok'] is False
-    assert out['unchanged'] is True
-    assert any('measure' in w.lower() for w in out['warnings'])
+    # refused, the earlier studies would stay on the bus and the next page would open those instead
+    assert out['ok'] is True
+    assert out['unchanged'] is False
+    assert any('different measures' in w.lower() for w in out['warnings'])
+
+
+def test_bus_damaged_text_is_reported_and_can_be_replaced():
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        {STORAGE_STUB}
+        stored = '{{not json';
+        const before = M.read().length, said = warnings.slice();
+        const ok = M.write([{{label:'A', est:.2, se:.1}}]);
+        console.log(JSON.stringify({{before, said, ok, n:M.read().length}}));
+    """)
+    assert out['before'] == 0 and out['said'] and out['ok'] is True and out['n'] == 1
 
 
 def test_bus_merge_deduplicates_exact_key_only():
