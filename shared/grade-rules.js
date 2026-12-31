@@ -12,7 +12,7 @@
   function int(x) { return x | 0; }
   // A number must be written as one. parseFloat read "12%" as 12, "0.2-0.8" as 0.2, and deleting every comma turned a decimal comma
   // ("0,25", "1,5") into 25 and 15. A comma is accepted only as a thousands separator (1,234 / 12,345.6).
-  var PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, THOUSANDS = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;
+  var PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, THOUSANDS = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/;   // "0,250" is a decimal comma
   function num(x) { if (x === undefined || x === null) return NaN; var t = String(x).trim(); if (t === "") return NaN; if (THOUSANDS.test(t)) t = t.replace(/,/g, ""); if (!PLAIN.test(t)) return NaN; var v = Number(t); return isFinite(v) ? v : NaN; }
   // Inputs that were typed but cannot be read as numbers: named, never dropped without a word.
   function unreadable(o, aux) {

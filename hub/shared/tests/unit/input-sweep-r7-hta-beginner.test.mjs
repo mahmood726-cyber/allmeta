@@ -32,3 +32,10 @@ test('blank grid rows are ignored, not reported as dropped', () => {
   const r = B.collectStudies([{ study: 'A', effect: '0.5', se: '0.1', year: '' }, { study: '', effect: '', se: '', year: '' }, { study: 'B', effect: '0.4', se: '0.2', year: '' }, { study: '', effect: '', se: '', year: '' }]);
   assert.equal(r.studies.length, 2); assert.equal(r.dropped.length, 0);
 });
+test('a first row that holds numbers or NA is a data row to be named, not a heading', () => {
+  for (const t of ['A\t0,25\t0,1', 'A\tNA\tNA\nB\t0.2\t0.1']) {
+    const r = B.parsePaste(t);
+    assert.equal(r.skippedHeader, false); assert.match(r.problems[0], /^Row 1: the effect/);
+  }
+  assert.equal(B.parsePaste('Study\tlogOR\tSE\nA\t0.1\t0.3').skippedHeader, true);
+});

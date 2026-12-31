@@ -1060,7 +1060,9 @@ class BeginnerMode {
         lines.forEach((line, i) => {
             const cols = line.split('\t').map(c => c.trim());
             const n = i + 1;
-            if (i === 0 && cols.length >= 3 && !PLAIN.test(cols[1]) && !PLAIN.test(cols[2])) {
+            // A heading has words over both number columns; "0,25" or "NA" in the first row is a data row to be named, not a heading.
+            const word = h => /[A-Za-z]/.test(h) && !/^[+-]?[\d.,]+/.test(h) && !/^(na|n\/a|nan|null|nr|inf)$/i.test(h);
+            if (i === 0 && cols.length >= 3 && word(cols[1]) && word(cols[2])) {
                 skippedHeader = true;
                 const role = h => /^(se|sei|s\.?e\.?|std\.? ?err\w*|standard ?error)$/i.test(h) ? 'se'
                     : /^(var|variance|vi|v)$/i.test(h) ? 'variance' : /^(sd|std\.? ?dev\w*|standard ?deviation)$/i.test(h) ? 'sd'
