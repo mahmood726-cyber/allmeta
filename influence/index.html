@@ -423,7 +423,17 @@
         var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
         return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
       }
-      function fmt(x, d = _effectDp) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+      // A value that rounds to zero never prints a minus sign (numerical residue of -2.5e-16 read "-0.00"). Residue below 1e-9
+      // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+      function fmt(x, d) {
+        if (!Number.isFinite(x)) return "—";
+        var dp = d === undefined ? _effectDp : d, s = x.toFixed(dp);
+        if (/^-?0(\.0*)?$/.test(s)) {
+          if (d === undefined && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+          return s.replace("-", "");
+        }
+        return s;
+      }
       function fmt4(x) { return fmt(x, Math.max(4, _effectDp)); }
       function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
       // Plot labels: a name longer than max is shortened with an ellipsis (the full name stays in the element's <title>).
