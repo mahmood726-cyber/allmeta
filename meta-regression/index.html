@@ -507,7 +507,7 @@
     window._almTQuantile975 = function (df) { return tQuantile975(df); };
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    function fmt(x,d) { if (!isFinite(x)) return "--"; if (Math.abs(x) >= 1e12) return x.toExponential(3); /* toFixed would print 3.781316793397812e+32 in full */ return x.toFixed(d==null?3:d); }
     // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
     // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
     // SE and its interval are printed with 4 significant digits; everything else is unchanged.
