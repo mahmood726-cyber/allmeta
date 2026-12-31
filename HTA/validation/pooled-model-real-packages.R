@@ -2,16 +2,22 @@
 # Run where heemod, dampack, BCEA and voi are installed (pc2):   Rscript --vanilla pooled-model-real-packages.R
 # It reads hub/shared/tests/unit/hta-pooled-model-r-validation.json (written by pooled-model-reference.R, itself checked
 # against the page by the unit test) and compares, case by case:
-#   heemod::run_model  - cohort trace and, with heemod's own counting method, total cost and QALY per arm (deterministic cases: cohort trace always, totals when undiscounted);
+#   heemod::run_model  - cohort trace (method "end": heemod's get_counts() are the counts AFTER the counting-method correction, so the
+#                        raw end-of-cycle trace t = 1..N is only seen with method = "end") and total cost and QALY per arm with the
+#                        page's own counting method, undiscounted cases only (heemod discounts from the start of the cycle);
 #   dampack::calculate_icers / calc_exp_loss / ceac - the ICER of the PSA means, the exp. loss at the best strategy (= EVPI), P(cost-effective);
 #   BCEA::bcea + evi - EVPI and CEAC from the same PSA draws (two strategies);
-#   voi::evppi (mgcv smooth) - EVPPI of the pooled log effect, against the page's own regression EVPPI where the page has it.
-# Every check prints PASS/FAIL with the largest difference. A package that is missing prints SKIP, never PASS.
+#   voi::evppi         - EVPPI of the pooled log effect (WTP 30000), against an independent hand-coded mgcv regression EVPPI
+#                        (voi's default is gam te(x, bs = "cr")), and bounded 0 <= EVPPI <= EVPI (the page has no EVPPI of its own).
+# Every check prints PASS/FAIL with the largest difference. A package that is missing or will not load prints SKIP, never PASS;
+# a comparison that cannot be computed (NA) is a FAIL.
 suppressPackageStartupMessages(library(jsonlite))
 fx <- fromJSON("hub/shared/tests/unit/hta-pooled-model-r-validation.json", simplifyVector = FALSE)
 res <- list(); rec <- function(name, pkg, ok, diff) { res[[length(res) + 1]] <<- list(check = name, pkg = pkg, ok = ok, maxdiff = diff); cat(sprintf("%-60s %-8s %s  max diff %.3g\n", name, pkg, if (is.na(ok)) "SKIP" else if (ok) "PASS" else "FAIL", diff)) }
-have <- function(p) requireNamespace(p, quietly = TRUE)
-for (p in c("heemod", "dampack", "BCEA", "voi")) cat(p, if (have(p)) as.character(packageVersion(p)) else "NOT INSTALLED", "\n")
+why <- list()
+have <- function(p) tryCatch({ loadNamespace(p); TRUE }, error = function(e) { why[[p]] <<- conditionMessage(e); FALSE })
+ok_if <- function(d, tol) isTRUE(is.finite(d) && d < tol)   # NA / NaN / Inf is a failure, never a pass
+for (p in c("heemod", "dampack", "BCEA", "voi")) cat(p, if (have(p)) as.character(packageVersion(p)) else paste0("NOT AVAILABLE: ", gsub("\\s+", " ", why[[p]])), "\n")
 # ---- heemod: deterministic cases ----
 if (have("heemod")) {
   suppressPackageStartupMessages(library(heemod))
@@ -25,51 +31,63 @@ if (have("heemod")) {
         Well = define_state(cost = s$costs$well + drug, qaly = s$utilities$well),
         Prog = define_state(cost = s$costs$prog, qaly = s$utilities$prog), Dead = define_state(cost = 0, qaly = 0))
     }
-    # heemod discounts the cycle's average from the start of the cycle (a convention difference, see rCheck.js): compare with
-    # discounting off, then the undiscounted totals must agree for the same counting method.
-    cm <- st$counting
-    m <- suppressMessages(suppressWarnings(run_model(Int = mk(p1, s$costs$drugInt), Comp = mk(p0, s$costs$drugComp), parameters = define_parameters(zz = 0),
-      cycles = st$horizon, cost = cost, effect = qaly, method = cm, init = c(1, 0, 0))))
-    # heemod discounts each cycle's average from the start of the cycle, the page the state count at time t: a convention
-    # difference (up to a few percent, see rCheck.js). So: the cohort trace is compared always, totals only undiscounted.
-    cn <- as.data.frame(get_counts(m)); cn <- cn[cn$.strategy_names == "Int", ]
-    tr <- do.call(rbind, lapply(e$traceInt, unlist)); tr <- tr[-1, , drop = FALSE]   # heemod's counts are at the end of cycles 1..N
-    got <- sapply(c("Well", "Prog", "Dead"), function(sn) cn$count[cn$state_names == sn][seq_len(nrow(tr))])
-    dtr <- max(abs(got - tr)); rec(paste0("det ", i, " cohort trace (intervention) vs heemod"), "heemod", dtr < 1e-9, dtr)
+    # heemod's get_counts() are the counts AFTER the counting-method correction (n_t for "end", n_{t-1} for "beginning", the mean for
+    # "life-table"), one row per cycle 1..N, so the raw trace of the page (t = 0..N) is compared under method = "end" (rows 1..N = t 1..N).
+    # heemod never discounts unless a state value uses discount(), which the page's convention differs from anyway, so totals are
+    # compared only where the page itself is undiscounted, with the page's own counting method.
+    run <- function(method) suppressMessages(suppressWarnings(run_model(Int = mk(p1, s$costs$drugInt), Comp = mk(p0, s$costs$drugComp),
+      parameters = define_parameters(zz = 0), cycles = st$horizon, cost = cost, effect = qaly, method = method, init = c(1, 0, 0))))
+    m_end <- run("end")
+    cn <- as.data.frame(get_counts(m_end)); cn <- cn[cn$.strategy_names == "Int", ]
+    tr <- do.call(rbind, lapply(e$traceInt, unlist)); tr <- tr[-1, , drop = FALSE]   # page trace t = 1..N
+    got <- sapply(c("Well", "Prog", "Dead"), function(sn) { z <- cn[cn$state_names == sn, ]; z$count[order(z$model_time)] })
+    dtr <- if (nrow(got) == nrow(tr)) max(abs(got - tr)) else NA
+    rec(paste0("det ", i, " cohort trace t=1..N (intervention) vs heemod"), "heemod", ok_if(dtr, 1e-9), dtr)
     if (st$discountCosts == 0 && st$discountQalys == 0) {
-      tot <- aggregate(value ~ .strategy_names + value_names, data = get_values(m), FUN = sum)
+      m <- run(st$counting)
+      tot <- aggregate(value ~ .strategy_names + value_names, data = as.data.frame(get_values(m)), FUN = sum)
       cmp <- function(strat, nm) tot$value[tot$.strategy_names == strat & tot$value_names == nm]
       d <- max(abs(cmp("Int", "cost") - e$costInt), abs(cmp("Comp", "cost") - e$costComp), abs(cmp("Int", "qaly") - e$qalyInt), abs(cmp("Comp", "qaly") - e$qalyComp))
-      rec(paste0("det ", i, " totals (undiscounted) vs heemod run_model"), "heemod", d < 1e-8, d)
+      rec(paste0("det ", i, " totals (undiscounted, ", st$counting, ") vs heemod run_model"), "heemod", ok_if(d, 1e-8), d)
     }
   }
-} else rec("heemod checks", "heemod", NA, NA)
+} else rec("heemod checks (package not available; nothing compared)", "heemod", NA, NA)
 # ---- dampack / BCEA / voi: PSA cases ----
 for (i in seq_along(fx$psa)) {
-  q <- fx$psa[[i]]; dC <- unlist(q$dC); dQ <- unlist(q$dQ); wtp <- unlist(q$wtp)
+  q <- fx$psa[[i]]; dC <- unlist(q$dC); dQ <- unlist(q$dQ); wtp <- unlist(q$wtp); evpi <- unlist(q$evpi); ceac_page <- unlist(q$ceac)
   if (have("dampack")) {
     ic <- as.data.frame(dampack::calculate_icers(cost = c(0, mean(dC)), effect = c(0, mean(dQ)), strategies = c("Comp", "Int")))
-    got <- ic$ICER[ic$Strategy == "Int"]; rec(paste0("psa ", i, " ICER of means vs dampack calculate_icers"), "dampack", abs(got - q$icer) < 1e-8 * abs(q$icer), abs(got - q$icer))
+    got <- ic$ICER[ic$Strategy == "Int"]; d <- if (length(got) == 1) abs(got - q$icer) / abs(q$icer) else NA
+    rec(paste0("psa ", i, " ICER of means vs dampack calculate_icers (relative)"), "dampack", ok_if(d, 1e-8), d)
     ps <- dampack::make_psa_obj(cost = data.frame(Comp = rep(0, length(dC)), Int = dC), effectiveness = data.frame(Comp = rep(0, length(dQ)), Int = dQ), parameters = data.frame(x = seq_along(dC)), strategies = c("Comp", "Int"))
-    el <- dampack::calc_exp_loss(ps, wtp = wtp)   # expected loss per strategy and WTP; the smallest is the EVPI
-    evpi_d <- sapply(wtp, function(w) min(el$Expected_Loss[el$WTP == w]))
-    rec(paste0("psa ", i, " EVPI = min expected loss vs dampack calc_exp_loss"), "dampack", max(abs(evpi_d - unlist(q$evpi))) < 1e-6, max(abs(evpi_d - unlist(q$evpi))))
-    ce <- dampack::ceac(wtp = wtp, psa = ps); pi <- ce$Proportion[ce$Strategy == "Int"]
-    rec(paste0("psa ", i, " P(cost-effective) vs dampack ceac"), "dampack", max(abs(pi - unlist(q$ceac))) < 1e-12, max(abs(pi - unlist(q$ceac))))
-  } else rec(paste0("psa ", i, " dampack"), "dampack", NA, NA)
+    el <- dampack::calc_exp_loss(ps, wtp = wtp)   # expected loss per strategy and WTP; the smallest over strategies is the EVPI
+    evpi_d <- sapply(wtp, function(w) { z <- el$Expected_Loss[abs(el$WTP - w) < 1e-9]; if (length(z) == 0) NA else min(z) })
+    d <- max(abs(evpi_d - evpi)); rec(paste0("psa ", i, " EVPI = min expected loss vs dampack calc_exp_loss"), "dampack", ok_if(d, 1e-6), d)
+    ce <- dampack::ceac(wtp = wtp, psa = ps)
+    pi <- sapply(wtp, function(w) { z <- ce$Proportion[ce$Strategy == "Int" & abs(ce$WTP - w) < 1e-9]; if (length(z) == 1) z else NA })
+    d <- max(abs(pi - ceac_page)); rec(paste0("psa ", i, " P(cost-effective, Int) vs dampack ceac"), "dampack", ok_if(d, 1e-12), d)
+  } else rec(paste0("psa ", i, " dampack (package not available; nothing compared)"), "dampack", NA, NA)
   if (have("BCEA")) {
     suppressPackageStartupMessages(library(BCEA))
-    b <- BCEA::bcea(e = cbind(Comp = 0, Int = dQ), c = cbind(Comp = 0, Int = dC), ref = 2, interventions = c("Comp", "Int"), Kmax = max(wtp), wtp = wtp)
-    bi <- if (!is.null(b$ICER)) b$ICER else NA
-    rec(paste0("psa ", i, " ICER vs BCEA bcea()$ICER"), "BCEA", abs(bi - q$icer) < 1e-8 * abs(q$icer), abs(bi - q$icer))
-    ev <- b$evi[match(wtp, b$k)]; rec(paste0("psa ", i, " EVPI vs BCEA evi"), "BCEA", max(abs(ev - unlist(q$evpi))) < 1e-6, max(abs(ev - unlist(q$evpi))))
-    pc <- b$ceac[match(wtp, b$k)]; rec(paste0("psa ", i, " CEAC vs BCEA ceac"), "BCEA", max(abs(pc - unlist(q$ceac))) < 1e-12, max(abs(pc - unlist(q$ceac))))
-  } else rec(paste0("psa ", i, " BCEA"), "BCEA", NA, NA)
+    b <- BCEA::bcea(e = cbind(Comp = 0, Int = dQ), c = cbind(Comp = 0, Int = dC), ref = 2, interventions = c("Comp", "Int"), Kmax = max(wtp), k = wtp)
+    bi <- if (!is.null(b$ICER)) as.numeric(b$ICER)[1] else NA; d <- abs(bi - q$icer) / abs(q$icer)
+    rec(paste0("psa ", i, " ICER vs BCEA bcea()$ICER (relative)"), "BCEA", ok_if(d, 1e-8), d)
+    ev <- b$evi[match(wtp, b$k)]; d <- max(abs(ev - evpi)); rec(paste0("psa ", i, " EVPI vs BCEA evi"), "BCEA", ok_if(d, 1e-6), d)
+    pc <- b$ceac[match(wtp, b$k)]; d <- max(abs(pc - ceac_page)); rec(paste0("psa ", i, " CEAC vs BCEA ceac"), "BCEA", ok_if(d, 1e-12), d)
+  } else rec(paste0("psa ", i, " BCEA (package not available; nothing compared)"), "BCEA", NA, NA)
   if (have("voi")) {
-    nb <- cbind(Comp = 0, Int = dQ * 30000 - dC); pars <- data.frame(logEffect = sapply(q$draws, function(d) d$logEffect))
+    # EVPPI of the pooled log effect at WTP 30000. The page has no EVPPI of its own, so the reference is the same regression estimator
+    # coded by hand (voi's default for one parameter is mgcv::gam(nb ~ te(x, bs = "cr")), fitted per strategy), and the value must lie
+    # between 0 and the EVPI at the same WTP.
+    k0 <- 30000; ik <- match(k0, wtp)
+    nb <- cbind(Comp = 0, Int = dQ * k0 - dC); pars <- data.frame(logEffect = sapply(q$draws, function(dr) dr$logEffect))
     ev <- voi::evppi(nb, pars, pars = "logEffect")
-    rec(paste0("psa ", i, " EVPPI (log effect, WTP 30000) vs voi::evppi: ", signif(ev$evppi, 6)), "voi", ev$evppi >= 0, 0)
-  } else rec(paste0("psa ", i, " voi"), "voi", NA, NA)
+    fit <- sapply(1:2, function(j) fitted(mgcv::gam(y ~ te(x, bs = "cr"), data = data.frame(y = nb[, j], x = pars$logEffect))))
+    ref <- mean(apply(fit, 1, max)) - max(colMeans(fit)); d <- abs(ev$evppi - ref)
+    rec(paste0("psa ", i, " EVPPI (log effect, WTP 30000) vs hand-coded mgcv regression: ", signif(ev$evppi, 6)), "voi", ok_if(d, 1e-6 * max(1, abs(ref))), d)
+    ub <- evpi[ik]; viol <- max(0, -ev$evppi, ev$evppi - ub)
+    rec(paste0("psa ", i, " 0 <= EVPPI <= EVPI at WTP 30000 (EVPI ", signif(ub, 6), ")"), "voi", is.finite(ub) && is.finite(ev$evppi) && viol <= 1e-6 * max(1, ub), viol)
+  } else rec(paste0("psa ", i, " voi (package not available; nothing compared)"), "voi", NA, NA)
 }
 writeLines(toJSON(list(R = R.version.string, results = res), auto_unbox = TRUE, digits = NA, null = "null"), "HTA/validation/pooled-model-real-packages-result.json")
 cat("\nPASS", sum(sapply(res, function(r) isTRUE(r$ok))), " FAIL", sum(sapply(res, function(r) identical(r$ok, FALSE))), " SKIP", sum(sapply(res, function(r) is.na(r$ok))), "\n")

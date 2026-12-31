@@ -1,0 +1,39 @@
+heemod NOT AVAILABLE: unable to load shared object 'C:/Users/mahmo/AppData/Local/R/win-library/4.6/mvnfast/libs/x64/mvnfast.dll': LoadLibrary failure: An Application Control policy has blocked this file.  
+dampack 1.0.2.1000 
+Registered S3 method overwritten by 'voi':
+  method     from   
+  plot.evppi dampack
+Registered S3 method overwritten by 'BCEA':
+  method     from
+  plot.evppi voi 
+BCEA 2.4.83 
+voi 1.0.3 
+heemod checks (package not available; nothing compared)      heemod   SKIP  max diff NA
+psa 1 ICER of means vs dampack calculate_icers (relative)    dampack  PASS  max diff 5.22e-16
+psa 1 EVPI = min expected loss vs dampack calc_exp_loss      dampack  PASS  max diff 4.55e-12
+psa 1 P(cost-effective, Int) vs dampack ceac                 dampack  PASS  max diff 0
+psa 1 ICER vs BCEA bcea()$ICER (relative)                    BCEA     PASS  max diff 5.22e-16
+psa 1 EVPI vs BCEA evi                                       BCEA     PASS  max diff 4.55e-12
+psa 1 CEAC vs BCEA ceac                                      BCEA     PASS  max diff 0
+psa 1 EVPPI (log effect, WTP 30000) vs hand-coded mgcv regression: 50.9222 voi      PASS  max diff 0
+psa 1 0 <= EVPPI <= EVPI at WTP 30000 (EVPI 223.701)         voi      PASS  max diff 0
+psa 2 ICER of means vs dampack calculate_icers (relative)    dampack  PASS  max diff 1.35e-15
+psa 2 EVPI = min expected loss vs dampack calc_exp_loss      dampack  PASS  max diff 1.36e-12
+psa 2 P(cost-effective, Int) vs dampack ceac                 dampack  PASS  max diff 0
+psa 2 ICER vs BCEA bcea()$ICER (relative)                    BCEA     PASS  max diff 1.35e-15
+psa 2 EVPI vs BCEA evi                                       BCEA     PASS  max diff 1.36e-12
+psa 2 CEAC vs BCEA ceac                                      BCEA     PASS  max diff 0
+psa 2 EVPPI (log effect, WTP 30000) vs hand-coded mgcv regression: 1714.12 voi      PASS  max diff 0
+psa 2 0 <= EVPPI <= EVPI at WTP 30000 (EVPI 2468.87)         voi      PASS  max diff 0
+psa 3 ICER of means vs dampack calculate_icers (relative)    dampack  PASS  max diff 5.31e-16
+psa 3 EVPI = min expected loss vs dampack calc_exp_loss      dampack  PASS  max diff 5.91e-12
+psa 3 P(cost-effective, Int) vs dampack ceac                 dampack  PASS  max diff 0
+psa 3 ICER vs BCEA bcea()$ICER (relative)                    BCEA     PASS  max diff 5.31e-16
+psa 3 EVPI vs BCEA evi                                       BCEA     PASS  max diff 5.91e-12
+psa 3 CEAC vs BCEA ceac                                      BCEA     PASS  max diff 0
+psa 3 EVPPI (log effect, WTP 30000) vs hand-coded mgcv regression: 196.745 voi      PASS  max diff 0
+psa 3 0 <= EVPPI <= EVPI at WTP 30000 (EVPI 503.752)         voi      PASS  max diff 0
+Warning message:
+package 'BCEA' was built under R version 4.6.2 
+
+PASS 24  FAIL 0  SKIP 1 
