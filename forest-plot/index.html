@@ -1720,7 +1720,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         _measureFor = null;
         // The default axis label names the measure; a label the user typed is left alone.
         const DEF = { "": "Effect (log scale)", OR: "Effect (log scale)", RR: "Effect (log scale)", HR: "Effect (log scale)", MD: "Mean difference", SMD: "Standardised mean difference", RD: "Risk difference" };
-        const ef = document.getElementById("f-effect"), m = this.value;
+        const ef = document.getElementById("f-effect"), m = document.getElementById("f-measure").value;
         if (ef && Object.keys(DEF).some(k => DEF[k] === ef.value) && DEF[m] !== undefined && ef.value !== DEF[m]) { ef.value = DEF[m]; render(); }
       });
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
