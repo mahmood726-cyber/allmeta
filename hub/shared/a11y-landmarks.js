@@ -78,3 +78,41 @@
     }
   });
 })();
+
+/* Phone plot readability. A wide chart (viewBox 480 px or more) shrunk to a 390 px phone screen gets 4-7 px text.
+ * On a narrow screen such a chart keeps at least 80% of its drawn size, and the box around it scrolls sideways.
+ * Only svg elements with a viewBox are touched; icons, buttons and navigation are left alone. */
+(function () {
+  'use strict';
+  if (window.__almPhonePlots) return;
+  window.__almPhonePlots = true;
+  var busy = false, timer = 0;
+  function fit() {
+    if (busy) return;
+    busy = true;
+    try {
+      var narrow = window.innerWidth <= 600;
+      var list = document.querySelectorAll('svg[viewBox]');
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (s.closest('button,a,nav,[hidden]')) continue;
+        var vb = s.viewBox && s.viewBox.baseVal;
+        if (!vb || vb.width < 480) continue;
+        var p = s.parentElement;
+        if (!p) continue;
+        if (narrow) {
+          s.style.minWidth = Math.round(vb.width * 0.8) + 'px';
+          if (p.getAttribute('data-alm-plot-scroll') !== '1') { p.style.overflowX = 'auto'; p.setAttribute('data-alm-plot-scroll', '1'); }
+        } else if (p.getAttribute('data-alm-plot-scroll') === '1') {
+          s.style.minWidth = ''; p.style.overflowX = ''; p.removeAttribute('data-alm-plot-scroll');
+        }
+      }
+    } finally { busy = false; }
+  }
+  function later() { clearTimeout(timer); timer = setTimeout(fit, 120); }
+  window.addEventListener('resize', later);
+  if (window.MutationObserver) {
+    var start = function () { new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); fit(); };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  }
+})();
