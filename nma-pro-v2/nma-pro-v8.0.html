@@ -3660,7 +3660,9 @@ const e=nmaResults.results?.effects?.effects?.[r.treatment];
 return e?e.se:null;
 });
 // Skip treatments with missing data (R6-P0-4)
-const validMask=effects.map((e,i)=>e!==null&&ses[i]!==null&&ses[i]>0);
+// The reference has se===0 (fixed zero effect) but must still compete: keep it as a deterministic draw.
+const refTrt=nmaResults.results?.reference??nmaResults.reference;
+const validMask=effects.map((e,i)=>e!==null&&ses[i]!==null&&Number.isFinite(e)&&(ses[i]>0||(ses[i]===0&&ranking[i].treatment===refTrt)));
 if(validMask.filter(Boolean).length<2) return null;
 const lowerBetter=nmaResults.direction==='lower';
 // Seeded PRNG (xoshiro128+)
@@ -3672,7 +3674,7 @@ const midRankProbs=Array.from({length:T},()=>new Float64Array(T));
 const pMeaningfullyBest=new Float64Array(T);
 const meanMidRank=new Float64Array(T);
 for(let sim=0;sim<nSim;sim++){
-const sampled=effects.map((e,i)=>validMask[i]?e+ses[i]*rnorm():0);
+const sampled=effects.map((e,i)=>validMask[i]?(ses[i]>0?e+ses[i]*rnorm():e):0);
 const wins=new Float64Array(T);
 for(let a=0;a<T;a++){
 if(!validMask[a])continue;
