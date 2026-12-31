@@ -3308,7 +3308,7 @@ function bindEventListeners() {
   document.getElementById("addStudyBtn").addEventListener("click", () => {
     addStudyRow()
   }), document.getElementById("clearAllBtn").addEventListener("click", () => {
-    confirm("Clear all study data?") && (canUseUndoManager() && UndoManager.saveState("Clear all data"), initializeStudyTable())
+    confirm("Clear all study data?") && (canUseUndoManager() && UndoManager.saveState("Clear all data"), initializeStudyTable(), pwClearResults("The study data was cleared."))
   }), document.getElementById("runAnalysisBtn").addEventListener("click", runAnalysis), document.getElementById("tau2MethodSelect").addEventListener("change", e => {
     AppState.settings.tau2Method = e.target.value, document.getElementById("tau2MethodSelectPanel").value = e.target.value
   }), document.getElementById("tau2MethodSelectPanel").addEventListener("change", e => {
