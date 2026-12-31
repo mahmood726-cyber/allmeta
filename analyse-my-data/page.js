@@ -500,6 +500,8 @@
   }
   $("sheet").addEventListener("change", function () { if (book) takeSheet(Number($("sheet").value)); });
   $("file").addEventListener("change", function () { readFile($("file").files[0]); $("file").value = ""; });
+  // The file input is hidden, so its label is the keyboard route to the picker.
+  $("file-label").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
   var d = $("drop"); ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
   d.addEventListener("drop", function (e) { readFile(e.dataTransfer && e.dataTransfer.files[0]); });
