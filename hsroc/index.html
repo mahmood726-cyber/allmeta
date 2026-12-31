@@ -262,6 +262,7 @@
       var studies = [], warnings = [];
       // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
       var cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text) : { text: text, notes: [], problems: [] };
+      if (text === EXAMPLE_DATA) cols.notes = cols.notes.filter(function (n) { return !/^No heading row/.test(n); }); // the page's own example is headerless by design
       if (cols.problems.length) return { studies: [], warnings: ["Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN."].concat(cols.problems) };
       var lines = String(cols.text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {

@@ -373,6 +373,8 @@
       const studies = [], warnings = [], numericTail = [], byLabel = new Map();
       // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
       const cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text, {covariate: covMode === 'last'}) : {text, notes: [], problems: []};
+      // The page's own examples are headerless by design; the 'no heading row' note is for a table the reader brought.
+      if (text === EXAMPLE || (window.DTA_EXAMPLES && Object.keys(window.DTA_EXAMPLES).some(k => window.DTA_EXAMPLES[k].data === text))) cols.notes = cols.notes.filter(n => !/^No heading row/.test(n));
       if (cols.problems.length) return {studies: [], warnings: ['Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN.'].concat(cols.problems), notes: []};
       const lines = String(cols.text || '').split(/\r?\n/);
       const nc = covMode === 'last' ? 5 : 4;
