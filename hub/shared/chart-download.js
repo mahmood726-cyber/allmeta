@@ -204,8 +204,12 @@
         URL.revokeObjectURL(blobURL);
         const pngDataUrl = canvas.toDataURL('image/png');
         const JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-        const pdf = new JsPDF({ orientation: w > h ? 'l' : 'p', unit: 'pt', format: [w, h] });
-        pdf.addImage(pngDataUrl, 'PNG', 0, 0, w, h);
+        // jsPDF caps a page at 14400 pt a side; a taller figure would be placed past the page edge
+        // and silently cut off. Shrink the page (and the image with it) so the whole figure fits.
+        const fit = Math.min(1, 14400 / Math.max(w, h));
+        const pw = w * fit, ph = h * fit;
+        const pdf = new JsPDF({ orientation: pw > ph ? 'l' : 'p', unit: 'pt', format: [pw, ph] });
+        pdf.addImage(pngDataUrl, 'PNG', 0, 0, pw, ph);
         const blob = pdf.output('blob');
         _download(blob, basename + '.pdf');
       };
