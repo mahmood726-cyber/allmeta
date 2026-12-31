@@ -628,6 +628,21 @@
       each(function (r, i) { var a = Math.abs(g(r, "m1")), b = Math.abs(g(r, "m0")); if (g(r, "sd1") > 0 && g(r, "sd0") > 0 && (Math.max(g(r, "sd1"), g(r, "sd0")) / Math.min(g(r, "sd1"), g(r, "sd0")) > 4)) sdBig.push(i + 1); });
       if (sdBig.length) add("warn", "SD_RATIO", "The two arms' SDs differ by more than 4-fold in row" + (sdBig.length > 1 ? "s " : " ") + sdBig.join(", ") + ": check for an SE entered as an SD, or different units.", sdBig);
     }
+    // Several comparisons that may share one control group. These are questions for the reader: nothing is changed, assumed or excluded.
+    if (type === "binary" || type === "continuous") {
+      var ctrl = type === "binary" ? ["ev0", "n0"] : ["m0", "sd0", "n0"], arm = type === "binary" ? ["ev1", "n1"] : ["m1", "sd1", "n1"], bySig = Object.create(null), fracN = [], names = Object.create(null);
+      each(function (r, i) {
+        if (type === "continuous") { ["n1", "n0"].forEach(function (k) { var v = g(r, k); if (isFinite(v) && v % 1 !== 0 && fracN.indexOf(i + 1) < 0) fracN.push(i + 1); }); }
+        var cs = ctrl.map(function (k) { return String(r[m[k]]).trim(); }).join("|"), as = arm.map(function (k) { return String(r[m[k]]).trim(); }).join("|");
+        if (ctrl.every(function (k) { return String(r[m[k]]).trim() !== ""; })) (bySig[cs] = bySig[cs] || []).push({ row: i + 1, arm: as });
+        if (m.label !== undefined) { var raw = String(r[m.label]).trim(), core = raw.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "").replace(/\s+/g, " ").trim().toLowerCase(); if (core && core !== raw.toLowerCase()) (names[core] = names[core] || []).push({ row: i + 1, raw: raw }); }
+      });
+      if (fracN.length) add("warn", "FRACTIONAL_N", "A group size with decimals (for example 11.5) in row" + (fracN.length > 1 ? "s " : " ") + fracN.join(", ") + ". Is a shared control group split between comparisons, or an average of several counts? The page has used the numbers as typed and changed nothing; if a control group was divided, the comparisons are not independent.", fracN);
+      var shared = Object.keys(bySig).map(function (k) { return bySig[k]; }).filter(function (l) { return l.length > 1 && l.some(function (x) { return x.arm !== l[0].arm; }); });
+      if (shared.length) { var rowsS = []; shared.forEach(function (l) { l.forEach(function (x) { rowsS.push(x.row); }); }); add("warn", "SHARED_CONTROL_VALUES", "Rows " + rowsS.join(", ") + " have identical control-group numbers but different treatment-group numbers. Is one control group shared between several comparisons? If so these rows are not independent and one pooled result treats them as if they were. Nothing has been changed.", rowsS); }
+      var bracketed = Object.keys(names).map(function (k) { return names[k]; }).filter(function (l) { return l.length > 1 && l.some(function (x) { return x.raw !== l[0].raw; }); });
+      if (bracketed.length) { var rowsB = []; bracketed.forEach(function (l) { l.forEach(function (x) { rowsB.push(x.row); }); }); add("warn", "NAMES_DIFFER_IN_BRACKETS", "Rows " + rowsB.join(", ") + " have study names that differ only inside brackets (for example '" + bracketed[0][0].raw + "' and '" + bracketed[0][1].raw + "'). Are these several comparisons from one study, perhaps sharing a control group? The page has treated them as separate studies and changed nothing.", rowsB); }
+    }
     if (type === "effect-se") {
       var badse = [];
       each(function (r, i) { if (m.se !== undefined) { if (!(g(r, "se") > 0)) badse.push(i + 1); } else if (m.vi !== undefined) { if (!(g(r, "vi") > 0)) badse.push(i + 1); } });
@@ -767,6 +782,7 @@
     if (fx && fx.studies.length >= 2) {
       out.also.push(p("heterogeneity", "How much the studies disagree (tau-squared, I-squared, prediction interval)."), p("influence", "Whether one study drives the result."));
       if (fx.studies.length >= 10) out.also.push(p("funnel-plot", independenceText(fx.studies) ? countText(fx.studies) + ": small-study checks here treat the rows as independent." : "10 or more studies: small-study effects can be looked at."));
+      if (fx.studies.length >= 10 && /^(SMD|OR|ZCOR|PLO)$/.test(fx.measure)) out.cautions.push("For " + ({ SMD: "standardised mean differences", OR: "odds ratios", ZCOR: "correlations", PLO: "proportions" })[fx.measure] + " the effect and its standard error are linked, so Egger's test can raise false alarms when nothing is missing; read an asymmetry test as a prompt to look, not as proof (Peters' test is the usual choice for counts).");
       else out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 10 effect rows" : "Fewer than 10 studies") + ": tests for small-study effects (funnel plot, Egger) have too little power to be informative, so they are not suggested.");
       if (fx.studies.length < 5) out.cautions.push((independenceText(fx.studies) ? countText(fx.studies) + "; fewer than 5 effect rows" : "Fewer than 5 studies") + ": the between-study variance is very uncertain. The ordinary Hartung-Knapp adjustment can give narrower intervals than the normal approximation, even a zero-width interval for identical effects; do not read much into I-squared.");
     }
@@ -797,6 +813,7 @@
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : f(an.tau2, 3)) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
     if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + g(S.pi.lo) + " to " + g(S.pi.hi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
     else if (an.shown.pi) out.push("The 95% prediction interval is " + g(S.pi.lo) + " to " + g(S.pi.hi) + ".");
+    out.push("Statistical significance is not clinical importance: whether an effect of this size matters to patients depends on the outcome and on what difference is worth having, which this page cannot judge.");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");
     return out;
   }
@@ -820,6 +837,16 @@
     var parts = Object.keys(m).filter(function (k) { return k !== "label" && k !== "year" && m[k] !== undefined && H[m[k]] !== undefined; }).map(function (k) { return (ROLE_NAME[k] || k) + ": \"" + H[m[k]] + "\" (column " + (m[k] + 1) + ")"; });
     return parts.join("; ");
   }
+  // What a reader of the export needs to judge it: which group each effect is measured against, that the page does not decide what is
+  // beneficial, and every data warning that was on screen. Words only; nothing here changes a number.
+  function reportNotes(table, det) {
+    var m = (det && det.mapping) || {}, H = (table && table.headers) || [], h = function (k) { return m[k] !== undefined && H[m[k]] !== undefined ? "'" + H[m[k]] + "'" : null; }, direction = "";
+    var a = h("ev1") || h("m1"), b = h("ev0") || h("m0");
+    if (det && (det.type === "binary" || det.type === "continuous") && a && b) direction = "Each effect compares the group in column " + a + " (first) with the group in column " + b + " (second): a ratio above 1, or a difference above 0, means a higher " + (det.type === "binary" ? "event count or risk" : "mean") + " in the first group. Whether higher is better or worse depends on the outcome; the page does not decide that, so state the direction of benefit yourself.";
+    else if (det && (det.type === "effect-se" || det.type === "effect-ci") && h("est")) direction = "The effects were used as typed in column " + h("est") + ". Which group is the reference, and whether a higher value is better or worse, comes from your source and was not checked by the page; state the direction of benefit yourself.";
+    var warnings = []; try { warnings = validate(table, det).filter(function (f) { return f.severity === "warn" || f.severity === "error"; }).map(function (f) { return f.msg.length > 220 ? f.msg.slice(0, 217) + "..." : f.msg; }); } catch (e) { warnings = []; }
+    return { direction: direction, warnings: warnings, text: (direction ? direction + " " : "") + (warnings.length ? "Data warnings shown by the page when this was analysed (" + warnings.length + "): " + warnings.slice(0, 6).join(" | ") + (warnings.length > 6 ? " | and " + (warnings.length - 6) + " more" : "") + "." : "The page showed no data warnings.") };
+  }
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
     var t = "We pooled " + countText(fx.studies) + " using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
@@ -830,6 +857,7 @@
     if (fx.dropped.length) t += fx.dropped.length + " row" + (fx.dropped.length > 1 ? "s were" : " was") + " excluded because the data could not be used (" + fx.dropped.map(function (d) { return d.label; }).join(", ") + "). ";
     if (independenceText(fx.studies)) t += independenceText(fx.studies) + " ";
     if (ctx.columns) t += "Values were read from the columns " + ctx.columns + ". ";
+    if (ctx.notes) t += ctx.notes.text + " ";
     t += "Calculations were done with the Ahmadmeta 'Analyse my data' page" + (ctx.verified ? ", and the pooled estimate, interval, tau-squared and I-squared were checked in the browser against R's metafor. R was given the same columns as the page, so that check covers the arithmetic only, not whether these were the right columns." : "; they have not been checked against R in this session.") + " This paragraph was written automatically from the settings used; check it against what you did before you reuse it.";
     return t;
   }
@@ -846,6 +874,7 @@
     L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     if (independenceText(fx.studies)) L.push("# " + countText(fx.studies) + ". " + independenceText(fx.studies));
     if (columnsUsed(table, det)) L.push("# Columns read from the table: " + columnsUsed(table, det) + ". Check these are the columns you meant; running this script does not check that.");
+    var rn = reportNotes(table, det); L.push("# " + rn.text.replace(/\s*\n\s*/g, " "));
     L.push("lab <- c(" + fx.studies.map(function (s) { return rq(s.label); }).join(", ") + ")");
     var call;
     if (det.type === "binary") { L.push("ai <- " + sub("ev1") + "; n1i <- " + sub("n1") + "; ci <- " + sub("ev0") + "; n2i <- " + sub("n0")); call = 'rma(measure = "' + fx.measure + '", ai = ai, n1i = n1i, ci = ci, n2i = n2i, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0", drop00 = FALSE)'; }
@@ -895,7 +924,7 @@
   }
 
   function shortName(fx) { return { ZCOR: "correlation", PLO: "proportion", SMD: "SMD (Hedges' g)" }[fx.measure] || fx.measure || "effect"; }
-  var api = { columnsUsed: columnsUsed, studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, uninformative: uninformative, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
+  var api = { reportNotes: reportNotes, columnsUsed: columnsUsed, studyCounts: studyCounts, countText: countText, independenceText: independenceText, shortName: shortName, parseTable: parseTable, readingOf: readingOf, withReading: withReading, kindOf: kindOf, KINDS: KINDS, WORD: WORD, detect: detect, validate: validate, toEffects: toEffects, analyse: analyse, uninformative: uninformative, recommend: recommend, interpret: interpret, rangeNote: rangeNote,
     figures: figures, _fmt: f, methodsText: methodsText, rScript: rScript, rCheckScript: rCheckScript, busStudies: busStudies, _escalcBinary: escalcBinary, PAGES: PAGES };
   api.rowChoice=rowChoice;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

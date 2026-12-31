@@ -185,7 +185,13 @@
     });
     return L.length ? '\n# Exploratory analyses of all candidate extra columns (separate from the main analysis).\n'+L.join('\n')+'\n' : '';
   }
-  var api = { rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
+  // Subgroups with one or two studies: their estimate rests on almost nothing and a group of one has no heterogeneity at all.
+  function smallGroupNote(groups) {
+    var tiny = (groups || []).filter(function (q) { return q.k <= 2; });
+    if (!tiny.length) return "";
+    return "Group" + (tiny.length > 1 ? "s " : " ") + tiny.map(function (q) { return "'" + q.name + "' (" + q.k + (q.k === 1 ? " study" : " studies") + ")"; }).join(", ") + (tiny.length > 1 ? " have" : " has") + " only one or two studies, so " + (tiny.length > 1 ? "their estimates are" : "its estimate is") + " very imprecise and I-squared means little (it is undefined for a single study). A difference between groups that rests on such a group should not be read as a finding.";
+  }
+  var api = { smallGroupNote: smallGroupNote, rScript: rScript, extraColumns: extraColumns, subgroups: subgroups, metaReg: metaReg, _tTwoSided: tTwoSided, _chisqUpper: chisqUpper, _num: num };
   global.AlmModerators = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
