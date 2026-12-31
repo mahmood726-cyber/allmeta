@@ -39,3 +39,6 @@ test("the three pages load the guard and call it before the reader", () => {
     assert.ok(h.includes(call), p);
   }
 });
+test("multivariate-ma: a first row whose value cells are empty is an incomplete study, not a heading", () => {
+  assert.equal(G.checkMv("missing,,,,,\na,.1,.2,.3,.4,0", "cov").length, 0);
+});
