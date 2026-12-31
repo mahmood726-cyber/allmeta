@@ -1540,6 +1540,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["tsa", "alpha-spending", "obrien-fleming"]
   },
   {
+    name: "Evidence to Decision and draft recommendation",
+    folder: "allmeta/etd",
+    path: "./etd/",
+    added: "2026-12-31",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "For a guideline panel: the 12 GRADE Evidence to Decision criteria with panel votes, absolute effects per 1,000 from a ratio and a baseline risk, cost-effectiveness facts from an HTA result, and an editable draft recommendation with open points. Exports Markdown, Word and JSON.",
+    note: "First version. The page suggests and flags; it never sets a judgement or a recommendation. The usual choice of strong or conditional is a stated rule, not an official GRADE algorithm. The JSON is this page's own format, not GRADEpro or MAGICapp. Not yet tried with a real panel.",
+    tags: ["grade", "evidence-to-decision", "guideline", "recommendation", "hta", "panel"]
+  },
+  {
     name: "GRADE SoF Builder",
     subcategory: "Reporting",
     featured: true,
