@@ -43,10 +43,20 @@ test('hand-worked totals: one cycle, counting "beginning", no discounting', () =
   near(e.intervention.qaly, (1 - p1 - 0.02) * 0.85 + p1 * 0.6, 1e-12, 'qaly end');
 });
 
+test('quantiles and the standard error backed out of an interval (values from R qt / qnorm)', () => {
+  near(M.qt(0.975, Infinity), 1.959963984540054, 1e-12, 'qnorm');
+  near(M.qt(0.975, 4), 2.776445105197793, 1e-11, 'qt 4'); near(M.qt(0.975, 12), 2.178812829667228, 1e-11, 'qt 12'); near(M.qt(0.975, 1), 12.706204736174694, 1e-10, 'qt 1');
+  near(M.seFromInterval(0.5, 0.98, 8, 'z'), (Math.log(0.98) - Math.log(0.5)) / (2 * 1.959963984540054), 1e-12, 'wald');
+  near(M.seFromInterval(0.5, 0.98, 8, 'hk'), (Math.log(0.98) - Math.log(0.5)) / (2 * 2.364624251592368), 1e-11, 'hk, 7 df');
+  assert.throws(() => M.seFromInterval(0.9, 0.8, 5, 'z'));
+});
+
 test('errors are returned, not thrown, and nothing is invented', () => {
   const s = base(); s.effect.measure = 'SMD'; assert.ok(M.run(s).errors.length);
   const t = base(); t.baseline.pEvent = 0.99; assert.ok(M.run(t).errors.length, 'progression + background death > 1');
   const u = base(); u.settings.horizon = 2.5; assert.ok(M.run(u).errors.length);
+  const y = base(); y.uncertainty.uWell = 0.5; assert.match(M.run(y).errors.join(' '), /utility when Well is too large/);   // was held fixed in silence
+  const z = base(); z.utilities.well = 85; assert.ok(M.run(z).errors.length, 'a utility of 85');
   const v = base(); v.effect.se = -1; assert.ok(M.validate(v).length);
 });
 

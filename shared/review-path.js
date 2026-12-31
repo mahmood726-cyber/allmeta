@@ -171,6 +171,12 @@
         var s = o.studies.filter(function (x) { return !blank(x.by[by]); });
         return { set: [["#f-title", o.name + " by " + by], ["#f-view", "subgroup"], ["#f-data", "label,est,se,year,group\n" + s.map(function (x) { return [x.label, x.est, x.se, x.year === undefined ? "" : x.year, quoted(x.by[by])].join(","); }).join("\n")]], left: o.k - s.length, logs: true };
       } },
+    "HTA": { model: function (m) {
+        if (m.own) return { say: "The interval of your main result comes from a method of its own; this page backs a standard error out of that interval, as typed." };
+        return { set: [["#pm-ci", m.ci === "z" ? "z" : "hk"]], say: "The interval type is set to " + (m.ci === "z" ? "Wald" : "Hartung-Knapp") + ", as in your main result. The probabilistic run uses the standard error implied by that interval." };
+      }, label: "Cost-effectiveness model", group: "Weigh cost and benefit", why: "Put the pooled ratio into a simple two-strategy model: cost per QALY, uncertainty, value of information.",
+      when: function (o) { return pair(o) && o.scale === "log" && ["HR", "RR", "OR"].indexOf(o.measure) >= 0 && !!o.result && o.result.est > 0 && o.result.lo > 0 && o.result.hi > o.result.lo; },
+      fill: function (o) { return { set: [["#pm-measure", o.measure], ["#pm-ratio", String(o.result.est)], ["#pm-lo", String(o.result.lo)], ["#pm-hi", String(o.result.hi)], ["#pm-k", String(o.k)]], run: "#pm-run", note: "The model needs the outcome to be an event to avoid. Answer \"What does the ratio count?\" and press Run model; a ratio for a good outcome (response, survival) has to be turned round first. The ratio must compare the new treatment with the comparator, in that order. Baseline risk, costs and utilities on this page are placeholders." }; } },
     "mh-peto": { names: "quoted", model: function () { return null; }, label: "Mantel-Haenszel and Peto", group: COUNTS, why: "Pools the counts directly, without 0.5 added to empty cells.", when: function (o) { return o.type === "binary"; },
       fill: function (o) { return { set: [["#measure", known(o)], ["#src", lines(o, function (s) { return [s.label, s.ev1, s.n1, s.ev0, s.n0]; })]], run: "#btn-run", note: "This page pools the counts with other methods, so its number is not meant to equal your plan's." }; } },
     "exact-rare-events": { names: "quoted", model: function () { return null; }, label: "Exact method for rare events", group: COUNTS, why: "For studies with no events in a group.", when: function (o) { return o.type === "binary" && zero(o); },

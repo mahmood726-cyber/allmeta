@@ -53,7 +53,11 @@
         var c = spec.costs || {};
         ['drugInt', 'drugComp', 'well', 'prog'].forEach(function (k) { if (!isNum(c[k])) errs.push('Cost ' + k + ' is not a number.'); });
         var u = spec.utilities || {};
-        ['well', 'prog'].forEach(function (k) { if (!isNum(u[k])) errs.push('Utility ' + k + ' is not a number.'); });
+        ['well', 'prog'].forEach(function (k) { if (!(isNum(u[k]) && u[k] <= 1)) errs.push('Utility ' + k + ' must be a number no higher than 1.'); });
+        // a standard error that no Beta or Gamma distribution can have is refused: the input would otherwise be held fixed without a word
+        var q = spec.uncertainty || {}, beta = [['pEvent', b.pEvent, 'progression risk'], ['dBg', b.dBg, 'death when Well'], ['dProg', b.dProg, 'death when Progressed'], ['uWell', u.well, 'utility when Well'], ['uProg', u.prog, 'utility when Progressed']];
+        beta.forEach(function (x) { if (q[x[0]] > 0 && isNum(x[1]) && !(q[x[0]] * q[x[0]] < x[1] * (1 - x[1]))) errs.push('The standard error of the ' + x[2] + ' is too large for a value of ' + x[1] + '; make it smaller, or 0 to keep the value fixed.'); });
+        [['cWell', c.well, 'other cost when Well'], ['cProg', c.prog, 'cost when Progressed'], ['drugInt', c.drugInt, 'new treatment cost'], ['drugComp', c.drugComp, 'comparator cost']].forEach(function (x) { if (q[x[0]] > 0 && x[1] < 0) errs.push('The ' + x[2] + ' is negative, so its standard error must be 0.'); });
         return errs;
     }
 
@@ -189,7 +193,51 @@
         };
     }
 
-    var api = { applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
+
+    // ---- the pooled result as the page receives it: estimate and interval, not a standard error ----------------------
+    function lgamma(x) { // Lanczos, g = 7, 9 terms: about 1e-15 relative for x > 0
+        var g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+        if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+        x -= 1; var a = c[0], t = x + g + 0.5, i; for (i = 1; i < 9; i++) a += c[i] / (x + i);
+        return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+    }
+    function betacf(a, b, x) { var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap, m, h, aa, del; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; h = d;
+        for (m = 1; m <= 300; m++) { var m2 = 2 * m; aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c;
+            aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; del = d * c; h *= del; if (Math.abs(del - 1) < 3e-16) break; } return h; }
+    function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; var bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+        return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+    function tCdf(t, df) { var x = df / (df + t * t), p = 0.5 * ibeta(x, df / 2, 0.5); return t > 0 ? 1 - p : p; }
+    /** Upper-tail critical value: the t quantile at p (df finite) by bisection, exact to ~1e-12. df = Infinity gives the normal quantile. */
+    function qt(p, df) {
+        var lo = 0, hi = 1e4, i, mid;
+        if (!(p > 0.5 && p < 1)) throw new Error('qt: p must be in (0.5, 1)');
+        var cdf = df === Infinity ? function (t) { return 0.5 * erfc(-t / Math.SQRT2); } : function (t) { return tCdf(t, df); };
+        for (i = 0; i < 200; i++) { mid = (lo + hi) / 2; if (cdf(mid) < p) lo = mid; else hi = mid; }
+        return (lo + hi) / 2;
+    }
+    function erfc(x) { // via the regularised upper incomplete gamma Q(1/2, x^2): series below x^2 < 1.5, continued fraction above
+        var z = Math.abs(x), a = 0.5, x2 = z * z, r, i;
+        if (x2 === 0) return 1;
+        if (x2 < a + 1) { var sum = 1 / a, del = sum, ap = a; for (i = 0; i < 500; i++) { ap += 1; del *= x2 / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-17) break; }
+            r = 1 - sum * Math.exp(-x2 + a * Math.log(x2) - lgamma(a)); }
+        else { var b = x2 + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d, an; for (i = 1; i < 500; i++) { an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; var del2 = d * c; h *= del2; if (Math.abs(del2 - 1) < 1e-16) break; }
+            r = Math.exp(-x2 + a * Math.log(x2) - lgamma(a)) * h; }
+        return x >= 0 ? r : 2 - r;
+    }
+    /**
+     * The standard error implied by a pooled ratio's interval: (ln hi - ln lo) / (2 q). q is the normal 97.5% point for a Wald
+     * interval and the t point with k - 1 degrees of freedom for a Hartung-Knapp interval ("hk" or "floor"). The
+     * probabilistic analysis draws from a normal distribution with this standard error. For a Hartung-Knapp interval of few
+     * studies that is narrower than the interval itself (t with k - 1 degrees of freedom); the page says so.
+     */
+    function seFromInterval(lo, hi, k, ci, level) {
+        var p = 1 - (1 - (level || 0.95)) / 2;
+        if (!(lo > 0 && hi > lo)) throw new Error('Interval limits must be positive ratios with lower < upper.');
+        var q = (ci === 'hk' || ci === 'floor') && k >= 2 ? qt(p, k - 1) : qt(p, Infinity);
+        return (Math.log(hi) - Math.log(lo)) / (2 * q);
+    }
+
+    var api = { qt: qt, seFromInterval: seFromInterval, applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
     if (typeof window !== 'undefined') window.PooledModel = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.PooledModel = api;
