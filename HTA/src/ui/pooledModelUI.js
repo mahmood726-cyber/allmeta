@@ -16,14 +16,16 @@
     function fmt(x, d) { return x === null || x === undefined || !isFinite(x) ? 'not defined' : Number(x).toLocaleString('en-GB', { minimumFractionDigits: d === undefined ? 0 : d, maximumFractionDigits: d === undefined ? 0 : d }); }
     var MARKOV_IDS = ['pm-p0', 'pm-dbg', 'pm-dprog', 'pm-c-int', 'pm-c-comp', 'pm-c-well', 'pm-c-prog', 'pm-u-well', 'pm-u-prog', 'pm-horizon', 'pm-dc', 'pm-dq', 'pm-counting'];
     var TREE_IDS = ['pm-t-p0', 'pm-t-frame', 'pm-t-u', 'pm-t-loss', 'pm-t-c-int', 'pm-t-c-comp', 'pm-t-c-event', 'pm-t-c-none'];
-    function modelType() { var n = $('pm-model-type'); return n && n.value === 'tree' ? 'tree' : 'markov'; }
-    function snapshot(type) { return (type === 'tree' ? TREE_IDS : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
-    function showType() { var t = modelType() === 'tree'; $('pm-markov-card').style.display = t ? 'none' : ''; $('pm-tree-card').style.display = t ? '' : 'none'; $('pm-bia-card').style.display = t ? 'none' : ''; }
+    var PSM_IDS = ['pm-s-target', 'pm-s-pfs-dist', 'pm-s-pfs-rate', 'pm-s-pfs-scale', 'pm-s-pfs-shape', 'pm-s-os-dist', 'pm-s-os-rate', 'pm-s-os-scale', 'pm-s-os-shape', 'pm-s-c-int', 'pm-s-c-comp', 'pm-s-c-pfs', 'pm-s-c-prog', 'pm-s-c-death', 'pm-s-u-pfs', 'pm-s-u-prog', 'pm-s-horizon', 'pm-s-cycle', 'pm-s-counting', 'pm-s-dc', 'pm-s-dq'];
+    var CYCLE = { m: 1 / 12, q: 0.25, y: 1 };
+    function modelType() { var n = $('pm-model-type'); return n && (n.value === 'tree' || n.value === 'psm') ? n.value : 'markov'; }
+    function snapshot(type) { return (type === 'tree' ? TREE_IDS : type === 'psm' ? PSM_IDS : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
+    function showType() { var t = modelType(); $('pm-markov-card').style.display = t === 'markov' ? '' : 'none'; $('pm-tree-card').style.display = t === 'tree' ? '' : 'none'; $('pm-psm-card').style.display = t === 'psm' ? '' : 'none'; $('pm-bia-card').style.display = t === 'markov' ? '' : 'none'; }
 
     function readSpec() {
         var ef = readEffect();
         if (ef.errors.length) return { errors: ef.errors };
-        return modelType() === 'tree' ? readTreeSpec(ef.effect) : readMarkovSpec(ef.effect);
+        return modelType() === 'tree' ? readTreeSpec(ef.effect) : modelType() === 'psm' ? readPsmSpec(ef.effect) : readMarkovSpec(ef.effect);
     }
 
     /** The pooled effect part of the form, shared by both model types: { errors, effect }. */
@@ -52,6 +54,15 @@
             tree: { pEvent: num('pm-t-p0'), timeFrame: num('pm-t-frame'), utility: num('pm-t-u'), qalyLoss: num('pm-t-loss'),
                 costs: { drugInt: num('pm-t-c-int'), drugComp: num('pm-t-c-comp'), event: num('pm-t-c-event'), noEvent: num('pm-t-c-none') } },
             uncertainty: seMap({ pEvent: 'pm-t-se-p0', utility: 'pm-t-se-u', qalyLoss: 'pm-t-se-loss', drugInt: 'pm-t-se-cint', drugComp: 'pm-t-se-ccomp', cEvent: 'pm-t-se-cevent', cNoEvent: 'pm-t-se-cnone' }) };
+    }
+
+    function readPsmSpec(effect) {
+        var curve = function (p) { return $('pm-s-' + p + '-dist').value === 'exponential' ? { dist: 'exponential', rate: num('pm-s-' + p + '-rate') } : { dist: 'weibull', scale: num('pm-s-' + p + '-scale'), shape: num('pm-s-' + p + '-shape') }; };
+        return { effect: effect, errors: [], target: $('pm-s-target').value, pfs: curve('pfs'), os: curve('os'),
+            costs: { drugInt: num('pm-s-c-int'), drugComp: num('pm-s-c-comp'), pfs: num('pm-s-c-pfs'), prog: num('pm-s-c-prog'), death: num('pm-s-c-death') },
+            utilities: { pfs: num('pm-s-u-pfs'), prog: num('pm-s-u-prog') },
+            settings: { horizon: num('pm-s-horizon'), cycle: CYCLE[$('pm-s-cycle').value], counting: $('pm-s-counting').value, discountCosts: num('pm-s-dc'), discountQalys: num('pm-s-dq') },
+            uncertainty: seMap({ drugInt: 'pm-s-se-cint', drugComp: 'pm-s-se-ccomp', cPfs: 'pm-s-se-cpfs', cProg: 'pm-s-se-cprog', uPfs: 'pm-s-se-upfs', uProg: 'pm-s-se-uprog' }) };
     }
 
     function readMarkovSpec(effect) {
@@ -115,6 +126,26 @@
         box.style.display = 'block';
     }
 
+    /** Partitioned survival: what the ratio does and does not touch, and the survival states, to set beside the Markov path. */
+    function psmNote(spec, det) {
+        var cr = PooledSurvival.pfsAboveOs(spec);
+        return ' The hazard ratio is a proportional-hazards shift of the hazard of ' + (spec.target === 'pfs' ? 'progression-free survival only: overall survival is the same in both arms, so the extra life-years are 0 and any QALY gain comes from time spent progression-free instead of progressed.' : 'overall survival only: progression-free survival is the same curve in both arms (and cannot exceed overall survival), so extra survival time is time spent progressed unless the new arm\'s OS falls to the PFS curve.')
+            + ' State membership is progression-free = the smaller of the two survival curves, progressed = OS minus that, dead = 1 minus OS. That smaller-of rule acted at ' + cr.newArm + ' of ' + cr.of + ' time points in the new treatment arm and ' + cr.comparator + ' in the comparator arm'
+            + (cr.newArm + cr.comparator > 0 ? ': the typed progression-free curve lies above overall survival there, so the curves cross; check them.' : ' (the curves do not cross).')
+            + ' Time is in years; a Weibull scale is in years, a rate is per year. The survival curves are typed, not fitted, and fixed in the probabilistic run. Only the log hazard ratio, the costs and the utilities are drawn.';
+    }
+    function showPsm(spec, det) {
+        var box = $('pm-psm-box'), rows = $('pm-psm-rows'); rows.textContent = ''; box.style.display = 'none';
+        if (!spec) return;
+        var pct = function (a) { return fmt(a.pfs * 100, 1) + '% / ' + fmt(a.progressed * 100, 1) + '% / ' + fmt(a.dead * 100, 1) + '%'; }, yrs = function (y) { return fmt(y.pfs, 2) + ' / ' + fmt(y.progressed, 2); };
+        [['New treatment', det.intervention], ['Comparator', det.comparator]].forEach(function (a) {
+            var ss = PooledSurvival.stateSummary(a[1], spec), tr = document.createElement('tr');
+            [a[0], pct(ss.at0), pct(ss.atHorizon), yrs(ss.years['life-table']), yrs(ss.years.beginning), yrs(ss.years.end)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr);
+        });
+        put('pm-psm-note', 'Shares are progression-free / progressed / dead. Years are undiscounted person-years in each state over the ' + spec.settings.horizon + '-year horizon under each counting rule, the same weights as the Markov model\'s; the counting rule you chose (' + spec.settings.counting + ') is the one the costs and QALYs use.');
+        box.style.display = 'block';
+    }
+
     function run() {
         // this section needs no model file: open the layout if the page is still on its drop zone, then show the section
         if (window.app && typeof window.app.showMainContent === 'function' && !$('main-content').classList.contains('active')) window.app.showMainContent();
@@ -123,7 +154,7 @@
         var spec = readSpec();
         if (spec.errors.length) { msg.textContent = spec.errors.join(' '); return; }
         var n = Math.max(100, Math.min(20000, Math.floor(num('pm-iter')) || 2000));
-        var tree = modelType() === 'tree', M = tree ? PooledTree : PooledModel;
+        var tree = modelType() === 'tree', psm = modelType() === 'psm', M = tree ? PooledTree : psm ? PooledSurvival : PooledModel;
         var det = M.run(spec, null, WTP);
         if (det.errors && det.errors.length) { msg.textContent = det.errors.join(' '); return; }
         var kind = $('pm-psa-effect').value;
@@ -137,14 +168,14 @@
         var head = $('pm-headline'); head.textContent = '';
         [['Extra cost', fmt(det.incrementalCost, 0)], ['Extra QALYs', fmt(det.incrementalQaly, 3)],
          ['ICER (cost per QALY)', icerText(det.incrementalCost, det.incrementalQaly)],
-         [tree ? 'Event risk over the time frame' : 'Progression risk per year', fmt(det.pEventIntervention * 100, 1) + '% vs ' + fmt(det.pEventComparator * 100, 1) + '%']].forEach(function (p) {
+         psm ? ['Extra life-years (discounted)', fmt(det.incrementalLifeYears, 3)] : [tree ? 'Event risk over the time frame' : 'Progression risk per year', fmt(det.pEventIntervention * 100, 1) + '% vs ' + fmt(det.pEventComparator * 100, 1) + '%']].forEach(function (p) {
             var d = document.createElement('div'); d.className = 'info-item'; var l = document.createElement('label'), v = document.createElement('div'); l.textContent = p[0]; v.textContent = p[1]; v.style.fontWeight = '600'; v.style.fontSize = '1.1rem'; d.appendChild(l); d.appendChild(v); head.appendChild(d);
         });
         put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval' : 'confidence interval') + '): mean extra cost ' + fmt(prob.meanDeltaCost, 0) + ', mean extra QALYs ' + fmt(prob.meanDeltaQaly, 3) + ', ICER of the means ' + icerText(prob.meanDeltaCost, prob.meanDeltaQaly) + '. The ICER is the mean cost difference over the mean QALY difference, as BCEA and dampack compute it. The effect enters on the log scale with the standard error backed out of the interval you gave (' + fmt(spec.effect.se, 4) + '), ' + (spec.effect.df ? 'drawn from a t distribution with ' + spec.effect.df + ' degrees of freedom, so the draws span the Hartung-Knapp interval.' : 'drawn from a normal distribution.')
             + (tree ? ' The ' + ({ HR: 'hazard', RR: 'risk', OR: 'odds' })[spec.effect.measure] + ' ratio is applied to the event risk over the whole time frame of ' + spec.tree.timeFrame + ' year(s)' + (spec.effect.measure === 'HR' ? ', assuming the hazards stay proportional over that time.' : '; if your trials followed people for a different length of time, a hazard ratio fits better.') + ' The tree is not discounted.' + (spec.tree.timeFrame > 1 ? ' NICE asks for costs and QALYs after the first year to be discounted at 3.5% a year, so with this time frame the result does not follow its reference case; the Markov model discounts.' : '')
                     + (spec.tree.qalyLoss > spec.tree.utility * spec.tree.timeFrame ? ' The QALY loss of the event is larger than all the QALYs an event-free patient has in the time frame, so it must include losses after it. Say so, and say whether those later losses were discounted.' : '')
                     + (num('pm-pop') > 0 && spec.tree.timeFrame > 1 ? ' No first-year budget impact is given, because the tree does not say in which year its costs fall.' : '')
-                : (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : ''))
+                : psm ? psmNote(spec, det) : (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : ''))
             + (prob.capped ? ' In ' + prob.capped + ' draw(s) the effect was so harmful that the progression risk was held at the most possible (1 minus the risk of death).' : '')
             + (prob.skipped ? ' ' + prob.skipped + ' draw(s) were left out because progression plus death went above 1; the summaries describe the remaining ' + prob.n + '.' : ''));
         var rows = $('pm-ceac-rows'); rows.textContent = '';
@@ -166,13 +197,15 @@
             PooledBudget.applyToHandoff(h, bia);
         }
         showBudget(bia);
-        var flags = ['effect_from_pooled_meta_analysis', tree ? 'single_effect_on_event_risk_only' : 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
+        var flags = ['effect_from_pooled_meta_analysis', tree ? 'single_effect_on_event_risk_only' : psm ? (spec.target === 'pfs' ? 'single_effect_on_progression_free_survival_only' : 'single_effect_on_overall_survival_only') : 'single_effect_on_progression_only', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
+        if (psm) flags.push('survival_curves_typed_and_fixed_in_psa');
         if (tree) { flags.push('decision_tree_not_discounted'); if (spec.tree.timeFrame > 1) flags.push('decision_tree_time_frame_over_1_year'); }
         else if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
         if (placeholders && placeholders[modelType()] === snapshot(modelType())) flags.push('placeholder_inputs_unchanged');
         var rcSpec = tree ? { settings: { horizon: spec.tree.timeFrame, discountCosts: 0, discountQalys: 0 } } : spec;
         var alive = null;
-        if (!tree) { var tr = det.intervention.trace, trc = det.comparator.trace; alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]); }
+        if (psm) { var os1 = det.intervention.trace.os, os0 = det.comparator.trace.os; alive = Math.max(os1[os1.length - 1], os0[os0.length - 1]); }   // overall survival at the horizon, the larger of the two arms
+        else if (!tree) { var tr = det.intervention.trace, trc = det.comparator.trace; alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]); }
         var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, laterLosses: tree && spec.tree.qalyLoss > spec.tree.utility * spec.tree.timeFrame, scenariosRun: false, psaRun: true, dQaly: prob.meanDeltaQaly });
         var ul = $('pm-refcase'); ul.textContent = '';
         var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
@@ -183,7 +216,8 @@
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
-        last = { type: tree ? 'tree' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia };
+        showPsm(psm ? spec : null, det);
+        last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia };
     }
 
     function download(name, text, type) {
@@ -192,6 +226,7 @@
     function rScript() {
         if (!last) return '';
         if (last.type === 'tree') return rScriptTree();
+        if (last.type === 'psm') return rScriptPsm();
         var s = last.spec, e = s.effect, b = s.baseline, c = s.costs, u = s.utilities, t = s.settings;
         return ['# Base-R re-run of the "Evidence to model" result of the HTA page (deterministic part). Same model, written as a matrix recursion.',
             'measure <- "' + e.measure + '"; ratio <- ' + Math.exp(e.logEst) + '; p0 <- ' + b.pEvent + '; dBg <- ' + b.dBg + '; dProg <- ' + b.dProg,
@@ -203,6 +238,21 @@
             '  for (t in 0:N) { X[t + 1, ] <- x; x <- as.vector(x %*% P) }',
             '  c(cost = sum(w * (1 + rc)^-(0:N) * (X[, 1] * (cWell + drug) + X[, 2] * cProg)), qaly = sum(w * (1 + rq)^-(0:N) * (X[, 1] * uWell + X[, 2] * uProg))) }',
             'a <- arm(p1, drugInt); b <- arm(p0, drugComp); print(rbind(new = a, comparator = b)); cat("extra cost", a[1] - b[1], " extra QALYs", a[2] - b[2], " ICER", (a[1] - b[1]) / (a[2] - b[2]), "\\n")',
+            'cat("page: extra cost ' + last.det.incrementalCost + ', extra QALYs ' + last.det.incrementalQaly + '\\n")', ''].join('\n');
+    }
+
+    function rScriptPsm() {
+        var s = last.spec, e = s.effect, c = s.costs, u = s.utilities, t = s.settings, cv = function (x) { return x.dist === 'exponential' ? 'list(dist = "exponential", rate = ' + x.rate + ')' : 'list(dist = "weibull", scale = ' + x.scale + ', shape = ' + x.shape + ')'; };
+        return ['# Base-R re-run of the "Evidence to model" partitioned survival result of the HTA page (deterministic part). Times in years, costs and utilities per year.',
+            'hr <- ' + Math.exp(e.logEst) + '; target <- "' + s.target + '"; pfs <- ' + cv(s.pfs) + '; os <- ' + cv(s.os),
+            'drugInt <- ' + c.drugInt + '; drugComp <- ' + c.drugComp + '; cPfs <- ' + c.pfs + '; cProg <- ' + c.prog + '; cDeath <- ' + c.death + '; uPfs <- ' + u.pfs + '; uProg <- ' + u.prog,
+            'H <- ' + t.horizon + '; cl <- ' + t.cycle + '; counting <- "' + t.counting + '"; rc <- ' + t.discountCosts + '; rq <- ' + t.discountQalys,
+            'S <- function(cv, t, h) if (cv$dist == "exponential") exp(-cv$rate * h * t) else exp(-h * (t / cv$scale)^cv$shape)',
+            'n <- round(H / cl); t <- (0:n) * cl; k <- 0:n',
+            'w <- switch(counting, "life-table" = ifelse(k == 0 | k == n, 0.5, 1), beginning = as.numeric(k < n), end = as.numeric(k >= 1))',
+            'arm <- function(h, drug) { so <- S(os, t, if (target == "os") h else 1); sp <- pmin(S(pfs, t, if (target == "pfs") h else 1), so); pr <- so - sp; dead <- 1 - so',
+            '  c(cost = sum(w * (1 + rc)^-t * cl * (sp * (cPfs + drug) + pr * cProg)) + sum((1 + rc)^-t[-1] * cDeath * pmax(diff(dead), 0)), qaly = sum(w * (1 + rq)^-t * cl * (sp * uPfs + pr * uProg))) }',
+            'a <- arm(hr, drugInt); b <- arm(1, drugComp); print(rbind(new = a, comparator = b)); cat("extra cost", format(unname(a[1] - b[1]), digits = 15), " extra QALYs", format(unname(a[2] - b[2]), digits = 15), " ICER", format(unname((a[1] - b[1]) / (a[2] - b[2])), digits = 15), "\\n")',
             'cat("page: extra cost ' + last.det.incrementalCost + ', extra QALYs ' + last.det.incrementalQaly + '\\n")', ''].join('\n');
     }
 
@@ -219,7 +269,7 @@
 
     function init() {
         if (!$('pm-run')) return;
-        placeholders = { markov: snapshot('markov'), tree: snapshot('tree') };
+        placeholders = { markov: snapshot('markov'), tree: snapshot('tree'), psm: snapshot('psm') };
         showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
