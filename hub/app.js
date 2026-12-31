@@ -713,9 +713,9 @@
           if (!members.length) return;
           const sec = document.createElement("details");
           sec.className = "group-section";
-          // The stage list starts collapsed so the front door stays in view (133 cards would be ~36,000 px of scrolling);
-          // clicking a stage opens it. Search and the stage chips still show everything.
-          sec.open = g.id in openStages ? openStages[g.id] : false;
+          // Phones start with the stage list collapsed (133 cards would be ~36,000 px of scrolling);
+          // tapping a stage opens it. Search and the stage chips still show everything.
+          sec.open = g.id in openStages ? openStages[g.id] : !(window.matchMedia && window.matchMedia("(max-width: 720px)").matches);
           sec.addEventListener("toggle", () => { openStages[g.id] = sec.open; });
           const hid = "group-" + g.id;
           const hd = document.createElement("summary"); hd.className = "group-head";
