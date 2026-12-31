@@ -153,7 +153,7 @@
         opts = opts || {};
         var h = PM().handoff({ settings: { discountCosts: 0, horizon: spec.tree.timeFrame } },
             { intervention: { year1Cost: 0 }, comparator: { year1Cost: 0 } }, prob, opts);
-        h.model_type = 'decision_tree_2arm'; h.discount_rate = 0; h.horizon_years = spec.tree.timeFrame;
+        h.model_type = 'decision_tree_2arm'; h.discount_rate = spec.tree.timeFrame <= 1 ? null : 0; h.horizon_years = spec.tree.timeFrame;
         h.budget_impact_year1 = isNum(opts.population) && spec.tree.timeFrame <= 1 ? opts.population * (det.intervention.cost - det.comparator.cost) : null;
         return h;
     }

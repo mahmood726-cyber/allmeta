@@ -6,7 +6,7 @@
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
-    var WTP = [0, 10000, 20000, 30000, 40000, 50000, 75000, 100000];
+    var WTP = [0, 10000, 20000, 25000, 30000, 35000, 40000, 50000, 75000, 100000];
     var SEED = 20261231;
     var placeholders = null;      // the model inputs as shipped, per model type; the hand-off says so while they are unchanged
     var last = null;              // { spec, det, prob, text } of the latest run
@@ -133,6 +133,14 @@
         if (tree) { flags.push('decision_tree_not_discounted'); if (spec.tree.timeFrame > 1) flags.push('decision_tree_time_frame_over_1_year'); }
         else if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
         if (placeholders && placeholders[modelType()] === snapshot(modelType())) flags.push('placeholder_inputs_unchanged');
+        var rcSpec = tree ? { settings: { horizon: spec.tree.timeFrame, discountCosts: 0, discountQalys: 0 } } : spec;
+        var alive = null;
+        if (!tree) { var tr = det.intervention.trace, trc = det.comparator.trace; alive = Math.max(1 - tr[tr.length - 1][2], 1 - trc[trc.length - 1][2]); }
+        var rc = NiceReferenceCase.check(rcSpec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: tree, timeFrame: tree ? spec.tree.timeFrame : undefined, scenariosRun: false, psaRun: true, dQaly: prob.meanDeltaQaly });
+        var ul = $('pm-refcase'); ul.textContent = '';
+        var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
+        rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
+        flags = flags.concat(NiceReferenceCase.flags(rc));
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
