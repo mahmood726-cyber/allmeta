@@ -53,7 +53,11 @@
         var c = spec.costs || {};
         ['drugInt', 'drugComp', 'well', 'prog'].forEach(function (k) { if (!isNum(c[k])) errs.push('Cost ' + k + ' is not a number.'); });
         var u = spec.utilities || {};
-        ['well', 'prog'].forEach(function (k) { if (!isNum(u[k])) errs.push('Utility ' + k + ' is not a number.'); });
+        ['well', 'prog'].forEach(function (k) { if (!(isNum(u[k]) && u[k] <= 1)) errs.push('Utility ' + k + ' must be a number no higher than 1.'); });
+        // a standard error that no Beta or Gamma distribution can have is refused: the input would otherwise be held fixed without a word
+        var q = spec.uncertainty || {}, beta = [['pEvent', b.pEvent, 'progression risk'], ['dBg', b.dBg, 'death when Well'], ['dProg', b.dProg, 'death when Progressed'], ['uWell', u.well, 'utility when Well'], ['uProg', u.prog, 'utility when Progressed']];
+        beta.forEach(function (x) { if (q[x[0]] > 0 && isNum(x[1]) && !(q[x[0]] * q[x[0]] < x[1] * (1 - x[1]))) errs.push('The standard error of the ' + x[2] + ' is too large for a value of ' + x[1] + '; make it smaller, or 0 to keep the value fixed.'); });
+        [['cWell', c.well, 'other cost when Well'], ['cProg', c.prog, 'cost when Progressed'], ['drugInt', c.drugInt, 'new treatment cost'], ['drugComp', c.drugComp, 'comparator cost']].forEach(function (x) { if (q[x[0]] > 0 && x[1] < 0) errs.push('The ' + x[2] + ' is negative, so its standard error must be 0.'); });
         return errs;
     }
 
@@ -222,8 +226,9 @@
     }
     /**
      * The standard error implied by a pooled ratio's interval: (ln hi - ln lo) / (2 q). q is the normal 97.5% point for a Wald
-     * interval and the t point with k - 1 degrees of freedom for a Hartung-Knapp interval ("hk" or "floor"). The page uses the
-     * interval it was given, so the probabilistic analysis shows the same uncertainty as the pooled result.
+     * interval and the t point with k - 1 degrees of freedom for a Hartung-Knapp interval ("hk" or "floor"). The
+     * probabilistic analysis draws from a normal distribution with this standard error. For a Hartung-Knapp interval of few
+     * studies that is narrower than the interval itself (t with k - 1 degrees of freedom); the page says so.
      */
     function seFromInterval(lo, hi, k, ci, level) {
         var p = 1 - (1 - (level || 0.95)) / 2;

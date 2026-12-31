@@ -18,6 +18,7 @@
 
     function readSpec() {
         var errs = [], measure = $('pm-measure').value, ratio = num('pm-ratio'), lo = num('pm-lo'), hi = num('pm-hi'), k = num('pm-k');
+        if (!$('pm-direction').value) return { errors: ['Say what the ratio counts: an event to avoid, or a good outcome. The model needs an event to avoid.'] };
         if ($('pm-direction').value === 'good') {
             return { errors: ['This model needs an event to avoid (progression, relapse, death). A ratio for a good outcome (response, remission, survival) would have to be turned around first, and the page does not guess that for you. Re-run the meta-analysis with the event as the outcome, or enter the ratio for the opposite event.'] };
         }
@@ -58,6 +59,14 @@
         var box = $('pm-ceac-plot'); box.textContent = ''; box.appendChild(svg);
     }
 
+    /** An ICER in words where its sign would mislead: a negative one can mean either option is better. */
+    function icerText(dC, dQ) {
+        if (dC <= 0 && dQ >= 0 && (dC < 0 || dQ > 0)) return 'new treatment dominates (no dearer, no fewer QALYs)';
+        if (dC >= 0 && dQ <= 0 && (dC > 0 || dQ < 0)) return 'new treatment is dominated (no cheaper, no more QALYs)';
+        if (dQ === 0) return 'not defined';
+        return fmt(dC / dQ, 0) + (dQ < 0 ? ' saved per QALY lost' : '');
+    }
+
     function run() {
         // this section needs no model file: open the layout if the page is still on its drop zone, then show the section
         if (window.app && typeof window.app.showMainContent === 'function' && !$('main-content').classList.contains('active')) window.app.showMainContent();
@@ -78,11 +87,14 @@
         });
         var head = $('pm-headline'); head.textContent = '';
         [['Extra cost', fmt(det.incrementalCost, 0)], ['Extra QALYs', fmt(det.incrementalQaly, 3)],
-         ['ICER (cost per QALY)', det.incrementalQaly === 0 ? 'not defined' : (det.incrementalCost < 0 && det.incrementalQaly > 0 ? 'dominates (cheaper, more QALYs)' : fmt(det.icer, 0))],
+         ['ICER (cost per QALY)', icerText(det.incrementalCost, det.incrementalQaly)],
          ['Progression risk per year', fmt(det.pEventIntervention * 100, 1) + '% vs ' + fmt(det.pEventComparator * 100, 1) + '%']].forEach(function (p) {
             var d = document.createElement('div'); d.className = 'info-item'; var l = document.createElement('label'), v = document.createElement('div'); l.textContent = p[0]; v.textContent = p[1]; v.style.fontWeight = '600'; v.style.fontSize = '1.1rem'; d.appendChild(l); d.appendChild(v); head.appendChild(d);
         });
-        put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval' : 'confidence interval') + '): mean extra cost ' + fmt(prob.meanDeltaCost, 0) + ', mean extra QALYs ' + fmt(prob.meanDeltaQaly, 3) + ', ICER of the means ' + (prob.meanDeltaQaly === 0 ? 'not defined' : fmt(prob.icer, 0)) + '. The ICER is the mean cost difference over the mean QALY difference, as BCEA and dampack compute it. The effect enters as a log-normal ratio with the standard error backed out of the interval you gave (' + fmt(spec.effect.se, 4) + ' on the log scale).');
+        put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval' : 'confidence interval') + '): mean extra cost ' + fmt(prob.meanDeltaCost, 0) + ', mean extra QALYs ' + fmt(prob.meanDeltaQaly, 3) + ', ICER of the means ' + icerText(prob.meanDeltaCost, prob.meanDeltaQaly) + '. The ICER is the mean cost difference over the mean QALY difference, as BCEA and dampack compute it. The effect enters as a log-normal ratio with the standard error backed out of the interval you gave (' + fmt(spec.effect.se, 4) + ' on the log scale).'
+            + ($('pm-ci').value === 'hk' ? ' The draws are normal, so with few studies they spread less than the Hartung-Knapp interval, which uses the t distribution with ' + (num('pm-k') - 1) + ' degree(s) of freedom.' : '')
+            + (spec.effect.measure !== 'HR' ? ' The ' + (spec.effect.measure === 'RR' ? 'risk' : 'odds') + ' ratio is applied to the risk in one year; if your trials followed people for longer or shorter, a hazard ratio fits this model better.' : '')
+            + (prob.skipped ? ' ' + prob.skipped + ' draw(s) were left out because progression plus death went above 1; the summaries describe the remaining ' + prob.n + '.' : ''));
         var rows = $('pm-ceac-rows'); rows.textContent = '';
         prob.ceac.forEach(function (c, i) {
             var tr = document.createElement('tr'); [fmt(c.wtp, 0), fmt(c.prob * 100, 1) + '%', fmt(c.meanInb, 0), fmt(prob.evpi[i].evpi, 0)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr);
@@ -123,6 +135,12 @@
         if (!$('pm-run')) return;
         placeholders = snapshot();
         $('pm-run').addEventListener('click', run);
+        // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
+        ['input', 'change'].forEach(function (ev) { $('section-pooled-model').addEventListener(ev, function (e) {
+            if (!last || !/^pm-/.test(e.target.id || '') || e.target.id === 'pm-handoff') return;
+            last = null; $('pm-results').style.display = 'none'; $('pm-handoff').value = ''; put('pm-message', 'Inputs changed. Press Run model for new results.');
+            try { localStorage.removeItem('hta-handoff-v1'); } catch (x) { /* storage off */ }
+        }); });
         $('pm-copy').addEventListener('click', function () { var box = $('pm-handoff'); box.select(); var done = function (ok) { put('pm-copied', ok ? 'Copied.' : 'Select the text and copy it.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(function () { done(true); }, function () { done(false); }); else done(false); });
         $('pm-download').addEventListener('click', function () { if (last) download('hta-handoff.json', $('pm-handoff').value, 'application/json'); });
         $('pm-rscript').addEventListener('click', function () { if (last) download('pooled-model-check.R', rScript(), 'text/plain'); });

@@ -55,6 +55,8 @@ test('errors are returned, not thrown, and nothing is invented', () => {
   const s = base(); s.effect.measure = 'SMD'; assert.ok(M.run(s).errors.length);
   const t = base(); t.baseline.pEvent = 0.99; assert.ok(M.run(t).errors.length, 'progression + background death > 1');
   const u = base(); u.settings.horizon = 2.5; assert.ok(M.run(u).errors.length);
+  const y = base(); y.uncertainty.uWell = 0.5; assert.match(M.run(y).errors.join(' '), /utility when Well is too large/);   // was held fixed in silence
+  const z = base(); z.utilities.well = 85; assert.ok(M.run(z).errors.length, 'a utility of 85');
   const v = base(); v.effect.se = -1; assert.ok(M.validate(v).length);
 });
 

@@ -26,6 +26,9 @@ test('from a review: ratio and interval arrive, the model runs, the hand-off is 
   const ratio = Number(await h.inputValue('#pm-ratio')), lo = Number(await h.inputValue('#pm-lo')), hi = Number(await h.inputValue('#pm-hi'));
   expect(ratio).toBeCloseTo(0.475, 2); expect(lo).toBeCloseTo(0.316, 2); expect(hi).toBeCloseTo(0.713, 2);
   await expect(h.locator('#section-pooled-model')).toBeVisible();
+  // the page can't know whether the ratio counts a bad or a good event: it asks, and shows nothing until told
+  await expect(h.locator('#pm-message')).toContainText('Say what the ratio counts'); await expect(h.locator('#pm-results')).toBeHidden();
+  await h.selectOption('#pm-direction', 'bad'); await h.click('#pm-run');
   await expect(h.locator('#pm-results')).toBeVisible();
   const json = JSON.parse(await h.inputValue('#pm-handoff'));
   for (const k of ['source', 'comparator', 'intervention', 'icer_per_qaly', 'nmb_at_20k', 'nmb_at_30k', 'prob_ce_20k', 'prob_ce_30k', 'incremental_cost', 'incremental_qaly', 'budget_impact_year1', 'model_type', 'discount_rate', 'horizon_years', 'nice_reference_case_flags']) expect(json, k).toHaveProperty(k);
@@ -36,7 +39,7 @@ test('from a review: ratio and interval arrive, the model runs, the hand-off is 
   expect(json.incremental_qaly).toBeGreaterThan(0);
   expect(eng.dq).toBeGreaterThan(0);
   // changing a placeholder input clears the placeholder flag
-  await h.fill('#pm-c-int', '7000'); await h.click('#pm-run');
+  await h.fill('#pm-c-int', '7000'); await expect(h.locator('#pm-results')).toBeHidden(); await expect(h.locator('#pm-message')).toContainText('Inputs changed'); await h.click('#pm-run');
   expect(JSON.parse(await h.inputValue('#pm-handoff')).nice_reference_case_flags).not.toContain('placeholder_inputs_unchanged');
   expect(JSON.parse(await h.evaluate(() => localStorage.getItem('hta-handoff-v1'))).handoff.source).toBe('hta');
   expect(errs).toEqual([]); expect(herrs).toEqual([]);
@@ -57,5 +60,9 @@ test('typed by hand: a good outcome is refused, a bad interval is refused, a pre
   await expect(page.locator('#pm-message')).toContainText('between-study variance');
   await page.fill('#pm-tau2', '0.02'); await page.click('#pm-run'); await expect(page.locator('#pm-results')).toBeVisible();
   await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(8);
+  await page.fill('#pm-ratio', '1.2'); await page.fill('#pm-lo', '1.0'); await page.fill('#pm-hi', '1.44'); await page.click('#pm-run');
+  await expect(page.locator('#pm-headline')).toContainText('is dominated');
+  await page.locator('#section-pooled-model details summary').click(); await page.fill('#pm-se-uw', '0.6'); await page.click('#pm-run');
+  await expect(page.locator('#pm-message')).toContainText('too large'); await expect(page.locator('#pm-results')).toBeHidden();
   expect(errs).toEqual([]);
 });
