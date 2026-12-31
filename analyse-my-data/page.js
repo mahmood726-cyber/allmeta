@@ -264,15 +264,17 @@
   }
   function pairFx(table, det, measure) { return ["dta", "network", "dose-response"].indexOf(det.type) < 0 ? A.toEffects(table, det, { measure: measure }) : null; }
   function addModerators(table, det, fx, out) {
-    var M = window.AlmModerators, cols = M.extraColumns(table, det);
+    var M = window.AlmModerators, cols = M.extraColumns(table, det).filter(function (c) { return !M.circularName(c.name); });
     if (!cols.length) return;
     var p = panel("Does something explain the differences between studies?"), row = el("div", "row"), lab = el("label", "hint", "Compare by column: "), sel = el("select"), body = el("div");
     p.id = "moderators"; p.appendChild(el("p", "hint", "These are exploratory, observational comparisons, separate from the main result and any saved analysis plan. Numeric columns use one-moderator regression; text categories use subgroup analysis. The quick-analysis R download includes all candidate columns; the main R check still checks only the main pooled result. Moderator results are not included in the report or saved plan."));
     lab.setAttribute("for", "mod-col"); sel.id = "mod-col"; body.id = "mod-out"; body.setAttribute("aria-live", "polite");
+    var none = el("option", null, "No column chosen: nothing is compared"); none.value = ""; sel.appendChild(none);
     cols.forEach(function (c, i) { var o = el("option", null, c.name + (c.kind === "numeric" ? " (number: regression)" : " (groups: subgroup analysis)")); o.value = String(i); sel.appendChild(o); });
     row.appendChild(lab); row.appendChild(sel); p.appendChild(row); p.appendChild(body); out.appendChild(p);
     function show() {
-      body.textContent = ""; var c = cols[Number(sel.value)], cell = function (s) { return table.rows[s.row - 1][c.index]; };
+      body.textContent = ""; if (sel.value === "") { body.appendChild(el("p", "hint", "Pick a column above to compare studies by it. Nothing is chosen for you: each comparison you run is one more look at the data.")); return; }
+      var c = cols[Number(sel.value)], cell = function (s) { return table.rows[s.row - 1][c.index]; };
       if (c.kind === "numeric") {
         var r = M.metaReg(fx, cell);
         if (r.excluded) {
