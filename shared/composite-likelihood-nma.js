@@ -1,7 +1,7 @@
 /* Clean-room equal-tau contrast composite likelihood, Liu et al. (2025),
  * equations (2), Algorithm 1. No other implementation was consulted.
  * y = effect(t2) - effect(t1). See validation/composite-likelihood-nma/README.md.
- * The requested sandwich uses ROW scores, not study-cluster scores.
+ * Study-cluster sandwich by default; legacy row scores are an explicit option.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -152,8 +152,66 @@
     }
     return { tau: tau, info: information(m, tau), converged: converged, iterations: Math.min(i + 1, maxIterations) };
   }
-  function sandwich(m, fit, correct) {
+  // Apply a symmetric matrix's inverse power using cyclic Jacobi rotations.
+  // B = I - sqrt(W) X H^-1 X' sqrt(W) is symmetric and similar to I - A.
+  function inversePowerResidual(b, e, power) {
+    var n = b.length, q = zeros(n, n), i, j, k, sweep, off, theta, t, c, s, u, v, value;
+    for (i = 0; i < n; i++) q[i][i] = 1;
+    for (sweep = 0; sweep < 60; sweep++) {
+      off = 0;
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) off = Math.max(off, Math.abs(b[i][j]));
+      if (off <= 1e-15) break;
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+        if (Math.abs(b[i][j]) <= 1e-16) continue;
+        theta = (b[j][j] - b[i][i]) / (2 * b[i][j]);
+        t = (theta < 0 ? -1 : 1) / (Math.abs(theta) + Math.sqrt(1 + theta * theta));
+        c = 1 / Math.sqrt(1 + t * t); s = t * c;
+        value = b[i][j]; b[i][i] -= t * value; b[j][j] += t * value;
+        b[i][j] = b[j][i] = 0;
+        for (k = 0; k < n; k++) {
+          if (k !== i && k !== j) {
+            u = b[k][i]; v = b[k][j];
+            b[k][i] = b[i][k] = c * u - s * v;
+            b[k][j] = b[j][k] = s * u + c * v;
+          }
+          u = q[k][i]; v = q[k][j]; q[k][i] = c * u - s * v; q[k][j] = s * u + c * v;
+        }
+      }
+    }
+    if (sweep === 60) fail('Cluster leverage eigensolve did not converge');
+    var out = e.map(function () { return 0; });
+    for (j = 0; j < n; j++) {
+      if (!finite(b[j][j]) || b[j][j] <= 1e-12) fail('Small-sample correction is undefined at cluster leverage one');
+      value = 0; for (i = 0; i < n; i++) value += q[i][j] * e[i];
+      value *= Math.pow(b[j][j], -power);
+      for (i = 0; i < n; i++) out[i] += q[i][j] * value;
+    }
+    return out;
+  }
+  function sandwich(m, fit, correct, mode) {
     var inv = inverse(fit.info.l), cov = zeros(m.k, m.k);
+    if (mode === 'study') {
+      var groups = Object.create(null);
+      m.rows.forEach(function (r) { if (!groups[r.study]) groups[r.study] = []; groups[r.study].push(r); });
+      Object.keys(groups).sort().forEach(function (id) {
+        var rows = groups[id], n = rows.length, b = zeros(n, n), i, j, k;
+        var rootW = rows.map(function (r) { return 1 / Math.sqrt(r.s2 + fit.tau); });
+        var residual = rows.map(function (r, index) { return (r.y - dot(r.x, fit.info.mu)) * rootW[index]; });
+        if (correct !== 'none') {
+          var hx = rows.map(function (r) { return mv(inv, r.x); });
+          for (i = 0; i < n; i++) for (j = i; j < n; j++) {
+            b[i][j] = b[j][i] = (i === j ? 1 : 0) - dot(rows[i].x, hx[j]) * rootW[i] * rootW[j];
+          }
+          residual = inversePowerResidual(b, residual, correct === 'KC' ? 0.5 : 1);
+        }
+        // X' sqrt(W) B^-power sqrt(W) e = X' W e*.
+        var score = []; for (j = 0; j < m.k; j++) score[j] = 0;
+        for (i = 0; i < n; i++) for (j = 0; j < m.k; j++) score[j] += rows[i].x[j] * rootW[i] * residual[i];
+        var influence = mv(inv, score);
+        for (j = 0; j < m.k; j++) for (k = 0; k < m.k; k++) cov[j][k] += influence[j] * influence[k];
+      });
+      return cov;
+    }
     m.rows.forEach(function (r) {
       var v = r.s2 + fit.tau, a = mv(inv, r.x), h = dot(r.x, a) / v, e = r.y - dot(r.x, fit.info.mu), fac = 1, j, k;
       if (correct !== 'none') {
@@ -199,9 +257,11 @@
     opts = opts || {};
     if (opts.reml !== undefined && typeof opts.reml !== 'boolean') fail('REML must be true or false');
     var correct = opts.correct === undefined ? 'none' : opts.correct, maxIterations = opts.maxIterations === undefined ? 500 : opts.maxIterations;
+    var mode = opts.sandwich === undefined ? 'study' : opts.sandwich;
+    if (['study', 'row'].indexOf(mode) < 0) fail('Sandwich must be study or row');
     if (['none', 'KC', 'MD'].indexOf(correct) < 0) fail('Correction must be none, KC or MD');
     if (!finite(maxIterations) || maxIterations < 1 || maxIterations % 1 !== 0 || maxIterations > 10000) fail('Maximum iterations must be an integer from 1 to 10000');
-    var m = prepare(rows, opts), f = estimate(m, opts.reml !== false, maxIterations), cov = sandwich(m, f, correct);
+    var m = prepare(rows, opts), f = estimate(m, opts.reml !== false, maxIterations), cov = sandwich(m, f, correct, mode);
     var n = m.ts.length, full = zeros(n, n), means = [0].concat(f.info.mu), i, j;
     for (i = 1; i < n; i++) for (j = 1; j < n; j++) full[i][j] = cov[i - 1][j - 1];
     var ri = m.ts.indexOf(m.ref), idx = m.order.map(function (t) { return m.ts.indexOf(t); });
@@ -212,7 +272,8 @@
       var s = summary(out.mu[t], out.V[k][k]); out.se[t] = s.se; out.ci95[t] = s.ci95;
     });
     for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) out.contrasts.push(contrast(out, m.order[i], m.order[j]));
-    if (rows.length > m.nStudies) out.warnings.push('All supplied rows contribute independently. The row-score sandwich omits within-study cross-products and does not ensure dependence-robust inference.');
+    out.sandwich = mode;
+    if (mode === 'row' && rows.length > m.nStudies) out.warnings.push('All supplied rows contribute independently. The row-score sandwich omits within-study cross-products and does not ensure dependence-robust inference.');
     if (rows.length === m.k) out.warnings.push('Saturated network: REML heterogeneity is unidentified; tau2 is set to zero and residual sandwich uncertainty is degenerate.');
     if (!f.converged) out.warnings.push('Iteration limit reached; estimates have not converged.');
     if (m.order.some(function (t) { return t !== m.ref && out.se[t] === 0; })) out.warnings.push('Zero sandwich standard error: z is null for degenerate contrasts.');

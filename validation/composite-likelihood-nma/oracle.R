@@ -82,10 +82,36 @@ oracle <- function(dat, ref, reml) {
     adjusted <- scores / (1 - h)^power
     Hinv %*% crossprod(adjusted) %*% Hinv
   })
+  # Independent dense study-block calculation, preserving the legacy row output.
+  # I-A = W^(-1/2) B W^(1/2). KC uses eigen(B); MD solves I-A directly.
+  study_covariances <- lapply(c(none = 0, KC = 0.5, MD = 1), function(power) {
+    S <- matrix(0, K, K)
+    for (indices in split(seq_len(nrow(dat)), dat$study)) {
+      Xc <- X[indices, , drop = FALSE]; vc <- v[indices]; ec <- e[indices]
+      if (power > 0) {
+        Z <- Xc / sqrt(vc)
+        B <- diag(length(indices)) - Z %*% Hinv %*% t(Z)
+        eig <- eigen(B, symmetric = TRUE)
+        stopifnot(all(eig$values > 1e-12))
+        if (power == 0.5) {
+          adjusted <- eig$vectors %*% ((t(eig$vectors) %*% (ec / sqrt(vc))) / sqrt(eig$values))
+          ec <- sqrt(vc) * drop(adjusted)
+        } else {
+          A <- Xc %*% Hinv %*% t(Xc / vc)
+          ec <- drop(solve(diag(length(indices)) - A, ec))
+        }
+      }
+      sc <- crossprod(Xc, ec / vc)
+      S <- S + tcrossprod(sc)
+    }
+    Hinv %*% S %*% Hinv
+  })
   names(mu) <- basic
   ses <- lapply(covariances, function(V) as.list(setNames(sqrt(diag(V)), basic)))
   list(reml = reml, ref = ref, basic = as.list(basic), mu = as.list(mu), tau2 = tau,
        se = ses, V = lapply(covariances, function(V) lapply(seq_len(K), function(i) as.list(unname(V[i, ])))),
+       study_se = lapply(study_covariances, function(V) as.list(setNames(sqrt(diag(V)), basic))),
+       study_V = lapply(study_covariances, function(V) lapply(seq_len(K), function(i) as.list(unname(V[i, ])))),
        diagnostics = list(nlminb_code = f$convergence, projected_gradient = max(abs(projected))))
 }
 
@@ -114,7 +140,7 @@ sets <- lapply(names(fixtures), function(name) {
 })
 output <- list(meta = list(source = 'Independent base-R joint nlminb optimization of paper equations',
                            R = R.version.string, correction = '-0.5 log det(X transpose W X)',
-                           sandwich = 'row scores; KC exponent -0.5; MD exponent -1',
+                           sandwich = 'se/V: legacy row; study_se/study_V: study-cluster; KC weighted symmetric inverse square root; MD direct block inverse',
                            iop_md5 = unname(tools::md5sum(file.path(base, 'iop-125-contrasts.csv'))),
                            cpcpps_md5 = unname(tools::md5sum(file.path(base, 'cpcpps-contrasts.csv')))),
                sets = sets)

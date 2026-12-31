@@ -15,9 +15,9 @@ const F = JSON.parse(readFileSync(new URL('reference.json', base), 'utf8'));
 const close = (a, b, tol = 1e-6, label = '') => assert.ok(Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol, `${label}: ${a} versus ${b}, difference ${a - b}`);
 const fixture = name => F.sets.find(s => s.name === name);
 const cache = new Map();
-function getFit(s, reml = true, correct = 'none') {
-  const key = `${s.name}/${reml}/${correct}`;
-  if (!cache.has(key)) cache.set(key, M.fit(s.rows, { ref: s.ref, reml, correct, sucra: 'analytic' }));
+function getFit(s, reml = true, correct = 'none', sandwich) {
+  const key = `${s.name}/${reml}/${correct}/${sandwich}`;
+  if (!cache.has(key)) cache.set(key, M.fit(s.rows, { ref: s.ref, reml, correct, sandwich, sucra: 'analytic' }));
   return cache.get(key);
 }
 function sourceRows(file, fields) {
@@ -47,17 +47,19 @@ test('oracle provenance and supplied source records, IDs and numeric fields are 
   assert.equal(fixture('cpcpps').nStudies, 13, 'supplied NIH-CPSI subset, not all 19 trials described in paper');
 });
 
-for (const s of F.sets) for (const r of s.fits) for (const correct of ['none', 'KC', 'MD']) {
-  test(`base-R ${s.name} ${r.reml ? 'REML' : 'ML'} ${correct}: means, tau2, sandwich SE and covariance within 1e-6`, () => {
-    const f = getFit(s, r.reml, correct);
+for (const s of F.sets) for (const r of s.fits) for (const correct of ['none', 'KC', 'MD']) for (const sandwich of ['study', 'row']) {
+  test(`base-R ${s.name} ${r.reml ? 'REML' : 'ML'} ${correct} ${sandwich}: means, tau2, sandwich SE and covariance within 1e-6`, () => {
+    const f = getFit(s, r.reml, correct, sandwich === 'study' ? undefined : 'row');
+    assert.equal(f.sandwich, sandwich);
+    const se = sandwich === 'study' ? r.study_se : r.se, V = sandwich === 'study' ? r.study_V : r.V;
     assert.equal(f.converged, true);
     assert.ok(r.diagnostics.projected_gradient < 1e-7);
     assert.equal(f.nRows, s.nRows); assert.equal(f.nStudies, s.nStudies);
     close(f.tau2, r.tau2, 1e-6, 'tau2');
     r.basic.forEach((t, i) => {
       close(f.mu[t], r.mu[t], 1e-6, `mu ${t}`);
-      close(f.se[t], r.se[correct][t], 1e-6, `SE ${t}`);
-      r.basic.forEach((u, j) => close(f.V[f.treatments.indexOf(t)][f.treatments.indexOf(u)], r.V[correct][i][j], 1e-6, `V ${t}/${u}`));
+      close(f.se[t], se[correct][t], 1e-6, `SE ${t}`);
+      r.basic.forEach((u, j) => close(f.V[f.treatments.indexOf(t)][f.treatments.indexOf(u)], V[correct][i][j], 1e-6, `V ${t}/${u}`));
     });
     assert.equal(f.mu[s.ref], 0); assert.equal(f.se[s.ref], 0);
   });
@@ -114,6 +116,7 @@ test('specified invalid inputs fail closed with plain RangeError messages', () =
     () => M.fit([rows[0], rows[1], { study: 'x', t1: 'C', t2: 'D', y: 0, se: 1 }]),
     () => M.fit(rows, { treatments: ['A', 'B', 'D'] }), () => M.fit(rows, { treatments: ['A', 'B', 'B'] }),
     () => M.fit(rows, { reml: 'yes' }), () => M.fit(rows, { correct: 'bogus' }),
+    ...['bogus', 'STUDY', '', null, true, 0, {}, []].map(sandwich => () => M.fit(rows, { sandwich })),
     () => M.fit(rows, { sucra: 'draws', draws: 0 }), () => M.fit(rows, { sucra: 'draws', seed: -1 }),
     () => M.fit(rows, { sucra: 'bogus' }), () => M.fit(rows, { maxIterations: 0 }),
     () => M.fit(bad({ study: undefined })), () => M.fit(bad({ t1: '' }))
@@ -148,12 +151,90 @@ test('seeded normal ranking repeats, is invariant, agrees with exact SUCRA and h
 test('study grouping never drops rows; row sandwich limitation and nonconvergence are reported', () => {
   const s = fixture('multiarm'), a = getFit(s);
   assert.equal(a.nRows, 9); assert.equal(a.nStudies, 7);
-  assert.ok(a.warnings.some(w => /cross-products/.test(w)));
+  assert.equal(a.sandwich, 'study');
+  assert.ok(!a.warnings.some(w => /cross-products/.test(w)));
+  const row = getFit(s, true, 'none', 'row');
+  assert.ok(row.warnings.some(w => /cross-products/.test(w)));
   const unique = M.fit(s.rows.map((r, i) => ({ ...r, study: String(i) })));
-  sameContrasts(a, unique);
+  sameContrasts(row, unique);
+  assert.notEqual(a.se.B, row.se.B);
   const stopped = M.fit(s.rows, { maxIterations: 1 });
   assert.equal(stopped.converged, false); assert.equal(stopped.iterations, 1);
   assert.ok(stopped.warnings.some(w => /Iteration limit/.test(w)));
+});
+
+for (const correct of ['none', 'KC', 'MD']) test(`one-row studies: cluster ${correct} equals scalar row correction`, () => {
+  for (const name of ['triangle', 'star', 'unbalanced']) {
+    const s = fixture(name), cluster = getFit(s, true, correct), row = getFit(s, true, correct, 'row');
+    sameContrasts(cluster, row);
+    assert.equal(cluster.tau2, row.tau2); assert.deepEqual(cluster.mu, row.mu);
+  }
+});
+
+test('sandwich selection and corrections leave all means and tau2 exactly unchanged', () => {
+  for (const s of F.sets) for (const reml of [false, true]) {
+    const baseline = getFit(s, reml, 'none', 'row');
+    for (const correct of ['none', 'KC', 'MD']) for (const sandwich of ['study', 'row']) {
+      const f = getFit(s, reml, correct, sandwich);
+      assert.deepEqual(f.mu, baseline.mu); assert.equal(f.tau2, baseline.tau2);
+    }
+  }
+});
+
+test('cluster leverage one and near one refuse KC/MD even when scalar row leverages are safe', () => {
+  const cluster = [['A', 'B', 1], ['A', 'C', 2], ['B', 'C', 1]].map(([t1,t2,y]) =>
+    ({ study: 'dominant', t1, t2, y, se: 1 }));
+  for (const weak of [[], cluster.map((r,i) => ({ ...r, study: `weak${i}`, se: 1e7 }))]) {
+    const rows = [...cluster, ...weak];
+    assert.equal(M.fit(rows).sandwich, 'study');
+    for (const correct of ['KC', 'MD']) {
+      assert.throws(() => M.fit(rows, { correct }), e => e instanceof RangeError && /cluster leverage one/.test(e.message));
+      assert.doesNotThrow(() => M.fit(rows, { correct, sandwich: 'row' }));
+    }
+  }
+});
+
+test('fail-first: default multi-row sandwich includes within-study score cross-products', () => {
+  const s = fixture('multiarm'), expected = s.fits.find(r => r.reml).study_se.none.B;
+  const cluster = M.fit(s.rows), row = M.fit(s.rows, { sandwich: 'row' });
+  close(cluster.se.B, expected, 1e-6, 'study-cluster B SE');
+  assert.ok(Math.abs(cluster.se.B - row.se.B) > 0.01, 'must distinguish cluster from row meat');
+});
+
+test('seeded all-pairs three-arm study coverage: cluster within 3 sigma, row lower by 5.5 percentage points', () => {
+  let seed = 726;
+  const uniform = () => { seed = (1664525 * seed + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
+  const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+  const reps = 400, covered = { study: 0, row: 0 };
+  for (let rep = 0; rep < reps; rep++) {
+    const rows = [];
+    for (let study = 0; study < 50; study++) {
+      // Independent arm errors; shared arms induce dependent contrast errors.
+      // Each marginal contrast variance is 0.2; true heterogeneity is zero.
+      const arms = [0, 1, -0.7].map(mu => mu + Math.sqrt(0.1) * normal());
+      for (const [a,b] of [[0,1], [0,2], [1,2]]) rows.push({
+        study: String(study), t1: 'ABC'[a], t2: 'ABC'[b], y: arms[b] - arms[a], se: Math.sqrt(0.2)
+      });
+    }
+    for (const sandwich of ['study', 'row']) {
+      const f = M.fit(rows, sandwich === 'study' ? {} : { sandwich });
+      assert.equal(f.converged, true);
+      if (f.ci95.B[0] <= 1 && f.ci95.B[1] >= 1) covered[sandwich]++;
+    }
+  }
+  const margin = 3 * Math.sqrt(0.95 * 0.05 / reps), gap = (covered.study - covered.row) / reps;
+  assert.ok(Math.abs(covered.study / reps - 0.95) <= margin);
+  assert.ok(covered.row / reps < 0.95 - margin, 'row coverage below nominal three-sigma interval');
+  assert.ok(gap >= 0.05, 'at least five percentage points of lost coverage with row meat');
+  close(gap, 0.055, 1e-12, 'fixed-seed actual coverage gap');
+  console.log(`All-pairs seed 726: cluster ${covered.study}/${reps}, row ${covered.row}/${reps}, gap ${gap}; three-sigma margin ${margin}`);
+});
+
+test('the four printed top IOP percentages cannot be standard SUCRAs over 15 treatments', () => {
+  const top = [98.7, 66.5, 51.5, 42.5];
+  const upperMean = (top.reduce((a,b) => a+b, 0) + 11 * top[3]) / 15;
+  close(upperMean, 48.446666666666665, 1e-12);
+  assert.ok(upperMean < 50);
 });
 test('UMD browser/AMD exports, hostile property names, immutability, finite serialized outputs', () => {
   const source = readFileSync(engineURL, 'utf8'), browser = {};
@@ -202,10 +283,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.019404628394865675,
+      -0.07530210600350529,
+      0.03649284921377394
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.019404628394865675,
       -0.021836587142864516,
       -0.016972669646866834
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "bimatoprost vs ID 15",
@@ -221,10 +308,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       1.7898080850036138,
+      1.791677439989587,
+      1.7879387300176406
+    ],
+    "matches": false,
+    "rowDifference": [
+      1.7898080850036138,
       1.8345938311604302,
       1.7450223388467974
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "travoprost vs ID 1",
@@ -240,10 +333,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.010372461594536198,
+      -0.050714045950265074,
+      0.019969122761192004
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.010372461594536198,
       -0.020410310968904,
       -0.01033461222016907
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "travoprost vs ID 15",
@@ -259,10 +358,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       1.7988402518039432,
+      1.858752491192618,
+      1.7289280124152677
+    ],
+    "matches": false,
+    "rowDifference": [
+      1.7988402518039432,
       1.8578456725777075,
       1.7298348310301783
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "latanoprost vs ID 1",
@@ -278,10 +383,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.016240136988210807,
+      -0.04113174046471979,
+      0.01865146648829752
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.016240136988210807,
       -0.01496674221393235,
       -0.007513531762490366
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "latanoprost vs ID 15",
@@ -297,10 +408,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       1.7929725764102686,
+      1.9259874832366557,
+      1.6699576695838805
+    ],
+    "matches": false,
+    "rowDifference": [
+      1.7929725764102686,
       1.9265338802768088,
       1.6694112725437273
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "levobunolol vs ID 1",
@@ -315,11 +432,17 @@ const PAPER_CASES = [
       -3.32
     ],
     "difference": [
+      -0.03386845294738716,
+      -0.03756006176727755,
+      -0.030176844127497215
+    ],
+    "matches": false,
+    "rowDifference": [
       -0.03386845294738805,
       -0.021719610969952896,
       -0.04601729492482409
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "levobunolol vs ID 15",
@@ -334,11 +457,17 @@ const PAPER_CASES = [
       -3.32
     ],
     "difference": [
+      1.7753442604510918,
+      1.9330093346499706,
+      1.6176791862522126
+    ],
+    "matches": false,
+    "rowDifference": [
       1.7753442604510914,
       1.9284836595702592,
       1.622204861331923
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "tafluprost vs ID 1",
@@ -353,11 +482,17 @@ const PAPER_CASES = [
       -2.81
     ],
     "difference": [
+      -0.05387478861413664,
+      -0.08258743911545974,
+      -0.03516213811281421
+    ],
+    "matches": false,
+    "rowDifference": [
       -0.05387478861413708,
       -0.06670061063964905,
       -0.051048966588625344
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "tafluprost vs ID 15",
@@ -372,11 +507,17 @@ const PAPER_CASES = [
       -2.81
     ],
     "difference": [
+      1.7553379247843424,
+      1.7725435575497421,
+      1.7281322920189421
+    ],
+    "matches": false,
+    "rowDifference": [
       1.755337924784342,
       1.7727795215225681,
       1.7278963280461155
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "unoprostone vs ID 1",
@@ -392,10 +533,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.019212713398479186,
+      -0.03334156154912682,
+      0.004916134752168122
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.019212713398479186,
       -0.016315889643399473,
       -0.012109537153559113
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "unoprostone vs ID 15",
@@ -414,7 +561,13 @@ const PAPER_CASES = [
       2.65,
       0.94
     ],
-    "matches": false
+    "matches": false,
+    "rowDifference": [
+      1.79,
+      2.65,
+      0.94
+    ],
+    "rowMatches": false
   },
   {
     "label": "brinzolamide vs betaxolol",
@@ -430,10 +583,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.010240044911143276,
+      -0.057166954626562516,
+      0.03668686480427591
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.010240044911143276,
       -0.013794970925750993,
       -0.006685118896535613
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "carteolol vs apraclonidine",
@@ -449,10 +608,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.02839889010327923,
+      -0.008034583793132821,
+      0.05483236399969149
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.02839889010327923,
       -0.008168147364480127,
       0.054965927571038575
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "tafluprost vs levobetaxolol",
@@ -467,11 +632,17 @@ const PAPER_CASES = [
       0.08
     ],
     "difference": [
+      -0.0016784900432167404,
+      -0.1659933054948528,
+      0.16263632540841938
+    ],
+    "matches": false,
+    "rowDifference": [
       -0.0016784900432169625,
       -0.007860234935891164,
       0.004503254849457308
     ],
-    "matches": true
+    "rowMatches": true
   },
   {
     "label": "brinzolamide vs dorzolamide",
@@ -486,11 +657,17 @@ const PAPER_CASES = [
       -0.16
     ],
     "difference": [
+      -0.0060507113513449395,
+      -0.01184093014100518,
+      -0.0002604925616845055
+    ],
+    "matches": true,
+    "rowDifference": [
       -0.0060507113513450506,
       -0.010297995988741038,
       -0.0018034267139488691
     ],
-    "matches": true
+    "rowMatches": true
   },
   {
     "label": "levobunolol vs carteolol",
@@ -505,11 +682,17 @@ const PAPER_CASES = [
       0.02
     ],
     "difference": [
+      -0.017518879616634342,
+      -0.012627192901706774,
+      -0.012410566331562106
+    ],
+    "matches": false,
+    "rowDifference": [
       -0.017518879616635008,
       -0.01706961866261647,
       -0.007968140570653742
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs placebo",
@@ -525,10 +708,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.3952668704714464,
+      0.009043631415879716,
+      0.7814901095270144
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.3952668704714464,
       0.4782305057556844,
       0.3123032351872097
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP anti-inflammatory vs placebo",
@@ -545,9 +734,15 @@ const PAPER_CASES = [
     "difference": [
       -0.046477218542110954,
       -0.07178818841724688,
+      -0.021166248666974363
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.046477218542110954,
+      -0.07178818841724688,
       -0.021166248666974585
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs combination",
@@ -563,10 +758,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.001884930979512589,
+      0.6345379561471898,
+      -0.6383078181062147
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.001884930979512589,
       -0.00348101550019031,
       -0.0002888464588350903
     ],
-    "matches": true
+    "rowMatches": true
   },
   {
     "label": "CP combination vs placebo (standard NMA target)",
@@ -582,10 +783,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.667151801450959,
+      1.5038415450698874,
+      -0.17953794216796892
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.667151801450959,
       2.2687579504276947,
       -0.9444543475257762
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs placebo",
@@ -601,10 +808,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.3952668704714464,
+      -0.8108823515343975,
+      1.6014160924772916
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.3952668704714464,
       -0.07351500232029373,
       0.864048743263186
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP anti-inflammatory vs placebo",
@@ -623,7 +836,13 @@ const PAPER_CASES = [
       -0.2336087650854486,
       0.14065432800122712
     ],
-    "matches": false
+    "matches": false,
+    "rowDifference": [
+      -0.046477218542110954,
+      -0.2336087650854486,
+      0.14065432800122712
+    ],
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs combination",
@@ -639,10 +858,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.001884930979512589,
+      0.1295825362994787,
+      -0.1333523982585032
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.001884930979512589,
       -0.384374700541807,
       0.3806048385827825
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP combination vs placebo (standard NMA target)",
@@ -658,10 +883,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.667151801450959,
+      0.21216933029655927,
+      1.1121342726053594
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.667151801450959,
       1.7706912120501226,
       -0.4463876091482041
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs placebo",
@@ -677,10 +908,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.3952668704714464,
+      -1.8245167222334242,
+      2.6150504631763174
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.3952668704714464,
       -0.6958218815095005,
       1.4863556224523946
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP anti-inflammatory vs placebo",
@@ -699,7 +936,13 @@ const PAPER_CASES = [
       -0.4156213026963904,
       0.3226668656121694
     ],
-    "matches": false
+    "matches": false,
+    "rowDifference": [
+      -0.046477218542110954,
+      -0.4156213026963904,
+      0.3226668656121694
+    ],
+    "rowMatches": false
   },
   {
     "label": "CP antibiotics vs combination",
@@ -715,10 +958,16 @@ const PAPER_CASES = [
     ],
     "difference": [
       -0.001884930979512589,
+      -0.7200473257180704,
+      0.716277463759045
+    ],
+    "matches": false,
+    "rowDifference": [
+      -0.001884930979512589,
       -0.8267546127045229,
       0.8229847507454984
     ],
-    "matches": false
+    "rowMatches": false
   },
   {
     "label": "CP combination vs placebo (standard NMA target)",
@@ -734,20 +983,28 @@ const PAPER_CASES = [
     ],
     "difference": [
       0.667151801450959,
+      -1.6432952807320955,
+      2.9675988836340133
+    ],
+    "matches": false,
+    "rowDifference": [
+      0.667151801450959,
       1.1945882265175136,
       0.129715376384404
     ],
-    "matches": false
+    "rowMatches": false
   }
 ];
-for (const c of PAPER_CASES) test('paper ' + c.label + ' [' + c.group + ']: ' + (c.matches ? 'within printed rounding tolerance' : 'known quantified difference'), () => {
-  const f = getFit(fixture(c.dataset), true, c.correct);
+for (const c of PAPER_CASES) for (const sandwich of ['study', 'row']) test('paper ' + c.label + ' [' + c.group + ', ' + sandwich + ']: quantified comparison', () => {
+  const f = getFit(fixture(c.dataset), true, c.correct, sandwich === 'study' ? undefined : 'row');
+  const matches = sandwich === 'study' ? c.matches : c.rowMatches;
+  const difference = sandwich === 'study' ? c.difference : c.rowDifference;
   const result = M.contrast(f, c.t1, c.t2), got = [result.estimate, ...result.ci95];
   got.forEach((v, i) => {
-    if (c.matches) close(v, c.paper[i], i === 0 ? 0.01 : 0.02, c.label);
-    else close(v - c.paper[i], c.difference[i], 1e-6, c.label + ' signed difference');
+    if (matches) close(v, c.paper[i], i === 0 ? 0.01 : 0.02, c.label);
+    else close(v - c.paper[i], difference[i], 1e-6, c.label + ' signed difference');
   });
-  if (!c.matches) assert.ok(c.difference.some((v, i) => Math.abs(v) > (i === 0 ? 0.01 : 0.02)));
+  if (!matches) assert.ok(difference.some((v, i) => Math.abs(v) > (i === 0 ? 0.01 : 0.02)));
 });
 test('paper heterogeneity: known IOP tau2 difference for both REML and ML', () => {
   close(getFit(fixture('iop')).tau2 - 0.49, 0.17446960512058374, 1e-6);
@@ -758,29 +1015,34 @@ const IOP_RANKS = [
     "id": "11",
     "name": "bimatoprost",
     "paper": 98.7,
-    "difference": 1.1998858935869663
+    "difference": 1.1639256637354976,
+    "rowDifference": 1.1998858935869663
   },
   {
     "id": "13",
     "name": "travoprost",
     "paper": 66.5,
-    "difference": 23.446688287820038
+    "difference": 23.545015285483473,
+    "rowDifference": 23.446688287820038
   },
   {
     "id": "12",
     "name": "latanoprost",
     "paper": 51.5,
-    "difference": 31.33747494866931
+    "difference": 31.253470501055077,
+    "rowDifference": 31.33747494866931
   },
   {
     "id": "6",
     "name": "levobunolol",
     "paper": 42.5,
-    "difference": 39.24008395003034
+    "difference": 39.24197001317701,
+    "rowDifference": 39.24008395003034
   }
 ];
-for (const r of IOP_RANKS) test('paper IOP SUCRA ' + r.name + ': known percentage-point difference', () => {
-  close(100 * getFit(fixture('iop')).sucra[r.id] - r.paper, r.difference, 1e-6);
+for (const r of IOP_RANKS) for (const sandwich of ['study', 'row']) test('paper IOP SUCRA ' + r.name + ' ' + sandwich + ': known percentage-point difference', () => {
+  close(100 * getFit(fixture('iop'), true, 'none', sandwich === 'study' ? undefined : 'row').sucra[r.id] - r.paper,
+    sandwich === 'study' ? r.difference : r.rowDifference, 1e-6);
 });
 const CP_RANKS = [
   {
@@ -788,67 +1050,77 @@ const CP_RANKS = [
     "name": "antibiotics",
     "correct": "none",
     "paper": 94.6,
-    "difference": 3.212446985802032
+    "difference": 2.588717431635999,
+    "rowDifference": 3.212446985802032
   },
   {
     "id": "4",
     "name": "combination",
     "correct": "none",
     "paper": 41.3,
-    "difference": 10.349763764605662
+    "difference": 9.396728092396643,
+    "rowDifference": 10.349763764605662
   },
   {
     "id": "2",
     "name": "alpha-blockers",
     "correct": "none",
     "paper": 42.4,
-    "difference": 15.561136170035724
+    "difference": 15.207885442269045,
+    "rowDifference": 15.561136170035724
   },
   {
     "id": "3",
     "name": "antibiotics",
     "correct": "KC",
     "paper": 94.6,
-    "difference": 2.002249514709831
+    "difference": 0.8450364334672855,
+    "rowDifference": 2.002249514709831
   },
   {
     "id": "4",
     "name": "combination",
     "correct": "KC",
     "paper": 41.3,
-    "difference": 10.002824369982193
+    "difference": 7.984246273025462,
+    "rowDifference": 10.002824369982193
   },
   {
     "id": "2",
     "name": "alpha-blockers",
     "correct": "KC",
     "paper": 42.4,
-    "difference": 15.199071269490652
+    "difference": 14.829641945299514,
+    "rowDifference": 15.199071269490652
   },
   {
     "id": "3",
     "name": "antibiotics",
     "correct": "MD",
     "paper": 94.6,
-    "difference": 0.4209023145630937
+    "difference": -1.7696908822162953,
+    "rowDifference": 0.4209023145630937
   },
   {
     "id": "4",
     "name": "combination",
     "correct": "MD",
     "paper": 41.3,
-    "difference": 9.660370595937998
+    "difference": 6.516965504564219,
+    "rowDifference": 9.660370595937998
   },
   {
     "id": "2",
     "name": "alpha-blockers",
     "correct": "MD",
     "paper": 42.4,
-    "difference": 14.924800194382087
+    "difference": 14.58407530981129,
+    "rowDifference": 14.924800194382087
   }
 ];
-for (const r of CP_RANKS) test('paper CP SUCRA ' + r.name + ' ' + r.correct + ': known percentage-point difference', () => {
-  close(100 * getFit(fixture('cpcpps'), true, r.correct).sucra[r.id] - r.paper, r.difference, 1e-6);
+for (const r of CP_RANKS) for (const sandwich of ['study', 'row']) test('paper CP SUCRA ' + r.name + ' ' + r.correct + ' ' + sandwich + ': known percentage-point difference', () => {
+  close(100 * getFit(fixture('cpcpps'), true, r.correct, sandwich === 'study' ? undefined : 'row').sucra[r.id] - r.paper,
+    sandwich === 'study' ? r.difference : r.rowDifference, 1e-6);
 });
 test('source metadata identifies IOP placebo as ID 1 and unoprostone as ID 15; retain historical mislabel controls', () => {
   const f = getFit(fixture('iop'));
@@ -895,7 +1167,7 @@ const SECOND_PASS_RANK_VARIANTS = [
 ];
 for (const [set, diagonal, expected] of SECOND_PASS_RANK_VARIANTS) {
   test(`second pass IOP ${set} ${diagonal ? 'diagonal' : 'full'} normal SUCRA: quantified nonmatch`, () => {
-    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'analytic' });
+    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'analytic', sandwich: 'row' });
     const subset = set === 'all15' ? f.treatments : set === 'active14' ? f.treatments.filter(t => t !== '1') :
       set === 'four' ? SECOND_PASS_IDS : ['1', ...SECOND_PASS_IDS];
     const values = secondPassSUCRA(f, subset, diagonal);
@@ -908,8 +1180,8 @@ for (const [set, diagonal, expected] of SECOND_PASS_RANK_VARIANTS) {
 }
 for (const draws of [20000, 50000, 200000]) {
   test(`second pass IOP ${draws} engine draws agree with analytic SUCRA, not paper percentages`, () => {
-    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'draws', draws, seed: 2025 });
-    const exact = getFit(fixture('iop'));
+    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'draws', draws, seed: 2025, sandwich: 'row' });
+    const exact = getFit(fixture('iop'), true, 'none', 'row');
     for (const t of SECOND_PASS_IDS) close(100*f.sucra[t], 100*exact.sucra[t], 0.12);
     // A broad, prespecified Monte Carlo tolerance cannot conceal the 23-39 pp gaps.
     for (const t of ['13', '12', '6']) {
