@@ -751,6 +751,7 @@
       if (linked && Object.keys(linked).length > 0) {
         window.__almRestore(linked);
       }
+      window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
       // tooltips
       window.alm.tooltips({ src: "../hub/shared/glossary.json" });
