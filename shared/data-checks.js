@@ -94,15 +94,22 @@
 
   // effect + standard error (the usual "generic" table). ratio: est is a ratio and se is on the log scale.
   function checkEffectSE(rows, o) {
-    var out = [], ids = [], eff = [], seen = {}, dup = [], ls = [], lid = [];
+    var out = [], ids = [], eff = [], seen = {}, dup = [], ls = [], lid = [], unusable = [];
     rows.forEach(function (s, i) {
       var r = i + 1;
-      if (!(s.se > 0) || !isFinite(s.est) || (s.ratio && !(s.est > 0))) return;
+      if (!(s.se > 0) || !isFinite(s.est) || (s.ratio && !(s.est > 0))) {
+        // This row used to be returned as "no problem" because it left before any check ran: a missing or non-numeric estimate or SE is a problem of its own.
+        var seBad = typeof s.se === 'string' && !isFinite(s.se) ? 'the standard error "' + s.se + '" is not a number' : (s.se === undefined || s.se === null || s.se === '' || (typeof s.se === 'number' && !isFinite(s.se))) ? 'the standard error is missing' : 'the standard error must be above 0';
+        var why = !isFinite(s.est) ? (typeof s.est === 'string' && s.est !== '' ? 'the estimate "' + s.est + '" is not a number' : 'the estimate is missing') : (s.ratio && !(s.est > 0)) ? 'a ratio must be above 0' : seBad;
+        unusable.push({ r: r, why: why });
+        return;
+      }
       var k = s.est + '|' + s.se;
       if (seen[k] !== undefined) dup.push(r); else seen[k] = i;
       ls.push(Math.log(s.se)); lid.push(r);
       eff.push({ y: s.ratio ? Math.log(s.est) : s.est, v: s.se * s.se }); ids.push(r);
     });
+    unusable.forEach(function (u) { out.push(f('warn', 'ROW_NOT_USABLE', [u.r], 'Row ' + u.r + ' cannot be used: ' + u.why + '.')); });
     if (dup.length) out.push(f('warn', 'DUPLICATE_STUDY', dup, 'Row ' + dup.join(', ') + ' repeats the estimate and standard error of an earlier row: the same study entered twice?'));
     if (ls.length >= 6) {
       var m = median(ls), sc = Math.max(mad(ls), 0.35), thr = (o && o.seThreshold) || 4, tiny = [], huge = [];
