@@ -192,7 +192,7 @@ const PAPER_CASES = [
     "label": "bimatoprost vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "11",
     "paper": [
@@ -211,7 +211,7 @@ const PAPER_CASES = [
     "label": "bimatoprost vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "11",
     "paper": [
@@ -230,7 +230,7 @@ const PAPER_CASES = [
     "label": "travoprost vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "13",
     "paper": [
@@ -249,7 +249,7 @@ const PAPER_CASES = [
     "label": "travoprost vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "13",
     "paper": [
@@ -268,7 +268,7 @@ const PAPER_CASES = [
     "label": "latanoprost vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "12",
     "paper": [
@@ -287,7 +287,7 @@ const PAPER_CASES = [
     "label": "latanoprost vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "12",
     "paper": [
@@ -306,7 +306,7 @@ const PAPER_CASES = [
     "label": "levobunolol vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "6",
     "paper": [
@@ -325,7 +325,7 @@ const PAPER_CASES = [
     "label": "levobunolol vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "6",
     "paper": [
@@ -344,7 +344,7 @@ const PAPER_CASES = [
     "label": "tafluprost vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "14",
     "paper": [
@@ -363,7 +363,7 @@ const PAPER_CASES = [
     "label": "tafluprost vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "14",
     "paper": [
@@ -382,7 +382,7 @@ const PAPER_CASES = [
     "label": "unoprostone vs ID 1",
     "dataset": "iop",
     "correct": "none",
-    "group": "inferred placebo",
+    "group": "source placebo",
     "t1": "1",
     "t2": "15",
     "paper": [
@@ -401,7 +401,7 @@ const PAPER_CASES = [
     "label": "unoprostone vs ID 15",
     "dataset": "iop",
     "correct": "none",
-    "group": "requested placebo",
+    "group": "historical mislabel",
     "t1": "15",
     "t2": "15",
     "paper": [
@@ -850,7 +850,7 @@ const CP_RANKS = [
 for (const r of CP_RANKS) test('paper CP SUCRA ' + r.name + ' ' + r.correct + ': known percentage-point difference', () => {
   close(100 * getFit(fixture('cpcpps'), true, r.correct).sucra[r.id] - r.paper, r.difference, 1e-6);
 });
-test('paper label conflicts are explicit; supplied ID 15 cannot be assumed to reproduce placebo results', () => {
+test('source metadata identifies IOP placebo as ID 1 and unoprostone as ID 15; retain historical mislabel controls', () => {
   const f = getFit(fixture('iop'));
   close(M.contrast(f, '15', '1').estimate, 1.8092127133984792, 1e-6);
   assert.ok(M.contrast(f, '15', '1').ci95[0] > 0);
@@ -859,4 +859,167 @@ test('paper label conflicts are explicit; supplied ID 15 cannot be assumed to re
   const kc = getFit(fixture('cpcpps'), true, 'KC'), md = getFit(fixture('cpcpps'), true, 'MD');
   assert.ok(M.contrast(kc, '1', '4').ci95[1] > 0);
   assert.ok(M.contrast(md, '1', '4').ci95[1] > 0);
+});
+
+
+// Second-pass scientific diagnostics. No author code or runtime dependency on
+// their repository. Label facts: Figure 1/Figure1_network_plot.do, lines 5-20;
+// source SHA256 and numeric-record comparison are documented in the README.
+const SECOND_PASS_IDS = ['11', '13', '12', '6'];
+// Independent normal-CDF approximation, absolute error below 8e-8.
+function secondPassCDF(z) {
+  const x = Math.abs(z), t = 1 / (1 + 0.2316419 * x);
+  const upper = Math.exp(-x*x/2) / Math.sqrt(2*Math.PI) * t *
+    (0.319381530 + t*(-0.356563782 + t*(1.781477937 + t*(-1.821255978 + t*1.330274429))));
+  return z < 0 ? upper : 1-upper;
+}
+function secondPassSUCRA(f, subset, diagonal = false) {
+  return Object.fromEntries(subset.map(t => {
+    const i = f.treatments.indexOf(t);
+    const wins = subset.filter(u => u !== t).map(u => {
+      const j = f.treatments.indexOf(u);
+      const variance = f.V[i][i] + f.V[j][j] - (diagonal ? 0 : 2*f.V[i][j]);
+      const delta = f.mu[u] - f.mu[t];
+      return variance > 0 ? secondPassCDF(delta/Math.sqrt(variance)) : delta > 0 ? 1 : delta < 0 ? 0 : 0.5;
+    });
+    return [t, 100*wins.reduce((a,b) => a+b, 0)/(subset.length-1)];
+  }));
+}
+const SECOND_PASS_RANK_VARIANTS = [
+  ['all15', false, [99.899885893, 89.946688288, 82.837474949, 81.740083950]],
+  ['all15', true, [98.585250601, 87.637741252, 83.532026123, 81.176570575]],
+  ['active14', false, [99.892184808, 89.173356607, 81.517280697, 80.335475036]],
+  ['active14', true, [98.476423724, 86.686798271, 82.265258902, 79.728614465]],
+  ['four', false, [99.562007716, 54.516639780, 23.174540620, 22.746811884]],
+  ['fourPlusPlacebo', false, [99.671505787, 65.887479835, 42.380905465, 42.060108913]]
+];
+for (const [set, diagonal, expected] of SECOND_PASS_RANK_VARIANTS) {
+  test(`second pass IOP ${set} ${diagonal ? 'diagonal' : 'full'} normal SUCRA: quantified nonmatch`, () => {
+    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'analytic' });
+    const subset = set === 'all15' ? f.treatments : set === 'active14' ? f.treatments.filter(t => t !== '1') :
+      set === 'four' ? SECOND_PASS_IDS : ['1', ...SECOND_PASS_IDS];
+    const values = secondPassSUCRA(f, subset, diagonal);
+    SECOND_PASS_IDS.forEach((t,i) => close(values[t], expected[i], 3e-5));
+    close(Object.values(values).reduce((a,b) => a+b, 0), 50*subset.length, 1e-8);
+    assert.ok(SECOND_PASS_IDS.some((t,i) => Math.abs(values[t]-IOP_RANKS[i].paper) > 0.05),
+      'No tested definition reproduces all four printed percentages at rounding precision');
+    if (set === 'all15' && !diagonal) for (const t of subset) close(values[t], 100*f.sucra[t], 3e-5);
+  });
+}
+for (const draws of [20000, 50000, 200000]) {
+  test(`second pass IOP ${draws} engine draws agree with analytic SUCRA, not paper percentages`, () => {
+    const f = M.fit(fixture('iop').rows, { ref: '1', sucra: 'draws', draws, seed: 2025 });
+    const exact = getFit(fixture('iop'));
+    for (const t of SECOND_PASS_IDS) close(100*f.sucra[t], 100*exact.sucra[t], 0.12);
+    // A broad, prespecified Monte Carlo tolerance cannot conceal the 23-39 pp gaps.
+    for (const t of ['13', '12', '6']) {
+      const paper = IOP_RANKS.find(r => r.id === t).paper;
+      assert.ok(100*f.sucra[t] - paper > 20);
+    }
+  });
+}
+
+test('second pass saved author rank counts imply different SUCRAs; rank-position probabilities are only approximate prose matches', () => {
+  // Factual numeric cells read from Figure S3/IOP_sucra_counts.csv, not software.
+  // SHA256 a32c29d8419ac5fce7ee9753d1b02ec9d7fbfc47eb3b73427a739a369f83990f.
+  // Arrays contain counts at ranks 1..14, each based on 50,000 saved draws.
+  const counts = [
+    [49364,636,0,0,0,0,0,0,0,0,0,0,0,0],
+    [9,33408,14067,2367,149,0,0,0,0,0,0,0,0,0],
+    [0,4011,25816,18257,1905,11,0,0,0,0,0,0,0,0],
+    [598,10691,8302,21391,7468,1084,402,58,6,0,0,0,0,0]
+  ];
+  const expectedSUCRA = [99.902153846154,89.347846153846,81.832461538462,80.057538461538];
+  const rankProbabilityDifferences = [0.028,0.316,0.132,0.282];
+  counts.forEach((row,i) => {
+    assert.equal(row.length,14); assert.equal(row.reduce((a,b) => a+b,0),50000);
+    const expectedRank = row.reduce((sum,n,k) => sum+(k+1)*n,0)/50000;
+    const sucra = 100*(14-expectedRank)/13;
+    close(sucra,expectedSUCRA[i],1e-9);
+    assert.ok(Math.abs(sucra-IOP_RANKS[i].paper)>1);
+    const positionProbability = 100*row[i]/50000;
+    close(positionProbability-IOP_RANKS[i].paper,rankProbabilityDifferences[i],1e-10);
+    assert.equal(Math.abs(positionProbability-IOP_RANKS[i].paper)<=0.05,i===0,
+      'Only bimatoprost rounds to the printed rank-position percentage');
+  });
+});
+
+test('second pass I2=43% is a variance-convention check, not an estimator of tau2', () => {
+  const rows = fixture('iop').rows;
+  const meanVariance = rows.reduce((s,r) => s+r.se*r.se,0)/rows.length;
+  close(meanVariance,0.6252588296747461,1e-12);
+  const impliedTypical = 0.49*(1-0.43)/0.43;
+  close(impliedTypical,0.6495348837209303,1e-12);
+  close(0.49/(0.49+impliedTypical),0.43,1e-12);
+  close(0.49/(0.49+meanVariance),0.4393598929343635,1e-12);
+  close(meanVariance*0.43/0.57,0.47168648554410675,1e-12);
+  assert.ok(Math.abs(getFit(fixture('iop')).tau2-0.49)>0.17);
+});
+
+// Independent dense elimination for alternative objective checks. These are
+// full-data mathematical hypotheses, not production estimator options.
+function secondPassSolve(h, b) {
+  const a = h.map((row,i) => [...row,b[i]]), n = b.length;
+  let logdet = 0;
+  for (let j=0;j<n;j++) {
+    let pivot=j;
+    for (let i=j+1;i<n;i++) if (Math.abs(a[i][j])>Math.abs(a[pivot][j])) pivot=i;
+    [a[j],a[pivot]]=[a[pivot],a[j]];
+    assert.ok(Math.abs(a[j][j])>1e-12);
+    logdet+=Math.log(Math.abs(a[j][j]));
+    for (let i=j+1;i<n;i++) {
+      const factor=a[i][j]/a[j][j];
+      for (let k=j;k<=n;k++) a[i][k]-=factor*a[j][k];
+    }
+  }
+  const mu=Array(n).fill(0);
+  for (let i=n-1;i>=0;i--) {
+    let value=a[i][n];
+    for (let j=i+1;j<n;j++) value-=a[i][j]*mu[j];
+    mu[i]=value/a[i][i];
+  }
+  return {mu,logdet};
+}
+test('second pass full-data scalar and independence-information objectives do not estimate tau2 about 0.49', () => {
+  const rows=fixture('iop').rows, names=Array.from({length:14},(_,i)=>String(i+2));
+  const x=rows.map(r=>names.map(t=>(r.t2===t?1:0)-(r.t1===t?1:0)));
+  function profile(t,kind) {
+    const H=names.map(()=>names.map(()=>0)), b=names.map(()=>0);
+    let sumV=0, sumW=0;
+    rows.forEach((r,i)=>{
+      const v=r.se*r.se+t,w=1/v; sumV+=v; sumW+=w;
+      for (let j=0;j<14;j++) {
+        b[j]+=w*x[i][j]*r.y;
+        for (let k=0;k<14;k++) H[j][k]+=w*x[i][j]*x[i][k];
+      }
+    });
+    const fit=secondPassSolve(H,b);
+    let value=0;
+    rows.forEach((r,i)=>{
+      const v=r.se*r.se+t,e=r.y-x[i].reduce((sum,z,j)=>sum+z*fit.mu[j],0);
+      value+=0.5*(Math.log(v)+e*e/v);
+    });
+    if(kind==='H')value+=0.5*fit.logdet;
+    if(kind==='scalar')value+=0.5*Math.log(sumW);
+    if(kind==='reciprocal')value-=0.5*Math.log(sumV);
+    if(kind==='diagonal')value+=0.5*H.reduce((sum,row,i)=>sum+Math.log(row[i]),0);
+    return {value,mu:fit.mu};
+  }
+  for(const [kind,expectedTau,expectedBimatoprost] of [
+    ['ML',0.561510507,-5.539256778],['H',0.664469618,-5.549404629],
+    ['scalar',0.568279648,-5.539999186],['reciprocal',0.566329137,-5.539786495],
+    ['diagonal',0.665442913,-5.549490234]
+  ]) {
+    // Scratch scanning established an interior minimum in [0,2] for these data.
+    let lo=0,hi=2;
+    const g=(Math.sqrt(5)-1)/2;
+    for(let n=0;n<85;n++) {
+      const left=hi-g*(hi-lo),right=lo+g*(hi-lo);
+      if(profile(left,kind).value<profile(right,kind).value)hi=right;else lo=left;
+    }
+    const tau=(lo+hi)/2, fit=profile(tau,kind);
+    close(tau,expectedTau,1e-6,kind);
+    close(fit.mu[names.indexOf('11')],expectedBimatoprost,1e-6,kind);
+    assert.ok(Math.abs(tau-0.49)>0.05,kind+' does not close heterogeneity gap');
+  }
 });
