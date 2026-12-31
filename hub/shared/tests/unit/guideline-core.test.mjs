@@ -34,7 +34,7 @@ test('vote form: self-contained, escapes text, no network, ids safe', () => {
   assert.equal((h.match(/<\/script>/g)||[]).length,1);
 });
 test('votes: merged by known ids only, bad names and shapes refused, tally ignores abstentions for agreement', () => {
-  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const f=(m,v)=>({_schema:'guideline-votes-v1',member:m,votes:v});
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const of=G.mark(g.recs[0]), f=(m,v)=>{ Object.values(v).forEach(x=>{x.of=of;}); return {_schema:'guideline-votes-v1',member:m,votes:v}; };
   assert.equal(G.mergeVotes(g,{}).taken,0); assert.match(G.mergeVotes(g,f('__proto__',{R1:{vote:'agree'}})).why,/cannot be used/); assert.match(G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'A',votes:[]}).why,/no votes/);
   assert.equal(G.mergeVotes(g,f('Ann',{R1:{vote:'agree'},R9:{vote:'agree'},R1x:{vote:'agree'}})).taken,1);
   G.mergeVotes(g,f('Bo',{R1:{vote:'disagree',comment:'c'}})); G.mergeVotes(g,f('Cy',{R1:{vote:'abstain'}})); G.mergeVotes(g,f('Di',{R1:{vote:'maybe'}}));
@@ -52,7 +52,7 @@ test('published view and Markdown: escaped, offline (no external addresses), rec
   assert.doesNotMatch(m,/<b>/); assert.match(m,/Use &lt;b&gt;A&lt;\/b&gt; \\\| now/);
 });
 test('feed has no votes or comments; embed snippet needs https', () => {
-  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',comment:'secret'}}});
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',comment:'secret',of:G.mark(g.recs[0])}}});
   const f=G.toFeed(g); assert.doesNotMatch(JSON.stringify(f),/secret|Ann/); assert.equal(f.recommendations[0].questions[0],'Q1');
   assert.equal(G.embedSnippet('http://x.org/a',''),''); assert.equal(G.embedSnippet('https://x.org/a" onload="x',''),''); assert.match(G.embedSnippet('https://x.org/a.html','T'),/^<iframe src="https:\/\/x\.org\/a\.html"/);
 });
@@ -61,4 +61,18 @@ test('load: refuses other files, keeps shape, drops bad ids and names', () => {
   const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1','bad']}); g.votes={__proto__x:{},Ann:{R1:{vote:'agree'}},Bo:{R1:{vote:'zzz'}}};
   const l=G.load(JSON.parse(JSON.stringify(g))); assert.equal(l.questions.length,2); assert.deepEqual(l.recs[0].questionIds,['Q1']); assert.equal(l.votes.Ann.R1.vote,'agree'); assert.deepEqual(l.votes.Bo,{});
   const evil=JSON.parse('{"_schema":"guideline-v1","questions":[{"id":"Q1","outcomes":[5,{"a":1}]}],"recs":[{"id":"R1","type":"x","text":{"a":1}}],"votes":{"__proto__":{"R1":{"vote":"agree"}}}}'); const e=G.load(evil); assert.equal(e.recs[0].text,''); assert.equal(Object.keys(e.votes).length,0);
+});
+test('a vote counts only for the wording and type it was given on', () => {
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const file=(m,vote)=>({_schema:'guideline-votes-v1',member:m,votes:{R1:{vote,comment:'why',of:G.mark(g.recs[0])}}});
+  G.mergeVotes(g,file('Ann','agree')); assert.deepEqual(G.voteTally(g,'R1').comments,[{member:'Ann',vote:'agree',text:'why'}]); const old=file('Bo','agree');
+  g.recs[0].text='Not A'; let t=G.voteTally(g,'R1'); assert.equal(t.n,0); assert.equal(t.old,1); assert.ok(G.check(g).some(c=>/changed after 1 member/.test(c.text)));
+  const r=G.mergeVotes(g,old); assert.equal(r.taken,0); assert.match(r.why,/another wording or type/); assert.equal(g.votes.Bo,undefined);
+  g.recs.splice(0,1); G.addRec(g,{type:'gps',text:'Something else'}); assert.equal(g.recs[0].id,'R1'); assert.equal(G.voteTally(g,'R1').n,0);
+  g.recs[0]={...g.recs[0],type:'cond_for',text:'A'}; assert.equal(G.voteTally(G.load(JSON.parse(JSON.stringify(g))),'R1').agree,1);
+  assert.equal(G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{}}).taken,0); assert.equal(G.voteTally(g,'R1').agree,1,'an empty file does not wipe earlier votes');
+});
+test('network lines: commas in names need another separator, decimal commas and impossible intervals are skipped; the table is exported', () => {
+  const p=G.parseNma('Drug A, 10 mg; 0.8; 0.7; 0.9; low\nB, 0,8, 0,7, 0,9\nDrug C, 5 mg, 0.8, 0.7, 0.9\nD\t1.2\t1.3\t1.5\nE, 0.5, 0.4, 0.6, lowish'); assert.deepEqual(p.rows.map(r=>r.treatment),['Drug A, 10 mg']); assert.equal(p.skipped,4);
+  const g=mk(); g.nma={rows:p.rows,reference:'<i>P</i>',effectType:'RR',baseline:'100',outcome:'Stroke'}; const m=G.toMarkdown(g), h=G.publishedHtml(g);
+  assert.match(m,/## Network table: Stroke \(RR\)/); assert.match(m,/\| Drug A, 10 mg vs &lt;i&gt;P/); assert.match(h,/20 fewer per 1,000/); assert.doesNotMatch(h,/<i>P/); assert.match(h,/Q1 \[R1\]: Smith 2020/);
 });

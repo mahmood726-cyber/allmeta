@@ -3,7 +3,7 @@
   var G = window.AlmGuideline, KEY = "alm-guideline-v1", g = G.blank();
   function $(id) { return document.getElementById(id); }
   function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) { $("x-msg").textContent = "This browser could not keep the guideline (storage full or off). Use Save guideline (JSON) before closing the page."; } }
   function say(id, t) { $(id).textContent = t; }
   function download(name, mime, text) { var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
   function slug() { return (g.title || "guideline").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "guideline"; }
@@ -39,7 +39,7 @@
   }
   function renderVotes() {
     var tb = $("t-v").tBodies[0]; tb.textContent = "";
-    g.recs.forEach(function (r) { var t = G.voteTally(g, r.id); tb.appendChild(el("tr", {}, [el("td", { text: r.id }), el("td", { text: String(t.agree) }), el("td", { text: String(t.disagree) }), el("td", { text: String(t.abstain) }), el("td", { text: t.n ? (t.agreed ? "Agreed (" : "Not agreed (") + Math.round(t.share * 100) + "%)" : "No votes" })])); });
+    g.recs.forEach(function (r) { var t = G.voteTally(g, r.id); tb.appendChild(el("tr", {}, [el("td", { text: r.id }), el("td", { text: String(t.agree) }), el("td", { text: String(t.disagree) }), el("td", { text: String(t.abstain) }), el("td", { text: t.n ? (t.agreed ? "Agreed (" : "Not agreed (") + t.agree + " of " + t.n + ", " + Math.round(t.share * 100) + "%)" : t.old ? "Changed since the vote" : "No votes" }), el("td", {}, t.comments.map(function (c) { return el("div", { text: c.member + " (" + c.vote + "): " + c.text }); }))])); });
     var names = Object.keys(g.votes); $("v-members").textContent = names.length ? "Votes loaded from: " + names.join(", ") + "." : "No votes loaded yet.";
   }
   function renderNma() {
@@ -52,7 +52,7 @@
   function paint() {
     ["title", "organisation", "version", "date", "scope"].forEach(function (k) { $("g-" + k).value = g[k]; });
     $("v-thr").value = String(Math.round(g.threshold * 100)); var n = g.nma; $("n-outcome").value = n.outcome; $("n-reference").value = n.reference; $("n-type").value = n.effectType; $("n-baseline").value = n.baseline;
-    $("n-text").value = n.rows.map(function (r) { return [r.treatment, r.effect, r.lo, r.hi, r.certainty, r.rank].join(", "); }).join("\n"); renderAll();
+    $("n-text").value = n.rows.map(function (r) { return [r.treatment, r.effect, r.lo, r.hi, r.certainty, r.rank].join("; "); }).join("\n"); renderAll();
   }
   function init() {
     try { var s = localStorage.getItem(KEY); if (s) { var l = G.load(JSON.parse(s)); if (l) g = l; } } catch (e) {}
@@ -62,11 +62,11 @@
         if (++done === files.length) { say("q-msg", ok + " question(s) added" + (bad.length ? "; not read: " + bad.join(", ") : "") + "."); renderAll(); save(); $("q-file").value = ""; } }; r.readAsText(f); }); });
     $("r-add").addEventListener("click", function () { if (!G.addRec(g)) { say("x-msg", "Limit of 300 recommendations reached."); return; } renderRecs(); changed(); });
     $("v-form").addEventListener("click", function () { if (!g.recs.some(function (r) { return r.text.trim(); })) { say("v-msg", "Write at least one recommendation first."); return; } download("vote-form-" + slug() + ".html", "text/html", G.voteFormHtml(g)); say("v-msg", "Vote form saved. It works offline in any browser."); });
-    $("v-file").addEventListener("change", function () { var f = $("v-file").files[0]; if (!f) return; readJson(f, 1e6, function (o) { var r = G.mergeVotes(g, o); say("v-msg", r.why || ("Took " + r.taken + " vote(s) from " + String(o.member).slice(0, 80) + ".")); renderVotes(); renderChecks(); save(); }, "v-msg"); $("v-file").value = ""; });
+    $("v-file").addEventListener("change", function () { var f = $("v-file").files[0]; if (!f) return; readJson(f, 1e6, function (o) { var r = G.mergeVotes(g, o); say("v-msg", r.why || ("Took " + r.taken + " vote(s) from " + String(o.member).slice(0, 80) + (r.replaced ? ", replacing the earlier votes under that name" : "") + "." + (r.changed ? " " + r.changed + " vote(s) left out: the wording or type has changed since." : ""))); renderVotes(); renderChecks(); save(); }, "v-msg"); $("v-file").value = ""; });
     $("v-thr").addEventListener("input", function () { var v = parseFloat($("v-thr").value); if (v > 0 && v <= 100) { g.threshold = v / 100; renderVotes(); save(); } });
     [["outcome", "n-outcome"], ["reference", "n-reference"], ["baseline", "n-baseline"]].forEach(function (p) { $(p[1]).addEventListener("input", function () { g.nma[p[0]] = $(p[1]).value; renderNma(); save(); }); });
     $("n-type").addEventListener("change", function () { g.nma.effectType = $("n-type").value; renderNma(); save(); });
-    $("n-read").addEventListener("click", function () { var r = G.parseNma($("n-text").value); g.nma.rows = r.rows; say("n-msg", r.rows.length + " treatment(s) read" + (r.skipped ? "; " + r.skipped + " line(s) skipped (need name, effect, low, high; limit 60)" : "") + "."); renderNma(); save(); });
+    $("n-read").addEventListener("click", function () { var r = G.parseNma($("n-text").value); g.nma.rows = r.rows; say("n-msg", r.rows.length + " treatment(s) read" + (r.skipped ? "; " + r.skipped + " line(s) skipped (need name, effect, low, high with decimal points and the effect inside its limits, certainty in the four words or empty; limit 60)" : "") + "."); renderNma(); save(); });
     $("x-pub").addEventListener("click", function () { download(slug() + "-published.html", "text/html", G.publishedHtml(g)); });
     $("x-md").addEventListener("click", function () { download(slug() + ".md", "text/markdown", G.toMarkdown(g)); });
     $("x-doc").addEventListener("click", function () { download(slug() + ".doc", "application/msword", "<html><head><meta charset=\"utf-8\"></head><body>" + G.publishedHtml(g).replace(/^[\s\S]*<body>/, "").replace(/<script>[\s\S]*$/, "").replace(/<input[^>]*>/g, "") + "</body></html>"); });

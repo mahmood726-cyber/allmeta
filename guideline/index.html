@@ -12,7 +12,7 @@
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#9a4a10; --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
     @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; } button:not(.sec) { color:#0b1a26; } }
     * { box-sizing:border-box; } body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
+    header { padding:3.2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
     h1 { margin:0 0 .25rem; font-size:1.5rem; } header p { margin:0; color:var(--muted); max-width:72ch; }
     main { padding:1rem clamp(1rem,3vw,3rem) 3rem; display:grid; gap:1.25rem; }
     section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; min-width:0; }
@@ -51,12 +51,12 @@
   </section>
   <section aria-labelledby="h-l"><h2 id="h-l">4. Evidence watch across questions</h2><div id="live" class="hint">Nothing loaded.</div></section>
   <section aria-labelledby="h-v"><h2 id="h-v">5. Panel vote</h2>
-    <p class="hint">Download the vote form, send the file to each member, and load back the small file each member saves. The form works offline and sends nothing anywhere; there is no server, so no sign-in and no link tracking.</p>
+    <p class="hint">Download the vote form, send the file to each member, and load back the small file each member saves. The form works offline and sends nothing anywhere; there is no server, so no sign-in and no link tracking. A vote counts only for the wording and type it was given on: change a recommendation and its votes stop counting.</p>
     <div class="row noprint"><button id="v-form" type="button">Download vote form</button><label>Load a member&#39;s vote file<input id="v-file" type="file" accept="application/json,.json"></label><label>Agreement level (%)<input id="v-thr" type="number" min="1" max="100" value="70"></label><span id="v-msg" class="hint" role="status"></span></div>
-    <div class="wrap"><table id="t-v"><thead><tr><th>Recommendation</th><th>Agree</th><th>Disagree</th><th>Abstain</th><th>Result</th></tr></thead><tbody></tbody></table></div><p id="v-members" class="hint"></p>
+    <div class="wrap"><table id="t-v"><thead><tr><th>Recommendation</th><th>Agree</th><th>Disagree</th><th>Abstain</th><th>Result</th><th>Comments</th></tr></thead><tbody></tbody></table></div><p id="v-members" class="hint"></p>
   </section>
   <section aria-labelledby="h-n"><h2 id="h-n">6. Network table (several treatments against one reference)</h2>
-    <p class="hint">Paste one line per treatment: name, effect, CI low, CI high, certainty (high, moderate, low, very low), optional rank. Decimals use a point. The page computes absolute effects from one baseline risk.</p>
+    <p class="hint">Paste one line per treatment: name, effect, CI low, CI high, certainty (high, moderate, low, very low), optional rank. Separate with commas, or with semicolons or tabs when a name holds a comma. Decimals use a point. The page computes absolute effects from one baseline risk.</p>
     <div class="grid2"><label>Outcome<input id="n-outcome" type="text" maxlength="200"></label><label>Reference treatment<input id="n-reference" type="text" maxlength="100"></label><label>Ratio type<select id="n-type"><option value="">Choose</option><option>RR</option><option>OR</option><option>HR</option></select></label><label>Baseline risk per 1,000 on the reference<input id="n-baseline" type="text" maxlength="30"></label></div>
     <label>Lines<textarea id="n-text" rows="4" spellcheck="false"></textarea></label><div class="row noprint"><button id="n-read" type="button" class="sec">Read the lines</button><span id="n-msg" class="hint" role="status"></span></div>
     <div class="wrap"><table id="t-n"><thead><tr><th>Treatment vs reference</th><th>Effect (95% CI)</th><th>Certainty</th><th>Rank</th><th>Absolute effect</th></tr></thead><tbody></tbody></table></div>
