@@ -637,6 +637,24 @@
     // The key lists at most CUM_KEY_MAX steps, then one row naming how many more there are, so the SVG stays
     // under ~4,500 units tall and PNG/PDF export (2x canvas) stays inside browser canvas limits at any k.
     const CUM_KEY_MAX = 300;
+    // Text shortened (with an ellipsis, the full text kept as a <title> tooltip) to fit maxPx at font size fs.
+    // Returns escaped SVG text content. Measures with a canvas; without one, 0.6 em per character.
+    let _lblCtx;
+    function fitLabelPlain(t, maxPx, fs, bold) {
+      t = String(t);
+      if (_lblCtx === undefined) { try { _lblCtx = document.createElement("canvas").getContext("2d"); } catch (e) { _lblCtx = null; } }
+      const wid = q => { if (_lblCtx) { _lblCtx.font = (bold ? "700 " : "") + fs + "px system-ui, sans-serif"; const w = _lblCtx.measureText(q).width; if (isFinite(w)) return w; } return 0.6 * fs * Array.from(q).length; };
+      if (wid(t) <= maxPx) return t;
+      const c = Array.from(t);
+      while (c.length > 1 && wid(c.join("") + "\u2026") > maxPx) c.pop();
+      return c.join("").trimEnd() + "\u2026";
+    }
+    window.__almFitLabelPlain = fitLabelPlain; // the validation adapter mirrors the printed subgroup names with it
+    // Escaped SVG text content; a shortened label carries the full text as a <title> tooltip.
+    function fitLabelText(t, maxPx, fs, bold) {
+      const f = fitLabelPlain(t, maxPx, fs, bold);
+      return f === String(t) ? escapeXml(f) : "<title>" + escapeXml(t) + "</title>" + escapeXml(f);
+    }
     function cumKeyMoreText(k) { return "… and " + (k - CUM_KEY_MAX) + " more steps (all steps are in the results export)"; }
     // Step-number interval: the smallest 1/2/5 x 10^n step whose numbers are at least 24 units apart.
     function stepLabelEvery(k, plotW) {
@@ -736,7 +754,7 @@
         const rowY = CUM_KEY_TOP + (s.step - 1) * CUM_KEY_ROW;
         const yearTag = s.year != null ? " (" + s.year + ")" : "";
         p.push("<text class=\"cum-key-num\" x=\""+CUM_KEY_NUM_X+"\" y=\""+rowY+"\" text-anchor=\"end\" font-size=\"9\" fill=\"#5c6470\">"+s.step+"</text>");
-        p.push("<text class=\"cum-step-label\" x=\""+CUM_KEY_LABEL_X+"\" y=\""+rowY+"\" font-size=\"9\" fill=\"#5c6470\">+ " + escapeXml(s.label + yearTag)+"</text>");
+        p.push("<text class=\"cum-step-label\" x=\""+CUM_KEY_LABEL_X+"\" y=\""+rowY+"\" font-size=\"9\" fill=\"#5c6470\">+ " + fitLabelText(s.label + yearTag, W - CUM_KEY_LABEL_X - 8 - 9, 9)+"</text>");
       }
       if (k > CUM_KEY_MAX) p.push("<text class=\"cum-key-more\" x=\""+CUM_KEY_LABEL_X+"\" y=\""+(CUM_KEY_TOP + keyRows * CUM_KEY_ROW)+"\" font-size=\"9\" font-style=\"italic\" fill=\"#5c6470\">"+cumKeyMoreText(k)+"</text>");
 
@@ -784,7 +802,7 @@
       for (let i=0;i<G;i++) {
         const g = groups[i];
         const y = T + (i+0.5) * rowH;
-        p.push("<text x=\""+(L-8)+"\" y=\""+(y+4)+"\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">"+escapeXml(g.name)+" (k="+g.k+")</text>");
+        p.push("<text x=\""+(L-8)+"\" y=\""+(y+4)+"\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">"+fitLabelText(g.name, L - 16 - 40, 12)+" (k="+g.k+")</text>");
         p.push(mark("<line x1=\""+x(g.lo)+"\" y1=\""+y+"\" x2=\""+x(g.hi)+"\" y2=\""+y+"\" stroke=\"#15181d\" stroke-width=\"1\"/>" +
           "<rect x=\""+(x(g.mu)-5)+"\" y=\""+(y-5)+"\" width=\"10\" height=\"10\" fill=\"#2c5e8a\"/>"));
         p.push("<text x=\""+(L+plotW+10)+"\" y=\""+(y+4)+"\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">"+fmt(g.mu)+" ["+fmt(g.lo)+", "+fmt(g.hi)+"]</text>");
