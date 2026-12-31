@@ -2394,7 +2394,7 @@
                                 <div class="info-item"><label for="pm-perspective">Cost perspective</label>
                                     <select id="pm-perspective" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="nhs_pss">NHS and Personal Social Services</option><option value="societal">Societal</option><option value="payer_other">Other payer</option></select></div>
                                 <div class="info-item"><label for="pm-utility-source">Source of the utilities</label>
-                                    <select id="pm-utility-source" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="eq5d_uk_tariff">EQ-5D, UK tariff</option><option value="other_tariff">EQ-5D, other tariff</option><option value="mapped">Mapped from another measure</option></select></div>
+                                    <select id="pm-utility-source" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="eq5d_5l_uk">EQ-5D-5L, UK value set (2026)</option><option value="eq5d_3l_uk">EQ-5D-3L, UK tariff</option><option value="other_tariff">EQ-5D, values of another country</option><option value="mapped">Mapped from another measure</option><option value="other_measure">Another measure, or published values</option></select></div>
                                 <div class="info-item"><label for="pm-iter">Probabilistic draws</label><input type="number" id="pm-iter" value="2000" min="100" max="20000" step="100" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                             </div>
                             <details style="margin-top:12px;"><summary>Standard errors of the other inputs (for the probabilistic run; 0 keeps an input fixed)</summary>
@@ -2415,7 +2415,7 @@
                                 <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
                             </div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
-                                <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you.</p>
+                                <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
                                 <ul id="pm-refcase" style="margin:8px 0 0 18px;"></ul></div>
                             <div class="card"><h4>Hand-off to Evidence to Decision</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">One JSON object. Copy it and paste it into the Evidence to Decision page.</p>

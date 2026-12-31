@@ -36,9 +36,11 @@ test('from a review: ratio and interval arrive, the model runs, the hand-off is 
   expect(json.nice_reference_case_flags).toContain('placeholder_inputs_unchanged');
   expect(json.nice_reference_case_flags).toContain('reference_case_perspective_not_checked');
   await expect(h.locator('#pm-refcase')).toContainText('Departs: No structural scenario');
-  await h.selectOption('#pm-perspective', 'nhs_pss'); await h.selectOption('#pm-utility-source', 'eq5d_uk_tariff'); await h.click('#pm-run');
+  await h.selectOption('#pm-perspective', 'nhs_pss'); await h.selectOption('#pm-utility-source', 'eq5d_5l_uk'); await h.click('#pm-run');
   expect(JSON.parse(await h.inputValue('#pm-handoff')).nice_reference_case_flags).not.toContain('reference_case_perspective_not_checked');
-  await expect(h.locator('#pm-refcase')).toContainText('NHS and Personal Social Services');
+  await expect(h.locator('#pm-refcase')).toContainText('In line: Costs are from the NHS and Personal Social Services');
+  await expect(h.locator('#pm-refcase')).toContainText('For you to check: The treatment effect is a pooled result');
+  const hand = JSON.parse(await h.inputValue('#pm-handoff')); for (const k of ['nmb_at_25k', 'nmb_at_35k', 'prob_ce_25k', 'prob_ce_35k']) expect(typeof hand[k], k).toBe('number');
   // the page's number is the engine's number for the same inputs
   const eng = await h.evaluate(() => { const r = window.HtaPooledModelUI.last(); return { dc: r.det.incrementalCost, dq: r.det.incrementalQaly, icer: r.prob.icer }; });
   expect(json.incremental_qaly).toBeGreaterThan(0);
@@ -64,7 +66,7 @@ test('typed by hand: a good outcome is refused, a bad interval is refused, a pre
   await page.fill('#pm-lo', '0.57'); await page.fill('#pm-hi', '0.86'); await page.selectOption('#pm-psa-effect', 'prediction'); await page.fill('#pm-tau2', '0'); await page.click('#pm-run');
   await expect(page.locator('#pm-message')).toContainText('between-study variance');
   await page.fill('#pm-tau2', '0.02'); await page.click('#pm-run'); await expect(page.locator('#pm-results')).toBeVisible();
-  await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(8);
+  await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(10);
   await page.fill('#pm-ratio', '1.2'); await page.fill('#pm-lo', '1.0'); await page.fill('#pm-hi', '1.44'); await page.click('#pm-run');
   await expect(page.locator('#pm-headline')).toContainText('is dominated');
   await page.locator('#section-pooled-model details summary').click(); await page.fill('#pm-se-uw', '0.6'); await page.click('#pm-run');

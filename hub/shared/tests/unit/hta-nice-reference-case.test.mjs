@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadHTA, CORE } from './_hta_load.mjs';
 const { NiceReferenceCase: N } = loadHTA([...CORE, 'engine/niceReferenceCase.js'], ['NiceReferenceCase']);
 const spec = (o = {}) => ({ settings: Object.assign({ horizon: 40, discountCosts: 0.035, discountQalys: 0.035 }, o) });
-const good = { perspective: 'nhs_pss', utilitySource: 'eq5d_uk_tariff', aliveAtHorizon: 0.004, scenariosRun: true, psaRun: true, pooledEffect: true, dQaly: 0.5 };
+const good = { perspective: 'nhs_pss', utilitySource: 'eq5d_5l_uk', aliveAtHorizon: 0.004, scenariosRun: true, psaRun: true, systematicReview: true, dQaly: 0.5 };
 const by = (items, id) => items.find((i) => i.id === id);
 
 test('everything in line: all met, no flags', () => {
@@ -13,6 +13,7 @@ test('everything in line: all met, no flags', () => {
 test('discount rates other than 3.5% depart; the text gives the rates typed', () => {
   const r = N.check(spec({ discountCosts: 0.06, discountQalys: 0.015 }), good);
   assert.equal(by(r, 'discount').status, 'departs'); assert.match(by(r, 'discount').text, /6% for costs and 1\.5% for QALYs/);
+  assert.match(by(N.check(spec({ discountCosts: 0.07 }), good), 'discount').text, / 7% for costs/);   // not 7.000000000000001%
   assert.equal(by(N.check(spec({ discountCosts: 0.035, discountQalys: 0.03 }), good), 'discount').status, 'departs');
 });
 test('horizon: departs while 1% or more of the cohort is alive, met below', () => {
@@ -30,10 +31,19 @@ test('perspective, utilities, scenarios, PSA: stated, other, or not stated', () 
   assert.equal(by(N.check(spec(), Object.assign({}, good, { psaRun: false })), 'psa').status, 'departs');
 });
 test('a QALY difference about zero points to the cost-comparison route', () => {
-  assert.equal(by(N.check(spec(), Object.assign({}, good, { dQaly: 0.001 })), 'cost_comparison').status, 'departs');
+  assert.equal(by(N.check(spec(), Object.assign({}, good, { dQaly: 0.001 })), 'cost_comparison').status, 'not_checked')   /* a pointer, not a departure */;
   assert.equal(by(N.check(spec(), good), 'cost_comparison'), undefined);
 });
 test('flags list only what is not met, in the hand-off wording', () => {
   const f = N.flags(N.check(spec({ discountCosts: 0.06 }), Object.assign({}, good, { perspective: 'not_stated' })));
   assert.deepEqual(Array.from(f).sort(), ['reference_case_discount_departs', 'reference_case_perspective_not_checked']);
+});
+test('the 2026 rules: EQ-5D-5L is the reference case, 3L depends on the date, the text gives 25,000 and 35,000', () => {
+  const u = (x) => by(N.check(spec(), Object.assign({}, good, { utilitySource: x })), 'utilities');
+  assert.equal(u('eq5d_5l_uk').status, 'met'); assert.equal(u('eq5d_3l_uk').status, 'not_checked'); assert.match(u('eq5d_3l_uk').text, /27 August 2026/);
+  assert.equal(u('other_measure').status, 'departs');
+  assert.match(by(N.check(spec(), good), 'psa').text, /25,000 and 35,000/);
+});
+test('a pooled effect alone is not taken as a systematic review', () => {
+  assert.equal(by(N.check(spec(), Object.assign({}, good, { systematicReview: undefined })), 'evidence').status, 'not_checked');
 });

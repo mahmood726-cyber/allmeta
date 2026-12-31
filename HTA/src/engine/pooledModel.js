@@ -203,6 +203,8 @@
         return {
             source: 'hta', comparator: opts.comparator || 'Comparator', intervention: opts.intervention || 'Intervention',
             icer_per_qaly: prob.icer, nmb_at_20k: at(prob.ceac, 20000, 'meanInb'), nmb_at_30k: at(prob.ceac, 30000, 'meanInb'),
+            nmb_at_25k: at(prob.ceac, 25000, 'meanInb'), nmb_at_35k: at(prob.ceac, 35000, 'meanInb'),
+            prob_ce_25k: at(prob.ceac, 25000, 'prob'), prob_ce_35k: at(prob.ceac, 35000, 'prob'),
             prob_ce_20k: at(prob.ceac, 20000, 'prob'), prob_ce_30k: at(prob.ceac, 30000, 'prob'),
             incremental_cost: prob.meanDeltaCost, incremental_qaly: prob.meanDeltaQaly,
             budget_impact_year1: isNum(opts.population) ? opts.population * (det.intervention.year1Cost - det.comparator.year1Cost) : null,

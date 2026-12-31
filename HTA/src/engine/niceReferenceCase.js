@@ -5,20 +5,27 @@
  *
  * Items: perspective (NHS and PSS costs), discount rate 3.5% for costs and QALYs, time horizon long enough to capture all
  * important differences (here: how many people are still alive at the end of the horizon), outcome in QALYs with utilities
- * from a named source, uncertainty by probabilistic sensitivity analysis, results at 20,000 and 30,000 per QALY, structural
- * scenarios, evidence from a systematic review (the pooled effect), and cost-comparison if the QALY difference is about zero.
+ * from a named source, uncertainty by probabilistic sensitivity analysis, structural scenarios, evidence from a systematic
+ * review, and a pointer to cost-comparison if the QALY difference is about zero.
+ *
+ * Two rules changed in 2026, so older copies of the manual give other values:
+ *   - threshold: 25,000 to 35,000 pounds per QALY, before that 20,000 to 30,000
+ *     (https://indepth.nice.org.uk/changes-to-nices-cost-effectiveness-thresholds/index.html);
+ *   - utilities: EQ-5D-5L with its UK value set, for appraisals whose invitation to participate came after 27 August 2026;
+ *     before that EQ-5D-3L with the UK tariff. Read again when the manual is next updated.
  */
 (function (root) {
     'use strict';
     var PERSPECTIVES = ['nhs_pss', 'societal', 'payer_other', 'not_stated'];
-    var UTILITY_SOURCES = ['eq5d_uk_tariff', 'other_tariff', 'mapped', 'not_stated'];
+    var UTILITY_SOURCES = ['eq5d_5l_uk', 'eq5d_3l_uk', 'other_tariff', 'mapped', 'other_measure', 'not_stated'];
 
     function item(id, status, text) { return { id: id, status: status, text: text }; }
+    function pct(x) { return String(Number((x * 100).toFixed(4))) + '%'; }   // 0.07 * 100 is 7.000000000000001
     function near(a, b) { return Math.abs(a - b) < 1e-9; }
 
     /**
      * opts: { perspective, utilitySource, aliveAtHorizon (share, 0..1, in the longer-lived arm), scenariosRun (bool),
-     *         dQaly (mean incremental QALYs), psaRun (bool), pooledEffect (bool) }
+     *         dQaly (mean incremental QALYs), psaRun (bool), systematicReview (bool: the user says so; a pooled effect alone does not show it) }
      */
     function check(spec, opts) {
         opts = opts || {};
@@ -30,23 +37,24 @@
                 : 'The costs are not from the NHS and Personal Social Services perspective that NICE asks for in its reference case.'));
         var d35 = near(s.discountCosts, 0.035) && near(s.discountQalys, 0.035);
         out.push(item('discount', d35 ? 'met' : 'departs', d35 ? 'Costs and QALYs are both discounted at 3.5% a year.'
-            : 'Discount rates are ' + (s.discountCosts * 100) + '% for costs and ' + (s.discountQalys * 100) + '% for QALYs. The reference case is 3.5% for both (1.5% for both only in the special cases NICE describes).'));
+            : 'Discount rates are ' + pct(s.discountCosts) + ' for costs and ' + pct(s.discountQalys) + ' for QALYs. The reference case is 3.5% for both (1.5% for both only in the special cases NICE describes).'));
         if (typeof opts.aliveAtHorizon === 'number' && isFinite(opts.aliveAtHorizon)) {
             var a = opts.aliveAtHorizon, lifetime = a < 0.01;
             out.push(item('horizon', lifetime ? 'met' : 'departs', lifetime
                 ? 'Fewer than 1% of the cohort are alive at the end of the ' + s.horizon + '-year horizon, so it is close to a lifetime horizon.'
-                : (Math.round(a * 1000) / 10) + '% of the cohort is still alive after ' + s.horizon + ' years. NICE asks for a horizon long enough to capture all important differences in costs and outcomes, usually lifetime for lasting benefit; say what happens after the horizon.'));
+                : (Math.round(a * 1000) / 10) + '% of the cohort is still alive after ' + s.horizon + ' years. NICE asks for a horizon long enough to reflect all important differences in costs and outcomes, usually a lifetime when survival or lasting benefit differs. A shorter one needs a reason. (The 1% limit used here is this page\'s own, not NICE\'s.)'));
         } else out.push(item('horizon', 'not_checked', 'The share of the cohort alive at the end of the horizon was not available.'));
         out.push(item('outcome', 'met', 'Health effects are in QALYs.'));
-        out.push(item('utilities', opts.utilitySource === 'eq5d_uk_tariff' ? 'met' : opts.utilitySource === 'not_stated' || !opts.utilitySource ? 'not_checked' : 'departs',
-            opts.utilitySource === 'eq5d_uk_tariff' ? 'Utilities are EQ-5D with the UK tariff, as the reference case prefers.'
-                : opts.utilitySource === 'not_stated' || !opts.utilitySource ? 'The source of the utilities has not been stated. NICE prefers EQ-5D valued with the UK general-population tariff.'
-                : 'The utilities are not EQ-5D with the UK tariff. NICE asks for the reasons and for the effect on the results to be shown.'));
-        out.push(item('psa', opts.psaRun ? 'met' : 'departs', opts.psaRun ? 'Uncertainty is shown by a probabilistic sensitivity analysis, with the acceptability curve and the probability of being cost-effective at 20,000 and 30,000 per QALY.' : 'No probabilistic sensitivity analysis was run.'));
+        out.push(item('utilities', opts.utilitySource === 'eq5d_5l_uk' ? 'met' : opts.utilitySource === 'not_stated' || !opts.utilitySource || opts.utilitySource === 'eq5d_3l_uk' ? 'not_checked' : 'departs',
+            opts.utilitySource === 'eq5d_5l_uk' ? 'Utilities are EQ-5D-5L with the UK value set, which NICE prefers for appraisals invited after 27 August 2026. An appraisal invited earlier uses EQ-5D-3L values.'
+                : opts.utilitySource === 'eq5d_3l_uk' ? 'Utilities are EQ-5D-3L with the UK tariff. That was the reference case for appraisals invited up to 27 August 2026; later ones use EQ-5D-5L with the UK value set. Check which applies to yours.'
+                : opts.utilitySource === 'not_stated' || !opts.utilitySource ? 'The source of the utilities has not been stated. NICE prefers EQ-5D valued by the UK general population (EQ-5D-5L since 27 August 2026).'
+                : 'The utilities are not EQ-5D with UK values. NICE asks for the reasons and for the effect on the results to be shown.'));
+        out.push(item('psa', opts.psaRun ? 'met' : 'departs', opts.psaRun ? 'Uncertainty is shown by a probabilistic sensitivity analysis, with the acceptability curve. The table gives the probability of being cost-effective at 25,000 and 35,000 per QALY, NICE\'s range since 2026 in pounds, and at 20,000 and 30,000, the range before.' : 'No probabilistic sensitivity analysis was run.'));
         out.push(item('scenarios', opts.scenariosRun ? 'met' : 'departs', opts.scenariosRun ? 'Structural scenario analyses were run.' : 'No structural scenario analyses (other model structures, other ways of extrapolating the effect beyond the evidence) were run on this page. This model applies one effect to progression only and for the whole horizon.'));
-        out.push(item('evidence', opts.pooledEffect ? 'met' : 'not_checked', opts.pooledEffect ? 'The treatment effect comes from a pooled meta-analysis.' : 'The source of the treatment effect has not been stated.'));
+        out.push(item('evidence', opts.systematicReview ? 'met' : 'not_checked', opts.systematicReview ? 'The treatment effect comes from a systematic review.' : 'The treatment effect is a pooled result. NICE asks for evidence from a systematic review; the page cannot tell whether these trials were found by one.'));
         if (typeof opts.dQaly === 'number' && isFinite(opts.dQaly) && Math.abs(opts.dQaly) < 0.005)
-            out.push(item('cost_comparison', 'departs', 'The mean QALY difference is about zero. NICE may consider a cost-comparison route instead of a cost-per-QALY result; the ICER is not stable here.'));
+            out.push(item('cost_comparison', 'not_checked', 'The mean QALY difference is about zero, so the ICER is not stable. If the treatment gives similar or better health than one NICE already recommends, at similar or lower cost, a cost-comparison analysis may fit better.'));
         return out;
     }
     /** Ids for the hand-off: "reference_case_<id>_departs" / "..._not_checked"; items that are met are not listed. */
