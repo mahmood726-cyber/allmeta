@@ -20,14 +20,14 @@
   function renderRecs() {
     var box = $("recs"); box.textContent = "";
     g.recs.forEach(function (r, i) {
-      var type = el("select", { id: "rt-" + i }); type.appendChild(el("option", { value: "", text: "Choose a type" })); G.REC_TYPES.forEach(function (t) { type.appendChild(el("option", { value: t.v, text: t.label })); }); type.value = r.type;
+      var type = el("select", { id: "rt-" + i }); type.setAttribute("aria-label", r.id + " type"); type.appendChild(el("option", { value: "", text: "Choose a type" })); G.REC_TYPES.forEach(function (t) { type.appendChild(el("option", { value: t.v, text: t.label })); }); type.value = r.type;
       type.addEventListener("change", function () { r.type = type.value; changed(); });
       var text = el("textarea", { value: r.text, maxLength: 3000 }); text.setAttribute("aria-label", r.id + " text"); text.addEventListener("input", function () { r.text = text.value; changed(true); });
       var notes = el("textarea", { value: r.notes, maxLength: 2000 }); notes.setAttribute("aria-label", r.id + " notes"); notes.addEventListener("input", function () { r.notes = notes.value; changed(true); });
       var links = el("div", { className: "row" }); g.questions.forEach(function (q) { var cb = el("input", { type: "checkbox" }); cb.style.width = "auto"; cb.checked = r.questionIds.indexOf(q.id) >= 0; cb.setAttribute("aria-label", r.id + " is based on " + q.id);
         cb.addEventListener("change", function () { r.questionIds = r.questionIds.filter(function (x) { return x !== q.id; }); if (cb.checked) r.questionIds.push(q.id); changed(); }); links.appendChild(el("label", {}, [cb, document.createTextNode(" " + q.id)])); });
       var draft = el("button", { type: "button", className: "sec", text: "Draft text from the first linked question" }); draft.addEventListener("click", function () { var t = G.draftText(g, r); if (!t) { say("x-msg", "The first linked question has no panel recommendation to draft from."); return; } if (r.text.trim() && r.text.trim() !== t) { say("x-msg", "This recommendation already has text; not overwritten."); return; } r.text = t; renderRecs(); changed(); });
-      var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { g.recs.splice(i, 1); renderAll(); save(); });
+      var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { G.removeRec(g, r.id); renderAll(); save(); });
       box.appendChild(el("div", { className: "ok" }, [el("strong", { text: r.id }), el("label", { text: "Type" }), type, el("label", { text: "Recommendation text" }), text, el("label", { text: "Based on" }), links, el("label", { text: "Notes (reasons, deviations from the panel's choice, conditions)" }), notes, el("div", { className: "row" }, [draft, rm])]));
     });
   }
@@ -58,8 +58,10 @@
     try { var s = localStorage.getItem(KEY); if (s) { var l = G.load(JSON.parse(s)); if (l) g = l; } } catch (e) {}
     ["title", "organisation", "version", "date", "scope"].forEach(function (k) { $("g-" + k).addEventListener("input", function () { g[k] = $("g-" + k).value; save(); renderChecks(); }); });
     $("q-file").addEventListener("change", function () { var files = Array.prototype.slice.call($("q-file").files || [], 0, 20), done = 0, ok = 0, bad = [];
-      files.forEach(function (f) { if (f.size > 2e6) { bad.push(f.name + " (over 2 MB)"); done++; return; } var r = new FileReader(); r.onload = function () { try { var res = G.addQuestion(g, JSON.parse(r.result)); if (res.ok) ok++; else bad.push(f.name); } catch (e) { bad.push(f.name + " (not JSON)"); }
-        if (++done === files.length) { say("q-msg", ok + " question(s) added" + (bad.length ? "; not read: " + bad.join(", ") : "") + "."); renderAll(); save(); $("q-file").value = ""; } }; r.readAsText(f); }); });
+      function finish() { say("q-msg", ok + " question(s) added" + (bad.length ? "; not read: " + bad.join(", ") : "") + "."); renderAll(); save(); $("q-file").value = ""; }
+      if (!files.length) return;
+      files.forEach(function (f) { if (f.size > 2e6) { bad.push(f.name + " (over 2 MB)"); if (++done === files.length) finish(); return; } var r = new FileReader(); r.onload = function () { try { var res = G.addQuestion(g, JSON.parse(r.result)); if (res.ok) ok++; else bad.push(f.name); } catch (e) { bad.push(f.name + " (not JSON)"); }
+        if (++done === files.length) finish(); }; r.readAsText(f); }); });
     $("r-add").addEventListener("click", function () { if (!G.addRec(g)) { say("x-msg", "Limit of 300 recommendations reached."); return; } renderRecs(); changed(); });
     $("v-form").addEventListener("click", function () { if (!g.recs.some(function (r) { return r.text.trim(); })) { say("v-msg", "Write at least one recommendation first."); return; } download("vote-form-" + slug() + ".html", "text/html", G.voteFormHtml(g)); say("v-msg", "Vote form saved. It works offline in any browser."); });
     $("v-file").addEventListener("change", function () { var f = $("v-file").files[0]; if (!f) return; readJson(f, 1e6, function (o) { var r = G.mergeVotes(g, o); say("v-msg", r.why || ("Took " + r.taken + " vote(s) from " + String(o.member).slice(0, 80) + (r.replaced ? ", replacing the earlier votes under that name" : "") + "." + (r.changed ? " " + r.changed + " vote(s) left out: the wording or type has changed since." : ""))); renderVotes(); renderChecks(); save(); }, "v-msg"); $("v-file").value = ""; });
@@ -67,7 +69,7 @@
     [["outcome", "n-outcome"], ["reference", "n-reference"], ["baseline", "n-baseline"]].forEach(function (p) { $(p[1]).addEventListener("input", function () { g.nma[p[0]] = $(p[1]).value; renderNma(); save(); }); });
     $("n-type").addEventListener("change", function () { g.nma.effectType = $("n-type").value; renderNma(); save(); });
     $("n-read").addEventListener("click", function () { var r = G.parseNma($("n-text").value); g.nma.rows = r.rows; say("n-msg", r.rows.length + " treatment(s) read" + (r.skipped ? "; " + r.skipped + " line(s) skipped (need name, effect, low, high with decimal points and the effect inside its limits, certainty in the four words or empty; limit 60)" : "") + "."); renderNma(); save(); });
-    $("x-pub").addEventListener("click", function () { download(slug() + "-published.html", "text/html", G.publishedHtml(g)); });
+    $("x-pub").addEventListener("click", function () { download(slug() + "-published.html", "text/html", G.publishedHtml(g)); var w = G.check(g).filter(function (c) { return c.level === "warn"; }).length; say("x-msg", w ? "Saved. The published view leaves out open points; " + w + " warning(s) are still open in the list above." : "Saved."); });
     $("x-md").addEventListener("click", function () { download(slug() + ".md", "text/markdown", G.toMarkdown(g)); });
     $("x-doc").addEventListener("click", function () { download(slug() + ".doc", "application/msword", "<html><head><meta charset=\"utf-8\"></head><body>" + G.publishedHtml(g).replace(/^[\s\S]*<body>/, "").replace(/<script>[\s\S]*$/, "").replace(/<input[^>]*>/g, "") + "</body></html>"); });
     $("x-feed").addEventListener("click", function () { download(slug() + "-feed.json", "application/json", JSON.stringify(G.toFeed(g), null, 2)); });

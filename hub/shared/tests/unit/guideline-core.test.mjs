@@ -7,6 +7,7 @@ const G=require('../../../../shared/guideline-core.js');
 const etd=(o={})=>{const s=E.blank(); s.title='Q title'; s.population='Adults'; s.intervention='Drug A'; s.comparator='Placebo';
   s.outcomes=[{outcome:'Stroke',kind:'harm',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',importance:'8'}];
   s.criteria.certainty.judgement='moderate'; s.rec.type='cond_for'; s.rec.rationale='r'; s.refs=[{text:'Smith 2020'}]; return Object.assign(s,o);};
+const etdLike=()=>etd();
 const mk=()=>{const g=G.blank(); g.title='Guide'; G.addQuestion(g,etd()); G.addQuestion(g,etd({title:'Second'})); return g;};
 
 test('questions: only etd-v1 files are taken, text only, ids count up', () => {
@@ -34,7 +35,7 @@ test('vote form: self-contained, escapes text, no network, ids safe', () => {
   assert.equal((h.match(/<\/script>/g)||[]).length,1);
 });
 test('votes: merged by known ids only, bad names and shapes refused, tally ignores abstentions for agreement', () => {
-  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const of=G.mark(g.recs[0]), f=(m,v)=>{ Object.values(v).forEach(x=>{x.of=of;}); return {_schema:'guideline-votes-v1',member:m,votes:v}; };
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const of=G.mark(g.recs[0],g.gid), f=(m,v)=>{ Object.values(v).forEach(x=>{x.of=of;}); return {_schema:'guideline-votes-v1',member:m,votes:v}; };
   assert.equal(G.mergeVotes(g,{}).taken,0); assert.match(G.mergeVotes(g,f('__proto__',{R1:{vote:'agree'}})).why,/cannot be used/); assert.match(G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'A',votes:[]}).why,/no votes/);
   assert.equal(G.mergeVotes(g,f('Ann',{R1:{vote:'agree'},R9:{vote:'agree'},R1x:{vote:'agree'}})).taken,1);
   G.mergeVotes(g,f('Bo',{R1:{vote:'disagree',comment:'c'}})); G.mergeVotes(g,f('Cy',{R1:{vote:'abstain'}})); G.mergeVotes(g,f('Di',{R1:{vote:'maybe'}}));
@@ -52,7 +53,7 @@ test('published view and Markdown: escaped, offline (no external addresses), rec
   assert.doesNotMatch(m,/<b>/); assert.match(m,/Use &lt;b&gt;A&lt;\/b&gt; \\\| now/);
 });
 test('feed has no votes or comments; embed snippet needs https', () => {
-  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',comment:'secret',of:G.mark(g.recs[0])}}});
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',comment:'secret',of:G.mark(g.recs[0],g.gid)}}});
   const f=G.toFeed(g); assert.doesNotMatch(JSON.stringify(f),/secret|Ann/); assert.equal(f.recommendations[0].questions[0],'Q1');
   assert.equal(G.embedSnippet('http://x.org/a',''),''); assert.equal(G.embedSnippet('https://x.org/a" onload="x',''),''); assert.match(G.embedSnippet('https://x.org/a.html','T'),/^<iframe src="https:\/\/x\.org\/a\.html"/);
 });
@@ -63,16 +64,28 @@ test('load: refuses other files, keeps shape, drops bad ids and names', () => {
   const evil=JSON.parse('{"_schema":"guideline-v1","questions":[{"id":"Q1","outcomes":[5,{"a":1}]}],"recs":[{"id":"R1","type":"x","text":{"a":1}}],"votes":{"__proto__":{"R1":{"vote":"agree"}}}}'); const e=G.load(evil); assert.equal(e.recs[0].text,''); assert.equal(Object.keys(e.votes).length,0);
 });
 test('a vote counts only for the wording and type it was given on', () => {
-  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const file=(m,vote)=>({_schema:'guideline-votes-v1',member:m,votes:{R1:{vote,comment:'why',of:G.mark(g.recs[0])}}});
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const file=(m,vote)=>({_schema:'guideline-votes-v1',member:m,votes:{R1:{vote,comment:'why',of:G.mark(g.recs[0],g.gid)}}});
   G.mergeVotes(g,file('Ann','agree')); assert.deepEqual(G.voteTally(g,'R1').comments,[{member:'Ann',vote:'agree',text:'why'}]); const old=file('Bo','agree');
   g.recs[0].text='Not A'; let t=G.voteTally(g,'R1'); assert.equal(t.n,0); assert.equal(t.old,1); assert.ok(G.check(g).some(c=>/changed after 1 member/.test(c.text)));
   const r=G.mergeVotes(g,old); assert.equal(r.taken,0); assert.match(r.why,/another wording or type/); assert.equal(g.votes.Bo,undefined);
-  g.recs.splice(0,1); G.addRec(g,{type:'gps',text:'Something else'}); assert.equal(g.recs[0].id,'R1'); assert.equal(G.voteTally(g,'R1').n,0);
-  g.recs[0]={...g.recs[0],type:'cond_for',text:'A'}; assert.equal(G.voteTally(G.load(JSON.parse(JSON.stringify(g))),'R1').agree,1);
-  assert.equal(G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{}}).taken,0); assert.equal(G.voteTally(g,'R1').agree,1,'an empty file does not wipe earlier votes');
+  G.removeRec(g,'R1'); const n2=G.addRec(g,{type:'gps',text:'Something else'}); assert.equal(n2.id,'R2','a removed number is not used again'); assert.equal(G.voteTally(g,'R1').n,0); assert.equal(g.votes.Ann.R1,undefined,'votes go with the removed recommendation');
 });
 test('network lines: commas in names need another separator, decimal commas and impossible intervals are skipped; the table is exported', () => {
   const p=G.parseNma('Drug A, 10 mg; 0.8; 0.7; 0.9; low\nB, 0,8, 0,7, 0,9\nDrug C, 5 mg, 0.8, 0.7, 0.9\nD\t1.2\t1.3\t1.5\nE, 0.5, 0.4, 0.6, lowish'); assert.deepEqual(p.rows.map(r=>r.treatment),['Drug A, 10 mg']); assert.equal(p.skipped,4);
   const g=mk(); g.nma={rows:p.rows,reference:'<i>P</i>',effectType:'RR',baseline:'100',outcome:'Stroke'}; const m=G.toMarkdown(g), h=G.publishedHtml(g);
   assert.match(m,/## Network table: Stroke \(RR\)/); assert.match(m,/\| Drug A, 10 mg vs &lt;i&gt;P/); assert.match(h,/20 fewer per 1,000/); assert.doesNotMatch(h,/<i>P/); assert.match(h,/Q1 \[R1\]: Smith 2020/);
+});
+
+
+test('Codex round 3 (guideline): votes are bound to this guideline, an empty file wipes nothing, large ids and hostile objects survive load, markdown cannot embed images', () => {
+  const g=mk(); G.addRec(g,{type:'cond_for',text:'A',questionIds:['Q1']}); const of=G.mark(g.recs[0],g.gid);
+  G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',of}}}); assert.equal(G.voteTally(g,'R1').agree,1);
+  const other=G.blank(); other.questions=g.questions; G.addRec(other,{type:'cond_for',text:'A',questionIds:['Q1']}); assert.notEqual(other.gid,g.gid);
+  assert.equal(G.mergeVotes(other,{_schema:'guideline-votes-v1',member:'Ann',votes:{R1:{vote:'agree',of}}}).taken,0,'a ballot for another guideline is not counted');
+  assert.equal(G.mergeVotes(g,{_schema:'guideline-votes-v1',member:'Ann',votes:{}}).taken,0); assert.equal(G.voteTally(g,'R1').agree,1);
+  const big=G.blank(); big.recs=[{id:'R1000',type:'gps',text:'x',notes:'',questionIds:[]}]; big.nextRec=1001; const l=G.load(JSON.parse(JSON.stringify(big))); assert.equal(l.recs.length,1); assert.equal(G.addRec(l,{text:'y'}).id,'R1001');
+  const q=etdLike(); q.living={generated:{toString:null},newPublications:{valueOf:null},verdict:'x'}; assert.equal(G.addQuestion(G.blank(),q).ok,true);
+  assert.doesNotThrow(()=>G.load({_schema:'guideline-v1',threshold:{valueOf:null,toString:null},gid:{toString:null}}));
+  const md=G.toMarkdown((()=>{const h=mk(); G.addRec(h,{type:'gps',text:'![x](https://example.org/pixel) [a](https://b.org)'}); return h;})()); assert.doesNotMatch(md,/!\[x\]\(/); assert.doesNotMatch(md,/[^\\]\]\(https/);
+  const links=G.blank(); G.addQuestion(links,etdLike()); const r=G.addRec(links,{text:'t',questionIds:Array.from({length:60},(_,i)=>'Q'+(i+1))}); assert.equal(G.load(JSON.parse(JSON.stringify(links))).recs[0].questionIds.length,60);
 });

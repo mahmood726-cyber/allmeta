@@ -7,14 +7,15 @@
   function str(x) { return typeof x === "string" ? x : (typeof x === "number" && isFinite(x)) || typeof x === "boolean" ? String(x) : ""; }
   function cap(x, n) { return str(x).slice(0, n); }
   var esc = E.esc;
-  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
+  function md(x) { return str(x).replace(/\\/g, "\\\\").replace(/!\[/g, "!\\[").replace(/\]\(/g, "]\\(").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
 
   var REC_TYPES = E.REC_TYPES.map(function (r) { return { v: r.v, label: r.label, dir: r.dir, strong: r.strong, graded: true }; })
     .concat([{ v: "gps", label: "Good practice statement", dir: 0, strong: false, graded: false }, { v: "ungraded", label: "Ungraded statement", dir: 0, strong: false, graded: false }]);
   function recType(v) { for (var i = 0; i < REC_TYPES.length; i++) if (REC_TYPES[i].v === v) return REC_TYPES[i]; return null; }
   var MAXQ = 100, MAXR = 300;
 
-  function blank() { return { _schema: "guideline-v1", title: "", organisation: "", version: "", date: "", scope: "", questions: [], recs: [], votes: {}, threshold: 0.7, nma: { rows: [], reference: "", effectType: "", baseline: "", outcome: "" } }; }
+  function newGid() { return "g" + Math.random().toString(36).slice(2, 10).padEnd(8, "0"); }
+  function blank() { return { _schema: "guideline-v1", gid: newGid(), nextRec: 1, title: "", organisation: "", version: "", date: "", scope: "", questions: [], recs: [], votes: {}, threshold: 0.7, nma: { rows: [], reference: "", effectType: "", baseline: "", outcome: "" } }; }
 
   // One Evidence to Decision file (etd-v1) becomes a text-only summary. Returns null for anything else.
   function questionFromEtd(o) {
@@ -27,7 +28,7 @@
     var rt = o.rec && typeof o.rec === "object" ? o.rec : {}; if (E.recOf(rt.type)) s.rec.type = rt.type;
     ["rationale", "conditions"].forEach(function (k) { s.rec[k] = cap(rt[k], 2000); });
     if (Array.isArray(o.refs)) s.refs = o.refs.slice(0, 100).filter(function (r) { return r && typeof r.text === "string" && r.text.trim(); }).map(function (r) { return { text: cap(r.text, 500) }; });
-    if (o.living && typeof o.living === "object") s.living = o.living;
+    if (o.living && typeof o.living === "object" && !Array.isArray(o.living)) { var lv = {}; Object.keys(o.living).slice(0, 30).forEach(function (k) { var v = o.living[k]; if (typeof v === "string") lv[k] = v.slice(0, 300); else if (typeof v === "number" && isFinite(v)) lv[k] = v; else if (typeof v === "boolean") lv[k] = v; }); s.living = lv; }
     var cert = E.optOf("certainty", s.criteria.certainty.judgement);
     var living = s.living ? E.livingCheck(s).map(function (c) { return { level: c.level === "warn" ? "warn" : "note", text: cap(c.text, 600) }; }) : [];
     return { title: s.title, population: s.population, intervention: s.intervention, comparator: s.comparator, setting: s.setting,
@@ -42,8 +43,13 @@
     q.id = "Q" + n; g.questions.push(q); return { ok: true, id: q.id, replaced: false };
   }
   function addRec(g, init) {
-    if (g.recs.length >= MAXR) return null; var n = 1; g.recs.forEach(function (x) { var m = /^R(\d+)$/.exec(x.id); if (m && +m[1] >= n) n = +m[1] + 1; });
+    if (g.recs.length >= MAXR) return null; var n = Math.max(1, +g.nextRec || 1); g.recs.forEach(function (x) { var m = /^R(\d+)$/.exec(x.id); if (m && +m[1] >= n) n = +m[1] + 1; }); g.nextRec = n + 1;
     var r = { id: "R" + n, type: "", text: "", questionIds: [], notes: "" }; if (init) Object.keys(init).forEach(function (k) { if (k in r) r[k] = init[k]; }); g.recs.push(r); return r;
+  }
+  // Removing a recommendation also removes the votes cast on it, and its number is never used again in this guideline.
+  function removeRec(g, id) {
+    g.recs = g.recs.filter(function (r) { return r.id !== id; });
+    Object.keys(g.votes).forEach(function (m) { if (Object.prototype.hasOwnProperty.call(g.votes, m) && g.votes[m] && Object.prototype.hasOwnProperty.call(g.votes[m], id)) delete g.votes[m][id]; });
   }
   // A recommendation's wording drafted from its first linked question's panel choice (the panel edits it).
   function draftText(g, rec) { var q = byId(g, (rec.questionIds || [])[0]); return q ? q.panelWording : ""; }
@@ -83,7 +89,7 @@
       return "<fieldset data-rec=\"" + esc(r.id) + "\"><legend><strong>" + esc(r.id) + "</strong> " + esc((recType(r.type) || { label: "" }).label) + "</legend><p>" + esc(r.text) + "</p>" +
         "<label>Your vote <select data-v><option value=\"\">Not voted</option>" + VOTE_OPTS.map(function (o) { return "<option value=\"" + o[0] + "\">" + o[1] + "</option>"; }).join("") + "</select></label> " +
         "<label>Comment <input data-c type=\"text\" maxlength=\"500\"></label></fieldset>"; }).join("");
-    var ids = JSON.stringify(recs.reduce(function (m, r) { m[r.id] = mark(r); return m; }, {}));
+    var ids = JSON.stringify(recs.reduce(function (m, r) { m[r.id] = mark(r, g.gid); return m; }, {}));
     return "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
       "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\"><title>Vote: " + esc(g.title || "guideline") + "</title>" +
       "<style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem;line-height:1.5}fieldset{margin:1rem 0;border:1px solid #bbb;border-radius:8px}label{display:block;margin:.4rem 0}input,select{font:inherit;padding:.3rem;max-width:100%}button{font:inherit;padding:.4rem 1rem}</style></head><body>" +
@@ -93,7 +99,7 @@
       "<script>(function(){var IDS=" + ids + ";document.getElementById('sv').addEventListener('click',function(){var n=document.getElementById('nm').value.trim();var ms=document.getElementById('ms');if(!n){ms.textContent='Type your name first.';return;}var v={},only=[];document.querySelectorAll('fieldset[data-rec]').forEach(function(f){var id=f.getAttribute('data-rec'),x=f.querySelector('[data-v]').value,c=f.querySelector('[data-c]').value.trim().slice(0,500);if(x)v[id]={vote:x,comment:c,of:IDS[id]};else if(c)only.push(id);});if(only.length){ms.textContent='You wrote a comment but chose no vote for '+only.join(', ')+'. Choose Abstain if you only want to comment. Nothing saved yet.';return;}var o={_schema:'guideline-votes-v1',member:n,guideline:" + JSON.stringify(g.title || "").replace(/</g, "\\u003c") + ",version:" + JSON.stringify(g.version || "").replace(/</g, "\\u003c") + ",votes:v,savedAt:new Date().toISOString()};var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download='votes-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)+'.json';document.body.appendChild(a);a.click();a.remove();ms.textContent='Saved '+Object.keys(v).length+' vote(s).';});})();<\/script></body></html>";
   }
   // A short mark of what was voted on (type and wording), so that a vote never counts for a changed or a different recommendation.
-  function mark(r) { var t = str(r.type) + "|" + str(r.text).trim(), a = 5381, b = 52711; for (var i = 0; i < t.length; i++) { a = (a * 33 ^ t.charCodeAt(i)) >>> 0; b = (b * 31 + t.charCodeAt(i)) >>> 0; } return a.toString(36) + "-" + b.toString(36); }
+  function mark(r, gid) { var t = str(gid) + "|" + str(r.type) + "|" + str(r.text).trim(), a = 5381, b = 52711; for (var i = 0; i < t.length; i++) { a = (a * 33 ^ t.charCodeAt(i)) >>> 0; b = (b * 31 + t.charCodeAt(i)) >>> 0; } return a.toString(36) + "-" + b.toString(36); }
   // Merge one member's vote file into the guideline's votes. Only known recommendation ids and known answers are taken.
   function mergeVotes(g, file) {
     var out = { taken: 0, changed: 0, replaced: false, why: "" }, name = file && typeof file === "object" ? str(file.member).trim() : "";
@@ -101,7 +107,7 @@
     if (E.badName(name)) { out.why = "The member name in that file cannot be used."; return out; }
     if (!file.votes || typeof file.votes !== "object" || Array.isArray(file.votes)) { out.why = "That vote file holds no votes."; return out; }
     var mine = {}; Object.keys(g.votes).forEach(function (k) { if (Object.prototype.hasOwnProperty.call(g.votes, k)) mine[k] = g.votes[k]; });
-    var rec = {}; g.recs.forEach(function (r) { rec[r.id] = mark(r); });
+    var rec = {}; g.recs.forEach(function (r) { rec[r.id] = mark(r, g.gid); });
     var cur = {}; Object.keys(file.votes).forEach(function (id) {
       var v = file.votes[id]; if (!Object.prototype.hasOwnProperty.call(rec, id) || !v || typeof v !== "object") return;
       if (["agree", "disagree", "abstain"].indexOf(v.vote) < 0) return; if (v.of !== rec[id]) { out.changed++; return; } cur[id] = { vote: v.vote, comment: cap(v.comment, 500), of: v.of }; out.taken++; });
@@ -111,7 +117,7 @@
   }
   // Agreement per recommendation among members who voted agree or disagree (abstentions are shown, not counted).
   function voteTally(g, id) {
-    var a = 0, d = 0, ab = 0, old = 0, notes = [], r = g.recs.filter(function (x) { return x.id === id; })[0], of = r ? mark(r) : "";
+    var a = 0, d = 0, ab = 0, old = 0, notes = [], r = g.recs.filter(function (x) { return x.id === id; })[0], of = r ? mark(r, g.gid) : "";
     Object.keys(g.votes).forEach(function (m) { var v = g.votes[m] && g.votes[m][id]; if (!v) return; if (v.of !== of) { old++; return; } if (v.vote === "agree") a++; else if (v.vote === "disagree") d++; else if (v.vote === "abstain") ab++; if (str(v.comment).trim()) notes.push({ member: m, vote: v.vote, text: str(v.comment).trim() }); });
     var n = a + d, share = n ? a / n : 0; return { agree: a, disagree: d, abstain: ab, old: old, comments: notes, n: n, share: share, agreed: n > 0 && share >= g.threshold };
   }
@@ -194,22 +200,24 @@
   function load(o) {
     var g = blank(); if (!o || typeof o !== "object" || Array.isArray(o) || o._schema !== "guideline-v1") return null;
     ["title", "organisation", "version", "date", "scope"].forEach(function (k) { g[k] = cap(o[k], k === "scope" ? 2000 : 300); });
-    if (o.threshold > 0 && o.threshold <= 1) g.threshold = o.threshold;
-    if (Array.isArray(o.questions)) o.questions.slice(0, MAXQ).forEach(function (q) { if (!q || typeof q !== "object" || !/^Q\d{1,3}$/.test(str(q.id))) return;
+    if (typeof o.threshold === "number" && o.threshold > 0 && o.threshold <= 1) g.threshold = o.threshold;
+    if (typeof o.gid === "string" && /^[a-z0-9]{4,20}$/.test(o.gid)) g.gid = o.gid;
+    if (Array.isArray(o.questions)) o.questions.slice(0, MAXQ).forEach(function (q) { if (!q || typeof q !== "object" || !/^Q\d{1,4}$/.test(str(q.id))) return;
       var s = { id: q.id, title: cap(q.title, 400), population: cap(q.population, 400), intervention: cap(q.intervention, 400), comparator: cap(q.comparator, 400), setting: cap(q.setting, 400), certainty: cap(q.certainty, 40), panelType: E.recOf(q.panelType) ? q.panelType : "", panelWording: cap(q.panelWording, 800),
         outcomes: (Array.isArray(q.outcomes) ? q.outcomes : []).slice(0, 50).map(function (t) { return cap(t, 700); }).filter(Boolean), plain: (Array.isArray(q.plain) ? q.plain : []).slice(0, 50).map(function (t) { return cap(t, 600); }).filter(Boolean),
         living: (Array.isArray(q.living) ? q.living : []).slice(0, 20).filter(function (c) { return c && typeof c === "object"; }).map(function (c) { return { level: c.level === "warn" ? "warn" : "note", text: cap(c.text, 600) }; }),
         refs: (Array.isArray(q.refs) ? q.refs : []).slice(0, 100).filter(function (r) { return r && typeof r.text === "string"; }).map(function (r) { return { text: cap(r.text, 500) }; }) };
       if (!g.questions.some(function (x) { return x.id === s.id; })) g.questions.push(s); });
-    if (Array.isArray(o.recs)) o.recs.slice(0, MAXR).forEach(function (r) { if (!r || typeof r !== "object" || !/^R\d{1,3}$/.test(str(r.id)) || g.recs.some(function (x) { return x.id === r.id; })) return;
-      g.recs.push({ id: r.id, type: recType(r.type) ? r.type : "", text: cap(r.text, 3000), notes: cap(r.notes, 2000), questionIds: (Array.isArray(r.questionIds) ? r.questionIds : []).filter(function (i) { return typeof i === "string" && /^Q\d{1,3}$/.test(i); }).slice(0, 20) }); });
+    if (Array.isArray(o.recs)) o.recs.slice(0, MAXR).forEach(function (r) { if (!r || typeof r !== "object" || !/^R\d{1,4}$/.test(str(r.id)) || g.recs.some(function (x) { return x.id === r.id; })) return;
+      g.recs.push({ id: r.id, type: recType(r.type) ? r.type : "", text: cap(r.text, 3000), notes: cap(r.notes, 2000), questionIds: (Array.isArray(r.questionIds) ? r.questionIds : []).filter(function (i) { return typeof i === "string" && /^Q\d{1,4}$/.test(i); }).slice(0, 100) }); });
+    g.recs.forEach(function (r) { var m = /^R(\d+)$/.exec(r.id); if (m && +m[1] >= g.nextRec) g.nextRec = +m[1] + 1; }); if (typeof o.nextRec === "number" && isFinite(o.nextRec) && o.nextRec > g.nextRec && o.nextRec < 1e6) g.nextRec = Math.floor(o.nextRec);
     if (o.votes && typeof o.votes === "object" && !Array.isArray(o.votes)) Object.keys(o.votes).slice(0, 200).forEach(function (m) { if (E.badName(m) || !o.votes[m] || typeof o.votes[m] !== "object") return; var cur = {};
-      Object.keys(o.votes[m]).forEach(function (id) { var v = o.votes[m][id]; if (/^R\d{1,3}$/.test(id) && v && ["agree", "disagree", "abstain"].indexOf(v.vote) >= 0) cur[id] = { vote: v.vote, comment: cap(v.comment, 500), of: cap(v.of, 40) }; }); g.votes[m] = cur; });
+      Object.keys(o.votes[m]).forEach(function (id) { var v = o.votes[m][id]; if (/^R\d{1,4}$/.test(id) && v && ["agree", "disagree", "abstain"].indexOf(v.vote) >= 0) cur[id] = { vote: v.vote, comment: cap(v.comment, 500), of: cap(v.of, 40) }; }); g.votes[m] = cur; });
     if (o.nma && typeof o.nma === "object") { var n = o.nma; g.nma.effectType = ["RR", "OR", "HR"].indexOf(n.effectType) >= 0 ? n.effectType : ""; g.nma.baseline = cap(n.baseline, 30); g.nma.reference = cap(n.reference, 100); g.nma.outcome = cap(n.outcome, 200);
       if (Array.isArray(n.rows)) g.nma.rows = n.rows.slice(0, 60).filter(function (r) { return r && typeof r === "object" && str(r.treatment).trim(); }).map(function (r) { return { treatment: cap(r.treatment, 100), effect: cap(r.effect, 30), lo: cap(r.lo, 30), hi: cap(r.hi, 30), certainty: ["high", "moderate", "low", "very low"].indexOf(r.certainty) >= 0 ? r.certainty : "", rank: cap(r.rank, 30) }; }); }
     return g;
   }
-  var api = { REC_TYPES: REC_TYPES, recType: recType, blank: blank, questionFromEtd: questionFromEtd, addQuestion: addQuestion, addRec: addRec, draftText: draftText, byId: byId, check: check, livingOverview: livingOverview,
+  var api = { REC_TYPES: REC_TYPES, recType: recType, blank: blank, questionFromEtd: questionFromEtd, addQuestion: addQuestion, addRec: addRec, removeRec: removeRec, draftText: draftText, byId: byId, check: check, livingOverview: livingOverview,
     voteFormHtml: voteFormHtml, mergeVotes: mergeVotes, voteTally: voteTally, mark: mark, parseNma: parseNma, nmaTable: nmaTable, toMarkdown: toMarkdown, publishedHtml: publishedHtml, toFeed: toFeed, embedSnippet: embedSnippet, load: load, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmGuideline = api;
 })(typeof window !== "undefined" ? window : globalThis);

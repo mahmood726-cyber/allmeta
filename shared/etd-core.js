@@ -497,7 +497,7 @@
   function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
   // Markdown: user text may not carry raw HTML or break a table cell.
-  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
+  function md(x) { return str(x).replace(/\\/g, "\\\\").replace(/!\[/g, "!\\[").replace(/\]\(/g, "]\\(").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
   function toMarkdown(state) {
     var L = [], r = state.rec || {}, rt = recOf(r.type);
     L.push("# " + (md(state.title) || "Evidence to Decision"), "");
