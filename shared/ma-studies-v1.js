@@ -265,20 +265,37 @@
    * Numeric fields with European-decimal-style commas inside quoted cells are
    * NOT supported (matches the rest of the suite — see lessons.md).
    */
+  var _SD = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, _VAR = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, _SE = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
+  function _headingProblem(p) {
+    var h1 = String(p[1]).trim(), h2 = String(p[2]).trim();
+    if (_SE.test(h1) && !_SE.test(h2)) return "the second column (\"" + h1 + "\") is a standard error: this reader takes label, estimate, SE in that order";
+    if (_SD.test(h2)) return "the third column (\"" + h2 + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))";
+    if (_VAR.test(h2)) return "the third column (\"" + h2 + "\") is a variance: the standard error is needed (its square root)";
+    if (_SD.test(h1) || _VAR.test(h1)) return "the second column (\"" + h1 + "\") is named as a spread, not an estimate";
+    return "";
+  }
+  function _emptyWith(rows) { var r = []; r.refused = rows.refused; return r; }
   function parseCSV(text) {
     if (typeof text !== "string") return [];
     var lines = text.split(/\r?\n/);
     var rows = [];
-    var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    var numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/, seenRecord = false;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
       var parts = _splitCSVLine(line);
       if (!parts || parts.length < 3) continue;
-      if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) continue;
+      var firstRecord = !seenRecord; seenRecord = true;
+      if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) {
+        // A heading row (the first record) is skipped, but read first: a table whose headings say the columns are not label, est, se
+        // would otherwise be pooled by position. Any later row that is not numeric is listed in rows.skipped, not dropped without a trace.
+        if (firstRecord) { var why = _headingProblem(parts); if (why) { var empty = []; empty.refused = why; return empty; } }
+        else (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line });
+        continue;
+      }
       var est = Number(parts[1]);
       var se = Number(parts[2]);
-      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) continue;
+      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) { (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line }); continue; }
       var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
       var moderator = parts.length > 5 && parts[5].length ? parseFloat(parts[5]) : null;
@@ -336,10 +353,11 @@
       if (!line || line.charAt(0) === "#") continue;
       var parts = line.split(/\s*,\s*/);
       if (parts.length < 2) continue;
+      var _strict = function (v) { return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(String(v).trim()) ? Number(v) : NaN; };
       var label, est, se, mod = null, group = null, year = null;
       if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
-        est = parseFloat(parts[0]);
-        se = parseFloat(parts[1]);
+        est = _strict(parts[0]);
+        se = _strict(parts[1]);
         // The name is last, so a comma belongs to it ("Smith, 2010"). Not in "-mod", where a moderator follows.
         label = fmt === "est-se-label" ? parts.slice(2).filter(Boolean).join(", ") : parts[2];
         // A whole name in quotes (as influence writes it) is that name without the quotes.
@@ -353,8 +371,8 @@
       } else {
         // "label-est-se" (default)
         label = parts[0] || ("Study " + (rows.length + 1));
-        est = parseFloat(parts[1]);
-        se = parseFloat(parts[2]);
+        est = _strict(parts[1]);
+        se = _strict(parts[2]);
         if (parts.length > 3 && parts[3].length) {
           var y = parseFloat(parts[3]);
           if (isFiniteNumber(y)) year = y;
@@ -365,7 +383,8 @@
           if (isFiniteNumber(m2)) mod = m2;
         }
       }
-      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) continue;
+      // A cell that is only partly a number ("12%", "0.2-0.8", "0.5 (0.2)") is not read by its prefix; the row is listed in rows.skipped, except a first-line heading.
+      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) { if (rows.length || i > 0 || /\d/.test(line)) (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line }); continue; }
       rows.push({ label: label, est: est, se: se, moderator: mod, group: group, year: year });
     }
     return rows;

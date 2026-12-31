@@ -262,6 +262,14 @@
             SE_RE.test(p[2])) header = i;
         break;
       }
+      // The headings are read, not just skipped: an SD or variance in the SE column, or a spread named in the estimate column, would be pooled as the numbers they are not.
+      if (header >= 0) {
+        const hp = rows[header], SDN = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, VARN = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, SEN = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
+        const why = SDN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
+          : VARN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a variance; this page needs the standard error (its square root)"
+          : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order" : "";
+        if (why) return { studies: [], warnings: ["Input refused, nothing was computed. The heading row says " + why + "."] };
+      }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
       let common = Infinity;
       {
