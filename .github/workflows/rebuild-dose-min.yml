@@ -28,9 +28,9 @@ jobs:
           node build.js
       - name: Commit if changed
         run: |
-          if git diff --quiet -- nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map; then echo "up to date"; exit 0; fi
+          if git diff --quiet -- nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map nma-dose-response-app/index.prod.html nma-dose-response-app/nma-studio-standalone.html; then echo "up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map
-          git commit -m "Rebuild nma-dose-response-app/app.min.js from app.js"
+          git add nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map nma-dose-response-app/index.prod.html nma-dose-response-app/nma-studio-standalone.html
+          git commit -m "Rebuild nma-dose-response-app production bundles from app.js"
           git push
