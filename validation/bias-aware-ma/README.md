@@ -12,8 +12,7 @@ materials). BAmeta 0.2.0 was read (pure R, nothing runs at install) and run on p
 for significance 5.671471463 (PAT) and 20.47483932 (TADs) and minimum bias for compatibility 0.2702693602 (PAT) and 3.357841844 (TADs), equal to the paper's 0.270 and 3.358;
 estimates, SE, Q and optimistic intervals agree to 1e-9. On Lumley's network (BAmeta's lumley_data without the two extra ISIS-3 rows, which belong to a 3-arm trial) both agree
 to all printed digits (`hub/shared/tests/unit/bias-aware-ma-bameta.test.mjs`). BAmeta with the 3-arm covariance reproduces the paper's kappa 0.611 to 0.787 and global 0.223;
-only BAmeta handles multi-arm trials, this library refuses them. Raw BAmeta output stays on pc2 (scratch folder); the printed reference values are in the test file. A second independent run is in
-/mnt/project-files/hard-checks/bias-aware-2496/. The other checks are:
+only BAmeta handles multi-arm trials, this library refuses them. Raw BAmeta output stays on pc2 (scratch folder); the printed reference values are in the test file. The other checks are:
 1. Paper Table 1 (Williams et al. 2026 reanalysis): maximum bias for significance reproduced from the printed t-statistics and study counts:
    PAT 5.671 (J=8, t=-17.686), TADs 20.475 (J=15, t=-80.944), and the approximations 6.253 and 20.900; Q p-value 0.033 for PAT. The study-level data are not
    printed in the paper (they come with BAmeta); the minimum bias for compatibility (3.358 for TADs, 0.270 for PAT) is reproduced through BAmeta's copy of the data (above); its approximations (4.012, 1.111)
