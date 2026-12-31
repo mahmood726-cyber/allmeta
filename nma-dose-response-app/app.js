@@ -9494,17 +9494,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ptrEff = allocator.writeF64Array(effects);
       const ptrW = allocator.writeF64Array(weights);
 
-      // Use Nelder-Mead optimization with grid search initialization
+      // Wide box so the cap never decides the fit: the old [-2, 3] x effect-range cap on emax and 5 x max dose on ED50 excluded the exact
+      // two-point solution (emax 1.21, ED50 4.64 against a cap of 0.59; R check, 31 Dec 2026).
+      const emaxCap = 50 * Math.max(effRange, Math.abs(minEffect), Math.abs(maxEffect));
       const bounds = options.freeBaseline
         ? [
             { min: minEffect - effRange, max: maxEffect + effRange }, // e0
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ]
         : [
             { min: 0, max: 0 }, // e0 fixed
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ];
 
       const objective = (params) => {
