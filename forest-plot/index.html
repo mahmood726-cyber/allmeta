@@ -1989,7 +1989,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       window.__almRestore(restored);
     }
 
-    window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

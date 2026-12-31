@@ -1314,7 +1314,7 @@
       restore(linked);
     }
 
-    window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
