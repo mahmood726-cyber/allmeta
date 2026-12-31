@@ -4353,6 +4353,7 @@ function estimateTau2_SJ(e, t) {
 }
 
 function estimateTau2_HE(e, t) {
+  if (e.length < 2) return { tau2: 0, s2: NaN, v_bar: mean(t), method: "HE", converged: !0 }; // one study: tau2 is not identifiable; 0 as in metafor (was NaN, then a refusal)
   const n = e.length,
     a = mean(e),
     s = sum(e.map(e => Math.pow(e - a, 2))) / (n - 1),
@@ -4367,6 +4368,7 @@ function estimateTau2_HE(e, t) {
 }
 
 function estimateTau2_EB(e, t, maxIter = 100, tol = 1e-8) {
+  if (e.length < 2) return { tau2: 0, converged: !0, method: "EB", note: "Single study: tau2 is not identifiable; set to 0." }; // metafor gives 0
   // Empirical Bayes estimator (matches metafor method="EB")
   // Uses Paule-Mandel style iteration: find tau2 where Q(tau2) = k - 1
   const k = e.length;
