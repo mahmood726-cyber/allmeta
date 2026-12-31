@@ -3,7 +3,21 @@
   var A = window.AlmAnalyse, EX = window.AlmAnalyseExamples, V = window.AlmReviewUI, $ = function (id) { return document.getElementById(id); };
   var BUS_PAGES = { "forest-plot": 1, "funnel-plot": 1, "heterogeneity": 1, "influence": 1, "meta-regression": 1 };
   var wanted, saved = null; // the effect measure and the plan kept with an outcome that was just opened
-  var state = null, gen = 0, planning = false, shown = Object.create(null); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
+  // Which data have had a result on screen. Kept for this browser tab (sessionStorage), as a short fingerprint of the text and never the
+  // data themselves, so a reload does not make the plan say "nothing has been calculated" about results the reader has seen.
+  function RememberedSeen() {
+    var KEY = "alm-analyse-seen", mem = Object.create(null), saved = [];
+    function fp(t) { var h = 5381, i; t = String(t); for (i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h.toString(36); }
+    try { saved = JSON.parse(window.sessionStorage.getItem(KEY) || "[]"); } catch (e) { saved = []; }
+    if (!Array.isArray(saved)) saved = [];
+    saved.forEach(function (k) { mem[k] = true; });
+    var box = {};
+    return new Proxy(box, {
+      get: function (_, t) { return mem[fp(t)] === true; },
+      set: function (_, t, v) { var k = fp(t); mem[k] = !!v; try { window.sessionStorage.setItem(KEY, JSON.stringify(Object.keys(mem).filter(function (x) { return mem[x]; }).slice(-200))); } catch (e) {} return true; }
+    });
+  }
+  var state = null, gen = 0, planning = false, shown = RememberedSeen(); // planning: show the plan and no estimate; shown: the data whose results have been on screen, under any effect measure
   var earlier = ""; // the earlier version pasted under "What changed?", kept while the current data are edited
 
   Object.keys(EX).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = EX[k].title; $("example").appendChild(o); });
@@ -40,7 +54,7 @@
     var ok = host.querySelector(".msg.ok"); if (ok && findings.length) ok.remove();
   }
   // ---- how safe is the shown result: several effects per study, few studies (shared/analysis-safeguards.js). Adds numbers; changes none. ----
-  function safeguardPanels(fx, an) {
+  function safeguardPanels(fx, an, only) { // only === "cluster": the plan route, which has its own results; the cluster-robust check is the same help the quick route gives
     var G = window.AlmSafeguards, host = el("div"); if (!G) return host;
     var sc = fx.scale, back = function (v) { return sc === "log" ? Math.exp(v) : sc === "fisher" ? Math.tanh(v) : sc === "logit" ? 1 / (1 + Math.exp(-v)) : v; };
     function tbl(head, rows, label) {
@@ -52,20 +66,21 @@
     var cc = null; try { cc = G.clusterCheck(fx.studies, { back: back }); } catch (e) { cc = null; }
     if (cc) {
       var p = panel("Several results from one study: a cluster-robust check"); p.id = "cluster-check";
-      p.appendChild(el("p", "hint", cc.effects + " effects come from " + cc.studies + " studies, so they are not independent. The result above treats every row as independent, which usually makes the interval too narrow. Below, the same data are pooled with a cluster-robust (CR2, Satterthwaite) variance, which does not need the correlation between a study's effects to be known. The result depends a little on the assumed correlation, so three values are shown."));
-      var rows = [["Rows treated as independent (shown above)", fmt(an.shown.est), ci(an.shown), "-"]];
+      p.appendChild(el("p", "hint", cc.effects + " effects come from " + cc.studies + " studies, so they are not independent. " + (only ? "A pooled result that treats every row as independent" : "The result above treats every row as independent") + ", which usually makes the interval too narrow. Below, the same data are pooled with a cluster-robust (CR2, Satterthwaite) variance, which does not need the correlation between a study's effects to be known. The result depends a little on the assumed correlation, so three values are shown."));
+      var rows = [["Rows treated as independent" + (only ? "" : " (shown above)"), fmt(an.shown.est), ci(an.shown), "-"]];
       cc.fits.forEach(function (f) { rows.push(f.error ? ["Cluster-robust, correlation " + f.rho, "-", f.error, "-"] : ["Cluster-robust, correlation " + f.rho, fmt(f.est), ci(f), fmt(f.df)]); });
       p.appendChild(tbl(["Method", "Pooled", "95% CI", "Degrees of freedom"], rows, "Cluster-robust check"));
       cc.notes.forEach(function (n) { p.appendChild(msg("warn", n)); });
       p.appendChild(el("p", "hint", "Same method and numbers as robumeta (small-sample correction) and clubSandwich in R. It is a check on the interval, not a better estimate of the effect. For a full model with study-level variance use the multilevel page."));
       host.appendChild(p);
     }
+    if (only) return host;
     var fs = null; try { fs = G.fewStudies(fx.studies, { back: back, method: an.method, nullValue: sc === "logit" ? null : 0 }); } catch (e) { fs = null; }
     if (fs && !cc) {
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
       q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
       var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp (shown above)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
-      if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", ci(fs.pi)]);
+      if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", A.piText(fs.pi, sc === "log" ? 1 : sc === "logit" ? null : 0)]);
       q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
       fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
       host.appendChild(q);
@@ -98,7 +113,7 @@
         var fn = AP.fewNote(r); if (fn) out2.appendChild(msg("warn", fn.text));
         if (!r || !r.chosen || r.chosen.error) { out2.appendChild(msg("warn", "This setting could not be fitted for these data.")); return; }
         var c = r.chosen; out2.appendChild(el("p", "big", "With these settings (" + se.options[se.selectedIndex].text + ", " + sc2.options[sc2.selectedIndex].text + "): " + fmt(c.est) + " (95% CI " + ci(c) + ")"));
-        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + ci(c.pi) : "") + ". In R: res <- " + r.rCall + "; " + prd));
+        out2.appendChild(el("p", "hint", "Between-study variance " + fmt(c.tau2) + ", I-squared " + fmt(c.I2) + "%" + (c.pi ? "; 95% prediction interval " + A.piText(c.pi, null) : "") + ". In R: res <- " + r.rCall + "; " + prd));
         if (cc) out2.appendChild(msg("warn", "Some studies give several effects. This panel, like the R call, treats every row as a separate study, so its intervals can be too narrow; see the panel on several effects per study."));
         if (r.spread && r.spread.excludesNull !== null && r.spread.excludesNull > 0 && r.spread.excludesNull < r.spread.n) out2.appendChild(msg("warn", "The conclusion depends on the method: the interval excludes no effect in " + r.spread.excludesNull + " of the " + r.spread.n + " combinations and includes it in the rest."));
         else if (r.spread && r.spread.excludesNull !== null) out2.appendChild(el("p", "hint", "The conclusion about no effect is the same in all " + r.spread.n + " combinations."));
@@ -324,6 +339,7 @@
         extra.appendChild(checkFirstPanel(table, det, res.measure)); extra.appendChild(whatChangedPanel(text, res.measure));
         var modFx = pairFx(table, det, res.measure || measure);
         if (window.AlmModerators && modFx) addModerators(table, det, modFx, extra);
+        try { if (modFx) extra.appendChild(safeguardPanels(modFx, A.analyse(modFx, {}), "cluster")); } catch (e) { /* the plan's own results stand */ }
       };
       if (!window.AlmPlanUI.mount(out, { table: table, det: det, measure: measure, seen: !!shown[text.trim()], onRun: onRun, planText: saved })) { var pn = panel("Your analysis plan"); pn.appendChild(msg("warn", "No study in these rows can be used, so there is nothing to plan. See the checks above.")); out.appendChild(pn); }
       out.appendChild(foot); out.appendChild(extra); saved = null; return;
@@ -357,7 +373,7 @@
     var p4 = panel("Result", 4), S = an.shown;
     var fp = A.figures(S.lo, S.hi);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
-    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + fp(S.pi.lo) + " to " + fp(S.pi.hi) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
+    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
     ["Study", "Effect", "95% CI", "Weight %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);

@@ -13,7 +13,7 @@
     var p = panel("Your review"), ul = el("ul"); p.appendChild(ul);
     all.forEach(function (o) {
       var li = el("li"), t = el("span", null, o.name); if (o.id === current) li.setAttribute("aria-current", "true"); li.appendChild(t); t.appendChild(el("span", "hint", " " + (o.countText || o.k + (o.k === 1 ? " study" : " studies"))));
-      if (o.id !== current) { var b = btn("Open", function () { open(R.get(o.id)); }); b.setAttribute("aria-label", "Open " + o.name); li.appendChild(b); }
+      if (o.id !== current) { var b = btn("Open", function () { if (!b.dataset.sure && window.AlmPlanUI && window.AlmPlanUI.unrun && window.AlmPlanUI.unrun()) { b.dataset.sure = "1"; b.textContent = "Discard the plan changes you have not run, and open?"; b.setAttribute("aria-label", "Discard the plan changes you have not run, and open " + o.name); return; } open(R.get(o.id)); }); b.setAttribute("aria-label", "Open " + o.name); li.appendChild(b); }
       var x = btn("Remove", function () { if (x.dataset.sure) { R.remove(o.id); if (current === o.id) current = null; list(); $("data").focus(); return; } x.dataset.sure = "1"; x.textContent = "Remove for good?"; }); x.setAttribute("aria-label", "Remove " + o.name); x.addEventListener("blur", function () { delete x.dataset.sure; x.textContent = "Remove"; x.setAttribute("aria-label", "Remove " + o.name); });
       x.addEventListener("click", function () { if (x.dataset.sure) x.setAttribute("aria-label", "Remove " + o.name + " for good?"); });
       li.appendChild(x); ul.appendChild(li);
