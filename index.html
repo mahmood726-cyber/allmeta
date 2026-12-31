@@ -46,20 +46,20 @@
       <section class="front-door" id="front-door" aria-labelledby="front-door-title">
         <h2 id="front-door-title" class="visually-hidden">Where to start</h2>
         <a class="route route-primary" href="./analyse-my-data/">
-          <span class="route-eyebrow">I have study results</span>
+          <span class="route-eyebrow">Start here</span>
           <strong class="route-title">Analyse my data</strong>
-          <span class="route-copy">Paste or drop a spreadsheet. The page recognises the data, checks it, runs the pairwise analyses and explains the result in plain English.</span>
+          <span class="route-copy">Paste or drop a spreadsheet. The page recognises the data, checks it, runs the analysis, draws the forest plot, explains the result in plain English and writes the methods paragraph and the R script.</span>
         </a>
-        <a class="route" href="./workflow/">
-          <span class="route-eyebrow">I am running a review</span>
-          <strong class="route-title">Pick a workflow</strong>
-          <span class="route-copy">Systematic, rapid, prognostic, NMA or DTA: the right tools appear at each step.</span>
+        <a class="route route-example" href="./analyse-my-data/?example=binary-bcg&amp;tour=1">
+          <span class="route-eyebrow">Not sure yet?</span>
+          <strong class="route-title">See a worked example</strong>
+          <span class="route-copy">13 BCG vaccine trials, from data to forest plot and methods text, with the numbers set beside R's metafor.</span>
         </a>
-        <a class="route" href="#search-input" id="front-door-search">
-          <span class="route-eyebrow">I know the method</span>
-          <strong class="route-title">Search all tools</strong>
-          <span class="route-copy">Type a method or tool name into the search box below. Not sure which method? Try the Method finder.</span>
-        </a>
+        <p class="other-ways">Other ways in:
+          <a href="./workflow/">running a whole review (pick a workflow)</a>
+          · <a href="#search-input" id="front-door-search">I know the method (search all tools)</a>
+          · <a href="./finder/">Method finder</a>
+        </p>
       </section>
 
       <section class="featured-strip" id="featured-strip" aria-label="Recommended starting points" hidden></section>
@@ -91,7 +91,7 @@
         </p>
       </section>
 
-      <h2 id="results-heading" class="section-title results-heading">All tools, grouped by task and method</h2>
+      <h2 id="results-heading" class="section-title results-heading">All tools, grouped by task and method <span class="hint-inline">(open a group to see its tools)</span></h2>
       <!-- WCAG 4.1.3 — count announcements live in #results-summary; keep grid quiet to avoid a catalog-card storm on every keystroke -->
       <section class="catalog-grid" id="project-grid" aria-labelledby="results-heading" tabindex="-1"></section>
 
