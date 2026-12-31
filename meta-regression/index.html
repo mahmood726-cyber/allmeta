@@ -1058,7 +1058,7 @@
       window.alm.plotExport({
         target: "#alm-plot-mount", basename: "meta-regression",
         plots: [
-          { id: "bubble", name: "Bubble plot", getSvg: function () { return document.querySelector("#svg-host svg"); } }
+          { id: "bubble", name: "Bubble plot", getSvg: function () { return _lastFitted ? document.querySelector("#svg-host svg") : null; } }
         ],
         getReceiptInput: function () { const r = currentSvg(); return r ? exportReceiptInput(r) : null; }
       });

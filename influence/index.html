@@ -1135,10 +1135,10 @@
     window.alm.plotExport({
       target: "#alm-plot-mount", basename: "influence",
       plots: [
-        { id: "loo", name: "Leave-one-out forest", getSvg: function () { return document.querySelector("#loo-plot"); } },
-        { id: "influence", name: "Influence plot", getSvg: function () { return document.querySelector("#influence-plot"); } },
-        { id: "baujat", name: "Baujat plot", getSvg: function () { return document.querySelector("#baujat-plot"); } },
-        { id: "radial", name: "Radial plot", getSvg: function () { return document.querySelector("#radial-plot"); } }
+        { id: "loo", name: "Leave-one-out forest", getSvg: function () { return almDrawn("loo-plot"); } },
+        { id: "influence", name: "Influence plot", getSvg: function () { return almDrawn("influence-plot"); } },
+        { id: "baujat", name: "Baujat plot", getSvg: function () { return almDrawn("baujat-plot"); } },
+        { id: "radial", name: "Radial plot", getSvg: function () { return almDrawn("radial-plot"); } }
       ],
       getReceiptInput: function () {
         var s = (window._almStudies && window._almStudies()) || [];

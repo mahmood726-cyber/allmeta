@@ -1680,7 +1680,7 @@
     window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'pubbias-funnel',
-      plots: [{ id: 'funnel', name: 'Funnel plot', getSvg: function () { return document.getElementById('funnel'); } }],
+      plots: [{ id: 'funnel', name: 'Funnel plot', getSvg: function () { return _lastResults ? document.getElementById('funnel') : null; } }],
       getReceiptInput: function () {
         if (!_lastResults) return null;
         return {
