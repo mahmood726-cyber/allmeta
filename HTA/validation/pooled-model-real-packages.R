@@ -47,7 +47,8 @@ if (have("heemod")) {
     # explicit keys: every state must have exactly the cycles 1..N once each, then compare by cycle number
     got <- tryCatch(sapply(c("Well", "Prog", "Dead"), function(sn) {
       z <- cn[cn$state_names == sn, ]; stopifnot(identical(sort(z$model_time), as.integer(seq_len(st$horizon))) || identical(sort(as.numeric(z$model_time)), as.numeric(seq_len(st$horizon))))
-      z$count[match(seq_len(st$horizon), z$model_time)] }), error = function(e) NULL)
+      z$count[match(seq_len(st$horizon), z$model_time)] }, simplify = FALSE), error = function(e) NULL)
+    if (!is.null(got)) got <- matrix(unlist(got), nrow = st$horizon, ncol = 3)   # a one-cycle horizon would otherwise give a bare vector
     dtr <- if (!is.null(got) && nrow(got) == nrow(tr) && all(is.finite(got))) max(abs(got - tr)) else NA
     rec(paste0("det ", i, " cohort trace t=1..N (intervention) vs heemod"), "heemod", ok_if(dtr, 1e-9), dtr)
     if (st$discountCosts == 0 && st$discountQalys == 0) {
