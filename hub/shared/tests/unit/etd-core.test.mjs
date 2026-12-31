@@ -181,3 +181,12 @@ test('panel record is exported and escaped',()=>{
   const s=E.blank(); s.coi=[{member:'<b>A</b>',status:'has',detail:'<i>x</i>|y',managed:'z'}]; s.comments=[{who:'W',about:'Equity',text:'<script>1</script>',date:'2026-12-31'}];
   const h=E.toHtml(s); assert.doesNotMatch(h,/<b>A|<i>x|<script/); const m=E.toMarkdown(s); assert.doesNotMatch(m,/<b>|<script/); assert.match(m,/Comment log/); assert.match(m,/Competing interests/);
 });
+test('evidence watch: reads an EvidenceOS report, rejects other JSON, warns on new items, stays quiet-but-honest on none',()=>{
+  const rep={schema:'evidenceos.report.v0.1',generated_at:'2026-05-14',topic:'finerenone',summary:{new_publications_since_anchor:1,new_trial_updates_since_anchor:69,verdict:'Update watch triggered'}};
+  const l=E.fromEvidenceOs(rep); assert.equal(l.newPublications,1); assert.equal(l.newTrialUpdates,69); assert.equal(l.generated,'2026-05-14');
+  assert.equal(E.fromEvidenceOs({}),null); assert.equal(E.fromEvidenceOs(null),null); assert.equal(E.fromEvidenceOs({schema:'other',summary:{}}),null);
+  const s=E.blank(); s.living=l; const c=E.check(s).find(x=>/Evidence watch/.test(x.text)); assert.equal(c.level,'warn'); assert.match(c.text,/anchor date may differ/);
+  s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:0,new_trial_updates_since_anchor:0}}); const z=E.check(s).find(x=>/Evidence watch/.test(x.text)); assert.equal(z.level,'note'); assert.match(z.text,/does not show the search was complete/);
+  s.living=E.fromEvidenceOs({...rep,summary:{new_publications_since_anchor:'x'}}); assert.match(E.check(s).find(x=>/Evidence watch|no counts/.test(x.text)).text,/no counts/);
+  assert.doesNotMatch(E.toHtml(Object.assign(E.blank(),{living:E.fromEvidenceOs({...rep,topic:'<b>t</b>'})})),/<b>t/);
+});
