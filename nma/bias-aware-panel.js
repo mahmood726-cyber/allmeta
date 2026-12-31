@@ -58,7 +58,8 @@
     function computeNetwork(pg) {
       var dup = multiArm(pg.rows);
       if (dup.length) throw new Error("This network has multi-arm trials (" + dup.slice(0, 6).join(", ") + (dup.length > 6 ? ", and " + (dup.length - 6) + " more" : "") + "), and bias-aware analysis here needs independent two-arm comparisons, so nothing was calculated and nothing was approximated; enter each trial as one comparison or remove the multi-arm trials to run it.");
-      if (pg.rows.length > 60) throw new Error("This network has " + pg.rows.length + " comparisons. Above 60 the calculation would freeze the page, so it is not run here; use the pairwise view or fewer comparisons.");
+      // about 1 s at 120 comparisons and 20 s at 300: the whole-network calculation runs in the page itself
+      if (pg.rows.length > 120) throw new Error("This network has " + pg.rows.length + " comparisons. Above 120 the calculation can stop the page from responding, so it is not run here. Use the view of each comparison on its own, or the R package BAmeta.");
       var res = B.bamaNetwork(pg.rows.map(function (r) { return { t1: r.t1, t2: r.t2, y: r.y, se: r.se }; }), pg.names.length, {});
       var bTop = 0;
       res.contrasts.forEach(function (c) { var m = c.maxBiasForSignificance.exact; if (isFinite(m) && m > bTop) bTop = m; });

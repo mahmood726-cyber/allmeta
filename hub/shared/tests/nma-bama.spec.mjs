@@ -100,3 +100,28 @@ test("nma bias panel: pairwise view equals the pairwise engine; a loop-free netw
   }
   expect(errs).toEqual([]);
 });
+
+test("nma bias panel: a larger b typed by hand widens the slider, awkward names work, a very large network is refused in a sentence", async ({ page }) => {
+  const errs = watch(page);
+  await page.goto("/nma/index.html");
+  await page.click("#btn-example"); await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 10 comparisons");
+  await page.fill("#bm-bnum", "bad"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).toContainText("not a number");
+  await page.fill("#bm-bnum", "50"); await page.locator("#bm-bnum").dispatchEvent("change");
+  await expect(page.locator("#bm-status")).not.toContainText("not a number");
+  expect(await page.evaluate(() => [Number(document.getElementById("bm-b").max), Number(document.getElementById("bm-b").value), window.__almBamaLast().b])).toEqual([50, 50, 50]);
+  // study and treatment names that are also JavaScript property names
+  await page.fill("#f-data", "constructor, A, B, 0.1, 0.1\n__proto__, A, toString, 0.2, 0.1\nS3, B, toString, 0.15, 0.1");
+  await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 3 comparisons among 3 treatments");
+  // one input event, as a paste gives (fill sends one per line, and the page analyses the data at each)
+  const paste = (t) => page.evaluate((v) => { const e = document.getElementById("f-data"); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, t);
+  const net = (n) => Array.from({ length: n }, (_, j) => `S${j}, T${j % 10}, T${(j + 1 + (j % 3)) % 10}, ${(Math.sin(j) * 0.4).toFixed(3)}, 0.2`).join("\n");
+  await paste(net(100)); await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("Calculated for 100 comparisons among 10 treatments", { timeout: 20000 });
+  await paste(net(121)); await page.click("#btn-run"); await page.click("#bm-run");
+  await expect(page.locator("#bm-status")).toContainText("This network has 121 comparisons");
+  expect(await page.locator("#bm-out table").count()).toBe(0);
+  expect(errs).toEqual([]);
+});
