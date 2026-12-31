@@ -8,7 +8,8 @@
 #   dampack::calculate_icers / calc_exp_loss / ceac - the ICER of the PSA means, the exp. loss at the best strategy (= EVPI), P(cost-effective);
 #   BCEA::bcea + evi - EVPI and CEAC from the same PSA draws (two strategies);
 #   voi::evppi         - EVPPI of the pooled log effect (WTP 30000), against an independent hand-coded mgcv regression EVPPI
-#                        (voi's default is gam te(x, bs = "cr")), and bounded 0 <= EVPPI <= EVPI (the page has no EVPPI of its own).
+#                        (voi's default is gam te(x, bs = "cr")), against the
+#                        page's own evppi.js on the same draws (loose: with 400 draws the page's estimate alone varies by an SD of 6 to 15% of the EVPI), and bounded 0 <= EVPPI <= EVPI.
 # Every check prints PASS/FAIL with the largest difference. A package that is missing or will not load prints SKIP, never PASS;
 # a comparison that cannot be computed (NA) is a FAIL.
 suppressPackageStartupMessages(library(jsonlite))
@@ -19,7 +20,7 @@ have <- function(p) tryCatch({ loadNamespace(p); TRUE }, error = function(e) { w
 ok_if <- function(d, tol) isTRUE(is.finite(d) && d < tol)   # NA / NaN / Inf is a failure, never a pass
 installed <- function(p) tryCatch(as.character(packageVersion(p)), error = function(e) "not installed")
 cat(R.version.string, "\n")
-for (p in c("heemod", "dampack", "BCEA", "voi", "mgcv", "jsonlite")) cat(sprintf("%-9s installed %-12s %s\n", p, installed(p), if (have(p)) "loads" else paste0("DOES NOT LOAD: ", gsub("\\s+", " ", why[[p]]))))
+for (p in c("heemod", "dampack", "BCEA", "voi", "mgcv", "jsonlite")) cat(sprintf("%-9s installed %-12s %s\n", p, installed(p), if (have(p)) "loads" else paste0("DOES NOT LOAD: ", gsub("[A-Za-z]:[^' ]*/(?=[^/]+/libs/)", "<R library>/", gsub("\\s+", " ", why[[p]]), perl = TRUE))))
 cat("heemod counting names \"beginning\"/\"end\"/\"life-table\" are the ones used below; they are right from heemod 0.14.0 (installed:", installed("heemod"), ")\n")
 # ---- heemod: deterministic cases ----
 if (have("heemod")) {
@@ -88,7 +89,7 @@ for (i in seq_along(fx$psa)) {
     pc <- b$ceac[match(wtp, b$k)]; d <- max(abs(pc - ceac_page)); rec(paste0("psa ", i, " CEAC vs BCEA ceac"), "BCEA", ok_if(d, 1e-12), d)
   } else rec(paste0("psa ", i, " BCEA (package not available; nothing compared)"), "BCEA", NA, NA)
   if (have("voi")) {
-    # EVPPI of the pooled log effect at WTP 30000. The page has no EVPPI of its own, so the reference is the same regression estimator
+    # EVPPI of the pooled log effect at WTP 30000. First reference: the same regression estimator
     # coded by hand (voi's default for one parameter is mgcv::gam(nb ~ te(x, bs = "cr")), fitted per strategy), and the value must lie
     # between 0 and the EVPI at the same WTP.
     k0 <- 30000; ik <- match(k0, wtp)
