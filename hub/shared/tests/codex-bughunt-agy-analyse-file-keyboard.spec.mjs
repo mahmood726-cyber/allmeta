@@ -4,15 +4,13 @@ import { test, expect } from '@playwright/test';
 test('analyse-my-data: "choose a file" is reachable and operable by keyboard', async ({ page }) => {
   await page.goto('/analyse-my-data/index.html');
   await page.locator('#data').focus();
-  let reached = false;
-  for (let i = 0; i < 15 && !reached; i++) {
-    await page.keyboard.press('Tab');
-    reached = await page.evaluate(() => {
-      const a = document.activeElement;
-      return !!a && (a.id === 'file' || (a.tagName === 'LABEL' && a.htmlFor === 'file'));
-    });
-  }
-  expect(reached, 'Tab should reach the file picker control').toBe(true);
+  // The picker stands just before the data box. Going round the page with Tab depends on the browser (Firefox leaves for its toolbar).
+  await page.keyboard.press('Shift+Tab');
+  const reached = await page.evaluate(() => {
+    const a = document.activeElement;
+    return !!a && (a.id === 'file' || (a.tagName === 'LABEL' && a.htmlFor === 'file'));
+  });
+  expect(reached, 'Shift+Tab from the data box should reach the file picker control').toBe(true);
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 });
   await page.keyboard.press('Enter');
   await chooser;
