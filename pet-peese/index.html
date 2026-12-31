@@ -596,6 +596,11 @@
       if (rows.length < 3) {
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Need at least 3 studies.</td></tr>`;
         _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
+        // Too few studies leaves no earlier funnel behind, and the address must not keep the rows that were cleared.
+        document.getElementById("funnel").innerHTML = "";
+        if (window.alm && window.alm.urlState && window.__almSnapshot) {
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
+        }
         return;
       }
       const fe = fePool(rows);
