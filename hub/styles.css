@@ -645,7 +645,7 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
 
 .project-link-primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
 }
 
 .project-link-secondary {
