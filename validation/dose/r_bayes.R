@@ -20,13 +20,13 @@ for (cs in inp$cases) {
   net <- mbnma.network(df)
   fun <- switch(cs$bayes, loglin = dloglin(), emax = demax(emax = "rel", ed50 = "rel"), hill = dhill(emax = "rel", ed50 = "rel", hill = "rel"))
   t0 <- Sys.time()
-  fit <- mbnma.run(net, fun = fun, method = "common", n.iter = st$iter, n.burnin = st$iter %/% 2, n.thin = 2, n.chains = N_CHAIN, pd = "pv")
+  fit <- mbnma.run(net, fun = fun, method = "common", n.iter = st$iter, n.burnin = st$iter %/% 2, n.thin = 2, n.chains = N_CHAIN)
   cat(sprintf("== %s: MBNMAdose %s, R %s, JAGS chains=%d iter=%d burnin=%d thin=2 seed(set.seed)=%d, %.0fs\n", cs$name, as.character(packageVersion("MBNMAdose")), R.version.string, N_CHAIN, st$iter, st$iter %/% 2, st$seed, as.numeric(difftime(Sys.time(), t0, units = "secs"))))
-  print(fit$model.arg$priors)
+  print(fit$model.arg$priors); stopifnot(!is.null(fit$BUGSoutput))
   arr <- fit$BUGSoutput$sims.array; nm <- dimnames(arr)[[3]]
   cat("monitored:", paste(head(nm, 40), collapse = " "), "\n")
   agents <- as.character(net$agents); cat("agents:", paste(agents, collapse = ","), "\n")
-  getp <- function(stem, ag) { i <- match(ag, agents); k <- match(paste0(stem, "[", i, "]"), nm); if (is.na(k)) NULL else arr[, , k] }
+  getp <- function(stem, ag) { i <- match(ag, agents); for (st in stem) { k <- match(paste0(st, "[", i, "]"), nm); if (!is.na(k)) return(arr[, , k]) }; NULL }
   tgt <- cs$target; rows <- list()
   rhat <- fit$BUGSoutput$summary[, "Rhat"]; neff <- fit$BUGSoutput$summary[, "n.eff"]
   draws_eff <- list()
@@ -34,7 +34,7 @@ for (cs in inp$cases) {
     sc <- unique(scale[d$treatment == ag])
     doses <- unlist(pg$doses)
     eff <- function(dose) { x <- dose / sc
-      if (cs$bayes == "loglin") { b <- getp("beta.1", ag); return(b * log1p(x)) }
+      if (cs$bayes == "loglin") { b <- getp(c("rate", "beta.1"), ag); return(b * log1p(x)) }
       em <- getp("emax", ag); ed <- getp("ed50", ag); if (is.null(ed)) ed <- exp(getp("log.ed50", ag))
       if (cs$bayes == "emax") return(em * x / (ed + x))
       h <- getp("hill", ag); if (is.null(h)) h <- exp(getp("log.hill", ag))

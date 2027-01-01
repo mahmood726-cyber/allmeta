@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./limitations-helper.cjs');
-test('AUC of a log-linear curve over [0, 80] equals the analytic integral to 1e-6', async () => {
+test('AUC of a log-linear curve over [0, 80] equals the analytic integral to 1e-8', async () => {
   const p = await load();
   const api = p.ctx.__p61;
   api.state.freeBaseline = false;
@@ -16,5 +16,19 @@ test('AUC of a log-linear curve over [0, 80] equals the analytic integral to 1e-
   const st = api.computeStats({ A: fit }, { minDose: 0, maxDose: 80 }, 10, null).find(Boolean);
   const s = fit.shift; const F = d => (d + s) * Math.log((d + s) / s) - d;   // integral of log1p(d / s) from 0 to d
   const exact = fit.slope * (F(80) - F(0));
-  assert.ok(Math.abs(st.auc - exact) < 1e-6, `auc ${st.auc} vs analytic ${exact} (shift ${s}, slope ${fit.slope})`);
+  assert.ok(Math.abs(st.auc - exact) < 1e-8, `auc ${st.auc} vs analytic ${exact} (shift ${s}, slope ${fit.slope})`);
+});
+
+test('AUC of a Hill curve (dose^h, h = 1.74, not smooth at dose 0) over [0, 60] equals a very fine integral to 1e-8', async () => {
+  const p = await load();
+  const api = p.ctx.__p61;
+  api.state.freeBaseline = false;
+  const fit = { model: 'hill', e0: 0, emax: 2.09, ed50: 5.18, hill: 1.7446, n: 5, k: 3 };
+  api.state.treatments = ['A']; api.state.tau2ByTreatment = {}; api.state.data = [{ treatment: 'A', dose: 1, value: 0, weight: 1 }];
+  const st = api.computeStats({ A: fit }, { minDose: 0, maxDose: 60 }, 10, null).find(Boolean);
+  // reference: Simpson on 2e6 panels after the substitution dose = 60 u^2 (an independent grid)
+  const n = 2000000; let ref = 0;
+  for (let i = 0; i <= n; i++) { const u = i / n; ref += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * api.predictModel(fit, 60 * u * u) * 120 * u; }
+  ref /= 3 * n;
+  assert.ok(Math.abs(st.auc - ref) < 1e-8, `auc ${st.auc} vs ${ref}`);
 });
