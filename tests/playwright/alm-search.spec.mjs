@@ -30,8 +30,8 @@ test("fuzzy-title cross-source duplicate flagged; unrelated survives", async ({ 
   await hook(page);
   const out = await page.evaluate(() => {
     const recs = window.__almSearch.dedup([
-      { id: "a", source: "Crossref", title: "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction", authors: [] },
-      { id: "b", source: "OpenAlex", title: "Dapagliflozin in patients with heart failure and reduced ejection fraction.", authors: [] },
+      { id: "a", source: "Crossref", year: 2019, title: "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction", authors: [] },
+      { id: "b", source: "OpenAlex", year: 2019, title: "Dapagliflozin in patients with heart failure and reduced ejection fraction.", authors: [] },
       { id: "c", source: "OpenAlex", title: "Empagliflozin for chronic kidney disease", authors: [] },
     ]);
     return recs.map(r => ({ id: r.id, dup: r.dup }));
