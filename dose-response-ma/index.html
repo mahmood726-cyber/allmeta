@@ -220,11 +220,18 @@
     function parse(text, useMod) {
       var byStudy = Object.create(null), order = [], lines = String(text || "").split(/\r?\n/), sep = delimiter(lines);
       var indep = $("f-cov").value === "indep";
+      var numberCells = sep === "," ? [] : lines.flatMap(function (line, i) {
+        if (!line.trim() || line.trim().charAt(0) === "#") return [];
+        return csvRow(line, i + 1, sep).filter(function (cell, j) { return j !== 0 && j !== 6; });
+      });
+      var commaNumbers = numberCells.filter(function (v) { return /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(v); });
+      var mixedDecimals = commaNumbers.some(function (v) { return !/^[+-]?\d+,\d{3}([eE][+-]?\d+)?$/.test(v); }) ||
+        numberCells.some(function (v) { return /^[+-]?(\d+\.\d*|\.\d+)([eE][+-]?\d+)?$/.test(v); });
       lines.forEach(function (line, index) {
         var t = sep === "\t" ? line.replace(/^[ \r]+|[ \r]+$/g, "") : line.trim(); if (!t.trim() || t.trim().charAt(0) === "#") return;
         var row = index + 1, p = csvRow(t, row, sep);
-        if (sep === ";") p = p.map(function (cell, j) {
-          if (j !== 0 && j !== 6 && /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(cell))
+        if (sep !== ",") p = p.map(function (cell, j) {
+          if (mixedDecimals && j !== 0 && j !== 6 && /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(cell))
             inputError("Row " + row + ", column " + (j + 1), "ambiguous thousands-shaped comma number; use a decimal point and no thousands separators.");
           return j === 0 ? cell : decimalComma(cell);
         });
@@ -258,13 +265,15 @@
         study.rows.push({ dose: dose, cases: cases, n: n, logrr: logrr, se: se, type: type });
         if (!isFinite(study.mod) && isFinite(cov)) study.mod = cov;
       });
-      return order.map(function (id) {
+      var result = order.map(function (id) {
         var study = byStudy[id], where = "Row " + study.firstRow + " (study " + id + ")";
         if (!study.references) inputError(where + ", SE", "each study needs a reference row (SE blank or 0, logRR 0).");
         if (study.rows.length < 2) inputError(where + ", dose", "each study needs at least one non-reference dose.");
         if (useMod && !isFinite(study.mod)) inputError(where + ", covariate", "a number is required for meta-regression.");
         return { id: study.id, rows: study.rows, mod: study.mod };
       });
+      result.notes = commaNumbers.length && !mixedDecimals ? ["Comma numbers were read as decimal comma (three decimal places), not thousands separators."] : [];
+      return result;
     }
 
     // Used by the fractional polynomial panel (fracpol-panel.js) so that it reads the rows exactly as this page does.
@@ -443,7 +452,7 @@
         head += "<br>Test for non-linearity: χ² = " + fmt(r.waldNonlin.chi2, 2) + " on " + r.waldNonlin.df + " df, " + ptxt(r.waldNonlin.p) + ".";
       }
       $("headline").innerHTML = head;
-      var warnings = (r.warnings || []).slice();
+      var warnings = (r.warnings || []).concat(ui.studies.notes || []);
       var hi = r.doseRange[1], lo = r.doseRange[0];
       if (pd.some(function (d) { return d > hi || d < lo; })) warnings.push("Some requested doses lie outside the observed range (" + sig(lo, 4) + " to " + sig(hi, 4) + "); those predictions are extrapolations.");
       var msgs = warnings.map(function (w) { return "<div class='msg warn' role='status'>" + esc(w) + "</div>"; });

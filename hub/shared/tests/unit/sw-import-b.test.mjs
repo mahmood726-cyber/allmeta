@@ -15,9 +15,9 @@ function section(page, start, end, globals = {}) {
   return ctx;
 }
 
-test('gosh: a thousands comma cannot shift the moderator into the label', () => {
+test('gosh: numeric-field count rejects excess numbers but preserves numeric-leading labels', () => {
   const { parse } = section('gosh-metareg', '    function parse(text)', '    function fmt(');
-  const r = parse('0.2,0.1,1,000,A\n0.4,0.1,2000,B\n0.6,0.1,3000,C');
+  const r = parse('0.2,0.1,1,000,2,A\n0.4,0.1,2000,B\n0.6,0.1,3000,C');
   assert.equal(r.length, 2);
   assert.equal(r.bad.length, 1);
   assert.equal(r.bad[0].line, 1);
@@ -25,6 +25,10 @@ test('gosh: a thousands comma cannot shift the moderator into the label', () => 
   const good = parse('0.2,0.1,1000,Smith, 2010');
   assert.equal(good[0].mod, 1000);
   assert.equal(good[0].label, 'Smith, 2010');
+  const dated = parse('0.2,0.1,1000,2010, Smith');
+  assert.equal(dated.bad.length, 0);
+  assert.equal(dated[0].label, '2010, Smith');
+  assert.equal(dated[0].mod, 1000);
 });
 
 test('meta-regression: refuse thousands-shaped comma tokens in each numeric column', () => {
@@ -66,7 +70,7 @@ test('KM at-risk counts refuse percent with the offending line', () => {
   assert.equal(r[0].n, 10); assert.equal(r[1].n, 5);
 });
 
-test('single-arm: missing first data row is reported, only named headers are skipped', () => {
+test('single-arm: missing first data row is reported and textual headers are skipped', () => {
   const M = require(fileURLToPath(new URL('proportion-ma/single-arm.js', root)));
   for (const [type, bad, good, header] of [
     ['rate', 'A,NA,NA', 'B,2,100', 'study,events,time'],
@@ -91,4 +95,70 @@ test('lnM: missing first data row has an error record in both designs', () => {
     assert.equal(r[0].label, 'A'); assert.match(r[0].error, /not a number/);
     assert.equal(L.parseRows(header + '\n' + good, design).length, 1);
   }
+});
+
+
+test('single-arm: flexible headers and sample comment remain accepted; NA/NaN stays data', () => {
+  const M = require(fileURLToPath(new URL('proportion-ma/single-arm.js', root)));
+  for (const header of ['Study,Events,Person-years', 'study,events,person_time', 'study, deaths, person-years']) {
+    const r = M.parse(header + '\nB,2,100', 'rate');
+    assert.equal(r.errors.length, 0, header); assert.equal(r.rows.length, 1);
+  }
+  assert.equal(M.parse('Study,n,mean,std dev\nB,20,2,1', 'mean').errors.length, 0);
+  for (const token of ['NA', 'NaN', 'na', 'nan']) {
+    const r = M.parse('study,' + token + ',time\nB,2,100', 'rate');
+    assert.equal(r.errors.length, 1); assert.equal(r.errors[0].line, 1);
+  }
+});
+
+test('lnM: flexible headers in both designs; NA/NaN stays data', () => {
+  const L = require(fileURLToPath(new URL('effect-size-converter/lnm.js', root)));
+  for (const [design, header, good] of [
+    ['independent', 'study,mean1,sd1,n1,mean2,sd2,n2', 'B,10,2,20,8,2,20'],
+    ['paired', 'study,mean1,sd1,mean2,sd2,pairs,r', 'B,10,2,8,2,20,0.5']
+  ]) {
+    assert.equal(L.parseRows(header + '\n' + good, design).length, 1);
+    for (const token of ['NA', 'NaN']) {
+      const rows = L.parseRows(header.replace('mean1', token) + '\n' + good, design);
+      assert.equal(rows.length, 2); assert.match(rows[0].error, /not a number/);
+    }
+  }
+});
+
+for (const sep of [';', '\t']) {
+  test('meta-regression: consistent 3-place comma decimals with visible note (' + JSON.stringify(sep) + ')', () => {
+    const { parseStudies, readStudies } = section('meta-regression', '    function parseStudies(text)', '    function fit(studies, tau2)');
+    const text = ['A;1,234;0,100;2,500', 'B;2,500;0,200;3'].join('\n').replaceAll(';', sep);
+    const r = parseStudies(text);
+    assert.equal(r.warnings.length, 0); assert.equal(r.studies.length, 2);
+    assert.equal(r.studies[0].est, 1.234); assert.equal(r.studies[0].x, 2.5);
+    assert.match(readStudies(text).warnings.join(' '), /decimal comma/i);
+    for (const other of ['C;0,25;0,1;4', 'C;0.25;0.1;4']) {
+      assert.match(parseStudies(text + '\n' + other.replaceAll(';', sep)).warnings.join(' '), /Line 1.*ambiguous/i);
+    }
+  });
+  test('dose-response: consistent 3-place comma decimals with note (' + JSON.stringify(sep) + ')', () => {
+    const { parse } = section('dose-response-ma', '    function inputError(', '    function syncControls(', { window: {}, $: () => ({ value: 'indep' }) });
+    const text = 'A;0;10;100;0;0;ci\nA;1,234;10;100;2,500;0,100;ci'.replaceAll(';', sep);
+    const r = parse(text, false);
+    assert.equal(r[0].rows[1].dose, 1.234); assert.equal(r[0].rows[1].logrr, 2.5);
+    assert.match(r.notes.join(' '), /decimal comma/i);
+    for (const other of ['A;3;10;100;0,25;0,1;ci', 'A;3;10;100;0.25;0.1;ci']) {
+      assert.throws(() => parse(text + '\n' + other.replaceAll(';', sep), false), /Row 2.*ambiguous/i);
+    }
+  });
+}
+
+
+test('dose-response: parser note reaches the visible status message', () => {
+  const { parse } = section('dose-response-ma', '    function inputError(', '    function syncControls(', { window: {}, $: () => ({ value: 'indep' }) });
+  const studies = parse('A;0;10;100;0;0;ci\nA;1,234;10;100;2,500;0,100;ci', false);
+  const el = { innerHTML: '' };
+  section('dose-response-ma', '      var warnings = (r.warnings || [])', '      $("coef-body").innerHTML', {
+    r: { warnings: [], doseRange: [0, 2], excluded: [], names: [] },
+    ui: { studies }, pd: [], preds: [], xref: 0, modValue: 0,
+    esc: String, convergenceCheck: () => null, covarianceComparison: () => null,
+    covarianceNote: () => '', $: () => el
+  });
+  assert.match(el.innerHTML, /role='status'.*decimal comma/i);
 });

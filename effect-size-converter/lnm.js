@@ -196,9 +196,10 @@
       if (raw.trim() === "") return;
       const cells = (raw.includes("\t") ? raw.split("\t") : raw.split(/[,;]/)).map(c => c.trim());
       const isFirst = first; first = false;
-      if (isFirst && cells.length === cols.length + 1 && /^(study|label)$/i.test(cells[0]) &&
-          cells.slice(1).every((c, j) => c.toLowerCase() === cols[j] ||
-            (design === "paired" && cols[j] === "n1" && c.toLowerCase() === "pairs"))) return;
+      const namedHeader = /^(study|label)$/i.test(cells[0]) && cells.slice(1).every((c, j) =>
+        c.toLowerCase() === cols[j] || (design === "paired" && cols[j] === "n1" && c.toLowerCase() === "pairs"));
+      if (isFirst && cells.length === cols.length + 1 && (namedHeader ||
+          cells.slice(1).every(c => !NUM.test(c) && !/^(na|nan)$/i.test(c)))) return;
       const row = { line: i + 1, label: cells[0] || "Row " + (i + 1) };
       if (cells.length !== cols.length + 1) row.error = "expected " + (cols.length + 1) + " columns (study, " + shown + "), found " + cells.length + ".";
       else {
