@@ -18,7 +18,7 @@ const pte = () => load('personalised-te/index.html', ['NUM', 'MISSING'], ['isNam
 const seq = () => load('sequential-ma/index.html', ['NUMBER_CELL'], ['cell', 'parse']);
 
 test('personalised-te: a 4th column headed se / sd / ci_width is refused (the numbers would be read as variances)', () => {
-  for (const h of ['se', 'SE', 'Std err', 'sd', 'ci_width', 'half-width']) {
+  for (const h of ['se', 'SE', 'seTE', 'Std err', 'sd', 'ci_width', 'half-width']) {
     const r = pte().parse('study,subgroup,yi,' + h + '\nA,all,1,0.2\nB,all,2,0.4');
     assert.ok(r.errors.some((e) => /line 1/.test(e) && /variance/.test(e)), h + ': ' + JSON.stringify(r.errors));
   }

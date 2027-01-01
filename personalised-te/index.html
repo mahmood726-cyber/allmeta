@@ -117,7 +117,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
         if (isFirst && isName(parts[2]) && isName(parts[3])) {   // header
           // The fourth column is read as a variance. A heading that names a standard error, SD or interval width says the numbers are not variances.
           var h4 = parts[3].toLowerCase().replace(/[^a-z0-9]/g, "");
-          if (/^(se|sei|sey|stderr|stderror|standarderror|sd|stddev|standarddeviation|ciwidth|width|halfwidth|cihalfwidth)$/.test(h4)) errors.push("line " + (i + 1) + ": the fourth column is headed \"" + parts[3] + "\" but this page reads a variance (vi). Square a standard error (se x se) before pasting it here.");
+          if (/^(se|sei|sey|sete|stderr|stderror|standarderror|sd|stddev|standarddeviation|ciwidth|width|halfwidth|cihalfwidth)$/.test(h4)) errors.push("line " + (i + 1) + ": the fourth column is headed \"" + parts[3] + "\" but this page reads a variance (vi). Square a standard error (se x se) before pasting it here.");
           continue;
         }
         if (!parts[0] || !parts[1]) { errors.push("line " + (i + 1) + ": no " + (!parts[0] ? "study" : "subgroup") + " label"); continue; }
