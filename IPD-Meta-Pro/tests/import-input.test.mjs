@@ -38,6 +38,7 @@ test('the CSV exports keep ten significant digits of Effect and SE', () => {
   const f = (d, n) => (d === 'full' ? String(Number(n.toPrecision(10))) : n.toFixed(d));
   assert.equal(f('full', 0.00123456789), '0.00123456789');
   assert.equal(f('full', -0.6931471805599453), '-0.6931471806');
+});
 test('a censoring-flag column is not read as the event column', () => {
   const c2 = vm.createContext({});
   const i = text.indexOf('function ipdMainInputIssues(');
