@@ -439,7 +439,8 @@
         warnings.push("Records excluded at screening (" + s.excludedScreen + ") exceeds records screened (" + s.screened + ").");
       }
       const split = (s.removedDup || 0) + (s.removedAuto || 0) + (s.removedOther || 0);
-      if (entered("removedDup", "removedAuto", "removedOther", "removed") && split !== s.removed) {
+      // The split is optional and its boxes start at 0, so a split of 0 means "not given", not a mismatch.
+      if (split && split !== s.removed) {
         warnings.push("The split of removed records adds to " + split + " but the total removed before screening is " + s.removed + ".");
       }
       const otherFound = (s.websites || 0) + (s.organisations || 0) + (s.citations || 0);

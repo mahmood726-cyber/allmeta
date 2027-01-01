@@ -29,13 +29,16 @@ for (const [name, changes, pattern, blank] of [
   ['screening',{db:10},/Records screened/, 'screened'],
   ['seeking',{db:10,screened:10},/Reports sought \(0\)/, 'sought'],
   ['assessment',{sought:10},/Reports assessed \(0\)/, 'assessed'],
-  ['removed split',{removed:10},/split of removed/, 'removedDup'],
   ['other assessment',{websites:10,otherSought:10},/Other methods: reports assessed \(0\)/, 'otherAssessed'],
   ['included reports',{reports:1},/Reports of included studies \(1\) should equal/, 'assessed'],
 ]) test('PRISMA reconciles explicit zero: ' + name, () => {
   const state = {...zero(),...changes,_blank:[]};
   assert.ok(validate(state).some(w => pattern.test(w)), JSON.stringify(validate(state)));
   assert.ok(!validate({...state,_blank:[blank]}).some(w => pattern.test(w)), 'blank is not zero');
+});
+test('PRISMA removal split: optional, its boxes start at 0, and checked once given', () => {
+  assert.ok(!validate({...zero(),removed:10,_blank:[]}).some(w => /split of removed/.test(w)));
+  assert.ok(validate({...zero(),removed:10,removedDup:4,_blank:[]}).some(w => /split of removed/.test(w)));
 });
 test('PRISMA consistent explicit zeros have no warnings', () => assert.equal(validate({...zero(),_blank:[]}).length,0));
 const power = functions('powerma/index.html', 'function qnorm(', 'function clearResult(', 'sampleSize,inputError');
@@ -79,7 +82,8 @@ test('PowerMA page renders whole arms and clears results for D2 below I2', () =>
   const values = {outcome:'continuous',alpha:'0.05',power:'0.8',ratio:'1',md:'0.2','sd-c':'1',i2:'0',d2:'0'};
   const elements = {}, listeners = {};
   const el = id => elements[id] ||= {value:values[id] || '',innerHTML:'',style:{},
-    addEventListener(event,fn) { listeners[id+event]=fn; },insertAdjacentHTML() {}};
+    addEventListener(event,fn) { listeners[id+event]=fn; },insertAdjacentHTML() {},
+    textContent:'',querySelector:()=>null};
   const ctx = vm.createContext({document:{getElementById:el,querySelector:()=>null,addEventListener() {}},setTimeout() {}});
   ctx.window=ctx;
   const script = [...read('powerma/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('function sampleSize('))[1];
