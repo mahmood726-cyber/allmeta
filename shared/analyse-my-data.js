@@ -723,10 +723,11 @@
       // A variance under an SE heading cannot be told from a small SE by value. A variance is the square of the SE, so with typical effects (0.1 to 1)
       // and SEs (0.1 to 0.5) reading it as an SE makes every study look very precise: the median |effect| / "SE" is far above what independent
       // studies give. A notice only (the analysis is unchanged, nothing is refused): on 15 published datasets and 5 stored paper tables it never fired
-      // on a table as given, and fired on 4 of the 15 when their SE column was replaced by its square, so it is a partial check, not a test.
+      // on a table as given, and fired on 4 of the 15 when their SE column was replaced by its square, so it is a partial check, not a test. Single-group
+      // results do reach it as given (6 of 7 published sets tried in metafor: log odds of an event, rates, means, reliabilities), so it is information, not a warning.
       if (m.se !== undefined && !badse.length) {
         var zs = []; each(function (r) { var e = g(r, "est"), se = g(r, "se"); if (isFinite(e) && se > 0) zs.push(Math.abs(e) / se); });
-        if (zs.length >= 5) { var zm = median(zs); if (zm > 6) add("warn", "SE_MAY_BE_VARIANCE", "The typical effect is " + zm.toFixed(1) + " times its standard error (median over " + zs.length + " studies). That is unusually precise for independent studies. If column '" + table.headers[m.se] + "' holds variances, not standard errors (SE = square root of the variance), the weights and the summary are wrong. Nothing was changed."); }
+        if (zs.length >= 5) { var zm = median(zs); if (zm > 6) add("info", "SE_MAY_BE_VARIANCE", "The typical effect is " + zm.toFixed(1) + " times its standard error (median over " + zs.length + " studies). That is common for single-group results (a prevalence, a rate, a mean, a reliability) but unusual when two groups are compared. If column '" + table.headers[m.se] + "' holds variances, not standard errors (SE = square root of the variance), the weights and the summary are wrong. Nothing was changed."); }
       }
     }
     if (type === "effect-ci") {
