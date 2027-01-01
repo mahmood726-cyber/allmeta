@@ -14,6 +14,35 @@ permissions:
 
 jobs:
   dose:
+    name: dose
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q build-essential gfortran libblas-dev liblapack-dev libcurl4-openssl-dev libssl-dev libxml2-dev libharfbuzz-dev libfribidi-dev libtiff-dev libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev
+      - name: Install R packages
+        run: Rscript -e 'install.packages(c("jsonlite", "metafor", "Hmisc")); for (p in c("jsonlite","metafor","Hmisc")) stopifnot(requireNamespace(p))'
+      - name: Run (joint fits, rank probabilities, SUCRA)
+        shell: bash
+        run: python validation/dose/run_dose.py --mode det --out "$RUNNER_TEMP/dose" --boot 2000 2>&1 | tee "$RUNNER_TEMP/dose.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-dose-${{ github.sha }}
+          path: ${{ runner.temp }}/dose*
+  dose-bayes:
+    name: dose-bayes
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -28,15 +57,31 @@ jobs:
         with:
           r-version: '4.6.0'
           use-public-rspm: true
-      - name: JAGS and system libraries
-        run: sudo apt-get update -q && sudo apt-get install -y -q jags libcurl4-openssl-dev libssl-dev libxml2-dev libharfbuzz-dev libfribidi-dev libtiff-dev libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev
-      - name: Install R packages
-        run: Rscript -e 'install.packages(c("remotes", "jsonlite", "metafor", "Hmisc", "coda")); remotes::install_version("rjags", "4-15", upgrade = "never"); remotes::install_version("R2jags", "0.7-1", upgrade = "never"); install.packages(c("MBNMAdose", "dosresmeta")); for (p in c("jsonlite","metafor","Hmisc","coda","rjags","MBNMAdose")) stopifnot(requireNamespace(p))'
-      - name: Run
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q build-essential gfortran libblas-dev liblapack-dev libcurl4-openssl-dev libssl-dev libxml2-dev libharfbuzz-dev libfribidi-dev libtiff-dev libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev
+      - name: Build JAGS 5 (the runner's apt JAGS is 4.3.2; current rjags / R2jags need 5.x)
         shell: bash
-        run: python validation/dose/run_dose.py --out "$RUNNER_TEMP/dose" --boot 2000 2>&1 | tee "$RUNNER_TEMP/dose.log"
+        run: |
+          set -x
+          for v in 5.0.0 5.0.1 5.1.0 5.0.2; do
+            for base in "https://downloads.sourceforge.net/project/mcmc-jags/JAGS/5.x/Source" "https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Source"; do
+              if curl -fsSL -o jags.tgz "$base/JAGS-$v.tar.gz" && tar tzf jags.tgz >/dev/null 2>&1; then echo "got JAGS $v from $base"; break 2; fi
+            done
+          done
+          test -s jags.tgz
+          tar xzf jags.tgz && cd JAGS-* && ./configure --prefix=/usr/local >/dev/null && make -j"$(nproc)" >/dev/null && sudo make install >/dev/null && sudo ldconfig
+          /usr/local/bin/jags -v < /dev/null | head -3 || true
+      - name: Install R packages
+        run: |
+          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
+          Rscript -e 'install.packages(c("jsonlite", "coda", "rjags", "R2jags", "MBNMAdose")); for (p in c("jsonlite","coda","rjags","MBNMAdose")) stopifnot(requireNamespace(p))'
+      - name: Run (page vs MBNMAdose)
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: /usr/local/lib
+        run: python validation/dose/run_dose.py --mode bayes --out "$RUNNER_TEMP/dose" --boot 50 2>&1 | tee "$RUNNER_TEMP/dose.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: validation-dose-${{ github.sha }}
+          name: validation-dose-bayes-${{ github.sha }}
           path: ${{ runner.temp }}/dose*

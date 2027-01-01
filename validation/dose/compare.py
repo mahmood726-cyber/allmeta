@@ -7,12 +7,11 @@ DET_TOL = 1e-6
 # Differences that were investigated and are not page faults: check id -> reason (printed, counted separately, never silent).
 EXPLAINED = {}
 out = sys.argv[1]
+MODE = sys.argv[2] if len(sys.argv) > 2 else 'det'  # det: deterministic + bootstrap rows; bayes: MBNMAdose rows
 cases = json.load(open(f'{out}/cases.json'))
-det = json.load(open(f'{out}/det.json'))
-try: boot = json.load(open(f'{out}/boot.json'))
-except Exception: boot = None
-try: bayes = json.load(open(f'{out}/bayes.json'))
-except Exception: bayes = {}
+det = json.load(open(f'{out}/det.json')) if MODE == 'det' else {}
+boot = json.load(open(f'{out}/boot.json')) if MODE == 'det' else None
+bayes = json.load(open(f'{out}/bayes.json')) if MODE == 'bayes' else {}
 
 rows = []  # (panel, id, status, text)
 def undefined(v): return v is None or (isinstance(v, str) and v.strip().lower() in ('nan', 'na', 'inf', 'infinity', '-infinity', 'undefined', '')) or (isinstance(v, float) and not math.isfinite(v))
@@ -26,7 +25,7 @@ def cmp_abs(panel, cid, page, r, tol=DET_TOL):
         rec(panel, cid, pu and ru, f'page={page} R={r} ({"both undefined" if pu and ru else "UNDEFINED on one side only"})'); return
     d = abs(float(page) - float(r)); rec(panel, cid, d <= tol, f'page={float(page):.10g} R={float(r):.10g} |diff|={d:.3g} tol={tol:g}')
 
-for c in cases['cases']:
+for c in (cases['cases'] if MODE == 'det' else []):
     nm = c['name']; R = det.get(nm, {})
     if 'error' in c or 'error' in R:
         rec(nm, 'run', False, f'page error={str(c.get("error"))[:200]} R error={R.get("error")}'); continue
