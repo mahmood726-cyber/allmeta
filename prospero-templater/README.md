@@ -6,6 +6,8 @@ Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/prospero-templater/
 
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
 ## When to use
 
 Fill the registration fields, update the preview, and copy or download a Markdown submission draft. This prepares text for registration; it does not submit it to PROSPERO.
@@ -23,3 +25,5 @@ node --test hub/shared/tests/unit/r3d-file-workflows.test.mjs
 ```
 
 These checks execute the page's JavaScript with a stub DOM; native clipboard and download behavior are not covered.
+
+<!-- ALM-AUTO-README-END -->

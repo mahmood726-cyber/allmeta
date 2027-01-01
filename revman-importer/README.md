@@ -6,6 +6,8 @@ Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/revman-importer/
 
+<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
+
 ## When to use
 
 Open a local RevMan .rm5 or .rm6 file, inspect its comparisons, and select an outcome to send to another tool.
@@ -23,3 +25,5 @@ node --test hub/shared/tests/unit/r3d-file-workflows.test.mjs
 ```
 
 This command checks the documented bus integration against the page source; it does not exercise RevMan file parsing in a browser.
+
+<!-- ALM-AUTO-README-END -->

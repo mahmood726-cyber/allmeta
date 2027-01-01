@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {webcrypto} from 'node:crypto';
 const require = createRequire(import.meta.url);
@@ -120,12 +121,36 @@ test('F4 invalid signatures/chains and declined restore leave outputs unchanged;
   p.c.state.outputs.protocol={};await p.click('btn-sign');assert.equal(p.downloads[0],'review-2030-12-31.reviewbundle.json');
 });
 
-function article(studies){const p=env();p.c.MaStudies={read:()=>studies};p.run(read('shared/ma-core.js'));p.run(read('synthesis-journal/synthesis-journal.js'));return p.el('article').innerHTML;}
-test('F6 citation year is current and article ID reflects content rather than study count',()=>{
+function journal(studies, stamp={}) {
+  const p=env();p.c.MaStudies={read:()=>studies};
+  p.c.MaPooled={read:()=>[{pointEstimate:0.2,ciLo:0.1,ciHi:0.3,k:1,scale:'linear',...stamp}]};
+  p.run(read('shared/ma-core.js'));p.run(read('synthesis-journal/synthesis-journal.js'));return p;
+}
+const article=(studies,stamp)=>journal(studies,stamp).el('article').innerHTML;
+const contentHash=h=>h.match(/Content hash: (ALM-[a-f0-9]{16})\b/)?.[1];
+test('F6 undated data says year not stated, independent of viewing year',()=>{
+  const p=journal([{label:'A',est:0.2,se:0.1}]);
+  const html=p.el('article').innerHTML;
+  assert.match(html,/living dashboard\), year not stated\./);
+  assert.match(html,/\u00a9 year not stated/);assert.doesNotMatch(html,/2030|Article ID/);
+  p.c.Date=class extends Date {getFullYear(){return 2040;}};p.click('btnRefresh');
+  assert.equal(p.el('article').innerHTML,html);
+});
+test('F6 source stamps supply the citation year; invalid dates do not',()=>{
+  const a=[{label:'A',est:0.2,se:0.1}];
+  for(const stamp of [{asOf:'2024-12-31T23:30:00-02:00'},{builtAt:'2024-02-29'}]) {
+    const html=article(a,stamp);assert.match(html,/living dashboard\), 2024\./);assert.match(html,/\u00a9 2024/);
+  }
+  for(const asOf of ['', 'not a date', '2023-02-29', '2024-13-01'])
+    assert.match(article(a,{asOf}),/living dashboard\), year not stated\./);
+});
+test('F6 64-bit content hash is deterministic, order independent and changes with content; PDF uses same article',()=>{
   const a=[{label:'A',est:0.2,se:0.1}],b=[{label:'B',est:0.3,se:0.1}];
-  const html=article(a);assert.match(html,/living dashboard\), 2030\./);assert.match(html,/© 2030/);
-  const id=h=>h.match(/Article ID: (ALM-[a-z0-9]+)/i)?.[1];assert.ok(id(html));assert.notEqual(id(html),id(article(b)));assert.equal(id(html),id(article(a)));
-  assert.equal(id(html),id(article([{se:0.1,est:0.2,label:'A'}])),'object key order does not change identity');
+  const p=journal(a),html=p.el('article').innerHTML;assert.ok(contentHash(html));
+  assert.notEqual(contentHash(html),contentHash(article(b)));assert.equal(contentHash(html),contentHash(article(a)));
+  assert.equal(contentHash(html),contentHash(article([{se:0.1,est:0.2,label:'A'}])));
+  let printed;p.c.print=()=>{printed=p.el('article').innerHTML;};p.click('btnPrint');
+  assert.equal(printed,html);assert.doesNotMatch(printed,/Article ID/);
 });
 
 test('F7 umbrella export deduplicates study IDs; duplicate labels warn without merging reviews',async()=>{
@@ -176,4 +201,31 @@ test('F5 a shared protocol does not overwrite the local author draft',async()=>{
   const p=env(store);p.c.location.hash='#p=shared';p.c.AlmUrlPack={unpack:async()=>({admin:{title:'Shared'}})};p.run(read('shared/protocol-schema.js'));
   p.run(inline('protocols/index.html'));await new Promise(r=>setImmediate(r));p.click('btn-export-json');
   assert.equal(JSON.parse(await p.blobs[0].text()).admin.title,'Shared');assert.equal(JSON.parse(store.get('protocols-draft-v1')).admin.title,'Local');
+});
+
+// Run the real Python generator with its real catalog inputs, only in a temporary directory.
+test('F8 regeneration preserves corrected claims and restored auto blocks',()=>{
+  for(const app of ['revman-importer','prospero-templater']) env().run(inline(app+'/index.html'));
+  const script = `
+import importlib.util, json, tempfile
+from pathlib import Path
+spec=importlib.util.spec_from_file_location('readmes','scripts/gen_app_readmes.py')
+g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
+data=g._load_data(); out={}
+with tempfile.TemporaryDirectory() as tmp:
+ for app in ['revman-importer','prospero-templater']:
+  p=Path(tmp)/app;p.write_text((g.ROOT/app/'README.md').read_text(encoding='utf-8'),encoding='utf-8')
+  args=(p,app,data['catalog'][app],data['citations'].get(app,[]),data['hero'].get(app))
+  lock={};g.process_readme(*args,lock,force=True);first=p.read_text(encoding='utf-8')
+  assert g.process_readme(*args,lock)=='SKIP (no change)'
+  out[app]=first
+print(json.dumps(out))
+`;
+  const r=spawnSync('python',['-B','-c',script],{cwd:root,encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr);
+  for(const [app,md] of Object.entries(JSON.parse(r.stdout))){
+    assert.doesNotMatch(md,/producedBy|Click.*Cite as|Click.*Verify in R|python -m pytest tests\//);
+    assert.equal((md.match(/ALM-AUTO-README-BEGIN/g)||[]).length,1);
+    assert.equal(md,read(app+'/README.md'),'checked-in README must match regenerated output');
+  }
 });

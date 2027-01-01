@@ -112,7 +112,8 @@
       p = tagList.length > 1 ? null : pooled(studies, scale);   // no producer estimate -> compute + label it; never across measures
     }
     return { demo: false, scale: scale, measure: measure, notes: notes, measureStated: measureStated, logScale: logScale,
-      title: pl && pl.label ? pl.label : "Evidence synthesis", deck: "", studies: studies, pooled: p };
+      title: pl && pl.label ? pl.label : "Evidence synthesis", deck: "", studies: studies, pooled: p,
+      asOf: pl && pl.asOf, builtAt: pl && pl.builtAt };
   }
 
   // Random-effects pool (REML via ma-core) — only used when the bus carries no
@@ -294,16 +295,32 @@
     document.getElementById("article").innerHTML = html;
   }
 
-  // A short content identifier, not a signature. Sort object keys so insertion order does not change it.
-  function contentId(data) {
+  // A 64-bit non-cryptographic content hash, not an article identity or signature. Sort object keys so insertion order does not change it.
+  function contentHash(data) {
     function canonical(value) {
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
       if (value && typeof value === 'object') return '{' + Object.keys(value).sort().filter(function (k) { return value[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + canonical(value[k]); }).join(',') + '}';
       return JSON.stringify(value);
     }
-    var text = canonical(data), hash = 2166136261;
-    for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
-    return (hash >>> 0).toString(16).padStart(8, '0');
+    var text = canonical(data), hash = 2166136261, hash2 = 2246822507;
+    for (var i = 0; i < text.length; i++) {
+      hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+      hash2 = Math.imul(hash2 ^ text.charCodeAt(i), 3266489909);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0') + (hash2 >>> 0).toString(16).padStart(8, '0');
+  }
+  // Only data-carried ISO dates supply a year; never use the viewing clock or app build.
+  function dataYear(d) {
+    var stamps = [d.asOf, d.builtAt];
+    for (var i = 0; i < stamps.length; i++) {
+      var stamp = stamps[i];
+      if (typeof stamp !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(stamp)) continue;
+      var day = new Date(stamp.slice(0, 10) + "T00:00:00Z");
+      if (!isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== stamp.slice(0, 10)) continue;
+      if (!isFinite(Date.parse(stamp))) continue;
+      return stamp.slice(0, 4);
+    }
+    return "year not stated";
   }
   function render() {
     var d = readBuses();
@@ -325,7 +342,7 @@
 
     var html = "";
     html += '<div class="letterhead"><span class="wordmark">Synthēsis</span>'
-      + '<span class="issue-line">Living Evidence Synthesis<br>Article ID: ALM-' + contentId(d) + ' · ' + (d.demo ? "DEMONSTRATION" : "Living dashboard") + '<br>DOI: not yet assigned</span></div>';
+      + '<span class="issue-line">Living Evidence Synthesis<br>Content hash: ALM-' + contentHash(d) + ' · ' + (d.demo ? "DEMONSTRATION" : "Living dashboard") + '<br>DOI: not yet assigned</span></div>';
     html += '<p class="kicker">Systematic review &amp; meta-analysis</p>';
     html += '<h1 class="title">' + esc(d.title) + "</h1>";
     if (d.deck) html += '<p class="deck">' + esc(d.deck) + "</p>";
@@ -387,10 +404,10 @@
     if (d.demo) html += '<p class="integrity">Demonstration data — not a real synthesis. The “included studies” above are illustrative labels.</p>';
 
     // Open access + how to cite
-    var yearGuess = new Date().getFullYear();
+    var year = dataYear(d);
     html += '<div class="howtocite"><h3>How to cite</h3><div class="cite">Ahmadmeta living evidence synthesis. <i>'
-      + esc(d.title) + "</i>. Synthēsis (living dashboard), " + yearGuess + ". DOI: not yet assigned.</div></div>";
-    html += '<div class="oa"><span>© ' + yearGuess + " · CC BY 4.0 (diamond open access). Figures and numbers traced to the synthesis data.</span>"
+      + esc(d.title) + "</i>. Synthēsis (living dashboard), " + year + ". DOI: not yet assigned.</div></div>";
+    html += '<div class="oa"><span>© ' + year + " · CC BY 4.0 (diamond open access). Figures and numbers traced to the synthesis data.</span>"
       + '<span style="text-align:right">Published in <b>Synthēsis</b> · synthesis-medicine.org</span></div>';
 
     document.getElementById("article").innerHTML = html;
