@@ -145,7 +145,7 @@
       (s.match(/-?\d[\d.eE+\-]*/g) || []).forEach(function (m) { var x = parseFloat(m); if (isFinite(x)) out.push(x); });
       return { values: out, skipped: skipped, error: null };
     }
-    function fmtP(p) { return p < 1e-4 ? p.toExponential(1) : p.toFixed(4); }
+    function fmtP(p) { return p === 0 ? "< 0.0001" : p < 1e-4 ? p.toExponential(1) : p.toFixed(4); }
     function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + "</span></div>"; }
 
     function run() {
