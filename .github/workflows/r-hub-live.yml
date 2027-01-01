@@ -1,0 +1,67 @@
+name: Hub pages vs live R
+
+# Each job runs one hub page's own engine (real page in headless Chromium, or its engine file in Node) and R on the same
+# synthetic inputs, then prints EVERY difference (validation/r-hub-live/compare.py) and fails on any unexplained one.
+# Synthetic inputs only. R packages come from the runner's package repository. No Cochrane data.
+on:
+  pull_request:
+    paths:
+      - 'validation/r-hub-live/**'
+      - '.github/workflows/r-hub-live.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compare:
+    name: ${{ matrix.page }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { page: bucher,                pw: true,  pkgs: "jsonlite metafor netmeta" }
+          - { page: effect-size-converter, pw: false, pkgs: "jsonlite metafor" }
+          - { page: median-to-mean,        pw: false, pkgs: "jsonlite metafor" }
+          - { page: mcid,                  pw: true,  pkgs: "jsonlite" }
+          - { page: pet-peese,             pw: true,  pkgs: "jsonlite metafor" }
+          - { page: funnel-plot,           pw: true,  pkgs: "jsonlite metafor" }
+          - { page: meta-regression,       pw: true,  pkgs: "jsonlite metafor" }
+          - { page: powerma,               pw: true,  pkgs: "jsonlite metafor metapower pwr" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright and Chromium
+        if: matrix.pw
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PW_MODULE=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install R packages
+        env:
+          PKGS: ${{ matrix.pkgs }}
+        run: |
+          Rscript -e 'p <- strsplit(Sys.getenv("PKGS"), " ")[[1]]; install.packages(p); miss <- p[!sapply(p, requireNamespace, quietly = TRUE)]; if (length(miss)) stop("not installed: ", paste(miss, collapse = ", "))'
+          Rscript -e 'for (p in strsplit(Sys.getenv("PKGS"), " ")[[1]]) cat(p, as.character(packageVersion(p)), "\n")'
+      - name: Page engine vs R (every difference printed)
+        env:
+          OUT: ${{ runner.temp }}/r-hub-live
+        run: bash validation/r-hub-live/run_page.sh "${{ matrix.page }}"
+      - name: Keep both sides' numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r-hub-live-${{ matrix.page }}
+          path: ${{ runner.temp }}/r-hub-live/
+          if-no-files-found: ignore
