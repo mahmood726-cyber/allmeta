@@ -255,6 +255,7 @@
           tag1: normTag(parts[2] || ""),
           tag2: normTag(parts[3] || ""),
           stage: normStage(parts[4] || ""),
+          stageExplicit: !!(parts[4] || "").trim(),
           reason: (parts.slice(5).join(", ") || "").trim()
         };
         // A value outside the closed lists used to move the record to a wrong PRISMA box with nothing said.
@@ -286,7 +287,7 @@
       // The previous version tallied each box independently (and a dead if/else
       // counted an include at the title/abstract stage the same as one at full
       // text), so "included" could exceed "assessed". Funnel-by-position fixes
-      // that. Title/abstract includes now await full-text assessment. effectiveTag never returns "" (blank+blank -> "maybe"), so there
+      // that. Explicit title/abstract includes (or files containing full text) await full-text assessment. effectiveTag never returns "" (blank+blank -> "maybe"), so there
       // is no genuine "undecided" state; it is kept at 0 for the render shape.
       // "full text not ..." (with a space, as main read it) is not retrieved except the two clear exclusions,
       // "not a/an <design>" and "not (written) in English". Main did not read "full-text"/"fulltext" at all, so
@@ -296,6 +297,7 @@
       const notRetrievedRe = /not retriev|unobtainable|full text not\b(?!\s+(an?|(written\s+)?in\s+english)\b)|full-?text not\s+(obtain|avail|found|access|locat|provided|yet\s+(obtain|avail|found|access|locat|provided|received|supplied|sent|retriev|returned|held)|received|supplied|sent|retriev|possible\s+to\s+(obtain|retriev|get|access|locat|find|acquir|sourc)\w*(?=\s*($|[.;,(]|\s((the|a|an|any|this)\s+)?(full|text|report|paper|article|publication|manuscript|copy|pdf|it|from|through|via|by|online|despite|after)\b))|returned|held)/i;
       let identified = 0, duplicates = 0, excludedScreen = 0, pendingScreen = 0,
           notRetrieved = 0, excludedFull = 0, included = 0, pendingFull = 0, pendingRetrieval = 0;
+      const hasFullText = records.some(r => r.stage === "full_text");
       for (const r of records) {
         identified += 1;
         const t = effectiveTag(r);
@@ -305,7 +307,9 @@
           if (t === "exclude") { excludedScreen += 1; continue; } // excluded at screening
           if (t === "maybe")   { pendingScreen += 1; continue; }  // screening unresolved -> not advanced
           // Title/abstract inclusion seeks full text; it is not a full-text assessment.
-          pendingRetrieval += 1; continue;
+          if (hasFullText || (r.stageExplicit ?? !!r.stage)) pendingRetrieval += 1;
+          else included += 1; // No stage supplied: completed single-stage screening.
+          continue;
         }
         // Advanced past screening = "sought for retrieval" (full-text-stage
         // records, plus include-tagged title/abstract records).
@@ -509,7 +513,7 @@
       const parsed = parseRecords(readState().data);
       if (blocked(parsed)) return;
       const header = "id,title,tag1,tag2,stage,reason";
-      const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stage, r.reason]
+      const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stageExplicit === false ? "" : r.stage, r.reason]
         .map(v => { let s = String(v||""); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(","));
       const csv = [header].concat(rows).join("\n");
       downloadBlob(new Blob([csv], {type:"text/csv;charset=utf-8"}), "prisma-screen.csv");
@@ -535,7 +539,7 @@
           const p = JSON.parse(r.result);
           if (p && Array.isArray(p.records)) {
             const header = "id, title, tag1, tag2, stage, reason";
-            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
+            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stageExplicit === false ? "" : rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
             replaceData([header].concat(rows).join("\n"), "Records replaced by the imported file.");
           }
         } catch(e) { alert("Could not parse JSON: "+e.message); }

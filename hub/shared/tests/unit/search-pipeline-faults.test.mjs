@@ -126,3 +126,72 @@ test('actual Search-to-Screen workflow separates citations and preserves search 
 test('Design keeps newline-separated alternatives',()=>{
  const h=search();h.store['sr-project-v1']=JSON.stringify({pico:{population:'adults\nchildren',intervention:'drug'}});h.api.loadFromDesign();assert.equal(h.el('f-query').value,'(adults OR children) AND (drug)');
 });
+
+// Follow-up fixtures are constructed inputs, not research records.
+for (const app of ['pico', 'search']) test(app + ' quotes long parenthesized synonym lists', () => {
+ const h = app === 'search' ? search() : harness();
+ const population = 'adults with type 2 diabetes (T2DM, NIDDM), hypertension';
+ const intervention = 'aspirin (ASA, acetylsalicylic acid) or clopidogrel';
+ if (app === 'search') {
+  h.store['sr-project-v1'] = JSON.stringify({pico:{population,intervention}});
+  h.api.loadFromDesign();
+ } else {
+  const s=html('pico');h.run(s.slice(s.indexOf('    function val('),s.indexOf('    function drawWheel('))+'\nfunction drawWheel(){}');
+  h.el('frame').value='PICO';h.el('P').value=population;h.el('I').value=intervention;h.run('render()');
+ }
+ const result = app === 'search' ? h.el('f-query').value : h.el('bool').textContent;
+ assert.ok(result.includes('"adults with type 2 diabetes (T2DM, NIDDM)" OR hypertension'), result);
+ assert.ok(result.includes('"aspirin (ASA, acetylsalicylic acid)" OR clopidogrel'), result);
+});
+function parsedPrisma(text) {
+ const h=prismaPush([]),s=html('prisma-screen');
+ h.run(s.slice(s.indexOf('    function normTag('),s.indexOf('    function effectiveTag(')));
+ h.ctx.readState=()=>({data:text});return h;
+}
+test('stage-free CSV includes are assessed and can push single-stage counts',()=>{
+ const h=parsedPrisma('id,title,tag1,tag2\n1,Fixture include,include,include\n2,Fixture exclude,exclude,exclude');
+ const parsed=h.ctx.parseRecords(h.ctx.readState().data);assert.equal(parsed.warnings.length,0);
+ const c=h.ctx.computeCounts(parsed.records);assert.equal(c.pendingRetrieval,0);assert.equal(c.included,1);assert.equal(c.assessed,1);
+ h.ctx.onPushPrisma();assert.equal(JSON.parse(h.store['prisma-flow-v1']).studies,1);
+ h.store['prisma-flow-v1']='manual';h.ctx.confirm=()=>false;h.ctx.onPushPrisma();assert.equal(h.store['prisma-flow-v1'],'manual');
+});
+test('explicit TA or a full-text record makes TA includes pending',()=>{
+ for(const csv of ['1,Fixture,include,,title_abstract','1,Fixture,include\n2,Other fixture,include,,full_text']) {
+  const h=parsedPrisma(csv),c=h.ctx.computeCounts(h.ctx.parseRecords(csv).records);
+  assert.equal(c.pendingRetrieval,1);h.ctx.onPushPrisma();assert.equal(h.store['prisma-flow-v1'],undefined);assert.match(h.messages.join(' '),/full-text assessment/);
+ }
+});
+test('stage-free maybe still blocks push',()=>{
+ const h=parsedPrisma('1,Fixture,maybe');h.ctx.onPushPrisma();assert.equal(h.store['prisma-flow-v1'],undefined);assert.match(h.messages.join(' '),/unresolved/);
+});
+for(const [a,b] of [['randomised','randomized'],['haemoglobin','hemoglobin'],['oedema','edema'],['paediatric','pediatric'],['anaemia','anemia'],['tumour','tumor'],['The effect of X','Effect of X'],['A trial','Trial'],['An intervention','Intervention']]) test('dedup equivalence: '+a,()=>{
+ const h=search();
+ const pair=extra=>[rec(a,{...extra,source:'EuropePMC'}),rec(b,{...extra,source:'Crossref'})];
+ assert.equal(h.dedup(pair({})).filter(r=>!r.dup).length,1);
+ assert.equal(h.dedup(pair({year:'',authors:['Fixture author']})).filter(r=>!r.dup).length,1);
+ assert.equal(h.dedup(pair({year:'',authors:[]})).filter(r=>!r.dup).length,2);
+ assert.equal(h.dedup([rec(a,{year:'2020',authors:['One']}),rec(b,{year:'2021',authors:['Two']})]).filter(r=>!r.dup).length,2);
+});
+test('dedup preserves with/without, no/not, and non- negation',()=>{
+ const h=search();for(const [a,b] of [['with','without'],['no benefit','benefit'],['not effective','effective'],['non-randomised','randomized']])
+ assert.equal(h.dedup([rec('Trial '+a),rec('Trial '+b)]).filter(r=>!r.dup).length,2);
+});
+
+test('single-stage CSV and JSON round trips preserve implicit stage',async()=>{
+ const h=parsedPrisma('1,Fixture,include'),s=html('prisma-screen');
+ h.run(s.slice(s.indexOf('    function onDownloadCsv('),s.indexOf('    // Load example and Import')));
+ h.ctx.Blob=Blob;let blob;h.ctx.downloadBlob=b=>blob=b;h.ctx.onDownloadCsv();
+ const csv=await blob.text();assert.equal(h.ctx.computeCounts(h.ctx.parseRecords(csv).records).included,1);
+ h.run(s.slice(s.indexOf('    function onImportJson('),s.indexOf('    function ',s.indexOf('    function onImportJson(')+10)));
+ let imported;h.ctx.replaceData=t=>imported=t;
+ h.ctx.FileReader=class {readAsText(file){this.result=file.text;this.onload();}};
+ h.ctx.onImportJson({name:'fixture.json',text:JSON.stringify({records:h.ctx.parseRecords('1,Fixture,include').records})});
+ assert.equal(h.ctx.computeCounts(h.ctx.parseRecords(imported).records).included,1);
+});
+
+test('Search phrase quoting protects punctuation without double quoting',()=>{
+ const h=harness(),s=html('search');h.run(s.slice(s.indexOf('    function quoteIfPhrase('),s.indexOf('    function expandQuery(')));
+ for(const term of ['aspirin (ASA, acetylsalicylic acid)','x(y)','x,y','long phrase with five words (synonym)'])assert.equal(h.ctx.quoteIfPhrase(term),'"'+term+'"');
+ assert.equal(h.ctx.quoteIfPhrase('"already quoted (synonym)"'),'"already quoted (synonym)"');
+ assert.equal(h.ctx.quoteIfPhrase('long phrase with five words'),'long phrase with five words');
+});
