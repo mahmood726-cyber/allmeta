@@ -20,8 +20,8 @@
   function shade(a) { var t = (a - latMin) / (latMax - latMin), c0 = [207, 224, 243], c1 = [14, 47, 90], c = c0.map(function (v, k) { return Math.round(v + (c1[k] - v) * t); }); return "rgb(" + c.join(",") + ")"; }
 
   // ---- axis and reference line
-  [0.1, 0.2, 0.5, 1, 2, 5].forEach(function (t) { var px = x(Math.log(t)); el("line", { x1: px, x2: px, y1: TOP - 6, y2: axisY, stroke: t === 1 ? "#121212" : "#e3e3e3", "stroke-width": t === 1 ? 1.2 : 1 }, svg); txt("text", { x: px, y: axisY + 16, "text-anchor": "middle" }, String(t), svg); });
-  el("line", { x1: X0, x2: X1, y1: axisY, y2: axisY, stroke: "#767676" }, svg);
+  [0.1, 0.2, 0.5, 1, 2, 5].forEach(function (t) { var px = x(Math.log(t)); el("line", { x1: px, x2: px, y1: TOP - 6, y2: axisY, stroke: t === 1 ? "var(--ed-ink)" : "var(--ed-rule)", "stroke-width": t === 1 ? 1.2 : 1 }, svg); txt("text", { x: px, y: axisY + 16, "text-anchor": "middle" }, String(t), svg); });
+  el("line", { x1: X0, x2: X1, y1: axisY, y2: axisY, stroke: "var(--ed-line)" }, svg);
   txt("text", { x: X0, y: axisY + 34, "text-anchor": "start" }, "\u2190 vaccine protects", svg);
   txt("text", { x: X1, y: axisY + 34, "text-anchor": "end" }, "vaccine does not protect \u2192", svg);
 
@@ -30,14 +30,14 @@
     var g = el("g", { "class": "row", tabindex: "0", role: "button", "aria-label": r.d.label }, svg); r.g = g;
     el("rect", { "class": "hit", x: 0, y: -RH / 2, width: 640, height: RH }, g);
     r.label = txt("text", { x: LEFT, y: 4, "class": "lab" }, r.d.label, g);
-    r.ci = el("line", { "class": "ci hide", x1: x(r.lo), x2: x(r.hi), y1: 0, y2: 0, stroke: "#1f4e8c", "stroke-width": 2 }, g);
-    r.sq = el("rect", { "class": "sq hide", x: x(r.d.yi) - 4.5, y: -4.5, width: 9, height: 9, fill: "#1f4e8c" }, g);
+    r.ci = el("line", { "class": "ci hide", x1: x(r.lo), x2: x(r.hi), y1: 0, y2: 0, stroke: "var(--ed-link)", "stroke-width": 2 }, g);
+    r.sq = el("rect", { "class": "sq hide", x: x(r.d.yi) - 4.5, y: -4.5, width: 9, height: 9, fill: "var(--ed-link)" }, g);
     r.val = txt("text", { "class": "val hide", x: VAL, y: 4, "text-anchor": "end" }, rr(r.d.yi) + " (" + rr(r.lo) + " to " + rr(r.hi) + ")", g);
     r.g.addEventListener("click", function () { toggle(r); });
     r.g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(r); } });
   });
   // ---- pooled diamond and prediction interval
-  var pg = el("g", { "class": "pooled hide" }, svg), pd = el("polygon", { fill: "#121212" }, pg), pline = el("line", { y1: TOP - 6, y2: pooledY, stroke: "#121212", "stroke-dasharray": "3 3" }, pg);
+  var pg = el("g", { "class": "pooled hide" }, svg), pd = el("polygon", { fill: "var(--ed-ink)" }, pg), pline = el("line", { y1: TOP - 6, y2: pooledY, stroke: "var(--ed-ink)", "stroke-dasharray": "3 3" }, pg);
   txt("text", { x: LEFT, y: pooledY + 4, "font-weight": "700" }, "Pooled (random effects)", pg);
   var pval = txt("text", { x: VAL, y: pooledY + 4, "text-anchor": "end", "font-weight": "700" }, "", pg);
   var ig = el("g", { "class": "pi hide" }, svg), pib = el("rect", { y: piY - 4, height: 8 }, ig);
@@ -71,7 +71,7 @@
       r.g.classList.toggle("off", !r.on); r.g.setAttribute("aria-pressed", state.interactive ? String(r.on) : "false");
       var side = state.weights && f && ws[r.i] ? 5 + 16 * Math.sqrt(ws[r.i] / wmax) : 9;
       r.sq.setAttribute("width", side); r.sq.setAttribute("height", side); r.sq.setAttribute("x", x(r.d.yi) - side / 2); r.sq.setAttribute("y", -side / 2);
-      r.sq.setAttribute("fill", state.sorted ? shade(r.d.ablat) : "#1f4e8c"); r.ci.setAttribute("stroke", state.sorted ? shade(r.d.ablat) : "#1f4e8c");
+      r.sq.setAttribute("fill", state.sorted ? shade(r.d.ablat) : "var(--ed-link)"); r.ci.setAttribute("stroke", state.sorted ? shade(r.d.ablat) : "var(--ed-link)");
       r.label.setAttribute("font-weight", s === 2 && r.d.label.indexOf("Madras") >= 0 ? "700" : "400");
     });
     pg.classList.toggle("hide", s < 4 || !t); ig.classList.toggle("hide", s < 5 || !t); msg.classList.toggle("hide", !(s >= 4 && !t));

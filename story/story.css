@@ -24,7 +24,7 @@
 #chart .sq { transform-box: fill-box; transform-origin: center; }
 #chart .pooled, #chart .pi, #chart .callout { transition: opacity .6s; }
 #chart .hide { opacity: 0; pointer-events: none; }
-#chart .pi rect { fill: #8a8a86; opacity: .55; }
+#chart .pi rect { fill: var(--ed-line); opacity: .55; }
 #chart .callout text { font-size: 12px; font-weight: 600; }
 #chart .callout line { stroke: var(--ed-ink); stroke-width: 1; }
 .legend { font: 400 .8rem var(--ed-sans); color: var(--ed-muted); min-height: 1.4em; display: flex; gap: 10px; align-items: center; }
