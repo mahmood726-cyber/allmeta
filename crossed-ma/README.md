@@ -225,3 +225,7 @@ Series plan: bundle B2 (dependent effects).
 - This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
 
 <!-- ALM-AUTO-README-END -->
+
+## Leave-one-cluster-out influence (`influence.js`, `influence-panel.js`)
+
+Panel `#almci`: refits the model above without each level of a chosen column (variance components re-estimated); Cook's distance (full coefficient covariance) and DFBETAS equal `metafor::cooks.distance` / `dfbetas` with `cluster =` to 1e-4 relative on a simulated crossed study x species model with a moderator and on `dat.konstantopoulos2011` with moderator year (metafor 4.8-0, webR). Test: `hub/shared/tests/unit/crossed-influence.test.mjs`. Known-correlation matrices are refused.
