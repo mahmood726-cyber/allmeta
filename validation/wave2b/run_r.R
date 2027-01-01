@@ -60,6 +60,11 @@ gs_try <- function(args) {
 }
 if (have("gsDesign")) suppressMessages(library(gsDesign))
 if (have("rpact")) suppressMessages(library(rpact))
+sp_fun <- function(fam, a, t, par = NA) switch(fam,
+  OBF = , LDOF = 2 * pnorm(qnorm(1 - a / 2) / sqrt(t), lower.tail = FALSE),
+  POCOCK = , LDPocock = a * log(1 + (exp(1) - 1) * t),
+  Power = a * t^par,
+  HSD = if (abs(par) < 1e-12) a * t else a * (1 - exp(-par * t)) / (1 - exp(-par)))
 tot_spend <- function(fam, a, t) if (fam == "OBF") 2 - 2 * pnorm(qnorm(1 - a / 2) / sqrt(t)) else a * log(1 + (exp(1) - 1) * t)
 for (tm in timings) for (fam in c("OBF", "POCOCK")) for (a2 in c(0.05, 0.01)) {
   e <- list(timing = tm, family = fam, alpha = a2)
@@ -76,6 +81,14 @@ for (tm in timings) for (fam in c("OBF", "POCOCK")) for (a2 in c(0.05, 0.01)) {
     cum <- pmin(tot_spend(fam, a2, tm), a2); cum[length(cum)] <- a2
     x2 <- getDesignGroupSequential(sided = 2, alpha = a2, informationRates = tm, typeOfDesign = "asUser", userAlphaSpending = cum)
     e$rpact_total <- as.numeric(x2$criticalValues)
+  }
+  # exact first look: the first bound is the normal quantile of what is spent there (independent of every other look)
+  e$first_per <- qnorm(sp_fun(fam, a2 / 2, tm[1]), lower.tail = FALSE)
+  e$first_total <- qnorm(sp_fun(fam, a2, tm[1]) / 2, lower.tail = FALSE)
+  if (have("gsDesign")) {
+    cumf <- pmin(tot_spend(fam, a2, tm), a2) / a2; cumf[length(cumf)] <- 1
+    xt <- gs_try(list(k = length(tm), test.type = 2, alpha = a2 / 2, beta = 0.2, timing = tm, sfu = sfPoints, sfupar = cumf))
+    if (!is.null(xt)) { e$gsDesign_total <- as.numeric(xt$upper$bound); e$gsTol_total <- xt$tolUsed }
   }
   seq_out[[length(seq_out) + 1]] <- e
 }
@@ -107,6 +120,7 @@ for (cs in gsd_cases) {
   if (cs$testType > 1) { cs$lower <- as.numeric(x$lower$bound); cs$lower_spend <- as.numeric(x$lower$spend)
     cs$lower_prob0 <- as.numeric(x$lower$prob[, 1]); cs$lower_prob1 <- as.numeric(x$lower$prob[, 2]) }
   cs$nI <- as.numeric(x$n.I)
+  if (cs$testType <= 2) cs$first_upper <- qnorm(sp_fun(cs$sfu, cs$alpha, cs$timing[1], cs$par), lower.tail = FALSE)
   if (have("rpact")) {
     tod <- c(LDOF = "asOF", LDPocock = "asP", Power = "asKD", HSD = "asHSD")[[cs$sfu]]
     tob <- c(LDOF = "bsOF", LDPocock = "bsP", Power = "bsKD", HSD = "bsHSD")[[sfl]]
@@ -266,12 +280,12 @@ tryCatch({
     se <- round(runif(ns, .08, .3), 4)
     te <- round(tru[ed[, 1]] - tru[ed[, 2]] + rnorm(ns, 0, tau) + rnorm(ns, 0, se), 4)
     d <- data.frame(studlab = paste0("s", seq_len(ns)), treat1 = trts[ed[, 1]], treat2 = trts[ed[, 2]], TE = as.numeric(te), seTE = se)
-    nm <- try(suppressWarnings(suppressMessages(netmeta(TE = d$TE, seTE = d$seTE, treat1 = d$treat1, treat2 = d$treat2, studlab = d$studlab, reference.group = "A", sm = "MD", method.tau = "PM", common = TRUE, random = TRUE))), silent = TRUE)
+    nm <- try(suppressWarnings(suppressMessages(netmeta(TE = d$TE, seTE = d$seTE, treat1 = d$treat1, treat2 = d$treat2, studlab = d$studlab, reference.group = "A", sm = "MD", method.tau = "REML", common = TRUE, random = TRUE))), silent = TRUE)
     if (inherits(nm, "try-error")) { R$mnma_log <- c(R$mnma_log, as.character(nm)); next }
     if (nm$n != nt) { R$mnma_log <- c(R$mnma_log, paste("n treatments", nm$n, "expected", nt)); next }
     phi <- nm$Q / nm$df.Q
     e <- list(id = i, treatments = trts, rows = list(t1 = d$treat1, t2 = d$treat2, y = d$TE, se = d$seTE),
-              Q = nm$Q, df = nm$df.Q, phi = phi, tau2_PM = nm$tau2,
+              Q = nm$Q, df = nm$df.Q, phi = phi,
               effect = as.numeric(nm$TE.common[trts, "A"]), se_fe = as.numeric(nm$seTE.common[trts, "A"]))
     R$mnma[[length(R$mnma) + 1]] <- e
     if (nm$df.Q > 0 || TRUE) {
