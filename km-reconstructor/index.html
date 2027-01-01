@@ -589,6 +589,21 @@
           lastIn.t + " (IPDfromKM's clean-up drops the flat end of the curve). Reconstructed times end at " + lastKept.time + ", so a horizon beyond it " +
           "(for example for RMST) is not supported by the reconstruction; the numbers are as IPDfromKM gives them.");
       }
+      // K4: the number censored after the last at-risk time is guessed before the curve is read there. When that guess
+      // uses up everyone still at risk, nobody is left for the final fall of the curve, so its events are missing and the
+      // reconstructed curve ends above the one entered; stated when the gap is above 0.05 (round four: 3 of 200 simulated arms, ending 0.12 to 0.18 too high)
+      {
+        const lastKept = prep.dat[prep.dat.length - 1], prevKept = prep.dat.length > 1 ? prep.dat[prep.dat.length - 2] : null;
+        const atEnd = o.ipd.filter(r => r.time >= lastKept.time).length;
+        if (prevKept && lastKept.surv < prevKept.surv - 1e-12 && atEnd === 0) {
+          const times = [...new Set(o.ipd.filter(r => r.event === 1).map(r => r.time))].sort((x, y) => x - y);
+          let sEnd = 1; for (const t of times) { const Y = o.ipd.filter(r => r.time >= t).length, d = o.ipd.filter(r => r.event === 1 && r.time === t).length; sEnd *= 1 - d / Y; }
+          if (sEnd > lastKept.surv + 0.05) out.push("Your curve ends at time " + lastKept.time + " with survival " + fmt(lastKept.surv, 3) +
+            ", but the reconstructed curve ends at survival " + fmt(sEnd, 3) + ": the number censored after the last at-risk time is guessed first, " +
+            "and here that guess uses up everyone still at risk before the final fall, so the events of that fall are missing " +
+            "(the numbers are as IPDfromKM gives them). Add an at-risk time nearer the end of the curve, or give the total of events.");
+        }
+      }
       // K2: censoring after the last at-risk time = (mean censored per earlier interval) x (time left) / (width of the
       // LAST table interval only), so with unevenly spaced at-risk times the result depends on that one width
       const rm = prep.riskmat;
