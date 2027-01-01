@@ -5,6 +5,7 @@
 set -uo pipefail
 P="$1"; D=validation/r-hub-live/$P; OUT="${OUT:-${RUNNER_TEMP:-/tmp}/r-hub-live}"; mkdir -p "$OUT"
 export FRESH="$OUT/$P-fresh"; mkdir -p "$FRESH"
+if [ -f "$D/run.sh" ]; then exec bash "$D/run.sh"; fi
 if [ -f "$D/ref.sh" ]; then bash "$D/ref.sh" > "$OUT/$P-ref.json"; else Rscript --vanilla "$D/ref.R" > "$OUT/$P-ref.json"; fi \
   || { echo "R side failed"; exit 2; }
 node "$D/page.cjs" > "$OUT/$P-page.json" || { echo "page side failed"; exit 2; }

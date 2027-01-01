@@ -26,12 +26,14 @@ for case in sorted(set(page) | set(ref)):
     if p is None or r is None:
         print(f'DIFF  {case}: present only in {"page" if r is None else "R"}'); n_diff += 1; continue
     for k in sorted(set(p) | set(r)):
+        if k.endswith('__tol'): continue   # a tolerance R supplies for key k (e.g. 3 x spectral Monte Carlo SE)
         pv, rv = p.get(k), r.get(k)
         tag = f'{case}::{k}'
         if num(pv) and num(rv):
             t_abs, t_rel = a.tol, a.rel
             for pat, (ta, tr) in tols.items():
                 if re.search(pat, k): t_abs, t_rel = ta, tr; break
+            if (k + '__tol') in r: t_abs, t_rel = r[k + '__tol'], 0.0
             d = abs(pv - rv); ok = d <= t_abs or d <= t_rel * max(1.0, abs(rv))
             if ok: maxd = max(maxd, d)
             same = ok
