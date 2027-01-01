@@ -41,7 +41,7 @@ jobs:
           - { page: bayesian-ma,           pw: false, pkgs: "jsonlite bayesmeta" }
           - { page: bayesian-mcmc,         pw: true,  pkgs: "jsonlite bayesmeta coda posterior" }
           - { page: bayesian-nma,          pw: true,  pkgs: "jsonlite netmeta@3.5.0" }
-          - { page: bayesian-nma-mcmc,     pw: false, jags: true, pkgs: "jsonlite coda rjags gemtc" }
+          - { page: bayesian-nma-mcmc,     pw: false, jags: true, pkgs: "jsonlite coda rjags@4-15 gemtc" }
           - { page: component-nma,         pw: true,  pkgs: "jsonlite netmeta@3.5.0" }
           - { page: nma-global-inconsistency, pw: true, pkgs: "jsonlite netmeta@3.5.0" }
           - { page: workbench,             pw: true,  pkgs: "jsonlite metafor" }

@@ -1,7 +1,7 @@
 # Live R reference: bayesmeta::bayesmeta (exact integration over tau; central 95% intervals). tau summaries come straight from bayesmeta.
 # For mu and the predictive distribution bayesmeta's own mu SD is a grid approximation (the repo's pc2 check saw up to 4e-3 off), so mu/pred
 # mean and SD are the exact rule  var(mu) = E[s2(tau)] + var(m(tau)),  var(pred) = E[tau^2] + var(mu)  integrated over bayesmeta's own tau
-# posterior (b$dposterior); mu/pred quantiles are bayesmeta's.
+# posterior (b$dposterior); mu/pred quantiles are computed exactly by root-finding on the same mixture (bayesmeta's own summary quantiles are grid-based and printed for comparison).
 suppressPackageStartupMessages({library(bayesmeta); library(jsonlite)})
 C <- fromJSON("validation/r-hub-live/bayesian-ma/cases.json", simplifyVector = FALSE)
 cat(sprintf("R %s bayesmeta %s\n", getRversion(), packageVersion("bayesmeta")), file = stderr())
@@ -31,6 +31,13 @@ for (d in C$data) for (p in C$priors) {
   Ef <- function(f) integrate(function(t) sapply(t, f) * dpost(t), 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
   Em <- Ef(function(t) cond(t)["m"]); Em2 <- Ef(function(t) cond(t)["m"]^2); Es2 <- Ef(function(t) cond(t)["s2"]); Et2 <- Ef(function(t) t^2)
   varmu <- Es2 + Em2 - Em^2
+  # exact central quantiles of the mu / predictive mixtures: root of  int pnorm((x - m(t)) / sd(t)) p(t | y) dt = prob
+  Fmix <- function(x, pred) Ef(function(t) { cc <- cond(t); pnorm((x - cc["m"]) / sqrt(cc["s2"] + if (pred) t^2 else 0)) })
+  qmix <- function(prob, pred) { c0 <- cond(0.5 * mean(sqrt(v))); sc <- sqrt(c0["s2"] + if (pred) mean(v) else 0) * 40 + 1
+    uniroot(function(x) Fmix(x, pred) - prob, c(Em - 50 * sc, Em + 50 * sc), tol = 1e-12, extendInt = "yes")$root }
+  qb <- c(mu_lower = o$mu_lower, mu_median = o$mu_median, mu_upper = o$mu_upper, pred_lower = o$pred_lower, pred_median = o$pred_median, pred_upper = o$pred_upper)
+  for (pr in c("mu", "pred")) for (q in list(c("lower", 0.025), c("median", 0.5), c("upper", 0.975))) o[[paste0(pr, "_", q[1])]] <- qmix(as.numeric(q[2]), pr == "pred")
+  cat(sprintf("%s: max |bayesmeta quantile - exact quantile| = %.2e\n", key, max(abs(qb - unlist(o[names(qb)])))), file = stderr())
   o$mu_mean <- Em; o$mu_sd <- sqrt(varmu); o$pred_mean <- Em; o$pred_sd <- sqrt(Et2 + varmu)
   out[[key]] <- o
 }
