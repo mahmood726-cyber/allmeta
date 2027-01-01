@@ -453,7 +453,7 @@
           const cur = series[series.length-1];
           parts.push(statCard("Current info", fmt(cur.cumInfo, 1) + " (" + fmt(100*cur.cumInfo/ris, 1) + "%)"));
           parts.push(statCard("Cumulative Z", fmt(cur.z, 2)));
-          parts.push(statCard(model === "DL" ? "Pooled μ (DL)" : "Pooled μ", fmt(cur.cumMu, 3) + " [" + fmt(cur.cumMu-Z975 *cur.cumSE,3) + ", " + fmt(cur.cumMu+Z975 *cur.cumSE,3) + "]"));
+          parts.push(statCard(model === "DL" ? "Pooled μ (DL, 95% CI)" : "Pooled μ (95% CI)", fmt(cur.cumMu, 3) + " [" + fmt(cur.cumMu-Z975 *cur.cumSE,3) + ", " + fmt(cur.cumMu+Z975 *cur.cumSE,3) + "]"));
           rState = { studies: parsed.studies.map(s => ({ label: s.label, est: s.est, se: s.se })),
             ris: { mode: state.risMode === "manual" ? "manual" : "auto", delta: parseFloat(state.delta), alpha: parseFloat(state.alpha),
                    power: parseFloat(state.power), manual: parseFloat(state.risManual), D: readDiversity(state).D },
