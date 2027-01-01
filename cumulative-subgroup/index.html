@@ -261,7 +261,7 @@
         // column must also be named like one: "A,unknown,unknown" is a bad study, not three columns.
         // A first row whose cells are all words and whose columns 2 and 3 carry a recognised role (variance, SD, limits, ratio, SE, estimate) is a heading too,
         // so it is read by the checks below instead of being skipped as a bad row while its columns are pooled by position (found by the 1 Jan 2027 sweep).
-        const ROLEISH = c => !!(window.AlmInputGuard && ["se", "variance", "sd", "limit", "ratio", "effect"].indexOf(window.AlmInputGuard.roleOf(c)) >= 0);
+        const ROLEISH = c => !!((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && ["se", "variance", "sd", "limit", "ratio", "effect"].indexOf((typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(c)) >= 0);
         if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f)) &&
             (SE_RE.test(p[2]) || p.slice(1).some(ROLEISH))) header = i;
         break;
@@ -272,8 +272,8 @@
         const why = SDN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
           : VARN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a variance; this page needs the standard error (its square root)"
           : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order"
-          : (window.AlmInputGuard && window.AlmInputGuard.roleOf(hp[1]) === "ratio") ? "the second column (\"" + hp[1] + "\") is a ratio on its natural scale; this page pools on the log scale: give the log of the ratio and the SE of that log"
-          : (window.AlmInputGuard && hp.some(c => window.AlmInputGuard.roleOf(c) === "limit")) ? "a column holds confidence limits; this page needs an estimate and its standard error, not limits" : "";
+          : ((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && (typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(hp[1]) === "ratio") ? "the second column (\"" + hp[1] + "\") is a ratio on its natural scale; this page pools on the log scale: give the log of the ratio and the SE of that log"
+          : ((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && hp.some(c => (typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(c) === "limit")) ? "a column holds confidence limits; this page needs an estimate and its standard error, not limits" : "";
         if (why) return { studies: [], warnings: ["Input refused, nothing was computed. The heading row says " + why + "."] };
       }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
