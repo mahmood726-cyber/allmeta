@@ -76,6 +76,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -175,6 +179,7 @@
 
   <p class="footer-note">Conjugate model: y<sub>i</sub> ∼ N(θ, v<sub>i</sub>+τ²), θ ∼ N(μ₀, τ₀²). Posterior: θ | data ∼ N(μ*, τ*²) with τ*² = (1/τ₀² + Σ 1/(v<sub>i</sub>+τ²))<sup>−1</sup>. Posterior probabilities come from the Gaussian CDF (West 2009, ~1e-15). τ² option uses the canonical Paule-Mandel root (Σwᵢ(yᵢ−μ̄)²=k−1). <strong>R-parity:</strong> posterior mean/SD/CrI and tail/ROPE probabilities match the exact analytic conjugate posterior, and PM τ² the canonical root, to 1e-9 (<code>hub/shared/tests/bayesian-ma-parity.spec.mjs</code>). Deterministic closed-form — no MCMC, so R̂/ESS are inapplicable.</p>
 
+  <script src="../shared/input-guard.js"></script>
   <script src="input-checks.js"></script>
   <script src="plot.js"></script>
   <script src="ui-contracts.js"></script>
@@ -207,7 +212,12 @@
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
-    function parseStudies(text) { return window.BayesInput.parseStudies(text); }
+    function parseStudies(text) {
+      // Refuse a table the last-two-columns reader would misread (shared/input-guard.js).
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : [];
+      if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard), notes: [] };
+      return window.BayesInput.parseStudies(text);
+    }
 
     // ---- PM τ² (same as forest-plot / heterogeneity) ----
     function wsum(studies, tau2) {
@@ -290,6 +300,7 @@
     window.__almRCheckInputs = function () { return _rcheck; };
     window._almLastBayes = function () { return _lastPost; };
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // Clear first: if this render fails (e.g. the Paule-Mandel tau^2 cannot be bracketed and throws),
       // the R check must not be offered the previous analysis as if it were the current one.
       _lastPost = null; _rcheck = null;
@@ -370,6 +381,7 @@
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";
       }
 
+      if (_lastPost && window.AlmPageMethods) window.AlmPageMethods.capture(_lastPost, undefined, _rcheck);
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
     }
 
@@ -648,7 +660,9 @@
 <script src="parity-b1.js"></script>
 <script src="parity-b2.js"></script>
 <script src="bayes-full.js"></script>
+<script src="ppp.js"></script>
 <!-- P47 opt-in end -->
 <script src="../shared/review-path.js" data-page="bayesian-ma"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

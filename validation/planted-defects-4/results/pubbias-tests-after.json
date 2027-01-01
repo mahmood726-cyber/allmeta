@@ -1,0 +1,685 @@
+{
+  "id": "pubbias-tests",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "298ba4bafeebb3364f710d9a860c17a54f02c109bb54691b02a48b4d147899e9",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+    "hub/shared/tests/pubbias-clustered-selection.node.cjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs": "e355ed8c1b0536f37c317efb8404815ea39d18887e04cad76cf7b88568fc1b0f",
+    "hub/shared/tests/pubbias-clustered-selection.node.cjs": "479107ac8919cd220b47f9965e76c2444774bc0fa78f30a4862dff9136ad0294"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 10,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "93ed52f0623dc6c040514a3f0824e08f3c6e1f42d8d57392c07316b5296bd113"
+      },
+      {
+        "file": "hub/shared/tests/pubbias-clustered-selection.node.cjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "a51187c5097c604f0aa184934974499f290300ca51aee1a6f58be4570b34b088"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 5,
+    "skipped": 0,
+    "tapSha256": "e24970bd2917a6f4af5e34a41be6bf6995b6f073bc555a9b1e8dff626ec9b720"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 18,
+      "context": "  var CRIT = 1.959963984540054, LH = Math.log(0.5);",
+      "from": "1.959963984540054",
+      "to": "1.6448536269514722",
+      "review": "Use the one-sided normal critical value for two-sided intervals and selection.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+        "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+            "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5466755a39d0ebd940d2d11986e2e0b2253b1e94f5eda335c7a43e7eae8bc043"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 48,
+      "context": "      var eta = d.v[i] + t2, sd = Math.sqrt(eta), r = d.y[i] - b, u = (d.c[i] - b) / sd, B = pnorm(u), A = 1 + (lam - 1) * B;",
+      "from": "d.v[i] + t2",
+      "to": "d.v[i] - t2",
+      "review": "Subtract between-effect variance in the likelihood.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+        "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+            "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b4325d097616a2c0cb46a80ba03e4ddf93a936911bdc619a0d79ce8fa78eafbb"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 49,
+      "context": "      ll += w[i] * ((d.ns[i] ? th[2] : 0) - r * r / (2 * eta) - 0.5 * Math.log(eta) - Math.log(A));",
+      "from": "- Math.log(A)",
+      "to": "+ Math.log(A)",
+      "review": "Add the selection normalizer instead of subtracting it.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "3350caaee3e5e4d1b42cd4f8a2b62703d3939d5e0cdb5d1ae2152b59fdde8d44"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 51,
+      "context": "      var f = dnorm(u), s0 = r / eta + (lam - 1) * f / sd / A;",
+      "from": "r / eta",
+      "to": "-r / eta",
+      "review": "Reverse the location score residual.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c8c373b9a78aef694c0216b9ed539100206280e05f0ad3cf4c0f69cd163a9fe0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 58,
+      "context": "    return ll - b * b * b * b / 16 + th[1] / 2 - 5 * h - q * q * q * q / 54;",
+      "from": "b * b * b * b / 16",
+      "to": "b * b * b * b / 8",
+      "review": "Double the location penalty without changing its gradient.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "15fc2e98977b7a866e3b050a704abf3ff507e58c55c75b47848764afa3d046ac"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "721e724da15a4b1a3136678aff87c02dd751e01b2e1889c060c736257e433c42"
+      }
+    },
+    {
+      "id": "M06",
+      "line": 100,
+      "context": "    if (ids.size < 5) throw new Error('At least 5 clusters are needed.');",
+      "from": "< 5",
+      "to": "< 6",
+      "review": "Reject the supported five-cluster boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "0127d051a840a47ff0b048723b954a9c8649b6719e969e8ad0d6f4e52dc403bf"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "3adc3d6467cdc4cf48b7fa7cc5dd370e14914f3ee444fa9859d99e1af67cf05b"
+      }
+    },
+    {
+      "id": "M07",
+      "line": 97,
+      "context": "    var sg = opts && opts.less ? -1 : 1, ids = new Map();",
+      "from": "? -1 : 1",
+      "to": "? 1 : 1",
+      "review": "Ignore the less-direction transformation.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - flipping the signs and the favoured direction mirrors the result"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "125685df1ed2bcae7f2b566f2a66ad4efc2a85a692cb4fb4d15059c362d2416b"
+        },
+        {
+          "file": "hub/shared/tests/pubbias-clustered-selection.node.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - flipping the signs and the favoured direction mirrors the result"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5380ff47fc131013a707a9c55b2a77ed6d1c0d16dff3eb3b834d79bca0d4eee5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 101,
+      "context": "    var d = { y: rows.map(function (r) { return sg * r.yi; }), v: rows.map(function (r) { return r.vi; }), cl: Array.from(ids.values()), sg: sg };",
+      "from": "return r.vi;",
+      "to": "return Math.sqrt(r.vi);",
+      "review": "Treat a supplied variance as an SE.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters",
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+        "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters",
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+            "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits",
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "694ba1ae4b43e7c319a677db0e6e8873617e894f68fa6c150491948164d6d132"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 102,
+      "context": "    d.c = d.v.map(function (v) { return CRIT * Math.sqrt(v); });",
+      "from": "Math.sqrt(v)",
+      "to": "v",
+      "review": "Use variance instead of SE in the selection threshold.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+        "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant",
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles",
+            "not ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5dd876dc5b51f674aabd1bab25115643c7a756bfcfc062e1c0ae386be6548e52"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 103,
+      "context": "    d.ns = d.y.map(function (y, i) { return y <= d.c[i]; });",
+      "from": "y <= d.c[i]",
+      "to": "y < d.c[i]",
+      "review": "Classify exact threshold contact as significant.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d0ce504b52964fa47181e54855dd57304aeefe1e329cf48b8ce7f3c203607a66"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "405e5949474e278ceddf1c42f8b9641f82875c89a35512e12d35b4e4dc9dd103"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 117,
+      "context": "    S.forEach(function (s) { for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) M[i][j] += s[i] * s[j]; });",
+      "from": "s[i] * s[j]",
+      "to": "s[i] + s[j]",
+      "review": "Replace clustered score outer products by sums.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "40c1a47bd37666bb2e5178dc236a7f188eb04b12cedb12791baba82a33acc1e6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 118,
+      "context": "    var se = cols.map(function (c) { var q = 0; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) q += c[i] * M[i][j] * c[j]; return Math.sqrt(q); });",
+      "from": "return Math.sqrt(q)",
+      "to": "return q",
+      "review": "Return sandwich variance as standard error.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b6638c4bb1bafb7c0036f505bdc5bb6638e98494b366176aed7dd35dbaf7aa2a"
+        },
+        {
+          "file": "hub/shared/tests/pubbias-clustered-selection.node.cjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - estimates and cluster-robust errors equal metaselection"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c8790b3dcc4b5129389044d83dd728f39b658c8249ea1455494242e0d5617500"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 119,
+      "context": "    return { d: d, th: f.th, se: se, k: rows.length, m: d.cl.length, mean: d.sg * f.th[0], tau2: Math.exp(f.th[1]), lambda: Math.exp(f.th[2]),",
+      "from": "k: rows.length",
+      "to": "k: rows.length + 1",
+      "review": "Overcount effects in the returned fit.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "91325e2e09980e87857665186af393b6dc51a5ad9a63f818c20e936cdb8966e1"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "1041a56a2f73871c5f071d78337c0afbd514864b77e48898040a212ccc03a702"
+      }
+    },
+    {
+      "id": "M14",
+      "line": 119,
+      "context": "    return { d: d, th: f.th, se: se, k: rows.length, m: d.cl.length, mean: d.sg * f.th[0], tau2: Math.exp(f.th[1]), lambda: Math.exp(f.th[2]),",
+      "from": "m: d.cl.length",
+      "to": "m: rows.length",
+      "review": "Confuse effects with independent clusters.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "99ea98e9465693152f97c0a212bd3e1c71f8311f099d66e19933dacc7bb078eb"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "119c00ef53cebda4d4aace8e1a440a4dd2116173d21b84c93ee472864166e744"
+      }
+    },
+    {
+      "id": "M15",
+      "line": 120,
+      "context": "      robust: { mean: [d.sg * f.th[0] - CRIT * se[0], d.sg * f.th[0] + CRIT * se[0]], lambda: [Math.exp(f.th[2] - CRIT * se[2]), Math.exp(f.th[2] + CRIT * se[2])] } };",
+      "from": "Math.exp(f.th[2] + CRIT * se[2])",
+      "to": "Math.exp(f.th[2] - CRIT * se[2])",
+      "review": "Collapse the upper lambda interval to its lower endpoint.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "12485cc6c48a48447ed24d7b72c645a4fbeb4fe5e4945c78b3da47b06815d879"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "60902a7b635bdd075de4af6da35feb4cc7bf7f94679f11063ea25e7040911027"
+      }
+    },
+    {
+      "id": "M16",
+      "line": 126,
+      "context": "  function quantile(a, p) { var h = (a.length - 1) * p, i = Math.floor(h); return a[i] + (h - i) * ((i + 1 < a.length ? a[i + 1] : a[i]) - a[i]); }",
+      "from": "(a.length - 1) * p",
+      "to": "a.length * p",
+      "review": "Off-by-one percentile interpolation index.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "4adfb89ac7d8dea068495a66378d1f0562322a3abf140eda43008c12f5d9001b"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "d465246779bb029ab83c394f551f8d76f6c7f783004060261bef9b37d92719fa"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 130,
+      "context": "    for (b = 0; b < B; b++) {",
+      "from": "b < B",
+      "to": "b < B - 1",
+      "review": "Skip the last requested bootstrap draw.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "cf80b258b51850815844d15b341c1e117d5752861b658ce7580f46e5a7228e82"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "ff6ab28a481adea916a0abce4a7f4486a60bdabac55392c4948b90204a4bff89"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 137,
+      "context": "    function ci(a) { a.sort(function (x, y) { return x - y; }); return [quantile(a, 0.025), quantile(a, 0.975)]; }",
+      "from": "quantile(a, 0.025)",
+      "to": "quantile(a, 0.05)",
+      "review": "Use a one-sided lower bootstrap percentile.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "74a463710d13e65f3628bef317a0a08842c9dbfc01d35149f3dc46db00f8077b"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "74c8a2f1c659018a37b583bf03b569e4d5dc778aedcafe5df2c266aa8c161b7d"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 137,
+      "context": "    function ci(a) { a.sort(function (x, y) { return x - y; }); return [quantile(a, 0.025), quantile(a, 0.975)]; }",
+      "from": "quantile(a, 0.975)",
+      "to": "quantile(a, 0.95)",
+      "review": "Use a one-sided upper bootstrap percentile.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c9e7743b58ef20269d60f4288d6d8cbd1dbd9d2974a22e5f84cccac0a876bb58"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "300296473b022f8a0b65ebe8e673a13542d7c1deb1299285ee4f1382ccc4c6ac"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 132,
+      "context": "      for (var j = 0; j < m; j++) { var c = d.cl[Math.floor(u() * m)]; for (var i = 0; i < c.length; i++) w[c[Math.floor(u() * c.length)]]++; }",
+      "from": "w[c[Math.floor(u() * c.length)]]++",
+      "to": "w[c[Math.floor(u() * c.length)]] = 1",
+      "review": "Lose repeated selections in the within-cluster bootstrap.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "12aecc52a7c5bbbb9aa1c5b78cb675cee20a35f2722b306183c505bb7b0a7105"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "afc9823676488688223fd626123873f090d1f7eb5441851899953b3d0ff279c3"
+      }
+    }
+  ]
+}

@@ -1,0 +1,777 @@
+{
+  "id": "gsdesign",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "a7ea03271778ff73242f27bebe66cf0ce135d3b329f49286705e8775dd502b44",
+  "tests": [
+    "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+    "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+    "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+    "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+    "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/gsdesign-r-validation.test.mjs": "f5d51d32f3d3fad2b45636deb94c9594c7089a0dd35c0eb3da2d6d1c78afe716",
+    "hub/shared/tests/unit/gsdesign-close-looks.test.mjs": "51483a958db441f9eb791196cf9be647b9dd5c78b6ffab4c9ee5179c16746366",
+    "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs": "2755fdc9001ffc1de1f3742e6b527e390c4a135a3aacb51f30a3fc8c084a39a6",
+    "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs": "816031366d12f15f0cacd2b37d0f4590db558b17d366ee34e537c998f6f47fac",
+    "hub/shared/tests/unit/rbug-td-design-classes.test.mjs": "94a90da918144f2bf6b5e563a1009996ca81a21b9af4b70069c82e552cf02cf0",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs": "fe7ba32369ed7240b620ede018add23e00f40537a08c8e1467c91514173afd03"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 42,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 11,
+        "skipped": 0,
+        "tapSha256": "b3e5ea1fb35ae3a4f93afcbb6cbf5c85622b862bc7fb03b95dfc041fcd4f4409"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 8,
+        "skipped": 0,
+        "tapSha256": "4d67471139d8941ae30b4f24b5374ab593e13f554c6fb1577e3d58090f7ce349"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "83cc57077d58e342002b266a0143fc7eda8211e6961a4b7a0254e53b65544c04"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "3e35bb3724777bcb1e6e03c712248abbdbf7c6e60920baafcb0eab74a7a747ab"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "aeec1ccca746990996781d28c591c948f8d93a40e8e534e4f07559ba5ec7f39a"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "22d052dc300ce811d25550b2af5b0530a6276ac8a61c83551917326a04407df0"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 18,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 111,
+      "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+      "from": "alpha / 2",
+      "to": "alpha",
+      "review": "Use one-sided quantile in OBF spending.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "00275e04f11dafad1e063ab1792c089974c1f4271d99ba7ac9ad91fadb341386"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 111,
+      "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+      "from": "rho / 2",
+      "to": "rho",
+      "review": "Wrong information exponent in OBF spending.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "dc06a36ee1e1688db2d47dd20a1669ce9a75df88ecafee901c3984eb09142520"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 116,
+      "context": "    return alpha * Math.log(1 + (Math.E - 1) * t);",
+      "from": "Math.E - 1",
+      "to": "Math.E + 1",
+      "review": "Wrong Pocock spending normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "c8e46c3cd3b1bfafd0ec5aea0dd8a52050dde633a62a7b8355fa7637dd84c421"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 121,
+      "context": "    return alpha * Math.pow(t, rho);",
+      "from": "Math.pow(t, rho)",
+      "to": "Math.pow(t, 1 / rho)",
+      "review": "Invert power spending parameter.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "2cf40a9e99f41004f840a5710131d6a08057ed9d30fae95bd8dc550172e7ed7a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 126,
+      "context": "    if (gamma === 0) return t * alpha;",
+      "from": "t * alpha",
+      "to": "alpha",
+      "review": "Spend all alpha at every HSD zero-gamma look.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "6073c32cceaadad27c2078ed2bb9811c8ceb470cd045fa8ff7756e714c9e087e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 127,
+      "context": "    return alpha * (1 - Math.exp(-t * gamma)) / (1 - Math.exp(-gamma));",
+      "from": "-t * gamma",
+      "to": "t * gamma",
+      "review": "Wrong HSD exponent sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "91daa591fc1388d3e0761e76326d4ea89f50700aba4c9b3004bdd6b27c8d6ae1"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 149,
+      "context": "  function diffs(cum) { return cum.map(function (v, i) { return i === 0 ? v : v - cum[i - 1]; }); }",
+      "from": "v - cum[i - 1]",
+      "to": "v + cum[i - 1]",
+      "review": "Use cumulative sum instead of incremental spend.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "2023c5eed9ba6b51bfc8ffaf3f13c5a54a616e0e1d6bf8fdaddd47b0c33e31e0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 218,
+      "context": "      plo[0] = pnormUpper(mu - a[0]);",
+      "from": "mu - a[0]",
+      "to": "mu + a[0]",
+      "review": "Wrong lower-tail boundary sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "5c4c5ec90eb0999c9504509e8d4e9d5ecd6a2fdac25a49bb4314a122b449f82f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 219,
+      "context": "      phi[0] = pnormUpper(b[0] - mu);",
+      "from": "b[0] - mu",
+      "to": "b[0] + mu",
+      "review": "Wrong upper-tail drift sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "5af6ede765f27bc7621ae863078240c51b44358a6346b7f4578b21fb25affed8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 235,
+      "context": "      e += I[K - 1] * (1 - sp - sf);",
+      "from": "1 - sp - sf",
+      "to": "1 - sp + sf",
+      "review": "Double-count futility mass in expected information.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "95ac9309ac2f553b1d02524fc721bd755a7a458aaa1185089061a912e68e0e4c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 583,
+      "context": "    out.timing = timing.slice(); out.nFix = nfix; out.inflation = out.nI[K - 1] / nfix;",
+      "from": "out.nI[K - 1] / nfix",
+      "to": "out.nI[K - 1] * nfix",
+      "review": "Wrong information inflation scale.",
+      "killed": false,
+      "failures": [],
+      "tests": 42,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "63a5c0cbd1d4ad97f46ef69fb1d33db2f8aef9159bbf9a900c4455301d1ab063"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "b9ca2877b4a2c2b3ad69e245113ba5c30e7a53962e08caa2fbd7ae3d5f172997"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6e7be4dce41d861b44f6c5003406b521c753c65398df03ee71edc76ebb47b0d7"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "c69a2c88cf1aac6a9b38b96003519cb05e06b0bf2c7db79d0cfc48b8b1585630"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "2f6d12cf83e96a04144bcca192326811a6edb951b49a3fed27acb0a7955c70da"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1d3808de51717e9c46962f79096db6fafa70b66182820e6a36863eab1d2b1333"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 602,
+      "context": "      testType: tt, alpha: twoSided ? alpha / 2 : alpha, beta: opts.beta != null ? opts.beta : 0.1,",
+      "from": "alpha / 2",
+      "to": "alpha",
+      "review": "Fail to split two-sided alpha.",
+      "killed": true,
+      "failures": [
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "27534c2575a4bd6333f2fbb5476195f30cd95c7607bc1fe102a215503a66a2fc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 637,
+      "context": "    var th = (theta == null) ? zObs / Math.sqrt(tm) : theta;",
+      "from": "zObs / Math.sqrt(tm)",
+      "to": "zObs * Math.sqrt(tm)",
+      "review": "Wrong observed-trend conditional-power drift.",
+      "killed": true,
+      "failures": [
+        "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "a04aa2c9ad5d7a440f98c5c51ea0d17ad5ff19e7b98a2d882ba56dd71f1d9cb2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 638,
+      "context": "    var num = zK - zObs * Math.sqrt(tm) - th * (1 - tm);",
+      "from": "- th * (1 - tm)",
+      "to": "+ th * (1 - tm)",
+      "review": "Reverse future drift in conditional power.",
+      "killed": true,
+      "failures": [
+        "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "a3d0cc74c199e0160fcdbdf74a6992d38c2ab0e5aa8c8559953a233929e470f4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 639,
+      "context": "    return pnormUpper(num / Math.sqrt(1 - tm));",
+      "from": "1 - tm",
+      "to": "tm",
+      "review": "Wrong remaining information variance.",
+      "killed": true,
+      "failures": [
+        "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "ed59a958999417aae78839a0f6341b22368830632e3dd78ec1df1cad65450b5e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 699,
+      "context": "    var overall = sw / Math.sqrt(sn), value;",
+      "from": "sw / Math.sqrt(sn)",
+      "to": "sw / sn",
+      "review": "Wrong pooled Z normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)",
+        "not ok 11 - simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)",
+            "not ok 11 - simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "cdd715ea10e6e805a80f99171cb0a36525dfb850c7424b98f0c1329d3c0756d8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 704,
+      "context": "      for (i = 1; i < k; i++) acc += Math.sqrt(S.ir[i] - S.ir[i - 1]) * z[i];",
+      "from": "S.ir[i] - S.ir[i - 1]",
+      "to": "S.ir[i] + S.ir[i - 1]",
+      "review": "Use cumulative sum instead of stage information increment.",
+      "killed": true,
+      "failures": [
+        "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)",
+        "not ok 11 - simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)",
+            "not ok 11 - simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "52df557ebac2a94e3aecf98767ddba192f9f07401fb655dbe0cb020dc23f81f8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 719,
+      "context": "    if (isNA(S.cp)) n = S.planned[k - 1] - S.planned[k - 2];",
+      "from": "S.planned[k - 1] - S.planned[k - 2]",
+      "to": "S.planned[k - 1]",
+      "review": "Use cumulative subjects as additional subjects.",
+      "killed": true,
+      "failures": [
+        "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "40529c4293751873a77899b535ca1bcd4b329275c4a1379c53413032d9d00a12"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 741,
+      "context": "      var rej = ts.value >= S.cv[k - 1], fut = false;",
+      "from": ">=",
+      "to": ">",
+      "review": "Miss exact efficacy boundary equality.",
+      "killed": false,
+      "failures": [],
+      "tests": 42,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "dcfac204560b3818fc9a1c84366f98b4975e79bf03e61f8814d5942e4c23def4"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "f50fd72e2025db653274bc320e7bf552266c786f3697c19fc0a57fbf5c71cb14"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "9b43a1c57a075f6438282d57f5930a7ac8d13c8a3ba7f639c62109c1ef0cebb2"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a113d320b019b8dc9158d4f98be34aedc71cc616e7fca6bb1a59bddfc6ab5db1"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "561c33e15db3c17c4141bd36be33df1260388acd539811337798ee3920d7a6f5"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "a915d9267c4ee3e4767475713e561dd9ff28eed043e3ac9edb0857b7b8af2bdd"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 777,
+      "context": "    out.expectedNumberOfSubjects = A.totalN / N;",
+      "from": "A.totalN / N",
+      "to": "Math.round(A.totalN / N)",
+      "review": "Round expected sample size prematurely.",
+      "killed": true,
+      "failures": [
+        "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "05b8a140b1c1dde1f8331b7b27577d0a7e6e86780774f14eb5f0dae5bef7c8a0"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

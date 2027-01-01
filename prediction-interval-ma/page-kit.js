@@ -26,7 +26,7 @@
     return out;
   }
 
-  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
+  var NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
   // A whole-field number, else null. With decimalComma, "1,5" is 1.5.
   function parseNumber(text, decimalComma) {
     var t = String(text == null ? "" : text).trim().replace(/\u2212/g, "-");
@@ -74,7 +74,7 @@
     var lines = [];
     String(text || "").split(/\r?\n/).forEach(function (l, i) { if (l.trim()) lines.push({ n: i + 1, text: l }); });
     if (!lines.length) { res.issues.push("No data rows."); return res; }
-    var cols = spec.columns, byName = {};
+    var cols = spec.columns, byName = Object.create(null);
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
     var delim = detectDelimiter(lines.map(function (l) { return l.text; }), byName);
     res.delimiter = delim;

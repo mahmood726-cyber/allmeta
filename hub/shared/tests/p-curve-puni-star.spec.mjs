@@ -113,7 +113,8 @@ test('a one-word first line is a data row and refused, not dropped as a heading;
   await page.click('#pst-run');
   await expect(page.locator('#pst-status')).toContainText('Refused: line 1 ("Alpha") needs an effect');
   await expect(page.locator('#pst-out')).toBeHidden();
-  await page.fill('#pst-data', 'study, effect, se\nA, 0.5, 0.2\nB, 0.4, 0.15\nC, 0.6, 0.25');
+  // The scale above is the default, variance, so the heading must name a variance: an 'se' heading under the variance scale is now refused (headingProblem).
+  await page.fill('#pst-data', 'study, effect, variance\nA, 0.5, 0.2\nB, 0.4, 0.15\nC, 0.6, 0.25');
   await page.click('#pst-run');
   await expect(page.locator('#pst-status')).toContainText('p-uniform* fitted to 3 studies');
 });

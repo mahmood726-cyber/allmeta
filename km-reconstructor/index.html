@@ -189,7 +189,7 @@
     // "3<TAB>0,95" as survival 0, "6;165" was dropped and "0, 1,234" became 1 (b5_decimal_comma.test.cjs).
     function parseNumLines(text, what) {
       const NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i;
-      const out = [];
+      const out = []; let seenLine = false;
       String(text == null ? "" : text).split(/\r?\n/).forEach((line, i) => {
         const l = line.trim();
         if (!l || l[0] === "#") return;
@@ -206,7 +206,10 @@
           if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
         }
         const v = asNum(f);
-        if (!v.some(Number.isFinite)) return;
+        // Only the first line may be a heading. A later line with no number ("NA, NA", "-, -", ".") is a missing point and is named, not skipped.
+        const MISSING_TOKENS = /^(na|n\/a|nan|null|none|missing|nd|\.+|-+|\?+)$/i;
+        if (!v.some(Number.isFinite) && !seenLine && !f.every(x => MISSING_TOKENS.test(x))) { seenLine = true; return; }
+        seenLine = true;
         if (v.length !== 2 || !v.every(Number.isFinite))
           throw new Error(what + " line " + (i + 1) + " (\"" + l + "\") is not two numbers: write it as \"time, value\" with a " +
             "decimal point, or separate the two columns with \";\" or a tab when decimals use a comma (no thousands separators)");
@@ -240,6 +243,18 @@
       if (sel === "1") return 1;
       if (sel === "100") return 100;
       return raw.some(p => p.s > 1.5) ? 100 : 1;
+    }
+    // The first line of each table may name a time unit ("time_months", "years"). The two tables must use the same one: a curve in months
+    // with an at-risk table in years reconstructs a different trial with no message.
+    function headingUnit(text) {
+      const first = String(text == null ? "" : text).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== "#")[0] || "";
+      if (/\d/.test(first.split(/[,;\t]/)[0] || "")) return "";
+      const m = /(day|week|month|year|\bmo\b|\byr)/i.exec(first.split(/[,;\t]/)[0] || "");
+      return m ? (/^mo$/i.test(m[1]) ? "month" : /^yr$/i.test(m[1]) ? "year" : m[1].toLowerCase()) : "";
+    }
+    function checkUnits(curveText, riskText) {
+      const a = headingUnit(curveText), b = headingUnit(riskText);
+      if (a && b && a !== b) throw new Error("the curve heading names " + a + "s but the at-risk heading names " + b + "s. Give both tables in the same time unit");
     }
     function parseCurve(text) {
       const raw = parsePairsRaw(text), maxy = curveScale(raw);
@@ -377,9 +392,16 @@
 
     // Resolve the curve per the selected source: digitized figure, exact
     // registry anchors, or the fusion of both (anchors authoritative).
+    // Registry anchors: a line that is not exactly two plain numbers (a decimal comma, a range, NA) is named, not read by its prefix.
+    function readAnchors() {
+      if (!window.AlmKmFusion) return [];
+      const a = AlmKmFusion.parsePoints(document.getElementById("anchors").value);
+      if (a.skipped && a.skipped.length) throw new Error("Registry anchors line " + a.skipped[0].line + " (\"" + a.skipped[0].text + "\") is not two numbers: write it as \"time, survival\" with a decimal point" + (a.skipped.length > 1 ? " (" + (a.skipped.length - 1) + " more line(s) are also not read)" : ""));
+      return a;
+    }
     function effectiveCurve() {
       const src = (document.getElementById("curve-source") || {}).value || "digitized";
-      const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+      const anchors = readAnchors();
       if (src === "registry") return { curve: anchors, src: "registry" };   // the digitized box is not used (nor read)
       const digitized = parseCurve(document.getElementById("curve").value);
       if (src === "fusion" && window.AlmKmFusion) return { curve: AlmKmFusion.fuseCurve(digitized, anchors).curve, src: "fusion" };
@@ -421,6 +443,7 @@
         // a line that cannot be read unambiguously is refused here, like any other unusable input
         eff = effectiveCurve();
         curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
+        checkUnits(document.getElementById("curve").value, document.getElementById("risk").value);
         risk = parseRisk(document.getElementById("risk").value);
         renderTier(eff.src, risk.length >= 2);
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
@@ -465,7 +488,7 @@
             const pts = raw.map(p => ({ time: p.t, surv: p.s }));
             const prep = risk.length > 1 ? AlmKmGuyot.preprocess(pts, risk.map(r => r.t), risk.map(r => r.n), null, maxy)
                                          : AlmKmGuyot.preprocess(pts, null, null, risk[0].n, maxy);
-            const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+            const anchors = readAnchors();
             const lost = anchors.filter(a => !prep.dat.some(d => d.time === a.t && Math.abs(d.surv - a.s) < 1e-12));
             if (lost.length) throw new Error("the IPDfromKM clean-up of digitised points would discard the exact anchor point(s) at time " +
               lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
@@ -495,7 +518,7 @@
       let digitizedNow = [];   // registry source: the digitized box is unused and may hold anything
       try { digitizedNow = parseCurve(document.getElementById("curve").value); } catch (e) { digitizedNow = []; }
       window.__almKmLast = { source: eff.src, digitized: digitizedNow,
-        anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
+        anchors: readAnchors(),
         risk: risk, totEvents: calib ? calib.effectiveTot : (Number.isFinite(te) ? te : null), reportedTotEvents: Number.isFinite(te) ? te : null, calibration: calib, ipd: ipd.slice(), method: method,
         // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
         guyotPoints: raw ? raw.map(p => ({ t: p.t, s: p.s })) : null, guyotMaxy: maxy,
@@ -586,6 +609,7 @@
       CMP.arms[k] = { ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
       renderCompare();
     }
+    window.__almKmArms = function () { return CMP.arms.map(function (a) { return a && a.ipd; }); };   // read by rmst-panel.js
     function clearArms() { CMP.arms = [null, null]; renderCompare(); }
     function p4(x) { return !Number.isFinite(x) ? "—" : (x < 1e-4 ? x.toExponential(2) : x.toFixed(4)); }
     function renderCompare() {
@@ -671,6 +695,7 @@
     // accuracy from reconstructed data).
     // method: "guyot" (default, the page's default) or "heuristic"
     window.__almKM = function (curveText, riskText, totEvents, method) {
+      checkUnits(curveText, riskText);
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
@@ -725,6 +750,8 @@
   </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-verify.js"></script>
+<script src="rmst-diff.js"></script>
+<script src="rmst-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

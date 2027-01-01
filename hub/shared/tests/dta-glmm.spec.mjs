@@ -38,7 +38,7 @@ test('the built-in example is the saved R data set (AUDIT-C) and equals glmer', 
   expect(errors).toEqual([]);
 });
 
-test('34 studies (Kearon 1998) and the sparse set with zero cells equal glmer', async ({ page }) => {
+test('32 studies with counts (Kearon 1998) and the sparse set with zero cells equal glmer', async ({ page }) => {
   await open(page);
   for (const id of ['kearon1998', 'sparse']) {
     await example(page, id);
@@ -52,7 +52,7 @@ test('34 studies (Kearon 1998) and the sparse set with zero cells equal glmer', 
   // Kearon 1998 has two studies with one group only: said on the page and handled in the R script
   await example(page, 'kearon1998');
   await expect(page.locator('#one-group')).toContainText('2 studies report one group only');
-  expect(await page.evaluate(() => window.__almDtaGlmmExports.rScript())).toContain('control = glmerControl(check.nobs.vs.nRE = "ignore"))');
+  expect(await page.evaluate(() => window.__almDtaGlmmExports.rScript())).toMatch(/glmerControl\(check\.nobs\.vs\.nRE = "ignore", tolPwrss = 1e-10\)\)/);
   await example(page, 'sparse');
   await expect(page.locator('#boundary')).toContainText('on the boundary');
   await expect(page.locator('#result')).toContainText('zero cell');
@@ -129,7 +129,7 @@ test('downloads: CSV, R script and JSON carry the numbers on screen', async ({ p
   expect(rName).toBe('dta-glmm-lme4.R');
   expect(r).toContain('library(lme4)');
   expect(r).toContain('TP = c(' + ref.sets.AuditC.TP.join(', ') + ')');
-  expect(r).toContain('glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial)');
+  expect(r).toContain('glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial,\n  control = glmerControl(tolPwrss = 1e-10))');
   const [jName, json] = await grab('#btn-json');
   expect(jName).toBe('dta-glmm-results.json');
   expect(JSON.parse(json).result.logitSens.estimate).toBe(f.logitSens.estimate);

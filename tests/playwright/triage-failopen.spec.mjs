@@ -39,6 +39,9 @@ function restore(buf) {
  * The hub renders cards asynchronously; we poll until at least one .project-card is visible.
  */
 async function waitForCards(page) {
+  await page.waitForSelector(".project-card", { state: "attached", timeout: 10_000 });
+  // the tool groups start closed; open them so the cards can be seen
+  await page.evaluate(() => document.querySelectorAll("details.group-section").forEach((d) => { d.open = true; }));
   await expect(page.locator(".project-card").first()).toBeVisible({ timeout: 10_000 });
 }
 
