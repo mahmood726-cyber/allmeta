@@ -24,8 +24,15 @@ def cmp(panel, key, a, b, rel):
     c = per.setdefault(panel, [0, 0]); c[0] += 1; comp['compared'] += 1
     if a == b or (a is not None and b is not None and abs(a - b) <= rel * max(abs(b), 1e-300) + 1e-15): c[1] += 1; comp['agree'] += 1
     else: comp['differ'] += 1; diffs.append((panel, key, a, b))
+drift_sets = []
 for p in P:
     r = R[p['id']]
+    cmp('base R chisq.test on the counts: statistic', p['id'], p['chi2'], r['base_stat'], 1e-9); cmp('base R chisq.test on the counts: p-value', p['id'], p['p'], r['base_p'], 1e-7)
+    cmp('base R mean absolute deviation', p['id'], p['mad'], r['base_mad'], 1e-9)
+    if r['drift']:
+        # the packages compute the first digit as x / 10^floor(log10(x)), which turns 0.0006 into 5.999999999999999 (digit 5) and 0.009 into 8: their
+        # counts differ from the decimal value's first digit (R is the one that is off); the page counts 6 and 9. Compared on the data sets without such values.
+        drift_sets.append((p['id'], r['drift'])); continue
     for f, a in (('BenfordTests::chisq.benftest', 'chisq'),):
         cmp(f + ' statistic', p['id'], p['chi2'], r['bt_stat'], 1e-9); cmp(f + ' p-value', p['id'], p['p'], r['bt_p'], 1e-7)
     if r.get('ba_mad') is not None:
@@ -33,6 +40,7 @@ for p in P:
         cmp('benford.analysis chi-square p', p['id'], p['p'], r['ba_p'], 1e-7)
     cmp('base R first-digit counts', p['id'], sum(1 for a, b in zip(p['counts'], r['counts']) if a != b), 0, 0)
 for k, (c, a) in per.items(): print('%-45s compared %4d agree %4d differ %3d' % (k, c, a, c - a))
+print('data sets where the packages misread the first digit of a decimal value (package statistics not compared; base R used):', drift_sets)
 print(json.dumps(comp))
 for d in diffs[:80]: print('DIFF', d)
 sys.exit(1 if comp['differ'] or not comp['compared'] else 0)
