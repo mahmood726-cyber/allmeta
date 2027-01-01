@@ -274,8 +274,11 @@
     }
     return L.join('\n');
   }
+  // A study name that starts like a formula would be run by a spreadsheet: an apostrophe keeps it text.
+  function csvText(x) { return /^[=+\-@\t\r]/.test(x) ? "'" + x : x; }
+
   function csvMatrix(rows, res, which) {
-    var M = which === 'R' ? res.R : res.V, lab = rows.map(function (r, i) { return '"' + String(r.cluster).replace(/"/g, '""') + ' #' + (i + 1) + '"'; });
+    var M = which === 'R' ? res.R : res.V, lab = rows.map(function (r, i) { return '"' + csvText(r.cluster + ' #' + (i + 1)).replace(/"/g, '""') + '"'; });
     var L = [[which === 'R' ? 'correlation' : 'covariance'].concat(lab).join(',')];
     M.forEach(function (r, i) { L.push([lab[i]].concat(r.map(String)).join(',')); });
     return L.join('\n') + '\n';
