@@ -3,8 +3,11 @@
 const fs = require('fs'), path = require('path');
 const E = require(path.resolve(__dirname, '../../../bayesian-nma/mcmc-engine.js'));
 const F = process.env.FRESH;
-const ab = JSON.parse(fs.readFileSync(path.join(F, 'smoking.json'), 'utf8')).ab;
-const data = { ab: ab.study.map((s, i) => ({ study: s, treatment: ab.treatment[i], responders: ab.responders[i], sampleSize: ab.sampleSize[i] })) };
+const abRaw = JSON.parse(fs.readFileSync(path.join(F, 'smoking.json'), 'utf8')).ab;
+// jsonlite writes a data.frame as row objects [{study,treatment,responders,sampleSize},...]; column arrays are accepted too
+const rows = Array.isArray(abRaw) ? abRaw : abRaw.study.map((s, i) => ({ study: s, treatment: abRaw.treatment[i], responders: abRaw.responders[i], sampleSize: abRaw.sampleSize[i] }));
+const data = { ab: rows.map(r => ({ study: r.study, treatment: String(r.treatment), responders: +r.responders, sampleSize: +r.sampleSize })) };
+if (data.ab.length !== 50) console.error('WARNING: expected 50 arm rows for gemtc::smoking, got', data.ab.length);
 const opts = { nChain: 4, nAdapt: 5000, nIter: 40000, thin: 1, seed: 20270101 };
 const mdl = E.model(data, { likelihood: 'binom', linearModel: 'random' });
 console.error('page engine: chains', opts.nChain, 'adapt', opts.nAdapt, 'iter', opts.nIter, 'seed', opts.seed, 'treatments', mdl.trts.join(','));

@@ -28,4 +28,4 @@ for (t in trts[-1]) {
 }
 Msd <- do.call(rbind, lapply(res$samples, function(s) as.numeric(s[, "sd.d"])))
 put("sd.d", tomat(dr$sd), Msd)
-cat(toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
+writeLines(toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "null"), file.path(Sys.getenv("FRESH"), "ref.json"))
