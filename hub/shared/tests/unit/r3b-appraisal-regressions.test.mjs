@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { loadPage } from './helpers/page-vm.mjs';
 const run = (p,s) => vm.runInContext(s,p.ctx);
+function formRows(p) {
+ run(p, `outcomesWrap.querySelectorAll = selector => selector === '.outcome-row' ? state.outcomes.map(o => ({querySelectorAll: () => Object.entries(o).filter(([k]) => !['grade','illustrative','prevCertainty'].includes(k)).map(([field,value]) => ({dataset:{field},value}))})) : [];`);
+}
+function exported(p) {
+ run(p,'window.Blob=function(parts){this.parts=parts}; downloadBlob=b=>window.downloaded=b.parts.join(""); onDownloadJson();');
+ return JSON.parse(p.ctx.downloaded);
+}
 function page(name) {
  const p=loadPage(name+'/index.html',{pick:s=>s.includes(name==='grade-sof'?'function emptyOutcome': 'const DOMAINS') || (name==='cerqual' && s.includes('const LEVELS'))});
  if(name==='grade-sof') {const s=[...p.html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(s=>s.includes('function emptyOutcome')); run(p,s.replace('(function () {','').replace(/\}\)\(\);\s*$/,''));}
@@ -32,6 +39,46 @@ test('GRADE pooled reload recomputes risk and requests re-rating',()=>{
  assert.equal(JSON.parse(p.ctx.downloaded).outcomes[0].certainty,'rerate');
  run(p,'state.outcomes[0].assumed=""; onLoadPooled();');
  assert.equal(run(p,'state.outcomes[0].corresponding'),'');
+});
+
+for (const check of ['participants', 'prior certainty', 'rerate style']) test('GRADE pooled merge preserves '+check,()=>{
+ const p=page('grade-sof');
+ run(p,`state.outcomes=[Object.assign(emptyOutcome(),{outcome:'Test',participants:'321',certainty:'high'})]; window.MaPooled={read:()=>[{label:'Test',pointEstimate:0.5,ciLo:0.4,ciHi:0.6,measure:'RR',scale:'ratio',k:2}],clear(){}};`);
+ formRows(p);
+ run(p,'onLoadPooled();');
+ if(check==='participants') {
+  assert.equal(run(p,'state.outcomes[0].participants'),'321');
+  run(p,'MaPooled.read=()=>[{label:"Test",pointEstimate:0.6,ciLo:0.4,ciHi:0.8,measure:"RR",nTotal:456}]; onLoadPooled();');
+  assert.equal(run(p,'state.outcomes[0].participants'),'456');
+ } else if(check==='prior certainty') {
+  assert.equal(run(p,'state.outcomes[0].prevCertainty'),'high');
+  assert.match(p.el('sof-host').innerHTML,/Previous certainty:.*High/);
+  run(p,'state.outcomes=readOutcomesFromForm(); onLoadPooled();');
+  assert.equal(exported(p).outcomes[0].prevCertainty,'high');
+  run(p,'state.outcomes[0].certainty="low"; onLoadPooled();');
+  assert.equal(exported(p).outcomes[0].prevCertainty,'low');
+ } else {
+  assert.ok(run(p,'CERT_CLASS.rerate'));
+  assert.notEqual(run(p,'CERT_CLASS.rerate'),'grade-notassessed');
+  assert.match(p.el('sof-host').innerHTML,new RegExp('grade-pill '+run(p,'CERT_CLASS.rerate')));
+ }
+});
+
+for(const field of ['outcome','effect','ciLo','ciHi']) test('GRADE editing example '+field+' clears illustrative state and exports',()=>{
+ const p=page('grade-sof');
+ run(p,'state.outcomes=[Object.assign(emptyOutcome(),EXAMPLE_STATE.outcomes[0],{illustrative:true})];');
+ formRows(p);
+ run(p,'state.outcomes=readOutcomesFromForm();');
+ assert.equal(exported(p).illustrative,true);
+ run(p,`state.outcomes[0][${JSON.stringify(field)}]='user value'; state.outcomes=readOutcomesFromForm(); renderPreview(); persist();`);
+ assert.equal(run(p,'isIllustrative()'),false);
+ assert.equal(p.el('example-note').hidden,true);
+ assert.doesNotMatch(p.el('sof-host').innerHTML,/ILLUSTRATIVE/);
+ p.el('sof-host').querySelector=()=>({});
+ assert.doesNotMatch(run(p,'currentHtml()'),/ILLUSTRATIVE/);
+ assert.equal(exported(p).illustrative,false);
+ assert.notEqual(exported(p).outcomes[0].illustrative,true);
+ assert.equal(JSON.parse(p.ctx.localStorage.getItem('grade-sof-v1')).illustrative,false);
 });
 test('GRADE wizard leaves certainty untouched until Apply and blocks unassessed domains',()=>{
  const p=page('grade-sof');

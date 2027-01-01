@@ -219,6 +219,7 @@
       "notassessed": "Not assessed"
     };
     const CERT_CLASS = {
+      "rerate": "grade-moderate",
       "high": "grade-high", "moderate": "grade-moderate",
       "low": "grade-low", "verylow": "grade-verylow", "notassessed": "grade-notassessed"
     };
@@ -458,9 +459,17 @@
           r[el.dataset.field] = el.value || "";
         });
         // Preserve wizard state (radios/checkboxes are not [data-field]).
+<<<<<<< HEAD
         if (state && state.outcomes && state.outcomes[i] && state.outcomes[i].grade) {
           r.grade = state.outcomes[i].grade;
           if (state.outcomes[i].illustrative && stillExample(r)) r.illustrative = true;
+=======
+        if (state && state.outcomes && state.outcomes[i]) {
+          const prior = state.outcomes[i];
+          if (prior.grade) r.grade = prior.grade;
+          if (prior.prevCertainty) r.prevCertainty = prior.prevCertainty;
+          if (prior.illustrative && EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi"].every(k => r[k] === e[k]))) r.illustrative = true;
+>>>>>>> 1b007f47b (fix: follow-up to review findings)
         }
         out.push(r);
       });
@@ -813,7 +822,7 @@
           '<td class="num">' + escapeHtml(o.corresponding) + '</td>',
           '<td class="num">' + effectString(o) + '</td>',
           '<td class="num">' + escapeHtml(o.participants) + nStudies + '</td>',
-          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span></td>',
+          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span>' + (o.certainty === "rerate" && o.prevCertainty ? '<br><small>Previous certainty: ' + escapeHtml(CERT_LABEL[o.prevCertainty] || o.prevCertainty) + '</small>' : '') + '</td>',
           '<td>' + escapeHtml(o.comments) + '</td>',
           '</tr>'
         ].join("");
@@ -1021,8 +1030,9 @@
           ex.effect = o.effect; ex.ciLo = o.ciLo; ex.ciHi = o.ciHi;
           if (o.effectType) ex.effectType = o.effectType;  // an unnamed measure keeps the user's choice
           ex.studies = o.studies;
-          ex.participants = o.participants;
+          if (o.participants !== "") ex.participants = o.participants;
           ex.corresponding = correspondingRisk(ex) || "";
+          if (ex.certainty !== "rerate") ex.prevCertainty = ex.certainty;
           ex.certainty = "rerate";
         } else {
           state.outcomes.push(o);
