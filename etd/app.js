@@ -1,0 +1,120 @@
+(function () {
+  "use strict";
+  var activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function load(obj) {
+    var b = E.blank(); if (!obj || typeof obj !== "object") return b;
+    ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { if (typeof obj[k] === "string") b[k] = obj[k]; });
+    if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
+    E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
+    if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object"; }).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
+    if (obj.votes && typeof obj.votes === "object") Object.keys(obj.votes).forEach(function (m) { var r = E.merge(b.votes, m, obj.votes[m]); b.votes = r.votes; });
+    if (obj.rec && typeof obj.rec === "object") { Object.keys(b.rec).forEach(function (k) { if (typeof obj.rec[k] === "string") b.rec[k] = obj.rec[k]; }); if (b.rec.type && !E.recOf(b.rec.type)) b.rec.type = ""; }
+    return b;
+  }
+  function fillOptions(sel, options, blank) { sel.textContent = ""; sel.appendChild(el("option", { value: "", text: blank })); options.forEach(function (o) { sel.appendChild(el("option", { value: o.v, text: o.label })); }); }
+  function buildCriteria() {
+    var tb = $("t-cr").tBodies[0]; tb.textContent = "";
+    E.CRITERIA.forEach(function (c) {
+      var sel = el("select", { id: "j-" + c.id }); fillOptions(sel, c.options, "Not judged"); sel.setAttribute("aria-label", c.label + " judgement");
+      var ev = el("textarea", { id: "e-" + c.id }); ev.setAttribute("aria-label", c.label + " evidence");
+      var co = el("textarea", { id: "c-" + c.id }); co.setAttribute("aria-label", c.label + " additional considerations");
+      sel.addEventListener("change", function () { state.criteria[c.id].judgement = sel.value; changed(); });
+      ev.addEventListener("input", function () { state.criteria[c.id].evidence = ev.value; changed(true); });
+      co.addEventListener("input", function () { state.criteria[c.id].considerations = co.value; changed(true); });
+      tb.appendChild(el("tr", {}, [el("td", {}, [el("strong", { text: c.label }), el("div", { className: "hint", text: c.q })]), el("td", {}, [sel]), el("td", { id: "v-" + c.id }), el("td", {}, [ev]), el("td", {}, [co])]));
+    });
+  }
+  function renderOutcomes() {
+    var tb = $("t-out").tBodies[0]; tb.textContent = "";
+    state.outcomes.forEach(function (x, i) {
+      function inp(k, type, label) { var n = el("input", { type: type || "text", value: x[k] }); n.setAttribute("aria-label", label); n.addEventListener("input", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
+      function sel(k, opts, label) { var n = el("select", {}); opts.forEach(function (o) { n.appendChild(el("option", { value: o[0], text: o[1] })); }); n.value = x[k]; n.setAttribute("aria-label", label); n.addEventListener("change", function () { x[k] = n.value; changed(true); showOut(i); }); return n; }
+      var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.outcomes.splice(i, 1); renderOutcomes(); changed(); });
+      tb.appendChild(el("tr", {}, [el("td", {}, [inp("outcome", "text", "Outcome name")]), el("td", {}, [sel("kind", [["", "Choose"], ["benefit", "Good (more is better)"], ["harm", "Bad (fewer is better)"]], "Event is")]), el("td", {}, [sel("effectType", [["", "Choose"], ["RR", "RR"], ["OR", "OR"], ["HR", "HR"]], "Ratio type")]),
+        el("td", {}, [inp("effect", "text", "Effect")]), el("td", {}, [inp("ciLo", "text", "CI low")]), el("td", {}, [inp("ciHi", "text", "CI high")]), el("td", {}, [inp("baseline", "text", "Baseline per 1000")]), el("td", { id: "o-res-" + i }), el("td", {}, [rm])]));
+      showOut(i);
+    });
+  }
+  function showOut(i) { var c = $("o-res-" + i); if (c) c.textContent = E.outcomeLine(state.outcomes[i]); }
+  function renderVotes() {
+    E.CRITERIA.forEach(function (c) {
+      var t = E.tally(state.votes, c.id, state.threshold), cell = $("v-" + c.id); if (!cell) return;
+      cell.textContent = t.n ? Object.keys(t.counts).map(function (k) { return E.optOf(c.id, k).label + " " + t.counts[k]; }).join("; ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")" : "";
+    });
+    var ms = Object.keys(state.votes); $("v-members").textContent = ms.length ? "Votes from " + ms.length + " member(s): " + ms.join(", ") + "." : "No votes yet.";
+  }
+  function renderRec() {
+    var sg = E.suggest(state), box = $("suggest"); box.textContent = "";
+    box.appendChild(el("strong", { text: "Prompt, not a decision. " }));
+    box.appendChild(document.createTextNode(sg.rec ? "For these judgements the usual choice is: " + E.recOf(sg.rec).label.toLowerCase() + ". " + sg.rule : sg.rule));
+    var w = E.wording(state), p = $("r-word"); p.hidden = !w; p.textContent = w;
+    var ck = $("checks"); ck.textContent = ""; var list = E.check(state);
+    if (!list.length) ck.appendChild(el("div", { className: "ok", text: "No open points." }));
+    list.forEach(function (c) { ck.appendChild(el("div", { className: c.level === "warn" ? "warn" : "ok", text: c.text })); });
+  }
+  function changed(typing) { save(); renderVotes(); renderRec(); }
+  function paint() {
+    ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).value = state[k]; });
+    E.CRITERIA.forEach(function (c) { $("j-" + c.id).value = state.criteria[c.id].judgement; $("e-" + c.id).value = state.criteria[c.id].evidence; $("c-" + c.id).value = state.criteria[c.id].considerations; });
+    $("f-thr").value = Math.round(state.threshold * 100); $("r-type").value = state.rec.type;
+    ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).value = state.rec[k]; });
+    renderOutcomes(); renderVotes(); renderRec();
+  }
+  function download(name, mime, text) { var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  // adds a line below what is there already; never replaces text the panel wrote
+  function add(id, text) { var c = state.criteria[id]; if (text && c.evidence.split("\n").indexOf(text) < 0) c.evidence = (c.evidence.trim() ? c.evidence.replace(/\s+$/, "") + "\n" : "") + text; }
+  function slug() { return (state.title || "etd").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "etd"; }
+  function readFile(inp, cb) { var f = inp.files && inp.files[0]; if (!f) return; if (f.size > 2e6) { $("in-msg").textContent = "That file is over 2 MB; not read."; return; } var r = new FileReader(); r.onload = function () { try { cb(JSON.parse(r.result)); } catch (e) { $("in-msg").textContent = "That file is not valid JSON."; } inp.value = ""; }; r.readAsText(f); }
+  function init() {
+    fillOptions($("r-type"), E.REC_TYPES.map(function (r) { return { v: r.v, label: r.label }; }), "Not chosen yet");
+    buildCriteria();
+    ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).addEventListener("input", function () { state[k] = $("f-" + k).value; changed(true); }); });
+    $("r-type").addEventListener("change", function () { state.rec.type = $("r-type").value; changed(); });
+    ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).addEventListener("input", function () { state.rec[k] = $("r-" + k).value; changed(true); }); });
+    $("f-thr").addEventListener("input", function () { var v = parseFloat($("f-thr").value); if (v > 0 && v <= 100) { state.threshold = v / 100; changed(); } });
+    $("btn-addout").addEventListener("click", function () { state.outcomes.push({ outcome: "", kind: "", effectType: "", effect: "", ciLo: "", ciHi: "", baseline: "" }); renderOutcomes(); changed(); });
+    $("in-sof").addEventListener("change", function () { readFile($("in-sof"), function (o) { sofSnap = o; var r = E.fromSof(o, 0), s = $("sof-outcome"); s.textContent = ""; r.outcomes.forEach(function (n, i) { s.appendChild(el("option", { value: String(i), text: n || "Outcome " + (i + 1) })); }); $("in-msg").textContent = r.outcomes.length ? "Loaded " + r.outcomes.length + " outcome(s). Pick one and press Use this outcome." : "No outcomes found in that file."; }); });
+    $("btn-sof").addEventListener("click", function () {
+      if (!sofSnap) { $("in-msg").textContent = "Load a SoF file first."; return; }
+      var i = parseInt($("sof-outcome").value, 10) || 0, r = E.fromSof(sofSnap, i), x = sofSnap.outcomes[i] || {};
+      add("desirable", r.evidence);
+      // one outcome's rating is not the overall certainty (GRADE takes the lowest among the critical outcomes), so it goes in as evidence
+      if (r.certainty) add("certainty", (String(x.outcome || "") || "Outcome " + (i + 1)) + ": " + E.optOf("certainty", r.certainty).label.toLowerCase());
+      if (["RR", "OR", "HR"].indexOf(x.effectType) >= 0) state.outcomes.push({ outcome: String(x.outcome || ""), kind: "", effectType: x.effectType, effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: "" });
+      $("in-msg").textContent = "Copied the effect into the evidence column" + (r.certainty ? " and its certainty rating beside the certainty criterion" : "") + ". Set 'Event is' and the baseline risk in section 3; if this outcome is a harm, move the text to Undesirable effects."; paint(); save();
+    });
+    $("btn-hta").addEventListener("click", function () {
+      var o; try { o = JSON.parse($("in-hta").value); } catch (e) { $("in-msg").textContent = "That is not valid JSON."; return; }
+      var r = E.fromHta(o); if (!r.evidence && !r.resources) { $("in-msg").textContent = "No usable fields found."; return; }
+      add("costeff", r.evidence); if (r.resources) add("resources", r.resources);
+      $("in-msg").textContent = "Copied into the cost-effectiveness and resources evidence. Judgements are yours to set."; paint(); save();
+    });
+    $("btn-vsheet").addEventListener("click", function () {
+      var name = $("v-name").value.trim(); if (!name) { $("v-name").focus(); return; }
+      if (E.badName(name)) { $("in-msg").textContent = "That member name cannot be used; choose another."; return; }
+      activeMember = name;
+      var mine = (state.votes[name] || {}), tb = $("t-vs").tBodies[0]; tb.textContent = ""; $("v-sheet").hidden = false;
+      E.CRITERIA.forEach(function (c) { var s = el("select", {}); fillOptions(s, c.options, "No vote"); s.value = mine[c.id] || ""; s.setAttribute("aria-label", c.label + " vote");
+        s.addEventListener("change", function () { var r = E.merge(state.votes, name, {}); state.votes = r.votes; if (!state.votes[name]) return; if (s.value) state.votes[name][c.id] = s.value; else delete state.votes[name][c.id]; changed(); });
+        tb.appendChild(el("tr", {}, [el("td", { text: c.label }), el("td", {}, [s])])); });
+    });
+    $("v-name").addEventListener("input", function () { activeMember = ""; $("v-sheet").hidden = true; });
+    $("btn-vexport").addEventListener("click", function () { var name = activeMember; if (!name) { $("in-msg").textContent = "Press Fill my votes for this name first."; return; } download("votes-" + name.replace(/[^A-Za-z0-9]+/g, "-") + ".json", "application/json", JSON.stringify({ _schema: "etd-votes-v1", member: name, votes: state.votes[name] || {} }, null, 2)); });
+    $("v-import").addEventListener("change", function () { readFile($("v-import"), function (o) { var r = E.merge(state.votes, o && o.member, o && o.votes); if (!r.taken) { $("in-msg").textContent = "No votes found in that file."; return; } state.votes = r.votes; changed(); $("in-msg").textContent = "Took " + r.taken + " vote(s) from " + o.member + "."; }); });
+    $("b-md").addEventListener("click", function () { download("etd-" + slug() + ".md", "text/markdown", E.toMarkdown(state)); });
+    $("b-doc").addEventListener("click", function () { download("etd-" + slug() + ".doc", "application/msword", "<html><head><meta charset=\"utf-8\"><title>EtD</title></head><body>" + E.toHtml(state) + "</body></html>"); });
+    $("b-json").addEventListener("click", function () { download("etd-" + slug() + ".json", "application/json", JSON.stringify(state, null, 2)); });
+    $("b-print").addEventListener("click", function () { window.print(); });
+    $("b-load").addEventListener("change", function () { readFile($("b-load"), function (o) {
+      if (!o || o._schema !== "etd-v1") { $("in-msg").textContent = $("b-msg").textContent = "That file was not saved by this page; nothing was changed."; return; }
+      state = load(o); paint(); save(); $("b-msg").textContent = "Loaded."; }); });
+    $("b-clear").addEventListener("click", function () { if (window.confirm("Clear everything on this page?")) { state = E.blank(); paint(); save(); } });
+    try { var s = localStorage.getItem(KEY); if (s) state = load(JSON.parse(s)); } catch (e) {}
+    paint();
+    window._almEtdState = function () { return state; };
+  }
+  init();
+})();

@@ -1,0 +1,150 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const E=require('../../../../shared/etd-core.js');
+const near=(a,b,t=1e-9)=>assert.ok(Math.abs(a-b)<t,`${a} vs ${b}`);
+const st=(j)=>{const s=E.blank(); Object.keys(j).forEach(k=>{s.criteria[k].judgement=j[k];}); return s;};
+
+test('there are 12 criteria with unique ids and every option has a label',()=>{
+  assert.equal(E.CRITERIA.length,12);
+  assert.equal(new Set(E.CRITERIA.map(c=>c.id)).size,12);
+  E.CRITERIA.forEach(c=>c.options.forEach(o=>assert.ok(o.label&&o.v)));
+});
+test('absolute effects: RR, OR and HR against hand calculation',()=>{
+  let a=E.absolute('RR',0.8,0.7,0.9,100); assert.equal(a.diff,-20); assert.equal(a.diffLo,-30); assert.equal(a.diffHi,-10);
+  a=E.absolute('OR',0.5,0.3,0.9,200); // odds .25*.5=.125 -> risk .11111 ; diff -88.889
+  near(a.diff,-88.9,1e-9);
+  a=E.absolute('HR',0.8,0.6,1.1,100); near(a.diff,Math.round((1-Math.pow(0.9,0.8)-0.1)*1e4)/10,1e-9);
+  assert.equal(a.crosses,true);
+});
+test('absolute effects: refuses missing, impossible or reversed input',()=>{
+  assert.equal(E.absolute('RR',0.8,0.7,0.9,0),null);
+  assert.equal(E.absolute('RR',0.8,0.7,0.9,1000),null);
+  assert.equal(E.absolute('RR',0.8,0.9,0.7,100),null);
+  assert.equal(E.absolute('RD',0.8,0.7,0.9,100),null);
+  assert.equal(E.absolute('RR','x',0.7,0.9,100),null);
+  assert.equal(E.absolute('RR',0.8,0,0.9,100),null);
+});
+test('a harmful outcome with fewer events reads as desirable; more events as undesirable',()=>{
+  const base={effectType:'RR',effect:0.8,ciLo:0.7,ciHi:0.9,baseline:100,outcome:'Stroke'};
+  assert.match(E.outcomeLine({...base,kind:'harm'}),/20 fewer per 1,000.*desirable effect/);
+  assert.match(E.outcomeLine({...base,kind:'benefit'}),/20 fewer per 1,000.*undesirable effect/);
+  assert.match(E.outcomeLine({...base,effect:1.2,ciLo:1.1,ciHi:1.3,kind:'harm'}),/more per 1,000.*undesirable effect/);
+});
+test('an interval that includes no effect is never worded as no difference',()=>{
+  const l=E.outcomeLine({outcome:'X',effectType:'RR',effect:0.9,ciLo:0.7,ciHi:1.2,baseline:100,kind:'benefit'});
+  assert.match(l,/includes no effect/); assert.match(l,/benefit and a harm/); assert.match(l,/^X: 10 fewer per 1,000 \(95% CI 30 fewer to 20 more; from 100/); assert.doesNotMatch(l,/little or no difference|no difference\b(?!' is not)/);
+});
+test('tally: counts, tie, agreement level, ignores unknown answers',()=>{
+  const v={a:{balance:'fi'},b:{balance:'fi'},c:{balance:'pfi'},d:{balance:'bogus'}};
+  let t=E.tally(v,'balance',0.7); assert.equal(t.n,3); assert.equal(t.lead,'fi'); near(t.share,2/3); assert.equal(t.agreed,false);
+  t=E.tally(v,'balance',0.6); assert.equal(t.agreed,true);
+  t=E.tally({a:{balance:'fi'},b:{balance:'fc'}},'balance',0.5); assert.equal(t.tie,true); assert.equal(t.agreed,false);
+  assert.equal(E.tally({},'balance',0.7).agreed,false);
+});
+test('suggest: nothing until balance is judged; none for varies, dk; either for neither',()=>{
+  assert.equal(E.suggest(E.blank()).rec,'');
+  ['varies','dk'].forEach(b=>assert.equal(E.suggest(st({balance:b})).rec,''));
+  assert.equal(E.suggest(st({balance:'neither'})).rec,'cond_either');
+});
+test('suggest: strong needs clear balance, moderate+ certainty, nothing pointing the other way',()=>{
+  assert.equal(E.suggest(st({balance:'fi',certainty:'high'})).rec,'strong_for');
+  assert.equal(E.suggest(st({balance:'fi',certainty:'low'})).rec,'cond_for');
+  assert.equal(E.suggest(st({balance:'pfi',certainty:'high'})).rec,'cond_for');
+  assert.equal(E.suggest(st({balance:'fc',certainty:'moderate'})).rec,'strong_against');
+  assert.equal(E.suggest(st({balance:'pfc',certainty:'high'})).rec,'cond_against');
+  const s=st({balance:'fi',certainty:'high',costeff:'fc'}); assert.equal(E.suggest(s).rec,'cond_for'); assert.match(E.suggest(s).rule,/cost-effectiveness points the other way/);
+  assert.equal(E.suggest(st({balance:'fi',certainty:'high',feasible:'no'})).rec,'cond_for');
+});
+test('check: strong with low certainty needs a reason; goes away when given',()=>{
+  const s=st({balance:'fi',certainty:'low'}); s.rec.type='strong_for';
+  assert.ok(E.check(s).some(c=>c.level==='warn'&&/paradigmatic/.test(c.text)));
+  s.rec.paradigmatic='Life-threatening, no alternative.'; assert.ok(!E.check(s).some(c=>/paradigmatic/.test(c.text)));
+});
+test('check: recommendation against the balance, empty record, dont know',()=>{
+  assert.ok(E.check(E.blank()).some(c=>/No recommendation chosen/.test(c.text)));
+  const s=st({balance:'fc',problem:'dk'}); s.rec.type='cond_for';
+  const ck=E.check(s); assert.ok(ck.some(c=>c.level==='warn'&&/against the balance/.test(c.text))); assert.ok(ck.some(c=>/Don't know/.test(c.text)));
+  s.rec.rationale='Reason.'; assert.ok(!E.check(s).some(c=>/against the balance/.test(c.text)));
+});
+test('check: panel votes below the agreement level are flagged',()=>{
+  const s=st({balance:'fi'}); s.rec.type='cond_for'; s.votes={a:{balance:'fi'},b:{balance:'fc'},c:{balance:'fi'}}; s.threshold=0.8;
+  assert.ok(E.check(s).some(c=>/below the agreement level/.test(c.text)));
+});
+test('wording: strong recommends, conditional suggests, none, and empty',()=>{
+  const s=st({certainty:'moderate'}); s.intervention='Drug A'; s.comparator='placebo'; s.population='adults with X';
+  assert.equal(E.wording(s),'');
+  s.rec.type='strong_for'; assert.equal(E.wording(s),'The panel recommends Drug A rather than placebo for adults with X (strong recommendation; certainty of the evidence: moderate).');
+  s.rec.type='cond_against'; assert.match(E.wording(s),/suggests against Drug A compared with placebo for adults/);
+  s.rec.type='cond_either'; assert.match(E.wording(s),/suggests either Drug A or placebo for adults with X \(conditional/);
+  s.rec.type='none'; assert.match(E.wording(s),/makes no recommendation on Drug A.*for adults with X\.$/);
+});
+test('fromSof copies facts and offers certainty only when it is a real rating',()=>{
+  const snap={outcomes:[{outcome:'Death',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',participants:'1000',studies:'5',certainty:'moderate'},{outcome:'B',certainty:'notassessed'}]};
+  let r=E.fromSof(snap,0); assert.equal(r.certainty,'moderate'); assert.match(r.evidence,/RR 0.8 \(95% CI 0.7 to 0.9\)/); assert.deepEqual(r.outcomes,['Death','B']);
+  assert.equal(E.fromSof(snap,1).certainty,null); assert.equal(E.fromSof({},0).evidence,'');
+});
+test('fromHta copies only fields present; missing cost-effectiveness fields give empty text',()=>{
+  assert.equal(E.fromHta({}).evidence,''); assert.equal(E.fromHta(null).evidence,'');
+  const r=E.fromHta({icer_per_qaly:15000,prob_ce_20k:0.62,budget_impact_year1:1200000,nice_reference_case_flags:['no discounting']});
+  assert.match(r.evidence,/ICER 15000 per QALY/); assert.match(r.evidence,/probability cost-effective 62% at 20,000/); assert.match(r.evidence,/reference-case flags: no discounting/); assert.match(r.resources,/1200000/);
+  assert.doesNotMatch(r.evidence,/NaN|undefined|null/);
+});
+test('merge: takes known answers only and refuses prototype-style names',()=>{
+  let r=E.merge({},'Ann',{balance:'fi',problem:'bogus',nope:'yes'}); assert.equal(r.taken,1); assert.deepEqual(r.votes.Ann,{balance:'fi'});
+  r=E.merge(r.votes,'__proto__',{balance:'fi'}); assert.equal(r.taken,0); assert.equal(({}).balance,undefined);
+  r=E.merge(r.votes,'Ann',{balance:'fc'}); assert.equal(r.votes.Ann.balance,'fc');
+});
+test('pasted HTML is escaped in the HTML export and the pipe is neutralised in Markdown',()=>{
+  const s=E.blank(); s.title='<img src=x onerror=alert(1)>'; s.criteria.problem.evidence='a|b <script>x</script>'; s.rec.rationale='<b>r</b>';
+  s.outcomes=[{outcome:'<i>o</i>',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',kind:'harm'}];
+  const h=E.toHtml(s); assert.doesNotMatch(h,/<img|<script|<b>|<i>/); assert.match(h,/&lt;img/);
+  const m=E.toMarkdown(s); assert.match(m,/a\\\|b/);
+});
+test('exports carry the draft notice and leave an unchosen recommendation unchosen',()=>{
+  const m=E.toMarkdown(E.blank()); assert.match(m,/The panel decides/); assert.match(m,/Not yet chosen by the panel/);
+});
+test('absolute effects: a decimal comma or an estimate outside its interval is refused, never misread',()=>{
+  assert.equal(E.absolute('RR','0,75','0,60','0,94',100),null); assert.equal(E.absolute('RR',0,0.7,0.9,100),null);
+  assert.equal(E.absolute('RR',1.8,0.7,0.9,100),null); assert.equal(E.absolute('RR','0.8 or so',0.7,0.9,100),null);
+  assert.equal(E.absolute('RR',0.8,0.7,0.9,70).baseline,70); assert.equal(E.absolute('OR',0.8,0.7,0.9,'1,000'),null);
+});
+test('an outcome not yet marked good or bad is not called desirable; a capped risk is said',()=>{
+  const b={outcome:'Death',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100'};
+  assert.doesNotMatch(E.outcomeLine(b),/desirable/); assert.match(E.outcomeLine(b),/good or bad/);
+  assert.match(E.outcomeLine({...b,effect:'2',ciLo:'1.5',ciHi:'3',baseline:'600',kind:'harm'}),/above 1,000 per 1,000/);
+});
+test('suggest: low acceptability weakens a recommendation for, not one against',()=>{
+  assert.equal(E.suggest(st({balance:'fc',certainty:'high',accept:'no'})).rec,'strong_against');
+  assert.equal(E.suggest(st({balance:'fi',certainty:'high',accept:'no'})).rec,'cond_for');
+});
+test('fromHta: dominance is said from the increments, not from a negative ICER',()=>{
+  assert.match(E.fromHta({icer_per_qaly:-5000,incremental_cost:-500,incremental_qaly:0.1}).evidence,/dominates/);
+  assert.match(E.fromHta({icer_per_qaly:-5000,incremental_cost:500,incremental_qaly:-0.1}).evidence,/is dominated/);
+  assert.match(E.fromHta({icer_per_qaly:5000,incremental_cost:-500,incremental_qaly:-0.1}).evidence,/saved per QALY lost/);
+  assert.match(E.fromHta({icer_per_qaly:-5000}).evidence,/negative/);
+});
+test('member names that clash with inherited properties are refused and nothing is polluted',()=>{
+  ['__proto__','constructor','toString','hasOwnProperty',''].forEach(n=>{assert.equal(E.badName(n),true); const r=E.merge({},n,{balance:'fi'}); assert.equal(r.taken,0);});
+  assert.equal(E.badName('Ann'),false); assert.equal(({}).balance,undefined);
+});
+test('an interval that ends at no effect is worded as touching it, not as a harm and a benefit',()=>{
+  const l=E.outcomeLine({outcome:'X',effectType:'RR',effect:0.8,ciLo:0.5,ciHi:1,baseline:100,kind:'harm'});
+  assert.match(l,/ends at no effect/); assert.doesNotMatch(l,/both a benefit and a harm/);
+});
+test('vote disagreement is reported even before a recommendation is chosen',()=>{
+  const s=E.blank(); s.votes={a:{balance:'fi'},b:{balance:'fc'}}; s.threshold=0.8;
+  assert.ok(E.check(s).some(c=>/below the agreement level/.test(c.text)));
+});
+test('markdown export neutralises raw HTML and table pipes without changing the text',()=>{
+  const s=E.blank(); s.title='<img src=x onerror=1>'; s.criteria.problem.evidence='a|b'; const m=E.toMarkdown(s);
+  assert.doesNotMatch(m,/<img/); assert.match(m,/&lt;img/); assert.match(m,/a\\\|b/);
+});
+test('recommending against is not weakened by low acceptability or feasibility',()=>{
+  assert.equal(E.suggest(st({balance:'fc',certainty:'high',accept:'no',feasible:'no'})).rec,'strong_against');
+});
+test('an outcome whose ratio type is not chosen is not worked out as a risk ratio',()=>{
+  const x={outcome:'X',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',kind:'harm'};
+  assert.match(E.outcomeLine({...x,effectType:''}),/not computed/); assert.match(E.outcomeLine(x),/not computed/);
+});

@@ -1,0 +1,254 @@
+/* AlmEtd: logic for the Evidence to Decision (EtD) page. Browser and node (module.exports).
+ *   CRITERIA            the 12 GRADE EtD criteria with answer options (short labels, own wording of the questions).
+ *   tally(votes, id)    panel votes on one criterion: counts, leading answer, share, whether the agreement level is met.
+ *   suggest(state)      a SUGGESTED direction and strength with the rule and the judgements used. A prompt, never a decision.
+ *   check(state)        prompts where the record is incomplete or contradicts itself. Never blocks anything.
+ *   wording(state)      sentence in the usual GRADE form ("recommends" strong, "suggests" conditional).
+ *   fromSof / fromHta   copy facts from a Summary of Findings export or an HTA result into the evidence column.
+ *   toMarkdown / toHtml / merge / blank
+ * The committee decides. Nothing here sets a judgement or a recommendation; suggestions are shown beside the panel's choice. */
+(function (global) {
+  "use strict";
+  var NA = "dk";
+  function o(v, label, score) { return { v: v, label: label, score: score }; }
+  var YN = [o("no", "No", -2), o("pno", "Probably no", -1), o("pyes", "Probably yes", 1), o("yes", "Yes", 2), o("varies", "Varies", 0), o(NA, "Don't know", 0)];
+  var SIZE_UP = [o("trivial", "Trivial", 0), o("small", "Small", 1), o("moderate", "Moderate", 2), o("large", "Large", 3), o("varies", "Varies", 0), o(NA, "Don't know", 0)];
+  var SIZE_DOWN = [o("large", "Large", 3), o("moderate", "Moderate", 2), o("small", "Small", 1), o("trivial", "Trivial", 0), o("varies", "Varies", 0), o(NA, "Don't know", 0)];
+  var FAVOUR = [o("fc", "Favours the comparison", -2), o("pfc", "Probably favours the comparison", -1), o("neither", "Does not favour either", 0), o("pfi", "Probably favours the intervention", 1), o("fi", "Favours the intervention", 2), o("varies", "Varies", 0), o(NA, "Don't know", 0)];
+  var CRITERIA = [
+    { id: "problem", label: "Problem", q: "Is the condition a priority?", options: YN },
+    { id: "desirable", label: "Desirable effects", q: "How large are the desirable effects of the intervention?", options: SIZE_UP },
+    { id: "undesirable", label: "Undesirable effects", q: "How large are the undesirable effects?", options: SIZE_DOWN },
+    { id: "certainty", label: "Certainty of the evidence", q: "What is the overall certainty of the evidence of effects?", options: [o("high", "High", 4), o("moderate", "Moderate", 3), o("low", "Low", 2), o("verylow", "Very low", 1), o("none", "No included studies", 0)] },
+    { id: "values", label: "Values", q: "Is there important uncertainty about, or variability in, how much people value the main outcomes?", options: [o("imp", "Important uncertainty or variability", -2), o("pimp", "Possibly important uncertainty or variability", -1), o("pnoimp", "Probably no important uncertainty or variability", 1), o("noimp", "No important uncertainty or variability", 2), o("none", "No known undesirable outcomes", 0)] },
+    { id: "balance", label: "Balance of effects", q: "Does the balance between desirable and undesirable effects favour the intervention or the comparison?", options: FAVOUR },
+    { id: "resources", label: "Resources required", q: "How large are the resource requirements (costs)?", options: [o("lc", "Large costs", -2), o("mc", "Moderate costs", -1), o("neg", "Negligible costs and savings", 0), o("ms", "Moderate savings", 1), o("ls", "Large savings", 2), o("varies", "Varies", 0), o(NA, "Don't know", 0)] },
+    { id: "rescert", label: "Certainty of the evidence on required resources", q: "What is the certainty of the evidence on resource requirements?", options: [o("high", "High", 4), o("moderate", "Moderate", 3), o("low", "Low", 2), o("verylow", "Very low", 1), o("none", "No included studies", 0)] },
+    { id: "costeff", label: "Cost-effectiveness", q: "Does the cost-effectiveness favour the intervention or the comparison?", options: FAVOUR.concat([o("noneval", "No included studies", 0)]) },
+    { id: "equity", label: "Equity", q: "What would be the impact on health equity?", options: [o("red", "Reduced", -2), o("pred", "Probably reduced", -1), o("pnone", "Probably no impact", 0), o("pinc", "Probably increased", 1), o("inc", "Increased", 2), o("varies", "Varies", 0), o(NA, "Don't know", 0)] },
+    { id: "accept", label: "Acceptability", q: "Is the intervention acceptable to key stakeholders?", options: YN },
+    { id: "feasible", label: "Feasibility", q: "Is the intervention feasible to implement?", options: YN }
+  ];
+  var REC_TYPES = [
+    { v: "strong_for", label: "Strong recommendation for the intervention", verb: "recommends", dir: 1, strong: true },
+    { v: "cond_for", label: "Conditional recommendation for the intervention", verb: "suggests", dir: 1, strong: false },
+    { v: "cond_either", label: "Conditional recommendation for either the intervention or the comparison", verb: "suggests either", dir: 0, strong: false },
+    { v: "cond_against", label: "Conditional recommendation against the intervention", verb: "suggests against", dir: -1, strong: false },
+    { v: "strong_against", label: "Strong recommendation against the intervention", verb: "recommends against", dir: -1, strong: true },
+    { v: "none", label: "No recommendation (more evidence needed)", verb: "makes no recommendation on", dir: 0, strong: false }
+  ];
+  function critById(id) { for (var i = 0; i < CRITERIA.length; i++) if (CRITERIA[i].id === id) return CRITERIA[i]; return null; }
+  function optOf(id, v) { var c = critById(id); if (!c) return null; for (var i = 0; i < c.options.length; i++) if (c.options[i].v === v) return c.options[i]; return null; }
+  function recOf(v) { for (var i = 0; i < REC_TYPES.length; i++) if (REC_TYPES[i].v === v) return REC_TYPES[i]; return null; }
+  function str(x) { return x === undefined || x === null ? "" : String(x); }
+  function blank() {
+    var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
+    return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
+      outcomes: [], members: [], threshold: 0.7, criteria: cr, votes: {},
+      rec: { type: "", rationale: "", paradigmatic: "", conditions: "", implementation: "", monitoring: "", research: "" } };
+  }
+  function judgement(state, id) { var c = state && state.criteria && state.criteria[id]; return c ? str(c.judgement) : ""; }
+  function score(state, id) { var op = optOf(id, judgement(state, id)); return op ? op.score : null; }
+
+  // Panel votes: votes[member][criterionId] = option value. Share = votes for the leading answer / all votes cast on it.
+  function tally(votes, id, threshold) {
+    var counts = {}, n = 0, m;
+    for (m in (votes || {})) { if (!Object.prototype.hasOwnProperty.call(votes, m)) continue;
+      var v = votes[m] && votes[m][id]; if (v && optOf(id, v)) { counts[v] = (counts[v] || 0) + 1; n++; } }
+    var lead = "", best = 0, tie = false, k;
+    for (k in counts) { if (counts[k] > best) { best = counts[k]; lead = k; tie = false; } else if (counts[k] === best) tie = true; }
+    var thr = isFinite(threshold) && threshold > 0 && threshold <= 1 ? threshold : 0.7;
+    var share = n ? best / n : 0;
+    return { n: n, counts: counts, lead: tie ? "" : lead, tie: tie, share: share, threshold: thr, agreed: n > 0 && !tie && share >= thr };
+  }
+
+  // The suggestion follows the balance judgement and the certainty only; the other criteria are shown as prompts in check().
+  function suggest(state) {
+    var bal = judgement(state, "balance"), s = score(state, "balance"), cert = judgement(state, "certainty");
+    if (!bal) return { direction: null, strength: null, rec: "", rule: "Judge the balance of effects first; no suggestion is made until then.", reasons: [] };
+    if (bal === "varies" || bal === NA || s === null) return { direction: null, strength: null, rec: "", rule: "The balance is '" + (optOf("balance", bal) || {}).label + "', so no direction is suggested.", reasons: [] };
+    var reasons = [];
+    if (s === 0) return { direction: 0, strength: "conditional", rec: "cond_either", rule: "The balance favours neither option; a recommendation for only one of them would need another reason, which the panel states. This is a prompt for the panel, not a decision.", reasons: [] };
+    var dir = s > 0 ? 1 : -1, clear = Math.abs(s) === 2;
+    var certHigh = cert === "high" || cert === "moderate";
+    var rule = "Balance '" + optOf("balance", bal).label + "'";
+    var strong = clear && certHigh;
+    if (!clear) reasons.push("the balance is only 'probably' in one direction");
+    if (clear && !certHigh) reasons.push("certainty of the evidence is " + (cert ? (optOf("certainty", cert) || {}).label.toLowerCase() : "not judged"));
+    ["costeff", "resources", "equity", "accept", "feasible", "values"].forEach(function (id) {
+      var sc = score(state, id), j = judgement(state, id);
+      if (j && sc !== null) {
+        if (id === "values" && sc <= -1) reasons.push("values: " + optOf(id, j).label.toLowerCase());
+        else if ((id === "accept" || id === "feasible") && sc < 0 && dir > 0) /* a reason against the intervention, so it does not weaken a recommendation against it */ reasons.push(CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + ": " + optOf(id, j).label.toLowerCase());
+        else if ((id === "costeff" || id === "resources" || id === "equity") && sc !== 0 && ((sc > 0) !== (dir > 0))) reasons.push(CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + " points the other way (" + optOf(id, j).label.toLowerCase() + ")");
+      }
+    });
+    if (reasons.length && strong) strong = false;
+    var rec = dir > 0 ? (strong ? "strong_for" : "cond_for") : (strong ? "strong_against" : "cond_against");
+    rule += strong ? " with a clear direction, moderate or high certainty and no criterion pointing the other way: a strong recommendation is the usual choice."
+      : "; a conditional recommendation is the usual choice because " + (reasons.join("; ") || "the conditions for a strong one are not all met") + ".";
+    return { direction: dir, strength: strong ? "strong" : "conditional", rec: rec, rule: rule + " This is a prompt for the panel, not a decision.", reasons: reasons };
+  }
+
+  // Prompts, each {level:"warn"|"note", text}. They never stop an export.
+  function check(state) {
+    var out = [], r = (state && state.rec) || {}, rt = recOf(r.type), unset = [], dk = [];
+    CRITERIA.forEach(function (c) { var j = judgement(state, c.id); if (!j) unset.push(c.label); else if (j === NA) dk.push(c.label); });
+    if (unset.length) out.push({ level: "note", text: unset.length + " of 12 criteria have no judgement yet: " + unset.join(", ") + "." });
+    if (dk.length) out.push({ level: "note", text: "Judged \"Don't know\": " + dk.join(", ") + ". Say in the evidence column what would settle it." });
+    var bt = tally(state.votes, "balance", state.threshold);
+    if (bt.n > 0 && !bt.agreed) out.push({ level: "warn", text: "Panel votes on the balance of effects are below the agreement level (" + Math.round(bt.share * 100) + "% for the leading answer, level " + Math.round(bt.threshold * 100) + "%). Record how the disagreement was settled." });
+    if (!rt) { out.push({ level: "note", text: "No recommendation chosen yet." }); return out; }
+    var cert = judgement(state, "certainty"), bal = score(state, "balance"), sg = suggest(state);
+    if (rt.strong && (cert === "low" || cert === "verylow" || cert === "none") && !str(r.paradigmatic).trim())
+      out.push({ level: "warn", text: "A strong recommendation with " + (cert === "none" ? "no" : cert === "low" ? "low" : "very low") + " certainty needs its reason stated (a paradigmatic situation such as a life-threatening condition with no alternative, or a clear and large balance with serious harm from the comparison)." });
+    if (bal !== null && rt.dir !== 0 && bal !== 0 && ((bal > 0) !== (rt.dir > 0)) && !str(r.rationale).trim())
+      out.push({ level: "warn", text: "The recommendation goes against the balance judgement (" + optOf("balance", judgement(state, "balance")).label.toLowerCase() + "). Give the reason in the rationale." });
+    if (sg.rec && rt.dir !== 0 && sg.rec !== r.type && !str(r.rationale).trim())
+      out.push({ level: "note", text: "The panel's choice differs from the usual one for these judgements (" + recOf(sg.rec).label.toLowerCase() + "). A line in the rationale helps readers." });
+    if (rt.dir > 0) {
+      ["costeff", "resources"].forEach(function (id) { var sc = score(state, id); if (sc !== null && sc < 0 && !str(r.rationale).trim())
+        out.push({ level: "note", text: "Recommending for the intervention while " + CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + " is judged '" + optOf(id, judgement(state, id)).label.toLowerCase() + "': say why in the rationale." }); });
+    }
+    if (!rt.strong && rt.dir !== 0 && !str(r.conditions).trim()) out.push({ level: "note", text: "A conditional recommendation should say under what conditions it applies." });
+    return out;
+  }
+
+  function wording(state) {
+    var r = (state && state.rec) || {}, rt = recOf(r.type); if (!rt) return "";
+    var iv = str(state.intervention).trim() || "[intervention]", cp = str(state.comparator).trim(), pop = str(state.population).trim() || "[population]";
+    var cert = judgement(state, "certainty"), co = optOf("certainty", cert);
+    var link = r.type === "cond_either" ? " or " + (cp || "[comparison]") : cp ? (rt.dir > 0 ? " rather than " : " compared with ") + cp : "";
+    var sentence = "The panel " + rt.verb + " " + iv + link + " for " + pop + (str(state.setting).trim() ? " (" + str(state.setting).trim() + ")" : "") + ".";
+    var tail = r.type === "none" ? "" : " (" + (rt.strong ? "strong" : "conditional") + " recommendation" + (co ? "; certainty of the evidence: " + co.label.toLowerCase() : "; certainty of the evidence not judged") + ")";
+    return sentence.replace(/\.$/, "") + tail + ".";
+  }
+
+  // A ratio or a risk typed by the reader. "0,75" (decimal comma) is refused, not read as 75; "1,000" is a thousand.
+  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
+  function num(x) { var v = parseFloat(str(x).replace(/,/g, "")); return isFinite(v) ? v : NaN; }
+  // Copy facts only. Judgements stay empty except the certainty row, which restates the certainty the SoF table already holds.
+  function fromSof(snap, index) {
+    var out = { certainty: null, evidence: "", outcomes: [] };
+    var os = snap && snap.outcomes; if (!os || !os.length) return out;
+    os.forEach(function (x) { out.outcomes.push(str(x.outcome)); });
+    var x = os[Math.max(0, Math.min(os.length - 1, index | 0))];
+    var parts = [];
+    if (str(x.outcome)) parts.push(str(x.outcome));
+    if (str(x.effect)) parts.push(str(x.effectType || "") + " " + str(x.effect) + (str(x.ciLo) || str(x.ciHi) ? " (95% CI " + str(x.ciLo) + " to " + str(x.ciHi) + ")" : ""));
+    if (str(x.participants)) parts.push(str(x.participants) + " participants" + (str(x.studies) ? " in " + str(x.studies) + " studies" : ""));
+    out.evidence = parts.join("; ");
+    var cv = str(x.certainty); out.certainty = optOf("certainty", cv) ? cv : null;
+    return out;
+  }
+  function fromHta(h) {
+    var out = { evidence: "", resources: "" };
+    if (!h || typeof h !== "object") return out;
+    var f = function (k) { return isFinite(num(h[k])) ? num(h[k]) : null; };
+    var parts = [];
+    // The sign of an ICER does not say which option is better, so say it from the two increments.
+    var dc = f("incremental_cost"), dq = f("incremental_qaly"), ic = f("icer_per_qaly");
+    if (dc !== null && dq !== null && dc <= 0 && dq >= 0 && (dc < 0 || dq > 0)) parts.push("the intervention dominates (no more costly, no fewer QALYs)");
+    else if (dc !== null && dq !== null && dc >= 0 && dq <= 0 && (dc > 0 || dq < 0)) parts.push("the intervention is dominated (no less costly, no more QALYs)");
+    else if (ic !== null && dc < 0 && dq < 0) parts.push("ICER " + ic + " saved per QALY lost");
+    else if (ic !== null && ic < 0) parts.push("ICER " + ic + " per QALY (negative: one option dominates; the increments are needed to say which)");
+    else if (ic !== null) parts.push("ICER " + ic + " per QALY");
+    if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
+    if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
+    if (f("nmb_at_20k") !== null) parts.push("net monetary benefit " + f("nmb_at_20k") + " at 20,000 per QALY");
+    if (f("nmb_at_30k") !== null) parts.push("net monetary benefit " + f("nmb_at_30k") + " at 30,000 per QALY");
+    if (f("prob_ce_20k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_20k") * 1000) / 10 + "% at 20,000");
+    if (f("prob_ce_30k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_30k") * 1000) / 10 + "% at 30,000");
+    if (str(h.model_type)) parts.push("model: " + str(h.model_type));
+    if (f("discount_rate") !== null) parts.push("discount rate " + f("discount_rate"));
+    if (f("horizon_years") !== null) parts.push("horizon " + f("horizon_years") + " years");
+    out.evidence = parts.join("; ");
+    if (f("budget_impact_year1") !== null) out.resources = "Budget impact in year 1: " + f("budget_impact_year1") + ".";
+    if (h.nice_reference_case_flags && h.nice_reference_case_flags.length) out.evidence += (out.evidence ? "; " : "") + "reference-case flags: " + h.nice_reference_case_flags.map(str).join(", ");
+    return out;
+  }
+
+
+  // Absolute effect per 1,000 from a ratio and a baseline risk (GRADE: RR x risk; OR through the odds; HR as 1-(1-risk)^HR).
+  // Returns null when an input is missing or impossible. Differences are intervention minus comparison.
+  function riskFrom(type, ratio, b) {
+    if (!(ratio > 0) || !(b > 0 && b < 1)) return NaN;
+    if (type === "RR") return Math.min(1, b * ratio);
+    if (type === "OR") { var od = b / (1 - b) * ratio; return od / (1 + od); }
+    if (type === "HR") return 1 - Math.pow(1 - b, ratio);
+    return NaN;
+  }
+  function absolute(type, est, lo, hi, baselinePer1000) {
+    var per = typed(baselinePer1000), b = per / 1000, e = typed(est), l = typed(lo), h = typed(hi);
+    if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > e || e > h) return null;   // an estimate outside its own interval is a typing slip
+    var f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
+    var crosses = l <= 1 && h >= 1;
+    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
+  }
+  // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
+  // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
+  function outcomeLine(o) {
+    var name = str(o.outcome).trim() || "this outcome", a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline);
+    if (!a) return name + ": absolute effect not computed (needs RR, OR or HR inside its interval, written with a decimal point, and a baseline risk per 1,000 between 0 and 1,000).";
+    var w = function (d) { return d === 0 ? "0" : Math.abs(d) + (d < 0 ? " fewer" : " more"); };
+    var t = name + ": " + w(a.diff) + (a.diff === 0 ? " fewer or more" : "") + " per 1,000 (95% CI " + w(a.diffLo) + " to " + w(a.diffHi) + "; from " + a.baseline + " per 1,000)";
+    if (a.touches) t += "; the interval ends at no effect, so \"no difference\" can't be ruled out";
+    else if (a.crosses) t += "; the interval includes no effect, so both a benefit and a harm are possible";
+    else if (o.kind === "harm" || o.kind === "benefit") t += ", " + ((o.kind === "harm") === (num(o.effect) < 1) ? "a desirable" : "an undesirable") + " effect";
+    else t += "; say whether the event is good or bad";
+    if (a.capped) t += ". The risk ratio takes the risk above 1,000 per 1,000 at this baseline, so it was stopped there; check the baseline";
+    return t + ".";
+  }
+
+  // A member name that would clash with an inherited property ("__proto__", "constructor", "toString", ...) is refused.
+  function badName(n) { n = str(n).trim(); return !n || n in Object.prototype || n.length > 80; }
+  // Merge one member's exported votes into the panel's votes. Returns the new votes object and the number of answers taken.
+  function merge(votes, member, theirs) {
+    var out = {}, k, taken = 0; for (k in (votes || {})) if (Object.prototype.hasOwnProperty.call(votes, k)) out[k] = Object.assign({}, votes[k]);
+    var name = str(member).trim(); if (badName(name)) return { votes: out, taken: 0 };
+    out[name] = out[name] || {};
+    CRITERIA.forEach(function (c) { var v = theirs && theirs[c.id]; if (v && optOf(c.id, v)) { out[name][c.id] = v; taken++; } });
+    return { votes: out, taken: taken };
+  }
+
+  function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+  function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
+  // Markdown: user text may not carry raw HTML or break a table cell.
+  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
+  function toMarkdown(state) {
+    var L = [], r = state.rec || {}, rt = recOf(r.type);
+    L.push("# " + (md(state.title) || "Evidence to Decision"), "");
+    L.push("DRAFT prepared for the guideline panel. The panel decides; nothing below is a recommendation until the panel adopts it.", "");
+    [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].forEach(function (p) { if (str(p[1]).trim()) L.push("- **" + p[0] + ":** " + md(str(p[1]).trim())); });
+    if (state.outcomes && state.outcomes.length) { L.push("", "## Absolute effects", ""); state.outcomes.forEach(function (x) { L.push("- " + md(outcomeLine(x))); }); }
+    L.push("", "## Judgements", "", "| Criterion | Judgement | Panel votes | Evidence | Additional considerations |", "|---|---|---|---|---|");
+    CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
+      if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
+      L.push("| " + c.label + " | " + label(c.id, cc.judgement) + " | " + vs + " | " + md(cc.evidence) + " | " + md(cc.considerations) + " |"); });
+    L.push("", "## Recommendation (draft)", "");
+    if (rt) { L.push("**" + rt.label + "**", "", md(wording(state)), ""); } else L.push("Not yet chosen by the panel.", "");
+    [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + md(str(p[1]).trim()), ""); });
+    var ck = check(state); if (ck.length) { L.push("## Open points", ""); ck.forEach(function (c) { L.push("- " + md(c.text)); }); }
+    return L.join("\n");
+  }
+  function toHtml(state) {
+    var r = state.rec || {}, rt = recOf(r.type), h = [];
+    h.push("<h1>" + esc(str(state.title) || "Evidence to Decision") + "</h1>", "<p><em>Draft prepared for the guideline panel. The panel decides; nothing below is a recommendation until the panel adopts it.</em></p>");
+    var meta = [["Population", state.population], ["Intervention", state.intervention], ["Comparator", state.comparator], ["Setting", state.setting], ["Perspective", state.perspective]].filter(function (p) { return str(p[1]).trim(); });
+    if (meta.length) h.push("<ul>" + meta.map(function (p) { return "<li><strong>" + p[0] + ":</strong> " + esc(str(p[1]).trim()) + "</li>"; }).join("") + "</ul>");
+    if (state.outcomes && state.outcomes.length) h.push("<h2>Absolute effects</h2><ul>" + state.outcomes.map(function (x) { return "<li>" + esc(outcomeLine(x)) + "</li>"; }).join("") + "</ul>");
+    h.push("<h2>Judgements</h2><table border=\"1\" cellspacing=\"0\" cellpadding=\"4\"><tr><th>Criterion</th><th>Judgement</th><th>Panel votes</th><th>Evidence</th><th>Additional considerations</th></tr>");
+    CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
+      if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
+      h.push("<tr><td>" + esc(c.label) + "</td><td>" + esc(label(c.id, cc.judgement)) + "</td><td>" + esc(vs) + "</td><td>" + esc(cc.evidence) + "</td><td>" + esc(cc.considerations) + "</td></tr>"); });
+    h.push("</table><h2>Recommendation (draft)</h2>");
+    if (rt) h.push("<p><strong>" + esc(rt.label) + "</strong></p><p>" + esc(wording(state)) + "</p>"); else h.push("<p>Not yet chosen by the panel.</p>");
+    [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) h.push("<p><strong>" + p[0] + ".</strong> " + esc(str(p[1]).trim()) + "</p>"); });
+    var ck = check(state); if (ck.length) h.push("<h2>Open points</h2><ul>" + ck.map(function (c) { return "<li>" + esc(c.text) + "</li>"; }).join("") + "</ul>");
+    return h.join("\n");
+  }
+
+  var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
+})(typeof window !== "undefined" ? window : globalThis);
