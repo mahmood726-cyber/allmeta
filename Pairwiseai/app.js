@@ -5757,7 +5757,7 @@ function fragilityIndex(e, t) {
         "treatment_better" === i ? a.events_c > n && a.events_c > 0 && (n = a.events_c, e = s, t = "control") : a.events_t > n && a.events_t > 0 && (n = a.events_t, e = s, t = "treatment")
       }), null === e) break;
     "control" === t ? (r[e].events_c--, r[e].events_t++) : (r[e].events_t--, r[e].events_c++), o++;
-    const l = calculateEffectSizes(r, AppState.settings.dataType, AppState.settings.measure, AppState.settings.continuityCorrection).filter(e => null !== e.yi);
+    const l = convertToEffectSizes(r, AppState.settings.effectMeasure || "OR").filter(e => null !== e.yi);
     if (l.length < 2) break;
     const d = l.map(e => e.yi),
       c = l.map(e => e.vi),

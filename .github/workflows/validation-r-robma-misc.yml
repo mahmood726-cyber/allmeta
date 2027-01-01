@@ -56,11 +56,9 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev libfontconfig1-dev libfreetype-dev libpng-dev
       - name: Install R packages
         run: |
-          Rscript -e 'install.packages(c("EValue","voi","metafor","jsonlite","remotes"))'
-          # fragility 2.0 needs the Bioconductor package BigDataStatMeth; use the last release without that dependency
-          Rscript -e 'for (v in c("1.0", "1.1", "1.2")) { if (!requireNamespace("fragility", quietly = TRUE)) try(remotes::install_version("fragility", v, upgrade = "never", quiet = TRUE)) }; library(fragility); print(packageVersion("fragility"))'
+          Rscript -e 'install.packages(c("EValue","voi","metafor","jsonlite"))'
       - name: R and package versions
-        run: Rscript -e 'for (p in c("EValue","voi","fragility","metafor")) cat(p, as.character(packageVersion(p)), "\n")'
+        run: Rscript -e 'for (p in c("EValue","voi","metafor")) cat(p, as.character(packageVersion(p)), "\n")'
       - name: E-value (Pairwiseai bundle vs EValue)
         working-directory: validation/r-misc
         run: Rscript evalue_r.R && node evalue_compare.cjs
@@ -68,7 +66,7 @@ jobs:
         if: always()
         working-directory: validation/r-misc
         run: Rscript evppi_r.R && node evppi_compare.cjs
-      - name: Fragility package API
+      - name: Fragility Index (Pairwiseai bundle vs independent metafor implementation)
         if: always()
         working-directory: validation/r-misc
-        run: Rscript fragility_discover.R
+        run: Rscript fragility_r.R && node fragility_compare.cjs
