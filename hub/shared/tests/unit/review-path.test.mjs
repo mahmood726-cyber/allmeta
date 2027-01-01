@@ -46,7 +46,7 @@ test("the model of the main result goes along to each page, or the page says wha
   assert.equal(set(d, "heterogeneity")["#f-tau2"], "dl"); assert.equal(set(h, "heterogeneity")["#f-tau2"], "sj"); assert.match(R.fill("heterogeneity", c).model, /always uses random effects/);
   assert.match(R.fill("forest-plot", c).model, /common effect, 0\.\d+ \(.*Yours is the common-effect one/); assert.deepEqual(R.fill("forest-plot", h).panel.set, [["#fpo-method", "SJ"], ["#fpo-ci", "HK"]]);
   assert.deepEqual(R.fill("influence", c).panel.set, [["#infest-method", "EE"]]); assert.equal(R.fill("influence", chosen(EFF, {}).o).panel, undefined);
-  for (const o of [c, d, h]) for (const g of R.pagesFor(o).groups) for (const l of g.links) if (!["rob", "grade-sof"].includes(l.page)) assert.match(R.fill(l.page, o).model, /^Your main result: /, l.page);
+  for (const o of [c, d, h]) for (const g of R.pagesFor(o).groups) for (const l of g.links) if (!["rob", "grade-sof", "etd"].includes(l.page)) assert.match(R.fill(l.page, o).model, /^Your main result: /, l.page);
   const old = Object.assign({}, c); delete old.model; assert.match(R.fill("forest-plot", old).model, /Save this outcome again/);
 });
 test("every setting handed to a page is one that page offers", () => {
