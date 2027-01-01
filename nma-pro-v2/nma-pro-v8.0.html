@@ -73,11 +73,11 @@
 <button class="btn btn--ghost btn--icon" id="journalModeBtn" title="Toggle publication-ready figure styling">J</button>
 </div></div></div></header>
 <!-- Help Modal -->
-<div id="helpModal" class="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;overflow-y:auto;">
-<div style="background:var(--surface);max-width:900px;margin:40px auto;padding:30px;border-radius:12px;max-height:90vh;overflow-y:auto;">
+<div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;overflow-y:auto;">
+<div style="background:var(--surface-base);max-width:900px;margin:40px auto;padding:30px;border-radius:12px;max-height:90vh;overflow-y:auto;">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-<h2 style="margin:0;color:var(--primary);">NMA Pro v8.1 - Help & Documentation</h2>
-<button id="closeHelpBtn" style="background:none;border:none;font-size:24px;cursor:pointer;">?</button>
+<h2 id="helpModalTitle" style="margin:0;color:var(--primary);">NMA Pro v8.1 - Help & Documentation</h2>
+<button id="closeHelpBtn" aria-label="Close" style="background:none;border:none;font-size:24px;cursor:pointer;">×</button>
 </div>
 <div class="help-tabs" style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
 <button class="help-tab active" data-help="quickstart" style="padding:8px 16px;border:1px solid var(--border);border-radius:6px;background:var(--primary);color:white;cursor:pointer;">Quick Start</button>
@@ -12011,10 +12011,11 @@ init(){
 document.getElementById('helpBtn')?.addEventListener('click',()=>this.show());
 document.getElementById('closeHelpBtn')?.addEventListener('click',()=>this.hide());
 document.getElementById('helpModal')?.addEventListener('click',e=>{if(e.target.id==='helpModal')this.hide()});
+document.getElementById('helpModal')?.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const m=document.getElementById('helpModal');const f=Array.from(m.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const first=f[0],last=f[f.length-1];if(!m.contains(document.activeElement)){e.preventDefault();first.focus();}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 document.querySelectorAll('.help-tab').forEach(tab=>{tab.addEventListener('click',()=>this.switchTab(tab.dataset.help))});
 },
-show(){const modal=document.getElementById('helpModal');if(modal)modal.style.display='block'},
-hide(){const modal=document.getElementById('helpModal');if(modal)modal.style.display='none'},
+show(){const modal=document.getElementById('helpModal');if(!modal)return;if(modal.style.display!=='block')this._opener=document.activeElement;modal.style.display='block';document.getElementById('closeHelpBtn')?.focus()},
+hide(){const modal=document.getElementById('helpModal');if(!modal)return;const wasOpen=modal.style.display==='block';modal.style.display='none';if(wasOpen){const o=this._opener;this._opener=null;if(o&&o.focus&&document.contains(o))o.focus()}},
 switchTab(tabId){
 document.querySelectorAll('.help-tab').forEach(t=>{t.style.background=t.dataset.help===tabId?'var(--primary)':'var(--surface-raised)';t.style.color=t.dataset.help===tabId?'white':'inherit'});
 document.querySelectorAll('#helpContent > div').forEach(d=>{d.style.display=d.id===`help-${tabId}`?'block':'none'});
