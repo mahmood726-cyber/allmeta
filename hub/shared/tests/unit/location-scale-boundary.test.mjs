@@ -35,3 +35,15 @@ test('the meta-regression page does not print alpha or a Wald p at the boundary'
   assert.match(html, /no finite estimate \(fitted τ² is 0 in /);
   assert.match(html, /lsEdge \? "not available \(τ² = 0 boundary\)" : pTxt\(pA1\)/);
 });
+
+test('a steep but finite slope is not the boundary (dat.raudenbush1985 on weeks: metafor Wald p 0.236)', () => {
+  const ref = JSON.parse(readFileSync(path.join(root, 'validation/location-scale-lrt/reference.json'), 'utf8'));
+  const cs = Array.isArray(ref) ? ref : (ref.cases || Object.values(ref));
+  const c = cs.find(x => x.id === 'dat.raudenbush1985 weeks'), Xr = c.x.map(a => [1, a]);
+  const f = LS.fit(c.y, c.v, Xr, Xr);
+  assert.equal(f.boundary, false);
+  assert.ok(f.zeroTau2 > 0, 'tau2 is tiny in the late studies, and that alone must not hide the estimate');
+  assert.ok(f.alphaSE.every(s => Number.isFinite(s) && s < 10));
+  const e = cs.find(x => x.id === 'simulated 21'), Xe = e.x.map(a => [1, a]);
+  assert.equal(LS.fit(e.y, e.v, Xe, Xe).boundary, true);
+});
