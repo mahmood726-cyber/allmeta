@@ -179,7 +179,7 @@ and print JSON. Live oracle subprocess failures fail the tests; they are not
 silently skipped. R emitted locale-startup warnings on this machine but returned
 valid results with exit code 0.
 
-**89 Node tests passed, 0 failed, 0 skipped.** This comprises 10 worked/boundary
+**Baseline before the independent review: 89 Node tests passed, 0 failed, 0 skipped.** This comprises 10 worked/boundary
 tests, 40 stored fixture/oracle comparisons, 2 fresh-oracle tests, 6 invariance/
 determinism/input-integrity tests, 23 input-refusal tests, 1 options test,
 4 contrast-adapter tests, 2 UMD/browser-context tests and 1 mutation guard.
@@ -279,9 +279,199 @@ Actual legacy-browser execution and rendered UI/E2E integration were not run;
 the browser global and AMD paths were exercised in Node VM contexts, including
 without Map, Set, Promise or globalThis. The module uses ES5 syntax/built-ins by
 source inspection and passes Node syntax checking; this is not an ES5-engine
-certification. Large-network performance was not benchmarked: dense matrices
-use O(N²) memory and triangle counting can take O(N³) time. Input labels identify
+certification. The initial validation did not benchmark large networks; the
+independent review below adds a bounded benchmark. Dense matrices use O(N²)
+memory and triangle counting can take O(N³) time. Input labels identify
 treatments/studies, not validated clinical identifiers. The authors' code and
 results were not compared, and the garbled equations were not independently
 checked against a rendered PDF. No full-repository suite, Overmind certification,
 release, commit, push or deployment was performed.
+
+## Review findings
+
+Independent adversarial review, 2027-01-01, against committed branch
+`claude/nma-network-structure`, baseline `2b3baf7b2`. Only the local paper text,
+the module under review, its tests and validation documentation were consulted;
+no network access, paper-authors' code, commit, push or deployment. New oracle
+code does not read the implementation, original oracles or `reference.json`.
+All new networks are synthetic verification inputs, not research findings.
+
+### Findings and disposition
+
+| Severity / input | Expected | Observed before review changes | Fix / disposition |
+| --- | --- | --- | --- |
+| **Low: numerical accumulation**, 2,500 treatments in a star with 2,499 distinct two-arm trials, hub sorted first | Raw weighted-degree variance `(N-1)*(N-2)^2/N^2 = 2495.00319936`, within the suite's absolute `1e-10` tolerance | `2495.003199359742`, absolute error `2.5784174795262516e-10`; the new assertion failed on the committed implementation | Compensated summation of squared deviations only. After: `2495.0031993599996`, error `4.547473508864641e-13`. Regression also puts the hub last; both orders now give the same result. This is a small precision issue, not a material change of the statistic. |
+| **Informational: adapter ambiguity**, one study with AB and CD rows | Under the documented union contract, ABCD is inferred, all six pairs are analysed, and missing-pair coverage is disclosed | One warning, a complete four-node projection, design df 0; four inferred pairs are absent from the rows | No behavior change. Regression records this assumption. Disjoint pair groups might indicate conflated study IDs but cannot prove it; callers must verify study identity and retain adapter warnings. |
+| **Informational: outcome consistency outside scope**, same-study AB=1, BC=1, AC=99 | Structural-only adapter ignores outcomes | Three arms, complete triangle, no warning for contradictory effect values | No behavior change. Regression makes this limitation explicit. The adapter does not certify multi-arm effect/covariance consistency. |
+| No defect: incomplete connected multi-arm rows AB, BC | Warn, infer ABC including AC | Correct; input unchanged under recursive freeze | Regression added. Duplicate/reversed pairs and self-comparisons still throw. |
+| No defect: empty trials/arm lists, sparse arrays, duplicate arms, non-string labels | Reject, never silently coerce/drop arms | `RangeError`, including booleans, BigInts, Symbols, boxed strings, arrays and objects | Additional regression coverage; no module change. |
+| No defect: `__proto__` / `constructor` study and treatment labels, frozen inputs | Preserve identities, separate study/treatment node types, do not mutate | Correct on new fixtures and both entry points | New comparisons and deep-freeze tests. |
+| No defect: disconnected networks and single-arm-only treatments | Keep isolates, count components, null APL and both df fields with reasons; no nonfinite output | Correct on forests, cyclic components, disjoint triangles, all-isolate and mixed networks | Every new profile is recursively checked for undefined/NaN/Infinity and null reasons, including unreachable distances. |
+
+Only the variance accumulator changed in production. No change to definitions,
+return fields, validation policy, sorting, graph construction or adapter behavior.
+
+### New independent fixtures and evidence
+
+`review-oracle.py` builds 18 new cases: a seven-leaf star, six-node path,
+seven-cycle, K5 from pair trials, two triangles joined by a bridge, a four-arm
+design repeated three times plus repeated two-arm and single-arm designs, one
+five-arm trial, repeated singleton, all-single-arm network, single arms within a
+connected network, a treatment present only in single-arm trials, disconnected
+forest, disconnected cyclic network, disjoint triangles, unequally replicated
+star and K5, a seeded 60-treatment / 240-trial network, and prototype-like labels.
+The seeded construction uses a path backbone and Park-Miller generator
+(`state = state*48271 mod 2147483647`, seed `20270101`), selecting distinct arms
+without replacement. It is deliberately different from the original fixture
+generator. It is deterministic verification data, not the paper's null model.
+
+Python uses NetworkX graph operations, integer Pearson cross-products and exact
+`Fraction` population moments. `review-oracle.R` independently constructs the
+trial incidence matrix, multiplies it to obtain pair multiplicities, and uses
+igraph for graph metrics; design df is calculated from unique incidence rows
+after transposition. Both read only trial inputs. R's singleton matrix dimension
+drop was caught during oracle preflight and corrected explicitly; it was an
+oracle construction error, not a production-module finding.
+
+All requested metrics agree: both densities, raw and normalised weighted-degree
+irregularity, both assortativities, clustering, unordered-pair APL, distinct-design
+inconsistency df, trialContrastDf, shape and components. Python additionally
+checks degrees, graph counts and every distance. The fresh Python comparison
+checks **4,716 numeric values**, maximum absolute difference
+**1.7763568394002505e-15**; fresh R checks **157 numeric values**, maximum
+**2.3592239273284576e-15**, plus exact null/string/boolean checks.
+
+### Hand-derived checks (new fixtures)
+
+Each graph in this table uses one two-arm trial per edge. Consequently all
+trial degrees are 2, bipartite assortativity is null, and trialContrastDf equals
+design-based df. Each has one connected component.
+
+| Graph | N / M / S | Density U / B | Raw variance / normalised | Assortativity U | Clustering | APL | Both df | Shape |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Seven-leaf star | 8 / 7 / 14 | 1/4 / 1/4 | 63/16 / 9/7 | -1 | 0 | 7/4 | 0 | star |
+| Six-node path | 6 / 5 / 10 | 1/3 / 1/3 | 2/9 / 2/25 | -1/4 | 0 | 7/3 | 0 | tree |
+| Two triangles joined by one bridge | 6 / 7 / 14 | 7/15 / 1/3 | 2/9 / 2/49 | -1/6 | 3/5 | 9/5 | 2 | looped |
+| K5 | 5 / 10 / 20 | 1 / 2/5 | 0 / 0 | null | 1 | 1 | 6 | looped |
+
+For the star, degrees are one 7 and seven 1s: mean 7/4, variance
+`[(7-7/4)^2 + 7*(1-7/4)^2]/8 = 63/16`; divide by `(7/4)^2` to get 9/7.
+There are 7 distances of 1 and 21 distances of 2, so APL is `49/28 = 7/4`.
+Endpoint degrees alternate 7 and 1, giving perfect negative correlation. There
+are 21 connected triples and no triangle; df is `7-(8-1)=0`.
+
+For the path, degrees are `[1,2,2,2,2,1]`, mean 5/3 and variance 2/9;
+normalising gives 2/25. The 15 pair distances sum to
+`sum(d*(6-d), d=1..5)=35`, so APL is 7/3. Across the 10 oriented edge
+endpoints, the degree mean is 9/5, variance 4/25 and covariance -1/25,
+giving assortativity -1/4. Four triples, no triangles; df is `5-5=0`.
+
+For the bridged triangles, four degrees are 2 and two are 3: mean 7/3,
+variance 2/9, normalised 2/49. Two triangles and
+`4*choose(2,2)+2*choose(3,2)=10` triples give 3/5. Within-triangle distances
+sum to 6; cross-triangle distances sum to `1+4*2+4*3=21`, hence APL 27/15.
+Endpoint mean is 17/7, variance 12/49 and covariance -2/49, hence r=-1/6.
+Seven distinct designs minus five basic contrasts gives both df=2.
+
+For K5, all degrees are 4: variance zero, Pearson assortativity undefined.
+There are `choose(5,3)=10` triangles and `5*choose(4,2)=30` triples, so
+clustering is 1. All ten pair distances equal 1. Ten distinct pair designs
+minus four basic contrasts gives df=6. **One five-arm trial** projects to the
+same K5, but its single distinct design gives df=`4-4=0`, as does trialContrastDf;
+its bipartite density is 1. Shape remains `looped`.
+
+For the repeated-design fixture, designs WXYZ, YZ, ZQ and Q contribute
+`3+1+1+0=5`, so inconsistencyDf=`5-(5-1)=1`. Trials WXYZ three times,
+YZ twice, ZQ once and Q once contribute `3*3+2*1+1+0=12`, so
+trialContrastDf=`12-4=8`. This tests multi-arm replication and single-arm
+inclusion together, without confusing projected edge count with design rank.
+
+### Paper prose and compatibility review
+
+Section 3.2 begins (verbatim from the local supplied text, CC BY 4.0):
+
+> Consider the representation of NMAs as unipartite networks whose nodes correspond to treatments. A loop (or cycle) occurs when a treatment can be connected back to itself through a sequence of direct comparisons with other treatments. We call a network containing at least one loop a looped network.
+
+Thus a single trial with at least three distinct treatments is **looped** in
+the simple unipartite projection. This matches section 3.2, not a claim of
+testable inconsistency. Section 3.2.1 explicitly accounts for multi-arm trials
+“where loops are consistent by definition” and defines designs as different
+treatment combinations. Zero design df for a single multi-arm trial is therefore
+compatible with its nonzero projected cycle count. Repeating a pair trial never
+creates a simple-graph cycle, although it increases trialContrastDf.
+
+Section 3.7.1's four-leaf-star example and its statement that fully connected
+networks have constant degrees support **unweighted** degrees for assortativity.
+The new unequally repeated star still gives -1, while unequally repeated K5
+still gives null despite varying weighted degrees. The claim “any star network”
+needs the already documented N>=3 qualification: K2 is a star under this API,
+but both endpoint degrees are 1 and Pearson correlation is undefined. Do not
+force it to -1. This is a prose boundary caveat, not a code defect.
+
+Section 3.8.1 states: “6 empirical networks have a clustering coefficient of 1.
+All 6 are complete networks”. K5 and the single-five-arm fixture verify the
+mathematics: complete graphs with N>=3 have clustering 1. The six empirical
+identities and count cannot be checked without the original networks. K2 has no
+triples and returns null. Also, the disjoint-triangles fixture has clustering 1
+but is not globally complete: the paper's empirical statement is not a general
+converse for disconnected networks.
+
+Section 3.9.1 calls APL the “mean shortest-path distance over all pairs of
+treatments” and explicitly gives C-A-D length 2 in its example. The mean of
+unordered pairs with prefactor `2/[N(N-1)]` agrees with that prose and the
+independent graph libraries. Equivalently one could average ordered pairs with
+prefactor `1/[N(N-1)]`; using the factor 2 with ordered pairs would be wrong.
+Garbled extracted equations were not used to invent a different definition.
+These APL, degree, shape and df decisions are mutually consistent.
+
+### Verification and bounded performance
+
+**Before: 89/89 passed. Fail-first new review checks: 22 passed, 1 failed**
+(the large-star variance). **After: 113/113 passed, zero failures/skips**, including
+the two original live oracles, 18 new Python cases, the independent R comparison,
+four hand-derived graph checks, precision regression and adversarial input tests.
+The committed source was also loaded separately from local Git and confirmed
+to fail the same numerical threshold; only the modified source passes it.
+
+`node validation/nma-network-structure/review-benchmark.mjs` generated a separate
+500-treatment / 2,000-trial fixture with the same disclosed seed algorithm:
+6,234 arms and 7,706 distinct comparisons. Five sequential **full** profiles,
+including distance matrices, took **72.38, 53.46, 57.99, 53.93, 58.30 ms**
+(median **57.99 ms**) in the recorded run. All **251,020 numeric checks** against
+fresh Python results passed at absolute `1e-10`; maximum error was
+**7.591149930874508e-15**. Post-run process RSS was 138,604,544 bytes, not a
+measured peak or per-call allocation. Versions: Node v24.15.0, Python 3.13.13,
+NetworkX 3.6.1, R 4.6.0, igraph 2.3.2. This is one sparse/multi-arm workload,
+not a universal latency guarantee or dense-graph scalability claim.
+
+Reproduce from the repository root (no installs/downloads):
+
+```powershell
+node --test hub/shared/tests/unit/nma-network-structure.test.mjs
+node validation/nma-network-structure/review-benchmark.mjs
+node --check shared/nma-network-structure.js
+node --check validation/nma-network-structure/review-benchmark.mjs
+git diff --check
+```
+
+`review-oracle.R` accepts trial JSON on stdin or a file argument; the tests send
+only IDs and trials, stripping Python expectations. Python is always invoked
+with `-I`. Oracle failures fail the tests. The ignored scratch directory contains
+`independent-network-review-results.json` (metric comparisons and before/after
+precision) and `independent-network-review-tests.txt` (full final suite output).
+
+| Review item | Static vs dynamic | Evidence |
+| --- | --- | --- |
+| Fixture topology, seed, hand fractions and boundary decisions | Static verification specification | New graph derivations above; local paper prose |
+| Python/R reference profiles | Dynamically recomputed from fixture arms | Fresh processes, no production-module imports or stored answers |
+| Production metrics | Dynamic | Caller trials; compensated variance sum; no fixture lookup |
+| Counts, error maxima, timings and versions in this section | Static record of executed checks | Test output, independent comparisons and benchmark output; timings vary by machine |
+
+Clean checks cover syntax, diff whitespace, UTF-8 without BOM and permitted file
+scope. No high/medium-severity defect was found in the exercised contract.
+Could not check the six empirical complete networks, Table 1 distributions or
+other corpus-specific claims, unavailable underlying data, rendered original
+formulas, the authors' code (excluded), real legacy browser/UI integration, dense
+500-arm-trial worst cases, extreme memory limits, or full-repository/Overmind
+release certification. No clinical IDs, dates or empirical statistical results
+were introduced; the fixtures and their numbers are explicitly synthetic.

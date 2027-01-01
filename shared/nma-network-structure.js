@@ -135,8 +135,15 @@
     var connected = components === 1, cycle = e > n - components;
     var star = connected && n >= 2 && !cycle && degree.indexOf(n - 1) !== -1;
     var shape = cycle ? 'looped' : connected ? (star ? 'star' : 'tree') : null;
-    var kbar = mean(weighted), h2 = 0;
-    for (i = 0; i < n; i++) h2 += Math.pow(weighted[i] - kbar, 2);
+    var kbar = mean(weighted), h2 = 0, correction = 0;
+    // Compensated sum keeps many small leaf contributions beside a large hub
+    // contribution from accumulating rounding error (and label-order drift).
+    for (i = 0; i < n; i++) {
+      var term = Math.pow(weighted[i] - kbar, 2) - correction;
+      var total = h2 + term;
+      correction = (total - h2) - term;
+      h2 = total;
+    }
     h2 /= n;
     var uniNotes = {}, biNotes = {}, summaryNotes = {}, warnings = [];
     var uniAssort = correlation(endpoint1, endpoint2), biAssort = correlation(armTrial, armTreatment);

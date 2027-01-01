@@ -340,3 +340,132 @@ test('fail-first guard kills an ordered-pair APL mutant with the unchanged hand-
   assert.throws(() => checkFigure1(broken), error => error.code === 'ERR_ASSERTION' && error.actual === 8 / 3 && error.expected === 4 / 3);
   checkFigure1(api);
 });
+
+// Independent review fixtures and exact integer/Fraction moments, generated fresh.
+let independentReview;
+function reviewCases() {
+  if (!independentReview) {
+    const run = spawnSync(process.env.PYTHON || 'python',
+      ['-I', fileURLToPath(new URL('review-oracle.py', folder))],
+      { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+    assert.equal(run.status, 0, run.error?.message || run.stderr);
+    independentReview = JSON.parse(run.stdout).cases;
+    assert.equal(independentReview.length, 18);
+  }
+  return independentReview;
+}
+function deepFreeze(value) {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+function checkNullContract(profile) {
+  function walk(value) {
+    assert.notEqual(value, undefined);
+    if (typeof value === 'number') assert.ok(Number.isFinite(value));
+    if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  }
+  walk(profile);
+  for (const section of [profile.unipartite, profile.bipartite, profile.summary]) {
+    for (const [key, value] of Object.entries(section)) if (value === null)
+      assert.ok(typeof section.notes[key] === 'string' && section.notes[key].length > 0, key);
+  }
+  if (profile.unipartite.distances.some(row => row.includes(null)))
+    assert.match(profile.unipartite.notes.distances, /unreachable/);
+}
+for (const id of ['star7', 'path6', 'cycle7', 'complete5', 'bridge_triangles',
+  'multiarm_repeats', 'single_multiarm5', 'single_arm_repeats', 'only_single_arms',
+  'single_arm_connected', 'single_arm_only_treatment', 'disconnected_forest',
+  'disconnected_cycle', 'disjoint_complete', 'weighted_star7', 'weighted_complete5',
+  'seeded60', 'prototype_labels']) {
+  test('independent adversarial oracle, frozen input and null contract: ' + id, () => {
+    const f = reviewCases().find(c => c.id === id);
+    assert.ok(f);
+    const before = JSON.stringify(f.trials);
+    const actual = api.analyse(deepFreeze(f.trials), Object.freeze({}));
+    close(actual, f.expected, id);
+    assert.equal(JSON.stringify(f.trials), before);
+    checkNullContract(actual);
+  });
+}
+test('review hand derivations: seven-leaf star, six-node path, bridged triangles, K5', () => {
+  const expected = {
+    // densityU, densityB, variance, CV^2, rU, clustering, APL, designDf
+    star7: [1/4, 1/4, 63/16, 9/7, -1, 0, 7/4, 0],
+    path6: [1/3, 1/3, 2/9, 2/25, -1/4, 0, 7/3, 0],
+    bridge_triangles: [7/15, 1/3, 2/9, 2/49, -1/6, 3/5, 9/5, 2],
+    complete5: [1, 2/5, 0, 0, null, 1, 1, 6]
+  };
+  for (const [id, values] of Object.entries(expected)) {
+    const p = api.analyse(reviewCases().find(f => f.id === id).trials);
+    const u = p.unipartite;
+    close([u.density, p.bipartite.density, u.degreeIrregularity,
+      u.normalisedDegreeIrregularity, u.assortativity, u.clustering,
+      u.averagePathLength, p.summary.inconsistencyDf], values, id);
+    assert.equal(p.bipartite.assortativity, null); // All trials have two arms.
+    assert.equal(p.summary.trialContrastDf, values[7]);
+    assert.equal(p.summary.components, 1);
+  }
+});
+test('independent review igraph incidence-matrix oracle agrees on all 18 new fixtures', () => {
+  const fixtures = reviewCases().map(({ id, trials }) => ({ id, trials }));
+  const run = spawnSync(process.env.R_SCRIPT || 'Rscript',
+    [fileURLToPath(new URL('review-oracle.R', folder))],
+    { input: JSON.stringify({ cases: fixtures }), encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(run.status, 0, run.error?.message || run.stderr);
+  const cases = JSON.parse(run.stdout).cases;
+  assert.equal(cases.length, fixtures.length);
+  for (const [i, f] of cases.entries()) {
+    assert.equal(f.id, fixtures[i].id);
+    close(api.analyse(fixtures[i].trials), f.expected, 'review igraph ' + f.id);
+    close(reviewCases()[i].expected, f.expected, 'review oracle agreement ' + f.id);
+  }
+});
+test('large-N star variance retains absolute 1e-10 precision and label-order invariance', () => {
+  const n = 2500;
+  const make = hub => Array.from({ length: n - 1 }, (_, i) =>
+    ({ study: 'large-' + i, treatments: [hub, 'leaf-' + i] }));
+  const expected = (n - 1) * (n - 2) ** 2 / n ** 2;
+  for (const hub of ['aaa-hub', 'zzz-hub']) {
+    const p = api.analyse(make(hub)), u = p.unipartite;
+    close(u.degreeIrregularity, expected, hub);
+    close(u.normalisedDegreeIrregularity, (n - 2) ** 2 / (4 * (n - 1)), hub);
+    close(u.averagePathLength, 2 * (n - 1) / n);
+    assert.equal(u.assortativity, -1);
+    assert.equal(p.summary.shape, 'star');
+  }
+});
+test('review adapter: frozen incomplete and disjoint pairs disclose clique completion', () => {
+  for (const pairs of [[['a', 'b'], ['b', 'c']], [['a', 'b'], ['c', 'd']]]) {
+    const rows = deepFreeze(pairs.map(([t1, t2]) => ({ study: '__proto__', t1, t2 })));
+    const before = JSON.stringify(rows), result = api.fromContrastRows(rows);
+    assert.equal(JSON.stringify(rows), before);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0], /union as one multi-arm trial implies all pairs/);
+    const p = api.analyse(result.trials), n = result.trials[0].treatments.length;
+    assert.equal(p.summary.distinctComparisons, n * (n - 1) / 2);
+    assert.equal(p.summary.inconsistencyDf, 0);
+  }
+});
+test('review adapter: inconsistent outcomes ignored, reversed and self pairs refused', () => {
+  const rows = deepFreeze([
+    { study: 'constructor', t1: '__proto__', t2: 'a', yi: 1 },
+    { study: 'constructor', t1: 'a', t2: 'b', yi: 1 },
+    { study: 'constructor', t1: '__proto__', t2: 'b', yi: 99 }
+  ]);
+  assert.equal(api.fromContrastRows(rows).warnings.length, 0);
+  assert.throws(() => api.fromContrastRows([...rows, { ...rows[0], t1: 'a', t2: '__proto__' }]), RangeError);
+  assert.throws(() => api.fromContrastRows([{ study: 'x', t1: 'a', t2: 'a' }]), RangeError);
+});
+test('review rejects non-string types, duplicate arms and empty or sparse arrays', () => {
+  for (const value of [false, 0n, Symbol('x'), {}, [], new String('x')]) {
+    assert.throws(() => api.analyse([{ study: 'x', treatments: [value] }]), RangeError);
+    assert.throws(() => api.fromContrastRows([{ study: 'x', t1: 'a', t2: value }]), RangeError);
+  }
+  for (const treatments of [[], Array(2), ['constructor', 'constructor'], ['x', 'x']])
+    assert.throws(() => api.analyse([{ study: 'review', treatments }]), RangeError);
+  assert.throws(() => api.analyse([]), RangeError);
+  assert.throws(() => api.fromContrastRows([]), RangeError);
+});
