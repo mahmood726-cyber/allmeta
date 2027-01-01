@@ -45,7 +45,7 @@ test('funnel-plot: H012 extreme precision gives finite R-backed LFK and Doi coor
     expect(Number.isFinite(actual.lfk)).toBe(true);
     expect(Math.abs(actual.lfk - ref.lfk)).toBeLessThan(1e-6);
     actual.points.forEach((p, i) => expect(Math.abs(p.z - ref.z[i])).toBeLessThan(1e-6));
-    await expect(page.locator('#stats-wrap')).toContainText(`${ref.lfk.toFixed(2)} (major asymmetry)`);
+    await expect(page.locator('#stats-wrap')).toContainText(`${ref.lfk.toFixed(2)} (verdict withheld: k<5)`);
     await expect(page.locator('#doi-host')).toContainText(`LFK = ${ref.lfk.toFixed(2)}`);
     expect(await page.locator('#doi-host').innerHTML()).not.toMatch(/NaN|Infinity/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
