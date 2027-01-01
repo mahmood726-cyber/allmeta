@@ -157,5 +157,11 @@
   }
   var api = { attach: attach, buildDocument: buildDocument, cleanCopy: cleanCopy, captureDownload: captureDownload };
   global.AlmEditorialReportPage = api;
+  // Pages can attach without an inline script: <script src=... data-title data-data data-rbutton data-file>.
+  var cur = global.document && global.document.currentScript;
+  if (cur && cur.getAttribute("data-title")) {
+    var go = function () { attach({ title: cur.getAttribute("data-title"), data: cur.getAttribute("data-data"), rButton: cur.getAttribute("data-rbutton") || null, after: cur.getAttribute("data-rbutton") || null, file: cur.getAttribute("data-file") || "analysis-report" }); };
+    if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", go); else go();
+  }
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
