@@ -1,0 +1,182 @@
+[
+{
+"name": "base",
+"sd": 12,
+"sem": 5,
+"somewhat": 8,
+"none": 3,
+"hist": 10,
+"frac": 0.5
+},
+{
+"name": "f075",
+"sd": 12,
+"sem": 5,
+"somewhat": 8,
+"none": 3,
+"hist": 8,
+"frac": 0.75
+},
+{
+"name": "grid0",
+"sd": 13.291,
+"sem": 1.98,
+"somewhat": 13.02,
+"none": -1.28,
+"hist": 16.54,
+"frac": 0.5
+},
+{
+"name": "grid1",
+"sd": 23.52,
+"sem": 10.935,
+"somewhat": 4.29,
+"none": -1.14,
+"hist": 13.13,
+"frac": 0.33
+},
+{
+"name": "grid2",
+"sd": 4.083,
+"sem": 5.209,
+"somewhat": 16.54,
+"none": -0.76,
+"hist": 7.47,
+"frac": 0.9
+},
+{
+"name": "grid3",
+"sd": 23.528,
+"sem": 0.93,
+"somewhat": 11.71,
+"none": -1.5,
+"hist": 7.41,
+"frac": 0.75
+},
+{
+"name": "grid4",
+"sd": 34.41,
+"sem": 3.617,
+"somewhat": 2.89,
+"none": -0.82,
+"hist": 9.95,
+"frac": 0.9
+},
+{
+"name": "grid5",
+"sd": 7.639,
+"sem": 7.063,
+"somewhat": 12.78,
+"none": 1.72,
+"hist": 16.88,
+"frac": 0.2
+},
+{
+"name": "grid6",
+"sd": 22.793,
+"sem": 7.504,
+"somewhat": 9.93,
+"none": 3.32,
+"hist": 23.54,
+"frac": 0.6
+},
+{
+"name": "grid7",
+"sd": 23.63,
+"sem": 5.548,
+"somewhat": 6.0,
+"none": 5.94,
+"hist": 21.27,
+"frac": 0.33
+},
+{
+"name": "grid8",
+"sd": 3.733,
+"sem": 3.743,
+"somewhat": 9.9,
+"none": 1.43,
+"hist": 14.02,
+"frac": 0.75
+},
+{
+"name": "grid9",
+"sd": 39.217,
+"sem": 1.593,
+"somewhat": 8.36,
+"none": 5.57,
+"hist": 5.41,
+"frac": 0.6
+},
+{
+"name": "grid10",
+"sd": 17.157,
+"sem": 11.552,
+"somewhat": 1.55,
+"none": 3.58,
+"hist": 23.88,
+"frac": 0.5
+},
+{
+"name": "grid11",
+"sd": 13.935,
+"sem": 4.332,
+"somewhat": 9.93,
+"none": 5.97,
+"hist": 2.99,
+"frac": 0.2
+},
+{
+"name": "grid12",
+"sd": 37.815,
+"sem": 5.794,
+"somewhat": 13.28,
+"none": -1.39,
+"hist": 21.34,
+"frac": 0.9
+},
+{
+"name": "grid13",
+"sd": 23.329,
+"sem": 8.239,
+"somewhat": 8.91,
+"none": 5.17,
+"hist": 26.72,
+"frac": 0.5
+},
+{
+"name": "grid14",
+"sd": 1.391,
+"sem": 5.648,
+"somewhat": 3.36,
+"none": -0.83,
+"hist": 2.71,
+"frac": 0.5
+},
+{
+"name": "grid15",
+"sd": 5.609,
+"sem": 3.122,
+"somewhat": 7.82,
+"none": 6.71,
+"hist": 3.34,
+"frac": 0.6
+},
+{
+"name": "grid16",
+"sd": 16.365,
+"sem": 3.479,
+"somewhat": 2.74,
+"none": 2.31,
+"hist": 16.96,
+"frac": 0.9
+},
+{
+"name": "grid17",
+"sd": 16.904,
+"sem": 4.433,
+"somewhat": 17.68,
+"none": 7.58,
+"hist": 5.38,
+"frac": 0.33
+}
+]

@@ -1,0 +1,1 @@
+{"bound|per-side|g5::b_0": "gsBound (spending 1.36e-12 at the first look, beyond its integration accuracy) returns 6.99134099; the exact value qnorm(1 - 2*(1 - Phi(z_{1-alpha/4}/sqrt(0.1)))) computed independently by bisection on erfc is 6.991351707077, which the page returns to 1e-13. R is the coarser side."}
