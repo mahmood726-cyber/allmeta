@@ -8,4 +8,4 @@ put <- function(key, val) {
 }
 save <- function() write_json(out, args[2], auto_unbox = TRUE, digits = NA, null = "null")
 num <- function(x) as.numeric(unlist(lapply(x, function(v) if (is.null(v)) NA_real_ else v)))
-try_ <- function(expr) tryCatch(suppressWarnings(expr), error = function(e) NULL)
+try_ <- function(expr) tryCatch(suppressWarnings(expr), error = function(e) { message("try_ error: ", conditionMessage(e)); NULL })
