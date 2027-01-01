@@ -1540,6 +1540,30 @@ window.HTML_APPS_PROJECTS = [
     tags: ["tsa", "alpha-spending", "obrien-fleming"]
   },
   {
+    name: "Evidence to Decision and draft recommendation",
+    folder: "allmeta/etd",
+    path: "./etd/",
+    added: "2026-12-31",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "For a guideline panel: the 12 GRADE Evidence to Decision criteria with panel votes, absolute effects per 1,000 from a ratio and a baseline risk, cost-effectiveness facts from an HTA result, and an editable draft recommendation with open points. Exports Markdown, Word and JSON.",
+    note: "First version. The page suggests and flags; it never sets a judgement or a recommendation. The usual choice of strong or conditional is a stated rule, not an official GRADE algorithm. The JSON is this page's own format, not GRADEpro or MAGICapp. Not yet tried with a real panel.",
+    tags: ["grade", "evidence-to-decision", "guideline", "recommendation", "hta", "panel"]
+  },
+  {
+    name: "Guideline builder",
+    folder: "allmeta/guideline",
+    path: "./guideline/",
+    added: "2026-12-31",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "Put the questions from the Evidence to Decision page into one guideline: several recommendations per question (including good practice and ungraded statements), a published view that works offline, a panel vote form that needs no account, a network table with absolute effects, an embed snippet and a JSON feed.",
+    note: "First version. Everything stays in the browser and there is no server: the vote form is a file members save and return, and embedding needs a copy you host yourself. The JSON is this page's own format, not MAGICapp or GRADEpro. Not yet tried with a real panel.",
+    tags: ["guideline", "recommendations", "panel-vote", "evidence-to-decision", "network-table"]
+  },
+  {
     name: "GRADE SoF Builder",
     subcategory: "Reporting",
     featured: true,

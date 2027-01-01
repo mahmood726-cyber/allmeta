@@ -77,7 +77,9 @@ for (const data of reference.cases.filter(data => data.k >= 2)) {
       actual.loo.forEach((row, i) => {
         assert.equal(row.k, expected.loo[i].k);
         assert.equal(row.estimator, expected.loo[i].estimator);
-        for (const key of ['mu', 'se', 'ciLo', 'ciHi', 'tau2', 'I2'])
+        // One study left: tau2 and I2 are not estimable (the page says so); metafor's 0 for k = 1 is not compared.
+        if (row.k < 2) { assert.equal(row.tau2, null); assert.equal(row.I2, null); }
+        for (const key of row.k < 2 ? ['mu', 'se', 'ciLo', 'ciHi'] : ['mu', 'se', 'ciLo', 'ciHi', 'tau2', 'I2'])
           pairs.push([`loo[${i}].${key}`, row[key], expected.loo[i][key]]);
       });
       compare(pairs);

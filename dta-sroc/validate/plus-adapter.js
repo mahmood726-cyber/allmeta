@@ -35,6 +35,8 @@ function visibleText(n){
  if(n.nodeType===3)return effectivelyVisible(n.parentElement)?n.textContent:'';
  return effectivelyVisible(n)?Array.from(n.childNodes,visibleText).join(''):'';
 }
+// The screen shows rounded numbers: allow the half unit of the last displayed digit (decimals, or 2 significant figures in e-notation) on top of the replay tolerance.
+function halfUnit(text){const m=/^[+-]?\d*\.?(\d*)(?:e([+-]?\d+))?$/i.exec(text);if(!m)return 0;return 0.5*Math.pow(10,-((m[1]||'').length-(m[2]?Number(m[2]):0)));}
 function displayStructure(root,visibleOnly=false){
  function visit(n){
   if(visibleOnly&&!effectivelyVisible(n.nodeType===3?n.parentElement:n))return null;
@@ -55,7 +57,7 @@ async function replay(){const c=await load(),saved={data:el('data').value,method
  check(id+'/semantic-mapping',JSON.stringify(displayStructure(el('results'),true)),JSON.stringify(displayStructure(clean)));
  const nums=Array.from(el('results').querySelectorAll('[data-value]')).filter(effectivelyVisible),expectedNums=clean.querySelectorAll('[data-value]');check(id+'/number-count',nums.length,expectedNums.length);const ff=flatten(ref);
  // Values are looked up by the independent reference position, never the UI key.
- expectedNums.forEach((n,i)=>{const key=n.dataset.value;check(id+'/'+key,nums[i]&&visibleText(nums[i]).trim()?Number(visibleText(nums[i])):NaN,ff[key],key==='studies'?0:t,key.endsWith('.p'));});
+ expectedNums.forEach((n,i)=>{const key=n.dataset.value,txt=nums[i]?visibleText(nums[i]).trim():'',tol=key==='studies'?0:halfUnit(txt)*(1+1e-9)+t*(key.endsWith('.p')?1:Math.max(1,Math.abs(ff[key])));check(id+'/'+key,txt?Number(txt):NaN,ff[key],tol,true);});
  const text=n=>{const copy=n.cloneNode(true);copy.querySelectorAll('[data-value],svg').forEach(e=>e.remove());return copy.textContent.replace(/\s+/g,' ').trim();};check(id+'/labels',text(el('results')),text(clean));
  doc.body.innerHTML=AlmDTAPlusReference.plot(actual.prediction);const svg=el('results').querySelector('svg'),reference=doc.querySelector('svg');if(!svg){check(id+'/plot',false,true);return;}reference.style.width=svg.getBoundingClientRect().width+'px';
  compareObjects(check,id+'/paint',painted(svg),painted(reference),1e-7);

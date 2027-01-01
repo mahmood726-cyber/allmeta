@@ -218,7 +218,7 @@ test('plant P05-R3: a new two-study zero-effect fit replaces diagnostics and ret
   const info = h.window._almLastFE();
   assert.equal(info.estimator, 'reml');
   assert.equal(info.loo.length, 2);
-  assert.ok(info.loo.every(row => row.k === 1 && row.tau2 === 0));
+  assert.ok(info.loo.every(row => row.k === 1 && row.tau2 === null && row.I2 === null)); // one study left: tau2 and I2 are not estimable (heterogeneity-loo-k1)
   for (const format of formats) {
     const output = await exported(h, format);
     assert.deepEqual(diagnostic(output, format, 'loo'), plain(info.loo));

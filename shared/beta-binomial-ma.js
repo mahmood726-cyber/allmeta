@@ -427,7 +427,7 @@
         seenData = true; header = parts;
         // The heading is read, not skipped: counts are taken by position (events_T, n_T, events_C, n_C), so headings that name the
         // control before the treatment, or a total before the events, were assigned to the wrong arms with no error.
-        var role = function (s) { var t = String(s).toLowerCase().replace(/[^a-z]+/g, " ").trim(), arm = /(^| )(c|ctrl|control|placebo|comparator|usual care)( |$)/.test(t) ? "C" : /(^| )(t|trt|treat|treated|treatment|experimental|intervention|active|drug)( |$)/.test(t) ? "T" : "", kind = /(^| )(n|total|size|sample|participants|randomi[sz]ed|patients)( |$)/.test(t) ? "n" : /(^| )(e|ev|events?|cases|deaths|responders?|successes)( |$)/.test(t) ? "e" : ""; return { arm: arm, kind: kind }; };
+        var role = function (s) { var t = String(s).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z]+/g, " ").trim(), arm = /(^| )(c|ctrl|control|placebo|comparator|usual care)( |$)/.test(t) ? "C" : /(^| )(t|trt|treat|treated|treatment|experimental|intervention|active|drug)( |$)/.test(t) ? "T" : "", kind = /(^| )(n|total|size|sample|participants|randomi[sz]ed|patients)( |$)/.test(t) ? "n" : /(^| )(e|ev|events?|cases|deaths|responders?|successes)( |$)/.test(t) ? "e" : ""; return { arm: arm, kind: kind }; };
         var want = [["e", "T"], ["n", "T"], ["e", "C"], ["n", "C"]];
         for (var hj = 1; hj < 5; hj++) {
           var rr = role(parts[hj]), w = want[hj - 1];

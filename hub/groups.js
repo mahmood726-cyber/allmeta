@@ -26,7 +26,7 @@ window.HUB_GROUP_OF = {
   "screen": "appraise", "citation-dedup": "appraise", "extract": "appraise", "rct-extractor": "appraise",
   "revman-importer": "appraise", "rayyanreplacement": "appraise", "rob": "appraise", "rob2": "appraise",
   "robins-i": "appraise", "robins-e": "appraise", "quadas-2": "appraise", "rob-traffic-light": "appraise",
-  "amstar-2": "appraise", "cerqual": "appraise", "inspect-sr": "appraise", "grade-sof": "appraise",
+  "amstar-2": "appraise", "cerqual": "appraise", "inspect-sr": "appraise", "grade-sof": "appraise", "etd": "appraise", "guideline": "appraise",
   "reporting-bias": "appraise", "thematic-synthesis": "appraise",
 
   "analyse-my-data": "pairwise", "review-dashboard": "pairwise", "review-checker": "pairwise", "assumption-sliders": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",

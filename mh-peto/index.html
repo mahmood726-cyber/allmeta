@@ -1662,6 +1662,8 @@ StudyE, 4, 600, 10, 600</textarea>
       if (typeof noteUserRun === 'function') noteUserRun();
     }
 
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
+
     window.alm.resetUndo({
       target: '#alm-undo-mount',
       snapshot: snapshot,

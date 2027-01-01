@@ -737,7 +737,7 @@
           var y = axis === 'x' ? padT + plotH : scale(tick.value);
           var text = tickText(tick.value, tick.step);
           point(x, y);
-          __svgParts.push('<path data-limit-axis="' + axis + '" d="M ' + x + ' ' + y + ' l ' + (axis === 'x' ? '0 5' : '-5 0') + '" stroke="currentColor" fill="none"><title>' + tick.value + '</title></path>');
+          __svgParts.push('<path data-limit-axis="' + axis + '" d="M ' + x + ' ' + y + ' l ' + (axis === 'x' ? '0 5' : '-5 0') + '" stroke="currentColor" fill="none"><title>' + text + '</title></path>');
           __svgParts.push('<text data-limit-tick-label="' + axis + '" x="' + x + '" y="' + y + '" dx="' + (axis === 'x' ? 0 : -7) + '" dy="' + (axis === 'x' ? 17 : 4) + '" font-size="10" fill="currentColor" text-anchor="' + (axis === 'x' && x <= W - 30 ? 'middle' : 'end') + '"' + (text.length > 8 ? ' textLength="48" lengthAdjust="spacingAndGlyphs"' : '') + '>' + text + '</text>');
         });
       }
