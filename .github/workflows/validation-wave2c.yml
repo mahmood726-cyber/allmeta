@@ -65,6 +65,8 @@ jobs:
             any::survival
             any::bayesmeta
             any::Hmisc
+            any::BenfordTests
+            any::benford.analysis
           dependencies: '"hard"'
           cache-version: wave2c-v2-${{ matrix.leg }}
       - name: Package sources the scripts source directly, and ccaR (GitHub only)
@@ -86,6 +88,7 @@ jobs:
       - name: Re-run the references and the page tests
         run: |
           set -o pipefail
+          export LC_COLLATE=C
           python validation/wave2c/run_refs.py --leg ${{ matrix.leg }} --out "$RUNNER_TEMP/wave2c" 2>&1 | tee "$RUNNER_TEMP/wave2c.log"
       - name: Engines against R (Egger, trim-and-fill, specification grid, weighted-likelihood interval)
         if: always()
@@ -96,12 +99,18 @@ jobs:
           node validation/wave2c/engine_page.cjs "$d/inputs.json" "$d/page.json"
           Rscript --vanilla validation/wave2c/engine_r.R "$d/inputs.json" "$d/r.json"
           python validation/wave2c/engine_compare.py "$d/page.json" "$d/r.json" 2>&1 | tee "$RUNNER_TEMP/engine.log"
+      - name: Benford screen against BenfordTests and benford.analysis
+        if: always()
+        run: |
+          set -o pipefail
+          python validation/wave2c/benford_check.py "$RUNNER_TEMP/benford" 2>&1 | tee "$RUNNER_TEMP/benford.log"
       - name: Job summary
         if: always()
         run: |
           echo "### Leg ${{ matrix.leg }} (R ${{ matrix.r }})" >> "$GITHUB_STEP_SUMMARY"
           sed -n '/===== SUMMARY/,$p' "$RUNNER_TEMP/wave2c.log" >> "$GITHUB_STEP_SUMMARY" || true
           tail -n 12 "$RUNNER_TEMP/engine.log" >> "$GITHUB_STEP_SUMMARY" || true
+          tail -n 8 "$RUNNER_TEMP/benford.log" >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -109,3 +118,4 @@ jobs:
           path: |
             ${{ runner.temp }}/wave2c.log
             ${{ runner.temp }}/engine.log
+            ${{ runner.temp }}/benford.log

@@ -22,7 +22,7 @@ def numcmp(a, b, path, diffs, counts):
         for i, (x, y) in enumerate(zip(a, b)): numcmp(x, y, '%s[%d]' % (path, i), diffs, counts)
     elif isinstance(a, bool) or isinstance(b, bool) or a is None or b is None or isinstance(a, str) or isinstance(b, str):
         if a != b:
-            if isinstance(a, str) and isinstance(b, str) and re.search(r'(version|R\b|metafor|meta\b|netmeta|date|time|provenance|/error$|source|reference)', path, re.I): counts['provenance'] += 1; diffs.append((path, 'provenance text', a, b))
+            if isinstance(a, str) and isinstance(b, str) and re.search(r'(version|R\b|metafor|meta\b|netmeta|date|time|provenance|/error$|source|reference|EValue|/boot$)', path, re.I): counts['provenance'] += 1; diffs.append((path, 'provenance text', a, b))
             else: diffs.append((path, 'value', a, b))
         else: counts['same'] += 1
     else:
@@ -83,7 +83,7 @@ def main():
         for p in new_files:
             rel = os.path.relpath(p, ROOT); d, c = compare_file(rel, old.get(p), open(p, 'rb').read())
             row['numbers'] += c['numbers']
-            unexpl = [x for x in d if not (x[1] in ('provenance text', 'drift', 'new file, no committed copy') or rel.endswith('versions.txt') or any(re.search(k, rel + x[0]) for k in EXPLAINED))]
+            unexpl = [x for x in d if not (x[1] in ('provenance text', 'drift', 'new file, no committed copy') or rel.endswith('versions.txt') or any(re.search(k, rel + x[0]) for k, _ in EXPLAINED))]
             row['diffs'] += len(unexpl); row['explained'] += len(d) - len(unexpl)
             print('%s: %d numbers compared with the committed copy, %d differ (%d provenance/explained)' % (rel, c['numbers'], len(unexpl), len(d) - len(unexpl)))
             for x in d[:80]: print('   ', x)

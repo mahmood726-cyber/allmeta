@@ -58,4 +58,13 @@ ENTRIES += [
     dict(id='evidenceos', pages=['evidenceos'], cwd='.', cmd=RS + ['evidenceos/tests/r-validation.R'], stdout='evidenceos/tests/r-validation.json',
          outputs=['evidenceos/tests/r-validation.json'], tests=[['py', 'evidenceos/tests/test_r_validation.py']]),
 ]
-EXPLAINED = []
+# (regex on 'file path + field path', cause). A difference matching one is counted as explained; nothing is listed without a cause.
+EXPLAINED = [
+    (r'living-meta-r-validation\.json/cases\[(22|91|114|137)\]/(egger|trimfill)',
+     'the four data sets whose effects are all identical (one distinct yi): zero residual, so the Egger t and p and the trim-and-fill result are rounding noise in R, '
+     'and differ between platforms; the page returns no test / k0 = 0 for them and its test does not compare them'),
+    (r'truthcert1-r-validation\.json/cases\[5\]/RR/mr/R2',
+     'R2 = 100 * (tau2_0 - tau2_1) / tau2_0 with tau2_1 about 3% of tau2_0: a 4e-5 relative change follows from the 1e-5 tau2 convergence threshold of rma()'),
+    (r'truthcert1-bootstrap-r-validation\.json/cases\[3\]/(bca|z0)',
+     'the committed file was written with boot 1.3-32, the runner has boot 1.3-31 (the version is printed in the file); BCa limits change by 6e-4 of their value'),
+]
