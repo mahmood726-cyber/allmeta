@@ -45,7 +45,7 @@ for (cs in inp$cases) {
     draws_eff[[ag]] <- eff(tgt)
   }
   # posterior ranks at the target dose (higher is better) and SUCRA, for information (different estimand from the page's bootstrap)
-  A <- setdiff(agents, "Placebo"); M <- sapply(A, function(ag) as.vector(draws_eff[[ag]])); ranks <- t(apply(-M, 1, rank))
+  A <- setdiff(agents, "Placebo"); M <- sapply(A, function(ag) as.vector(draws_eff[[ag]])); ranks <- t(apply(-M, 1, base::rank))
   rp <- sapply(seq_along(A), function(j) tabulate(ranks[, j], length(A)) / nrow(M)); colnames(rp) <- A
   sucra <- colSums((length(A) - row(rp)) * rp) / (length(A) - 1)
   res[[cs$name]] <- list(rows = rows, chains = N_CHAIN, iter = st$iter, seed = st$seed, rankProb = as.data.frame(rp), sucra = as.list(sucra), package = as.character(packageVersion("MBNMAdose")))

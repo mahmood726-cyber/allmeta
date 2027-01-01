@@ -50,6 +50,12 @@ for c in (cases['cases'] if MODE == 'det' else []):
         elif not undefined(dt.get('metafor_tight')) and abs(float(pg['tau2']) - float(dt['metafor_tight'])) <= DET_TOL:
             rows.append((nm, cid, 'EXPLAINED', txt + '  [R side: metafor solves the Paule-Mandel root with a coarse default uniroot tolerance; at tol=1e-13 it equals the page]'))
         else: rec(nm, cid, False, txt)
+    if c.get('dosresmeta'):
+        dr = R.get('dosresmeta', {})
+        if 'error' in dr or 'coef' not in dr: rec(nm, f'{nm}/dosresmeta', False, f'dosresmeta did not run: {dr.get("error", dr)}')
+        else:
+            cmp_abs(nm, f'{nm}/dosresmeta-slope', pg['fits']['A']['slope'], dr['coef'])
+            print(f'  dosresmeta {dr["version"]}: {dr["call"]}; slope={dr["coef"]}')
     if c['covariate']: cmp_abs(nm, f'{nm}/covariateBeta', pg['covariateBeta'], R['covariateBeta'])
     doses = pg['doses']
     for t, cur in pg['curves'].items():

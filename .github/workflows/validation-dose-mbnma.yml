@@ -32,7 +32,7 @@ jobs:
       - name: System libraries
         run: sudo apt-get update -q && sudo apt-get install -y -q build-essential gfortran libblas-dev liblapack-dev libcurl4-openssl-dev libssl-dev libxml2-dev libharfbuzz-dev libfribidi-dev libtiff-dev libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev
       - name: Install R packages
-        run: Rscript -e 'install.packages(c("jsonlite", "metafor", "Hmisc")); for (p in c("jsonlite","metafor","Hmisc")) stopifnot(requireNamespace(p))'
+        run: Rscript -e 'install.packages(c("jsonlite", "metafor", "Hmisc", "dosresmeta")); for (p in c("jsonlite","metafor","Hmisc")) stopifnot(requireNamespace(p))'
       - name: Run (joint fits, rank probabilities, SUCRA)
         shell: bash
         run: python validation/dose/run_dose.py --mode det --out "$RUNNER_TEMP/dose" --boot 2000 2>&1 | tee "$RUNNER_TEMP/dose.log"
