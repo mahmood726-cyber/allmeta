@@ -549,7 +549,7 @@ window.getCriticalZ = getCriticalZ;
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:d8dca0e8d9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       const tau2 = C > 0 ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
       // Random effects weights
@@ -699,8 +699,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:0dd36c10c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumREW;
@@ -741,8 +741,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const effect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - effect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:2284f4e16e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumREW;
@@ -758,8 +758,8 @@ window.getCriticalZ = getCriticalZ;
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEffect = weights.reduce((s, w, j) => s + w * effects[j], 0) / sumW;
         const Q = weights.reduce((s, w, j) => s + w * Math.pow(effects[j] - fixedEffect, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
+        const C = /* dl-scale:1bda1a24a6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumREW = reWeights.reduce((a, b) => a + b, 0);
         results.push({ effect: reWeights.reduce((s, w, j) => s + w * effects[j], 0) / sumREW, tau2 });
@@ -817,7 +817,7 @@ window.getCriticalZ = getCriticalZ;
       if (sumW === 0) return 0;
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+      const C = /* dl-scale:44b8f95bb5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       const tau2 = Math.max(0, C > 0 ? (Q - (effects.length - 1)) / C : 0);
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
@@ -870,8 +870,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * data.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(data.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (data.effects.length - 1)) / C);
+      const C = /* dl-scale:507bd9d337 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (data.effects.length - 1)) / C));
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * data.effects[i], 0) / sumREW;
@@ -1331,7 +1331,7 @@ class LRUCache {
           sumW += weights[i];
           sumW2 += weights[i] * weights[i];
         }
-        tau2 = Math.max(0, (Q - (n - 1)) / (sumW - sumW2 / sumW));
+        tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (n - 1)) / dlScale; })(/* dl-scale:c7ea07e486 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
         for (let i = 0; i < n; i++) weights[i] = 1 / (ses[i] * ses[i] + tau2);
       }
 
@@ -2042,8 +2042,8 @@ S4,DrugC,35,1.02,0.16`;
       }
       const Q = sumWY2 - (sumWY * sumWY) / sumW;
       const df = studies.length - 1;
-      const C = sumW - sumW2 / sumW;
-      return Math.max(0, (Q - df) / C);
+      const C = /* dl-scale:8aa93299b0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
+      return Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
     }
   }
 
@@ -2466,8 +2466,8 @@ S4,DrugC,35,1.02,0.16`;
       const Q = sumWY2 - (sumWY * sumWY) / sumW;
       const df = studies.length - 1;
       const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
-      const C = sumW - sumW2 / sumW;
-      const tau2 = Math.max(0, (Q - df) / C);
+      const C = /* dl-scale:2ab747cc3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
+      const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
       return { effect, Q, I2, tau2 };
     }
@@ -4413,8 +4413,8 @@ S4,DrugC,35,1.02,0.16`;
 
       // Heterogeneity
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (n - 1)) / C);
+      const C = /* dl-scale:3f358e913c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
       // Random effects
       const reWeights = ses.map(se => 1 / (se * se + tau2));
@@ -5011,8 +5011,8 @@ S4,DrugC,35,1.02,0.16`;
       const fixedEffect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:9d116238d3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
@@ -5591,11 +5591,12 @@ S4,DrugC,35,1.02,0.16`;
   function rmaHeterogeneity(y, v, tau2) {
     const w = v.map(vi => 1 / vi);
     const sw = w.reduce((a, b) => a + b, 0);
-    const sw2 = w.reduce((a, b) => a + b * b, 0);
+    let prefix = 0, cross = 0;
+    for (const wi of w) { cross += wi * prefix; prefix += wi; }
     const k = y.length;
     const mu = w.reduce((s, wi, i) => s + wi * y[i], 0) / sw;
     const Q = w.reduce((s, wi, i) => s + wi * (y[i] - mu) * (y[i] - mu), 0);
-    const s2 = (k - 1) * sw / (sw * sw - sw2);
+    const s2 = (k - 1) / (2 * (cross / sw));
     if (!(k > 1) || !Number.isFinite(s2) || !(s2 > 0)) return { Q, I2: 0, H2: 1 };
     const t2 = Math.max(0, tau2);
     return { Q, I2: 100 * t2 / (t2 + s2), H2: (t2 + s2) / s2 };
@@ -5708,10 +5709,10 @@ S4,DrugC,35,1.02,0.16`;
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const yBar = weights.reduce((sum, w, i) => sum + w * this.y[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(this.y[i] - yBar, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:17331c192f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
       if (C < 1e-10) return 0;
-      return Math.max(0, (Q - (this.n - 1)) / C);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
     }
 
     computeQ(effect) {
@@ -9493,17 +9494,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ptrEff = allocator.writeF64Array(effects);
       const ptrW = allocator.writeF64Array(weights);
 
-      // Use Nelder-Mead optimization with grid search initialization
+      // Wide box so the cap never decides the fit: the old [-2, 3] x effect-range cap on emax and 5 x max dose on ED50 excluded the exact
+      // two-point solution (emax 1.21, ED50 4.64 against a cap of 0.59; R check, 31 Dec 2026).
+      const emaxCap = 50 * Math.max(effRange, Math.abs(minEffect), Math.abs(maxEffect));
       const bounds = options.freeBaseline
         ? [
             { min: minEffect - effRange, max: maxEffect + effRange }, // e0
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ]
         : [
             { min: 0, max: 0 }, // e0 fixed
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ];
 
       const objective = (params) => {
@@ -10266,7 +10269,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const stats = [];
     const minDose = range.minDose;
     const maxDose = range.maxDose === range.minDose ? range.minDose + 1 : range.maxDose;
-    const steps = 80;
+    // Composite Simpson on an even number of panels; the 80-panel trapezoid missed the exact log-linear integral by up to 4e-5 (R check, 31 Dec 2026).
+    const steps = 400;
     const bootstrap = state.bootstrapResult;
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
@@ -10306,11 +10310,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const delta = dose - prevDose;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        auc += (prevVal + val) * 0.5 * delta;
+        // Simpson weights over the 400 equal panels: 1,4,2,4,...,4,1 times h/3.
+        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) * (maxDose - minDose) / steps / 3;
+        if (i === 1) { auc += prevVal * (maxDose - minDose) / steps / 3; }
+        auc += val * wSimpson;
         prevVal = val;
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        aucAvg += (prevValAvg + valAvg) * 0.5 * delta;
+        if (i === 1) { aucAvg += prevValAvg * (maxDose - minDose) / steps / 3; }
+        aucAvg += valAvg * wSimpson;
         prevValAvg = valAvg;
         prevDose = dose;
       }
@@ -18168,7 +18176,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
       const df = this.n - 1;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+      const C = /* dl-scale:73b0e16f4e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
       return { Q, df, C, fixedEffect };
     }
@@ -18412,8 +18420,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:7e5d2dcb78 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestNLL = Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, eta: 1 };
@@ -19010,8 +19018,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:524319d2a3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestLL = -Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, rho: 0, gamma0: 0, gamma1: 0 };
@@ -19071,8 +19079,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumW = weights.reduce((a, b) => a + b, 0);
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:b7771770a5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestLL = -Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, rho: 0, gamma0: 0 };
@@ -19442,7 +19450,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const yBar = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - yBar, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:9aff6b42bf */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       return C > 0 ? Math.max(0, (Q - (this.n - 1)) / C) : 0;
     }
   }
@@ -19606,8 +19614,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:aee9e346ed */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       const weightsRE = this.ses.map(se => 1 / (se * se + tau2));
       const sumWRE = weightsRE.reduce((a, b) => a + b, 0);
@@ -20878,8 +20886,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fixedEst = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEst, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (n - 1)) / C);
+      const C = /* dl-scale:c023cf21bb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
       const weightsRE = ses.map(se => 1 / (se * se + tau2));
       const sumWRE = weightsRE.reduce((a, b) => a + b, 0);
@@ -21694,8 +21702,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:d0eec1cf61 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * effects[i], 0) / sumREW;
@@ -22667,8 +22675,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = this._poolEffect(effects, variances);
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:7b27b02e27 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
 
     _calculateTotalQ(effects, variances) {
@@ -23680,8 +23688,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         // Random effects model
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (n - 1)) / C);
+        const C = /* dl-scale:9fde139789 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -24126,8 +24134,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:caed978870 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
 
     _estimateI2(effects, variances) {
@@ -24437,8 +24445,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
         const k = effects.length;
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (k - 1)) / C);
+        const C = /* dl-scale:a843d382fa */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -25972,8 +25980,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
         const k = effects.length;
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (k - 1)) / C);
+        const C = /* dl-scale:b1f02e4bb0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26074,8 +26082,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:79d20511ab */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26187,8 +26195,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = trainData.effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(trainData.effects[i] - pooled, 2), 0);
       const k = trainData.effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:0b2f35c3d6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       const reWeights = trainData.variances.map(v => 1 / (v + tau2));
       const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26299,8 +26307,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:e22a47b9c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
   }
 
@@ -26481,8 +26489,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooledEffect = studyEstimates.reduce((sum, s, i) => sum + s.effect * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(studyEstimates[i].effect - pooledEffect, 2), 0);
       const k = studyEstimates.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:96a29a2ee3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       return {
         overallEffect: pooledEffect,

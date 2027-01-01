@@ -14,6 +14,14 @@ models of `metafor::rma.glmm`: `UM.FS` (fixed study effects), `UM.RS` (random st
 - Output: pooled estimate, common-effect estimate, prediction interval, tau2, I2, H2,
   likelihood-ratio and Wald heterogeneity tests, forest plot, study table; CSV, R script and JSON.
 
+CM.EL refuses one-event designs with a common person-time ratio (relative tolerance `1e-9`
+allows decimal rounding). Every CM.EL result also requires an independent adaptive integral
+at its final estimate, regardless of the selected fit quadrature or the optional 31-point
+refit check. A log-likelihood discrepancy greater than `0.05`, or failure to verify the
+integral, clears the result and disables exports. Accepted results retain their fitted
+numbers and include `likelihoodCheck.logLik` (the accurate value), `claimedLogLik`,
+`difference`, `tolerance`, and `method` in the result object and JSON export.
+
 ## Checked against R
 
 `validate/rate-glmm-reference.R` (metafor 4.8-0, lme4 2.0-1, meta 8.3-0) saves 66 fits on six

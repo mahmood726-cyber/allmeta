@@ -247,9 +247,20 @@ describe('MetaAnalysisMethods', () => {
             const pi = result.heterogeneity.predictionInterval;
             expect(pi).not.toBeNull();
 
+            // These five studies have tau^2 = 0 and the interval uses the same t(k-1) and SE as the
+            // requested HKSJ interval, so the two widths are equal (as in metafor test = "adhoc");
+            // a z-based interval would be narrower. Strictly wider needs heterogeneity: see next test.
             const ciWidth = result.random.ci_upper - result.random.ci_lower;
             const piWidth = pi.upper - pi.lower;
-            expect(piWidth).toBeGreaterThan(ciWidth);
+            expect(piWidth).toBeGreaterThanOrEqual(ciWidth - 1e-12);
+        });
+
+        test('prediction interval is strictly wider than the confidence interval when tau^2 > 0', () => {
+            const ma = new MetaAnalysisMethods({ method: 'DL', predictionInterval: true });
+            const result = ma.calculatePooledEffect(studies.slice(0, 3));
+            expect(result.heterogeneity.tauSquared).toBeGreaterThan(0);
+            const pi = result.heterogeneity.predictionInterval;
+            expect(pi.upper - pi.lower).toBeGreaterThan(result.random.ci_upper - result.random.ci_lower);
         });
 
         test('prediction interval is centered near the pooled estimate', () => {
@@ -542,5 +553,27 @@ describe('MetaAnalysisMethods', () => {
             const result = ma.influenceDiagnostics(studies.slice(0, 3));
             expect(result.error).toBeDefined();
         });
+    });
+});
+
+describe('Input faults found by review (subgroups without a value; leave-one-out at effect 0)', () => {
+    test('subgroupAnalysis refuses a study with no grouping value instead of making a group called "undefined"', () => {
+        const three = [
+            { effect: 0.5, se: 0.2, group: 'A' },
+            { effect: 0.3, se: 0.245, group: 'B' },
+            { effect: 0.8, se: 0.224 }
+        ];
+        const r = new MetaAnalysisMethods({ method: 'DL' }).subgroupAnalysis(three, 'group');
+        expect(r.error).toMatch(/study 3/);
+        expect(JSON.stringify(r)).not.toMatch(/undefined/);
+    });
+
+    test('leaveOneOut percentChange is null, not Infinity or NaN, when the pooled effect is 0', () => {
+        const zero = [
+            { effect: 0.5, se: 0.2 }, { effect: -0.5, se: 0.2 }, { effect: 0.3, se: 0.2 }, { effect: -0.3, se: 0.2 }
+        ];
+        const r = new MetaAnalysisMethods({ method: 'DL' }).leaveOneOut(zero);
+        expect(Math.abs(r.fullEffect)).toBeLessThan(1e-12);
+        r.results.forEach(x => expect(x.percentChange === null || Number.isFinite(x.percentChange)).toBe(true));
     });
 });

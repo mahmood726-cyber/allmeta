@@ -52,9 +52,7 @@ test("none of the 66 R reference fits is flagged, and their numbers do not move"
   }
 });
 
-test("rate ratio, CM.EL with huge heterogeneity: Laplace is flagged", () => {
+test("rate ratio, CM.EL with huge heterogeneity: inaccurate Laplace fit is refused", () => {
   const x1 = [1, 40, 2, 300, 5, 90], t1 = [1000, 1000, 1000, 1000, 1000, 1000], x2 = [60, 1, 150, 2, 200, 1], t2 = t1;
-  const f = G.ratio(x1, t1, x2, t2, { model: "CM.EL", nAGQ: 1 });
-  assert.ok(f.quadratureCheck && f.quadratureCheck.nodes === 31);
-  assert.equal(f.quadratureCheck.flagged, true, JSON.stringify(f.quadratureCheck));
+  assert.throws(() => G.ratio(x1, t1, x2, t2, { model: "CM.EL", nAGQ: 1 }), /CM\.EL likelihood accuracy check failed/);
 });

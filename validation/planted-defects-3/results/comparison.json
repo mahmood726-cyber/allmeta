@@ -1,0 +1,112 @@
+[
+  {
+    "page": "grade-sof",
+    "id": "M02",
+    "sourceSha256": "d3ae47be6e1204093578a27604c2bc75175408b4d106fccf76ec78eee5aa5161",
+    "cases": 120,
+    "differences": [
+      {
+        "case": 18,
+        "rows": [
+          {
+            "est": -0.30655704499222336,
+            "se": 0.2
+          },
+          {
+            "est": -0.12436127734836191,
+            "se": 0.2
+          },
+          {
+            "est": -0.21422387883067132,
+            "se": 0.2
+          },
+          {
+            "est": -0.2609562198864296,
+            "se": 0.2
+          },
+          {
+            "est": 0.08904794403351843,
+            "se": 0.2
+          },
+          {
+            "est": -0.23000320445280523,
+            "se": 0.2
+          },
+          {
+            "est": -0.3429374023340642,
+            "se": 0.2
+          }
+        ],
+        "original": {
+          "key": "spec-collapse",
+          "label": "Multiverse robustness",
+          "app": "../spec-collapse/",
+          "status": "ok",
+          "verdict": "Robust — significance survives the multiverse-corrected pool",
+          "detail": "naive IV-RE robust vs weighted-likelihood robust; spec-concordance fragile"
+        },
+        "mutated": {
+          "key": "spec-collapse",
+          "label": "Multiverse robustness",
+          "app": "../spec-collapse/",
+          "status": "flag",
+          "verdict": "FALSE-ROBUST — nominal significance collapses under multiverse correction",
+          "detail": "naive IV-RE robust vs weighted-likelihood fragile; spec-concordance fragile"
+        }
+      },
+      {
+        "case": 72,
+        "rows": [
+          {
+            "est": -0.11473112425301224,
+            "se": 0.2
+          },
+          {
+            "est": 0.1795586512889713,
+            "se": 0.2
+          },
+          {
+            "est": -0.13180732855107635,
+            "se": 0.2
+          },
+          {
+            "est": -0.08940058387815952,
+            "se": 0.2
+          },
+          {
+            "est": -0.002723896992392838,
+            "se": 0.2
+          },
+          {
+            "est": 0.009514633798971772,
+            "se": 0.2
+          }
+        ],
+        "original": {
+          "key": "spec-collapse",
+          "label": "Multiverse robustness",
+          "app": "../spec-collapse/",
+          "status": "flag",
+          "verdict": "FALSE-ROBUST — nominal significance collapses under multiverse correction",
+          "detail": "naive IV-RE robust vs weighted-likelihood fragile; spec-concordance fragile"
+        },
+        "mutated": {
+          "key": "spec-collapse",
+          "label": "Multiverse robustness",
+          "app": "../spec-collapse/",
+          "status": "warn",
+          "verdict": "Not nominally significant in the naive pool",
+          "detail": "naive IV-RE fragile vs weighted-likelihood fragile; spec-concordance fragile"
+        }
+      }
+    ]
+  },
+  {
+    "page": "copas",
+    "id": "M20",
+    "sourceSha256": "38e024f2d44b264d0ffc558e9d7bd6fdd4b8aa9b8dcfc519559f36ed00adc109",
+    "cases": 120,
+    "maxScaledDifference": 0,
+    "material": []
+  }
+]

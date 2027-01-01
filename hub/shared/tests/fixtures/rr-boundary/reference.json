@@ -1,0 +1,814 @@
+{
+  "provenance": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "meta": "8.5.0",
+    "netmeta": "3.6.1",
+    "metafor": "5.2.1",
+    "model": "pairwise(sm=\"RR\", incr=.5, allstudies=TRUE); netmeta(reference.group=\"Incremental\", method.tau=\"REML\")",
+    "input_md5": "be3f08f90d829a0344e03ec725d47182"
+  },
+  "k": 12,
+  "Q": 0.977405622431619,
+  "tau2": 3.10618204236648e-13,
+  "effects": [
+    {
+      "treatment": "Bulk Fill",
+      "estimate": 0.996106895748425,
+      "lower": 0.983475031889368,
+      "upper": 1.0089010046868,
+      "_row": "Bulk Fill"
+    },
+    {
+      "treatment": "Bulk Fill ChC",
+      "estimate": 1.0383944526434,
+      "lower": 0.917512921962961,
+      "upper": 1.17520202001484,
+      "_row": "Bulk Fill ChC"
+    },
+    {
+      "treatment": "Bulk Fill Incremental",
+      "estimate": 0.946961833263105,
+      "lower": 0.865864183637191,
+      "upper": 1.0356551646358,
+      "_row": "Bulk Fill Incremental"
+    },
+    {
+      "treatment": "Bulk Fill Orm",
+      "estimate": 0.943680217024832,
+      "lower": 0.789962702975688,
+      "upper": 1.12730936365668,
+      "_row": "Bulk Fill Orm"
+    },
+    {
+      "treatment": "Bulk Fill w MHO",
+      "estimate": 1.00319899924395,
+      "lower": 0.935106832257253,
+      "upper": 1.07624946943729,
+      "_row": "Bulk Fill w MHO"
+    },
+    {
+      "treatment": "Bulk Fill w NHO",
+      "estimate": 0.987819278897782,
+      "lower": 0.916489736078736,
+      "upper": 1.06470033361978,
+      "_row": "Bulk Fill w NHO"
+    },
+    {
+      "treatment": "Incremental",
+      "estimate": 1,
+      "lower": 1,
+      "upper": 1,
+      "_row": "Incremental"
+    }
+  ],
+  "contrasts": [
+    {
+      "study": "Abdelaziz 2024",
+      "treatment1": "Bulk Fill",
+      "treatment2": "Incremental",
+      "yi": 0,
+      "se": 0.0330589802453643
+    },
+    {
+      "study": "Balkaya 2020",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill",
+      "yi": 0,
+      "se": 0.026846242208561
+    },
+    {
+      "study": "Berti 2020",
+      "treatment1": "Bulk Fill",
+      "treatment2": "Incremental",
+      "yi": 0,
+      "se": 0.0165976532577323
+    },
+    {
+      "study": "Çolak 2017",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill",
+      "yi": 0,
+      "se": 0.026846242208561
+    },
+    {
+      "study": "de Almeida 2021",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill",
+      "yi": 0.0108696722369039,
+      "se": 0.0108697257473714
+    },
+    {
+      "study": "Endo 2022",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill w MHO",
+      "yi": 0.0194180858571015,
+      "se": 0.0531794537264396
+    },
+    {
+      "study": "Endo 2022",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill w NHO",
+      "yi": 0.0227569871226161,
+      "se": 0.0544483299180153
+    },
+    {
+      "study": "Endo 2022",
+      "treatment1": "Bulk Fill w NHO",
+      "treatment2": "Bulk Fill w MHO",
+      "yi": -0.0033389012655146,
+      "se": 0.0578073917189377
+    },
+    {
+      "study": "Hançer 2025",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill",
+      "yi": 0,
+      "se": 0.0115417969472938
+    },
+    {
+      "study": "Loguercio 2019",
+      "treatment1": "Bulk Fill Incremental",
+      "treatment2": "Bulk Fill",
+      "yi": -0.0505957872848723,
+      "se": 0.0452133011512325
+    },
+    {
+      "study": "Loguercio 2024",
+      "treatment1": "Bulk Fill ChC",
+      "treatment2": "Bulk Fill",
+      "yi": 0.0415764268457404,
+      "se": 0.0628096076574374
+    },
+    {
+      "study": "Moda 2021",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill w MHO",
+      "yi": -0.0224728558520586,
+      "se": 0.0489520526651667
+    },
+    {
+      "study": "Moda 2021",
+      "treatment1": "Incremental",
+      "treatment2": "Bulk Fill w NHO",
+      "yi": 0,
+      "se": 0.0538642178554906
+    },
+    {
+      "study": "Moda 2021",
+      "treatment1": "Bulk Fill w NHO",
+      "treatment2": "Bulk Fill w MHO",
+      "yi": -0.0224728558520586,
+      "se": 0.0489520526651667
+    },
+    {
+      "study": "Reda 2023",
+      "treatment1": "Bulk Fill Orm",
+      "treatment2": "Bulk Fill",
+      "yi": -0.0540672212702757,
+      "se": 0.0904827856717728
+    },
+    {
+      "study": "Salem 2022",
+      "treatment1": "Bulk Fill",
+      "treatment2": "Incremental",
+      "yi": 0,
+      "se": 0.0582704118351749
+    }
+  ],
+  "boundary": {
+    "RR": [
+      {
+        "id": "interior",
+        "e1": 8,
+        "n1": 40,
+        "e2": 12,
+        "n2": 50,
+        "yi": -0.182321556793955,
+        "se": 0.404145188432738,
+        "escalc_yi": -0.182321556793954,
+        "escalc_vi": 0.163333333333333
+      },
+      {
+        "id": "one_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 4,
+        "n2": 120,
+        "yi": -0.823301508018876,
+        "se": 1.47686715102937,
+        "escalc_yi": -0.835421236224624,
+        "escalc_vi": 2.18169969489618
+      },
+      {
+        "id": "one_all",
+        "e1": 25,
+        "n1": 25,
+        "e2": 20,
+        "n2": 40,
+        "yi": 0.680877087968131,
+        "se": 0.15520673239324,
+        "escalc_yi": 0.673729094702844,
+        "escalc_vi": 0.0251443917154104
+      },
+      {
+        "id": "both_all_equal",
+        "e1": 30,
+        "n1": 30,
+        "e2": 30,
+        "n2": 30,
+        "yi": 0,
+        "se": 0.0330589802453643,
+        "escalc_yi": 0,
+        "escalc_vi": 0.00105764145954522
+      },
+      {
+        "id": "both_all_unequal",
+        "e1": 18,
+        "n1": 18,
+        "e2": 16,
+        "n2": 16,
+        "yi": 0,
+        "se": 0.0582704118351749,
+        "escalc_yi": 0.00318471606751987,
+        "escalc_vi": 0.00320500630098154
+      },
+      {
+        "id": "both_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 0,
+        "n2": 40,
+        "yi": 0.283575290499128,
+        "se": 1.98557844386199,
+        "escalc_yi": 0.279584862219162,
+        "escalc_vi": 3.94335169158143
+      }
+    ],
+    "OR": [
+      {
+        "id": "interior",
+        "e1": 8,
+        "n1": 40,
+        "e2": 12,
+        "n2": 50,
+        "yi": -0.233614851181505,
+        "se": 0.515654072811432,
+        "escalc_yi": -0.233614851181505,
+        "escalc_vi": 0.265899122807018
+      },
+      {
+        "id": "one_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 4,
+        "n2": 120,
+        "yi": -0.85705998794383,
+        "se": 1.50452411029377,
+        "escalc_yi": -0.85705998794383,
+        "escalc_vi": 2.26359279845525
+      },
+      {
+        "id": "one_all",
+        "e1": 25,
+        "n1": 25,
+        "e2": 20,
+        "n2": 40,
+        "yi": 3.93182563272433,
+        "se": 1.46177175437353,
+        "escalc_yi": 3.93182563272432,
+        "escalc_vi": 2.13677666188427
+      },
+      {
+        "id": "both_all_equal",
+        "e1": 30,
+        "n1": 30,
+        "e2": 30,
+        "n2": 30,
+        "yi": 0,
+        "se": 2.01632680151106,
+        "escalc_yi": 0,
+        "escalc_vi": 4.0655737704918
+      },
+      {
+        "id": "both_all_unequal",
+        "e1": 18,
+        "n1": 18,
+        "e2": 16,
+        "n2": 16,
+        "yi": 0.114410351177744,
+        "se": 2.02846250018582,
+        "escalc_yi": 0.114410351177745,
+        "escalc_vi": 4.11466011466011
+      },
+      {
+        "id": "both_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 0,
+        "n2": 40,
+        "yi": 0.283575290499127,
+        "se": 2.0143183073364,
+        "escalc_yi": 0.283575290499127,
+        "escalc_vi": 4.05747824327059
+      }
+    ],
+    "RD": [
+      {
+        "id": "interior",
+        "e1": 8,
+        "n1": 40,
+        "e2": 12,
+        "n2": 50,
+        "yi": -0.04,
+        "se": 0.0874528444363018,
+        "escalc_yi": -0.04,
+        "escalc_vi": 0.007648
+      },
+      {
+        "id": "one_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 4,
+        "n2": 120,
+        "yi": -0.0333333333333333,
+        "se": 0.0284222628376773,
+        "escalc_yi": -0.0210610503865636,
+        "escalc_vi": 0.00080782502481401
+      },
+      {
+        "id": "one_all",
+        "e1": 25,
+        "n1": 25,
+        "e2": 20,
+        "n2": 40,
+        "yi": 0.5,
+        "se": 0.0826013438406738,
+        "escalc_yi": 0.480769230769231,
+        "escalc_vi": 0.00682298200428522
+      },
+      {
+        "id": "both_all_equal",
+        "e1": 30,
+        "n1": 30,
+        "e2": 30,
+        "n2": 30,
+        "yi": 0,
+        "se": 0.0319968613143014,
+        "escalc_yi": 0,
+        "escalc_vi": 0.00102379913396663
+      },
+      {
+        "id": "both_all_unequal",
+        "e1": 18,
+        "n1": 18,
+        "e2": 16,
+        "n2": 16,
+        "yi": 0,
+        "se": 0.0550255530597782,
+        "escalc_yi": 0.00309597523219818,
+        "escalc_vi": 0.00302781148953446
+      },
+      {
+        "id": "both_zero",
+        "e1": 0,
+        "n1": 30,
+        "e2": 0,
+        "n2": 40,
+        "yi": 0,
+        "se": 0.028385105677884,
+        "escalc_yi": 0.003933910306845,
+        "escalc_vi": 0.000805714224344644
+      }
+    ]
+  },
+  "multi": [
+    {
+      "arms": [
+        {
+          "study": "synthetic",
+          "treatment": "A",
+          "events": 10,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "B",
+          "events": 10,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "C",
+          "events": 10,
+          "n": 10
+        }
+      ],
+      "contrasts": [
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "B",
+          "yi": 0,
+          "se": 0.0975900072948534
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "C",
+          "yi": 0,
+          "se": 0.0975900072948534
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "B",
+          "treatment2": "C",
+          "yi": 0,
+          "se": 0.0975900072948534
+        }
+      ],
+      "model": {
+        "base": [
+          {
+            "study": "base1",
+            "treatment": "A",
+            "events": 3,
+            "n": 20
+          },
+          {
+            "study": "base1",
+            "treatment": "B",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "A",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "B",
+            "events": 5,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          }
+        ],
+        "result": {
+          "effects": [
+            0,
+            0.0082495956502768,
+            0.0175111736116215
+          ],
+          "se": [
+            0,
+            0.095872675683963,
+            0.0955166950283529
+          ],
+          "Q": 0.781384001990308,
+          "tau2": 8.40802948938716e-12
+        },
+        "contrast_covariance": {
+          "effects": [
+            0,
+            0.0082495956517521,
+            0.0175111736146896
+          ],
+          "se": [
+            0,
+            0.0958726756926915,
+            0.0955166950369878
+          ],
+          "Q": 0.781384001990308,
+          "tau2": 1.02031868273406e-11
+        }
+      }
+    },
+    {
+      "arms": [
+        {
+          "study": "synthetic",
+          "treatment": "A",
+          "events": 10,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "B",
+          "events": 10,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "C",
+          "events": 6,
+          "n": 10
+        }
+      ],
+      "contrasts": [
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "B",
+          "yi": 0,
+          "se": 0.0975900072948534
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "C",
+          "yi": 0.479573080261886,
+          "se": 0.242091013067521
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "B",
+          "treatment2": "C",
+          "yi": 0.479573080261886,
+          "se": 0.242091013067521
+        }
+      ],
+      "model": {
+        "base": [
+          {
+            "study": "base1",
+            "treatment": "A",
+            "events": 3,
+            "n": 20
+          },
+          {
+            "study": "base1",
+            "treatment": "B",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "A",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "B",
+            "events": 5,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          }
+        ],
+        "result": {
+          "effects": [
+            0,
+            0.0315518421356852,
+            -0.202760554225242
+          ],
+          "se": [
+            0,
+            0.201944293134892,
+            0.257970447517286
+          ],
+          "Q": 3.15386842791414,
+          "tau2": 0.0379154361568538
+        },
+        "contrast_covariance": {
+          "effects": [
+            0,
+            0.0316706942208286,
+            -0.202476920863401
+          ],
+          "se": [
+            0,
+            0.202357601171739,
+            0.258221112412926
+          ],
+          "Q": 3.15386842791414,
+          "tau2": 0.0381374934027681
+        }
+      }
+    },
+    {
+      "arms": [
+        {
+          "study": "synthetic",
+          "treatment": "A",
+          "events": 10,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "B",
+          "events": 7,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "C",
+          "events": 6,
+          "n": 10
+        }
+      ],
+      "contrasts": [
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "B",
+          "yi": 0.336472236621213,
+          "se": 0.195180014589707
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "C",
+          "yi": 0.479573080261886,
+          "se": 0.242091013067521
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "B",
+          "treatment2": "C",
+          "yi": 0.143100843640673,
+          "se": 0.310971536805697
+        }
+      ],
+      "model": {
+        "base": [
+          {
+            "study": "base1",
+            "treatment": "A",
+            "events": 3,
+            "n": 20
+          },
+          {
+            "study": "base1",
+            "treatment": "B",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "A",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "B",
+            "events": 5,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          }
+        ],
+        "result": {
+          "error": "Lapack routine dgesv: system is exactly singular: U[3,3] = 0"
+        },
+        "contrast_covariance": {}
+      }
+    },
+    {
+      "arms": [
+        {
+          "study": "synthetic",
+          "treatment": "A",
+          "events": 0,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "B",
+          "events": 7,
+          "n": 10
+        },
+        {
+          "study": "synthetic",
+          "treatment": "C",
+          "events": 6,
+          "n": 10
+        }
+      ],
+      "contrasts": [
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "B",
+          "yi": -2.70805020110221,
+          "se": 1.39386410487434
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "A",
+          "treatment2": "C",
+          "yi": -2.56494935746154,
+          "se": 1.40120304145044
+        },
+        {
+          "study": "synthetic",
+          "treatment1": "B",
+          "treatment2": "C",
+          "yi": 0.143100843640673,
+          "se": 0.310971536805697
+        }
+      ],
+      "model": {
+        "base": [
+          {
+            "study": "base1",
+            "treatment": "A",
+            "events": 3,
+            "n": 20
+          },
+          {
+            "study": "base1",
+            "treatment": "B",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "A",
+            "events": 4,
+            "n": 20
+          },
+          {
+            "study": "base2",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "B",
+            "events": 5,
+            "n": 20
+          },
+          {
+            "study": "base3",
+            "treatment": "C",
+            "events": 6,
+            "n": 20
+          }
+        ],
+        "result": {
+          "effects": [
+            0,
+            0.599222726459264,
+            0.542177618438382
+          ],
+          "se": [
+            0,
+            0.443101601839753,
+            0.430404706640496
+          ],
+          "Q": 2.78449695578836,
+          "tau2": 1.29945695656808e-10
+        },
+        "contrast_covariance": {
+          "effects": [
+            0,
+            0.599222726458952,
+            0.542177618436946
+          ],
+          "se": [
+            0,
+            0.443101601838042,
+            0.430404706638928
+          ],
+          "Q": 2.78449695578836,
+          "tau2": 1.27437800375256e-10
+        }
+      }
+    }
+  ]
+}

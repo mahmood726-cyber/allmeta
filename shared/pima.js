@@ -136,7 +136,7 @@
     var k = y.length, vi = se.map(function (s) { return 1 / (s * s); }), sv = sum(vi), sv2 = sum(vi.map(function (v) { return v * v; }));
     var m = sum(vi.map(function (v, i) { return v * y[i]; })) / sv, Q = 0;
     for (var i = 0; i < k; i++) Q += vi[i] * (y[i] - m) * (y[i] - m);
-    return { tau2h: Math.max(0, (Q - (k - 1)) / (sv - sv2 / sv)), Q: Q };
+    return { tau2h: Math.max(0, (function (dlScale) { return (vi).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:b6060eb5a9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(vi, sv))), Q: Q };
   }
   // The REML / ML / profile fixed-point iterations of pimeta (stop at a relative change below 1e-5).
   function iterate(y, se, maxiter, tiFn, tol, logLik) {
@@ -213,8 +213,9 @@
     }, tol, function (t) { return ll(mu, t, y, se); });
   }
   function i2h(se, tau2h) {
-    var k = se.length, wi = se.map(function (s) { return 1 / (s * s); }), sw = sum(wi), sw2 = sum(wi.map(function (w) { return w * w; }));
-    var s2h = sw * (k - 1) / (sw * sw - sw2);
+    var k = se.length, sw = 0, cross = 0;
+    se.forEach(function (s) { var w = 1 / (s * s); cross += w * sw; sw += w; });
+    var s2h = (k - 1) / (2 * (cross / sw));
     return 100 * tau2h / (s2h + tau2h);
   }
 

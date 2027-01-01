@@ -647,7 +647,8 @@
       const blocks = res.outcomes.map(o => {
         const rows = (o.groups || []).map(g => `<tr><td>${esc(g.group)}</td><td>${esc(g.value ?? "—")}</td><td>${g.lower != null || g.upper != null ? esc((g.lower ?? "?") + " to " + (g.upper ?? "?")) : "—"}</td></tr>`).join("");
         const meta = [o.type, o.paramType, o.unit, o.timeFrame].filter(Boolean).map(esc).join(" · ");
-        return `<div style="margin:0.5rem 0"><strong>${esc(o.title)}</strong>${meta ? ` <span style="color:var(--muted); font-size:0.76rem">${meta}</span>` : ""}` +
+        const warn = (o.warnings || []).map(w => `<p class="ctgov-warn" style="color:var(--err); font-size:0.8rem; margin:0.2rem 0">${esc(w)}</p>`).join("");
+        return `<div style="margin:0.5rem 0"><strong>${esc(o.title)}</strong>${warn}${meta ? ` <span style="color:var(--muted); font-size:0.76rem">${meta}</span>` : ""}` +
           `<table style="margin-top:0.3rem"><thead><tr><th>Arm</th><th>Value</th><th>CI</th></tr></thead><tbody>${rows || `<tr><td colspan="3" style="color:var(--muted)">no per-arm measurements</td></tr>`}</tbody></table></div>`;
       }).join("");
       ctgovOut.innerHTML = head + blocks;

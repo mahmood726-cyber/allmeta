@@ -92,6 +92,7 @@
       });
     }
   </script>
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/stats-qt.js"></script>
@@ -259,6 +260,7 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies=[], warnings=[];
       let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
@@ -432,7 +434,11 @@
 
         else {
           const diff = Math.abs(b - rv);
-          if (diff <= tol * unit(k)) { status = "✓"; cls = "match"; }
+          // HK can collapse to zero for identical effects. Allow roundoff in the effect's
+          // units without introducing an absolute floor that hides tiny genuine discrepancies.
+          const roundoff = ["estimate", "se", "ci_lb", "ci_ub", "pi_lb", "pi_ub"].includes(k)
+            ? 32 * Number.EPSILON * Math.max(Math.abs(browser.estimate), Math.abs(b), Math.abs(rv)) : 0;
+          if (diff <= tol * unit(k) + roundoff) { status = "✓"; cls = "match"; }
           else { status = "✗ Δ=" + diff.toExponential(2); cls = "mismatch"; allMatch = false; }
         }
         rows.push({ k, b, r: rv, status, cls });

@@ -200,6 +200,12 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    // An edit to a bias option makes the shown synthesis (and the JSON exported from it) stale: withdraw both until Run.
+    document.getElementById("bias-prior").addEventListener("input", function () {
+      window.__almLastCrossNetwork = function () { return null; };
+      document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--warn)">The bias options changed since the last run, so the results were cleared. Press Run to recalculate.</td></tr>';
+      document.getElementById("warnings").innerHTML = "⚠ The bias options changed since the last run; the synthesis above was cleared and is not exportable until you press Run.";
+    });
     run();
   })();
   </script>

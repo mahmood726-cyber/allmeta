@@ -147,7 +147,8 @@
     let revision = 0, activeLive = null, completedLive = false, running = false;
     function fingerprint() {
       return JSON.stringify([
-        [...document.querySelectorAll('input,select,textarea')].filter(n => !el.contains(n))
+        [...document.querySelectorAll('input,select,textarea')].filter(n => !el.contains(n) && !(n.closest && n.closest('.alm-xbar')))
+          // the chart download bar's size menu is not an analysis input, and it is re-created whenever a chart is redrawn
           .map(n => [n.id, n.value, n.checked, n.type === 'file' ? [...n.files].map(f => [f.name, f.size, f.lastModified]) : null]),
         adapter.live && adapter.live.revision ? adapter.live.revision() : null
       ]);

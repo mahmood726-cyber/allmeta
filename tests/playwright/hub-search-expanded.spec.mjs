@@ -19,7 +19,9 @@ async function visibleNames(page) {
 }
 
 async function _wait(page) {
-  await page.waitForSelector('.project-card', { timeout: 8_000 });
+  await page.waitForSelector('.project-card', { state: 'attached', timeout: 8_000 });
+  // the tool groups start closed; open them so the cards can be seen (what each test checks is unchanged)
+  await page.evaluate(() => document.querySelectorAll('details.group-section').forEach(d => { d.open = true; }));
   await page.waitForFunction(
     () => typeof window.AlmFlow === 'object' && typeof window.AlmCitation === 'object',
     { timeout: 5_000 }

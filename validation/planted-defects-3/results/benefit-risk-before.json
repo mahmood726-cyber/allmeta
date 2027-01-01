@@ -1,0 +1,628 @@
+{
+  "id": "benefit-risk",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "d2a4192d8dcb499c1a03c3c74feef4067d5e94e7b2b1e36138a35f9f20778caf",
+  "tests": [
+    "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+    "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+    "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs": "67623a43abb418087144aee8e89694bb20ad236b59c8451863af25de71f4bd24",
+    "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs": "c73f8dfe20e340ab833a6909abe2d1e242b8f916f3aa790bac27ceb14ef9e5f8",
+    "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs": "22bc6f10f6a919398527dcdbb38ee26c61566a798047f1857fa89c0b6113cace"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 9,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "86186636156c56b434c835354b333ee3c3d48e989cdb776b5af6df576c952c17"
+      },
+      {
+        "file": "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "bf2e2322042e35d4b8bcca01f6fabc6c4405bee5dd03134a9adcb9224e63aa60"
+      },
+      {
+        "file": "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "11eba812d2a7895f65998041fa3cfd33a9263416294f6189bd0b114b475addaa"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 18,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 39,
+      "context": "    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);",
+      "from": "-2",
+      "to": "-1",
+      "review": "Halve normal sampling variance.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "bad70a892a28900da92c5140d270cbfd42a8d2820752b94340a3361864b36be4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 47,
+      "context": "    if (best === worst) return 0.5;",
+      "from": "0.5",
+      "to": "0",
+      "review": "Wrong equal-endpoint neutral value.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4ac18c0ac9565f4ab6f68b53a95e2b03ae34aaaf623daace1940362276b5acea"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 48,
+      "context": "    return clamp01((x - worst) / (best - worst));",
+      "from": "x - worst",
+      "to": "worst - x",
+      "review": "Reverse partial value direction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e7ddd9e2bc2fe2328cffbe31d476529f42317203dec58995348d330f3db1aa2f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 66,
+      "context": "          var h = isFinite(p.se) && p.se > 0 ? Z95 * p.se : 0;",
+      "from": "Z95 * p.se",
+      "to": "p.se",
+      "review": "Use one-SE automatic range.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3e9832d6f804cf880e75f73cc9c5caf37b7fc3b321dd40ca0ddc0934f850d5fe"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "1bb5d77b4c62cfafa6246c5d4bef609fd054aa754d8defc320fbdb3145466cca"
+        },
+        {
+          "file": "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "d8377b6c216989178123c404ac03d4c7ad91b95a01cb748ab671337eb67c6ff7"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 70,
+      "context": "        if (c.type === \"harm\") { w = hi; b = lo; } else { w = lo; b = hi; }",
+      "from": "w = hi; b = lo",
+      "to": "w = lo; b = hi",
+      "review": "Treat harms as benefits.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a893f28e3dd429e374d130e1ca6ffbc3fa6e1777e10d02d28f945f457cfa7a7b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 77,
+      "context": "    if (!(s > 0)) return criteria.map(function () { return 1 / criteria.length; });",
+      "from": "1 / criteria.length",
+      "to": "1",
+      "review": "Fail to normalize zero weights.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4fa7456f462ec0a70d2f89bf3c3e2297289d5873344979cecd0ebdb71c7c46a2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 78,
+      "context": "    return criteria.map(function (c) { return Math.max(0, c.weight || 0) / s; });",
+      "from": " / s",
+      "to": " * s",
+      "review": "Wrong weight normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1e8330edeb89b1e40adffe0b0dcc2985677e422642c85ee1f29222cfec6d5256"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 85,
+      "context": "    return (x - range.worst) / (range.best - range.worst);",
+      "from": "(x - range.worst) / (range.best - range.worst)",
+      "to": "clamp01((x - range.worst) / (range.best - range.worst))",
+      "review": "Clamp draws to automatic endpoints and bias tails.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6cdecf6564ab0f91f41430213ffe20f4438cf51b2d6815d2f909d10156c569f6"
+        },
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "4b355a95f3370fe52632b9ecccf018fe78a7cee649ab862640b81255fabd7957"
+        },
+        {
+          "file": "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "5cc14636a6a3f038bb2c9ff93e5e531112971a0d39aa33e6b534955c8614dd3c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 89,
+      "context": "    var v = 0;",
+      "from": "var v = 0;",
+      "to": "var v = 0.5;",
+      "review": "Add spurious baseline value to each treatment.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "7cac64c359ca24a27bf901d09663e579985efa9710635238c046ec601cac1f23"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 144,
+      "context": "    det.forEach(function (d) { d.rank = 1 + det.filter(function (o) { return o.value > d.value; }).length; });",
+      "from": "o.value > d.value",
+      "to": "o.value >= d.value",
+      "review": "Count ties as strictly better.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8274a3fd0e5270da675fc1fe1208d34d7ca09e99bcd5d34e37f8f88c95d03fd2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 161,
+      "context": "          var sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m;",
+      "from": "m + se * normal(rng)",
+      "to": "m + se * se * normal(rng)",
+      "review": "Use variance instead of SD for sampling.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "578c72fa61ae1e52528e1fd59753abeae5e2c334f37b5a6e2d318fa8fbe105db"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 167,
+      "context": "        var dlt = vals[k] - (it > 0 ? sumV[k] / it : 0);",
+      "from": "sumV[k] / it",
+      "to": "sumV[k] / (it + 1)",
+      "review": "Wrong Welford previous mean denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "32b2203be1c27e0d204f50d43a21b3094945d6126379adcf0b4bb9da9e672b72"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 169,
+      "context": "        m2V[k] += dlt * (vals[k] - sumV[k] / (it + 1));",
+      "from": "(it + 1)",
+      "to": "(it + 2)",
+      "review": "Off-by-one updated mean denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "19bdf4a5c807ec43baa80b5f2985415c5f56b6f4b62e00d1633272a116308233"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 177,
+      "context": "        for (var j2 = 0; j2 < K; j2++) if (vals[j2] > vals[k2]) better++;",
+      "from": "vals[j2] > vals[k2]",
+      "to": "vals[j2] >= vals[k2]",
+      "review": "Wrong stochastic ranks at ties.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ab56e360c916f1380950011f18a77c9b8f519783447a0995ea9998613dcffdc4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 179,
+      "context": "        if (better === 0) winCount[k2]++;",
+      "from": "better === 0",
+      "to": "better === 1",
+      "review": "Count second rank as winning.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9696bb9e3ee1c8ccf3b8958ae9f91c57771f0604bff062ba2f67d5c70899d765"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 183,
+      "context": "    var meanV = sumV.map(function (s) { return s / iters; });",
+      "from": "s / iters",
+      "to": "s / (iters + 1)",
+      "review": "Off-by-one expected value.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d4f3e804b68bb5131bcb29d5ec9663ed066e28c8e10feacffe2e9800da813f72"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 187,
+      "context": "        pBest: winCount[k] / iters,",
+      "from": "winCount[k] / iters",
+      "to": "winCount[k] / (iters + 1)",
+      "review": "Off-by-one acceptability denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3088a5bf3aac1fc06350c709bea7438f865795ed11d16a7bf476df7f6c763508"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 189,
+      "context": "        valueSE: Math.sqrt(Math.max(0, m2V[k] / iters)),   // SD of the simulated value (divisor N)",
+      "from": "m2V[k] / iters",
+      "to": "m2V[k] / (iters - 1)",
+      "review": "Use sample divisor instead of declared simulated-population SD.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "cf32fb0a8d34f2d69e599eb1654045e304f919ad5a1b580157c14bad65f330e2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 195,
+      "context": "    var evpi = sumPerfect / iters - maxMeanV;   // E[max V] − max E[V] ≥ 0",
+      "from": " - maxMeanV",
+      "to": " + maxMeanV",
+      "review": "Wrong EVPI subtraction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "cf7e67e00adf84d17bb9862dd0c046bcb3648220ff3a5d2646d7bf577f30e0cb"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 104,
+      "context": "    if (criteria.length < 1 || treatments.length < 2) return { ok: false, error: \"need ≥1 criterion and ≥2 treatments\" };",
+      "from": "treatments.length < 2",
+      "to": "treatments.length < 3",
+      "review": "Refuse valid two-treatment analyses.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+        "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+        "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - scores, ranks, ranges and weights with no SE equal R",
+            "not ok 3 - with R regenerating the page's random numbers, every SMAA output equals R",
+            "not ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0c98640c0ed23505381ece51cf67265312236709a80793771bfce1d80a89f161"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

@@ -1,0 +1,744 @@
+{
+  "node": "v24.15.0",
+  "commit": "e119962d4173ce37d698b9081c738cfa7267096e",
+  "trackedChanges": [],
+  "files": 40,
+  "tests": 500,
+  "pass": 500,
+  "fail": 0,
+  "skipped": 0,
+  "sourceSha256": {
+    "shared/integrity-panel-v1.js": "d3ae47be6e1204093578a27604c2bc75175408b4d106fccf76ec78eee5aa5161",
+    "shared/gsdesign.js": "a7ea03271778ff73242f27bebe66cf0ce135d3b329f49286705e8775dd502b44",
+    "shared/sequential-ma.js": "d9ae3407ac0053134b303831ddba596fb0cea17b81445ba41e01d8bd06f4531d",
+    "shared/benefit-risk-v1.js": "d2a4192d8dcb499c1a03c3c74feef4067d5e94e7b2b1e36138a35f9f20778caf",
+    "living-meta/living-meta-complete.html": "4114cac96dbd22a7afc93247a18e1656008a6643737e1974faff99d0b7fcc7f8",
+    "shared/copas-core.js": "38e024f2d44b264d0ffc558e9d7bd6fdd4b8aa9b8dcfc519559f36ed00adc109",
+    "copas/copas-worstcase.js": "80ced8e3de392aa3e214a8786cd7146343f0a071b8ea96da9a00a555f70042ce"
+  },
+  "tapSha256": "45f398195823654d7a138bcf58c17c5361a8979f9dabc525f4cbe3be96234841",
+  "runs": [
+    {
+      "file": "copas/tests/copas-cases.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "--test-name-pattern",
+        "commonEffect matches metagen",
+        "copas/tests/copas-cases.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "03367c881d7bc1dc21c3396902c646c4a2799c5317c0c4e847770bee14fd6510",
+      "testSha256": "64306196e75d51b2ad811e03cb58872e485b7d99884eb6f1d3b000d26385497e"
+    },
+    {
+      "file": "copas/tests/copas-core-rbase.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "copas/tests/copas-core-rbase.test.mjs"
+      ],
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "da6b7a083d54b828002b3017674ef8c43538d78d39dc77d5f3021daff96dcaf4",
+      "testSha256": "cdacd9f9e3bd19615533eaac154a820bac399c59025a77b07f08c624e825bdbc"
+    },
+    {
+      "file": "copas/tests/copas-core-start.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "copas/tests/copas-core-start.test.mjs"
+      ],
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "a1f977d7e92b6f74493f8948201b6107603cfbc321990caa7b17b51df012ae80",
+      "testSha256": "021e53511957e50e0e882256f84baa81d73f9ca5427f472ccb4c495e2a669cc6"
+    },
+    {
+      "file": "copas/tests/copas-worstcase.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "5e4ba2bd6d70ca9498d15819151f5f98f83e6a062923fbf5359e90705fb6f6b2",
+      "testSha256": "17bc0769d8ac4d1c981a0ea1e1242920ab5f390ed476e0f783e450188e935ae2"
+    },
+    {
+      "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs"
+      ],
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "6d35f9ac76cf70738cf3eec2469cd2b970550dfe1e76908e1512693c3a546abc",
+      "testSha256": "e14cb0d3a4e018f846d702ac2a65cce9bb87fe4da8df90d9c5a2c60293877f5b"
+    },
+    {
+      "file": "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "4c827c778e9b8a0c3c68d53b2be881e1a1b0006b4a3bbd4373da1232265be14d",
+      "testSha256": "9a214c7f5b9088f099959c16a42b2262feda1c83f5dffed1b8f09e980140447d"
+    },
+    {
+      "file": "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "8009895a619e396fccba0e5711082a1ae6d1dd1c60801401077aa6dfc2ba3ffd",
+      "testSha256": "3f50d675a7349fa18f70eb8a5c5c63f49bbe1eac0b8fa5b9e70927b83744ef03"
+    },
+    {
+      "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/b3-copas-orbbound.test.mjs"
+      ],
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "f8ea806cff7a3dd066870441d1265343633ae1cb069c27c3fefc2da26e863530",
+      "testSha256": "151b4d15715a649a5304a632716d1f42d97ee86f5fb191a7040273cadcf8cdc5"
+    },
+    {
+      "file": "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "837f9e7a37fafb1b3021eb4c34ecb78733a9cbae15b80f2060c6e71581e97160",
+      "testSha256": "67623a43abb418087144aee8e89694bb20ad236b59c8451863af25de71f4bd24"
+    },
+    {
+      "file": "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "8212426d1925d258cafe1624a4f3d3c3de24c736ecbba62e108a9d7edb71c897",
+      "testSha256": "c73f8dfe20e340ab833a6909abe2d1e242b8f916f3aa790bac27ceb14ef9e5f8"
+    },
+    {
+      "file": "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs"
+      ],
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "f5f51368a838202e391bff0f7296e9729503ad69e2b5a24336a3da8a148015ef",
+      "testSha256": "22bc6f10f6a919398527dcdbb38ee26c61566a798047f1857fa89c0b6113cace"
+    },
+    {
+      "file": "hub/shared/tests/unit/dl-small-k.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/dl-small-k.test.mjs"
+      ],
+      "tests": 266,
+      "pass": 266,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "762d8c3f89f818d92ea2dc7264de1fac4d505b60ebe6b4410a4a78b09b786751",
+      "testSha256": "53b10b1cf8f61f7d892d9b9bdb273564c2af3dc52062fbe6f7c6bd2c1e0f3abf"
+    },
+    {
+      "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs"
+      ],
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "421055efa024c584f125a6cc194fcc509f111d287f6c5bf05d871bbdfcee3db2",
+      "testSha256": "f074368bd3d113c47c0d0dd5ebe5ced36caba0915cb7d37b04a0a9f0e1bc3bb2"
+    },
+    {
+      "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/grade-sof-r-validation.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "d351ccb527d0a3cc60be86c747d63bdbaa7913b4d503d0e66139775f62839851",
+      "testSha256": "185aaaacb9503cc3d08902e5e5882e8fa4233ff561e38017908c7b1b28092c03"
+    },
+    {
+      "file": "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/gsdesign-close-looks.test.mjs"
+      ],
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "40c9f182c86c14f75ac585e01ec31e38e26962444d3606de6a0f8915c7d89fb9",
+      "testSha256": "51483a958db441f9eb791196cf9be647b9dd5c78b6ffab4c9ee5179c16746366"
+    },
+    {
+      "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "e3a1fa6d363dc7842a9653a8cb3d63ec027337d24887e52a54baf91ebce1d6d4",
+      "testSha256": "2755fdc9001ffc1de1f3742e6b527e390c4a135a3aacb51f30a3fc8c084a39a6"
+    },
+    {
+      "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/gsdesign-r-validation.test.mjs"
+      ],
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "7f32e6f7f5b4d979781e6fc668471e21b177371336608aed9de81f995e2f756c",
+      "testSha256": "f5d51d32f3d3fad2b45636deb94c9594c7089a0dd35c0eb3da2d6d1c78afe716"
+    },
+    {
+      "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ebf8982a183320e67eaac9b4dd4487e555bef9a1c0338bdf72cf308c5f338d72",
+      "testSha256": "816031366d12f15f0cacd2b37d0f4590db558b17d366ee34e537c998f6f47fac"
+    },
+    {
+      "file": "hub/shared/tests/unit/h001-dominant-i2.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/h001-dominant-i2.test.mjs"
+      ],
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "1e96bfb3df168ba5498ccc18ac40da95351f6cc30bf7e4a19f4f0dcf5a5dc4bc",
+      "testSha256": "9fb305c2f88317ac2521dad5f5d062736732a0332e1a757d2d36403e5e1cf004"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs"
+      ],
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "fdf56a09e6ba288a6cd9f4a1a1d3e310b4ab81452930acf2443bc0d2e7ae64de",
+      "testSha256": "669ebbec5a83dadb5d691ca8c81749d843e93e15a8421317a16fa1cd403c0df4"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-pcurve.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-pcurve.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "78d9379ad79c09f92b480fb71b3d9514cbeda1217255dc629942f9f93e06002c",
+      "testSha256": "22efb458fdc473a2b0e80f398b32652a8479c9142783362fe57ab80e86f7f22a"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-r-audit5.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-r-audit5.test.mjs"
+      ],
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "8385d9dc600705c49bfd41d745e6c61d370000d0ea63149475ed3c62f915cca8",
+      "testSha256": "18599aa6ad42f44e63e88504c3b03e15ef689a0f67e878eac28ce576a7e8e5a8"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-r-validation.test.mjs"
+      ],
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "c049e9b8509b33bc3056c268eae583338ffa4d82015633e3be466b9ad1e99b6f",
+      "testSha256": "da7272ce0e6ed1d42aa4baaefa05d7d2b2b51164a3a43760448818371a55898e"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-real-corpus.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-real-corpus.test.mjs"
+      ],
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "9f44ee33073f15a1b1c58b85e60f49142ddf6e87704a3285fd4000c04258775d",
+      "testSha256": "e2e564f871c2c5c5eb2d55527b14f7939cae73a1a83fb109a5bbb1b6332156fe"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-meta-tails.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-meta-tails.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "944f268935859f032860f9948aa1dcd89bd4db324760119a17a6ff59ef3bb8d9",
+      "testSha256": "56b3626d3f7eb23a10e01a6fbba14d61cf42be36c1e4769e6c1bf560c6a2dd79"
+    },
+    {
+      "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs"
+      ],
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "657b435465c22512c6c29ae5a6a352ac4cc24bc7bcd1838150cc1527af5ae1bd",
+      "testSha256": "2c679544b153b84b16e5a194aa47d256e637021246b9b0e883518c569da0e6e7"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "655cc239a70d070e6d9fe2c7f102607e40482b52b94cebb6c79251681884c1d0",
+      "testSha256": "5ab0585033b2b31229885bfd1d7e11ea927ea46063a8622e405480fc4aa6419a"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-copas.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-copas.test.mjs"
+      ],
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "a962769287ece142d7baa2c540181a139dc78a6b5076748cc559b80712395a26",
+      "testSha256": "c6b67d05b95de1a96fc28209cc8b96a39b76251b04eb91ce59151a8f17c329dc"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs"
+      ],
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ff7d1c104af3dee98791afd74b73679c43cf6b20ae7218f6ab384e930c6254a9",
+      "testSha256": "5a35c3addb84c75ea604468e8e082da48dfc9e8e72682a84f284ffada8ccc940"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ad64cd238b2339dcac962b23319c63c4612d16abfbc661fa10057105b65ecf0e",
+      "testSha256": "6d47783c0ea8b20ce92e2331202b6e0c19005a63592e3eda996a7f72fe16034c"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs"
+      ],
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "fb40a47723f2be393ede69462cfddd2fa1c6af659207ac4bc64219645cff6f7a",
+      "testSha256": "95697f456a8a7a2ee2b49746e8625430261b013ef6b1991b1f182839b2ec5b4b"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs"
+      ],
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "f5eed65c0da9ee574b4c1acb8180acf7667481effdbcfbddf496034a5ce9e539",
+      "testSha256": "6455c0d1ca40e69dc72eda397d22d7862d49073b0d06c6d5aed8f84e446ef344"
+    },
+    {
+      "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/rbug-td-close-looks.test.mjs"
+      ],
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "a5da81afdb139547af0b2c6e1f18fedc3145ec3af50d87b46f6e93a63ff34cf2",
+      "testSha256": "fe7ba32369ed7240b620ede018add23e00f40537a08c8e1467c91514173afd03"
+    },
+    {
+      "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/rbug-td-design-classes.test.mjs"
+      ],
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "02d6e47adf1d594c7578f0a88e524660b436fda9a2c3ed92211d202c05f5aadb",
+      "testSha256": "94a90da918144f2bf6b5e563a1009996ca81a21b9af4b70069c82e552cf02cf0"
+    },
+    {
+      "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/referee-input-notes.test.mjs"
+      ],
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "7ce6b90b093b91767f7181b9f5cddefad7ccfae7b6ecbec031aad2c931e53621",
+      "testSha256": "d7a9b75346fead925d28fe13ed85f47ba8db09e7deff02a1dd2dba7fc0d7dd56"
+    },
+    {
+      "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "090e0797e38cc6dcba3eef46b2260e57290098b4be77b0fa85dd8cb05cb7cd32",
+      "testSha256": "678c1e2366b6de5cbee58ce2da1b88c0260290372140279003eb1ec31f21228b"
+    },
+    {
+      "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "42906ba1edd71aa1c3ecefb34de8cfa0d895ab8a4d0ed10451e3475b4e1f52ec",
+      "testSha256": "fdfb4379bd9098594bac598d225c792d9aeade237397793d1e97d19de4db9ee6"
+    },
+    {
+      "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs"
+      ],
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ea6ad9fac8f8a91db5549083d1df5f468d83b6a793eec2423aa5a8042fd94b8c",
+      "testSha256": "de10dc7e12ede3840d55bbcabb5240d14438cb6c32cead84c2084b0447bcc460"
+    },
+    {
+      "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs"
+      ],
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "9f4a772273a154a3d9ca31ff9b8e469372770776a15a33033b25730d66f851d5",
+      "testSha256": "74f9678683ee7161fbfdf4698181fba54f42900f8674c9fc6a053c11f74d0994"
+    },
+    {
+      "file": "hub/shared/tests/unit/tsa-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/tsa-r-validation.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "cfc282173210c80f3b5dcbda2c7894f7a6a6d0532a360281a83cf6f4c643b0d5",
+      "testSha256": "285c262da00fbffbd6a0566f603c87fa94a3e0ebd97f488681c596f5b13eb533"
+    }
+  ]
+}

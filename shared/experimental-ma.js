@@ -76,7 +76,7 @@
       var tfe = ys.reduce(function (a, y, i) { return a + wi[i] * y; }, 0) / sw;
       var Q = ys.reduce(function (a, y, i) { return a + wi[i] * (y - tfe) * (y - tfe); }, 0);
       var sw2 = wi.reduce(function (a, b) { return a + b * b; }, 0);
-      var C = sw - sw2 / sw;
+      var C = /* dl-scale:3e3cf5959e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sw);
       var tau2 = C > 0 ? Math.max(0, (Q - dfAdjust) / C) : 0;
       var ws = ss.map(function (s) { return 1 / (s * s + tau2); });
       var sws = ws.reduce(function (a, b) { return a + b; }, 0);
@@ -191,7 +191,7 @@
     var muFe = yi.reduce(function (a, y, i) { return a + wi[i] * y; }, 0) / swi;
     var Q = yi.reduce(function (a, y, i) { return a + wi[i] * (y - muFe) * (y - muFe); }, 0);
     var swi2 = wi.reduce(function (a, b) { return a + b * b; }, 0);
-    var c = swi - swi2 / swi;
+    var c = /* dl-scale:9f093e557e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, swi);
     var tau2 = c > 0 ? Math.max(0, (Q - (k - 1)) / c) : 0;
     var wiRe = vi.map(function (v) { return 1 / (v + tau2); });
     var swiRe = wiRe.reduce(function (a, b) { return a + b; }, 0);
