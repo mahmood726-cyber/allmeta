@@ -135,6 +135,7 @@
     host.querySelector(".alm-proj-save").addEventListener("click", function () { var s = download(opts.filename); status("Saved " + s.count + " items."); });
     host.querySelector(".alm-proj-load input").addEventListener("change", function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
+      e.target.value = ""; // Allow choosing the same file again to fire change.
       importFile(f).then(function (n) { status("Loaded " + n + " items — reopen apps to see restored state."); showKept(api.kept); if (opts.onRestore) opts.onRestore(n); })
         .catch(function (err) { showKept([]); status("Error: " + (err.message || err)); });
     });
