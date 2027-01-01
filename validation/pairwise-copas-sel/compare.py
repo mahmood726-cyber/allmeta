@@ -5,7 +5,11 @@ quantity; reported, never hidden, and fail only through the SAME/FORMULA rows an
 import json, sys, math
 TOL = 1e-6
 inp = {d['id']: d for d in json.load(open(sys.argv[1]))['datasets']}
-pg, rr = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
+def unwrap(x):
+    if isinstance(x, list): return x[0] if len(x) == 1 and not isinstance(x[0], (dict, list)) else [unwrap(i) for i in x]
+    if isinstance(x, dict): return {k: unwrap(v) for k, v in x.items()}
+    return x
+pg, rr = json.load(open(sys.argv[2])), unwrap(json.load(open(sys.argv[3])))
 rows = []
 def add(kind, ds, what, a, b, tol=TOL):
     if isinstance(a, dict) or isinstance(b, dict): rows.append((kind, ds, what, a, b, None, 'ERROR')); return

@@ -46,7 +46,7 @@ jobs:
       - name: Page node tests (must pass before the R comparison)
         run: |
           set -euo pipefail
-          for f in Pairwiseai/tests/*.test.cjs validation/pairwise-copas-sel/tests/*.test.cjs; do [ -f "$f" ] && node --test "$f"; done; true
+          for f in Pairwiseai/tests/*.test.cjs validation/pairwise-copas-sel/tests/*.test.cjs; do [ ! -f "$f" ] || node --test "$f"; done
       - name: Compare with R
         working-directory: validation/pairwise-copas-sel
         run: |
@@ -54,6 +54,7 @@ jobs:
           python3 gen_data.py in.json
           node page_engine.cjs in.json page.json
           Rscript r_engine.R in.json r.json
+          head -c 6000 r.json; echo
           python3 compare.py in.json page.json r.json | tee compare.txt
       - uses: actions/upload-artifact@v4
         if: always()
