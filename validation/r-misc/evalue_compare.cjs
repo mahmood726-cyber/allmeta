@@ -18,7 +18,14 @@ for (const c of R.cases) {
   const out = m.calculateEValue(logs[0], logs[1], logs[2], c.measure, opts);
   P.check('E-value', tag + ' point', out.point, num(c.point), TOL, c.measure === 'HR' && c.rare === false ? 'HR-COMMON' : '');
   const ciPage = out.ci === null ? 1 : out.ci, ciR = isNaN(num(c.ci)) ? 1 : num(c.ci);
+  if (c.measure === 'SMD') {
+    const ex = isNaN(num(c.ci_exact)) ? 1 : num(c.ci_exact), r178 = isNaN(num(c.ci_rr178)) ? 1 : num(c.ci_rr178);
+    P.check('E-value', tag + ' CI limit vs evalues.RR(exp(0.91 d), limits exp(0.91 * CI limit))', ciPage, ex, TOL, 'same quantity');
+    // the package's own limit uses the rounded constant 1.78 in place of 0.91 * 1.959964; prove that is the whole difference
+    P.check('E-value', tag + ' evalues.MD limit equals evalues.RR with 1.78 constant', ciR, r178, TOL, 'cause check (R against R)');
+    P.check('E-value', tag + ' CI limit vs evalues.MD', ciPage, ciR, TOL, Math.abs(ciR - r178) <= TOL ? 'MD-1.78' : '');
+  } else
   P.check('E-value', tag + ' CI limit', ciPage, ciR, TOL, c.measure === 'HR' && c.rare === false ? 'HR-COMMON' : '');
 }
-const bad = P.report('E-value', (r) => r.note === 'RD-EVALUE' || r.note === 'HR-COMMON');
+const bad = P.report('E-value', (r) => r.note === 'RD-EVALUE' || r.note === 'HR-COMMON' || r.note === 'MD-1.78');
 process.exit(bad ? 1 : 0);

@@ -62,8 +62,10 @@ jobs:
         working-directory: validation/r-misc
         run: Rscript evalue_r.R && node evalue_compare.cjs
       - name: EVPI / EVPPI (Pairwiseai bundle vs voi)
+        if: always()
         working-directory: validation/r-misc
         run: Rscript evppi_r.R && node evppi_compare.cjs
       - name: Fragility package API
+        if: always()
         working-directory: validation/r-misc
         run: Rscript fragility_discover.R

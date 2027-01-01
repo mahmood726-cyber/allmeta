@@ -19,7 +19,10 @@ for (rare in c(TRUE, FALSE)) for (a in list(c(0.7, 0.55, 0.9), c(1.8, 1.2, 2.7))
 }
 for (a in list(c(0.5, 0.1), c(-0.3, 0.08), c(0.2, 0.15), c(1.1, 0.2))) {
   m <- evalues.MD(a[1], se = a[2]); lo <- a[1] - qnorm(0.975) * a[2]; hi <- a[1] + qnorm(0.975) * a[2]
-  add(measure = "SMD", est = a[1], lo = lo, hi = hi, point = pt(m), ci = ci(m))
+  # evalues.MD builds the RR limit as exp(0.91*est - 1.78*se) (1.78 = 0.91 * 1.96 rounded); "exact" uses 0.91 * (est - qnorm(.975) * se)
+  rr178 <- evalues.RR(exp(0.91 * a[1]), lo = exp(0.91 * a[1] - 1.78 * a[2]), hi = exp(0.91 * a[1] + 1.78 * a[2]))
+  rrex <- evalues.RR(exp(0.91 * a[1]), lo = exp(0.91 * lo), hi = exp(0.91 * hi))
+  add(measure = "SMD", est = a[1], lo = lo, hi = hi, point = pt(m), ci = ci(m), ci_rr178 = ci(rr178), ci_exact = ci(rrex))
 }
 # Risk difference: EValue::evalues.RD takes counts. rr_equiv = E-value of the risk ratio p1/p0 (what the page computes).
 for (a in list(c(60, 140, 40, 160), c(30, 170, 55, 145), c(120, 380, 80, 420))) {
