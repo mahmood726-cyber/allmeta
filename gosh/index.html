@@ -658,7 +658,11 @@
       if (!snap) return;
       // "Clear all" passes an empty object: empty the study box and clear the results.
       var source = document.getElementById('src');
-      if (Object.keys(snap).length === 0) source.value = '';
+      if (Object.keys(snap).length === 0) {
+        source.value = '';
+        // run() returns before writing the address when too few rows remain, so drop the cleared rows from it here.
+        if (window.alm && window.alm.urlState && window.alm.urlState.clear) window.alm.urlState.clear();
+      }
       else {
         if (snap.src   !== undefined) source.value = snap.src;
         if (snap.model !== undefined) document.getElementById('model').value = snap.model;
