@@ -24,12 +24,20 @@ jobs:
         with:
           r-version: '4.6.0'
           use-public-rspm: true
-      - name: System libraries and JAGS
-        run: sudo apt-get update -q && sudo apt-get install -y -q jags libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev
-      - name: Install R packages
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q gfortran libblas-dev liblapack-dev libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev
+      - name: Build JAGS 5 from source (apt has 4.3.2; rjags 5-6 and RoBMA 5.0.0 need JAGS 5)
         run: |
-          # apt's JAGS is 4.3.2 and rjags 5-6 needs JAGS 5, so use the last rjags 4.x source release.
-          Rscript -e 'install.packages("https://cran.r-project.org/src/contrib/Archive/rjags/rjags_4-17.tar.gz", repos = NULL, type = "source"); install.packages(c("RoBMA","bridgesampling","jsonlite")); stopifnot(requireNamespace("RoBMA"))'
+          for v in 5.0.3 5.0.2 5.0.1 5.0.0; do
+            if curl -fsSL -o jags.tar.gz "https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Source/JAGS-$v.tar.gz/download"; then echo "JAGS $v"; break; fi
+          done
+          mkdir jags-src && tar xzf jags.tar.gz -C jags-src --strip-components=1
+          cd jags-src && ./configure --libdir=/usr/local/lib >/dev/null && make -j4 >/dev/null && sudo make install >/dev/null && sudo ldconfig
+          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig; pkg-config --modversion jags
+      - name: Install R packages
+        env:
+          PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+        run: Rscript -e 'install.packages(c("rjags","RoBMA","bridgesampling","jsonlite")); stopifnot(requireNamespace("RoBMA"))'
       - name: Discover RoBMA API
         run: Rscript validation/r-misc/discover_robma.R
   misc:
