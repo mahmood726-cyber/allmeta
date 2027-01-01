@@ -189,6 +189,17 @@
 
     document.getElementById("btn-clear").addEventListener("click", () => replaceData([], "Entries cleared."));
 
+    // A name wider than its box is cut with an ellipsis (the full name is the hover title), so it cannot run over the next column.
+    let measureCtx = null;
+    function fit(text, maxPx, size, weight) {
+      if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+      measureCtx.font = weight + " " + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      if (measureCtx.measureText(text).width <= maxPx) return text;
+      const chars = Array.from(text);
+      let lo = 0, hi = chars.length;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (measureCtx.measureText(chars.slice(0, mid).join("").trimEnd() + "…").width <= maxPx) lo = mid; else hi = mid - 1; }
+      return chars.slice(0, lo).join("").trimEnd() + "…";
+    }
     function drawTree() {
       const svg = document.getElementById("tree");
       const byTheme = Object.create(null);
@@ -226,12 +237,12 @@
         // connect root to theme
         svg.innerHTML += `<path d="M${rootX + 150},${padT + totalCodes * 16} C${rootX + 180},${padT + totalCodes * 16} ${themeX - 20},${themeY} ${themeX},${themeY}" fill="none" stroke="currentColor" opacity="0.35"/>`;
         svg.innerHTML += `<rect x="${themeX}" y="${themeY - 14}" width="230" height="28" rx="5" fill="none" stroke="var(--theme)"/>`;
-        svg.innerHTML += `<text x="${themeX + 115}" y="${themeY + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--theme)">${esc(theme)}</text>`;
+        svg.innerHTML += `<text x="${themeX + 115}" y="${themeY + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--theme)">${esc(fit(theme, 214, 12, 600))}<title>${esc(theme)}</title></text>`;
         codes.forEach(([code, count], ci) => {
           const codeY = yCursor + ci * 32;
           svg.innerHTML += `<path d="M${themeX + 230},${themeY} C${themeX + 250},${themeY} ${codeX - 20},${codeY} ${codeX},${codeY}" fill="none" stroke="currentColor" opacity="0.25"/>`;
           svg.innerHTML += `<rect x="${codeX}" y="${codeY - 12}" width="240" height="24" rx="4" fill="var(--accent-soft)" opacity="0.5"/>`;
-          svg.innerHTML += `<text x="${codeX + 8}" y="${codeY + 4}" font-size="11" fill="var(--ink)">${esc(code)}</text>`;
+          svg.innerHTML += `<text x="${codeX + 8}" y="${codeY + 4}" font-size="11" fill="var(--ink)">${esc(fit(code, 190, 11, 400))}<title>${esc(code)}</title></text>`;
           svg.innerHTML += `<text x="${codeX + 232}" y="${codeY + 4}" text-anchor="end" font-size="10" fill="var(--muted)">×${count}</text>`;
         });
         yCursor += Math.max(codes.length * 32, 40);
