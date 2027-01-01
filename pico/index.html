@@ -96,6 +96,8 @@
       <h2>Generated</h2>
       <div class="question" id="q-sentence">Fill the fields →</div>
       <h2 style="margin-top:1rem">Boolean search skeleton</h2>
+      <label><input type="checkbox" id="optional-co" onchange="render()"> Add comparison and outcome to the search</label>
+      <p class="hint">Comparison and outcome are left out by default to avoid narrowing the search. Add them only when needed. Terms over three words are not automatically quoted.</p>
       <pre id="bool"></pre>
       <button type="button" id="btn-copy" class="secondary" style="margin-top:0.5rem">Copy to clipboard</button>
       <h2 style="margin-top:1rem">PICO wheel</h2>
@@ -148,13 +150,13 @@
       document.getElementById("q-sentence").textContent = sentence;
 
       // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
-      // Split on "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
+      // Split on "and" / "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
       // stays one term and the generated query keeps balanced brackets.
       // A bracket that is never closed does not hold terms together (paren = false).
       const splitTerms = (s, paren = true) => {
         s = s.replace(/[\u201C\u201D\u201E]/g, '"');
         const out = []; let depth = 0, quoted = false, cur = "";
-        const sep = /^\s*(?:\bor\b|;|\/|,)\s*/i;
+        const sep = /^\s*(?:\bor\b|\s+and\s+|;|\/|,)\s*/i;
         for (let i = 0; i < s.length;) {
           const ch = s[i];
           if (ch === '"') quoted = !quoted && s.indexOf('"', i + 1) > 0;   // a phrase the user quoted is one term
@@ -173,12 +175,12 @@
         out.push(cur);
         return out.map(t => t.trim()).filter(Boolean);
       };
-      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") && !t.includes('"') ? `"${t}"` : t);
+      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") && t.split(/\s+/).length <= 3 && !t.includes('"') ? `"${t}"` : t);
       const boolBlocks = [];
       boolBlocks.push(`(${tokenize(P).join(" OR ") || "[P]"})`);
       boolBlocks.push(`(${tokenize(IorE).join(" OR ") || `[${ioeLabel}]`})`);
-      if (C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
-      if (O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
+      if (document.getElementById("optional-co").checked && C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
+      if (document.getElementById("optional-co").checked && O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
       if (S) boolBlocks.push(`(${tokenize(S).join(" OR ")})`);
       document.getElementById("bool").textContent = boolBlocks.join("\nAND\n");
 
