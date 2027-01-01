@@ -494,7 +494,7 @@
       if (boundaryError) extras.push(boundaryError);
       if (parsed.studies.length && ris != null) {
         const info = series[series.length-1].cumInfo;
-        if (info < 0.05 * ris) extras.push("Information fraction < 5% — boundary is plotted from t=0.05 onward only.");
+        if (info < 0.05 * ris) extras.push("Information fraction < 5% — the monitoring boundaries are very wide at this stage and may fall outside the plot range.");
       }
 
       if (model === "DL" && String(state.diversity == null ? "" : state.diversity).trim() !== "" && Number(state.diversity) !== 1)
