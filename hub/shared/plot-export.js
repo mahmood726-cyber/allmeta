@@ -64,7 +64,7 @@
   function _withLightTheme(fn) {
     const undo = [];
     [document.documentElement, document.body].forEach(function (el) {
-      const t = el && el.getAttribute('data-theme');
+      const t = el && el.getAttribute && el.getAttribute('data-theme');
       if (t && /dark/i.test(t)) { el.setAttribute('data-theme', 'light'); undo.push(function () { el.setAttribute('data-theme', t); }); }
     });
     function walk(rules) {
@@ -76,8 +76,9 @@
         else if (rules[i].cssRules) walk(rules[i].cssRules);
       }
     }
-    for (let i = 0; i < document.styleSheets.length; i++) {
-      try { walk(document.styleSheets[i].cssRules); } catch (e) { /* a sheet from another site cannot be read */ }
+    const sheets = document.styleSheets || [];
+    for (let i = 0; i < sheets.length; i++) {
+      try { walk(sheets[i].cssRules); } catch (e) { /* a sheet from another site cannot be read */ }
     }
     try { fn(); } finally { undo.forEach(function (f) { f(); }); }
   }
