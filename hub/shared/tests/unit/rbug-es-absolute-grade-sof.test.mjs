@@ -10,7 +10,7 @@ import { read, load } from './rbug-es-absolute-helpers.mjs';
 
 const html = read('grade-sof/index.html');
 // Include the landed decimal-comma, grouped-thousands and rare-risk helpers.
-const G = load(html, ['normaliseRiskCommas', 'parseAssumedRisk', 'absoluteEffect',
+const G = load(html, ['normaliseRiskCommas', 'readAssumedRisk', 'parseAssumedRisk', 'absoluteEffect',
   'strictNumber', 'joinSpacedThousands', 'riskDenominator', 'correspondingRiskDetail', 'correspondingRisk']);
 const cr = (effectType, effect, ciLo, ciHi, assumed) => G.correspondingRisk({ effectType, effect: String(effect), ciLo: String(ciLo), ciHi: String(ciHi), assumed });
 
