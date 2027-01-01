@@ -42,6 +42,9 @@
         return out;
     }
 
+    var DRAW_KEYS = ['logEffect', 'pEvent', 'dBg', 'dProg', 'uWell', 'uProg', 'cWell', 'cProg', 'drugInt', 'drugComp'];
+    /** The part of a budget draw that belongs to the model. Uptake (a list) and eligible belong to the budget; the model refuses a draw value that is not a number. */
+    function modelDraw(d) { if (!d) return null; var o = {}; DRAW_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(d, k)) o[k] = d[k]; }); return o; }
     /** The costs the model used: the draw's value where the draw has one, else the typed value. */
     function effectiveCosts(c, draw) {
         var d = draw || {}, pick = function (k, typed) { return isNum(d[k]) ? d[k] : typed; };
@@ -70,6 +73,7 @@
      * budget without and with it, difference, discounted difference), the yearly cost series, totals, peak year and year1 / year1At100.
      */
     function run(spec, budget, draw) {
+        draw = modelDraw(draw);
         var errs = PM().validate(spec);
         if (errs.length) return { errors: errs };
         errs = validate(spec, budget);
@@ -237,7 +241,6 @@
         if (!(isNum(n) && n >= 2 && Math.floor(n) === n && n <= 100000)) return { errors: ['The number of probabilistic draws must be a whole number from 2 to 100000.'] };
         if (kind === 'prediction' && !(spec.effect && spec.effect.tau2 > 0)) return { errors: ['The prediction option needs a between-study variance above 0.'] };
         var draws = sampleBudget(spec, budget, unc, n, seed, kind), per = { incremental: [], worldWithout: [], worldWith: [], total: [], totalDiscounted: [], year1: [] }, capped = 0, i, r;
-        var DRAW_KEYS = ['logEffect', 'pEvent', 'dBg', 'dProg', 'uWell', 'uProg', 'cWell', 'cProg', 'drugInt', 'drugComp'];
         for (i = 0; i < draws.length; i++) {
             var d = draws[i], bad = null, kk;
             for (kk = 0; kk < DRAW_KEYS.length; kk++) if (d[DRAW_KEYS[kk]] !== undefined && !isNum(d[DRAW_KEYS[kk]])) { bad = DRAW_KEYS[kk]; break; }
