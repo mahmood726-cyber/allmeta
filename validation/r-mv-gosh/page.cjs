@@ -11,7 +11,7 @@ out.threelevel = inputs.threelevel.map(c => call(() => {
 }));
 out.multivariate = inputs.multivariate.map(c => call(() => {
   const r = ctx.rma_mv_multivariate(c.yi, c.vi, c.study, c.outcome, { rho: c.rho, struct: 'CS' });
-  return { outcomes: r.outcomeResults.map(o => ({ outcome: o.outcome, estimate: o.estimate, se: o.se, tau2: o.tau2 })), QM: r.moderatorTest && r.moderatorTest.QM };
+  return { logLik: r.fit.logLik, outcomes: r.outcomeResults.map(o => ({ outcome: o.outcome, estimate: o.estimate, se: o.se, tau2: o.tau2 })), QM: r.moderatorTest && r.moderatorTest.QM };
 }));
 out.cr2 = inputs.cr2.map(c => call(() => {
   const ph = c.mode === 'cluster' ? c.vi : c.vi.map(v => v + (c.tau2 || 0)); const ww = ph.map(v => 1 / v); const th = ww.reduce((a, x, i) => a + x * c.yi[i], 0) / ww.reduce((a, x) => a + x, 0); c.theta = th;
