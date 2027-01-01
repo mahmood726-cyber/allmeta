@@ -29,7 +29,7 @@ jobs:
       - name: Install R packages
         run: |
           # netmeta (through poth) depends on BigDataStatMeth, which needs the Bioconductor package Rhdf5lib
-          Rscript -e 'install.packages("BiocManager"); BiocManager::install("Rhdf5lib", ask = FALSE, update = FALSE)'
+          Rscript -e 'install.packages("BiocManager"); BiocManager::install("Rhdf5lib", ask = FALSE, update = FALSE)' || true
           Rscript -e 'install.packages(c("jsonlite", "metafor", "gsDesign", "rpact", "bayesmeta", "rappdirs")); for (p in c("jsonlite","metafor","gsDesign","rpact","bayesmeta")) stopifnot(requireNamespace(p))'
           # netmeta and poth are installed separately so that a failure there cannot hide the other panels; the run says which were available
           Rscript -e 'try(install.packages("netmeta")); cat("netmeta installed:", requireNamespace("netmeta", quietly = TRUE), "\\n")'
