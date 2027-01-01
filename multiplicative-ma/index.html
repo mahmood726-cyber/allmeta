@@ -203,11 +203,14 @@
         + row("Multiplicative (UWLS)", mult.mu, mult.ciLo, mult.ciHi, mult.se, "φ = " + mult.phi.toFixed(3) + " (Q/" + mult.df + ")", true);
       // phi > 1 keeps its sentence. phi = 1 used to be printed "> 1"; and for phi < 1 the UWLS SE is smaller
       // but its t(k-1) interval need not be narrower than the fixed-effect normal interval.
+      // The table prints phi at 3 dp; the sentence keeps 2 dp unless that would round to 1.00 and contradict "> 1" / "< 1".
+      var phiDp = 2; while (phiDp < 6 && mult.phi !== 1 && Number(mult.phi.toFixed(phiDp)) === 1) phiDp++;
+      var phiTxt = mult.phi.toFixed(phiDp);
       var disp = mult.phi > 1
-        ? "φ = " + mult.phi.toFixed(2) + " > 1: the data are over-dispersed relative to a common effect (heterogeneity and/or small-study effects), so UWLS widens the CI beyond fixed-effect."
+        ? "φ = " + phiTxt + " > 1: the data are over-dispersed relative to a common effect (heterogeneity and/or small-study effects), so UWLS widens the CI beyond fixed-effect."
         : mult.phi === 1
         ? "φ = 1.00: exactly the variation a common-effect model expects; the UWLS SE equals the fixed-effect SE (its interval uses t with k−1 df)."
-        : "φ = " + mult.phi.toFixed(2) + " < 1: less variation than a common-effect model expects; the UWLS SE is smaller than the fixed-effect SE, but its interval uses t with k−1 df, so it need not be narrower (some implementations floor φ at 1 — here it follows lm exactly, unfloored).";
+        : "φ = " + phiTxt + " < 1: less variation than a common-effect model expects; the UWLS SE is smaller than the fixed-effect SE, but its interval uses t with k−1 df, so it need not be narrower (some implementations floor φ at 1 — here it follows lm exactly, unfloored).";
       document.getElementById("interp").innerHTML = "<strong>Multiplicative (UWLS) is highlighted.</strong> " + disp +
         // Every line left out is named, not only when too few remain (a dropped study changes every estimate).
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
