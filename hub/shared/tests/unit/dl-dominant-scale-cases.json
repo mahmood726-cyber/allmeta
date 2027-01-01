@@ -961,16 +961,6 @@
   },
   {
     "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
-    "line": 3949,
-    "old": "o - sum(r.map(e => e * e)) / o",
-    "weights": "r",
-    "total": "o",
-    "id": "3652b4b9a9",
-    "anchor": "tau2: i,\r\n      converged: !0,\r\n      iterations: n + 1,\r\n      method: \"PM\"\r\n    };\r\n    const c = ",
-    "function": "estimateTau2_PM"
-  },
-  {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
     "line": 10403,
     "old": "d - l.reduce((e, t) => e + t * t, 0) / d",
     "weights": "l",
