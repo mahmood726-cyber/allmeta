@@ -1897,10 +1897,14 @@ function renderComparisonTable() {
     const dp = p * (1 - p); // delta method factor
     const freq_se_prob = Math.sqrt(p * (1 - p) / avg_n);
     freq_ci = (2 * z * freq_se_prob * 100).toFixed(1) + '%';
-    map_ci = (2 * z * r.map_se * dp * 100).toFixed(1) + '%';
-    robust_ci = (2 * z * r.robust_se * dp * 100).toFixed(1) + '%';
-    power_ci = pp ? (2 * z * pp.se * dp * 100).toFixed(1) + '%' : '--';
-    comm_ci = comm ? (2 * z * comm.se * dp * 100).toFixed(1) + '%' : '--';
+    // Model-based priors: transform the logit endpoints exactly as the forest plot does (the linear delta
+    // factor overshoots 100 points when the logit interval is wide, e.g. the robust mixture).
+    const expit = x => 1 / (1 + Math.exp(-x));
+    const probWidth = (mu, se) => ((expit(mu + z * se) - expit(mu - z * se)) * 100).toFixed(1) + '%';
+    map_ci = probWidth(r.map_mu, r.map_se);
+    robust_ci = probWidth(r.robust_mu, r.robust_se);
+    power_ci = pp ? probWidth(pp.mu, pp.se) : '--';
+    comm_ci = comm ? probWidth(r.map_mu, comm.se) : '--';
   } else {
     const freq_se = Math.sqrt(avg_n > 0 ? r.vi.reduce((a, b) => a + b, 0) / r.k : 1);
     freq_ci = (2 * z * freq_se).toFixed(3);
