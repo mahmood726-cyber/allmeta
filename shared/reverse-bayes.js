@@ -170,10 +170,14 @@
     // significance boundary) as a multiple, e.g. "11.3 times the effect" (never as smaller than the effect).
     var ratio = o.sceptical.priorSDoverEffect;
     var sdTxt = ratio < 10 ? (ratio * 100).toFixed(0) + "% of the effect" : ratio.toPrecision(3) + " times the effect";
+    // |z| and its limit print at 2 dp, but are compared unrounded; when the 2-dp strings tie, add decimals until they differ
+    // so the sentence never reads "2.77 < 2.77".
+    var zAbs = Math.abs(o.z), zLim = o.intrinsic.zLimit, zDp = 2;
+    while (zDp < 6 && zAbs.toFixed(zDp) === zLim.toFixed(zDp)) zDp++;
     var cred = o.intrinsic.credible
-      ? "It IS intrinsically credible (|z|=" + Math.abs(o.z).toFixed(2) + " ≥ " + o.intrinsic.zLimit.toFixed(2) +
+      ? "It IS intrinsically credible (|z|=" + zAbs.toFixed(zDp) + " ≥ " + zLim.toFixed(zDp) +
         "): significant even against a prior derived from the finding itself."
-      : "It is NOT intrinsically credible (|z|=" + Math.abs(o.z).toFixed(2) + " < " + o.intrinsic.zLimit.toFixed(2) +
+      : "It is NOT intrinsically credible (|z|=" + zAbs.toFixed(zDp) + " < " + zLim.toFixed(zDp) +
         ", sceptical p=" + o.intrinsic.scepticalP.toPrecision(3) + "): a like-sized sceptic would not be convinced.";
     return "To overturn this result a sceptic must hold, before seeing the data, a prior centred on no effect with 95% interval within ±" +
       Math.abs(o.sceptical.priorInterval95[1]).toPrecision(3) + " (SD ≈ " + sdTxt +
