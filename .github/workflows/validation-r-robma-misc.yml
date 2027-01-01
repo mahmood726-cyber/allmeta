@@ -14,7 +14,16 @@ permissions:
 jobs:
   robma:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [A, B]
+    env:
+      REPS: '1'
+      SAMPLE: '1000'
+      BURNIN: '500'
+      CHAINS: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,8 +47,19 @@ jobs:
         env:
           PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
         run: Rscript -e 'install.packages(c("rjags","RoBMA","bridgesampling","jsonlite")); stopifnot(requireNamespace("RoBMA"))'
-      - name: Discover RoBMA API
-        run: Rscript validation/r-misc/discover_robma.R
+      - name: RoBMA 5.0.0 per-model marginal likelihoods (bridge sampling)
+        working-directory: validation/r-misc
+        run: Rscript robma_r.R ${{ matrix.dataset }} robma_r.json 2>&1 | tee robma_r.log
+      - name: Compare with the page (shared/robma-psma.js)
+        if: always()
+        working-directory: validation/r-misc
+        run: node robma_compare.cjs robma_r.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robma-${{ matrix.dataset }}-${{ github.sha }}
+          path: validation/r-misc/robma_r.*
+
   misc:
     runs-on: ubuntu-latest
     timeout-minutes: 40
