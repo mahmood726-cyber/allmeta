@@ -913,7 +913,7 @@
       // The #alm-plus extras and the #alm-lik likelihood panel are kept out of the original autosave
       // so its keys and positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'multilevel-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *):not(#cluster-loo *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *):not(#cluster-loo *):not(#alm-vcalc *)'; }) });
     }
   });
 })();
@@ -951,5 +951,9 @@
 <section id="alm-che" class="panel" style="margin:1.5rem"></section>
 <script src="che-engine.js"></script>
 <script src="che-panel.js"></script>
+<!-- Sampling covariance from shared groups, outcomes, repeated estimates and times. -->
+<section id="alm-vcalc" class="panel" style="margin:1.5rem"></section>
+<script src="vcalc.js"></script>
+<script src="vcalc-panel.js"></script>
 </body>
 </html>

@@ -236,6 +236,7 @@ const NO_FREE_TEXT = {
   'mh-peto/random-effects.js': 'numbers and fixed method names',
   'multilevel-ma/che-panel.js': 'numbers and fixed notes',
   'multilevel-ma/likelihood-panel.js': 'fixed row names and numbers',
+  'multilevel-ma/vcalc-panel.js': 'saves the text built by vcalc.js, which guards the study names',
   'multiplicative-ma/user-weights-ui.js': 'saves the text built by user-weights.js',
   'p-curve/snapshot-ui.js': 'numbers and fixed hypothesis names',
   'powerma/metapower-ui.js': 'numbers and fixed row names',
