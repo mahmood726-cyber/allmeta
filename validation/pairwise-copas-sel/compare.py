@@ -14,22 +14,25 @@ def unwrap(x):
     return x
 pg, rr = json.load(open(sys.argv[2])), unwrap(json.load(open(sys.argv[3])))
 rows = []
-def add(kind, ds, what, a, b, tol=TOL):
+def add(kind, ds, what, a, b, tol=TOL, lik=None):
     if isinstance(a, dict) or isinstance(b, dict): rows.append((kind, ds, what, a, b, None, 'ERROR')); return
-    if a is None or b is None: rows.append((kind, ds, what, a, b, None, 'MISSING')); return
+    if a is None or b is None: rows.append((kind, ds, what, a, b, None, 'n/a(R fit failed)' if kind == 'ESTIMAND' else 'MISSING')); return
     diff = abs(a - b); ok = diff <= tol * max(1.0, abs(b))
-    rows.append((kind, ds, what, a, b, diff, 'info' if kind == 'ESTIMAND' else ('pass' if ok else 'FAIL')))
+    res = 'info' if kind == 'ESTIMAND' else ('pass' if ok else 'FAIL')
+    if res == 'FAIL' and lik and lik.get('atR') is not None:
+        # R's nlminb stops early on a flat likelihood ridge: explained only if R's solution has the same likelihood as the page's
+        # optimum (R not better by more than 1e-9, page not better by more than 1e-6 in log-likelihood units)
+        gap = lik['atR'] - lik['page']
+        if -1e-9 <= gap <= 1e-6: res = 'ridge(dLL=%.1e)' % gap
+    rows.append((kind, ds, what, a, b, diff, res))
 for ds, P in pg.items():
     R = rr[ds]
     add('SAME', ds, 'REML tau2', P['tau2'], R['tau2'])
     for f in ('theta', 'se', 'ci_lower', 'ci_upper'): add('SAME', ds, 'REML ' + f, P['step']['unadj'][f], R['unadj'][f])
-    add('FORMULA', ds, 'step theta (IPW formula)', P['step']['theta'], R['step_formula']['theta'])
-    add('FORMULA', ds, 'step se (IPW formula)', P['step']['se'], R['step_formula']['se'])
-    add('FORMULA', ds, 'beta theta (IPW formula)', P['beta']['theta'], R['beta_formula']['theta'])
-    add('SAME', ds, 'step fixed-weight theta vs selmodel(stepfun, delta fixed)', P['step']['theta'], R['step_selmodel'].get('theta') if isinstance(R['step_selmodel'], dict) else None, TOL_SEL)
-    add('SAME', ds, 'step fixed-weight se vs selmodel', P['step']['se'], R['step_selmodel'].get('se'), TOL_SEL)
-    add('SAME', ds, 'beta (one-step 0.5) theta vs selmodel(stepfun .05, delta .5)', P['beta']['theta'], R['beta_selmodel'].get('theta'), TOL_SEL)
-    add('SAME', ds, 'beta (one-step 0.5) se vs selmodel', P['beta']['se'], R['beta_selmodel'].get('se'), TOL_SEL)
+    add('SAME', ds, 'step fixed-weight theta vs selmodel(stepfun, delta fixed)', P['step']['theta'], R['step_selmodel'].get('theta') if isinstance(R['step_selmodel'], dict) else None, TOL_SEL, P.get('stepLik'))
+    add('SAME', ds, 'step fixed-weight se vs selmodel', P['step']['se'], R['step_selmodel'].get('se'), TOL_SEL, P.get('stepLik'))
+    add('SAME', ds, 'beta (one-step 0.5) theta vs selmodel(stepfun .05, delta .5)', P['beta']['theta'], R['beta_selmodel'].get('theta'), TOL_SEL, P.get('betaLik'))
+    add('SAME', ds, 'beta (one-step 0.5) se vs selmodel', P['beta']['se'], R['beta_selmodel'].get('se'), TOL_SEL, P.get('betaLik'))
     # copas grid
     pc, rc = P['copasBounds']['contour'], R['copas_bounds']
     if not isinstance(rc, list): rc = [rc]
@@ -38,7 +41,7 @@ for ds, P in pg.items():
         add('FORMULA', ds, 'copas grid theta g0=%g g1=%g' % (b_['gamma0'], b_['gamma1']), a_['theta'], b_['theta'])
         add('FORMULA', ds, 'copas grid meanSelProb g0=%g g1=%g' % (b_['gamma0'], b_['gamma1']), a_['meanSelProb'], b_['meanSelProb'])
     ms = R['metasens']; ca = P['copasAdj']
-    add('SAME', ds, 'Copas unadjusted vs metafor REML (metasens TE.random is meta::metagen REML, threshold 1e-5)', ca.get('theta_unadj'), R['unadj']['theta'])
+    add('SAME', ds, 'Copas unadjusted (page REML fit passed to the core) vs metafor REML', ca.get('theta_unadj'), R['unadj']['theta'])
     if isinstance(ms, dict) and 'TE_adjust' in ms:
         add('SAME', ds, 'Copas adjusted estimate vs metasens::copas TE.adjust', ca.get('theta_adj'), ms['TE_adjust'], TOL_COPAS)
         add('SAME', ds, 'Copas adjusted SE vs metasens::copas seTE.adjust', ca.get('se_adj'), ms['seTE_adjust'], TOL_COPAS_SE)
@@ -61,7 +64,8 @@ for ds, P in pg.items():
         if isinstance(r3, dict) and 'se' in r3:
             for f in ('theta', 'se', 'df', 'p'): add('SAME', ds, 'CR2 weights != 1/v, %s vs clubSandwich (%s)' % (f, nm), c3.get(f) if isinstance(c3, dict) else None, r3[f])
         else: rows.append(('SAME', ds, 'clubSandwich (weighted) failed (%s): %s' % (nm, r3), None, None, None, 'R-REFUSED'))
-bad = [r for r in rows if r[6] not in ('pass', 'info')]
+ok_res = lambda x: x in ('pass', 'info') or x.startswith('ridge') or x.startswith('n/a')
+bad = [r for r in rows if not ok_res(r[6])]
 print('%-8s %-16s %-78s %16s %16s %10s %s' % ('kind', 'dataset', 'quantity', 'page', 'R', 'diff', 'result'))
 for r in rows:
     f = lambda x: ('%.10g' % x) if isinstance(x, (int, float)) else str(x)[:16]
@@ -69,8 +73,8 @@ for r in rows:
 from collections import Counter
 print('\nSUMMARY (tolerance %g, relative to max(1,|R|); ML/REML tau2 solved to 1e-12 on the R side)' % TOL)
 groups = Counter()
-for r in rows: groups[(r[0], r[6] in ('pass', 'info'))] += 1
-for k in sorted(groups): print(k[0], 'pass' if k[1] else 'NOT PASS', groups[k])
+for r in rows: groups[(r[0], r[6] if not ok_res(r[6]) else ('explained' if r[6].startswith('ridge') else r[6]))] += 1
+for k in sorted(groups): print(k[0], k[1], groups[k])
 print('total rows', len(rows), 'not passing', len(bad))
 json.dump([list(r) for r in rows], open('compare_rows.json', 'w'))
 sys.exit(1 if bad else 0)

@@ -52,8 +52,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 gen_data.py in.json
-          node page_engine.cjs in.json page.json
           Rscript r_engine.R in.json r.json
+          node page_engine.cjs in.json page.json r.json
           python3 compare.py in.json page.json r.json | tee compare.txt
       - uses: actions/upload-artifact@v4
         if: always()

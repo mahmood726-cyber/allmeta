@@ -9904,7 +9904,7 @@ function cumulativeMetaAnalysis(e, t, n, a, s = "DL") {
 // two-sided p-values as metafor's alternative = "two.sided". steps are the ascending upper p limits (the last is 1). The
 // SE of mu is from the numerical Hessian in (mu, tau2), as metafor does. Was: inverse-delta weights on the REML tau2, which is
 // not the estimator the panel names.
-function fixedWeightSelectionML(y, v, steps, delta) {
+function fixedWeightSelectionML(y, v, steps, delta, at) {
   const k = y.length, m = steps.length, s = v.map(Math.sqrt), Phi = (x) => AlmTail.pnormUpper(-x),
     zc = steps.map(a => a >= 1 ? 0 : qnorm(1 - a / 2)), // |z| at each upper p limit; interval j is (zc[j], zc[j-1]]
     bin = y.map((yy, i) => { const p = 2 * AlmTail.pnormUpper(Math.abs(yy / s[i])); let j = steps.findIndex(a => p <= a); return j < 0 ? m - 1 : j; });
@@ -9923,6 +9923,7 @@ function fixedWeightSelectionML(y, v, steps, delta) {
     }
     return -ll;
   }
+  if (at) return { negLogLik: nll(at[0], at[1]) }; // likelihood at a given (mu, tau2), for comparing with another optimiser's solution
   const w0 = v.map(x => 1 / x), W0 = w0.reduce((p, q) => p + q, 0), mu0 = w0.reduce((p, q, i) => p + q * y[i], 0) / W0;
   const tau0 = Math.max(estimateTau2_REML(y, v).tau2, 1e-4 * (W0 > 0 ? 1 / W0 : 1));
   const f = (x) => nll(x[0], x[1] * x[1]); // tau2 = t^2 keeps tau2 >= 0 and smooth at the boundary
@@ -20290,13 +20291,14 @@ function renderInfluencePlot(e, t, n) {
 // Copas selection model = metasens::copas(): likelihood, gamma grid, contour lines, orthogonal line and the adjusted estimate
 // are shared/copas-core.js (a port checked against metasens in copas/tests and in this repo's Pairwiseai R comparison).
 // Was: a grid search that minimised a weighted sum of squares over (gamma0, gamma1), which has no likelihood behind it
-// (its SE was 1/sqrt(sum(w * p)) and its unadjusted estimate the fixed-effect mean).
+// (its SE was 1/sqrt(sum(w * p)) and its unadjusted estimate the fixed-effect mean). The random-effects start (TE.random, seTE.random,
+// tau) is the page's REML fit, as metasens takes it from a meta::metagen(method.tau = "REML") object.
 function copasSelectionModelAdjusted(e, t) {
   const est = estimateTau2_REML(e, t), un = pooledEstimate_RE(e, t, est.tau2),
     core = typeof AlmCopasCore !== "undefined" && AlmCopasCore && typeof AlmCopasCore.copas === "function" ? AlmCopasCore : null;
   if (!core) return { success: !1, message: "Copas model not available: shared/copas-core.js is not loaded", theta_unadj: un.theta };
   let r;
-  try { r = core.copas({ TE: e, seTE: t.map(Math.sqrt) }) } catch (err) { return { success: !1, message: "Copas model failed: " + (err && err.message), theta_unadj: un.theta } }
+  try { r = core.copas({ TE: e, seTE: t.map(Math.sqrt), TE_random: un.theta, seTE_random: un.se, tau: Math.sqrt(est.tau2) }) } catch (err) { return { success: !1, message: "Copas model failed: " + (err && err.message), theta_unadj: un.theta } }
   if (r.refused || !isFinite(r.TE_adjust)) return { success: !1, message: "Copas model did not converge (" + (r.refused || "no adjusted estimate") + ")", theta_unadj: isFinite(r.TE_random) ? r.TE_random : un.theta };
   const p = r.selected_point || { gamma0: NaN, gamma1: NaN }, m = r.TE_random - r.TE_adjust;
   return {
