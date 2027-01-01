@@ -1,0 +1,390 @@
+{
+  "runner": "Playwright / Chromium, local dependencies, external requests blocked",
+  "viewports": [
+    {
+      "project": "wide",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "project": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "passed": 20,
+  "failed": 0,
+  "cases": [
+    {
+      "test": "offline input, live slider, method panel and responsive layout",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 1140
+    },
+    {
+      "test": "finder gives readouts, threshold changes invalidate old results, stop works",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 11807
+    },
+    {
+      "test": "refuses one row and nonpositive SE; stale methods cleared on edit",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 663
+    },
+    {
+      "test": "binary correction, IMOR and greedy events are live",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 704
+    },
+    {
+      "test": "clustered data use RVE and disable independence assumptions",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 486
+    },
+    {
+      "test": "CSV upload and k=2 leave-out refusal",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 440
+    },
+    {
+      "test": "methods panel reports the chosen method and HK interval",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 571
+    },
+    {
+      "test": "local file URL runs without a server or external requests",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 833
+    },
+    {
+      "test": "hub registers the new page with recent pages",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 959
+    },
+    {
+      "test": "k=50 fit and DOM slider updates remain under 100 ms",
+      "project": "wide",
+      "status": "passed",
+      "durationMs": 740
+    },
+    {
+      "test": "offline input, live slider, method panel and responsive layout",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 1270
+    },
+    {
+      "test": "finder gives readouts, threshold changes invalidate old results, stop works",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 11793
+    },
+    {
+      "test": "refuses one row and nonpositive SE; stale methods cleared on edit",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 665
+    },
+    {
+      "test": "binary correction, IMOR and greedy events are live",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 696
+    },
+    {
+      "test": "clustered data use RVE and disable independence assumptions",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 501
+    },
+    {
+      "test": "CSV upload and k=2 leave-out refusal",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 445
+    },
+    {
+      "test": "methods panel reports the chosen method and HK interval",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 584
+    },
+    {
+      "test": "local file URL runs without a server or external requests",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 723
+    },
+    {
+      "test": "hub registers the new page with recent pages",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 813
+    },
+    {
+      "test": "k=50 fit and DOM slider updates remain under 100 ms",
+      "project": "mobile",
+      "status": "passed",
+      "durationMs": 656
+    }
+  ],
+  "latency": [
+    {
+      "project": "wide",
+      "measurements": [
+        {
+          "id": "method",
+          "k": 50,
+          "maxMs": 1.099999999627471,
+          "samples": [
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            1.099999999627471,
+            0.10000000055879354,
+            0.20000000018626451,
+            0,
+            0.20000000018626451
+          ]
+        },
+        {
+          "id": "hk",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.2999999998137355,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.19999999925494194,
+            0.10000000055879354,
+            0.09999999962747097
+          ]
+        },
+        {
+          "id": "prior",
+          "k": 50,
+          "maxMs": 8.5,
+          "samples": [
+            5.5,
+            5.7999999998137355,
+            5.5,
+            5.599999999627471,
+            5.900000000372529,
+            8.5,
+            6.599999999627471,
+            8.200000000186265,
+            6.5,
+            6.1000000005587935
+          ]
+        },
+        {
+          "id": "selection",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.2999999998137355,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.2999999998137355,
+            0.10000000055879354,
+            0.10000000055879354,
+            0.09999999962747097,
+            0.09999999962747097,
+            0.2999999998137355
+          ]
+        },
+        {
+          "id": "rob",
+          "k": 50,
+          "maxMs": 0.40000000037252903,
+          "samples": [
+            0.20000000018626451,
+            0.20000000018626451,
+            0.39999999944120646,
+            0.20000000018626451,
+            0.40000000037252903,
+            0.20000000018626451,
+            0.19999999925494194,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.10000000055879354
+          ]
+        },
+        {
+          "id": "leave",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.10000000055879354,
+            0.09999999962747097,
+            0.2999999998137355,
+            0.10000000055879354,
+            0.19999999925494194,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.20000000018626451,
+            0,
+            0.19999999925494194
+          ]
+        },
+        {
+          "id": "influence",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.20000000018626451,
+            0.20000000018626451,
+            0.09999999962747097,
+            0.20000000018626451,
+            0.2999999998137355,
+            0.20000000018626451,
+            0.09999999962747097,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.19999999925494194
+          ]
+        }
+      ]
+    },
+    {
+      "project": "mobile",
+      "measurements": [
+        {
+          "id": "method",
+          "k": 50,
+          "maxMs": 0.7000000001862645,
+          "samples": [
+            0.20000000018626451,
+            0.2999999998137355,
+            0.2999999998137355,
+            0.20000000018626451,
+            0,
+            0.7000000001862645,
+            0.09999999962747097,
+            0.09999999962747097,
+            0.20000000018626451,
+            0.20000000018626451
+          ]
+        },
+        {
+          "id": "hk",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.2999999998137355,
+            0.10000000055879354,
+            0.2999999998137355,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.2999999998137355,
+            0.10000000055879354,
+            0.09999999962747097,
+            0.09999999962747097,
+            0.09999999962747097
+          ]
+        },
+        {
+          "id": "prior",
+          "k": 50,
+          "maxMs": 8.600000000558794,
+          "samples": [
+            5.2999999998137355,
+            5.2000000001862645,
+            5.5,
+            6.2000000001862645,
+            5.7999999998137355,
+            8.600000000558794,
+            6.099999999627471,
+            8,
+            6.7000000001862645,
+            5.6000000005587935
+          ]
+        },
+        {
+          "id": "selection",
+          "k": 50,
+          "maxMs": 0.40000000037252903,
+          "samples": [
+            0.19999999925494194,
+            0.09999999962747097,
+            0.40000000037252903,
+            0.20000000018626451,
+            0.2999999998137355,
+            0.2999999998137355,
+            0.09999999962747097,
+            0.09999999962747097,
+            0.20000000018626451,
+            0.10000000055879354
+          ]
+        },
+        {
+          "id": "rob",
+          "k": 50,
+          "maxMs": 0.5,
+          "samples": [
+            0.20000000018626451,
+            0.2999999998137355,
+            0.30000000074505806,
+            0.19999999925494194,
+            0.5,
+            0.20000000018626451,
+            0.20000000018626451,
+            0.10000000055879354,
+            0.2999999998137355,
+            0.10000000055879354
+          ]
+        },
+        {
+          "id": "leave",
+          "k": 50,
+          "maxMs": 0.2999999998137355,
+          "samples": [
+            0.09999999962747097,
+            0.20000000018626451,
+            0.10000000055879354,
+            0.2999999998137355,
+            0.20000000018626451,
+            0.09999999962747097,
+            0.10000000055879354,
+            0.20000000018626451,
+            0.09999999962747097,
+            0.20000000018626451
+          ]
+        },
+        {
+          "id": "influence",
+          "k": 50,
+          "maxMs": 0.6000000005587935,
+          "samples": [
+            0.6000000005587935,
+            0.20000000018626451,
+            0.19999999925494194,
+            0.20000000018626451,
+            0.10000000055879354,
+            0.2999999998137355,
+            0.20000000018626451,
+            0.19999999925494194,
+            0.10000000055879354,
+            0.20000000018626451
+          ]
+        }
+      ]
+    }
+  ],
+  "maxSliderUpdateMs": 8.600000000558794
+}

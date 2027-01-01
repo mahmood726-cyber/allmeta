@@ -27,7 +27,9 @@
   var qnorm = Rate._dist.qnorm, qt = Rate._dist.qt;
 
   function na(x) { return x == null || x !== x; }
-  function num(x) { return na(x) ? NaN : +x; }
+  // +"" and +"  " are 0: an empty cell was read as the number 0 (an empty SE became SE = 0, a variance of 0 that outranks the CI and the
+  // Newcombe fallback and gives the study unbounded weight). An empty or blank string is a missing value, as null is.
+  function num(x) { return na(x) || (typeof x === "string" && x.trim() === "") ? NaN : +x; }
   function firstOk(arr) { for (var i = 0; i < arr.length; i++) if (!na(arr[i])) return i; return 0; }   // R: which.min(is.na(x))
   function logit(p) { return Math.log(p / (1 - p)); }
   function expit(x) { return 1 / (1 + Math.exp(-x)); }

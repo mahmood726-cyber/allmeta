@@ -42,19 +42,21 @@
         var y = NaN; if (yc >= 0 && String(tb.rows[s.row - 1][yc]).trim() !== "") y = Number(tb.rows[s.row - 1][yc]); // an empty cell is not year 0
         if (!isFinite(y)) { var m = /(?:^|\D)((?:19|20)\d\d)(?:\D|$)/.exec(s.label); if (m) y = Number(m[1]); }
         s.year = y; s.rob = g.rob[s.row - 1] || null;
+        if (fx.type === "binary" && det.mapping.ev0 !== undefined) { var e0 = Number(tb.rows[s.row - 1][det.mapping.ev0]), n0 = Number(tb.rows[s.row - 1][det.mapping.n0]); if (isFinite(e0) && isFinite(n0) && n0 > 0) s.c0 = e0 / n0; } // control-group risk, for absolute terms
         if (fx.type === "proportion") s.edge = (function (e, n) { return e === 0 || e === n; })(Number(tb.rows[s.row - 1][det.mapping.events]), Number(tb.rows[s.row - 1][det.mapping.total])); // 0.5 was added to this study's counts
       });
       if (fx.dropped.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + fx.dropped.length + " row(s) could not be used and were left out: " + fx.dropped.slice(0, 4).map(function (d) { return d.label; }).join(", ") + (fx.dropped.length > 4 ? ", ..." : "") + ".");
       var seen = {}, repeated = []; fx.studies.forEach(function (s) { var key = "$" + String(s.label).trim().toLowerCase(); if (seen[key] === 1) repeated.push(s.label); seen[key] = (seen[key] || 0) + 1; });
       if (repeated.length) note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "several rows share a study name (" + repeated.slice(0, 3).join(", ") + (repeated.length > 3 ? ", ..." : "") + "). This page treats every row as a separate study: intervals can be too narrow if they are one study reported twice.");
       if (fx.studies.length < 2) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + "fewer than two usable studies; left out."); return; }
+      var noInfo = A.uninformative(fx); if (noInfo) { note(msg, "warn", (groups.length > 1 ? g.name + ": " : "") + noInfo); return; }
       out.push({ name: g.name, domain: g.domain, studies: fx.studies, scale: fx.scale, measure: fx.measure, type: det.type, tb: tb, det: det, fx: fx, findings: dataFindings(tb, det, fx) });
     });
     var ord = { benefit: 0, harm: 1, other: 2 }; out.forEach(function (o, i) { o.i0 = i; }); out.sort(function (a, b) { return ord[a.domain] - ord[b.domain] || a.i0 - b.i0; });
     return out;
   }
   function pick(i) {
-    var o = st.outcomes[i]; st.outcome = i; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
+    var o = st.outcomes[i]; st.outcome = i; st.baselines = st.baselines || {}; st.baseline = st.baselines[i]; st.thresholds = st.thresholds || {}; st.threshold = st.thresholds[i]; st.studies = o.studies; st.scale = o.scale; st.measure = o.measure; st.exclude = [];
     st.excludeAll = st.excludeAll || {}; st.exclude = (st.excludeAll[i] = st.excludeAll[i] || []);
   }
   /* Data checks for the report: Analyse my data's validation plus the extra checks in shared/data-checks.js (same rules as its page). */
@@ -135,7 +137,7 @@
       var css = []; html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { css.push(s); return m0; });
       return Promise.all(srcs.concat(css).map(function (s) { return get(new URL(s, base).href); })).then(function (texts) {
         var map = {}; srcs.concat(css).forEach(function (s, i) { map[s] = texts[i]; });
-        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan, edits: st.edits, generated: new Date().toISOString() };
+        var state = { text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, baselines: st.baselines, thresholds: st.thresholds, plan: st.plan, edits: st.edits, generated: new Date().toISOString() };
         function safe(x) { return x.replace(/<\/(script)/gi, "<\\/$1"); }
         var out = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, function (m0, s) { return "<style>" + map[s].replace(/<\/style/gi, "<\\/style") + "</style>"; }).replace(/<script src="([^"]+)"><\/script>/g, function (m0, s) {
           if (s === "page.js") return "<script>window.__REPORT__ = " + JSON.stringify(state).replace(/</g, "\\u003c") + ";<\/script>\n<script>" + safe(map[s]) + "<\/script>";
@@ -148,21 +150,25 @@
   }
   $("report").addEventListener("click", buildReport);
 
+  var shownData = null; // the data box as it was when the analysis on screen was made
   function load(text, keep, planFirst) {
     var msg = $("load-msg"); msg.textContent = "";
     st = null; $("settings").hidden = true; $("out").hidden = true; // refused data must not leave the previous result on screen
     var outs = readOutcomes(text, msg); if (!outs) return false; if (!outs.length) { note(msg, "warn", "Nothing could be analysed."); return false; }
-    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {}, plan: keep && keep.plan ? keep.plan : {}, seen: !!keep, seenOf: {} }; draft = {};
+    st = { text: text, outcomes: outs, method: keep ? keep.method : "REML", knha: keep ? keep.knha : true, excludeAll: {}, baselines: keep ? D.cleanBaselines(keep.baselines) : {}, thresholds: keep ? D.cleanThresholds(keep.thresholds) : {}, plan: keep && keep.plan ? keep.plan : {}, seen: !!keep, seenOf: {} }; draft = {};
     var at = keep && keep.outcome < outs.length ? keep.outcome : 0; if (keep) outs.forEach(function (o, j) { // never fewer than two studies left
       var ex = (j === at ? keep.exclude : (keep.excludeAll || {})[j] || []).filter(function (i, n, all) { return i < o.studies.length && all.indexOf(i) === n; }); if (o.studies.length - ex.length >= 2) st.excludeAll[j] = ex;
     });
     pick(at);
     note(msg, "ok", outs.length > 1 ? outs.length + " outcomes read: " + outs.map(function (o) { return o.name + " (" + o.studies.length + ")"; }).join(", ") + "." : outs[0].studies.length + " studies read as " + (outs[0].measure || outs[0].type) + (outs[0].scale === "log" ? " (analysed on the log scale)" : "") + ".");
-    $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE";
+    $("settings").hidden = false; $("out").hidden = false; $("method").value = st.method; $("knha").checked = st.knha; $("knha").disabled = st.method === "FE"; shownData = $("data").value;
     view(planFirst); return true;
   }
   // The story and the all-analyses panel speak of "no effect" throughout; proportions have no such value.
   function view(planFirst) { var plain = D.nullOf(st.scale) === null; $("tab-story").disabled = plain; $("specbox").parentNode.hidden = plain; tab(planFirst ? "plan" : plain || !$("explore").hidden ? "explore" : "story"); }
+  // The baseline risk the reader typed belongs to one outcome; the write-up, the share link and the saved report use it too.
+  window.AlmDashThreshold = function (v) { if (!st) return; st.threshold = v; if (v === undefined) delete st.thresholds[st.outcome]; else st.thresholds[st.outcome] = v; if (window.__REPORT__) renderReportExtras(window.__REPORT__); };
+  window.AlmDashBaseline = function (v) { if (!st) return; st.baseline = v; if (v === undefined) delete st.baselines[st.outcome]; else st.baselines[st.outcome] = v; if (window.__REPORT__) renderReportExtras(window.__REPORT__); };
   window.AlmDashPick = function (i) { if (!st || i === st.outcome) return; pick(i); $("article").__st = null; view(); window.scrollTo(0, 0); };
 
   function cfg() { return { method: st.method, knha: st.knha, exclude: st.exclude, scale: st.scale }; }
@@ -354,7 +360,7 @@
   function writeInput(i) {
     i = i === undefined ? st.outcome : i; var o = st.outcomes[i], ex = (st.excludeAll && st.excludeAll[i]) || [], pl = (st.plan || {})[i] || null, kept = o.studies.filter(function (s, j) { return ex.indexOf(j) < 0; }), eg = null;
     if (kept.length >= 10 && window.AlmEgger) eg = window.AlmEgger.eggerTest(kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }));
-    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg };
+    return { name: o.name, measure: o.measure, scale: o.scale, studies: o.studies, method: st.method, knha: st.knha, exclude: ex, plan: pl, planNotes: pl ? D.planNotes(pl, st.text, { method: st.method, knha: st.knha, exclude: ex }) : null, egger: eg, baseline: (st.baselines || {})[i], threshold: (st.thresholds || {})[i] };
   }
   function renderWrite() {
     var host = $("write"); host.textContent = ""; if (!st) return; st.edits = st.edits || {};
@@ -395,9 +401,17 @@
   $("tab-explore").addEventListener("click", function () { tab("explore"); });
   window.AlmDashGoExplore = function () { tab("explore"); window.scrollTo(0, 0); };
 
-  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, plan: st.plan }); }
+  function shareUrl() { return location.href.split("#")[0] + "#v=" + D.encodeState({ text: st.text, method: st.method, knha: st.knha, exclude: st.exclude, outcome: st.outcome, excludeAll: st.excludeAll, baselines: st.baselines, thresholds: st.thresholds, plan: st.plan }); }
 
   $("go").addEventListener("click", function () { load($("data").value); });
+  $("data").addEventListener("input", function () {
+    if (!st) return;
+    // The analysis (with its locked plan, exclusions and thresholds) is only hidden, so undoing the edit brings it back.
+    var changed = $("data").value !== shownData, was = $("out").hidden;
+    $("settings").hidden = changed; $("out").hidden = changed;
+    if (changed) { $("reportx").textContent = ""; $("reportx").hidden = true; }
+    if (changed !== was) $("load-msg").textContent = changed ? "Input changed: show the dashboard again to update the results and report, or undo the edit to return to them." : "The data are as they were analysed.";
+  });
   $("planfirst").addEventListener("click", function () { load($("data").value, null, true); });
   var MULTI = "outcome,domain,study,year,rob,events_treatment,n_treatment,events_control,n_control\nDeath from any cause,benefit,M1,2008,low,30,400,42,400\nDeath from any cause,benefit,M2,2010,low,22,350,31,340\nDeath from any cause,benefit,M3,2012,some,15,200,20,210\nDeath from any cause,benefit,M4,2014,low,80,1500,105,1500\nDeath from any cause,benefit,M5,2016,high,9,120,12,118\nDeath from any cause,benefit,M6,2018,low,41,800,55,790\nDeath from any cause,benefit,M7,2020,some,12,180,14,175\nHospital admission,benefit,H1,2009,low,20,300,24,300\nHospital admission,benefit,H2,2011,some,18,250,19,255\nHospital admission,benefit,H3,2013,high,25,400,24,405\nHospital admission,benefit,H4,2015,low,150,2000,210,2000\nHospital admission,benefit,H5,2017,some,14,220,15,215\nHospital admission,benefit,H6,2019,low,22,310,25,300\nSerious adverse events,harm,S1,2008,low,20,400,18,400\nSerious adverse events,harm,S2,2010,low,15,350,16,340\nSerious adverse events,harm,S3,2012,some,9,200,8,210\nSerious adverse events,harm,S4,2014,low,52,1500,45,1500\nSerious adverse events,harm,S5,2015,high,6,120,4,118\nSerious adverse events,harm,S6,2017,low,30,800,27,790\nSerious adverse events,harm,S7,2019,some,8,180,9,175\nSerious adverse events,harm,S8,2021,low,25,600,21,610\nNausea,harm,N1,2009,low,40,200,15,200\nNausea,harm,N2,2011,some,60,300,25,300\nNausea,harm,N3,2013,low,25,150,22,150\nNausea,harm,N4,2015,low,90,500,30,500\nNausea,harm,N5,2017,high,12,100,10,100\nNausea,harm,N6,2019,some,70,400,45,400\n"; // ARTIFICIAL numbers made up to show the layout; not from any real trial
   $("ex2").addEventListener("click", function () { $("data").value = MULTI; load(MULTI); });

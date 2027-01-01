@@ -131,7 +131,7 @@ function loadAll(file, measure, cfg) {
   const ctx = { Math, Number, Object, isFinite, logDecision: () => {}, TruthCertConfig: { delta: 0.1054, minK: 5, thresholds: {}, severity: {}, ...cfg }, AppState: { settings: { effectMeasure: measure } },
     estimateTau2_DL: () => ({ tau2: 0 }), calculatePooledEstimate: () => ({ theta: 0 }), qnorm: (p) => ({ 0.975: 1.959963984540054, 0.8: 0.8416212335729143 })[p] };
   vm.createContext(ctx);
-  for (const n of ['calcOIS', 'oisArmsText', 'oisDetailText', 'oisPanelHTML', 'buildThreatLedger', 'determineSeverity', 'assessGRADE']) { const code = fnP(src, n); if (code) vm.runInContext(code, ctx); }
+  for (const n of ['sanitizeHTML', 'pwFragilityValue', 'calcOIS', 'oisArmsText', 'oisDetailText', 'oisPanelHTML', 'buildThreatLedger', 'determineSeverity', 'assessGRADE']) { const code = fnP(src, n); if (code) vm.runInContext(code, ctx); }
   return ctx;
 }
 // two studies of 100 (arms 50 / 50), vi = 0.04: sigma2 = 1, 200 participants

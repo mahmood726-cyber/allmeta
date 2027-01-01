@@ -197,6 +197,9 @@ S2, biomarker+, -0.70, 0.028</textarea>
       window.__almLastPersonalised = function () { return { fit: r, prediction: p }; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    document.getElementById("src").addEventListener("input", function () {
+      refuse("Input changed — press Fit + predict to fit the edited data.");
+    });
     document.getElementById("f-predict").addEventListener("input", run);
     run();
   })();

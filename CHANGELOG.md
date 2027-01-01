@@ -11,6 +11,8 @@ the section is renamed to that version and dated, and a fresh
 
 ## [Unreleased]
 
+## [1.11.0] — 2027-01-01
+
 ### Added
 - RVE: `shared/numerics/LICENSES-rve-eigen.md` reproduces the licences of the
   LAPACK and BLAS code compiled into `shared/rve-eigen.js`. The generated

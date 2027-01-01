@@ -1,0 +1,809 @@
+{
+  "id": "dta-glmm",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "ff65d99e0368c6409aa74a77f9464e521067975e3973ebd509caaa9170b51041",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+    "hub/shared/tests/unit/dta-copas-t.test.mjs"
+  ],
+  "testNamePatterns": {
+    "hub/shared/tests/unit/dta-copas-t.test.mjs": "^(?!planted defects are noticed)"
+  },
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs": "209d876654d2d06821dddf3539e166965da2fed712296cb0dd6671380fd49cb9",
+    "hub/shared/tests/unit/dta-copas-t.test.mjs": "02b8a76c474f2ac4731bb24ee196525d031fd2228e2cbe6aed3173c994bc9c9d"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 18,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "e6011ea10c4bc959aac8bfa85bb9e37635d6ad71602f2ea77d766f0dd4ab976a"
+      },
+      {
+        "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+        "testNamePattern": "^(?!planted defects are noticed)",
+        "tests": 13,
+        "skipped": 0,
+        "tapSha256": "106d45573d2d12b6145e745bea4b4b946a93f8c8cb0550f30991d1f35466944c"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 5,
+    "skipped": 0,
+    "tapSha256": "83edd47aa0fed810614491c0a45a5d774c5fe2ccb868a3444a704de9ddb765e9"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 79,
+      "context": "    var s = Math.sqrt(c0 * c0 + c1 * c1); return { c0: c0 / s, c1: c1 / s };",
+      "from": "c0: c0 / s, c1: c1 / s",
+      "to": "c0: c1 / s, c1: c0 / s",
+      "review": "Swap specificity and sensitivity selection weights.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "76ffcad615bc0e33087e7ee4beabc506f571b45ef91d8dd86cb675b16332f61f"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+            "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e875ddb22a32e6d929bc515a2921fef4d987b2e386a0eae93bc027f3b5316df7",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 82,
+      "context": "    if (!tp || !fn || !fp || !tn) { tp += 0.5; fn += 0.5; fp += 0.5; tn += 0.5; }",
+      "from": "tp += 0.5; fn += 0.5; fp += 0.5; tn += 0.5;",
+      "to": "tp += 0.1; fn += 0.1; fp += 0.1; tn += 0.1;",
+      "review": "Use the wrong continuity correction in the selection statistic.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "9b65242e6bb0aeaabec0e7669dab62ff352ee0e783ecdf0ddd3b5c4ca49bb22a"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+            "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "57e045e170fa05081943e1352f55dd7e8f4b267ecdc015bde5dfd069c2578c52",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 83,
+      "context": "    return (c.c0 * Math.log(tn / fp) + c.c1 * Math.log(tp / fn)) / Math.sqrt(c.c0 * c.c0 * (1 / fp + 1 / tn) + c.c1 * c.c1 * (1 / tp + 1 / fn));",
+      "from": "Math.log(tn / fp)",
+      "to": "Math.log(fp / tn)",
+      "review": "Reverse specificity log odds.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a59229e3458ef2b4212fadb9c5f71a5c98f5d0a41ac6e6196f0a943089d8e61e"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+            "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "e983596574a8f06ba082c8a51940ccbd241a1337421643f1575b6cca14aaf610",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 83,
+      "context": "    return (c.c0 * Math.log(tn / fp) + c.c1 * Math.log(tp / fn)) / Math.sqrt(c.c0 * c.c0 * (1 / fp + 1 / tn) + c.c1 * c.c1 * (1 / tp + 1 / fn));",
+      "from": "Math.log(tp / fn)",
+      "to": "Math.log(fn / tp)",
+      "review": "Reverse sensitivity log odds.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+        "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "dfce028855f035e3784a20c4a49723af1fd88051e70309eadab71fbcab4e2f96"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R",
+            "not ok 2 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "23f35aba7d114bc24c4fd505d411624d39741ff72103ac6113b814c858a701da",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 231,
+      "context": "    if (studies.length < 5) fail(\"At least 5 studies are needed (the model has 5 parameters and the selection function adds one).\");",
+      "from": "< 5",
+      "to": "< 6",
+      "review": "Reject five valid studies.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones",
+        "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones",
+            "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f628e9586a2c0dd76d6a8d797c4d9b7f4db8a77152fd9b323e4f4ef6150884d2"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones",
+          "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "4eefe1979deea3bbba0d72e9d1ba1da06699584f2949f55e4372b325e294a4fb"
+      }
+    },
+    {
+      "id": "M06",
+      "line": 252,
+      "context": "      for (i = 0; i < e.D.length; i++) { P[i] = selectProb(e.D[i], g0, g1, false); s -= cnt[i] * Math.log(P[i]); }",
+      "from": "s -=",
+      "to": "s +=",
+      "review": "Reverse the selection denominator in the likelihood.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "52e82a32c79e4f0017347b9aabeb5a3d642badb6b809503e549f659d09020079"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c28e0ae8924cbb2c8f27de9e610e29f964c463d4d1d51d654b34f4e0b18d83ac",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 274,
+      "context": "    var sA = Math.abs(th[2]), sB = Math.sqrt(th[3] * th[3] + th[4] * th[4]), o = { sens: expit(th[0]), spec: expit(th[1]), sauc: null };",
+      "from": "sens: expit(th[0]), spec: expit(th[1])",
+      "to": "sens: expit(th[1]), spec: expit(th[0])",
+      "review": "Swap summary sensitivity and specificity.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R",
+        "not ok 5 - p = 1 is exactly the fit of the page",
+        "not ok 6 - CD64 example against the numbers printed in the paper"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a1744b41f46369e3a2922e5dc3e247af0a1f20544813015696ac40327379c29f"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R",
+            "not ok 5 - p = 1 is exactly the fit of the page",
+            "not ok 6 - CD64 example against the numbers printed in the paper"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(?!planted defects are noticed)",
+          "tests": 13,
+          "skipped": 0,
+          "tapSha256": "8ca1785e2377530315de28f075779951860aa85dd17a6375ce46959616cdc096"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 276,
+      "context": "    var r = sA / sB;",
+      "from": "sA / sB",
+      "to": "sB / sA",
+      "review": "Invert the SROC slope.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - SAUC and the normal distribution function"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "52777a772d98a0e020f7516029d29014bbb5523aada9c2ac92f5db89d94a0b5f"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - SAUC and the normal distribution function"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c8bedf19eae561975574e010eded8a0795c8a50b8802334c77e2621762b68d27",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 277,
+      "context": "    o.beta = -Math.log(r); o.alpha = th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r); o.theta = 0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r));",
+      "from": "-Math.log(r)",
+      "to": "Math.log(r)",
+      "review": "Reverse the SROC beta transformation.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a7f607f1f2096df7cde9ee902fee1298a12edf35e5b8ea058ee0ea61a92f8306"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 277,
+      "context": "    o.beta = -Math.log(r); o.alpha = th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r); o.theta = 0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r));",
+      "from": "0.5 * (th[0] / Math.sqrt(r) - th[1] * Math.sqrt(r))",
+      "to": "0.5 * (th[0] / Math.sqrt(r) + th[1] * Math.sqrt(r))",
+      "review": "Use a sum instead of a difference for HSROC theta.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6f8b71d4cde4b2a7c6076582c71cab44d2ace4ac997b3ed008ecfefa08a2f250"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "ba0e62b55f708f343b9bd42e47004be9659e7913f685b6f75de02a7bc0650168"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 278,
+      "context": "    o.a = th[0] + r * th[1]; o.slope = r; o.sauc = sauc(o.a, r);",
+      "from": "th[0] + r * th[1]",
+      "to": "th[0] - r * th[1]",
+      "review": "Reverse specificity contribution to SROC intercept.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - SAUC and the normal distribution function"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "b633f034cc5861c01dd2e37c2de04cbf8094ea69e4c19ae7ff69e26229420095"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - SAUC and the normal distribution function"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1f0ccfe22bcd1ef2c8fe25aa13ebd3c11e0bf981c330d5b44fd06c485b4a66d9",
+          "priorityBaseline": {
+            "killed": false,
+            "failures": [],
+            "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+            "testNamePattern": "^(t-statistic:|SAUC and|unusable input|likelihood \\(13\\))",
+            "tests": 4,
+            "skipped": 0,
+            "tapSha256": "dbf1c1871f03a8c31852936c2afc7235ff9efb6085230a37f7211ca5e62bd735"
+          }
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "sens: expit(a + r * u)",
+      "to": "sens: expit(a - r * u)",
+      "review": "Reverse SROC plotting slope.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "75474e7e03872e8acfa0b23bbba0132d2382940400541253a2e1ae2a9c8d273c"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "1b05a7cb3a700f8f112f65893eb4e28e23a0aa159acd20e327db63aa350a4b8b"
+      }
+    },
+    {
+      "id": "M13",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "fpr: 0, sens: 0",
+      "to": "fpr: 0, sens: 1",
+      "review": "Give the ROC curve a wrong left boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "bab6d5d362f44b68ab2337c888719591ccad3a0f4c64899eb4b105c2b5d06eb2"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "37c6455bbd33a4b734d70177a8980cea3fb9854157b03789a8691ea50feb6d03"
+      }
+    },
+    {
+      "id": "M14",
+      "line": 283,
+      "context": "  function srocPoints(a, r) { var o = []; for (var i = 0; i <= 200; i++) { var u = -7 + 14 * i / 200; o.push({ fpr: expit(u), sens: expit(a + r * u) }); } o.unshift({ fpr: 0, sens: 0 }); o.push({ fpr: 1, sens: 1 }); return o; }",
+      "from": "fpr: 1, sens: 1",
+      "to": "fpr: 1, sens: 0",
+      "review": "Give the ROC curve a wrong right boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "63cb5b10eceeec1322096222bb6556536f9eeee53f3ce7e858bbd835d56bb8ee"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "9e26e250053d842988ca763ef0f249b430c75574b3f331ab9de997c4b8356943"
+      }
+    },
+    {
+      "id": "M15",
+      "line": 383,
+      "context": "    var level = opts.level == null ? 0.95 : opts.level, z = G._dist.qnorm(1 - (1 - level) / 2), ps = (opts.ps || [1, 0.8, 0.6, 0.4, 0.2]).slice();",
+      "from": "1 - (1 - level) / 2",
+      "to": "level",
+      "review": "Use a one-sided normal quantile for fitted intervals.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - p = 1 is exactly the fit of the page"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "58220d8a4e5fe3e7d849f8afcab52d5236d1f0419af50484e4f2d54ea678e780"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - p = 1 is exactly the fit of the page"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(?!planted defects are noticed)",
+          "tests": 13,
+          "skipped": 0,
+          "tapSha256": "57e3217b6b97afc6224e1c58426a788ca0f9afe81d76b2e4ad855fe100da59f5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 385,
+      "context": "    ps.forEach(function (p) { if (!(typeof p === \"number\" && p >= 0.05 && p <= 1)) fail(\"Each marginal selection probability must be between 0.05 and 1.\"); });",
+      "from": "p >= 0.05",
+      "to": "p > 0.05",
+      "review": "Reject the documented minimum selection probability.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ff54c018a8dafa993823fd71f4829d2d8dfe69f3003452ae86e7701894fea1de"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "82b7ea1d1e076932f91ea99da51a9a3045db1bc3e969960aa94c39e5c02a2d2e"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 393,
+      "context": "    var baseRow = { p: 1, th: th0, g0: null, g1: null, value: base.logLik, converged: base.converged, onBoundary: base.between.onBoundary, summary: bs, ci: full || (base.covarianceUsable ? { sens: base.logitSens && { lower: base.sens.lower, upper: base.sens.upper }, spec: { lower: base.spec.lower, upper: base.spec.upper }, sauc: null } : null), unpublished: 0 };",
+      "from": "unpublished: 0",
+      "to": "unpublished: 1",
+      "review": "Invent an unpublished study under full publication.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "fe7f78060c60c86f281c4357baa474704c1d06f546e471eadfda657b6c68ef47"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "383d402c3f52a7422623eb7cc20abd3b1a803765d176c30a26daf92995babca1"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 411,
+      "context": "    return { k: studies.length, level: level, nAGQ: nq, c0: pb.c.c0, c1: pb.c.c1, rows: rows, tobs: pb.tobs, thinned: pb.thinned, base: base };",
+      "from": "k: studies.length",
+      "to": "k: studies.length + 1",
+      "review": "Overcount included studies.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "2943952fe5a88496ab4bd00fb65593e2224d1f0e9918a998230580920684e6c9"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "786d04a443bf2e97a037ca934ec3dbb093147ba12a0d28305641e179abb97ec6"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 420,
+      "context": "      var o = { y1: Math.log(a / b), y2: Math.log(f / e), v1: 1 / a + 1 / b, v2: 1 / f + 1 / e }; o.s = Math.sqrt(c.c1 * c.c1 * o.v1 + c.c0 * c.c0 * o.v2); o.t = (c.c1 * o.y1 + c.c0 * o.y2) / o.s; return o; });",
+      "from": "v1: 1 / a + 1 / b",
+      "to": "v1: 1 / a - 1 / b",
+      "review": "Subtract a within-study variance term in the normal comparator.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - CD64 example against the numbers printed in the paper",
+        "not ok 7 - normal model (Zhou et al. 2023) equals mixmeta at p = 1 and optim in R below it"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "71c63710739a65377ac54b7b01a837f6c865c83f9f9349b4ee68eb20ae5fb9c0"
+        },
+        {
+          "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - CD64 example against the numbers printed in the paper",
+            "not ok 7 - normal model (Zhou et al. 2023) equals mixmeta at p = 1 and optim in R below it"
+          ],
+          "selectedFile": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+          "testNamePattern": "^(?!planted defects are noticed)",
+          "tests": 13,
+          "skipped": 0,
+          "tapSha256": "5e763671a30ca830cac044edaaa9419030b6ad24bd8312a68fae0a3870c8827c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 275,
+      "context": "    if (sA < 1e-4 || sB < 1e-4) return o;                         // the slope exp(-beta) = sA / sB is not defined",
+      "from": "sA < 1e-4 || sB < 1e-4",
+      "to": "sA < 1e-4 && sB < 1e-4",
+      "review": "Fail to withhold SAUC when just one random-effect SD degenerates.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - PD4 DTA: SAUC is withheld when either random-effect marginal SD degenerates"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - PD4 DTA: SAUC is withheld when either random-effect marginal SD degenerates"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ccebfa68553c0e34e533c2d4403f692b526aa5e65a6de343b1e162443ba6c338"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 5 - PD4 DTA: SAUC is withheld when either random-effect marginal SD degenerates"
+        ],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "ac26898b8c768cd5726740610e7600491f0bc870184d9f88fdba7f4456bb3231"
+      }
+    }
+  ]
+}

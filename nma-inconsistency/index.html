@@ -390,22 +390,30 @@ A, D, -0.48, 0.14</textarea>
       // For a 2-treatment network (nBasic=1) this reduces exactly to the
       // old form, so 2-arm behaviour is unchanged.
       const X = fit0.X, w = fit0.w, cov = fit0.cov, p = fit0.nBasic, n = fit0.X.length;
+      // Preserve ordinary, well-conditioned calculations (and their rendered
+      // last bits). Switch to residual squares before trace cancellation can
+      // lose meaningful precision; also use them when raw squared weights overflow.
       const XtW2X = zeros(p, p);
-      for (let i = 0; i < n; i++) {
-        const wi2 = finiteNumber(w[i] * w[i]);
-        for (let a = 0; a < p; a++) {
-          const xa = X[i][a]; if (xa === 0) continue;
-          for (let b = 0; b < p; b++) XtW2X[a][b] = finiteNumber(XtW2X[a][b] + xa * wi2 * X[i][b]);
-        }
+      for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) {
+        if (X[i][a] === 0) continue;
+        for (let b = 0; b < p; b++) XtW2X[a][b] += X[i][a] * (w[i] * w[i]) * X[i][b];
       }
-      let trCW2 = 0;
-      for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trCW2 = finiteNumber(trCW2 + cov[a][b] * XtW2X[b][a]);
-      const sumW = finiteNumber(w.reduce((s, x) => s + x, 0));
-      const denom = finiteNumber(sumW - trCW2);
-      // C is in the units of the weights (1 / effect units squared): an absolute
-      // cutoff made tau2 depend on the measurement units. Zero only when C is
-      // zero to rounding relative to sum(W); netmeta has no cutoff at all.
-      if (denom <= Number.EPSILON * sumW) return 0;
+      let trace = 0;
+      for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trace += cov[a][b] * XtW2X[b][a];
+      const totalW = w.reduce((v, x) => v + x, 0), direct = totalW - trace;
+      if (Number.isFinite(direct) && direct > 1e-4 * totalW)
+        return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / direct));
+      // R = I-X(X'WX)^-1 X'W, R'WR = W-WX(X'WX)^-1X'W.
+      // Thus C = sum_ij w_i R_ij^2: positive squares, not two cancelling traces.
+      const XC = matMul(X, cov);
+      let denom = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        let g = 0; for (let a = 0; a < p; a++) g += XC[i][a] * X[j][a];
+        const r = (i === j ? 1 : 0) - g * w[j];
+        denom += w[i] * r * r;
+      }
+      denom = finiteNumber(denom);
+      if (!(denom > 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     function tau2_PM(rows) {
@@ -765,16 +773,33 @@ A, D, -0.48, 0.14</textarea>
       const w = rows.map(r => fit0.w.get(r));
       const a1 = rows.map(r => ix[r.A]), a2 = rows.map(r => ix[r.B]);
       const G = (a, b) => Lp[a1[a]][a1[b]] - Lp[a1[a]][a2[b]] - Lp[a2[a]][a1[b]] + Lp[a2[a]][a2[b]];
+      // Same conditioning guard as the independent-arm denominator above.
       const M = (a, b) => rows[a].study !== rows[b].study ? 0 :
         ((a1[a] === a1[b]) - (a1[a] === a2[b]) - (a2[a] === a1[b]) + (a2[a] === a2[b])) / 2;
+      let direct = 0;
+      for (let a = 0; a < m; a++) {
+        direct += M(a, a) * w[a];
+        for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) direct -= G(a, b) * w[b] * mba * w[a]; }
+      }
+      if (Number.isFinite(direct) && direct > 1e-4 * w.reduce((s, x) => s + x, 0))
+        return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / direct));
+      // R = I-H. Since R' W R = W R, tr(R M W) = tr(R M R' W).
+      // Each study block M = B B'/2 is a Gram matrix: accumulate squares
+      // of residualized arm incidences instead of cancelling large traces.
       let denom = 0;
       for (let a = 0; a < m; a++) {
-        denom += M(a, a) * w[a];
-        for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) denom -= G(a, b) * w[b] * mba * w[a]; }
+        const arms = new Map();
+        for (let b = 0; b < m; b++) {
+          const r = (a === b ? 1 : 0) - G(a, b) * w[b];
+          if (!arms.has(rows[b].study)) arms.set(rows[b].study, new Map());
+          const v = arms.get(rows[b].study);
+          v.set(a1[b], (v.get(a1[b]) || 0) + r);
+          v.set(a2[b], (v.get(a2[b]) || 0) - r);
+        }
+        for (const v of arms.values()) for (const x of v.values()) denom += w[a] * x * x / 2;
       }
       denom = finiteNumber(denom);
-      // Relative to sum(W), as in tau2_DL: no dependence on the measurement units.
-      if (denom <= Number.EPSILON * w.reduce((s, x) => s + x, 0)) return 0;
+      if (!(denom > 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     // netsplit(method = "Back-calculation") semantics. Direct: inverse-variance

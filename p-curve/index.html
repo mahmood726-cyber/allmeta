@@ -70,6 +70,10 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -989,6 +993,7 @@ Replication 4, -0.05, 0.05, r</textarea>
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
       if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
       _shownKey = inputKey();
@@ -1072,6 +1077,7 @@ Replication 4, -0.05, 0.05, r</textarea>
         <tr><td colspan="2" class="hint">&#948; is in z-units (not Cohen's d); a dash means puniform finds no root in its search interval.</td></tr>`;
 
       drawCurve(A);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
     }
 
     function drawCurve(A) {
@@ -1256,5 +1262,6 @@ Replication 4, -0.05, 0.05, r</textarea>
 </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="rcheck.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

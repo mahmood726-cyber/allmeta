@@ -21,6 +21,14 @@
   function parseDraws(text) { return whole(text, 199, 19999, 'Number of random sign patterns'); }
   function parseSeed(text) { return whole(text, 0, 2147483647, 'Seed'); }
 
+  // A finished (or running) bootstrap belongs to the coefficient selection, draws and seed it was run with. When any of
+  // them changes the result and its R download are removed, so they never describe a different test than the controls.
+  function staleClear() {
+    run++; last = null;
+    var o = $('cwb-out'); if (o) o.innerHTML = '';
+    var b = $('cwb-run'); if (b) b.disabled = false;
+  }
+
   function build() {
     var box = $('cwb-body');
     box.innerHTML = '';
@@ -34,6 +42,7 @@
     s.coefNames.forEach(function (n, i) {
       var lab = el('label', { 'class': 'check' }), cb = el('input', { type: 'checkbox', value: String(i) });
       if (s.coefNames.length === 1 || i > 0) cb.checked = true;
+      cb.addEventListener('change', staleClear);
       lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + n + ' '));
       fs.appendChild(lab);
     });
@@ -44,6 +53,7 @@
       f.appendChild(el('label', { 'for': d[0] }, d[1]));
       var inp = el('input', { id: d[0], type: 'number', value: d[2], inputmode: 'numeric' });
       inp.disabled = m <= 14;
+      inp.addEventListener('input', staleClear); inp.addEventListener('change', staleClear);
       f.appendChild(inp); box.appendChild(f);
     });
     var b = el('button', { type: 'button', id: 'cwb-run', 'class': 'secondary' }, 'Run cluster wild bootstrap');
