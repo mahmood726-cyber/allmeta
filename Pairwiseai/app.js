@@ -13718,6 +13718,13 @@ function validateHTAInputs(e) {
 }
 
 function runHTAAnalysis() {
+  function requiredNumber(id) {
+    const raw = String(document.getElementById(id)?.value ?? "").trim().replace(/−/g, "-");
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw) || !Number.isFinite(Number(raw))) {
+      throw new Error(id + ": a finite numeric value is required");
+    }
+    return Number(raw);
+  }
   const e = document.getElementById("runHTABtn"),
     t = e?.innerHTML;
   e && (e.innerHTML = '<span class="spinner"></span> Analyzing...', e.disabled = !0);
@@ -13738,20 +13745,20 @@ function runHTAAnalysis() {
     const n = {
         country: document.getElementById("htaCountry")?.value || "",
         currency: document.getElementById("htaCurrency")?.value || "USD",
-        wtp: parseFloat(document.getElementById("htaWTP")?.value) || 5e4,
-        horizon: parseInt(document.getElementById("htaHorizon")?.value) || 10,
-        discountRate: parseFloat(document.getElementById("htaDiscountRate")?.value) / 100 || .035,
+        wtp: requiredNumber("htaWTP"),
+        horizon: requiredNumber("htaHorizon"),
+        discountRate: requiredNumber("htaDiscountRate") / 100,
         intervention: {
           name: document.getElementById("htaIntervName")?.value || "Intervention",
-          cost: parseFloat(document.getElementById("htaIntervCost")?.value) || 0
+          cost: requiredNumber("htaIntervCost")
         },
         comparator: {
           name: document.getElementById("htaCompName")?.value || "Comparator",
-          cost: parseFloat(document.getElementById("htaCompCost")?.value) || 0
+          cost: requiredNumber("htaCompCost")
         },
-        baselineRisk: parseFloat(document.getElementById("htaBaselineRisk")?.value) || .1,
-        qalyLoss: parseFloat(document.getElementById("htaQalyLoss")?.value) || .1,
-        costEvent: parseFloat(document.getElementById("htaCostEvent")?.value) || 1e3
+        baselineRisk: requiredNumber("htaBaselineRisk"),
+        qalyLoss: requiredNumber("htaQalyLoss"),
+        costEvent: requiredNumber("htaCostEvent")
       },
       a = validateHTAInputs(n);
     if (!a.valid) return void showToast("Validation errors: " + a.errors.join("; "), "error");

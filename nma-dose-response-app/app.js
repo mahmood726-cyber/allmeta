@@ -2272,7 +2272,8 @@ S4,DrugC,35,1.02,0.16`;
     constructor(options = {}) {
       this.alpha = options.alpha || 0.05;
       this.power = options.power || 0.8;
-      this.tau2 = options.tau2 || 0.1;
+      this.tau2 = options.tau2 ?? 0.1;
+      if (!Number.isFinite(this.tau2) || this.tau2 < 0) throw new RangeError('tau2 must be finite and non-negative');
       this.networkStructure = options.networkStructure || 'star';
     }
 
@@ -5443,7 +5444,8 @@ S4,DrugC,35,1.02,0.16`;
           if (i === j) {
             V[i][j] = study.outcomes[i].se * study.outcomes[i].se;
           } else {
-            const rho = study.correlation || 0.5; // Default correlation
+            const rho = study.correlation ?? 0.5; // Default only when absent
+            if (!Number.isFinite(rho) || rho < -1 || rho > 1) throw new RangeError('Correlation must be finite and between -1 and 1');
             V[i][j] = rho * study.outcomes[i].se * study.outcomes[j].se;
           }
         }
@@ -6042,7 +6044,8 @@ S4,DrugC,35,1.02,0.16`;
             if (j === k) {
               row.push(this.variances[i][j] || this.variances[i] || 0.1);
             } else {
-              const rho = this.correlations[i]?.[j]?.[k] || 0.5;
+              const rho = this.correlations[i]?.[j]?.[k] ?? 0.5;
+              if (!Number.isFinite(rho) || rho < -1 || rho > 1) throw new RangeError('Correlation must be finite and between -1 and 1');
               const vi = this.variances[i][j] || this.variances[i] || 0.1;
               const vk = this.variances[i][k] || this.variances[i] || 0.1;
               row.push(rho * Math.sqrt(vi * vk));
@@ -13860,7 +13863,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           return;
         }
         const se = state.lastStats?.[0]?.pooledSE || 0.2;
-        const tau2 = state.lastStats?.[0]?.tau2 || 0.05;
+        const tau2 = state.lastStats?.[0]?.tau2 ?? 0.05;
+        if (!Number.isFinite(tau2) || tau2 < 0) {
+          alert("tau2 must be finite and non-negative");
+          return;
+        }
 
         const calc = new NMAPowerCalculator({ power, tau2 });
         const result = calc.calculateSampleSize(effect, se);
