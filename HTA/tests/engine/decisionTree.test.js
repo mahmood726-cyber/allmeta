@@ -360,3 +360,53 @@ describe('DecisionTreeEngine', () => {
         expect(() => dt.rollBack()).toThrow('No root node set');
     });
 });
+
+
+describe('zero numeric options and embedded Markov life-years', () => {
+    test('zero WTP chooses minimum cost', () => {
+        const dt = buildSimpleTree();
+        const costs = [0.7 * 1000 + 0.3 * 5000, 0.6 * 800 + 0.4 * 6000];
+        const qalys = [0.7 * 5 + 0.3 * 1, 0.6 * 6 + 0.4 * 2];
+        const wtp = 0;
+        const nmb = costs.map((cost, i) => wtp * qalys[i] - cost);
+        const result = dt.rollBack({ decisionCriterion: 'nmb', wtp });
+        expect(result.rootExpectedValue.cost).toBe(costs[nmb.indexOf(Math.max(...nmb))]);
+    });
+
+    test('zero WTP yields cost-only incremental NMB', () => {
+        const dt = buildSimpleTree();
+        const incrementalCost = (0.6 * 800 + 0.4 * 6000) - (0.7 * 1000 + 0.3 * 5000);
+        expect(dt.riskProfile({ wtp: 0 }).comparison[0].nmb).toBe(-incrementalCost);
+    });
+
+    test('zero precision remains a valid numeric option', () => {
+        const precision = Math.log10(1); // one-unit rounding has zero decimal places
+        expect(new DecisionTreeEngine({ precision }).precision).toBe(precision);
+    });
+
+    test.each([undefined, true])('Markov life-years exclude death (alive flag %s)', alive => {
+        const dt = new DecisionTreeEngine();
+        dt.createMarkovNode('m', 'Markov', {
+            cycles: 2, states: ['alive', 'dead'], transitions: [[0, 1], [0, 1]],
+            rewards: { alive: { utility: alive === true ? 0 : 0.8, alive }, dead: { utility: 0 } }
+        });
+        dt.setRoot('m');
+        // Beginning-of-cycle alive occupancy is 1, then 0 after certain death.
+        const expectedLYs = 1 * 1 + 0 * 1;
+        expect(dt.rollBack().rootExpectedValue.lys).toBe(expectedLYs);
+    });
+
+    test('zero Markov cycles accrue no rewards', () => {
+        const dt = new DecisionTreeEngine();
+        const cycles = 0;
+        dt.createMarkovNode('m', 'Markov', {
+            cycles, states: ['alive'], transitions: [[1]], rewards: { alive: { cost: 5, utility: 1 } }
+        });
+        dt.setRoot('m');
+        const result = dt.rollBack().rootExpectedValue;
+        expect(result.lys).toBe(cycles * 1);
+        expect(result.cost).toBe(cycles * 5);
+        expect(result.qaly).toBe(cycles * 1);
+        expect(result.utility).toBe(0);
+    });
+});

@@ -1,7 +1,7 @@
 (function(){
  'use strict';
  const manifest=window.AlmMetaPlusManifest,contract=AlmMetaPlusContract,UI=AlmMetaPlusUI;
- const files=manifest.files,fmt=x=>x.toPrecision(12),$=id=>document.getElementById(id);
+ const files=manifest.files,fmt=(x,k)=>/(^|\.)(k|p|df)$/.test(k)&&Number.isInteger(x)?String(x):x.toPrecision(4),$=id=>document.getElementById(id);
  // Freeze clean stylesheet rules and renderer before any validation mutations.
  const draw=UI.plot,host=document.createElement('div');
  host.setAttribute('aria-hidden','true');host.style.cssText='all:initial;position:fixed;left:-100000px;top:0;visibility:visible;pointer-events:none';
@@ -44,7 +44,7 @@
   if(nodes.length!==Object.keys(expected).length)failures.push('number count');
   for(const [k,v]of Object.entries(expected)){
    const matched=nodes.filter(n=>n.dataset.plusNumber===k);
-   if(matched.length!==1||matched[0].textContent!==fmt(v))failures.push(k+' display');
+   if(matched.length!==1||matched[0].textContent!==fmt(v,k))failures.push(k+' display');
    if(typeof getComputedStyle==='function'&&matched.length===1)for(let n=matched[0];n&&n.id!=='alm-plus';n=n.parentElement){const style=getComputedStyle(n);if(style.display==='none'||style.visibility!=='visible'||Number(style.opacity)===0)failures.push(k+' hidden');}
   }
   const held=[...document.querySelectorAll('#plus-results [data-held-label]')];

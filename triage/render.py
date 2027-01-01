@@ -64,7 +64,7 @@ _TIER_TITLES = {
     4: "Tier 4 — Hardening priority",
     3: "Tier 3 — Polish needed",
     2: "Tier 2 — Working",
-    1: "Tier 1 — Validated",
+    1: "Tier 1 — Has tests or a documented exemption (not an R check)",
 }
 
 

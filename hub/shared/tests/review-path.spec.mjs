@@ -26,6 +26,7 @@ test('events and totals: every page offered opens with the studies in it and no 
     const { p, errs: e } = await open(context, l); await expect(p.locator('#alm-review-bar')).toContainText('Tuberculosis, 13 studies');
     if (l.page === 'rob') await expect(p.locator('body')).toContainText('Comstock C');
     else if (l.page === 'grade-sof') await expect(p.locator('table.sof')).toContainText('Tuberculosis');
+    else if (l.page === 'etd') { await expect(p.locator('#t-out tbody tr')).toHaveCount(1); await expect(p.locator('#t-out').getByLabel('Outcome name')).toHaveValue('Tuberculosis'); await expect(p.locator('#t-out').getByLabel('Ratio type')).toHaveValue('OR'); }
     else expect((await p.locator(box).first().inputValue()).trim().split('\n').filter((x) => !/^label,|^study,/.test(x)), l.page).toHaveLength(13);
     await expect(p.locator('#alm-review-bar a').first()).toHaveAttribute('href', /analyse-my-data\/\?review=/); expect(e, l.page).toEqual([]); await p.close();
   }
@@ -95,7 +96,7 @@ for (const ex of ['effect-se', 'effect-ci-hr', 'correlation', 'proportion', 'con
   const n = await page.evaluate(() => window.AlmReview.get('example').k);
   for (const href of await page.$$eval('#next a', (a) => a.map((x) => x.href))) {
     const { p, errs } = await open(context, { href }), t = p.locator('#f-data, #src, #data'); expect(errs, href).toEqual([]);
-    if (!/\/(rob|grade-sof)\//.test(href)) { expect((await t.first().inputValue()).trim().split('\n').filter((x) => !/^label,|^study,/.test(x)), href).toHaveLength(n); await expect(p.locator('[role=alert]:visible, .err:visible, .error:visible').filter({ hasText: /\S/ }), href).toHaveCount(0); }
+    if (!/\/(rob|grade-sof|etd)\//.test(href)) { expect((await t.first().inputValue()).trim().split('\n').filter((x) => !/^label,|^study,/.test(x)), href).toHaveLength(n); await expect(p.locator('[role=alert]:visible, .err:visible, .error:visible').filter({ hasText: /\S/ }), href).toHaveCount(0); }
     await p.close();
   }
 });
@@ -111,4 +112,16 @@ test('the chosen model is what the separate pages show', async ({ page, context 
   await page.locator('#plan-run').click(); await expect(page.locator('#plan-results')).toContainText('0.291 (0.172 to 0.411)');
   o = await open(context, at('gosh')); await expect(o.p.locator('#model')).toHaveValue('FE'); await expect(o.p.locator('#alm-review-bar')).toContainText('common effect, 0.291 (0.172 to 0.411)'); await o.p.close();
   o = await open(context, at('influence')); await expect(o.p.locator('#infest-full')).toContainText('0.2912'); await o.p.close();
+});
+
+test('the assumption sliders open with the review studies loaded and analysed', async ({ page, context }) => {
+  test.setTimeout(120000); const links = await run(page, BCG, 'Tuberculosis'), l = links.find((x) => x.page === 'assumption-sliders');
+  expect(l, 'offered').toBeTruthy();
+  const { p, errs } = await open(context, l);
+  await expect(p.locator('#input-note')).toContainText('Loaded 13 effect rows', { timeout: 20000 });
+  await expect(p.locator('#cards .card, #cards > *').first()).toBeVisible(); expect(errs).toEqual([]);
+  // the page works with the plan's own model, and selection favours the side of the pooled effect (benefit is below 1 here)
+  await expect(p.locator('#method')).toHaveValue('REML'); await expect(p.locator('#favor')).toHaveValue('negative'); await expect(p.locator('#error')).toHaveText('');
+  await expect(p.locator('#result-method')).toContainText('Pooled estimate -0.745'); await expect(p.locator('#result-method')).toContainText('-1.152');
+  await expect(p.locator('#card-selection')).toContainText('affirmative negative results');
 });

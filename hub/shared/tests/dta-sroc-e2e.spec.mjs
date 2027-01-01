@@ -225,11 +225,18 @@ test('pasted data: tabs, header row, comments, CRLF, BOM and no-break spaces are
     await expect(card(page, 'Summary Sp (REML)'), name).toHaveText(GENERIC_SP);
     await expect(notes(page), name).not.toContainText('Analysis blocked');
   }
+  // Columns in R's mada order (TP, FN, FP, TN) under a heading row are read by heading, not by position: the same studies give the same
+  // results as GENERIC, and the page says it rearranged them. (Before, the heading row was refused as a non-count; a table whose
+  // headings are ignored would have swapped FP and FN silently, which is what this case guards against.)
+  await data.fill('study, TP, FN, FP, TN\n' + GENERIC.map(l => { const f = l.split(', '); return [f[0], f[1], f[3], f[2], f[4]].join(', '); }).join('\n'));
+  await expect(card(page, 'k'), 'mada order').toHaveText('7');
+  await expect(card(page, 'Summary Se (REML)'), 'mada order').toHaveText(GENERIC_SE);
+  await expect(card(page, 'Summary Sp (REML)'), 'mada order').toHaveText(GENERIC_SP);
+  await expect(notes(page), 'mada order').toContainText('rearranged by heading');
   const refused = {
     semicolons: [GENERIC.map(l => l.replace(/, /g, ';')).join('\n'), 'Line 1 (Study A;85;10;15;140): missing TP, FP, FN, TN'],
     'decimal count': [['A, 85.5, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
     'unicode minus': [['A, −85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
-    'header in R (mada) column order': ['study, TP, FN, FP, TN\n' + GENERIC.join('\n'), 'Line 1 (study): TP must be a non-negative whole-person count'],
     'no diseased participants': [['A, 0, 10, 0, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP + FN and FP + TN must both be positive'],
     'missing label': [['85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (85): missing TN'],
   };
@@ -560,7 +567,9 @@ test('share link and reload: the address reopens the same data, options, title a
   await expect(card(page, 'Summary Se (ML)')).toHaveText(MADA.IAQ.ml.se);
 });
 
-test('extras: load a reference configuration, fit, export; the JSON equals the screen and changes clear old results', async ({ page }) => {
+// The screen shows the exported value rounded (a value that would show as zero keeps 2 significant figures); the export keeps full precision.
+const rounded = (x, d, isP) => { const s = x.toFixed(d); return +s !== 0 ? s : (x === 0 || (!isP && Math.abs(x) < 1e-12) ? (0).toFixed(d) : x.toPrecision(2)); };
+test('extras: load a reference configuration, fit, export; the JSON equals the screen (rounded) and changes clear old results', async ({ page }) => {
   await open(page);
   await page.locator('#plus-fit').click();
   await expect(page.locator('#plus-error')).toHaveText('Refused: load or enter data first');
@@ -574,8 +583,8 @@ test('extras: load a reference configuration, fit, export; the JSON equals the s
   expect(j.studies).toBe(30);
   expect(j.input).toMatchObject({ method: 'reml', correction: 'all', at: 0, prevalence: 0.1 });
   expect(j.input.rows).toHaveLength(30);
-  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(String(j.coefficients[i][k]));
-  for (const k of ['sens', 'spec', 'positive', 'negative']) await expect(page.locator(`#plus-results [data-value="prediction.${k}"]`)).toHaveText(String(j.prediction[k]));
+  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(rounded(j.coefficients[i][k], 4, k === 'p'));
+  for (const k of ['sens', 'spec', 'positive', 'negative']) await expect(page.locator(`#plus-results [data-value="prediction.${k}"]`)).toHaveText(rounded(j.prediction[k], 3));
   // Bayes: P(D | +) = prev * sens / (prev * sens + (1 - prev) * (1 - spec))
   expect(j.prediction.positive).toBeCloseTo(0.1 * j.prediction.sens / (0.1 * j.prediction.sens + 0.9 * (1 - j.prediction.spec)), 12);
   // any change clears the previous fit until Fit extras is pressed again

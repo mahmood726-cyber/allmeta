@@ -27,7 +27,9 @@
   var qnorm = Rate._dist.qnorm, qt = Rate._dist.qt;
 
   function na(x) { return x == null || x !== x; }
-  function num(x) { return na(x) ? NaN : +x; }
+  // +"" and +"  " are 0: an empty cell was read as the number 0 (an empty SE became SE = 0, a variance of 0 that outranks the CI and the
+  // Newcombe fallback and gives the study unbounded weight). An empty or blank string is a missing value, as null is.
+  function num(x) { return na(x) || (typeof x === "string" && x.trim() === "") ? NaN : +x; }
   function firstOk(arr) { for (var i = 0; i < arr.length; i++) if (!na(arr[i])) return i; return 0; }   // R: which.min(is.na(x))
   function logit(p) { return Math.log(p / (1 - p)); }
   function expit(x) { return 1 / (1 + Math.exp(-x)); }
@@ -43,17 +45,22 @@
   // c = 2 * integral over x > 0 of expit(sqrt(2) * sd * x) * dnorm(x).
   function cFromSdLP(sd) {
     if (na(sd)) return NaN;
-    var total = 0, panels = 48, width = 12 / panels, k = Math.SQRT2 * sd, c0 = 1 / Math.sqrt(2 * Math.PI);
+    // For sd > 1 integrate 1-c with u = sqrt(2)*sd*x. Its transition then has
+    // unit scale even for very large sd; fixed x panels can miss it entirely.
+    // The omitted u > 50 tail is < 2*dnorm(0)*exp(-50)/(sqrt(2)*sd).
+    var complement = sd > 1;
+    var total = 0, panels = 48, width = (complement ? 50 : 12) / panels, k = Math.SQRT2 * sd, c0 = 1 / Math.sqrt(2 * Math.PI);
     for (var p = 0; p < panels; p++) {
       var mid = (p + 0.5) * width, half = width / 2;
       for (var j = 0; j < 10; j++) {
         for (var s = -1; s <= 1; s += 2) {
           var x = mid + s * half * GLX[j];
-          total += GLW[j] * half * expit(k * x) * c0 * Math.exp(-0.5 * x * x);
+          var normalX = complement ? x / k : x;
+          total += GLW[j] * half * expit(complement ? -x : k * x) * c0 * Math.exp(-0.5 * normalX * normalX);
         }
       }
     }
-    return 2 * total;
+    return complement ? 1 - 2 * total / k : 2 * total;
   }
 
   // Variance of a c-statistic from the numbers of participants and events. method 4: Newcombe's
@@ -160,13 +167,13 @@
     var tau2 = method === "FE" || k < 2 ? 0 : Core[TAU[method]](yi, vi);
     var sw = 0, swy = 0, i;
     for (i = 0; i < k; i++) { var w = 1 / (vi[i] + tau2); sw += w; swy += w * yi[i]; }
-    var b = swy / sw, se = Math.sqrt(1 / sw), Q = 0, QE = 0, sw0 = 0, sw0y = 0, sw02 = 0;
-    for (i = 0; i < k; i++) { sw0 += 1 / vi[i]; sw0y += yi[i] / vi[i]; sw02 += 1 / (vi[i] * vi[i]); }
+    var b = swy / sw, se = Math.sqrt(1 / sw), Q = 0, QE = 0, sw0 = 0, sw0y = 0, cross = 0;
+    for (i = 0; i < k; i++) { var w0 = 1 / vi[i]; cross += w0 * sw0; sw0 += w0; sw0y += yi[i] / vi[i]; }
     for (i = 0; i < k; i++) { Q += Math.pow(yi[i] - b, 2) / (vi[i] + tau2); QE += Math.pow(yi[i] - sw0y / sw0, 2) / vi[i]; }
     var crit;
     if (test === "knha" && k > 1) { se = Math.sqrt(Q / (k - 1) / sw); crit = qt((1 + level) / 2, k - 1); }
     else crit = qnorm((1 + level) / 2);
-    var s2 = k > 1 ? (k - 1) * sw0 / (sw0 * sw0 - sw02) : NaN;
+    var s2 = k > 1 ? (k - 1) / (2 * (cross / sw0)) : NaN;
     var out = { b: b, se: se, tau2: tau2, k: k, QE: QE, method: method, test: test, level: level,
       I2: method === "FE" ? (QE > 0 ? Math.max(0, 100 * (QE - (k - 1)) / QE) : 0) : 100 * tau2 / (tau2 + s2),
       ciLb: b - crit * se, ciUb: b + crit * se, piLb: NaN, piUb: NaN };

@@ -838,9 +838,9 @@
     var Q = 0;
     for (var i = 0; i < k; i++) Q += w[i] * (yi[i] - muFE) * (yi[i] - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
+    var denom = /* dl-scale:96ba47c277 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
     if (denom <= 1e-12) return 0;
-    return Math.max(0, (Q - (k - 1)) / denom);
+    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (k - 1)) / denom));
   }
 
   // ----- Inference --------------------------------------------------------

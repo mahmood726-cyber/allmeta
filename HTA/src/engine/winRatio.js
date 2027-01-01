@@ -187,8 +187,9 @@ class WinRatioEngine {
         }
 
         // Time-to-event outcome
-        const tEvent = treatmentOutcome.event ?? 0;
-        const cEvent = controlOutcome.event ?? 0;
+        // Administrative censoring changes both the time and event indicator.
+        const tEvent = (treatmentOutcome.time ?? followUp) <= followUp ? (treatmentOutcome.event ?? 0) : 0;
+        const cEvent = (controlOutcome.time ?? followUp) <= followUp ? (controlOutcome.event ?? 0) : 0;
         const tTime = Math.min(treatmentOutcome.time ?? followUp, followUp);
         const cTime = Math.min(controlOutcome.time ?? followUp, followUp);
 

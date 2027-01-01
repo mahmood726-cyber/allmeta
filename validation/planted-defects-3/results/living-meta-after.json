@@ -1,0 +1,769 @@
+{
+  "id": "living-meta",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "4114cac96dbd22a7afc93247a18e1656008a6643737e1974faff99d0b7fcc7f8",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+    "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+    "hub/shared/tests/unit/living-meta-real-corpus.test.mjs",
+    "hub/shared/tests/unit/living-meta-r-audit5.test.mjs",
+    "hub/shared/tests/unit/living-meta-tails.test.mjs",
+    "hub/shared/tests/unit/living-meta-pcurve.test.mjs",
+    "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs",
+    "hub/shared/tests/unit/dl-small-k.test.mjs",
+    "hub/shared/tests/unit/h001-dominant-i2.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs": "95697f456a8a7a2ee2b49746e8625430261b013ef6b1991b1f182839b2ec5b4b",
+    "hub/shared/tests/unit/living-meta-r-validation.test.mjs": "da7272ce0e6ed1d42aa4baaefa05d7d2b2b51164a3a43760448818371a55898e",
+    "hub/shared/tests/unit/living-meta-real-corpus.test.mjs": "e2e564f871c2c5c5eb2d55527b14f7939cae73a1a83fb109a5bbb1b6332156fe",
+    "hub/shared/tests/unit/living-meta-r-audit5.test.mjs": "18599aa6ad42f44e63e88504c3b03e15ef689a0f67e878eac28ce576a7e8e5a8",
+    "hub/shared/tests/unit/living-meta-tails.test.mjs": "56b3626d3f7eb23a10e01a6fbba14d61cf42be36c1e4769e6c1bf560c6a2dd79",
+    "hub/shared/tests/unit/living-meta-pcurve.test.mjs": "22efb458fdc473a2b0e80f398b32652a8479c9142783362fe57ab80e86f7f22a",
+    "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs": "669ebbec5a83dadb5d691ca8c81749d843e93e15a8421317a16fa1cd403c0df4",
+    "hub/shared/tests/unit/dl-small-k.test.mjs": "53b10b1cf8f61f7d892d9b9bdb273564c2af3dc52062fbe6f7c6bd2c1e0f3abf",
+    "hub/shared/tests/unit/h001-dominant-i2.test.mjs": "9fb305c2f88317ac2521dad5f5d062736732a0332e1a757d2d36403e5e1cf004"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 325,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "df55aeb746fa541607d53d16bc8c61b7364195fb61253942cd25f5986eb6bbc9"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 12,
+        "skipped": 0,
+        "tapSha256": "d0f9f4bd5a64b988759132f1459fe1d518de8adf2c4722ec57619daf1a11a9c1"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-real-corpus.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "453a39a501379aedeff0997003356282e254bb29f3993da770d98d269d2b00f2"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-r-audit5.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "e7c69e2d03a2faf9b989149909d0076680b9701c8e1b221d3bddf5427b0003cc"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-tails.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "d5222aefb142dfbf79a7e5cbb3f15023f734f1535d347e57139e9db501a0d4ff"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-pcurve.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "24725bad2dfbf38977be1cbe769e8ab0a57bf52bc8e82d273403a557e00f51e2"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "45136a11c99903bbb0dab4a195e524c756e7e53a874d63232407203894a7398b"
+      },
+      {
+        "file": "hub/shared/tests/unit/dl-small-k.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 266,
+        "skipped": 0,
+        "tapSha256": "fc94d899d443d7a8910d0826b5102b33a432c23c93c9051819b4b31ad665685e"
+      },
+      {
+        "file": "hub/shared/tests/unit/h001-dominant-i2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 24,
+        "skipped": 0,
+        "tapSha256": "8dba356e407597602f876adf95be577fd1f7904c204dcc8fc7facda8155a360d"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 1,
+    "skipped": 0,
+    "tapSha256": "cdbca25e399e3a8c6f37df2fe51c1cd9b20db8dd45c6795d6128d2a80ee40c60"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 1482,
+      "context": "    const Q = w.reduce((sum, wi, i) => sum + wi * (yi[i] - thetaFE) ** 2, 0);",
+      "from": "** 2",
+      "to": "** 1",
+      "review": "Signed residuals instead of Q squares.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+        "not ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta",
+        "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "52b15a809a098290c520f45e004dda23efdb44ea726e3598427ec3c597146413"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+            "not ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta",
+            "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "ae4f5349ba30dd8b47804bfd1806d7f6edf0c36ab60c68ca77a3774324a6ee4a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 1483,
+      "context": "    const df = k - 1;",
+      "from": "k - 1",
+      "to": "k",
+      "review": "Wrong heterogeneity degrees of freedom.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+        "not ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta",
+        "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "1e4f9b75b70cd01eb47c262d1b7cee3b354a861cec32931a8460befa8793f3d2"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+            "not ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta",
+            "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "86380cd537ff161d9fa9576d0619c6c4652d11849731bc820b8f6c4cd5acb0e5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 1506,
+      "context": "    const I2 = Q > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;",
+      "from": "Math.max(0,",
+      "to": "Math.min(0,",
+      "review": "Wrong I-squared truncation.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "43710ac8e321f2906f67bfa2e5e3c042bd40e2a046f5ede610a9fa7c9d96c9fe"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "60d11d54feb6c2b037a991bab6085295fa70b267bc387b26290ade8f2d143de8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 1544,
+      "context": "    const tau2 = Math.max(0, (Q - df) / C);",
+      "from": "Q - df",
+      "to": "Q + df",
+      "review": "Wrong DL heterogeneity numerator.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "6f6e5a272a0aef4077518f66fea3972b5bedf2ae52eedf0a6da47bb781b6c961"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 1547,
+      "context": "    const wRE = vi.map(v => 1 / (v + tau2));",
+      "from": "v + tau2",
+      "to": "v - tau2",
+      "review": "Subtract heterogeneity from variance.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+        "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "09bfc1f81d185b9e8576491e1de4735ce8a017d2437568a97e1859eec151f4c7"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()",
+            "not ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "fc297b2987a5100b8e609c2270300e6d7bb60df8e248fd47fd1e969d2364ba1f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 1550,
+      "context": "    const se = Math.sqrt(1 / sumWRE);",
+      "from": "1 / sumWRE",
+      "to": "sumWRE",
+      "review": "Invert pooled standard error.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "7adfca6322069b0ef553a36e5a78eb02451e7a9d8365fd2720caf410cdff07ad"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 1537,
+      "context": "    if (k === 1) {",
+      "from": "k === 1",
+      "to": "k === 2",
+      "review": "Wrong single-study branch.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "5ad5b6f7c0294fb749e3addf22f0ae45f3be333f275207d06a21090cf21ebe55"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 1653,
+      "context": "    const pi = (core && res.k >= 2) ? core.predictionInterval({ mu: res.estimate, se: res.se, tau2: res.tau2, k: res.k }, level) : null;",
+      "from": "res.k >= 2",
+      "to": "res.k > 2",
+      "review": "Omit valid two-study prediction interval.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "e36428db09fffa6499cb07700ee0b3a6a4b82f0a61eb57c345fa95bb13c03ea3"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+        ],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "07654135b916293cf382456a15b173c042fc963269064a287b2fd99864ba1c6e"
+      }
+    },
+    {
+      "id": "M09",
+      "line": 1653,
+      "context": "    const pi = (core && res.k >= 2) ? core.predictionInterval({ mu: res.estimate, se: res.se, tau2: res.tau2, k: res.k }, level) : null;",
+      "from": "k: res.k",
+      "to": "k: res.k - 1",
+      "review": "Pass k-1 to engine, producing t_(k-2) instead of t_(k-1).",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "aeb1b337390bb44dfd683eaa6564e1802bea7493eacf8626c51f59218fe6dbc2"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+        ],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "4d73fcfc7292a73d2f31e3a823b6a7188dd5a31d30b84d0afd465c8ff01b9c1e"
+      }
+    },
+    {
+      "id": "M10",
+      "line": 1656,
+      "context": "    res.pi_df = pi ? res.k - 1 : null;",
+      "from": "res.k - 1",
+      "to": "res.k - 2",
+      "review": "Misreport prediction-interval degrees of freedom.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "1b5c6228abc49df91575b8a2ff1eb54d939ee80ddddfbed49265434639144bcf"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI"
+        ],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "978e05ffba049507c64ba376f2e632f8424059390b180fe5ee0855f70a6e20a1"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 1687,
+      "context": "    const df = n1 + n2 - 2;",
+      "from": "n1 + n2 - 2",
+      "to": "n1 + n2",
+      "review": "Wrong SMD pooled degrees of freedom.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "61d1b19f829dcc1ef93310ea3652b0e98e559b9e63a2a3f818d0d79879f13c20"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "fff92f30ff1583e0b00a3e8153ab602656e1c0106cb36afce5c90da7bc0e8d06"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 1689,
+      "context": "    const d = (m1 - m2) / sp;",
+      "from": "m1 - m2",
+      "to": "m2 - m1",
+      "review": "Swap SMD arm direction.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "3f6792de711b04961ff615bd8fb3b7348bc800f5d9c30342aa08ac6bced830bc"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "1e3a7bf4f5b80ef974839ad307185f9a694add9682f4e9e02f2db69916a67fb3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 1691,
+      "context": "    const g = d * J;",
+      "from": "d * J",
+      "to": "d / J",
+      "review": "Invert Hedges correction.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "a30baaaf6c7d57df6aa87e38ab6ea917bcc6fb09efbe1761b0a21559a8a7248b"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "81494e7b62c2c8ebe39272ddc30bbb29e5217799311d3bfe99ef35e8cb36b50b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 1708,
+      "context": "    const logOR = Math.log((aa * dd) / (bb * cc_));",
+      "from": "(aa * dd) / (bb * cc_)",
+      "to": "(bb * cc_) / (aa * dd)",
+      "review": "Swap odds-ratio direction.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "d13d76e3504a9698b57ce94fc8397079582362132dea3a43d3d0add40a5732f0"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "0ce43e3cead098eb00edc54a31b4287309cbc4546e84e2ccae84b834d11e3733"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 1704,
+      "context": "    const needsCorrection = a === 0 || b === 0 || c === 0 || d === 0;",
+      "from": "a === 0 || b === 0 || c === 0 || d === 0",
+      "to": "false",
+      "review": "Drop OR continuity correction.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "aa27499f6355a97a929638875f9a0862e05d566aae7c8f18bb87a9326781f67b"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "7ffda146b8aaf418c714041826ff17dc5114b1e9afe5b6a90c22935185d7d3ce"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 1722,
+      "context": "    const nn1 = n1 + (needsCorrection ? 2 * cc : 0);",
+      "from": "2 * cc",
+      "to": "cc",
+      "review": "Add correction to only one treatment cell total.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "044ccd144fccce28bb5e1b8e93b6ad82482f25046ca47a833fac667b4057ae51"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "414151d1e57298e9406fbfdaa57766d124ea005579c7bc5656a60f75409624d5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 1726,
+      "context": "    const logRR = Math.log(p1 / p2);",
+      "from": "p1 / p2",
+      "to": "p2 / p1",
+      "review": "Swap risk-ratio arms.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "34f95fa7d7e8a009f322fde5babf122f0e9ee242bd9d11df618d6e52720d50f9"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "203b2c1c8f2ce801e8d0c8f124eabfd2a1f6474312faf6bdaa26e2deafc2040b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 1743,
+      "context": "    const rd = p1 - p2;",
+      "from": "p1 - p2",
+      "to": "p2 - p1",
+      "review": "Swap risk-difference arms.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "09295452145053f3f685c68299b50da3138b81e65b6a9f0eafaa15303025a152"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "d915fe3058595c15013ad0aa36f8557f1966d6fdec8b13b1e1f710a04e183732"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 1754,
+      "context": "    const variance = 1 / (n - 3);",
+      "from": "n - 3",
+      "to": "n - 2",
+      "review": "Wrong Fisher-z variance degrees of freedom.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "04ae020fa7589e1e6c3364f94193a1fa07a87fc1e785cb55dcc725c274e18ca3"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "fd1a598a7774dedd65e91cf05e69be4827d114c2ad1a4bbb4b7e1678d96b551a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 1753,
+      "context": "    const z = 0.5 * Math.log((1 + r) / (1 - r));",
+      "from": "0.5",
+      "to": "1",
+      "review": "Double Fisher-z effect.",
+      "killed": true,
+      "failures": [
+        "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "64359ed58576263fd44a41679559f0ecd2715fe3c3f9c696c4a4578c590e92ce"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-meta-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR"
+          ],
+          "tests": 12,
+          "skipped": 0,
+          "tapSha256": "6848912f37a21eda66d3be3ac381f06caeb36d115cb71a09627b2b587602b7cc"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

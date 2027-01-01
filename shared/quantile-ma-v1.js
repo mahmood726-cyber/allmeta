@@ -74,6 +74,7 @@
     if (qs.length < 2) return { ok: false, error: "need ≥2 quantiles" };
     if (studies.length < 2) return { ok: false, error: "need ≥2 studies" };
 
+    var excluded = [];
     var profile = qs.map(function (q, j) {
       var yi = [], vi = [];
       studies.forEach(function (s) {
@@ -81,6 +82,7 @@
         // effect of 0, which also produced a prediction interval from one real study (round 2).
         var e = _num((s.est || [])[j]), se = _num((s.se || [])[j]);
         if (isFinite(e) && isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
+        else excluded.push({ label: s.label === undefined ? null : s.label, quantile: q, reason: !isFinite(e) ? "missing or non-numeric effect" : "missing, non-numeric or non-positive SE" });
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
       // pi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2); null for k < 2 (Cochrane Handbook v6.5).
@@ -94,19 +96,26 @@
     if (usable.length >= 2) {
       var theta = usable.map(function (r) { return r.est; });
       var V = usable.map(function (r) { return r.se * r.se; });
-      var q = theta.length, m = q - 1;
-      var d = []; for (var a = 0; a < m; a++) d.push(theta[a + 1] - theta[a]);   // adjacent diffs
-      var M = []; for (var aa = 0; aa < m; aa++) { M[aa] = []; for (var bb = 0; bb < m; bb++) M[aa][bb] = 0; }
-      for (aa = 0; aa < m; aa++) {
-        M[aa][aa] = V[aa] + V[aa + 1];
-        if (aa + 1 < m) { M[aa][aa + 1] = -V[aa + 1]; M[aa + 1][aa] = -V[aa + 1]; }
+      var m = theta.length - 1;
+      // For diagonal V, the adjacent-contrast Wald test equals weighted residual Q
+      // about the common mean. Avoid inverting the ill-conditioned contrast matrix.
+      if (theta.some(function (v) { return !isFinite(v); }) ||
+          V.some(function (v) { return !(v > 0) || !isFinite(v); })) {
+        return { ok: false, error: "Cannot compute the profile Wald test: nonfinite estimates or invalid pooled variances." };
       }
-      var Mi = _inv(M);
-      if (Mi) {
-        var W = 0;
-        for (aa = 0; aa < m; aa++) for (bb = 0; bb < m; bb++) W += d[aa] * Mi[aa][bb] * d[bb];
-        wald = { statistic: W, df: m, p: chi2sf(W, m) };
+      var vmin = Math.min.apply(null, V), origin = theta[V.indexOf(vmin)];
+      var sw = 0, sy = 0;
+      for (var a = 0; a < theta.length; a++) {
+        var w = vmin / V[a]; // scaled precision; centering preserves small differences
+        sw += w; sy += w * (theta[a] - origin);
       }
+      var center = sy / sw, W = 0;
+      for (a = 0; a < theta.length; a++) {
+        var z = ((theta[a] - origin) - center) / usable[a].se;
+        W += z * z;
+      }
+      if (!isFinite(W)) return { ok: false, error: "Cannot compute the profile Wald test: numerical overflow." };
+      wald = { statistic: W, df: m, p: chi2sf(W, m) };
     }
 
     var hte = wald && wald.p < 0.05;
@@ -116,7 +125,9 @@
         ? "HTE detected: the QTE profile is NOT flat (Wald χ²=" + wald.statistic.toFixed(2) + ", df=" + wald.df + ", p=" + wald.p.toFixed(4) + ") — the treatment effect varies across the outcome distribution; a single pooled effect masks who benefits. (Conservative test: a positive result is robust.)"
         : "No evidence of HTE across quantiles (Wald χ²=" + wald.statistic.toFixed(2) + ", p=" + wald.p.toFixed(4) + ") — the QTE profile is consistent with a constant effect (but the diagonal-covariance test is conservative, so this is not proof of homogeneity).";
 
-    return { ok: true, profile: profile, wald: wald, hte: hte, verdict: verdict };
+    // A study with a missing value at a quantile is left out of that quantile only; the list names it, so a smaller k is never a surprise.
+    var warnings = excluded.length ? [excluded.length + " study value(s) were left out because the effect or SE was missing or not a number: " + excluded.slice(0, 6).map(function (x) { return (x.label === null ? "a study" : x.label) + " at quantile " + x.quantile; }).join("; ") + (excluded.length > 6 ? "; and " + (excluded.length - 6) + " more" : "") + "."] : [];
+    return { ok: true, profile: profile, wald: wald, hte: hte, verdict: verdict, excluded: excluded, warnings: warnings };
   }
 
   var api = { analyze: analyze, _chi2sf: chi2sf, _inv: _inv };

@@ -159,7 +159,7 @@
     if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (k < 2) tau2 = NaN;
-    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:69b1a4334a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else { var C = core(); tau2 = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[tauM](yi, vi); }
     var H = k >= 2 ? Math.max(1, Math.sqrt(Q / df)) : NaN, I2 = k >= 2 ? (H * H - 1) / (H * H) : NaN;
     var t2 = isFinite(tau2) ? tau2 : 0, w = vi.map(function (v) { return 1 / (v + t2); }), swr = 0, swry = 0;
@@ -216,18 +216,23 @@
 
   function g(v) { return typeof v === 'number' ? (isFinite(v) ? String(v) : (isNaN(v) ? 'NA' : (v > 0 ? 'Inf' : '-Inf'))) : String(v); }
   function q(s) { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-  function csv(r) {
+  // scale: the "show rates per" multiplier chosen on the page (rates only); the *.natural columns are exported on that
+  // scale and the unit column says so, so the file matches the screen. Absent or 1 = per one unit of person-time.
+  function csv(r, scale) {
     var rate = r.type === 'rate';
-    var out = [['row', 'label'].concat(rate ? ['events', 'time'] : ['n', 'mean', 'sd']).concat(['TE', 'seTE', 'lower', 'upper', 'estimate.natural', 'lower.natural', 'upper.natural', 'weight.common.pct', 'weight.random.pct', 'note'])];
+    var k = rate && typeof scale === 'number' && isFinite(scale) && scale > 0 ? scale : 1;
+    var unit = rate ? (k === 1 ? 'events per unit of person-time' : 'events per ' + k + ' units of person-time') : 'mean';
+    var nat = function (v) { return g(typeof v === 'number' ? v * k : v); };
+    var out = [['row', 'label'].concat(rate ? ['events', 'time'] : ['n', 'mean', 'sd']).concat(['TE', 'seTE', 'lower', 'upper', 'estimate.natural', 'lower.natural', 'upper.natural', 'weight.common.pct', 'weight.random.pct', 'note', 'unit'])];
     var pad = rate ? ['', ''] : ['', '', ''];
     r.studies.forEach(function (s) {
-      out.push(['study', q(s.label)].concat(rate ? [s.events, s.time] : [s.n, s.mean, s.sd]).concat([g(s.te), g(s.se), g(s.lower), g(s.upper), g(s.display.est), g(s.display.lower), g(s.display.upper), g(s.wCommonPct), g(s.wRandomPct), s.incr ? '0.5 added' : '']));
+      out.push(['study', q(s.label)].concat(rate ? [s.events, s.time] : [s.n, s.mean, s.sd]).concat([g(s.te), g(s.se), g(s.lower), g(s.upper), nat(s.display.est), nat(s.display.lower), nat(s.display.upper), g(s.wCommonPct), g(s.wRandomPct), s.incr ? '0.5 added' : '', unit]));
     });
     var d = r.display;
-    out.push(['common', ''].concat(pad).concat([g(r.common.te), g(r.common.se), g(r.common.lower), g(r.common.upper), g(d.common), g(d.commonLower), g(d.commonUpper), '', '', r.sm]));
-    out.push(['random (' + r.tauMethod + '; ' + r.ci + ')', ''].concat(pad).concat([g(r.random.te), g(r.random.se), g(r.random.lower), g(r.random.upper), g(d.random), g(d.randomLower), g(d.randomUpper), '', '', 'df ' + g(r.random.df)]));
-    out.push(['prediction interval', ''].concat(pad).concat(['', '', g(r.predict.lower), g(r.predict.upper), '', g(d.predictLower), g(d.predictUpper), '', '', 't df ' + r.predict.df]));
-    out.push(['heterogeneity', ''].concat(pad).concat(['', '', '', '', '', '', '', '', '', 'Q ' + g(r.Q) + '; df ' + r.dfQ + '; p ' + g(r.pQ) + '; tau2 ' + g(r.tau2) + '; I2 ' + g(r.I2) + '; H ' + g(r.H)]));
+    out.push(['common', ''].concat(pad).concat([g(r.common.te), g(r.common.se), g(r.common.lower), g(r.common.upper), nat(d.common), nat(d.commonLower), nat(d.commonUpper), '', '', r.sm, unit]));
+    out.push(['random (' + r.tauMethod + '; ' + r.ci + ')', ''].concat(pad).concat([g(r.random.te), g(r.random.se), g(r.random.lower), g(r.random.upper), nat(d.random), nat(d.randomLower), nat(d.randomUpper), '', '', 'df ' + g(r.random.df), unit]));
+    out.push(['prediction interval', ''].concat(pad).concat(['', '', g(r.predict.lower), g(r.predict.upper), '', nat(d.predictLower), nat(d.predictUpper), '', '', 't df ' + r.predict.df, unit]));
+    out.push(['heterogeneity', ''].concat(pad).concat(['', '', '', '', '', '', '', '', '', 'Q ' + g(r.Q) + '; df ' + r.dfQ + '; p ' + g(r.pQ) + '; tau2 ' + g(r.tau2) + '; I2 ' + g(r.I2) + '; H ' + g(r.H), unit]));
     return out.map(function (x) { return x.join(','); }).join('\n') + '\n';
   }
 
@@ -244,7 +249,7 @@
   function install(doc) {
     var $ = function (id) { return doc.getElementById(id); };
     var panel = $('alm-single'); if (!panel || panel.__saInstalled) return; panel.__saInstalled = true;
-    var last = null;
+    var last = null, lastScale = 1;
     function type() { return $('sa-type').value; }
     function setType() {
       var t = type(), sel = $('sa-sm'); sel.innerHTML = '';
@@ -295,14 +300,14 @@
       $('sa-rcall').textContent = rCall(parsed.rows, opts);
       $('sa-out').hidden = false; $('sa-csv').disabled = false;
       $('sa-status').textContent = 'Pooled ' + r.k + ' stud' + (r.k === 1 ? 'y' : 'ies') + ': ' + SM_LABEL[r.sm].replace(/, meta default/, '') + ', shown as ' + unit + '; random effects with τ² ' + r.tauMethod + '.';
-      last = r;
+      last = r; lastScale = scale;
     }
     setType();
     $('sa-run').addEventListener('click', run);
     $('sa-example').addEventListener('click', function () { $('sa-data').value = api.EXAMPLES[type()]; clear('Example loaded. Press "Pool" to calculate.'); });
     $('sa-csv').addEventListener('click', function () {
       if (!last) return;
-      var blob = new Blob([csv(last)], { type: 'text/csv' }), a = doc.createElement('a');
+      var blob = new Blob([csv(last, lastScale)], { type: 'text/csv' }), a = doc.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'single-' + last.type + 's.csv'; doc.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
     });

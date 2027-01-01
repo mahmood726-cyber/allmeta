@@ -1,5 +1,7 @@
 # Analyse my data
 
+Copy link shares the entered table, effect measure and plan last saved with the outcome (within size limits); anyone with the address can read the data, and opening it repeats the checks and lets them rerun the plan.
+
 A front door for people who do not know which of the ~150 pages to open. Paste or drop a spreadsheet; the page:
 
 1. recognises the kind of data (binary events/totals, mean/SD/n, effect + SE, effect + confidence limits for OR/RR/HR, correlations, single proportions, diagnostic TP/FP/FN/TN, network arms, dose-response),
@@ -39,7 +41,7 @@ Paste text from a study's paper and `shared/source-check.js` shows, for each num
 ## Limits (v1)
 - Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. See "Your review" below for which other pages receive the data.
 - Column recognition is by header name; when a name is unusual the reader matches the columns by hand (see below).
-- No RevMan file import (`.rm5`); RevMan Web's CSV export is read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
+- RevMan `.rm5`, `.rm6` and `.revman` XML files (including ZIP-wrapped files) use `shared/revman-reader.js`. Choose one comparison, outcome and subgroup; dichotomous counts or continuous means/SDs/sample sizes become the existing table input, with study names and years. ZIP archives offer outcomes from every review document, labelled by file and review title; exclusion counts span the archive. Non-review XML files are counted and named separately. Arm 1 is treatment and arm 2 control, as stated in the import note. Subgroups are not merged. Counts and reasons identify rows left out, including generic inverse-variance and O-E/variance outcomes and incomplete rows. Unrecognised analysis elements ending in `_OUTCOME` or `_DATA` are counted and named in the “Not carried over” note; data nodes count as excluded rows, while outcome containers are reported separately. RevMan model settings and pooled results are not imported; review the analysis plan. RevMan Web's CSV export is also read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
 
 ## Which numbers to double-check first
@@ -62,3 +64,7 @@ Paste the earlier version of the same table. `shared/what-changed.js` matches st
 - Not yet connected: network and dose-response pages, risk of bias and certainty coming back into the report, search and screening.
 
 Code: `shared/review-path.js` (store, list of pages, filling a page), `shared/plan-package.js` (the zip), `analyse-my-data/review.js` (the panels). To connect another page, add one entry to `PAGES` and the script tag to that page.
+
+Extra numeric columns support exploratory one-moderator REML meta-regression (Knapp-Hartung); text categories support separate REML subgroup fits and normal-theory inverse-variance Q-between (not the common-tau2 moderator test). These observational tests have low power with fewer than 10 studies; constant/collinear moderators, fewer than 3 usable values, and singleton subgroups are refused. BCG latitude and Hackshaw examples are checked against fresh metafor at 1e-6 in `hub/shared/tests/unit/analyse-moderators-r-validation.R` and its frozen JSON. The quick-analysis R download includes all candidate columns in isolated scopes; the five-number R check, saved plan and report retain their existing main-analysis scope.
+
+A column with any numeric values remains a regression candidate even when other cells contain text; when such a column repeats its values (phase 2, 2/3, 3) it is offered as groups as well. Missing or non-numeric moderator cells exclude only those rows from that regression; the page lists the count, original data-row numbers, study labels and reasons, including when fewer than three usable rows remain. Entirely missing columns remain selectable so the refusal can be explained. The synthetic mixed-value regression fixture and native metafor reference are in `hub/shared/tests/unit/analyse-moderators-invalid-r.R` and its frozen JSON.

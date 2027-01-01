@@ -26,7 +26,7 @@
     cd: 'Kronthaler F, Held L. Confidence-distribution Edgington random-effects meta-analysis. arXiv:2510.12301 (title as listed on arXiv should be checked before submission).'
   };
   var MEAS = { OR: 'odds ratios', RR: 'risk ratios', RD: 'risk differences', HR: 'hazard ratios', MD: 'mean differences', SMD: "standardised mean differences (Hedges' g)",
-    ZCOR: "Fisher's z-transformed correlations", PLO: 'logit-transformed proportions', GEN: 'the supplied effect sizes' };
+    ZCOR: "Fisher's z-transformed correlations", PLO: 'logit-transformed proportions', PRAW: 'untransformed proportions', PFT: 'Freeman-Tukey double-arcsine transformed proportions', GEN: 'the supplied effect sizes' };
   var EST = { REML: ['restricted maximum likelihood (REML)', 'reml'], DL: ['the DerSimonian-Laird method', 'dl'], PM: ['the Paule-Mandel method', 'pm'], ML: ['maximum likelihood', null], SJ: ['the Sidik-Jonkman method', null], HE: ['the Hedges method', null] };
 
   function num(x, d) { return (typeof x === 'number' && isFinite(x)) ? x.toFixed(d == null ? 2 : d) : null; }
@@ -97,8 +97,12 @@
       // Two decimals, more for a narrow interval: an HR of 0.996 (0.992 to 0.9995) read "1.00 (95% CI 0.99 to 1.00)" and an
       // effect of 0.0012 (0.0006 to 0.0018) "0.00 (95% CI 0.00 to 0.00)". A width below 0.05 is shown with two figures.
       var width = Math.abs(onScale(r.hi) - onScale(r.lo));
-      var dp = width > 0 && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : 2;
-      var f = function (x) { var v = onScale(x); return bt && v !== 0 && Math.abs(v) < 0.001 && isFinite(v) ? v.toPrecision(2) : num(v, Math.max(dp, bt ? 3 : 2)); };
+      var dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(onScale(r.lo)), Math.abs(onScale(r.hi))) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : 2;
+      var scaleMag = Math.max(Math.abs(onScale(r.lo)), Math.abs(onScale(r.hi)), Math.abs(onScale(r.estimate)));
+      // A limit strictly on one side of the null must not be printed AS the null (1.00 to 1.28): add decimals until it is not.
+      var nv = bt ? (r.backTransform === 'fisher' ? 0 : null) : (logScale && r.onLogScale ? 1 : 0), cl = onScale(r.lo), ch = onScale(r.hi);
+      if (nv !== null && isFinite(cl) && isFinite(ch) && (cl > nv || ch < nv)) { while (dp < 15 && (Number(cl.toFixed(dp)) === nv || Number(ch.toFixed(dp)) === nv)) dp++; }
+      var f = function (x) { var v = onScale(x); if (isFinite(v) && v !== 0 && Math.abs(v) < 1e-12 * scaleMag) v = 0; return bt && v !== 0 && Math.abs(v) < 0.001 && isFinite(v) ? v.toPrecision(2) : num(v, Math.max(dp, bt ? 3 : 2)); };
       var label = bt ? (r.backTransform === 'fisher' ? 'correlation' : 'proportion') : (meas && meas !== 'GEN' ? meas : 'effect');
       results = (k >= 1 ? 'Across ' + (spec.countText || k + ' studies') + ', the pooled ' : 'The pooled ') + label + ' was ' + f(r.estimate) + ' (95% CI ' + f(r.lo) + ' to ' + f(r.hi) + ')' +
         (has(r.tau2) ? '; tau-squared ' + (r.tau2 > 0 && r.tau2 < 0.0005 ? r.tau2.toPrecision(2) : num(r.tau2, 3)) + (bt ? ' (on the ' + (r.backTransform === 'fisher' ? "Fisher's z" : 'logit') + ' scale)' : '') : '') + (has(r.I2) ? ', I-squared ' + num(r.I2, 0) + '%' : '') +

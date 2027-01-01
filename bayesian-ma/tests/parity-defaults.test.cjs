@@ -8,7 +8,8 @@ test('default source and outputs remain byte-identical after removing only opt-i
  const current=fs.readFileSync(require.resolve('../index.html'),'utf8');
  const base=current.replace(/<!-- P47 opt-in start -->\r?\n[\s\S]*?<!-- P47 opt-in end -->\r?\n/,'');
  assert.notEqual(base,current);
- assert.equal(crypto.createHash('sha256').update(base.replace(/\r\n/g,'\n')).digest('hex'),'864573a0223655f7af19b659c76092c2ead926694af791f49a1b1c900910d8bd');
+ // Refrozen for the reporting script tags and begin/capture hooks only. Numeric fixtures are unchanged.
+ assert.equal(crypto.createHash('sha256').update(base.replace(/\r\n/g,'\n')).digest('hex'),'4a003de6ad229c4f347f010d79902f17ddf615e3bbe5c094f13043cad3020c24');
  for(const data of [null,D.toForestPlotText(D.get('bcg'))]) {
   const a=load(base),b=load(current);
   if(data) {a.el('f-data').value=data;b.el('f-data').value=data; a.api.render();b.api.render();}

@@ -167,8 +167,8 @@
           }
           // No absolute cutoff on the denominator: with large variances (effects of order 1e8, so weights of order
           // 1e-16) "denom > 1e-12" set the bias variance to 0 whatever the data said. The same fix _tau2_DL has.
-          var denomI = swI - sw2I / swI;
-          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
+          var denomI = /* dl-scale:d8a42e8b59 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(ipds.map(function (r) { return 1 / (r.vi + tau2Rct); }), swI);
+          sigma2Ipd = denomI > 0 ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;
         }
       }
 
@@ -188,8 +188,8 @@
             var wmm = 1 / (obs[mm].vi + tau2Rct);
             Qo += wmm * (resO[mm] - deltaObs) * (resO[mm] - deltaObs);
           }
-          var denomO = swO - sw2O / swO;
-          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
+          var denomO = /* dl-scale:b97be3701c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(obs.map(function (r) { return 1 / (r.vi + tau2Rct); }), swO);
+          sigma2Obs = denomO > 0 ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;
         }
       }
 

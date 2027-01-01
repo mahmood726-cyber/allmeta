@@ -36,11 +36,11 @@ test('keyboard user gets six rows equal to rma(); frozen output and the CI panel
     const ci = (await page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="ci"]`).getAttribute('data-value')).split(' ').map(Number);
     close(ci[0], f['ci.lb'], tol); close(ci[1], f['ci.ub'], tol);
   }
-  // the iterated estimators: the tau^2 column is what rma() prints by default; the limit beside it is Paule-Mandel
+  // the iterated estimators: the tau^2 column uses the variance-scaled stopping tolerance; the limit beside it is Paule-Mandel
   for (const m of ['DLIT', 'SJIT']) {
-    close(await value(page, m, 'tau2'), fit('bcg', m, '', 'default').tau2, 1e-9);
+    close(await value(page, m, 'tau2'), fit('bcg', m, '', 'tight').tau2, 1e-6);
     close(await value(page, m, 'limit'), fit('bcg', 'PM').tau2, 1e-7);
-    await expect(page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="limit"]`)).toContainText(/R stops after \d+ iterations/);
+    await expect(page.locator(`#t2m-body tr[data-method="${m}"] td[data-key="limit"]`)).toContainText(/Stops after \d+ iterations/);
   }
   await expect(page.locator('#t2m-body tr[data-method="GENQ"] th')).toHaveText('GENQ (1/SE)');
   await expect(page.locator('#t2m-body tr[data-method="GENQ"] td[data-key="notes"]')).toContainText('weighted by the same weights');
@@ -76,13 +76,13 @@ test('other weights: GENQ with equal weights is the page\'s HE and with 1/varian
   await expect(page.locator('#t2m-status')).toHaveText('Six more τ² estimators computed for 14 studies.');
 });
 
-test('homogeneous data: every estimator is 0 except what R prints for SJIT, with the limit 0 beside it; the search limit of R is said', async ({ page }) => {
+test('homogeneous data: every estimator is 0, SJIT within its stopping tolerance, with the limit 0 beside it; the search limit of R is said', async ({ page }) => {
   await load(page, 'homogeneous');
   const run = page.getByRole('button', { name: 'Compute more τ² estimators', exact: true });
   await run.click();
   for (const m of ['HSk', 'PMM', 'DLIT', 'GENQ', 'GENQM']) expect(await value(page, m, 'tau2')).toBe(0);
   const sj = await value(page, 'SJIT', 'tau2');
-  expect(sj).toBeGreaterThan(0); close(sj, fit('homogeneous', 'SJIT', '', 'default').tau2, 1e-6);
+  expect(sj).toBeGreaterThanOrEqual(0); expect(sj).toBeLessThan(1e-6);
   expect(await value(page, 'SJIT', 'limit')).toBe(0);
   await load(page, 'outlier.large'); await run.click();
   await expect(page.locator('#t2m-body tr[data-method="PMM"] td[data-key="notes"]')).toContainText('rma() searches tau² only up to 100 for these data and stops with an error');

@@ -199,9 +199,21 @@ test('annualised-plot (R Shiny): the aggregated CSV passes outcome and group nam
   assert.match(r, /agg\[\] <- lapply\(agg, guard\)\s+write\.csv\(agg, file/);
 });
 
+test('Analyse my data: the prepared effects CSV neutralises study names, effect names and source cells, and keeps negative numbers', async () => {
+  const { default: A } = await import(new URL('../../../../shared/analyse-my-data.js', import.meta.url));
+  const text = 'study,effect,post,pre,sd,n,note\n=1+1,@a,2,5,4,20,-cmd\n-Lee,+b,3,4,4,30,-2.5\nOk,c,6,4,4,25,\"=2,3\"';
+  const t = A.parseTable(A.withReading(text, { columns: { kind: 'smcr', label: 'study', effectid: 'effect', post: 'post', pre: 'pre', sd: 'sd', n: 'n', rho: '0.5' }, rows: [] })); A.detect(t);
+  assert.equal(t.prepared.studies.length, 3, t.problems.join(' '));
+  const lines = t.prepared.csv.split('\n').slice(1);
+  assert.match(lines[0], /^'=1\+1,'@a,-0\.\d+,.*,'-cmd$/);
+  assert.match(lines[1], /^'-Lee,'\+b,-0\.\d+,.*,-2\.5$/);
+  assert.match(lines[2], /^Ok,c,0\.\d+,.*,"'=2,3"$/);
+});
+
 // ---- part 3: the ratchet --------------------------------------------------------------------------------------------
 // Files that write a CSV holding no text a person or an imported file supplies.
 const NO_FREE_TEXT = {
+  'analyse-my-data/columns.js': 'saves the text built and guarded by prepareInput() of shared/analyse-my-data.js (tested above)',
   'analyse-my-data/plan.js': 'saves the text built by csv() of shared/plan-package.js',
   'IPD-Meta-Pro/dev/modules/02_01_math-utils.js': 'uses escapeCSV of export_schema_module.js',
   'IPD-Meta-Pro/dev/modules/02_02_advanced-features.js': 'uses escapeCSV of export_schema_module.js',
@@ -233,6 +245,7 @@ const NO_FREE_TEXT = {
   'pubbias-tests/fsn-ui.js': 'numbers and fixed names',
   'pubbias-tests/plus-ui.js': 'numbers and fixed names',
   'pubbias-tests/regtest-variants-ui.js': 'numbers and fixed names',
+  'pubbias-tests/sensitivity-ui.js': 'numbers, fixed names and warning text the page writes itself; a study cell starts with a number, so user text never leads a cell',
   'pubbias-tests/selmodel-panel.js': 'numbers and fixed names',
   'pubbias-tests/tes-ui.js': 'numbers and fixed names',
   'pubbias-tests/trimfill-options-ui.js': 'numbers and fixed names',

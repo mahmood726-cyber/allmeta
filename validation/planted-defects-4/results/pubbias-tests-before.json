@@ -1,0 +1,332 @@
+{
+  "id": "pubbias-tests",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "298ba4bafeebb3364f710d9a860c17a54f02c109bb54691b02a48b4d147899e9",
+  "tests": [
+    "hub/shared/tests/pubbias-clustered-selection.node.cjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/pubbias-clustered-selection.node.cjs": "479107ac8919cd220b47f9965e76c2444774bc0fa78f30a4862dff9136ad0294"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 5,
+    "skipped": 0,
+    "tapSha256": "ecd85a4d635be2876c4a1c1a1d6a883537cad06a86fc54489d1fbac3d999f5e7"
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 9,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 18,
+      "context": "  var CRIT = 1.959963984540054, LH = Math.log(0.5);",
+      "from": "1.959963984540054",
+      "to": "1.6448536269514722",
+      "review": "Use the one-sided normal critical value for two-sided intervals and selection.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "5aba42e91326a3b3e78ac80310a19a49726b0966c84b42377d6d7933fdc0807d",
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 48,
+      "context": "      var eta = d.v[i] + t2, sd = Math.sqrt(eta), r = d.y[i] - b, u = (d.c[i] - b) / sd, B = pnorm(u), A = 1 + (lam - 1) * B;",
+      "from": "d.v[i] + t2",
+      "to": "d.v[i] - t2",
+      "review": "Subtract between-effect variance in the likelihood.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection",
+        "not ok 2 - the bootstrap interval is reproducible and contains the estimate"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "c0bad70ae41d169e0f6d91e030b977a6477d00ca81ce8d981eb7f69ec87758d2",
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 49,
+      "context": "      ll += w[i] * ((d.ns[i] ? th[2] : 0) - r * r / (2 * eta) - 0.5 * Math.log(eta) - Math.log(A));",
+      "from": "- Math.log(A)",
+      "to": "+ Math.log(A)",
+      "review": "Add the selection normalizer instead of subtracting it.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection",
+        "not ok 2 - the bootstrap interval is reproducible and contains the estimate"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "be2abb6ca5f618efaa27ac2c52be87c88d91473df8b9150a6518d83afbb04d17",
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 51,
+      "context": "      var f = dnorm(u), s0 = r / eta + (lam - 1) * f / sd / A;",
+      "from": "r / eta",
+      "to": "-r / eta",
+      "review": "Reverse the location score residual.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection",
+        "not ok 2 - the bootstrap interval is reproducible and contains the estimate"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "318e65138caacedf2bd4c4b0246130c0329370d0906a4838d30e0a1dbae15aa2",
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 58,
+      "context": "    return ll - b * b * b * b / 16 + th[1] / 2 - 5 * h - q * q * q * q / 54;",
+      "from": "b * b * b * b / 16",
+      "to": "b * b * b * b / 8",
+      "review": "Double the location penalty without changing its gradient.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "60e534e7ab175140eac06683169c01c6eeba2985648a9f8ef658dfcc04fc7760",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 100,
+      "context": "    if (ids.size < 5) throw new Error('At least 5 clusters are needed.');",
+      "from": "< 5",
+      "to": "< 6",
+      "review": "Reject the supported five-cluster boundary.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "1f182ec8c09d2c369164205243dd958319f03dbf634840f01496831fd6b857a6",
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 97,
+      "context": "    var sg = opts && opts.less ? -1 : 1, ids = new Map();",
+      "from": "? -1 : 1",
+      "to": "? 1 : 1",
+      "review": "Ignore the less-direction transformation.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - flipping the signs and the favoured direction mirrors the result"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "77c48950de3094a688cd5daf06555e9feed9e47f55f35044e120344dd7619d7a",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 101,
+      "context": "    var d = { y: rows.map(function (r) { return sg * r.yi; }), v: rows.map(function (r) { return r.vi; }), cl: Array.from(ids.values()), sg: sg };",
+      "from": "return r.vi;",
+      "to": "return Math.sqrt(r.vi);",
+      "review": "Treat a supplied variance as an SE.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection",
+        "not ok 2 - the bootstrap interval is reproducible and contains the estimate",
+        "not ok 3 - flipping the signs and the favoured direction mirrors the result"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "f4cd90c6aa79966d37db87d4cd3850e3beee4c42aecdc6cc7e2491af2dea3c48",
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 102,
+      "context": "    d.c = d.v.map(function (v) { return CRIT * Math.sqrt(v); });",
+      "from": "Math.sqrt(v)",
+      "to": "v",
+      "review": "Use variance instead of SE in the selection threshold.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "c21c85455906c16ee9fc8ffea591cd743b1289925318a1e4471190b61a2d6562",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 103,
+      "context": "    d.ns = d.y.map(function (y, i) { return y <= d.c[i]; });",
+      "from": "y <= d.c[i]",
+      "to": "y < d.c[i]",
+      "review": "Classify exact threshold contact as significant.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "238f418b67d7d787052d250578fc40c5b153c670f5ba3a78cad9f12397a9801e",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 117,
+      "context": "    S.forEach(function (s) { for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) M[i][j] += s[i] * s[j]; });",
+      "from": "s[i] * s[j]",
+      "to": "s[i] + s[j]",
+      "review": "Replace clustered score outer products by sums.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection",
+        "not ok 3 - flipping the signs and the favoured direction mirrors the result"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "7d799022595860a18ac89db66623aa501462727cf593e9b90765cc4bb7cae2df",
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 118,
+      "context": "    var se = cols.map(function (c) { var q = 0; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) q += c[i] * M[i][j] * c[j]; return Math.sqrt(q); });",
+      "from": "return Math.sqrt(q)",
+      "to": "return q",
+      "review": "Return sandwich variance as standard error.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - estimates and cluster-robust errors equal metaselection"
+      ],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "aff805d4ac42ab0a0a7415c16834284af91611ed450d58347b1a0a6cb8c300c9",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 119,
+      "context": "    return { d: d, th: f.th, se: se, k: rows.length, m: d.cl.length, mean: d.sg * f.th[0], tau2: Math.exp(f.th[1]), lambda: Math.exp(f.th[2]),",
+      "from": "k: rows.length",
+      "to": "k: rows.length + 1",
+      "review": "Overcount effects in the returned fit.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "fa9d940f45606c028e9246324f6970f59e0ad47d4accbd1b0fb71eb52f1a55c1",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 119,
+      "context": "    return { d: d, th: f.th, se: se, k: rows.length, m: d.cl.length, mean: d.sg * f.th[0], tau2: Math.exp(f.th[1]), lambda: Math.exp(f.th[2]),",
+      "from": "m: d.cl.length",
+      "to": "m: rows.length",
+      "review": "Confuse effects with independent clusters.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "8cedca83541ec565178279122c4b381592eebb0e392c3adceb0cc28ab7cf71a7",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 120,
+      "context": "      robust: { mean: [d.sg * f.th[0] - CRIT * se[0], d.sg * f.th[0] + CRIT * se[0]], lambda: [Math.exp(f.th[2] - CRIT * se[2]), Math.exp(f.th[2] + CRIT * se[2])] } };",
+      "from": "Math.exp(f.th[2] + CRIT * se[2])",
+      "to": "Math.exp(f.th[2] - CRIT * se[2])",
+      "review": "Collapse the upper lambda interval to its lower endpoint.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "1e8dad48b75e074709f62fd98782b6ee62f2b78a4e26b2419be7c084789a2078",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 126,
+      "context": "  function quantile(a, p) { var h = (a.length - 1) * p, i = Math.floor(h); return a[i] + (h - i) * ((i + 1 < a.length ? a[i + 1] : a[i]) - a[i]); }",
+      "from": "(a.length - 1) * p",
+      "to": "a.length * p",
+      "review": "Off-by-one percentile interpolation index.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "cea79fc73282e9be4a51d2db12095121a01382261286d8001ec3c3c1f5755ab1",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 130,
+      "context": "    for (b = 0; b < B; b++) {",
+      "from": "b < B",
+      "to": "b < B - 1",
+      "review": "Skip the last requested bootstrap draw.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "ebe2d2a86685a3db704253d82ad323720bea1b880a754bca708de3059b08e47e",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 137,
+      "context": "    function ci(a) { a.sort(function (x, y) { return x - y; }); return [quantile(a, 0.025), quantile(a, 0.975)]; }",
+      "from": "quantile(a, 0.025)",
+      "to": "quantile(a, 0.05)",
+      "review": "Use a one-sided lower bootstrap percentile.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "7712cc1af3ec7ddbabf6b8a4d2caf1c60571d7e64b12228e8e24beea49e1d538",
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 137,
+      "context": "    function ci(a) { a.sort(function (x, y) { return x - y; }); return [quantile(a, 0.025), quantile(a, 0.975)]; }",
+      "from": "quantile(a, 0.975)",
+      "to": "quantile(a, 0.95)",
+      "review": "Use a one-sided upper bootstrap percentile.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "9ed1bb6bac46f38c41e31eac8b672f02f04875100557de63d344a5bdab6b97ff",
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 132,
+      "context": "      for (var j = 0; j < m; j++) { var c = d.cl[Math.floor(u() * m)]; for (var i = 0; i < c.length; i++) w[c[Math.floor(u() * c.length)]]++; }",
+      "from": "w[c[Math.floor(u() * c.length)]]++",
+      "to": "w[c[Math.floor(u() * c.length)]] = 1",
+      "review": "Lose repeated selections in the within-cluster bootstrap.",
+      "killed": false,
+      "failures": [],
+      "tests": 5,
+      "skipped": 0,
+      "tapSha256": "d92ced11670a430c9e2b33133a9a22a98f2ef3361a40d755470f8f5f3af55144",
+      "proof": null
+    }
+  ]
+}

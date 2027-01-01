@@ -2,6 +2,109 @@
 // pasted messy data is caught, and the page does not scroll sideways on a phone.
 import { test, expect } from '@playwright/test';
 
+test('share output clears when opening a saved outcome, editing data or changing measure', async ({ page }) => {
+  await open(page);
+  await page.locator('#data').fill(await page.evaluate(() => window.AlmAnalyseExamples['binary-bcg'].text));
+  await page.locator('#outcome-name').fill('Binary outcome');
+  await page.locator('#go').click();
+  await page.locator('#example').selectOption('continuous');
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.getByRole('button', { name: 'Open Binary outcome', exact: true }).click();
+  await expect(page.locator('#share-out')).toBeEmpty();
+
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.locator('#mbin').selectOption('RR');
+  await expect(page.locator('#share-out')).toBeEmpty();
+
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  await page.locator('#data').fill('study,yi,sei\nA,0.2,0.1\nB,0.3,0.2');
+  await expect(page.locator('#share-out')).toBeEmpty();
+});
+
+test('share link round trip keeps measure and saved plan, and recomputes after checks', async ({ page }) => {
+  await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  await page.locator('#mbin').selectOption('RR');
+  await page.locator('#go-plan').click();
+  await page.locator('.plan-item[data-id="loo"]').getByRole('checkbox').uncheck();
+  await page.locator('#plan-run').click();
+  const before = await page.locator('[data-result="main"]').innerText();
+  const text = await page.locator('#data').inputValue();
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  const url = await page.locator('#share-url').inputValue();
+  expect(url).toContain('#a=');
+  expect(new URL(url).search).toBe('');
+  await expect(page.locator('#share-out')).toContainText('anyone who has the link can read it');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(url);
+  await expect(page.locator('#data')).toHaveValue(text);
+  await expect(page.locator('#mbin')).toHaveValue('RR');
+  await expect(page.locator('#out')).toContainText('Checks on your data');
+  await expect(page.locator('.plan-item[data-id="loo"]').getByRole('checkbox')).not.toBeChecked();
+  await expect(page.locator('[data-result="main"]')).toHaveCount(0);
+  await page.locator('#plan-run').click();
+  await expect(page.locator('[data-result="main"]')).toHaveText(before, { useInnerText: true });
+});
+
+test('share link rejects damaged links', async ({ page }) => {
+  for (const hash of ['#a=!', '#a=', '#a=abcd']) {
+    await page.goto('/analyse-my-data/index.html' + hash);
+    await expect(page.locator('#out')).toContainText('Link could not be opened');
+    await expect(page.locator('#data')).toHaveValue('');
+  }
+});
+
+test('share link refuses a too-large table with a reason', async ({ page }) => {
+  await open(page);
+  await page.locator('#data').evaluate(el => { el.value = 'study,yi,sei\n' + 'A,0.2,0.1\n'.repeat(22000); });
+  await page.locator('#share').click();
+  await expect(page.locator('#share-out')).toContainText('too large for a link');
+  await expect(page.locator('#share-url')).toHaveCount(0);
+});
+
+test('share link on an empty page explains that there is nothing to share', async ({ page }) => {
+  await open(page);
+  await page.locator('#share').click();
+  await expect(page.locator('#share-out')).toContainText('Nothing to share');
+  await expect(page.locator('#share-url')).toHaveCount(0);
+});
+
+test('share link keeps a saved plan for generic effects', async ({ page }) => {
+  await open(page);
+  await page.locator('#example').selectOption('effect-se');
+  await page.locator('#go-plan').click();
+  await page.locator('#plan-run').click();
+  await page.locator('#share').click();
+  await expect(page.locator('#share-url')).toBeVisible();
+  const url = await page.locator('#share-url').inputValue();
+  await page.goto(url);
+  await expect(page.locator('#plan')).toBeVisible();
+  await expect(page.locator('#out')).not.toContainText('Link could not be opened');
+  await page.locator('#go').click();
+  await expect(page.locator('#few-studies')).toBeVisible();
+});
+
+test('share link opens legacy text and measure, ignores supplied results and retains safeguards', async ({ page }) => {
+  await open(page);
+  const packed = await page.evaluate(() => window.AlmUrlPack.pack({ v: 1,
+    text: window.AlmAnalyseExamples['binary-bcg'].text, measure: 'RR', result: { est: 999999 } }));
+  await page.goto('/analyse-my-data/index.html#a=' + packed);
+  await expect(page.locator('#mbin')).toHaveValue('RR');
+  await expect(page.locator('#out')).toContainText('Checks on your data');
+  await page.locator('#go').click();
+  await expect(page.locator('#out')).toContainText('Pooled RR: 0.489');
+  await expect(page.locator('#out')).not.toContainText('999999');
+  const small = await page.evaluate(() => window.AlmUrlPack.pack({ v: 1, text: window.AlmAnalyseExamples['effect-se'].text }));
+  await page.goto('/analyse-my-data/index.html#a=' + small);
+  await expect(page.locator('#plan')).toBeVisible();
+  await page.locator('#go').click();
+  await expect(page.locator('#few-studies')).toBeVisible();
+});
+
 async function open(page) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -141,5 +244,20 @@ test('effect + SE with log odds ratios (negative values): normal rows are not sk
   rows[3] = 'S2,0.05,0.002';
   await page.locator('#data').fill(rows.join('\n')); await page.locator('#go').click();
   await expect(page.locator('#out')).toContainText('standard error in row 3 is much smaller');
+  expect(errors).toEqual([]);
+});
+
+test('match the paper: choose DerSimonian-Laird with the z interval, see it beside the shown result and the R call', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#example').selectOption('binary-bcg');
+  await expect(page.locator('#out')).toContainText('Pooled OR: 0.475 (95% CI 0.316 to 0.713)');
+  await expect(page.locator('#as-published')).toContainText('rma(yi, vi, method = "DL", test = "z")');
+  await page.locator('#ap-est').selectOption('PM'); await page.locator('#ap-ci').selectOption('hk');
+  await expect(page.locator('#as-published')).toContainText('rma(yi, vi, method = "PM", test = "knha")');
+  await expect(page.locator('#as-published tbody tr')).toHaveCount(21);
+  await page.locator('#ap-preset').selectOption('REML|hk'); await expect(page.locator('#ap-est')).toHaveValue('REML'); await expect(page.locator('#ap-ci')).toHaveValue('hk');
+  await page.locator('#ap-est').selectOption('SJ'); await expect(page.locator('#ap-preset')).toHaveValue(''); // the menu does not go on naming a setting that is no longer shown
+  await page.locator('#ap-est').selectOption('DL'); await expect(page.locator('#ap-preset')).toHaveValue('DL|hk');
+  await expect(page.locator('#out')).toContainText('Pooled OR: 0.475 (95% CI 0.316 to 0.713)');
   expect(errors).toEqual([]);
 });

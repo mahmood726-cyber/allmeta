@@ -86,9 +86,9 @@ test('K13: an at-risk table entered as number_at_risk (the name the page itself 
 });
 
 test('K1: a registry total of events that the reconstruction does not reproduce is stated with both numbers', () => {
-  const r = runTrial(arm({ total_events: 135 }));           // the curve and the at-risk table imply 106
-  assert.ok(r.reconstructed && /Check before use/.test(r.html) && /registry total is 135 events; the reconstruction has \d+/.test(r.html), r.html);
-  assert.notStrictEqual(events(r), 135);
+  const r = runTrial(arm({ total_events: 200 }));           // final survivors cannot be events on the censor-only tail
+  assert.ok(r.reconstructed && /Check before use/.test(r.html) && /registry total is 200 events; the reconstruction has \d+/.test(r.html), r.html);
+  assert.notStrictEqual(events(r), 200);
   const ok = runTrial(arm({ total_events: 105 }));
   assert.ok(!/Check before use/.test(ok.html), ok.html);    // 105 is reproduced exactly
 });

@@ -27,3 +27,13 @@ test('few studies: z narrower than Hartung-Knapp; none from 10 studies; back-tra
   const ten=Array.from({length:10},(_,i)=>({label:'s'+i,yi:.1*i%.5,vi:.04})); assert.equal(S.fewStudies(ten),null);
   const e=S.fewStudies(studies.slice(0,4),{back:Math.exp}); assert.ok(Math.abs(e.hk.est-Math.exp(f.hk.est))<1e-12);
 });
+test('few studies: a note when the z interval excludes no effect but Hartung-Knapp does not',()=>{
+  const f=S.fewStudies([0.3,0.1,0.5].map((v,i)=>({label:'s'+i,yi:v,vi:0.01})));
+  assert.ok(f.wald.p.ciLo>0&&f.hk.p.ciLo<0); assert.ok(f.notes.some(n=>/conclusion depends on the interval/.test(n)));
+  assert.ok(!S.fewStudies([0.3,0.1,0.5].map((v,i)=>({label:'s'+i,yi:v,vi:0.01})),{nullValue:null}).notes.some(n=>/conclusion depends/.test(n)));
+});
+test('few studies: when only the narrower Hartung-Knapp interval excludes no effect, the note does not blame the z interval',()=>{
+  const f=S.fewStudies([0.10,0.11,0.12].map((v,i)=>({label:'s'+i,yi:v,vi:0.02})));
+  assert.ok(f.wald.p.ciLo<0&&f.hk.p.ciLo>0);
+  const n=f.notes.find(x=>/conclusion depends on the interval/.test(x)); assert.ok(n&&!/z interval is the one that misleads/.test(n)&&/narrower here/.test(n));
+});

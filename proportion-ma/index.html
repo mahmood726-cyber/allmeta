@@ -70,6 +70,10 @@
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="r-script.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -444,6 +448,8 @@
     }
 
     function run(options) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       _lastResults = null;
       _validationDetails = null;
       var text = document.getElementById('src').value;
@@ -592,6 +598,7 @@
         poolPiHi: poolPiHi,
       };
 
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {boundaryCount:rows.filter(function(r){return r.x === 0 || r.x === r.n;}).length});
       render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled, fixed: tauEst === 'FE' });
 
       // One decimal of a percentage cannot show a proportion below 0.05% or above 99.95%: say so and give the
@@ -829,7 +836,7 @@
     window.__almPropValidation = {
       run: function () { run({suppressURL:true}); }, parse: parseTable,
       save: function () { return {results:_lastResults, details:_validationDetails}; },
-      restore: function (s) { _lastResults=s.results; _validationDetails=s.details; },
+      restore: function (s) { _lastResults=s.results; _validationDetails=s.details; if (window.AlmPageMethods) window.AlmPageMethods.restore(); },
       snapshot: function () { return _validationDetails ? JSON.parse(JSON.stringify(_validationDetails)) : null; }
     };
     window._almLastPropMA = function () { return _lastResults; };
@@ -1007,6 +1014,8 @@
     } else {
       run();
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1197,6 +1206,9 @@
 <script src="validate/plus-adapter.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="glmm-browser.js"></script>
+<script src="../shared/rate-glmm.js"></script>
+<script src="../shared/pima.js"></script>
+<script src="../shared/glmm-plsbc.js"></script>
 <script src="glmm-browser-ui.js"></script>
 <script src="single-arm.js"></script>
 <script src="../shared/review-path.js" data-page="proportion-ma"></script>
