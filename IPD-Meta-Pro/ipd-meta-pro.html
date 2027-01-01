@@ -42053,120 +42053,146 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
 
  }
 
+ // Gamma shared frailty Cox model: hazard_ij(t) = z_j * h0(t) * exp(beta * x_ij), z_j ~ Gamma(mean 1, variance theta), one
+ // baseline hazard for all studies (Breslow, so Breslow handling of ties). For a given theta the marginal likelihood
+ // (frailties integrated out) is maximised by EM; theta is then chosen by that profile likelihood. As theta -> 0 the
+ // marginal log-likelihood tends to the Cox partial log-likelihood minus the number of events, so "no frailty" is
+ // compared on the same scale and theta = 0 is returned when nothing is gained. This is the model of R
+ // coxph(Surv(time, event) ~ treatment + frailty(study, distribution = "gamma")), apart from R's Efron ties.
+ // (Before 2027-01 the score here had a wrong-signed second derivative and used the raw time as the cumulative
+ // hazard; every fit was then judged unstable and replaced by a Cox model that ignores the studies, with theta = 0.)
  function estimateSharedFrailty(times, events, treatment, studyIds) {
-
  var n = times.length;
  var studies = [];
  var studyMap = {};
  studyIds.forEach(function(s) {
- if (!studyMap[s]) {
+ if (!Object.prototype.hasOwnProperty.call(studyMap, s)) {
  studyMap[s] = studies.length;
  studies.push(s);
  }
  });
  var K = studies.length;
- var beta = [0];
- var theta = 1.0;
- var frailties = new Array(K).fill(1);
- var hessian = [[-1]];
- var iter = 0;
- var converged = false;
- var maxIter = 50;
- var tol = 1e-6;
-
- for (iter = 0; iter < maxIter; iter++) {
- var prevBeta = beta.slice();
- var prevTheta = theta;
-
- for (var k = 0; k < K; k++) {
- var sumHaz = 0;
- var nEvents = 0;
-
- for (var i = 0; i < n; i++) {
- if (studyMap[studyIds[i]] !== k) continue;
- var eta = beta[0] * treatment[i];
- var expEta = Math.exp(Math.min(700, eta));
- sumHaz += expEta * times[i];
- nEvents += events[i];
+ var ord = [];
+ for (var o = 0; o < n; o++) ord.push(o);
+ ord.sort(function(a, b) { return times[b] - times[a]; });
+ var T = ord.map(function(i) { return times[i]; });
+ var E = ord.map(function(i) { return events[i]; });
+ var X = ord.map(function(i) { return treatment[i]; });
+ var S = ord.map(function(i) { return studyMap[studyIds[i]]; });
+ var D = new Array(K).fill(0);
+ var totalEvents = 0;
+ for (var q = 0; q < n; q++) { D[S[q]] += E[q]; totalEvents += E[q]; }
+ var lgam = function(x) {
+ var s = 0;
+ while (x < 12) { s -= Math.log(x); x += 1; }
+ var i2 = 1 / (x * x);
+ return s + (x - 0.5) * Math.log(x) - x + 0.9189385332046727 + (1 / 12 - (1 / 360 - (1 / 1260 - i2 / 1680) * i2) * i2) / x;
+ };
+ // Cox fit with a fixed log-frailty offset per study (times sorted descending; risk set grows as we go).
+ // fixedBeta: keep beta where it is (used for the standard error).
+ var coxOffset = function(logz, b0, fixedBeta) {
+ var b = b0, ll = 0, info = 0, i, j, m2, e;
+ for (var it = 0; it < 60; it++) {
+ var U = 0, S0 = 0, S1 = 0;
+ info = 0; ll = 0; i = 0;
+ while (i < n) {
+ j = i;
+ while (j < n && T[j] === T[i]) { e = Math.exp(logz[S[j]] + b * X[j]); S0 += e; S1 += e * X[j]; j++; }
+ for (m2 = i; m2 < j; m2++) if (E[m2]) {
+ var pbar = S1 / S0;
+ U += X[m2] - pbar; info += pbar * (1 - pbar); ll += logz[S[m2]] + b * X[m2] - Math.log(S0);
  }
-
- frailties[k] = (nEvents + 1 / theta) / Math.max(sumHaz + 1 / theta, 1e-12);
+ i = j;
  }
-
- var gradient = [0];
- hessian = [[0]];
- var order = [];
- for (var o = 0; o < n; o++) order.push(o);
- order.sort(function(a, b) { return times[b] - times[a]; });
-
- var S0 = 0;
- var S1 = [0];
-
- order.forEach(function(i) {
- var k = studyMap[studyIds[i]];
- var z = frailties[k];
- var xi = [treatment[i]];
- var eta = beta[0] * xi[0];
- var expEta = z * Math.exp(Math.min(700, eta));
-
- S0 += expEta;
- S1[0] += expEta * xi[0];
-
- if (events[i] === 1) {
- gradient[0] += xi[0] - (S1[0] / Math.max(S0, 1e-12));
- hessian[0][0] -= (S0 * expEta * xi[0] * xi[0] - S1[0] * S1[0]) / Math.max(S0 * S0, 1e-12);
+ if (fixedBeta || !(info > 0)) break;
+ var step = Math.max(-1, Math.min(1, U / info));
+ b += step;
+ if (Math.abs(step) < 1e-11) break;
  }
- });
-
- if (Math.abs(hessian[0][0]) > 1e-10) beta[0] -= gradient[0] / hessian[0][0];
-
- var sumLogZ = 0;
- var sumZ = 0;
- for (var k2 = 0; k2 < K; k2++) {
- sumLogZ += Math.log(Math.max(frailties[k2], 1e-12));
- sumZ += frailties[k2];
+ // Breslow cumulative baseline hazard, and each study's sum of H0(t_i) * exp(b * x_i)
+ var Lam = new Array(K).fill(0), blocks = [], S0b = 0;
+ i = 0;
+ while (i < n) {
+ j = i; var d = 0;
+ while (j < n && T[j] === T[i]) { S0b += Math.exp(logz[S[j]] + b * X[j]); d += E[j]; j++; }
+ blocks.push([i, j, d, S0b]); i = j;
  }
- theta = Math.max(0.01, K / Math.max(sumZ - K - sumLogZ, 1e-12));
-
- var maxDiff = Math.max(Math.abs(beta[0] - prevBeta[0]), Math.abs(theta - prevTheta));
- if (maxDiff < tol) {
- converged = true;
- break;
+ var cum = 0;
+ for (var bq = blocks.length - 1; bq >= 0; bq--) {
+ cum += blocks[bq][2] / blocks[bq][3];
+ for (m2 = blocks[bq][0]; m2 < blocks[bq][1]; m2++) Lam[S[m2]] += cum * Math.exp(b * X[m2]);
+ }
+ return { beta: b, info: info, ll: ll, Lam: Lam };
+ };
+ // EM for a fixed theta; returns the marginal log-likelihood at its maximum over beta (or at a fixed beta) and h0
+ var fitTheta = function(theta, start, b0, fixedBeta) {
+ var logz = start ? start.slice() : new Array(K).fill(0), b = b0 || 0, prev = -Infinity, ll = 0, f = null, it, k, m2;
+ for (it = 0; it < 5000; it++) {
+ f = coxOffset(logz, b, fixedBeta);
+ b = f.beta; ll = f.ll;
+ for (m2 = 0; m2 < n; m2++) if (E[m2]) ll -= logz[S[m2]];
+ for (k = 0; k < K; k++) ll += -(D[k] + 1 / theta) * Math.log(1 + theta * f.Lam[k]) + lgam(D[k] + 1 / theta) - lgam(1 / theta) + D[k] * Math.log(theta);
+ for (k = 0; k < K; k++) logz[k] = Math.log((D[k] + 1 / theta) / (f.Lam[k] + 1 / theta));
+ if (Math.abs(ll - prev) < 1e-9) break;
+ prev = ll;
+ }
+ return { ll: ll, beta: b, info: f.info, logz: logz, iterations: it + 1, converged: it < 5000 };
+ };
+ var zero = new Array(K).fill(0);
+ var cox0 = coxOffset(zero, 0, false);
+ var ll0 = cox0.ll - totalEvents;
+ var best = null, warm = null, evals = 0;
+ var at = function(logTheta) { var r = fitTheta(Math.exp(logTheta), warm, best ? best.beta : cox0.beta, false); warm = r.logz; evals++; r.lt = logTheta; return r; };
+ if (K >= 2 && totalEvents > 0 && Number.isFinite(cox0.beta)) {
+ for (var g = -7.5; g <= 3.01; g += 0.75) { var r0 = at(g); if (Number.isFinite(r0.ll) && (!best || r0.ll > best.ll)) best = r0; }
+ if (best) {
+ var a = best.lt - 0.75, b2 = best.lt + 0.75, gr = (Math.sqrt(5) - 1) / 2;
+ var c = b2 - gr * (b2 - a), d2 = a + gr * (b2 - a), fc = at(c), fd = at(d2);
+ for (var gi = 0; gi < 34; gi++) {
+ if (fc.ll > fd.ll) { b2 = d2; d2 = c; fd = fc; c = b2 - gr * (b2 - a); fc = at(c); }
+ else { a = c; c = d2; fc = fd; d2 = a + gr * (b2 - a); fd = at(d2); }
+ }
+ var top = fc.ll > fd.ll ? fc : fd;
+ if (Number.isFinite(top.ll) && top.ll > best.ll) best = top;
  }
  }
-
- var se = Math.abs(hessian[0][0]) > 1e-10 ? Math.sqrt(Math.max(-1 / hessian[0][0], 1e-12)) : NaN;
- var logHR = beta[0];
+ var theta = 0, logHR = cox0.beta, se = cox0.info > 0 ? Math.sqrt(1 / cox0.info) : NaN, logLik = ll0, frailties = new Array(K).fill(1), converged = Number.isFinite(cox0.beta);
+ if (best && Number.isFinite(best.ll) && best.ll > ll0 + 1e-8 && Math.exp(best.lt) >= 2e-4) {
+ theta = Math.exp(best.lt); logHR = best.beta; logLik = best.ll; converged = best.converged;
+ frailties = best.logz.map(function(v) { return Math.exp(v); });
+ // standard error: curvature in beta of the marginal log-likelihood (baseline hazard re-maximised), theta held at its estimate
+ var h = 1e-3 * Math.max(1, Math.abs(logHR));
+ var up = fitTheta(theta, best.logz, logHR + h, true), dn = fitTheta(theta, best.logz, logHR - h, true);
+ var curv = -(up.ll - 2 * best.ll + dn.ll) / (h * h);
+ se = curv > 0 ? Math.sqrt(1 / curv) : NaN;
+ }
  var HR = Math.exp(logHR);
- var HR_lower = Math.exp(logHR - getConfZ() * se);
- var HR_upper = Math.exp(logHR + getConfZ() * se);
  var zStat = se > 0 ? (logHR / se) : 0;
- var pValue = 2 * AlmTail.pnormUpper(Math.abs(zStat));
-
  return {
- method: 'Shared Frailty Cox Model',
+ method: theta > 0 ? 'Shared Frailty Cox Model (gamma frailty, marginal likelihood by EM, Breslow ties)'
+ : 'Shared Frailty Cox Model (frailty variance estimated as 0: Cox model, Breslow ties)',
  treatment: {
  logHR: logHR,
  HR: HR,
  se: se,
- CI: [HR_lower, HR_upper],
- pValue: pValue
+ CI: [Math.exp(logHR - getConfZ() * se), Math.exp(logHR + getConfZ() * se)],
+ pValue: 2 * AlmTail.pnormUpper(Math.abs(zStat))
  },
  frailty: {
  theta: theta,
  variance: theta,
+ logLik: logLik,
+ logLikNoFrailty: ll0,
  studyFrailties: frailties.map(function(z, idx) {
  return { study: studies[idx], frailty: z };
  })
  },
  convergence: {
  converged: converged,
- iterations: iter + 1
+ iterations: evals
  }
  };
-
  }
-
  var result = estimateSharedFrailty(
  cleaned.map(function(d) { return Number(d[timeVar]); }),
  cleaned.map(function(d) { return Number(d[eventVar]) > 0 ? 1 : 0; }),
@@ -42184,7 +42210,9 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
  result.treatment.HR < 0.01 ||
  result.treatment.se < 1e-5;
 
- if (unstableFrailty && typeof SurvivalAnalysis === 'object' && typeof SurvivalAnalysis.coxPH === 'function') {
+ // frailty variance estimated as 0: the model is the Cox model, fitted with the page's own Cox routine (Efron ties, as R)
+ var zeroFrailty = !unstableFrailty && result.frailty && result.frailty.theta === 0;
+ if ((unstableFrailty || zeroFrailty) && typeof SurvivalAnalysis === 'object' && typeof SurvivalAnalysis.coxPH === 'function') {
  try {
  var coxFit = SurvivalAnalysis.coxPH(
  cleaned.map(function(d) { return Number(d[timeVar]); }),
@@ -42196,7 +42224,7 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
  var lower = Math.exp(beta - getConfZ() * se);
  var upper = Math.exp(beta + getConfZ() * se);
  result = {
- method: 'Shared Frailty Cox Model (Cox PH fallback)',
+ method: zeroFrailty ? 'Shared Frailty Cox Model (frailty variance estimated as 0: Cox model)' : 'Shared Frailty Cox Model (Cox PH fallback)',
  treatment: {
  logHR: beta,
  HR: Math.exp(beta),
