@@ -1073,7 +1073,7 @@ Replication 4, -0.05, 0.05, r</textarea>
         <tr><td>95% CI lower bound</td>${cell("pu_ci_lb", fmt(A.pu_ci_lb))}</tr>
         <tr><td>95% CI upper bound</td>${cell("pu_ci_ub", fmt(A.pu_ci_ub))}</tr>
         <tr><td>Test of no effect (L.0, z)</td>${cell("pu_L0", fmt(A.pu_L0))}</tr>
-        <tr><td>Test of no effect (one-tailed p)</td>${cell("pu_pval0", fmt(A.pu_pval0))}</tr>
+        <tr><td>Test of no effect (one-tailed p)</td>${cell("pu_pval0", fmtP(A.pu_pval0))}</tr>
         <tr><td colspan="2" class="hint">&#948; is in z-units (not Cohen's d); a dash means puniform finds no root in its search interval.</td></tr>`;
 
       drawCurve(A);
