@@ -19,7 +19,12 @@ jobs:
       - name: System libraries (JAGS for gemtc, glpk / curl / ssl for the R packages)
         run: sudo apt-get update && sudo apt-get install -y jags libglpk-dev libcurl4-openssl-dev libssl-dev libxml2-dev libgmp-dev
       - name: R packages
-        run: Rscript -e 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/__linux__/jammy/latest")); install.packages(c("jsonlite", "netmeta", "metafor", "rjags", "coda", "gemtc", "flexsurv"))'
+        run: |
+          Rscript -e 'install.packages(c("jsonlite", "netmeta", "metafor", "coda", "flexsurv", "remotes"))'
+          # the runner's apt JAGS is 4.3.x; rjags >= 4-17 needs JAGS 5, so use the last rjags that builds against 4.3
+          Rscript -e 'remotes::install_version("rjags", version = "4-16", upgrade = "never")'
+          Rscript -e 'install.packages("gemtc")'
+          Rscript -e 'for (p in c("jsonlite","netmeta","metafor","coda","flexsurv","rjags","gemtc")) { library(p, character.only = TRUE); cat(p, as.character(packageVersion(p)), "\n") }'
       - name: Page engines (Node)
         run: node validation/nmapro-r7/page_harness.cjs out 30000 2000
       - name: R reference
