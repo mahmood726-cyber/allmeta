@@ -20,10 +20,10 @@ jobs:
       matrix:
         dataset: [A, B]
     env:
-      REPS: '1'
-      SAMPLE: '1000'
-      BURNIN: '500'
-      CHAINS: '2'
+      REPS: '5'
+      SAMPLE: '5000'
+      BURNIN: '1000'
+      CHAINS: '4'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -12,7 +12,8 @@ const tag = (m) => `e${m.effect}h${m.hetero}:${m.bias}`;
 let worst = 0;
 page.models.forEach((pm, j) => {
   const rm = R.models[j];
-  if (rm.effect !== pm.effect || rm.hetero !== pm.hetero || rm.bias !== pm.bias) throw new Error('model order differs at ' + j + ': ' + tag(pm) + ' vs ' + rm.bias);
+  const rbias = /^[0-9]+$/.test(rm.bias) ? E.WEIGHT_FUNCTIONS[+rm.bias - 1].id : rm.bias;   // robma_r.R numbers the six weight functions in page order
+  if (rm.effect !== pm.effect || rm.hetero !== pm.hetero || rbias !== pm.bias) throw new Error('model order differs at ' + j + ': ' + tag(pm) + ' vs ' + rbias);
   const v = [].concat(rm.logml).map(num).filter((x) => isFinite(x));
   if (!v.length) { P.rows.push({ panel: 'PSMA logML', what: tag(pm), page: pm.logML, ref: NaN, diff: NaN, tol: NaN, ok: false, note: 'RoBMA produced no value: ' + (rm.messages || []).join(' | ') }); return; }
   const mean = v.reduce((a, b) => a + b, 0) / v.length;
