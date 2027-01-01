@@ -214,13 +214,13 @@
       return "";  // unknown stage: parseRecords reports the line
     }
     // Comma split that keeps "quoted, fields" together ("" inside quotes is one "); null when a quote never closes.
-    function csvFields(line) {
-      const out = []; let cur = "", q = false, wasQ = false;
+    function csvFields(line, sep) {
+      sep = sep || ","; const out = []; let cur = "", q = false, wasQ = false;
       for (let j = 0; j < line.length; j++) {
         const c = line[j];
         if (q) { if (c !== '"') cur += c; else if (line[j + 1] === '"') { cur += '"'; j++; } else q = false; }
         else if (c === '"' && !wasQ && cur.trim() === "") { q = wasQ = true; cur = ""; }
-        else if (c === ",") { out.push(cur.trim()); cur = ""; wasQ = false; }
+        else if (c === sep) { out.push(cur.trim()); cur = ""; wasQ = false; }
         else cur += c;
       }
       out.push(cur.trim());
@@ -230,16 +230,23 @@
     const TAGS = ["", "include", "exclude", "duplicate", "maybe"];
 
     function parseRecords(text) {
-      const records=[], warnings=[];
+      const records=[], warnings=[], notes=[];
       const lines = String(text||"").split(/\r?\n/);
       let first = true;
+      // A spreadsheet pastes tab-separated text and European Excel saves semicolon-separated CSV. Read with a comma only, such a row is ONE field:
+      // the whole line became the id, the record had no title and no decision, and it was still counted as identified.
+      const firstLine = lines.map(l => l.trim()).find(l => l && !l.startsWith("#")) || "";
+      const cnt = ch => firstLine.split(ch).length - 1;
+      const sep = cnt(",") >= 2 ? "," : cnt("\t") >= 2 ? "\t" : cnt(";") >= 2 ? ";" : ",";
+      if (sep !== ",") notes.push("The records are separated by " + (sep === "\t" ? "tabs" : "semicolons") + ", not commas; they were read that way.");
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = csvFields(raw);
+        const parts = csvFields(raw, sep);
         if (!parts) { warnings.push("Line " + (i+1) + ": a quote is never closed."); continue; }
         // A header row is the first row, with an id heading in column 1
         const header = first && parts.length >= 3 && /^(id|record|rec)$/i.test(parts[0]);
+        if (parts.length < 2) { first = false; warnings.push("Line " + (i+1) + ": one field only (\"" + raw.slice(0, 40) + "\"); a record needs an id and a title, separated by commas, tabs or semicolons."); continue; }
         first = false;
         if (header) continue;
         const rec = {
@@ -258,7 +265,7 @@
         if (bad.length) { warnings.push("Line " + (i+1) + ": " + bad.join("; ") + ". Put a title that contains a comma in \"quotes\"."); continue; }
         records.push(rec);
       }
-      return { records, warnings };
+      return { records, warnings, notes };
     }
 
     function effectiveTag(rec) {
@@ -419,8 +426,9 @@
         "</div>"
       ].join("");
 
-      if (parsed.warnings.length) {
-        warnEl.innerHTML = "<strong>Notes</strong><ul>"+parsed.warnings.map(w=>"<li>"+escapeHtml(w)+"</li>").join("")+"</ul>";
+      const shown = parsed.warnings.concat(parsed.notes || []);
+      if (shown.length) {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>"+shown.map(w=>"<li>"+escapeHtml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
       } else {
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";

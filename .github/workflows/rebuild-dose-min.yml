@@ -1,0 +1,36 @@
+name: Rebuild nma-dose-response-app app.min.js
+
+# Terser is not available on the author's machines or the cloud session, so CI rebuilds the minified bundle
+# when app.js changes on a branch of this repository and commits it back (pull requests from forks are skipped).
+'on':
+  pull_request:
+    paths:
+      - 'nma-dose-response-app/app.js'
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build
+        working-directory: nma-dose-response-app
+        run: |
+          npm install --no-save --no-package-lock terser
+          node build.js
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map nma-dose-response-app/index.prod.html nma-dose-response-app/nma-studio-standalone.html; then echo "up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nma-dose-response-app/app.min.js nma-dose-response-app/app.min.js.map nma-dose-response-app/index.prod.html nma-dose-response-app/nma-studio-standalone.html
+          git commit -m "Rebuild nma-dose-response-app production bundles from app.js"
+          git push
