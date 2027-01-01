@@ -243,7 +243,7 @@
     // used as minus) directly before a digit, and "." or the Lancet middle dot "·" as decimal point.
     // A dash between two numbers is still taken as the range separator (that separator is required).
     // A number is read whole: "1e-1" is refused, not cut to "1" (found by the 1 Jan 2027 sweep).
-    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)(?![eE][+\\-]?\\d)";
+    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)(?!\\d|[.\\u00B7]\\d|[eE][+\\-]?\\d)";
     function effNum(s) { return num(String(s).replace(/\u00B7/g, ".").replace(/^[\u2212\u2013]/, "-")); }
     var EFFECT_RE = new RegExp(
       "(hazard ratio|relative risk|risk ratio|rate ratio|incidence rate ratio|odds ratio|standardi[sz]ed mean difference|mean difference|\\bHR\\b|\\bRR\\b|\\bOR\\b|\\bIRR\\b|\\bMD\\b|\\bSMD\\b)" +

@@ -175,10 +175,10 @@
       window.__lastSC = null;
       var cl = parseCohort($("f-cohort").value);
       // A registry id typed into the PMID box ("NCT12345678") holds 8 digits that look like a PMID and would count as a publication found.
-      var hitsText = String($("f-hits").value || ""), regInHits = hitsText.match(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT)[\s:#-]*[\d-]+/gi) || [];
-      hitsText = hitsText.replace(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT)[\s:#-]*[\d-]+/gi, " ");
+      var hitsText = String($("f-hits").value || ""), regInHits = hitsText.match(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|IRCT|KCT|PACTR|TCTR|RBR|SLCTR|LBCTR|PMC)(?:-[A-Z]{2,5})?[\s:#\/-]*\d[\d\/-]*(?:[A-Z]\d+)?/gi) || [];
+      hitsText = hitsText.replace(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|IRCT|KCT|PACTR|TCTR|RBR|SLCTR|LBCTR|PMC)(?:-[A-Z]{2,5})?[\s:#\/-]*\d[\d\/-]*(?:[A-Z]\d+)?/gi, " ");
       var hits = parseIds(hitsText, /\d{5,9}/g);
-      if (regInHits.length) cl.notes.push(regInHits.length + " registry id" + (regInHits.length > 1 ? "s were" : " was") + " found in the PMID box (" + regInHits.slice(0, 3).map(function (x) { return x.trim(); }).join(", ") + (regInHits.length > 3 ? ", ..." : "") + ") and left out: its digits are not PMIDs.");
+      if (regInHits.length) cl.notes.push(regInHits.length + " registry or PMC id" + (regInHits.length > 1 ? "s were" : " was") + " found in the PMID box (" + regInHits.slice(0, 3).map(function (x) { return x.trim(); }).join(", ") + (regInHits.length > 3 ? ", ..." : "") + ") and left out: its digits are not PMIDs.");
       var ghosts = parseIds($("f-ghosts").value, /NCT\d{8}/gi).map(normId);
       var host = $("result");
       if (!cl.cohort.length) { host.innerHTML = '<p class="hint">Add at least one registry trial (NCT id).</p>' + notesHtml(cl.notes); $("per-trial").innerHTML = ""; return; }

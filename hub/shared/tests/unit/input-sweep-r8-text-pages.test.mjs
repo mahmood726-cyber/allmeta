@@ -23,6 +23,7 @@ vm.runInContext(['function num(s){ var x = parseFloat(String(s).replace(/,/g, ""
 test('extract: an upper limit written 1e-1 is refused, not cut to 1', () => {
   const r = exCtx.extractEffects('MD 0.05 (95% CI 0.01 to 1e-1)'); assert.equal(r.length, 0);
   assert.equal(exCtx.extractEffects('MD 0.05 (95% CI 0.01 to 0.1)').length, 1);
+  for (const t of ['MD 0.05 (95% CI 0.01 to 1.25e-1)', 'MD 0.05 (95% CI 0.01 to 12e-2)', 'MD 0.05, 95% CI 0.01 to 1.25e-1', 'MD 1.25e-1 (95% CI 0.01 to 0.2)']) assert.equal(exCtx.extractEffects(t).length, 0, t); // not cut inside the number
 });
 test('extract: an effect already on the log scale is left out, not logged twice', () => {
   assert.equal(exCtx.extractEffects('log HR 0.4 (95% CI 0.2 to 0.6)').length, 0);
@@ -51,7 +52,15 @@ test('search-completeness: a registry id typed into the PMID box is named and le
   const ctx = vm.createContext({ $: () => ({ value: 'NCT12345678 12345678, 87654321' }), String, cl: { notes: [] }, parseIds: (t, re) => String(t || '').match(re) || [] });
   vm.runInContext(src + '\nthis.out = { hits: hits, notes: cl.notes };', ctx);
   assert.equal(ctx.out.hits.length, 2); assert.ok(!ctx.out.hits.includes('12345678') || ctx.out.hits.filter((x) => x === '12345678').length === 1);
-  assert.equal(ctx.out.notes.length, 1); assert.match(ctx.out.notes[0], /registry id was found in the PMID box/);
+  assert.equal(ctx.out.notes.length, 1); assert.match(ctx.out.notes[0], /registry or PMC id was found in the PMID box/);
+});
+test('search-completeness: registry numbers with slashes, letters or other registries, and PMC ids, are not counted as PMIDs either', () => {
+  const src = sc.slice(sc.indexOf('var hitsText'), sc.indexOf('var ghosts'));
+  const run = (value) => { const ctx = vm.createContext({ $: () => ({ value }), String, cl: { notes: [] }, parseIds: (t, re) => String(t || '').match(re) || [] }); vm.runInContext(src + '\nthis.out = { hits: hits, notes: cl.notes };', ctx); return ctx.out; };
+  for (const id of ['CTRI/2018/05/013999', 'IRCT20180612040068N1', 'KCT0001234', 'PACTR201905466349317', 'TCTR20180101001', 'RBR-12345ab', 'ChiCTR-IOR-17012345', 'PMC1234567']) {
+    const r = run(id + '\n33567185'); assert.deepEqual([...r.hits], ['33567185'], id); assert.equal(r.notes.length, 1, id);
+  }
+  for (const ok of ['PMID: 33567185', 'PMID33567185', 'https://pubmed.ncbi.nlm.nih.gov/33567185/']) { const r = run(ok); assert.deepEqual([...r.hits], ['33567185'], ok); assert.equal(r.notes.length, 0, ok); }
 });
 // ---- benford-screen ----
 const bf = page('benford-screen');
