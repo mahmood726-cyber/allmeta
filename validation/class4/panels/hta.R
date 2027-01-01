@@ -26,7 +26,7 @@ for (d in inp$datasets) {
   fit <- try_(rma(y, sei = se, method = "DL"))
   g <- paste(d$id, "egger", sep = "|")
   eg <- if (is.null(fit)) NULL else try_(regtest(fit, model = "lm"))
-  put(paste(g, "intercept", sep = "|"), if (is.null(eg)) NULL else eg$fskew); put(paste(g, "t", sep = "|"), if (is.null(eg)) NULL else eg$zval); put(paste(g, "p", sep = "|"), if (is.null(eg)) NULL else eg$pval)
+  put(paste(g, "intercept", sep = "|"), if (is.null(eg)) NULL else unname(coef(eg$fit)[2])); put(paste(g, "t", sep = "|"), if (is.null(eg)) NULL else eg$zval); put(paste(g, "p", sep = "|"), if (is.null(eg)) NULL else eg$pval)
   bg <- if (is.null(fit)) NULL else try_(ranktest(fit)); h <- paste(d$id, "begg", sep = "|")
   put(paste(h, "tau", sep = "|"), if (is.null(bg)) NULL else bg$tau); put(paste(h, "p", sep = "|"), if (is.null(bg)) NULL else bg$pval)
   fe <- try_(rma(y, sei = se, method = "FE"))

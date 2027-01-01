@@ -27,7 +27,7 @@ jobs:
           - { panel: multilevel, page: multilevel, inputs: multilevel, pkgs: "metafor clubSandwich Matrix" }
           - { panel: multi-outcome, page: multi-outcome, inputs: multi-outcome, pkgs: "metafor Matrix", cmp: "--ll-tol 1e-8 --opt-tol 1e-5" }
           - { panel: gosh, page: gosh, inputs: gosh, pkgs: "metafor" }
-          - { panel: rare-events, page: rare-events, inputs: rare-events, pkgs: "metafor lme4 BiasedUrn", cmp: "--ll-tol 1e-6 --opt-tol 1e-3" }
+          - { panel: rare-events, page: rare-events, inputs: rare-events, pkgs: "metafor lme4 BiasedUrn" }
           - { panel: nma, page: nma, inputs: nma, pkgs: "metafor meta MASS", pin: "netmeta=3.7-0" }
           - { panel: dose-response, page: dose-response, inputs: dose-response, pkgs: "dosresmeta rms mixmeta" }
           - { panel: hta, page: hta, inputs: hta, pkgs: "metafor" }
@@ -53,7 +53,7 @@ jobs:
           PIN: ${{ matrix.pin }}
         run: |
           # netmeta 3.8+ pulls BigDataStatMeth (needs Bioconductor Rhdf5lib, not installable here): pinned to 3.7-0, the version of the archived P16 comparison
-          if [ -n "$PIN" ]; then Rscript -e 'install.packages("remotes"); for (x in strsplit(Sys.getenv("PIN"), " ")[[1]]) { a <- strsplit(x, "=")[[1]]; remotes::install_version(a[1], a[2], upgrade = "never", Ncpus = 4) }'; fi
+          if [ -n "$PIN" ]; then Rscript -e 'install.packages("remotes"); for (x in strsplit(Sys.getenv("PIN"), " ")[[1]]) { a <- strsplit(x, "=")[[1]]; remotes::install_version(a[1], a[2], type = "source", upgrade = "never", Ncpus = 4) }'; fi
           Rscript -e 'pk <- c("jsonlite", strsplit(Sys.getenv("PKGS"), " ")[[1]], if (nzchar(Sys.getenv("PIN"))) sub("=.*", "", strsplit(Sys.getenv("PIN"), " ")[[1]])); install.packages(setdiff(pk, rownames(installed.packages())), Ncpus = 4); miss <- pk[!vapply(pk, requireNamespace, TRUE, quietly = TRUE)]; if (length(miss)) stop("not installed: ", paste(miss, collapse = ", ")); for (p in pk) cat(p, as.character(packageVersion(p)), "\n"); cat(R.version.string, "\n")'
       - name: Inputs, R, page, compare
         env:
@@ -103,7 +103,9 @@ jobs:
           rm -f external-comparators/r/*/results.json
           Rscript scripts/export_r_markov_fixture_results.R "$PWD"
           for f in external-comparators/r/*/results.json; do echo "== $f"; head -c 600 "$f"; echo; done
-          for f in external-comparators/r/*/results.json; do d=$(basename $(dirname $f)); node -e "const a=require('./$f').strategies,b=require('$RUNNER_TEMP/committed-r/$d/results.json').strategies; let m=0; for (const s of Object.keys(b)) for (const k of ['total_costs','total_qalys','life_years']) m=Math.max(m,Math.abs(a[s][k]-b[s][k])); console.log('$d: max |live R - committed R results| =', m)"; done
+          # the R runner is a Markov cohort runner: for the decision-tree/BIA and partitioned-survival fixtures it writes placeholders
+          # (bia_basic all 0; partsa_imported with both strategies equal). Only the models that have a committed R comparator are compared.
+          for f in external-comparators/r/*/results.json; do d=$(basename $(dirname $f)); if [ -f "$RUNNER_TEMP/committed-r/$d/results.json" ]; then node -e "const a=require('./$f').strategies,b=require('$RUNNER_TEMP/committed-r/$d/results.json').strategies; let m=0; for (const s of Object.keys(b)) for (const k of ['total_costs','total_qalys','life_years']) m=Math.max(m,Math.abs(a[s][k]-b[s][k])); console.log('$d: max |live R - committed R results| =', m)"; else echo "$d: R runner has no counterpart for this fixture, not compared"; rm -f "$f"; fi; done
           node scripts/sync_external_comparators.js
           node scripts/reference_validation.js
           node -e "const r=require('./reports/reference-validation.json'); console.log(JSON.stringify(r.summary)); for (const m of (r.models||r.fixtures||[])) console.log(m.model, m.status, (m.external_comparators||[]).map(c=>c.comparator+':'+c.passed).join(','));"

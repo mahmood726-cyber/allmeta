@@ -1,0 +1,6 @@
+[
+ {"key": "^k2-[^|]*\\|begg\\|", "reason": "by design: the page's Begg test needs 3 studies ('Need at least 3 studies'); metafor::ranktest returns tau = +-1 and p = 1 at k = 2, which carries no information"},
+ {"key": "^k3-identical\\|begg\\|", "reason": "degenerate input (all effects identical): the standardised deviates are 0 up to rounding noise of the weighted mean, so tau depends on the sign of noise of order 1e-17; the page refuses ('not finite' after 0/0), R returns a noise-determined tau"},
+ {"key": "^k3-identical\\|egger\\|", "reason": "degenerate input (all effects identical): exact-fit regression with residuals ~1e-16, t and p are ratios of rounding noise on both sides"},
+ {"key": "^k3-identical\\|tf\\|R0\\|", "reason": "degenerate input (all effects identical): the R0 count depends on the sign of rounding noise in y - beta (order 1e-17), which differs between the two arithmetic orders; L0 (rank sum over y - beta > 0) is stable and agrees"}
+]

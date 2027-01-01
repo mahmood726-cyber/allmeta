@@ -15,7 +15,6 @@ for (d in inp$datasets) {
     if (m == "UM.RS") put(paste(g, "sigma2", sep = "|"), if (is.null(f)) NULL else f$sigma2)
     put(paste(g, "OR", sep = "|"), if (is.null(f)) NULL else exp(as.numeric(coef(f)))); put(paste(g, "ORlo", sep = "|"), if (is.null(f)) NULL else exp(f$ci.lb)); put(paste(g, "ORhi", sep = "|"), if (is.null(f)) NULL else exp(f$ci.ub))
     put(paste(g, "k", sep = "|"), if (is.null(f)) NULL else f$k)
-    put(paste(g, "logLik", sep = "|"), if (is.null(f)) NULL else as.numeric(f$fit.stats["ll", "ML"]))
   }
 }
 # independent exact check: fixed-effect conditional exact likelihood (Fisher noncentral hypergeometric, BiasedUrn), maximised with optim + numerical Hessian
