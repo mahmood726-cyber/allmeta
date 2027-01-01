@@ -19,8 +19,21 @@ concurrency:
 
 jobs:
   refs:
+    name: refs (leg ${{ matrix.leg }}, R ${{ matrix.r }})
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # A: the current toolchain (metafor held at 5.2.1, the version the committed spec-collapse and vibration-of-effects oracles require).
+          # B: the versions the older references were written with (R 4.5.1, metafor 4.8-0, meta 8.3-0).
+          - leg: A
+            r: '4.6.0'
+            pkgs: "metafor@5.2-1\nany::meta"
+          - leg: B
+            r: '4.5.1'
+            pkgs: "metafor@4.8-0\nmeta@8.3-0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,14 +48,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libglpk-dev libgmp-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev
       - uses: r-lib/actions/setup-r@v2
         with:
-          r-version: '4.6.0'
+          r-version: ${{ matrix.r }}
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # The committed oracles stop unless metafor is 5.2.1. Keep comments out of the packages block: each word is read as a package.
           packages: |
-            metafor@5.2-1
-            any::meta
+            ${{ matrix.pkgs }}
             any::metadat
             any::jsonlite
             any::EValue
@@ -53,8 +65,9 @@ jobs:
             any::digest
             any::survival
             any::bayesmeta
+            any::Hmisc
           dependencies: '"hard"'
-          cache-version: wave2c-v1
+          cache-version: wave2c-v2-${{ matrix.leg }}
       - name: Package sources the scripts source directly, and ccaR (GitHub only)
         run: |
           set -euo pipefail
@@ -72,12 +85,28 @@ jobs:
           Rscript -e 'for (p in c("metafor","meta","metadat","EValue","smaa","netmeta","boot","bayesmeta","survival")) cat(p, as.character(packageVersion(p)), "\n")'
           node --version
       - name: Re-run the references and the page tests
-        run: python validation/wave2c/run_refs.py --out "$RUNNER_TEMP/wave2c" | tee "$RUNNER_TEMP/wave2c.log"
+        run: |
+          set -o pipefail
+          python validation/wave2c/run_refs.py --leg ${{ matrix.leg }} --out "$RUNNER_TEMP/wave2c" 2>&1 | tee "$RUNNER_TEMP/wave2c.log"
+      - name: Engines against R (Egger, trim-and-fill, specification grid, weighted-likelihood interval)
+        if: always()
+        run: |
+          set -o pipefail
+          d="$RUNNER_TEMP/engine"; mkdir -p "$d"
+          python validation/wave2c/engine_gen.py 120 20270101 "$d/inputs.json"
+          node validation/wave2c/engine_page.cjs "$d/inputs.json" "$d/page.json"
+          Rscript --vanilla validation/wave2c/engine_r.R "$d/inputs.json" "$d/r.json"
+          python validation/wave2c/engine_compare.py "$d/page.json" "$d/r.json" 2>&1 | tee "$RUNNER_TEMP/engine.log"
       - name: Job summary
         if: always()
-        run: sed -n '/===== SUMMARY/,$p' "$RUNNER_TEMP/wave2c.log" >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          echo "### Leg ${{ matrix.leg }} (R ${{ matrix.r }})" >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/===== SUMMARY/,$p' "$RUNNER_TEMP/wave2c.log" >> "$GITHUB_STEP_SUMMARY" || true
+          tail -n 12 "$RUNNER_TEMP/engine.log" >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wave2c-log
-          path: ${{ runner.temp }}/wave2c.log
+          name: wave2c-log-${{ matrix.leg }}
+          path: |
+            ${{ runner.temp }}/wave2c.log
+            ${{ runner.temp }}/engine.log

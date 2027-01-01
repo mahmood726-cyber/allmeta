@@ -56,14 +56,15 @@ def tap(out):
     return g('pass'), g('fail'), g('skipped') + g('todo')
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--only'); ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'wave2c'))
+    ap = argparse.ArgumentParser(); ap.add_argument('--only'); ap.add_argument('--leg', default='A'); ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'wave2c'))
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     bad, rows = 0, []
     for e in ENTRIES:
         if a.only and e['id'] not in a.only.split(','): continue
+        if a.leg not in e.get('legs', ['A', 'B']): continue
         print('\n===== %s  (pages: %s)' % (e['id'], ', '.join(e['pages'])), flush=True)
         cwd = os.path.join(ROOT, e.get('cwd', '.')); env = dict(os.environ, RSCRIPT=shutil.which('Rscript') or 'Rscript', **{k: os.path.expandvars(v) for k, v in e.get('env', {}).items()})
-        outs = [os.path.join(ROOT, p) for pat in e['outputs'] for p in sorted(glob.glob(os.path.join(ROOT, pat)))]
+        outs = [os.path.join(ROOT, p) for pat in e['outputs'] for p in sorted(glob.glob(os.path.join(ROOT, pat))) if not p.endswith('.pdf')]
         old = {p: open(p, 'rb').read() for p in outs if os.path.isfile(p)}
         row = dict(id=e['id'], pages=e['pages'], r='', numbers=0, diffs=0, explained=0, tests='')
         if e.get('cmd'):
@@ -75,11 +76,11 @@ def main():
                 if stdout_f: open(os.path.join(cwd, stdout_f), 'wb').write(r.stdout)
                 print(r.stderr.decode('utf8', 'replace')[-600:].strip())
             else: row['r'] = 'ran'
-        new_files = [p for pat in e['outputs'] for p in sorted(glob.glob(os.path.join(ROOT, pat)))]
+        new_files = [p for pat in e['outputs'] for p in sorted(glob.glob(os.path.join(ROOT, pat))) if not p.endswith('.pdf')]
         for p in new_files:
             rel = os.path.relpath(p, ROOT); d, c = compare_file(rel, old.get(p), open(p, 'rb').read())
             row['numbers'] += c['numbers']
-            unexpl = [x for x in d if not (x[1] == 'provenance text' or any(re.search(k, rel + x[0]) for k in EXPLAINED))]
+            unexpl = [x for x in d if not (x[1] == 'provenance text' or rel.endswith('versions.txt') or any(re.search(k, rel + x[0]) for k in EXPLAINED))]
             row['diffs'] += len(unexpl); row['explained'] += len(d) - len(unexpl)
             print('%s: %d numbers compared with the committed copy, %d differ (%d provenance/explained)' % (rel, c['numbers'], len(unexpl), len(d) - len(unexpl)))
             for x in d[:80]: print('   ', x)
@@ -88,7 +89,7 @@ def main():
         for grp in e.get('tests', []):
             if grp[0] == 'node': cmd = ['node', '--test', '--test-reporter=tap'] + grp[1:]
             elif grp[0] == 'script': cmd = grp[1:]
-            else: cmd = [sys.executable, '-m', 'pytest', '-q', '-rs', '-p', 'no:cacheprovider'] + grp[1:]
+            else: cmd = [sys.executable, '-m', 'pytest', '-q', '-rsfE', '-p', 'no:cacheprovider'] + grp[1:]
             r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
             out = r.stdout + r.stderr
             if grp[0] == 'node': p_, f_, s_ = tap(out)
@@ -97,7 +98,11 @@ def main():
             else:
                 m = lambda k: int((re.findall(r'(\d+) %s' % k, out) or ['0'])[-1]); p_, f_, s_ = m('passed'), m('failed'), m('skipped')
             print('  tests', grp[0], grp[1:], '-> pass %d fail %d skipped %d (exit %d)' % (p_, f_, s_, r.returncode))
-            if r.returncode or f_ or s_: print(out[-2500:]); bad += 1
+            if r.returncode or f_ or s_:
+                blocks = re.findall(r'^ *not ok .*?(?=^ *(?:ok|not ok) |\Z)', out, re.M | re.S)
+                print('\n'.join(b[:1800] for b in blocks[:8]) if blocks else out[-3500:])
+                short = [l for l in out.splitlines() if l.startswith(('FAILED', 'ERROR', 'SKIPPED'))]
+                print('\n'.join(short[:40])); bad += 1
             tp += p_; tf += f_; ts += s_
         row['tests'] = 'pass %d / fail %d / skipped %d' % (tp, tf, ts); rows.append(row)
     print('\n===== SUMMARY'); print('| entry | pages | fresh R vs committed: numbers / unexplained diffs | page tests on fresh R files |'); print('|---|---|---|---|')
