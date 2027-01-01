@@ -19,6 +19,7 @@
   "use strict";
 
   // A missing value (null, blank, NA) is not 0: the global isFinite(null) and isFinite("") are true (Codex #852).
+  function pTxt(p) { return p < 0.001 ? "p<0.001" : "p=" + p.toFixed(3); }
   function num(v) { return typeof v === "number" ? isFinite(v) : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)); }
   function clean(rows) { return (rows || []).filter(function (r) { return r && num(r.est) && num(r.se) && r.se > 0; }).map(function (r) { return Object.assign({}, r, { est: +r.est, se: +r.se }); }); }
   function pool(rows) {
@@ -56,17 +57,17 @@
     if (!hasGhostData) {
       classification = "inference-only";
       verdict = eggerAsym
-        ? "No observed ghost trials supplied — only Egger inference is available; it flags asymmetry (p=" + eg.p.toFixed(3) + ") but cannot separate true suppression from small-study heterogeneity. Add the registry's posted-but-unpublished trials to MEASURE the bias directly."
-        : "No observed ghosts; " + (eg ? "Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")" : NO_EGGER) + ". Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
+        ? "No observed ghost trials supplied — only Egger inference is available; it flags asymmetry (" + pTxt(eg.p) + ") but cannot separate true suppression from small-study heterogeneity. Add the registry's posted-but-unpublished trials to MEASURE the bias directly."
+        : "No observed ghosts; " + (eg ? "Egger shows no asymmetry (" + pTxt(eg.p) + ")" : NO_EGGER) + ". Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
     } else if (meaningfulShift) {
       classification = "measured-bias";
       verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(dp) + " to " + complete.mu.toFixed(dp) + " (" + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
     } else if (eggerAsym) {
       classification = "spurious-asymmetry";
-      verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
+      verdict = "Egger flags funnel asymmetry (" + pTxt(eg.p) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
     } else {
       classification = "no-bias";
-      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ")" + (eg ? " and Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")." : ". " + NO_EGGER + ".");
+      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ")" + (eg ? " and Egger shows no asymmetry (" + pTxt(eg.p) + ")." : ". " + NO_EGGER + ".");
     }
 
     return {
