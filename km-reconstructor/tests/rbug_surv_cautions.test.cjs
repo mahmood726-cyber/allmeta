@@ -44,6 +44,7 @@ function runWith(o) {
   document.getElementById('tot-events').value = o.te == null ? '' : String(o.te);
   document.getElementById('surv-scale').value = '1';
   if (o.method) document.getElementById('km-method').value = o.method;
+  if (o.match) document.getElementById('km-calibrate').checked = true;
   vm.runInContext('run()', ctx);
   const ipd = vm.runInContext('IPD', ctx), box = document.getElementById('km-cautions');
   return { n: ipd.length, events: ipd.filter(r => r.event === 1).length, shown: box.style.display !== 'none', text: String(box.textContent),
@@ -108,4 +109,32 @@ test('a refused input shows no caution', () => {
   const r = runWith({ risk: '0, 0\n6, 0' });
   assert.ok(r.err.length > 0);
   assert.strictEqual(r.shown, false);
+});
+
+test('K1 hint: with only the starting N the caution points to "Match the reported total events"; with a table it does not', () => {
+  const one = runWith({ risk: '0, 200', te: 135 });
+  assert.match(one.text, /Match the reported total events/);
+  assert.strictEqual(one.events, 113);                           // numbers unchanged: it is a hint only
+  const tab = runWith({ risk: EVEN, te: 135 });
+  assert.doesNotMatch(tab.text, /Match the reported total events/);
+});
+
+test('K1 hint: with the option already on, the caution never tells the reader to tick it', () => {
+  const met = runWith({ risk: '0, 200', te: 135, match: true });
+  assert.deepStrictEqual([met.events, met.shown], [135, false]);
+  const short = runWith({ risk: '0, 200', te: 150, match: true });   // this curve gives at most 141 events
+  assert.strictEqual(short.events, 141);
+  assert.doesNotMatch(short.text, /tick "Match/);
+  assert.match(short.text, /is on, but no censored number gives that total/);
+});
+
+test('M2: the flat end of a curve dropped by the clean-up is stated (recovered times stop short of the last curve point)', () => {
+  // points with steady falls, then a last point at the same survival: the clean-up reads that zero change as a stray point
+  const S = [1, .95, .9, .85, .8, .76, .72, .68, .64, .6];
+  const base = S.map((s, i) => (2 * i) + ', ' + s), flat = base.concat(['20, 0.6']).join('\n');
+  const r = runWith({ curve: flat, risk: '0, 100' });
+  assert.ok(r.shown && /reconstruction stops at time 18 although your last curve point is at time 20/.test(r.text), r.text);
+  assert.ok(!/discarded the end of the curve/.test(r.text), r.text);       // M1 (a fall discarded) is a different case
+  const ok = runWith({ curve: base.join('\n'), risk: '0, 100' });
+  assert.ok(!/reconstruction stops at time/.test(ok.text), ok.text);
 });

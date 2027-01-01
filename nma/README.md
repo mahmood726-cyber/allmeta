@@ -8,7 +8,7 @@ dataset. If an imported reference is invalid, the current reference is retained 
 to that dataset; otherwise the first treatment is selected. Recognised legacy states without a tau setting restore DL.
 Loading any example resets the direction of benefit, including the generic example's smaller-is-better default.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/nma/
 
@@ -46,6 +46,12 @@ in R), not R's `heat.colors`.
 `prediction-panel.js` averages the prediction for a new trial over the distribution of tau2 that the generalised Q
 statistic gives, instead of using one estimate as netmeta does. No random numbers. Protocol, coverage simulation and
 checks against netmeta, PINMA and brute force: `validation/nma-prediction/`.
+
+## Ranking that allows for uncertain heterogeneity
+
+`ranking-panel.js` gives the probability that each treatment is best, and SUCRA, averaged over the same distribution of
+tau2 as the prediction intervals above; `netmeta::rankogram` takes one estimated tau2 as known. Protocol, simulation and
+checks against netmeta and NMA: `validation/nma-ranking/`.
 
 ## Rare events: Mantel-Haenszel and non-central hypergeometric network models
 
@@ -89,7 +95,7 @@ Where the panel differs from R on purpose:
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

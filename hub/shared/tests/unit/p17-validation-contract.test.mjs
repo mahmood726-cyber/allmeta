@@ -33,9 +33,9 @@ test('plant P17-CI: pinned replay accepts the CI table without changing 17716 ch
   assert.equal(h.document.getElementById('f-data').disabled, false);
 });
 
-test('control P17-CI: exact original adapter reproduces both planted failures', async () => {
-  // Reverse only this job's three adapter edits, in memory. The pass-1 checksum
-  // proves this is the supplied original adapter, not an invented faulty model.
+test('control P17-CI: pinned adapter reconstruction reproduces both planted failures', async () => {
+  // Reverse only the three table/text fixes in memory, leaving the current
+  // selected-CI calculation and validation wiring intact. Pin the reconstruction.
   // Normalize checkout line endings before verifying the recorded LF hash.
   const original = read('correlation-ma/validate/adapter.js').replace(/\r\n/g, '\n')
     .replace(/function expectedPageText\(archived\) \{[\s\S]*?(?=function controls\()/, '')
@@ -43,10 +43,15 @@ test('control P17-CI: exact original adapter reproduces both planted failures', 
       "  const expected = a.studies.map((s,i)=>[s.label,fmt(s.r),String(s.n),fmt(Math.atanh(s.r)),fmt(100*w[i]/sw,1)+'%']);\n" +
       "  expected.push(['Pooled',fmt(a.r),'\u2014',fmt(a.mu_z),'100%']);\n")
     .replace('expectedPageText(rs.pageText)', 'rs.pageText');
-  // The second hash is main's adapter since #425 (build identity in the field check).
+  // Known reconstructions: pass 1, #425 build identity, #2222 selected CI, and #2404 export-bar buttons.
+  // The last hash changes provenance only; the exact 136 table/text failures
+  // and all 17716 replay checks below must still be exercised.
   assert.ok(['d321c6191c99215a54810466b270080f070b9b376d123e92d3e8a2ad3846318c',
-    'feee5a3acaf387c224c4142f173722e7feeed33cc982f1b09dd2843f5db3ddef']
-    .includes(createHash('sha256').update(original).digest('hex')), 'not a known original adapter');
+    'feee5a3acaf387c224c4142f173722e7feeed33cc982f1b09dd2843f5db3ddef',
+    'de26cc59ac0c602efebbe46cabef6bbed0da17aa32068eb2e3b8733248a81e74',
+    // #2404: the export bar now has a size menu and TIFF/EPS buttons; only the export-controls line differs.
+    '7317ba66b8727186c470ec1c3010347688544f7ee4ec3af23a46173172ccc525']
+    .includes(createHash('sha256').update(original).digest('hex')), 'not a known adapter reconstruction');
   const h = setup({ adapterSource: original });
   for (const method of ['REML', 'PM', 'DL', 'FE']) {
     h.run(input, method);

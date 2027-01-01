@@ -37,7 +37,7 @@ test('reporting-bias page says why there is no test, not "enter 3 studies"', () 
   const els = {};
   const mk = () => ({ value: '', innerHTML: '', textContent: '', addEventListener() {} });
   const el = (id) => (els[id] ||= mk());
-  const ctx = vm.createContext({ document: { getElementById: el, getElementsByName: () => [] }, console });
+  const ctx = vm.createContext({ document: { getElementById: el, getElementsByName: () => [], querySelector: mk }, console });
   ctx.window = ctx;
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'shared/egger.js'), 'utf8'), ctx);
   const html = fs.readFileSync(path.join(ROOT, 'reporting-bias/index.html'), 'utf8');

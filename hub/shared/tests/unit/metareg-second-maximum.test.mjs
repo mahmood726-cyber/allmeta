@@ -29,16 +29,16 @@ for (const m of ['REML', 'ML']) test(`HTA MetaRegression, ${m}: the higher maxim
 
 function pairwise(file) {
   const src = readFileSync(join(root, 'Pairwiseai', file), 'utf8'); assert.ok(src.includes('function metaRegression('), file);
-  const grab = (name) => {
-    const at = src.indexOf('function ' + name + '('); if (at < 0) return '';
+  // the helpers metaRegression() calls, in the copies that have them
+  const cut = (name) => { const at = src.indexOf(`function ${name}(`); if (at < 0) return '';
     let i = src.indexOf('{', src.indexOf(')', at)), d = 0; for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) break; }
-    return src.slice(at, i + 1);
-  };
+    return src.slice(at, i + 1); };
+  const code = ['residualTau2MetaReg', 'pwMixedReg', 'metaRegression'].map(cut).join('\n');
   const ctx = { Math, isNaN, isFinite, sum: (a) => a.reduce((p, q) => p + q, 0), estimateTau2: () => ({ tau2: 0 }), qt: () => 2.446912, pt: () => 0.98, tcdf: () => 0.98, qnorm: () => 1.96 }; vm.createContext(ctx);
-  vm.runInContext(readFileSync(join(root, 'shared/upper-tail.js'), 'utf8') + ';' + grab('residualTau2MetaReg') + ';' + grab('metaRegression'), ctx);   // app.js keeps the tau2 search in a function of its own
+  vm.runInContext(readFileSync(join(root, 'shared/upper-tail.js'), 'utf8') + ';' + code, ctx);
   return (yy, vv, xx, m) => { ctx.a = [yy, vv, xx, m]; return vm.runInContext('metaRegression(a[0], a[1], a[2], "x", a[3])', ctx); };
 }
-for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-dist.html', 'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html'])
+for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html', 'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html'])
   test(`Pairwiseai/${file} metaRegression(): the higher maximum, as metafor`, () => {
     const fit = pairwise(file);
     for (const m of ['REML', 'ML']) { const f = fit(y, v, x, m); near(f.tau2_residual, R[m].tau2, 1e-7, m + ' tau2'); near(f.slope, R[m].b, 1e-7, m + ' slope'); }
@@ -46,7 +46,7 @@ for (const file of ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-dist.htm
 
 test('both codes give the same tau2 on 400 random data sets with standard errors from 0.01 to 1, and it is the highest point of the likelihood', () => {
   let s = 5; const u = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, n = () => Math.sqrt(-2 * Math.log(u() + 1e-12)) * Math.cos(2 * Math.PI * u());
-  const fit = pairwise('app.js');
+  for (const file of ['app.js', 'TruthCert-PairwisePro-v1.0-bundle.html']) { const fit = pairwise(file);
   for (let t = 0; t < 400; t++) {
     const m = t % 2 ? 'REML' : 'ML', k = 6 + (t % 9), vv = [], yy = [], xx = [], tau = [0, 0.05, 0.2, 0.5][t % 4];
     for (let i = 0; i < k; i++) { const se = 10 ** (-2 + 2 * u()); vv.push(se * se); xx.push(n()); yy.push(0.3 * xx[i] + tau * n() + se * n()); }
@@ -55,5 +55,5 @@ test('both codes give the same tau2 on 400 random data sets with standard errors
     const ll = (c) => { const w = vv.map((q) => 1 / (q + c)), S = w.reduce((p, q) => p + q), mx = w.reduce((p, q, i) => p + q * xx[i], 0) / S, my = w.reduce((p, q, i) => p + q * yy[i], 0) / S, sxx = w.reduce((p, q, i) => p + q * (xx[i] - mx) ** 2, 0), b1 = w.reduce((p, q, i) => p + q * (xx[i] - mx) * (yy[i] - my), 0) / sxx;
       return -0.5 * (w.reduce((p, q) => p - Math.log(q), 0) + w.reduce((p, q, i) => p + q * (yy[i] - my - b1 * (xx[i] - mx)) ** 2, 0) + (m === 'REML' ? Math.log(S * sxx) : 0)); };
     const top = ll(a); for (let j = -60; j <= 30; j++) assert.ok(ll(10 ** (j / 10)) <= top + 1e-9, `set ${t}: higher at ${10 ** (j / 10)}`);
-  }
+  } }
 });

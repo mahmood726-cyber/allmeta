@@ -48,7 +48,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Personalised TE synthesis (subgroup shrinkage)</h1>
     <p>Empirical Bayes shrinkage of subgroup-specific effect estimates. Each subgroup's pooled effect keeps weight w = σ²_between / (σ²_between + SE²) and is pulled toward the overall mean with weight 1 − w, so the less precise a subgroup is relative to the between-subgroup variance, the more it is shrunk; rare or noisy subgroups get heavy shrinkage. Personalised prediction: given a patient's subgroup label, return the EB posterior estimate; for a subgroup that was not observed, return the overall mean with a 95% prediction interval for a new subgroup.</p>
@@ -197,6 +197,9 @@ S2, biomarker+, -0.70, 0.028</textarea>
       window.__almLastPersonalised = function () { return { fit: r, prediction: p }; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    document.getElementById("src").addEventListener("input", function () {
+      refuse("Input changed — press Fit + predict to fit the edited data.");
+    });
     document.getElementById("f-predict").addEventListener("input", run);
     run();
   })();

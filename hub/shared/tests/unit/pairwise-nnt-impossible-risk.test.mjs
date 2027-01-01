@@ -109,3 +109,28 @@ test('bundle NNT: an NNT that is a whole number is not pushed up by rounding err
   for (const b of [0.2, 0.25, 0.4, 0.5]) for (let k = 2; k <= 20; k++) { if (1 / k >= b) continue;
     assert.equal(run(`calculateNNT(${(b - 1 / k) / b}, ${b}, "RR").NNT`), k, `b ${b} k ${k}`); }
 });
+
+// Direction setting. Before the fix, "higher is better" turned RD +0.10 at a 20% baseline risk into a treated risk of
+// 10%, and called every OR, RR or HR above 1 an NNH although more events were the benefit. By hand: risk_t = p0 + RD,
+// p0 RR, or odds p0 / (1 - p0) x OR turned back into a risk; ARR = p0 - risk_t; NNT = 1 / |ARR|, rounded up.
+for (const file of [BUNDLE, 'Pairwiseai/app.js']) test(`${file}: the direction setting changes NNT to NNH and nothing else`, () => {
+  const run = load(file, ['calculateNNT', 'calculateNNT_withCI', 'calculateNNT_range', 'computeNntRangeFromPooled']);
+  const row = (measure, theta, dir, p0 = 0.2) => run(`computeNntRangeFromPooled({theta:${theta}},"${measure}"${dir ? `,"${dir}"` : ''})`).find(r => r.baseline_risk === p0);
+  // measure, pooled effect, treated risk and NNT at 20%; more events with treatment?
+  for (const [m, theta, risk, nnt, more] of [['RD', 0.1, 0.3, 10, true], ['RD', -0.1, 0.1, 10, false], ['RD', 0.05, 0.25, 20, true],
+    ['RR', Math.log(1.52), 0.304, 10, true], ['RR', Math.log(0.7), 0.14, 17, false], ['OR', Math.log(3), 3 / 7, 5, true], ['OR', Math.log(0.4), 1 / 11, 10, false]])
+    for (const dir of ['lower', 'higher', undefined]) {
+      const r = row(m, theta, dir), at = `${m} ${theta} ${dir}: ${JSON.stringify(r)}`;
+      assert.ok(Math.abs(r.treatment_risk - risk) < 1e-12, at); assert.ok(Math.abs(r.ARR - (0.2 - risk)) < 1e-12, at); assert.ok(Math.abs(r.ARR_pct - 100 * r.ARR) < 1e-12, at);
+      assert.equal(r.NNT, nnt, at); assert.equal(r.type, more === (dir === 'higher') ? 'NNT' : 'NNH', at);
+    }
+  for (const dir of ['lower', 'higher']) for (const m of ['RD', 'RR', 'OR']) { const r = row(m, 0, dir); assert.equal(r.type, 'None'); assert.equal(r.NNT, Infinity); }
+  const ci = dir => run(`computeNntRangeFromPooled({theta:Math.log(1.52),ci_lower:Math.log(1.26),ci_upper:Math.log(1.95)},"RR","${dir}")`).find(r => r.baseline_risk === 0.2);
+  assert.match(ci('higher').ci_interpretation, /^NNT: 10 \(95% CI: 6 to 20\)/); assert.match(ci('lower').ci_interpretation, /^NNH: 10 \(95% CI: 6 to 20\)/);
+});
+
+test('bundle NNT table: with "higher is better" a risk difference is refused only where the treated risk leaves 0 to 100%', () => {
+  const run = load(BUNDLE, ['calculateNNT', 'calculateNNT_withCI', 'calculateNNT_range', 'computeNntRangeFromPooled']);
+  const refused = theta => run(`computeNntRangeFromPooled({theta:${theta}},"RD","higher")`).filter(r => r.not_estimable).map(r => r.baseline_risk);
+  assert.deepEqual([...refused(0.1)], []); assert.deepEqual([...refused(0.6)], [0.5]); assert.deepEqual([...refused(-0.15)], [0.01, 0.05, 0.1]);
+});

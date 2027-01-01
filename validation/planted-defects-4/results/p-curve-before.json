@@ -1,0 +1,328 @@
+{
+  "id": "p-curve",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "9f7210642a55f2d4b0647651fe897a86f67f7a6f778a9789cd05a42733fab09b",
+  "tests": [
+    "hub/shared/tests/unit/hmp.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/hmp.test.mjs": "97184aec3d42b266f1b1090639ed6ada15dfcc046056e280823af55034c61395"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 9,
+    "skipped": 0,
+    "tapSha256": "576d92ef1e26d6c38f3038e5e3d47f8027fa022aa6f5ae6fa244766739feaa96"
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 8,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 99,
+      "context": "    const z = 1 / h - Math.log(L) - 1 + EULER, left = Math.exp(-Math.exp(-z - 1));",
+      "from": "- Math.log(L)",
+      "to": "+ Math.log(L)",
+      "review": "Reverse the Landau multiplicity shift.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - Landau tail equals Nolan's integral in R and the FMStable C code that harmonicmeanp calls",
+        "not ok 3 - Wilson 2019 Table 1 (all 27 thresholds) and the harmonicmeanp vignette",
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "d29523da86380216d7a7d316fdcd820bca57b076cbda6f2ff83c789f0011bf6b",
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 110,
+      "context": "    if (K === 1) return 1; if (K === 2) return 2;",
+      "from": "K === 2) return 2",
+      "to": "K === 2) return 1",
+      "review": "Omit the two-test arbitrary-dependence correction.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "6f4c1fe1f937688c8e2bcdd6c1aeac5207fa077a0a6367d9023a547ae9de916b",
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 134,
+      "context": "  function harmonicMean(p, w) { let s = 0; for (let i = 0; i < p.length; i++) s += w[i] / p[i]; return 1 / s; }",
+      "from": "w[i] / p[i]",
+      "to": "w[i] * p[i]",
+      "review": "Multiply p-values rather than taking weighted reciprocals.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "8cd98e95f6329441ddabd19ec3b586632c8d3d286dd287b3364722773dac3142",
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 137,
+      "context": "    if (p.some((v) => v === 1)) return NaN;",
+      "from": "return NaN",
+      "to": "return 1",
+      "review": "Report an undefined Cauchy combination as valid p=1.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "af3fc5b4337a03ec87f1c56fe49473b3de7e58250f1d9d4464dd081765a00a99",
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 139,
+      "context": "    return t > 0 ? Math.atan(1 / t) / Math.PI : t === 0 ? 0.5 : 1 + Math.atan(1 / t) / Math.PI;",
+      "from": "t === 0 ? 0.5",
+      "to": "t === 0 ? 1",
+      "review": "Use the wrong Cauchy null-center value.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "a632a68eecc6300a8a322b972ef45f883117bb04164e5e8a7f18e8ca8305b682",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 144,
+      "context": "    let lt = -s, m = lt; const l = [lt]; for (let j = 1; j < p.length; j++) { lt += Math.log(s / j); l.push(lt); if (lt > m) m = lt; }",
+      "from": "j < p.length",
+      "to": "j <= p.length",
+      "review": "Use two extra chi-square degrees of freedom for Fisher.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "5e5067977dc0b1499ccb9050b1b898a3922541ed0360d0af2e9c85e2a4c40b98",
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 147,
+      "context": "  function bonferroni(p, w) { let m = Infinity; for (let i = 0; i < p.length; i++) m = Math.min(m, p[i] / w[i]); return Math.min(1, m); }",
+      "from": "p[i] / w[i]",
+      "to": "p[i] * w[i]",
+      "review": "Multiply rather than divide by Bonferroni weights.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "5c090cb904943064d045bffa98b7b9f7694e6645743ab2f53a8bf9b6d0723891",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 151,
+      "context": "    if (K < 2) throw Error('at least two p-values are needed.');",
+      "from": "K < 2",
+      "to": "K < 3",
+      "review": "Reject two p-values.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits",
+        "not ok 8 - unusable input is refused in words"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "44ab9e4c73ad0a01ce337120b1eaaecc0e974fbc7e0997ded776c0fb9875cb45",
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 152,
+      "context": "    if (K > MAX_K) throw Error('at most ' + MAX_K + ' p-values can be combined here (' + K + ' given).');",
+      "from": "K > MAX_K",
+      "to": "K >= MAX_K",
+      "review": "Reject exactly the supported maximum number of p-values.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "d500fb0d4a155f96bf436291fb045a41061a16a519b7bcda63f0cf1f0f10d053",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 157,
+      "context": "    if (!(alpha > 0 && alpha <= 0.5)) throw Error('the significance level must be above 0 and at most 0.5.');",
+      "from": "alpha <= 0.5",
+      "to": "alpha < 0.5",
+      "review": "Reject the supported alpha=0.5 boundary.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "aa879c762abaa72b33de55ee5ea7ec572b66c0718b0cfaf54717af17a24c4f97",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 164,
+      "context": "    const w = pairs.map((q) => (equal ? 1 / K : q[1] / sum)), ps = pairs.map((q) => q[0]);",
+      "from": "1 / K",
+      "to": "1 / (K - 1)",
+      "review": "Normalize equal weights using K-1.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - comparison methods equal R; small p-values keep their digits",
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "7f1af95b1f43dff5cf6c1247457adb2b68312fd29abd74b59225a847ef940836",
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 164,
+      "context": "    const w = pairs.map((q) => (equal ? 1 / K : q[1] / sum)), ps = pairs.map((q) => q[0]);",
+      "from": "q[1] / sum",
+      "to": "q[1] / K",
+      "review": "Normalize unequal weights by test count.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer"
+      ],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "2dd5e0c2a2693a948d2b8dd9b91f3633dbc1a07b059b1f025659176383321c22",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 166,
+      "context": "    const hmp = Math.min(1, harmonicMean(ps, w)), e = exactTail(hmp, w), l = landauTail(hmp, K), aK = arbitraryFactor(K);",
+      "from": "landauTail(hmp, K)",
+      "to": "landauTail(hmp, K + 1)",
+      "review": "Use one too many tests for the Landau tail.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "5550165d5f9cc085175044448eca261f07cd4e422b328836ae9ea7d59c14a285",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 167,
+      "context": "    return { k: K, equal, alpha, hmp, pExact: e.p, pExactError: e.error, pLandau: l.p, aK, pArbitrary: Math.min(1, aK * hmp),",
+      "from": "k: K",
+      "to": "k: K - 1",
+      "review": "Underreport the combined test count.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "813d21ca56129b095bd1383f130603bd2bfe91666f595b57c7e51f793169794a",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 167,
+      "context": "    return { k: K, equal, alpha, hmp, pExact: e.p, pExactError: e.error, pLandau: l.p, aK, pArbitrary: Math.min(1, aK * hmp),",
+      "from": "Math.min(1, aK * hmp)",
+      "to": "Math.min(1, hmp / aK)",
+      "review": "Invert the arbitrary-dependence factor.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "ef1e6b888422ea34f2effb5d6ef59df07ecc70d544664c4bf0a284893140fc50",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 169,
+      "context": "      thresholds: { exact: exactThreshold(alpha, w), landau: landauThreshold(alpha, K), arbitrary: alpha / aK },",
+      "from": "arbitrary: alpha / aK",
+      "to": "arbitrary: alpha * aK",
+      "review": "Multiply rather than divide the arbitrary threshold.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "c89066724db79aa4b8e6088d080cb4a8512d5beb0d81cc0d124904ba6cf2243b",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 170,
+      "context": "      topShare: hmp * Math.max(...ps.map((v, i) => w[i] / v)), allSignificant: ps[K - 1] < 0.05 };",
+      "from": "hmp * Math.max",
+      "to": "hmp * Math.min",
+      "review": "Report the least influential contribution as the largest.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "c2ec3e08f766bd594184e3660c691bcc2a4b76714976088eea4e83a4c7ffe13b",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 170,
+      "context": "      topShare: hmp * Math.max(...ps.map((v, i) => w[i] / v)), allSignificant: ps[K - 1] < 0.05 };",
+      "from": "ps[K - 1] < 0.05",
+      "to": "ps[K - 1] <= 0.05",
+      "review": "Call exact p=0.05 significant.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "6d8ab097158658c1432272ab227b8fde0faf4d1d2ffc3ca2a583201f4541958b",
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 85,
+      "context": "    if (g.length === 1 && g[0][1] === 1) return { p: h, error: 0 };",
+      "from": "p: h",
+      "to": "p: h / 2",
+      "review": "Halve the single uniform p-value exact tail.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "81aec6a815b2ddc1d0e3cedfb7d00bc71bda8922f0aff177fea6483a95efd6c7",
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 143,
+      "context": "    if (s === 0) return 1;",
+      "from": "return 1",
+      "to": "return 0",
+      "review": "Return zero Fisher p-value when all inputs are one.",
+      "killed": false,
+      "failures": [],
+      "tests": 9,
+      "skipped": 0,
+      "tapSha256": "37386dbf470f795c65792ed04625a94f46c1629a8e28f52a707c298034b9f81c",
+      "proof": null
+    }
+  ]
+}

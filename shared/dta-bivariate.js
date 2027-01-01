@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: mvmeta 1.0.3 (GPL (>= 2)); R itself (GPL-2-or-later).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* shared/dta-bivariate.js — bivariate random-effects model for diagnostic test accuracy
  * (Reitsma et al. 2005) in PURE JavaScript (no R / no WASM), reproducing mada::reitsma().
@@ -273,7 +273,8 @@
   // fit(rows, opts) — rows: [{tp, fp, fn, tn}]; opts: { method: "reml" (default) | "ml" | "fixed" |
   //   "mm" | "vc", correction: 0.5, correctionControl: "all" (default) | "single" | "none",
   //   X: [[1, x1, ...], ...] (optional design, one row per study, intercept first: bivariate
-  //   meta-regression), covariateNames: ["(Intercept)", ...] }. Needs k >= 4 studies.
+  //   meta-regression), highestStart: false (true: report the best of 28 starts when startCheck() finds a higher REML/ML value; not mada's single start),
+  //   covariateNames: ["(Intercept)", ...] }. Needs k >= 4 studies.
   function fit(rows, opts) {
     opts = opts || {};
     var method = String(opts.method || "reml").toLowerCase();
@@ -286,7 +287,7 @@
     if (k <= p + 1) throw new DTAError("too few studies for this many covariates");
     var ctx = { m: k, P: 2 * p, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
       X: Xd.map(function (x) { var z = new Array(p).fill(0); return [x.concat(z), z.concat(x)]; }) };
-    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null;
+    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null, out_note = null;
     if (method === "fixed") {
       Psi = mz(2, 2); g = glsfit(ctx, Psi); ll = loglik(ctx, Psi, false);
     } else if (method === "reml" || method === "ml") {
@@ -296,6 +297,12 @@
       var opt = vmmin(function (q) { return -loglik(ctx, parToPsi(q), reml); },
         function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); }, [U0[0][0], U0[0][1], U0[1][1]], 100, SQRT_EPS);
       Psi = parToPsi(opt.x); g = glsfit(ctx, Psi); ll = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      // opts.highestStart (default false, which is mada's single start): when the 27 extra starts of startCheck() reach a higher
+      // likelihood (by more than 0.001), report that fit. Without covariates only. See fit()'s header and startCheck().
+      if (opts.highestStart && !opts.X) {
+        var more = startCheck(rows, Object.assign({}, opts, { highestStart: false }));
+        if (more && more.higher) { Psi = more.Psi; g = glsfit(ctx, Psi); ll = more.logLik - st.reduce(function (a, s) { return a + s.logJac; }, 0); out_note = "highest of 28 starts (mada's single start was " + more.fitLogLik.toFixed(6) + ")"; }
+      }
     } else if (method === "mm") {
       var mm = mmPsi(ctx); Psi = mm.M; negeigen = mm.negeigen; g = glsfit(ctx, Psi);
     } else {
@@ -316,6 +323,7 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    if (out_note) out.startNote = out_note;
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;
@@ -341,6 +349,55 @@
       } else { out.srocSlope = null; out.srocIntercept = null; out.auc = null; }
     }
     return out;
+  }
+  /* A second look from other starting values (maximum likelihood and REML, no covariates).
+   * fit() follows mada::reitsma: one start (ten IGLS steps from Psi = 0.001 I), then BFGS. On some data sets, mostly
+   * small ones with an outlying study, that stops at a lower maximum of the likelihood and still reports convergence;
+   * mada does the same (its values are the ones fit() returns, and they are kept). startCheck() maximises the same
+   * likelihood from 27 further starts (SD 0.2, 1, 3 for each outcome; correlation -0.95, 0, 0.95) and reports the
+   * best. `higher` is true when that beats fit() by more than 0.001 log-likelihood units. */
+  function startCheck(rows, opts) {
+    opts = opts || {};
+    var method = String(opts.method || "reml").toLowerCase();
+    if ((method !== "reml" && method !== "ml") || opts.X) return null;
+    var base = fit(rows, opts), st = _prep(rows, opts), k = rows.length, reml = method === "reml";
+    var ctx = { m: k, P: 2, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
+      X: rows.map(function () { return [[1, 0], [0, 1]]; }) };
+    var sumJac = st.reduce(function (a, s) { return a + s.logJac; }, 0);
+    var fn = function (q) { var v = -loglik(ctx, parToPsi(q), reml); return isFinite(v) ? v : 1e300; };
+    var gr = function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); };
+    // The page re-analyses at every input event, so the 27 searches run on a scalar form of the same log-likelihood (no
+    // matrices, central-difference gradient; 150 studies used to take 0.3 s per event). The best point is then polished
+    // with the exact functions above, which give the reported value.
+    var ys = ctx.y, Ss = ctx.S, c0 = -0.5 * (2 * k - (reml ? 2 : 0)) * LOG2PI;
+    var fast = function (q) {
+      var p11 = q[0] * q[0], p12 = q[0] * q[1], p22 = q[1] * q[1] + q[2] * q[2], i, a, b, c, d, y, ld = 0, yy = 0, A = 0, Bm = 0, C = 0, u = 0, v = 0;
+      for (i = 0; i < k; i++) {
+        a = Ss[i][0][0] + p11; b = Ss[i][0][1] + p12; c = Ss[i][1][1] + p22; d = a * c - b * b; if (!(d > 0)) return 1e300;
+        y = ys[i]; ld += Math.log(d); var i11 = c / d, i12 = -b / d, i22 = a / d, w1 = i11 * y[0] + i12 * y[1], w2 = i12 * y[0] + i22 * y[1];
+        A += i11; Bm += i12; C += i22; u += w1; v += w2; yy += w1 * y[0] + w2 * y[1];
+      }
+      var D = A * C - Bm * Bm; if (!(D > 0)) return 1e300;
+      var ll = c0 - 0.5 * ld - 0.5 * (yy - (C * u * u - 2 * Bm * u * v + A * v * v) / D) - (reml ? 0.5 * Math.log(D) : 0);
+      return isFinite(ll) ? -ll : 1e300;
+    };
+    var fastGr = function (q) { return q.map(function (x, j) { var h = 1e-5 * Math.max(1, Math.abs(x)), up = q.slice(), dn = q.slice(); up[j] = x + h; dn[j] = x - h; return (fast(up) - fast(dn)) / (2 * h); }); };
+    var sds = [0.2, 1, 3], rhos = [-0.95, 0, 0.95], best = null, n = 0;
+    sds.forEach(function (s1) { sds.forEach(function (s2) { rhos.forEach(function (r) {
+      n++;
+      try {
+        var o = vmmin(fast, fastGr, [s1, r * s2, s2 * Math.sqrt(1 - r * r)], 200, SQRT_EPS);
+        for (var again = 0; again < 5; again++) { var o2 = vmmin(fast, fastGr, o.x, 200, SQRT_EPS); var gain = o.f - o2.f; o = o2; if (!(gain > 1e-9)) break; }
+        if (isFinite(o.f) && (!best || o.f < best.f)) best = o;
+      } catch (e) { /* a start that leaves the positive definite region is skipped */ }
+    }); }); });
+    if (!best || base.logLik == null) return null;
+    try { var pol = vmmin(fn, gr, best.x, 200, SQRT_EPS); best = pol.f <= fn(best.x) ? pol : { x: best.x, f: fn(best.x) }; }
+    catch (e) { best = { x: best.x, f: fn(best.x) }; }
+    var Psi = parToPsi(best.x), g = glsfit(ctx, Psi), ll = -best.f + sumJac, gap = ll - base.logLik;
+    var rho = Psi[0][0] > 0 && Psi[1][1] > 0 ? Psi[0][1] / Math.sqrt(Psi[0][0] * Psi[1][1]) : null;
+    return { method: method, starts: n, higher: gap > 1e-3, gap: gap, logLik: ll, fitLogLik: base.logLik, Psi: Psi, coef: g.coef,
+      sens: _expit(g.coef[0]), spec: 1 - _expit(g.coef[1]), corRandom: rho };
   }
   // upper-tail standard normal probability, erfc by continued fraction / series (relative error ~1e-15)
   function _pnormUpper(z) {
@@ -459,14 +516,15 @@
   }
 
   // Deeks' funnel-plot asymmetry test for DTA (Deeks et al. 2005): regress lnDOR on 1/√ESS
-  // (ESS = 4·n₁·n₀/(n₁+n₀)), weighted by ESS; t-test on the slope. +0.5 to studies with a zero cell.
+  // (ESS = 4·n₁·n₀/(n₁+n₀)), weighted by ESS; t-test on the slope. A study with a zero cell gets +0.5 in
+  // ln(DOR) only: n₁ and n₀ are the patients studied, as in R meta::metabias(method.bias = "Deeks").
   function deeksTest(rows) {
     var x = [], y = [], w = [], n = rows.length;
     if (n < 3) return null;
     rows.forEach(function (r) {
-      var tp = r.tp, fp = r.fp, fn = r.fn, tn = r.tn;
+      var tp = r.tp, fp = r.fp, fn = r.fn, tn = r.tn, n1 = tp + fn, n0 = fp + tn;
       if (tp === 0 || fp === 0 || fn === 0 || tn === 0) { tp += 0.5; fp += 0.5; fn += 0.5; tn += 0.5; }
-      var n1 = tp + fn, n0 = fp + tn, ess = 4 * n1 * n0 / (n1 + n0);
+      var ess = 4 * n1 * n0 / (n1 + n0);
       x.push(1 / Math.sqrt(ess)); y.push(Math.log((tp * tn) / (fp * fn))); w.push(ess);
     });
     var sw = 0, swx = 0, swy = 0, swxx = 0;
@@ -493,7 +551,7 @@
   // relative precision where 2 * (1 - tcdf(|t|)) would cancel to 0 (R: 2 * pt(-|t|, df)).
   function _tsf2(t, df) { return _betai(df / 2, 0.5, df / (df + t * t)); }
 
-  var api = { fit: fit, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
+  var api = { fit: fit, startCheck: startCheck, srocCurve: srocCurve, srocAt: srocAt, regionEllipse: regionEllipse, mosesLittenberg: mosesLittenberg,
     thresholdSpearman: thresholdSpearman, fagan: fagan, deeksTest: deeksTest, DTAError: DTAError, _logit: _logit, _expit: _expit,
     _internal: { vmmin: vmmin, eig2: eig2, invSqrt2: invSqrt2, pnormUpper: _pnormUpper, tsf2: _tsf2 } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

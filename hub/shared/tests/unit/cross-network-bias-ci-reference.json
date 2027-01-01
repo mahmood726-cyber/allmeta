@@ -1,0 +1,108 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "metafor": "5.2.1",
+    "jsonlite": "2.0.0"
+  },
+  "call": "metafor::rma.mv(yi = adjusted_y, V = V, method = \"FE\", test = \"z\", level = 95)",
+  "variance_call": "metafor::rma.uni(yi, vi, method = \"DL\", test = \"z\")",
+  "method": "Conditional GLS: plug-in DL anchor and stream variances, shared external bias covariance; normal 95% CI",
+  "cases": [
+    {
+      "id": "known-single",
+      "yi": [-0.2, -0.7],
+      "vi": [0.04, 0.02],
+      "design": ["rct", "obs"],
+      "prior": {
+        "obs": {
+          "mean": -0.3,
+          "sd": 0
+        }
+      },
+      "expected": {
+        "mu_synthesis": -0.333333333333333,
+        "se_synthesis": 0.115470053837925,
+        "ci_lo": -0.559650480148568,
+        "ci_hi": -0.107016186518099,
+        "mu_anchor": -0.2,
+        "se_anchor": 0.2,
+        "tau2_rct": 0,
+        "sigma2_ipd": 0,
+        "sigma2_obs": 0
+      }
+    },
+    {
+      "id": "shared-obs",
+      "yi": [-0.2, -0.24, -0.18, -0.7, -0.6],
+      "vi": [0.04, 0.03, 0.05, 0.01, 0.02],
+      "design": ["rct", "rct", "rct", "obs", "obs"],
+      "prior": {
+        "obs": {
+          "mean": -0.1,
+          "sd": 0.3
+        }
+      },
+      "expected": {
+        "mu_synthesis": -0.253298768632534,
+        "se_synthesis": 0.106191965966237,
+        "ci_lo": -0.461431197373862,
+        "ci_hi": -0.0451663398912061,
+        "mu_anchor": -0.211914893617021,
+        "se_anchor": 0.112986536573206,
+        "tau2_rct": 0,
+        "sigma2_ipd": 0,
+        "sigma2_obs": 0
+      }
+    },
+    {
+      "id": "both-heterogeneous",
+      "yi": [-0.6, 0.1, -0.2, -1.2, 0.8, -1.4, 0.7],
+      "vi": [0.02, 0.03, 0.04, 0.02, 0.05, 0.03, 0.06],
+      "design": ["rct", "rct", "rct", "ipd", "ipd", "obs", "obs"],
+      "prior": {
+        "ipd": {
+          "mean": 0.15,
+          "sd": 0.1
+        },
+        "obs": {
+          "mean": -0.25,
+          "sd": 0.4
+        }
+      },
+      "expected": {
+        "mu_synthesis": -0.243217455083496,
+        "se_synthesis": 0.211759405313186,
+        "ci_lo": -0.65825826288496,
+        "ci_hi": 0.171823352717968,
+        "mu_anchor": -0.24295568201414,
+        "se_anchor": 0.220764894372073,
+        "tau2_rct": 0.116666666666667,
+        "sigma2_ipd": 1.84833333333333,
+        "sigma2_obs": 2.04333333333333
+      }
+    },
+    {
+      "id": "omit-unprioritised-ipd",
+      "yi": [-0.2, -0.3, 1.1, 1.3, -0.8],
+      "vi": [0.02, 0.04, 0.001, 0.002, 0.03],
+      "design": ["rct", "rct", "ipd", "ipd", "obs"],
+      "prior": {
+        "obs": {
+          "mean": -0.2,
+          "sd": 0.15
+        }
+      },
+      "expected": {
+        "mu_synthesis": -0.307594936708861,
+        "se_synthesis": 0.10311600938945,
+        "ci_lo": -0.509698601341676,
+        "ci_hi": -0.105491272076046,
+        "mu_anchor": -0.233333333333333,
+        "se_anchor": 0.115470053837925,
+        "tau2_rct": 0,
+        "sigma2_ipd": 0.0185,
+        "sigma2_obs": 0
+      }
+    }
+  ]
+}

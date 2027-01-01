@@ -67,3 +67,15 @@ test('a log ratio is not a ratio, also with the abbreviation and with positive l
     assert.deepEqual(got(t), [], t);
   assert.deepEqual(got('log-rank P=0.02; hazard ratio (HR) 0.7 (95% CI 0.5 to 0.9)'), [['HR', 0.7, 0.5, 0.9]]);
 });
+
+test('a ratio written with a minus sign is refused with a message, not turned positive', () => {
+  for (const t of ['HR -0.75 (95% CI 0.62 to 0.91)', 'HR 0.1 (95% CI -0.05 to 0.3)', 'HR \u22120.75 (95% CI 0.62 to 0.91)', 'odds ratio, -1.2 (95% CI, 0.8 to 1.9)',
+    'OR 1.2 (95% CI -0.4 to 2.8)', 'HR 0.75 (95% CI -0.62 to 0.91)',
+    'HR 0.75 (95% CI 0.62 to -0.91)', 'hazard ratio (HR) -0.75 (95% CI 0.62 to 0.91)']) {
+    const rows = X.extract(t);
+    assert.deepEqual(got(t), [], t);
+    assert.equal(rows.refused.length, 1, t);
+    assert.match(rows.refused[0], /ratio cannot be negative/);
+  }
+  assert.equal(X.extract('HR 0.75 (95% CI 0.62 to 0.91)').refused.length, 0);
+});

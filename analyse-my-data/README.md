@@ -1,5 +1,7 @@
 # Analyse my data
 
+Copy link shares the entered table, effect measure and plan last saved with the outcome (within size limits); anyone with the address can read the data, and opening it repeats the checks and lets them rerun the plan.
+
 A front door for people who do not know which of the ~150 pages to open. Paste or drop a spreadsheet; the page:
 
 1. recognises the kind of data (binary events/totals, mean/SD/n, effect + SE, effect + confidence limits for OR/RR/HR, correlations, single proportions, diagnostic TP/FP/FN/TN, network arms, dose-response),
@@ -18,6 +20,13 @@ Files: `plan.js` (panel), `../shared/analysis-plan.js` (the plan), `../shared/an
 
 "Analyse" still gives the standard pooled result at once. The two can differ in the interval: the plan uses the Wald interval with two studies or when tau-squared is 0 (Cochrane's rule), the quick result always uses Hartung-Knapp.
 
+## Getting the data in
+- **Excel** (`shared/xlsx-read.js`): `.xlsx` and `.xlsm` files are unpacked in the browser, without a library. The first sheet with a recognised table is taken; others can be chosen. A title above the table is skipped, merged two-line headings are joined, years and percentages are read as Excel shows them, and hidden rows are counted in a note.
+- **Columns and rows** (`columns.js`): the reader can say what kind of data the table holds, which column is which, whether an effect is a ratio, a logarithm or a difference, that events are percentages, and which rows to use (one outcome of a long table). The page never guesses the scale of an effect with an unknown name. The choice is written above the data as comment lines (`# columns: ...`, `# rows: ...`), so a saved outcome, a bundle or a comparison reads the table the same way.
+- **Networks with one row per comparison**: a table with two treatment columns (treat1, treat2; treatment, comparator; ...) and several different pairs is analysed as a network, not pooled as one comparison. Effects with standard errors or limits are read as the first treatment compared with the second, as netmeta does; the page shows the first row in words. A study with three or more treatments must give every comparison. Rounded effects that do not add up exactly are replaced by the nearest set that does, with a note. "Pool these rows as one comparison instead" remains possible, with a warning.
+
+Tests: `hub/shared/tests/unit/analyse-data-entry.test.mjs`, `hub/shared/tests/analyse-data-entry.spec.mjs`.
+
 ## Check your numbers against the papers
 Paste text from a study's paper and `shared/source-check.js` shows, for each number typed, the sentence it is in together with the numbers it belongs with, or says that it is not there and names a number one typing slip away. Numbers are read however they are printed (0·78, 12,345, "twelve", a true minus sign); percentages never pass for counts. The text stays in the tab: it is not stored, sent or put in the bundle. It cannot tell whether a sentence is about the right outcome or group. Benchmark: `benchmark/beyond-r/source-check/`.
 
@@ -30,9 +39,9 @@ Paste text from a study's paper and `shared/source-check.js` shows, for each num
 - Found by this check: Hedges' g used the approximation 1 - 3/(4m - 1); metafor uses the exact gamma-function form (difference 1e-4 at m = 18, 1% at m = 2). The page now uses the exact form.
 
 ## Limits (v1)
-- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. The other pages do not yet receive the data automatically (only forest plot, heterogeneity, funnel, influence and meta-regression read the study bus).
-- Column recognition is by header name; unusual names fall through to "not recognised" and the page says what it expected.
-- Only CSV/TSV/pasted text; no RevMan or Excel file import yet.
+- Diagnostic, network and dose-response data are recognised and checked only lightly, then routed by "Analyse"; "Plan my analysis" pools them here. See "Your review" below for which other pages receive the data.
+- Column recognition is by header name; when a name is unusual the reader matches the columns by hand (see below).
+- RevMan `.rm5`, `.rm6` and `.revman` XML files (including ZIP-wrapped files) use `shared/revman-reader.js`. Choose one comparison, outcome and subgroup; dichotomous counts or continuous means/SDs/sample sizes become the existing table input, with study names and years. ZIP archives offer outcomes from every review document, labelled by file and review title; exclusion counts span the archive. Non-review XML files are counted and named separately. Arm 1 is treatment and arm 2 control, as stated in the import note. Subgroups are not merged. Counts and reasons identify rows left out, including generic inverse-variance and O-E/variance outcomes and incomplete rows. Unrecognised analysis elements ending in `_OUTCOME` or `_DATA` are counted and named in the “Not carried over” note; data nodes count as excluded rows, while outcome containers are reported separately. RevMan model settings and pooled results are not imported; review the analysis plan. RevMan Web's CSV export is also read. Old Excel files (`.xls`) must be saved as `.xlsx` first.
 - Interpretation text is rule-based wording, not a substitute for judgement; it never claims causation.
 
 ## Which numbers to double-check first
@@ -44,3 +53,18 @@ What a pass means: the files are unchanged since written and this code reproduce
 
 ## What changed since an earlier version?
 Paste the earlier version of the same table. `shared/what-changed.js` matches studies by name, lists what was added, removed or corrected (naming the cells), and shares the move in the pooled estimate, both confidence limits and tau-squared out between the changes so that the shares add up exactly. If the conclusion changed, it names the smallest set of changes that is enough on its own. Checked against metafor by brute force in `validation/what-changed/`. A renamed study counts as removed plus added.
+
+## Your review: one path, and every separate page
+
+- Each outcome you run is kept in this browser (`localStorage` key `alm-review-v1`): the pasted table, its name, the plan and the main result. Several outcomes make a review. Nothing is sent anywhere. Remove deletes an outcome.
+- After a run, "Go further on a separate page" lists the pages that suit the data. A link such as `../heterogeneity/?review=<id>` makes that page fill its own boxes and run its own calculation; a bar at the top says what was loaded and leads back. Opened by its plain address, a page is what it always was.
+- The pages keep their own engines and their own checks against R. Where a page uses another method or another estimator than the plan, its bar says so.
+- Pages about small-study effects are listed from 10 studies.
+- "Download everything (.zip)" holds the data, the plan (loadable again), all figures as SVG and PNG, methods and results in words, an HTML report and the R script, plus the R comparison if it was run.
+- Not yet connected: network and dose-response pages, risk of bias and certainty coming back into the report, search and screening.
+
+Code: `shared/review-path.js` (store, list of pages, filling a page), `shared/plan-package.js` (the zip), `analyse-my-data/review.js` (the panels). To connect another page, add one entry to `PAGES` and the script tag to that page.
+
+Extra numeric columns support exploratory one-moderator REML meta-regression (Knapp-Hartung); text categories support separate REML subgroup fits and normal-theory inverse-variance Q-between (not the common-tau2 moderator test). These observational tests have low power with fewer than 10 studies; constant/collinear moderators, fewer than 3 usable values, and singleton subgroups are refused. BCG latitude and Hackshaw examples are checked against fresh metafor at 1e-6 in `hub/shared/tests/unit/analyse-moderators-r-validation.R` and its frozen JSON. The quick-analysis R download includes all candidate columns in isolated scopes; the five-number R check, saved plan and report retain their existing main-analysis scope.
+
+A column with any numeric values remains a regression candidate even when other cells contain text; when such a column repeats its values (phase 2, 2/3, 3) it is offered as groups as well. Missing or non-numeric moderator cells exclude only those rows from that regression; the page lists the count, original data-row numbers, study labels and reasons, including when fewer than three usable rows remain. Entirely missing columns remain selectable so the refusal can be explained. The synthetic mixed-value regression fixture and native metafor reference are in `hub/shared/tests/unit/analyse-moderators-invalid-r.R` and its frozen JSON.

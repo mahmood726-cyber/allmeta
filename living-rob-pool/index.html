@@ -59,7 +59,7 @@
   <script src="../shared/citation.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Living-evidence pool with time-varying RoB</h1>
     <p>Re-pools your meta-analysis at a sequence of snapshot dates, applying the RoB rating that was effective for each study AS-OF that date. Studies with a re-rated RoB (e.g. a "low" judgment that became "high" after better signal-quality methods) automatically use the appropriate weight at each snapshot. Surfaces drift in the pooled estimate as evidence accumulates and as RoB judgements evolve — the two main reasons a living systematic review's bottom line changes over time.</p>
@@ -158,8 +158,10 @@
         var parts = line.split(/\s*,\s*/);
         var study = "study " + (rows.length + 1);
         if (parts.length !== 4) throw new Error(study + ": expected 4 comma-separated fields (yi, vi, published_date, rob_history)");
-        var yi = parseFloat(parts[0]);
-        var vi = parseFloat(parts[1]);
+        // The whole cell must be a number: parseFloat read "0.2%" as 0.2 and "0.01-0.04" as 0.01.
+        var NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+        var yi = NUMX.test(parts[0]) ? Number(parts[0]) : NaN;
+        var vi = NUMX.test(parts[1]) ? Number(parts[1]) : NaN;
         var pub = parts[2];
         var hist = parts[3] === "" ? [] : parts[3].split(/\s*;\s*/).map(function (h, j) {
           var bits = h.split(/\s*\|\s*/);
@@ -480,5 +482,6 @@
   });
 })();
 </script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

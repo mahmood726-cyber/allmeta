@@ -59,7 +59,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Kaplan-Meier IPD Reconstructor</h1>
     <p>Reconstruct approximate individual patient data (event times + censoring indicators) from a digitized K-M curve plus at-risk table. Default method: the Guyot et al. algorithm (<em>BMC Med Res Methodol</em> 2012;12:9) as implemented in R <code>IPDfromKM</code> 0.1.10 (<code>preprocess</code> + <code>getIPD</code>), ported line by line so the page and the R package give the same pseudo-IPD for the same inputs. The earlier simplified midpoint heuristic remains selectable. <strong>Always verify total events / median / log-rank p match the published trial</strong>; never claim IPD-level accuracy from reconstructed data.</p>
@@ -172,7 +172,7 @@
   </main>
   <footer>
     Guyot P, Ades AE, Ouwens MJNM, Welton NJ. Enhanced secondary analysis of survival data: reconstructing the data from published Kaplan-Meier survival curves. BMC Med Res Methodol 2012;12:9. <strong>Validation:</strong> with the default Guyot method the reconstructed event and censoring times equal R <code>IPDfromKM</code> 0.1.10 <code>getIPD()</code> (tolerance 1e-9) on IPDfromKM's own examples and on probe and random configurations (<code>km-reconstructor/tests/guyot_parity.test.cjs</code>); the median follows <code>survival::survfit</code>. This is agreement between two implementations of one algorithm: the output is pseudo-IPD, never IPD-level data.
-    <br><strong>Licence of the Guyot component:</strong> the default Guyot method is <a href="../shared/km-guyot-v1.js"><code>shared/km-guyot-v1.js</code></a>, a JavaScript translation of R <code>IPDfromKM</code> 0.1.10 (Na Liu, J. Jack Lee, Yanhong Zhou; GPL-2). That file is licensed under the <a href="../shared/LICENSE-GPL-2.0-km-guyot">GNU General Public License version 2</a>, not MIT; it is served unminified, so the file your browser runs is its complete source. The rest of this page and of allmeta is MIT.
+    <br><strong>Licence of the Guyot component:</strong> the default Guyot method is <a href="../shared/km-guyot-v1.js"><code>shared/km-guyot-v1.js</code></a>, a JavaScript translation of R <code>IPDfromKM</code> 0.1.10 (Na Liu, J. Jack Lee, Yanhong Zhou; GPL-2). That file is licensed under the <a href="../shared/LICENSE-GPL-2.0-km-guyot">GNU General Public License version 2</a>, not MIT; it is served unminified, so the file your browser runs is its complete source. The rest of this page and of Ahmadmeta is MIT.
   </footer>
   <script src="../shared/km-fusion-v1.js"></script>
   <script src="../shared/km-guyot-v1.js"></script>
@@ -189,7 +189,7 @@
     // "3<TAB>0,95" as survival 0, "6;165" was dropped and "0, 1,234" became 1 (b5_decimal_comma.test.cjs).
     function parseNumLines(text, what) {
       const NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i;
-      const out = [];
+      const out = []; let seenLine = false;
       String(text == null ? "" : text).split(/\r?\n/).forEach((line, i) => {
         const l = line.trim();
         if (!l || l[0] === "#") return;
@@ -206,7 +206,10 @@
           if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
         }
         const v = asNum(f);
-        if (!v.some(Number.isFinite)) return;
+        // Only the first line may be a heading. A later line with no number ("NA, NA", "-, -", ".") is a missing point and is named, not skipped.
+        const MISSING_TOKENS = /^(na|n\/a|nan|null|none|missing|nd|\.+|-+|\?+)$/i;
+        if (!v.some(Number.isFinite) && !seenLine && !f.every(x => MISSING_TOKENS.test(x))) { seenLine = true; return; }
+        seenLine = true;
         if (v.length !== 2 || !v.every(Number.isFinite))
           throw new Error(what + " line " + (i + 1) + " (\"" + l + "\") is not two numbers: write it as \"time, value\" with a " +
             "decimal point, or separate the two columns with \";\" or a tab when decimals use a comma (no thousands separators)");
@@ -240,6 +243,18 @@
       if (sel === "1") return 1;
       if (sel === "100") return 100;
       return raw.some(p => p.s > 1.5) ? 100 : 1;
+    }
+    // The first line of each table may name a time unit ("time_months", "years"). The two tables must use the same one: a curve in months
+    // with an at-risk table in years reconstructs a different trial with no message.
+    function headingUnit(text) {
+      const first = String(text == null ? "" : text).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== "#")[0] || "";
+      if (/\d/.test(first.split(/[,;\t]/)[0] || "")) return "";
+      const m = /(day|week|month|year|\bmo\b|\byr)/i.exec(first.split(/[,;\t]/)[0] || "");
+      return m ? (/^mo$/i.test(m[1]) ? "month" : /^yr$/i.test(m[1]) ? "year" : m[1].toLowerCase()) : "";
+    }
+    function checkUnits(curveText, riskText) {
+      const a = headingUnit(curveText), b = headingUnit(riskText);
+      if (a && b && a !== b) throw new Error("the curve heading names " + a + "s but the at-risk heading names " + b + "s. Give both tables in the same time unit");
     }
     function parseCurve(text) {
       const raw = parsePairsRaw(text), maxy = curveScale(raw);
@@ -377,9 +392,16 @@
 
     // Resolve the curve per the selected source: digitized figure, exact
     // registry anchors, or the fusion of both (anchors authoritative).
+    // Registry anchors: a line that is not exactly two plain numbers (a decimal comma, a range, NA) is named, not read by its prefix.
+    function readAnchors() {
+      if (!window.AlmKmFusion) return [];
+      const a = AlmKmFusion.parsePoints(document.getElementById("anchors").value);
+      if (a.skipped && a.skipped.length) throw new Error("Registry anchors line " + a.skipped[0].line + " (\"" + a.skipped[0].text + "\") is not two numbers: write it as \"time, survival\" with a decimal point" + (a.skipped.length > 1 ? " (" + (a.skipped.length - 1) + " more line(s) are also not read)" : ""));
+      return a;
+    }
     function effectiveCurve() {
       const src = (document.getElementById("curve-source") || {}).value || "digitized";
-      const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+      const anchors = readAnchors();
       if (src === "registry") return { curve: anchors, src: "registry" };   // the digitized box is not used (nor read)
       const digitized = parseCurve(document.getElementById("curve").value);
       if (src === "fusion" && window.AlmKmFusion) return { curve: AlmKmFusion.fuseCurve(digitized, anchors).curve, src: "fusion" };
@@ -421,6 +443,7 @@
         // a line that cannot be read unambiguously is refused here, like any other unusable input
         eff = effectiveCurve();
         curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
+        checkUnits(document.getElementById("curve").value, document.getElementById("risk").value);
         risk = parseRisk(document.getElementById("risk").value);
         renderTier(eff.src, risk.length >= 2);
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
@@ -465,7 +488,7 @@
             const pts = raw.map(p => ({ time: p.t, surv: p.s }));
             const prep = risk.length > 1 ? AlmKmGuyot.preprocess(pts, risk.map(r => r.t), risk.map(r => r.n), null, maxy)
                                          : AlmKmGuyot.preprocess(pts, null, null, risk[0].n, maxy);
-            const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+            const anchors = readAnchors();
             const lost = anchors.filter(a => !prep.dat.some(d => d.time === a.t && Math.abs(d.surv - a.s) < 1e-12));
             if (lost.length) throw new Error("the IPDfromKM clean-up of digitised points would discard the exact anchor point(s) at time " +
               lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
@@ -495,7 +518,7 @@
       let digitizedNow = [];   // registry source: the digitized box is unused and may hold anything
       try { digitizedNow = parseCurve(document.getElementById("curve").value); } catch (e) { digitizedNow = []; }
       window.__almKmLast = { source: eff.src, digitized: digitizedNow,
-        anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
+        anchors: readAnchors(),
         risk: risk, totEvents: calib ? calib.effectiveTot : (Number.isFinite(te) ? te : null), reportedTotEvents: Number.isFinite(te) ? te : null, calibration: calib, ipd: ipd.slice(), method: method,
         // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
         guyotPoints: raw ? raw.map(p => ({ t: p.t, s: p.s })) : null, guyotMaxy: maxy,
@@ -518,7 +541,8 @@
         median_survival: medianSurvival(km), median_ci_lower: Number.isFinite(ci[0]) ? ci[0] : null,
         median_ci_upper: Number.isFinite(ci[1]) ? ci[1] : null, n_risk_intervals: risk.length,
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
-      const cautions = kmCautions({ method, risk, te, ipd, raw, maxy });
+      _lastCurvePts = curve.map(p => ({ t: p.t, s: p.s }));   // not in the export: read by setArm for the reading-tolerance bound
+      const cautions = kmCautions({ method, risk, te, ipd, raw, maxy, calib });
       _lastKM.cautions = cautions; window.__almKmLast.cautions = cautions.slice();
       if (cautEl && cautions.length) { cautEl.style.display = ""; cautEl.textContent = "Check before use: " + cautions.join(" "); }
     }
@@ -537,7 +561,9 @@
       // K1: tot.events only limits the censoring in the last at-risk interval
       if (Number.isFinite(o.te) && events !== o.te) out.push("The reported total is " + o.te + " events; the reconstruction has " + events +
         ". IPDfromKM uses the reported total only to limit censoring in the last at-risk interval and does not make the totals agree " +
-        "(the original Guyot 2012 algorithm adjusts the last interval until they do).");
+        "(the original Guyot 2012 algorithm adjusts the last interval until they do)." +
+        (risk.length !== 1 ? "" : !o.calib ? " With only the starting N, tick \"Match the reported total events\" to bring the reconstruction to the reported total, or as near as the curve allows (the result then differs from plain IPDfromKM)."
+          : " \"Match the reported total events\" is on, but no censored number gives that total with this curve: check the reported total, the starting N and the curve."));
       let prep = null;
       try {
         const pts = o.raw.map(p => ({ time: p.t, surv: p.s }));
@@ -554,6 +580,11 @@
           "your last point is time " + lastIn.t + ", survival " + fmt(lastIn.s, 3) + ", but the reconstruction stops at time " + lastKept.time +
           ", survival " + fmt(lastKept.surv, 3) + " (a large final fall is treated as a stray click). The events of that fall are missing; " +
           "add a point just after it, or check the curve.");
+        // M2: a flat end of the curve (no fall after the last event) is dropped by the same clean-up: no caution above, but the
+        // reconstructed times stop early and RMST or any horizon between that time and your last point is then refused
+        else if (lastKept.time < lastIn.t) out.push("The reconstruction stops at time " + lastKept.time + " although your last curve point is at time " +
+          lastIn.t + " (IPDfromKM's clean-up drops the flat end of the curve). Reconstructed times end at " + lastKept.time + ", so a horizon beyond it " +
+          "(for example for RMST) is not supported by the reconstruction; the numbers are as IPDfromKM gives them.");
       }
       // K2: censoring after the last at-risk time = (mean censored per earlier interval) x (time left) / (width of the
       // LAST table interval only), so with unevenly spaced at-risk times the result depends on that one width
@@ -568,7 +599,7 @@
       }
       return out;
     }
-    var _lastKM = null;
+    var _lastKM = null, _lastCurvePts = null;
     // results export: the current reconstruction, plus the two-arm comparison when both arms are set
     window.__almLastKM = function () { return (_lastKM && CMP.result) ? Object.assign({}, _lastKM, { two_arm: CMP.result }) : _lastKM; };
 
@@ -581,9 +612,11 @@
         if (out) out.textContent = "No current reconstruction to store as arm " + (k + 1) + ": fix the inputs and press Reconstruct.";
         return;
       }
-      CMP.arms[k] = { ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
+      CMP.arms[k] = { curve: (_lastCurvePts || []).map(p => ({ t: p.t, s: p.s })), ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
       renderCompare();
     }
+    window.__almKmArms = function () { return CMP.arms.map(function (a) { return a && a.ipd; }); };   // read by rmst-panel.js
+    window.__almKmArmCurves = function () { return CMP.arms.map(function (a) { return a && a.curve; }); };   // digitised points of each stored arm (0..1 scale), read by rmst-panel.js
     function clearArms() { CMP.arms = [null, null]; renderCompare(); }
     function p4(x) { return !Number.isFinite(x) ? "—" : (x < 1e-4 ? x.toExponential(2) : x.toFixed(4)); }
     function renderCompare() {
@@ -669,6 +702,7 @@
     // accuracy from reconstructed data).
     // method: "guyot" (default, the page's default) or "heuristic"
     window.__almKM = function (curveText, riskText, totEvents, method) {
+      checkUnits(curveText, riskText);
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
@@ -723,6 +757,9 @@
   </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-verify.js"></script>
+<script src="rmst-diff.js"></script>
+<script src="km-envelope.js"></script>
+<script src="rmst-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

@@ -52,7 +52,7 @@
   <script src="rcheck.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Sequential MA with α-spending</h1>
     <p>Adaptive-design TSA: spend α gradually across the information-fraction trajectory rather than testing at a fixed threshold at each look (which inflates type-I error). O'Brien-Fleming (conservative early) or Pocock (more aggressive early); optional β-spending futility boundary.</p>
@@ -131,8 +131,11 @@
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
+        if (parts.length > 3 && parts[parts.length - 1] === "") parts.pop();   // one trailing comma
         // a heading line (first row, no digit in any cell: "y_cum, se_cum, n_cum") is not a look
         if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) continue;
+        // "0,5, 1,2" (decimal commas) and "0.5, 0.2, 1,344" (a thousands separator) were read as y = 0, se = 5, n = 1 and as n = 1
+        if (parts.length > 3) { errors.push("line " + (i + 1) + ": more than three values; write decimals with a point and numbers without a thousands separator"); continue; }
         if (parts.length === 2) {
           var t = cell(parts[0]), z = cell(parts[1]);
           if (!isFinite(t) || !isFinite(z)) { errors.push("line " + (i + 1) + ": t and z must each be one number"); continue; }

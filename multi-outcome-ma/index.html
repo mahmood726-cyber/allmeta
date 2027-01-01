@@ -59,7 +59,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Multi-outcome meta-analysis (bivariate and multivariate REML)</h1>
     <p>Pool two or more correlated outcomes jointly. The multivariate random-effects model uses REML to estimate an unstructured between-study covariance matrix Σ_RE and incorporates the supplied within-study correlation ρ_within. Studies with missing outcomes contribute through their observed outcomes. The side-by-side panel compares per-outcome univariate REML with the joint fit and shows how confidence-interval widths change.</p>
@@ -133,7 +133,17 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         var parts = line.split(/\s*[,\t]\s*/);
         var header = first && parts.length > 1 && parts.slice(1).every(function (x) { return COLUMN_NAME.test(x); });
         first = false;
-        if (header) continue;
+        if (header) {
+          // The heading is read, not skipped: this page takes (effect, SE) pairs per outcome, in that order.
+          var SEH = /^["']?(?:se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error)\d*["']?$/i, VARH = /^["']?(?:var|vi|variance)\d*["']?$/i;
+          parts.slice(1).forEach(function (h, j) {
+            var odd = j % 2 === 0, name = h.replace(/\s*\d+$/, "");
+            if (VARH.test(h)) errors.push('heading "' + h + '" is a variance; this page needs the standard error of each effect (the square root of the variance)');
+            else if (odd && SEH.test(h)) errors.push('heading "' + h + '" is in an effect position: this page reads each outcome as an effect then its SE, so the columns are in the wrong order');
+            else if (!odd && !SEH.test(h) && COLUMN_NAME.test(h)) errors.push('heading "' + h + '" is in an SE position but is not named as a standard error: this page reads each outcome as an effect then its SE');
+          });
+          continue;
+        }
         if (parts.length < 5 || parts.length % 2 === 0) { errors.push('line ' + (i + 1) + ' ("' + parts[0] + '") has ' + parts.length + ' fields; expected label then a y, se pair per outcome'); continue; }
         var k = (parts.length - 1) / 2;
         if (K === null) K = k;

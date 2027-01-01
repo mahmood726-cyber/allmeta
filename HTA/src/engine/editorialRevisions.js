@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /**
  * HTA Artifact Standard - Editorial Revisions Module
@@ -188,8 +188,8 @@ class HKSJMetaAnalysis {
 
         if (this.method === 'DL' || this.method === 'dl') {
             // DerSimonian-Laird
-            const C = sumW - sumW2 / sumW;
-            return Math.max(0, (Q - (n - 1)) / C);
+            const C = /* dl-scale:79b545f326 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+            return Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
         }
 
         // REML (default): the root of the restricted score
@@ -206,7 +206,7 @@ class HKSJMetaAnalysis {
         };
         if (!(score(0) > 0)) return 0;
         const vMean = variances.reduce((a, b) => a + b, 0) / n;
-        let lo = 0, hi = Math.max((Q - (n - 1)) / (sumW - sumW2 / sumW), vMean);
+        let lo = 0, hi = Math.max((function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - (n - 1)) / dlScale; })(/* dl-scale:2751f1659a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW)), vMean);
         let guard = 0;
         while (score(hi) > 0 && guard++ < 2000) { lo = hi; hi *= 2; }
         if (score(hi) > 0) return hi;
@@ -791,7 +791,7 @@ class SurvivalModelSelection {
             case 'loglogistic':
                 return 1 / (1 + Math.pow(t / params.alpha, params.beta));
             case 'gompertz':
-                return Math.exp(-(params.rate / params.shape) * (Math.exp(params.shape * t) - 1));
+                return Math.exp(-params.rate * (params.shape === 0 ? t : Math.expm1(params.shape * t) / params.shape));
             case 'gamma':
                 return AlmTail.pgammaUpper(t * params.rate, params.shape);
             case 'gengamma': {
@@ -1439,7 +1439,7 @@ class PublicationBiasTests {
         const sumW2 = w.reduce((s, wi) => s + wi * wi, 0);
         const mu = effects.reduce((s, e, i) => s + w[i] * e, 0) / sumW;
         const Q = effects.reduce((s, e, i) => s + w[i] * Math.pow(e - mu, 2), 0);
-        const C = sumW - sumW2 / sumW;
+        const C = /* dl-scale:6565e60d17 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
         // one study (or identical variances summing to C = 0): no between-study variance
         const tau2 = (n > 1 && C > 0) ? Math.max(0, (Q - (n - 1)) / C) : 0;
 

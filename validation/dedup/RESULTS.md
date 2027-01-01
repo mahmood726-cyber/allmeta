@@ -179,7 +179,7 @@ latter is a proposal by its authors, not a consensus guideline. Both were read a
 
 | Item | Source | Here |
 |---|---|---|
-| Tool, version, access | both | allmeta citation-dedup, this branch; open source, runs in the browser |
+| Tool, version, access | both | Ahmadmeta citation-dedup, this branch; open source, runs in the browser |
 | Purpose and stage | both | proposing duplicate records before screening |
 | Method and settings | PRISMA-trAIce M7 | Rules: title trigram Jaccard .85, DOI, year. Learned: logistic model, 27 features, link at p >= .5, one DOI per cluster |
 | Training data | PRISMA-trAIce M4 | the five ASySD sets; held-out weights leave the test set out |

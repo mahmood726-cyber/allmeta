@@ -423,7 +423,18 @@
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
       var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-      if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return HEADER.test(s) && !MISSING.test(s); })) { seenData = true; header = parts; continue; }
+      if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return HEADER.test(s) && !MISSING.test(s); })) {
+        seenData = true; header = parts;
+        // The heading is read, not skipped: counts are taken by position (events_T, n_T, events_C, n_C), so headings that name the
+        // control before the treatment, or a total before the events, were assigned to the wrong arms with no error.
+        var role = function (s) { var t = String(s).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z]+/g, " ").trim(), arm = /(^| )(c|ctrl|control|placebo|comparator|usual care)( |$)/.test(t) ? "C" : /(^| )(t|trt|treat|treated|treatment|experimental|intervention|active|drug)( |$)/.test(t) ? "T" : "", kind = /(^| )(n|total|size|sample|participants|randomi[sz]ed|patients)( |$)/.test(t) ? "n" : /(^| )(e|ev|events?|cases|deaths|responders?|successes)( |$)/.test(t) ? "e" : ""; return { arm: arm, kind: kind }; };
+        var want = [["e", "T"], ["n", "T"], ["e", "C"], ["n", "C"]];
+        for (var hj = 1; hj < 5; hj++) {
+          var rr = role(parts[hj]), w = want[hj - 1];
+          if ((rr.arm && rr.arm !== w[1]) || (rr.kind && rr.kind !== w[0])) { errors.push("line " + (i + 1) + ": the heading \"" + parts[hj] + "\" is in column " + (hj + 1) + ", where this page reads " + (w[0] === "e" ? "events" : "the group size") + " of the " + (w[1] === "T" ? "treatment" : "control") + " arm. The order must be label, events_T, n_T, events_C, n_C; reorder the columns."); break; }
+        }
+        continue;
+      }
       seenData = true;
       if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
       var c = parts.slice(1).map(function (s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN; });

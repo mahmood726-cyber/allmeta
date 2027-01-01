@@ -29,7 +29,7 @@
     body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
            background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5; }
     header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
-    /* The fixed "← allmeta" badge (#hub-back: top 12px, ~26px tall) must never cover the title. hub/app-style.css sets
+    /* The fixed "← Ahmadmeta" badge (#hub-back: top 12px, ~26px tall) must never cover the title. hub/app-style.css sets
        header padding-top 28px !important (54px below 720px); this more specific rule wins at every width. */
     body > header { padding-top:56px !important; }
     header h1 { margin:0 0 0.25rem; font-size:1.5rem; letter-spacing:-0.01em; }
@@ -95,10 +95,14 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Cumulative + Subgroup Meta-Analysis</h1>
     <p>Two views on the same studies: cumulative pooled estimate as studies accrue (optionally by year), and subgroup pooled estimates with a between-subgroup Q test. Random-effects pooling via Paule-Mandel.</p>
@@ -150,7 +154,7 @@
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
-        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <button type="button" id="btn-rscript">Export R script</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset">Reset</button>
@@ -257,6 +261,14 @@
         if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f)) &&
             SE_RE.test(p[2])) header = i;
         break;
+      }
+      // The headings are read, not just skipped: an SD or variance in the SE column, or a spread named in the estimate column, would be pooled as the numbers they are not.
+      if (header >= 0) {
+        const hp = rows[header], SDN = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, VARN = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, SEN = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
+        const why = SDN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
+          : VARN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a variance; this page needs the standard error (its square root)"
+          : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order" : "";
+        if (why) return { studies: [], warnings: ["Input refused, nothing was computed. The heading row says " + why + "."] };
       }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
       let common = Infinity;
@@ -564,7 +576,17 @@
     function chiSqCDF(x,df) { if (x<=0) return 0; return lowerIncGamma(df/2, x/2); }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // A value that rounds to zero never prints a minus sign ("-0.000" for a pooled effect of -3.6e-19). Residue below 1e-9
+    // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      var s = x.toFixed(d==null?3:d);
+      if (/^-?0(\.0*)?$/.test(s)) {
+        if (d==null && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+        return s.replace("-", "");
+      }
+      return s;
+    }
     // Axis tick numbers: a tick that niceTicks lands a rounding error below zero (e.g. -2.8e-17) prints as "0.00", never "-0.00".
     // Two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
     function tickLabel(t, i, ticks) {
@@ -803,6 +825,7 @@
     let _axisState = {};
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const state = readState();
       const parsed = parseStudies(state.data);
       _axisRefusal = null;
@@ -882,6 +905,7 @@
       }
 
       _lastResults = withInputNotes(_lastResults, parsed.warnings);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       if (_axisRefusal) extras.push(_axisRefusal);
       const all = parsed.warnings.concat(extras);
@@ -1128,6 +1152,7 @@
       s.controls.forEach(function (x) { document.getElementById(x[0]).value = x[1]; });
       s.dom.forEach(function (x) { document.getElementById(x[0]).innerHTML = x[1]; });
       warnEl.className = s.warnClass; _lastResults = s.results; _axisState = s.axes; _axisRefusal = s.axisRefusal;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       try { if (s.saved === null) localStorage.removeItem(LS_KEY); else localStorage.setItem(LS_KEY, s.saved); } catch (e) {}
     };
 
@@ -1306,6 +1331,8 @@
     if (linked && Object.keys(linked).length > 0) {
       restore(linked);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -2444,5 +2471,6 @@
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="cumulative-subgroup"></script>
 </body>
 </html>

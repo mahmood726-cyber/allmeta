@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* pubbias-tests: trim-and-fill with every option of metafor::trimfill() and meta::trimfill().
  *

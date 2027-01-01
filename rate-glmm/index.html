@@ -65,9 +65,13 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/rate-glmm.js"></script>
   <script src="page-kit.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Incidence rates <span style="font-size:.8rem;color:var(--muted);font-weight:400">· Poisson-normal mixed model</span></h1>
@@ -214,6 +218,7 @@
     }
 
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var inp = readInputs();
       $("input-issues").innerHTML = "";
       if (inp.issues.length) {
@@ -261,6 +266,7 @@
 
       last = { kind: inp.kind, studies: S, kept: kept, opts: o, unit: inp.unit, fit: fit, rows: rows };
       window.__almRateGlmm = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last);
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }
@@ -284,7 +290,7 @@
 
     function rScript() {
       var f = last.fit, S = last.studies, isRatio = last.kind === "ratio", lv = f.level * 100, col = function (k) { return K.rVec(S.map(function (s) { return s[k]; })); };
-      var L = ["# Poisson-normal mixed model for incidence rates, as run on the allmeta page 'Incidence rates' (rate-glmm).", "# Needs R packages metafor and lme4 (and meta for the last lines).", "library(metafor)", "",
+      var L = ["# Poisson-normal mixed model for incidence rates, as run on the Ahmadmeta page 'Incidence rates' (rate-glmm).", "# Needs R packages metafor and lme4 (and meta for the last lines).", "library(metafor)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(S.map(function (s) { return s.label; })) + ","];
       if (isRatio) L.push("  x1 = " + col("x1") + ",", "  t1 = " + col("t1") + ",", "  x2 = " + col("x2") + ",", "  t2 = " + col("t2") + ",", "  stringsAsFactors = FALSE)", "",
         'res <- rma.glmm(measure = "IRR", x1i = x1, t1i = t1, x2i = x2, t2i = t2, data = dat, slab = study,', '  model = "' + f.model + '", nAGQ = ' + f.nAGQ + ", level = " + lv + ', test = "' + f.test + '")');
@@ -327,5 +333,6 @@
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

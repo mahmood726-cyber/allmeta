@@ -48,7 +48,7 @@ test('data the engine refuses at every rho gives an empty result, listing the re
 test('the R script finds the same tipping points with uniroot, uses the page data, and says it was not run', () => {
   const rows = rowsFor('ds2-rho-grid'), s = X.toRhoTippingRScript({ rows, names: ['a', 'b'], rho: 0.8 });
   assert.match(s, /uniroot\(g, c\(grid\[idx\[a\]\], grid\[idx\[a \+ 1\]\]\), tol = 1e-12\)/);
-  assert.match(s, /NOT RUN by allmeta/); assert.match(s, /robu\(yi ~ a \+ b, data = d/); assert.match(s, /alpha <- 0\.05/);
+  assert.match(s, /NOT RUN by Ahmadmeta/); assert.match(s, /robu\(yi ~ a \+ b, data = d/); assert.match(s, /alpha <- 0\.05/);
   assert.ok(s.includes('library(clubSandwich)'));
   assert.ok(!/fit <- robu\(/.test(s));
 });

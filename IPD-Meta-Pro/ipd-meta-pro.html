@@ -76,11 +76,11 @@
   </style>
 
 <style id="alm-top-bar-fix">/* room for the fixed "allmeta" back link (over the privacy notice, then over the logo); the header wraps instead of running past the window */
-#privacyBanner{padding-left:112px !important}.header{padding-left:112px;flex-wrap:wrap;row-gap:.5rem}.header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:.5rem;min-width:0}</style>
+#hub-back{left:6px !important;padding:6px 8px !important;letter-spacing:0 !important;font-size:11px !important}#privacyBanner{padding-left:112px !important}@media (max-width:600px){#privacyBanner{padding-left:16px !important;padding-top:44px !important}.header{padding-left:16px !important;padding-top:44px !important}}.header{padding-left:112px;flex-wrap:wrap;row-gap:.5rem}.header-actions{flex-wrap:wrap;justify-content:flex-end;row-gap:.5rem;min-width:0}</style>
 </head>
 
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
 
 
 
@@ -2314,7 +2314,7 @@
 
                 <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('rcode')">R Validation Code</button>
 
-                <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('editorial')">Editorial Review</button>
+                <button class="inner-tab" role="tab" aria-selected="false" onclick="switchHelpTab('references')">Methods and references</button>
 
             </div>
 
@@ -2424,248 +2424,46 @@ cat("This static copy does not compare anything with the page's results.
 
 
 
-                <!-- Editorial Review Tab -->
+                <!-- Methods and references tab -->
 
-                <div id="helpTab-editorial" style="display:none;">
-
-                    <h4>Editorial Review - Research Synthesis Methods</h4>
-
-                    <div style="background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(99,102,241,0.1)); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--accent-success);">
-
-                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
-
-                            <span style="background: var(--accent-warning); color: white; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">ARCHIVED</span>
-
-                            <span style="color: var(--text-primary); font-weight: 600;">Historical review text only</span>
-
-                        </div>
-
-                        <p style="color: var(--text-secondary); margin: 0; font-size: 0.9rem;">
-
-                            Archived January 2025 review draft | Not a current independent acceptance
-
-                        </p>
-
-                    </div>
-
-
-
+                <div id="helpTab-references" style="display:none;">
+                    <h4>Methods and references</h4>
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">1. Statistical Accuracy (10/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">1. Pooling and intervals</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>Heterogeneity estimators:</strong> Historical reference outputs were compared against metafor, but current-build parity must be rerun.</li>
-
                             <li><strong>REML:</strong> Fisher scoring algorithm (Viechtbauer 2005)</li>
-
-                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung & Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
-
-                            <li><strong>Prediction intervals:</strong> k-2 df per Riley et al. (2011)</li>
-
-                            <li><strong>Numerical precision:</strong> Current precision claims require fresh benchmark artifacts.</li>
-
+                            <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung &amp; Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
+                            <li><strong>Prediction interval of the main analysis:</strong> t-distribution with k-1 df (Cochrane Handbook, version 6.5); Riley et al. (2011) used k-2 df</li>
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">2. Publication Bias Methods (9/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">2. Publication bias</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>8 methods implemented:</strong> Funnel, Egger, Begg, Trim-Fill, PET-PEESE, Copas, Vevea-Hedges, P-curve</li>
-
-                            <li>Exceeds most standalone software packages</li>
-
+                            <li>Funnel, Egger, Begg, Trim-Fill, PET-PEESE, P-curve</li>
+                            <li>The page does not fit the Copas or the Vevea-Hedges selection model. In R, use <code>copas()</code> in metasens and <code>selmodel()</code> in metafor.</li>
                             <li>Contour-enhanced funnel plots with significance regions</li>
-
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">3. IPD-Specific Methods (10/10)</h5>
-
+                        <h5 style="color: var(--accent-primary); margin-bottom: 0.5rem;">3. IPD and network methods</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
                             <li>One-stage and two-stage IPD analysis approaches</li>
-
-                            <li>Cox proportional hazards for survival outcomes</li>
-
+                            <li>Cox proportional hazards and landmark analysis for survival outcomes</li>
                             <li>Bayesian meta-analysis with MCMC (Metropolis-Hastings)</li>
-
-                            <li>Network meta-analysis with consistency checks</li>
-
                             <li>Meta-regression with bubble plots</li>
-
-                            <li>Multiple publication bias detection methods</li>
-
+                            <li>Network meta-analysis with consistency checks. For complex networks, also run 'netmeta' (R) or 'network' (Stata) for full consistency modeling.</li>
                         </ul>
-
                     </div>
-
-
-
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-success); margin-bottom: 0.5rem;">3. Reproducibility</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0;">
-
-                            <li>R code export for result verification</li>
-
-                            <li>Stata code generation</li>
-
-                            <li>Full audit trail in HTML reports</li>
-
-                            <li>Seed-based MCMC reproducibility</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-success); margin-bottom: 0.5rem;">4. PRISMA-IPD Compliance</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0;">
-
-                            <li>Study-level and patient-level characteristics reported</li>
-
-                            <li>Heterogeneity assessment with I2 confidence intervals</li>
-
-                            <li>Risk of bias integration</li>
-
-                            <li>GRADE assessment support</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-primary); margin-bottom: 0.75rem;">5. Software Comparison</h5>
-
-                        <div style="overflow-x: auto;">
-
-                            <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
-
-                                <thead>
-
-                                    <tr style="background: var(--bg-secondary);">
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border-color);">Feature</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">IPD Meta Pro</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">R metafor</th>
-
-                                        <th scope="col" style="padding: 0.5rem; text-align: center; border-bottom: 1px solid var(--border-color);">RevMan</th>
-
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    <tr><td style="padding: 0.4rem;">Installation</td><td style="text-align:center; color: var(--accent-success);">None</td><td style="text-align:center;">R required</td><td style="text-align:center;">Download</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Native IPD</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Via code</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Survival</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Limited</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Bayesian</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center;">Package</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Pub Bias</td><td style="text-align:center; color: var(--accent-success);">8 methods</td><td style="text-align:center;">5</td><td style="text-align:center;">2</td></tr>
-
-                                    <tr><td style="padding: 0.4rem;">Browser</td><td style="text-align:center; color: var(--accent-success);">Yes</td><td style="text-align:center; color: var(--accent-danger);">No</td><td style="text-align:center; color: var(--accent-danger);">No</td></tr>
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-
-                        <h5 style="color: var(--accent-info); margin-bottom: 0.5rem;">6. References</h5>
-
+                        <h5 style="color: var(--accent-info); margin-bottom: 0.5rem;">4. References</h5>
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
                             <li>Viechtbauer W (2010). metafor: Meta-Analysis Package for R. J Stat Softw 36(3)</li>
-
-                            <li>DerSimonian R, Laird N (1986). Biometrics 42:311-324</li>
-
+                            <li>DerSimonian R, Laird N (1986). Controlled Clinical Trials 7(3):177-188</li>
                             <li>Hartung J, Knapp G (2001). Stat Med 20:3875-3889</li>
-
                             <li>Riley RD et al. (2011). BMJ 342:d549</li>
-
                             <li>Higgins JPT, Thompson SG (2002). Stat Med 21:1539-1558</li>
-
                         </ul>
-
                     </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--accent-warning);">
-
-                        <h5 style="color: var(--accent-warning); margin-bottom: 0.5rem;">7. Revisions & Updates (Jan 2026)</h5>
-
-                        <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
-
-                            <li><strong>Landmark Analysis:</strong> Added support for survival analysis at fixed time points (Landmark Analysis) with dynamic prediction.</li>
-
-                            <li><strong>NMA Clarification:</strong> Added explicit disclaimer that complex Network Meta-Analyses should supplement results with 'netmeta' (R) or 'network' (Stata) for full consistency modeling.</li>
-
-                            <li><strong>Documentation:</strong> Updated help system to reflect these changes.</li>
-
-                        </ul>
-
-                    </div>
-
-
-
-                    <div class="alert alert-warning">
-
-                        <strong>Editorial Note:</strong><br>
-
-                        This section is retained as archived drafting material. It is not evidence of current journal acceptance,
-
-                        live Selenium status, or current parity with R.
-
-                    </div>
-
-
-
-                    <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; margin-top: 1rem;">
-
-                        <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">
-
-                            <strong>Archived Snapshot:</strong> January 2025 |
-
-                            <strong>Current Build:</strong> rerun Selenium and R benchmark scripts before using validation claims
-
-                        </p>
-
-                    </div>
-
                 </div>
 
             </div>
@@ -7468,7 +7266,19 @@ function runRandomForestHeterogeneity() {
 
  // IPD-Fix3 (agy #569 finding 3): only patients with a recorded numeric outcome (an empty CSV cell is '', which the
  // forest's arithmetic read as a value: CATEs of 1e20, NaN importances, and a 0/1 outcome reported as non-binary)
- var rfRows = APP.data.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ var rfRows = rfData.filter(function(d) { return typeof d[outcomeVar] === 'number' && Number.isFinite(d[outcomeVar]); });
 
  rf.fit(rfRows, covariates, treatmentVar, outcomeVar);
 
@@ -8963,7 +8773,7 @@ function fitModelToStudies(studies, method) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:7efd9e702d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
 
 
@@ -8975,7 +8785,7 @@ function fitModelToStudies(studies, method) {
 
  } else if (method === 'DL') {
 
- tau2 = Math.max(0, (Q - (n - 1)) / C);
+ tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  } else if (method === 'REML') {
 
@@ -10033,6 +9843,19 @@ function getSensitivityRecommendations(results) {
 
 
 
+
+// The latest time observed in the shortest-followed arm of any trial. A restriction time beyond it would
+// carry that arm's Kaplan-Meier curve flat past its last patient (survRM2 refuses such a tau).
+function ipdFollowUpLimit(rows, timeVar, studyVar, treatmentVar) {
+ var last = new Map();
+ (rows || []).forEach(function(r) {
+ var t = Number(r && r[timeVar]);
+ if (!Number.isFinite(t) || !(t > 0)) return;
+ var key = JSON.stringify([studyVar ? r[studyVar] : null, treatmentVar ? r[treatmentVar] : null]);
+ if (!last.has(key) || t > last.get(key)) last.set(key, t);
+ });
+ return last.size ? Math.min.apply(null, Array.from(last.values())) : Infinity;
+}
 
 function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
@@ -11685,7 +11508,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var allTimes = cleaned.map(function(row) { return row.__time; });
 
- var tau = survivalQuantile(allTimes, 0.80);
+ var tau = Math.min(survivalQuantile(allTimes, 0.80), ipdFollowUpLimit(cleaned, '__time', '__study', '__trt'));
 
  if (!Number.isFinite(tau) || !(tau > 0)) {
 
@@ -12816,149 +12639,98 @@ function runGEstimation(data, outcomeVar, treatmentVar, covariates) {
 
 function runIVMetaAnalysis(studyData) {
 
+ // Summary-data Mendelian randomisation: fixed-effect IVW, MR-Egger and the weighted median.
+ // Rows need betaX (not 0), betaY and seBetaY (above 0). A row with a missing value is refused.
 
+ studyData.forEach(function(s, i) {
+ if (!s || !Number.isFinite(s.betaX) || !Number.isFinite(s.betaY) || !Number.isFinite(s.seBetaY) || s.betaX === 0 || !(s.seBetaY > 0)) {
+ throw new Error("row " + (i + 1) + " has a missing or unusable value (betaX not 0, betaY, seBetaY above 0)");
+ }
+ });
 
  var k = studyData.length;
 
-
-
  var ratios = studyData.map(function(s) {
-
- return {
-
- study: s.study,
-
- ratio: s.betaY / s.betaX,
-
- se: Math.abs(s.seBetaY / s.betaX)
-
- };
-
+ return { study: s.study, ratio: s.betaY / s.betaX, se: Math.abs(s.seBetaY / s.betaX) };
  });
-
-
 
  var weights = ratios.map(function(r) { return 1 / (r.se * r.se); });
-
  var sumW = weights.reduce(function(a, b) { return a + b; }, 0);
-
- var ivwEstimate = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * r.ratio;
-
- }, 0) / sumW;
-
+ var ivwEstimate = ratios.reduce(function(sum, r, i) { return sum + weights[i] * r.ratio; }, 0) / sumW;
  var ivwSE = Math.sqrt(1 / sumW);
 
-
-
- var meanX = jStat.mean(studyData.map(function(s) { return Math.abs(s.betaX); }));
-
- var eggerIntercept = 0;
-
- var eggerSlope = ivwEstimate;
-
-
-
- var sumXY = 0, sumX2 = 0, sumY = 0, sumX = 0;
-
- studyData.forEach(function(s, i) {
-
+ // MR-Egger: outcome effects on exposure effects, each variant coded to its exposure-raising
+ // allele, weights 1 / seBetaY^2 (Bowden 2015; R lm(by ~ bx, weights = 1 / byse^2)).
+ var sw = 0, swx = 0, swy = 0, swxy = 0, swx2 = 0;
+ var ex = [], ey = [], ew = [];
+ studyData.forEach(function(s) {
  var x = Math.abs(s.betaX);
-
- var y = s.betaY * Math.sign(s.betaX);
-
- var w = weights[i];
-
- sumXY += w * x * y;
-
- sumX2 += w * x * x;
-
- sumY += w * y;
-
- sumX += w * x;
-
+ var y = s.betaX < 0 ? -s.betaY : s.betaY;
+ var w = 1 / (s.seBetaY * s.seBetaY);
+ ex.push(x); ey.push(y); ew.push(w);
+ sw += w; swx += w * x; swy += w * y; swxy += w * x * y; swx2 += w * x * x;
  });
-
-
-
- eggerSlope = (sumW * sumXY - sumX * sumY) / (sumW * sumX2 - sumX * sumX);
-
- eggerIntercept = (sumY - eggerSlope * sumX) / sumW;
-
-
-
- var sortedRatios = ratios.slice().sort(function(a, b) { return a.ratio - b.ratio; });
-
- var cumWeight = 0;
-
- var medianEstimate = sortedRatios[0].ratio;
-
- for (var i = 0; i < sortedRatios.length; i++) {
-
- cumWeight += 1 / (sortedRatios[i].se * sortedRatios[i].se);
-
- if (cumWeight >= sumW / 2) {
-
- medianEstimate = sortedRatios[i].ratio;
-
- break;
-
+ var sxx = swx2 - swx * swx / sw;
+ var eggerOK = k >= 3 && sxx > 1e-12 * swx2;
+ var eggerSlope = eggerOK ? (swxy - swx * swy / sw) / sxx : NaN;
+ var eggerIntercept = eggerOK ? (swy - eggerSlope * swx) / sw : NaN;
+ var eggerSlopeSE = NaN, eggerInterceptSE = NaN, eggerInterceptP = NaN, eggerSlopeP = NaN;
+ if (eggerOK) {
+ var rss = 0;
+ for (var e = 0; e < k; e++) { var res = ey[e] - eggerIntercept - eggerSlope * ex[e]; rss += ew[e] * res * res; }
+ // residual scale not below 1: too little scatter must not narrow the interval
+ var scale = Math.max(1, rss / (k - 2));
+ eggerSlopeSE = Math.sqrt(scale / sxx);
+ eggerInterceptSE = Math.sqrt(scale * (1 / sw + (swx / sw) * (swx / sw) / sxx));
+ eggerSlopeP = AlmTail.p2t(eggerSlope / eggerSlopeSE, k - 2);
+ eggerInterceptP = AlmTail.p2t(eggerIntercept / eggerInterceptSE, k - 2);
  }
 
+ // Weighted median (Bowden 2016): the 50% point of the weighted empirical distribution of the
+ // ratios, interpolated between the two neighbours; weights (betaX / seBetaY)^2, as
+ // MendelianRandomization::mr_median.
+ var order = ratios.map(function(r, i) { return i; }).sort(function(a, b) { return ratios[a].ratio - ratios[b].ratio; });
+ var mid = [], running = 0;
+ order.forEach(function(i) { running += weights[i]; mid.push((running - 0.5 * weights[i]) / sumW); });
+ var kk = 0;
+ while (kk < mid.length && mid[kk] < 0.5) kk++;
+ var medianEstimate;
+ if (kk === 0) medianEstimate = ratios[order[0]].ratio;
+ else if (kk >= k) medianEstimate = ratios[order[k - 1]].ratio;
+ else {
+ var lo = ratios[order[kk - 1]].ratio, hi = ratios[order[kk]].ratio;
+ medianEstimate = lo + (hi - lo) * (0.5 - mid[kk - 1]) / (mid[kk] - mid[kk - 1]);
  }
 
-
-
- var Q = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2);
-
- }, 0);
-
- var I2 = Math.max(0, (Q - (k - 1)) / Q * 100);
-
-
+ var Q = ratios.reduce(function(sum, r, i) { return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2); }, 0);
+ var I2 = Q > 0 ? Math.max(0, (Q - (k - 1)) / Q * 100) : 0;
 
  return {
-
  method: "Instrumental Variable Meta-Analysis (Mendelian Randomization)",
-
  nInstruments: k,
-
  IVW: {
-
  estimate: ivwEstimate,
-
  se: ivwSE,
-
  ci: [ivwEstimate - getConfZ() *ivwSE, ivwEstimate + getConfZ() *ivwSE],
-
- pValue: 2 * AlmTail.pnormUpper(Math.abs(ivwEstimate / ivwSE))
-
+ pValue: AlmTail.p2norm(ivwEstimate / ivwSE)
  },
-
  MREgger: {
-
  slope: eggerSlope,
-
+ slopeSE: eggerSlopeSE,
+ slopePValue: eggerSlopeP,
  intercept: eggerIntercept,
-
- pleiotropyTest: Math.abs(eggerIntercept) > 0.1 ? "Potential pleiotropy detected" : "No evidence of pleiotropy"
-
+ interceptSE: eggerInterceptSE,
+ interceptPValue: eggerInterceptP,
+ pleiotropyTest: !eggerOK ? "Not estimable (needs at least 3 variants with different exposure effects)" :
+ (eggerInterceptP < 0.05 ? "Intercept differs from 0 (p = " + eggerInterceptP.toPrecision(2) + "): possible directional pleiotropy" :
+ "No evidence of directional pleiotropy (intercept p = " + eggerInterceptP.toPrecision(2) + ")")
  },
-
  weightedMedian: medianEstimate,
-
  heterogeneity: { Q: Q, I2: I2 },
-
- reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665"
-
+ reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665; Bowden J, et al. Int J Epidemiol 2015;44:512-525; Bowden J, et al. Genet Epidemiol 2016;40:304-314"
  };
 
  }
-
-
 
 
 
@@ -15352,11 +15124,7 @@ function runFederatedMA(siteResults) {
 
  }, 0);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / (sumW - siteResults.reduce(function(sum, s, i) {
-
- return sum + weights[i] * weights[i];
-
- }, 0) / sumW));
+ var tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:6f22818845 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -16237,9 +16005,9 @@ function poolRandomEffects(effects, variances) {
 
 
 
- var C = sumW - w.reduce(function(sum, wi) { return sum + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:0de879aedb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 
@@ -18363,9 +18131,9 @@ function recalculatePooled(results, method) {
 
 
 
- var C = sumW - w.reduce(function(s,wi) { return s + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:906458ecf4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
 
 
 
@@ -31112,67 +30880,33 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
 
  linearRegression: (x, y, weights = null) => {
-
  const n = x.length;
-
  const w = weights || new Array(n).fill(1);
-
-
-
- let sumW = 0, sumWX = 0, sumWY = 0, sumWXX = 0, sumWXY = 0;
-
-
-
+ const refuse = () => ({ error: 'Not computed: regression needs at least three finite observations and a varying predictor.',
+ slope: NaN, intercept: NaN, seSlope: NaN, seIntercept: NaN, rSquared: NaN, mse: NaN });
+ if (n < 3 || y.length !== n || w.length !== n ||
+ !x.every(Number.isFinite) || !y.every(Number.isFinite) || !w.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const sumW = w.reduce((a, b) => a + b, 0);
+ const xMean = Stats.weightedMean(x, w), yMean = Stats.weightedMean(y, w);
+ let sxx = 0, sxy = 0;
  for (let i = 0; i < n; i++) {
-
- sumW += w[i];
-
- sumWX += w[i] * x[i];
-
- sumWY += w[i] * y[i];
-
- sumWXX += w[i] * x[i] * x[i];
-
- sumWXY += w[i] * x[i] * y[i];
-
+ const dx = x[i] - xMean;
+ sxx += w[i] * dx * dx;
+ sxy += w[i] * dx * (y[i] - yMean);
  }
-
-
-
- const slope = (sumW * sumWXY - sumWX * sumWY) / (sumW * sumWXX - sumWX * sumWX);
-
- const intercept = (sumWY - slope * sumWX) / sumW;
-
-
-
+ if (!(sxx > 0) || !Number.isFinite(sxx)) return refuse();
+ const slope = sxy / sxx;
+ const intercept = yMean - slope * xMean;
  let ssRes = 0, ssTot = 0;
-
- const yMean = sumWY / sumW;
-
-
-
  for (let i = 0; i < n; i++) {
-
- const yPred = intercept + slope * x[i];
-
- ssRes += w[i] * Math.pow(y[i] - yPred, 2);
-
- ssTot += w[i] * Math.pow(y[i] - yMean, 2);
-
+ const dy = y[i] - yMean;
+ ssRes += w[i] * Math.pow(dy - slope * (x[i] - xMean), 2);
+ ssTot += w[i] * dy * dy;
  }
-
-
-
  const rSquared = 1 - ssRes / ssTot;
-
  const mse = ssRes / (n - 2);
-
- const seSlope = Math.sqrt(mse * sumW / (sumW * sumWXX - sumWX * sumWX));
-
- const seIntercept = Math.sqrt(mse * sumWXX / (sumW * sumWXX - sumWX * sumWX));
-
-
-
+ const seSlope = Math.sqrt(mse / sxx);
+ const seIntercept = Math.sqrt(mse * (1 / sumW + xMean * xMean / sxx));
  return { slope, intercept, rSquared, seSlope, seIntercept, mse };
 
  }
@@ -31317,7 +31051,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const vTilde = fe.df / fe.C;
  if (vTilde > 0) {
  I2 = 100 * tau2Safe / (tau2Safe + vTilde);
- H2 = 1 / Math.max(MetaAnalysis.MIN_VARIANCE, 1 - I2 / 100);
+ H2 = 1 + tau2Safe / vTilde; // Avoid rounding I2 near 100% and an artificial upper cap.
  }
  }
 
@@ -31437,7 +31171,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  let tau2 = MetaAnalysis._estimateTau2HE(effects, variances);
  tau2 = Math.max(tau2Min, tau2);
 
- let change = threshold + 1;
+ let change = Infinity; // Always evaluate one update before testing scale-relative convergence.
  let iter = 0;
 
  while (change > thr && change > 1e-15 * Math.abs(tau2)) {
@@ -32072,19 +31806,8 @@ const Statistics = {
  Number.isFinite(Number(d[eventVar]))
  );
 
- if (rows.length < 5) {
- return {
- effect: 0,
- beta: 0,
- hr: 1,
- se: 1,
- lower: Math.exp(-getConfZ()),
- upper: Math.exp(getConfZ()),
- ci: [Math.exp(-getConfZ()), Math.exp(getConfZ())],
- p: 1,
- aic: 0
- };
- }
+ const refuse = reason => ({ error: 'Not computed: Cox regression ' + reason });
+ if (rows.length < 2) return refuse('needs at least two observations.');
 
  const times = rows.map(d => Number(d[timeVar]));
  const events = rows.map(d => Number(d[eventVar]) > 0 ? 1 : 0);
@@ -32101,8 +31824,9 @@ const Statistics = {
 
  try {
  const fit = SurvivalAnalysis.coxPH(times, events, covariates);
- const beta = (fit.beta && Number.isFinite(fit.beta[0])) ? Number(fit.beta[0]) : 0;
- const se = (fit.se && Number.isFinite(fit.se[0]) && fit.se[0] > 0) ? Number(fit.se[0]) : 1;
+ const beta = fit.beta && fit.beta[0];
+ const se = fit.se && fit.se[0];
+ if (!Number.isFinite(beta) || !Number.isFinite(se) || se <= 0) return refuse('has no identifiable finite estimate.');
  const hr = Math.exp(beta);
  const lower = Math.exp(beta - getConfZ() * se);
  const upper = Math.exp(beta + getConfZ() * se);
@@ -32119,29 +31843,7 @@ const Statistics = {
  aic: 0
  };
  } catch (e) {
- const fallbackRows = rows.map((d, idx) => ({
- time: Number(d[timeVar]),
- event: Number(d[eventVar]) > 0 ? 1 : 0,
- treatment: covariates[idx][0]
- }));
- const crude = calculateCoxPH(fallbackRows);
- const hr = Number.isFinite(crude.hr) && crude.hr > 0 ? crude.hr : 1;
- const se = Number.isFinite(crude.se) && crude.se > 0 ? crude.se : 1;
- const beta = Math.log(hr);
- const lower = Math.exp(beta - getConfZ() * se);
- const upper = Math.exp(beta + getConfZ() * se);
- const p = 2 * AlmTail.pnormUpper(Math.abs(beta / se));
- return {
- effect: beta,
- beta: beta,
- hr: hr,
- se: se,
- lower: lower,
- upper: upper,
- ci: [lower, upper],
- p: p,
- aic: 0
- };
+ return refuse('failed: ' + e.message);
  }
  }
 
@@ -32839,6 +32541,7 @@ const Statistics = {
 
 
  const reg = Stats.linearRegression(precision, standardized);
+ if (reg.error) return { error: reg.error, intercept: NaN, se: NaN, t: NaN, p: NaN };
 
  const t = reg.intercept / reg.seIntercept;
 
@@ -32855,51 +32558,34 @@ const Statistics = {
  // Begg\'s rank correlation
 
  beggTest: (effects, variances) => {
-
  const n = effects.length;
-
- const se = variances.map(v => Math.sqrt(v));
-
-
-
- const fe = MetaAnalysis.fixedEffect(effects, variances);
-
- const standardized = effects.map((e, i) => (e - fe.pooled) / se[i]);
-
-
-
- // Kendall's tau
-
- let concordant = 0, discordant = 0;
-
- for (let i = 0; i < n; i++) {
-
- for (let j = i + 1; j < n; j++) {
-
- const sign1 = Math.sign(standardized[i] - standardized[j]);
-
- const sign2 = Math.sign(variances[i] - variances[j]);
-
- if (sign1 * sign2 > 0) concordant++;
-
- else if (sign1 * sign2 < 0) discordant++;
-
+ const refuse = () => ({ error: 'Not computed: Begg rank correlation is undefined for these effects or variances.', tau: NaN, z: NaN, p: NaN });
+ if (n < 2 || variances.length !== n || !effects.every(Number.isFinite) ||
+ !variances.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const weights = variances.map(v => 1 / v);
+ const meanVariance = 1 / weights.reduce((a, b) => a + b, 0);
+ const pooled = Stats.weightedMean(effects, weights);
+ const standardized = effects.map((e, i) => (e - pooled) / Math.sqrt(variances[i] - meanVariance));
+ if (!standardized.every(Number.isFinite)) return refuse();
+ let score = 0;
+ for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+ score += Math.sign(standardized[i] - standardized[j]) * Math.sign(variances[i] - variances[j]);
  }
-
- }
-
-
-
- const tau = (concordant - discordant) / (n * (n - 1) / 2);
-
- const z = tau * Math.sqrt(9 * n * (n - 1) / (2 * (2 * n + 5)));
-
+ // Kendall tau-b and tie-corrected asymptotic variance, as R cor.test(exact=FALSE).
+ const ties = values => {
+ const counts = new Map();
+ values.forEach(v => counts.set(v, (counts.get(v) || 0) + 1));
+ return [...counts.values()].reduce((a, t) => [a[0] + t*(t-1), a[1] + t*(t-1)*(2*t+5), a[2] + t*(t-1)*(t-2)], [0,0,0]);
+ };
+ const tx = ties(standardized), ty = ties(variances), pairs2 = n*(n-1);
+ const denom = Math.sqrt((pairs2-tx[0])*(pairs2-ty[0])) / 2;
+ if (!(denom > 0)) return refuse();
+ const variance = (pairs2*(2*n+5)-tx[1]-ty[1])/18 + tx[0]*ty[0]/(2*pairs2)
+ + (n > 2 ? tx[2]*ty[2]/(9*pairs2*(n-2)) : 0);
+ if (!(variance > 0)) return refuse();
+ const tau = score / denom, z = score / Math.sqrt(variance);
  const p = 2 * AlmTail.pnormUpper(Math.abs(z));
-
-
-
  return { tau, z, p };
-
  },
 
 
@@ -34939,6 +34625,7 @@ function parseDelimited(text, delimiter) {
  if (dup.length) throw new Error('duplicate column name' + (dup.length > 1 ? 's ' : ' ') + dup.map(h => JSON.stringify(h)).join(', ') + ' in the header (line ' + hLine + '): a later column would overwrite the earlier one. Give each column its own name and load the file again.');
  const numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
  const decComma = /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/;
+ const thousandsLike = /^[+-]?[1-9]\d{0,2},\d{3}$/;
  const commaCols = new Set();
  const data = [];
  const K = headers.length;
@@ -34961,17 +34648,20 @@ function parseDelimited(text, delimiter) {
    const h = headers[j];
    const val = rec[j].v.trim();
    const num = val.indexOf('−') >= 0 ? val.replace(/−/g, '-') : val;   // U+2212 MINUS SIGN is a minus
-   if (numRe.test(num)) row[h] = Number(num);
+   const identifier = /^(study|trial|patient|participant|subject|id|label|name)([ _-]?(id|label|name))?$/i.test(h);
+   if (identifier) row[h] = val;   // its spelling (3.10, 007) is kept; blanks around it are not part of the name
+   else if (numRe.test(num)) row[h] = Number(num);
    else if (decComma.test(num)) {
-    // Decimal comma: unambiguous when the comma is not the delimiter (semicolon/tab files); in a comma file
-    // "11,148881" could be a thousands separator, so it stays text and the user is told.
-    if (delimiter !== ',') row[h] = Number(num.replace(',', '.'));
+    // "1,234" is a decimal comma in a semicolon file (that is why the file uses semicolons), but may be a thousands separator in a
+    // tab file. There it stays text, unless another cell of the column can only be a decimal comma ("0,125", "12,5").
+    const ambiguous = delimiter === '\t' && thousandsLike.test(num) && !records.slice(1).some(o => o[j] && decComma.test(o[j].v.trim()) && !thousandsLike.test(o[j].v.trim()));
+    if (delimiter !== ',' && !ambiguous) row[h] = Number(num.replace(',', '.'));
     else { row[h] = val; commaCols.add(h); }
    } else row[h] = val;
   }
   data.push(row);
  }
- if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold values with a decimal comma in a comma-delimited file; they were kept as text, not read as numbers. Save the file with a semicolon delimiter, or with decimal points.');
+ if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold ambiguous comma numbers (decimal comma or thousands separators); they were kept as text, not read as numbers. Use decimal points and remove thousands separators before loading again.');
  return { headers, data, delimiter, warnings };
 }
 
@@ -36773,7 +36463,8 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  const treatmentHints = new Set([
 
- '1', 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
+ // '1' alone says nothing: with 2 as the other arm it is as often the control. 0 and 1 together are handled below.
+ 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
 
  'yes', 'drug', 'therapy'
 
@@ -36845,7 +36536,7 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  return {
 
- error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis.'
+ error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis (for example 0 = control, 1 = treatment).'
 
  };
 
@@ -37467,6 +37158,8 @@ function ipdMainInputIssues(rows, cfg) {
   }
  });
  if (cfg.outcomeType === 'survival' && !cfg.timeVar) issues.push('choose the time column');
+ // This app reads 1 as the event. A column named like a censoring flag usually holds 1 for 'censored', which would reverse every event and censoring.
+ if (cfg.outcomeType === 'survival' && cfg.eventVar && /cens/i.test(String(cfg.eventVar)) && !/event|status|death|dead|fail/i.test(String(cfg.eventVar))) issues.push('the event column "' + cfg.eventVar + '" is named like a censoring flag. This app reads 1 as the event and 0 as censored; if 1 means censored here, recode the column (event = 1 - ' + cfg.eventVar + ') before importing');
  return issues.length > 8 ? issues.slice(0, 8).concat('and ' + (issues.length - 8) + ' more rows') : issues;
 }
 
@@ -43884,9 +43577,9 @@ function runDLAnalysis() {
 
 
 
- const c = sumW - sumW2 / sumW;
+ const c = /* dl-scale:3252add978 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / c);
+ const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
 
 
@@ -47831,7 +47524,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:8cd77652da */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
  } else {
 
@@ -47859,7 +47552,7 @@ function fitMetaModel(studies, model) {
 
  });
 
- tau2 = Math.max(0, (Q - (k - 1)) / (sumW - sumW2 / sumW));
+ tau2 = Math.max(0, (function (dlScale) { return (studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:9373ec39ff */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW)));
 
 
 
@@ -48037,7 +47730,7 @@ function calculateRMST() {
 
  const maxTime = Math.max(...APP.data.map(d => d[timeVar]));
 
- const tau = maxTime * 0.8;
+ const tau = Math.min(maxTime * 0.8, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
 
 
 
@@ -48408,6 +48101,11 @@ function fitFlexibleParametricModel() {
 
 
  const hr = Statistics.coxRegression(APP.data, timeVar, eventVar, treatmentVar);
+ if (hr.error) {
+ hideLoadingOverlay();
+ showNotification(hr.error, 'error');
+ return;
+ }
 
  results.treatment = {
 
@@ -53025,9 +52723,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w*w, 0) / sumW;
+ const C = /* dl-scale:c3356020cc */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -54687,9 +54385,9 @@ window.showTutorialMenu = showTutorialMenu;
 
 
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:046d0453c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;
+ const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;
 
 
 
@@ -55406,9 +55104,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const df = k - 1;
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:c7f5317e7e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - df) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -56056,9 +55754,9 @@ window.showTutorialMenu = showTutorialMenu;
 
  const Q = effects.reduce((sum, e, i) => sum + weights[i] * (e - fixedEffect) ** 2, 0);
 
- const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+ const C = /* dl-scale:194cee69d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
- const tau2 = Math.max(0, (Q - (k - 1)) / C);
+ const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 
@@ -61711,9 +61409,9 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+                const C = /* dl-scale:451a992284 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-                const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
+                const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;   // one study: 0/0
 
 
 
@@ -65732,9 +65430,9 @@ const FederatedMetaAnalysis = {
 
         if (Q > df) {
 
-            const C = totalWeight - weights.reduce((a, w) => a + w*w, 0) / totalWeight;
+            const C = /* dl-scale:6f7b67abab */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
-            tau2 = (Q - df) / C;
+            tau2 = ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C);
 
         }
 
@@ -66920,7 +66618,7 @@ const PowerMonitor = {
 
         // with one study I2 and tau2 are not defined (they were 0/0 = NaN, printed as "NaN%")
         const I2 = k > 1 ? (Q > 0 ? Math.max(0, (Q - (k-1)) / Q * 100) : 0) : NaN;
-        const tau2 = k > 1 ? Math.max(0, (Q - (k-1)) / (totalWeight - weights.reduce((a,w) => a + w*w, 0)/totalWeight)) : NaN;
+        const tau2 = k > 1 ? Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k-1)) / dlScale; })(/* dl-scale:9107a31160 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight))) : NaN;
 
 
 
@@ -68492,14 +68190,18 @@ function runPowerSimulation() {
 
 
 
-        // Pool with inverse variance
-
-        const weights = ses.map(se => 1 / (se * se));
-
+        // Pool with a random-effects model (DerSimonian-Laird), the model the studies were drawn from.
+        // (Was the fixed-effect standard error sqrt(1 / sum w), which leaves tau2 out: with a true effect of 0
+        // about 40% of the simulated meta-analyses were called significant.)
+        const w0 = ses.map(se => 1 / (se * se));
+        const sumW0 = w0.reduce((a, b) => a + b, 0);
+        const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
+        const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
+        const cDL = /* dl-scale:ddf1dc86f0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+        const tau2Hat = Math.max(0, ((w0).length < 2 || !(cDL > 0) ? 0 : (Q - (k - 1)) / cDL));
+        const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);
-
         const pooled = effects.reduce((sum, e, j) => sum + e * weights[j], 0) / totalW;
-
         const pooledSE = Math.sqrt(1 / totalW);
 
 
@@ -68559,6 +68261,9 @@ function runPowerSimulation() {
             Based on ${nSim} simulated meta-analyses with ${k} studies each.
 
             True effect: ${trueEffect}, Estimated power: ${(power*100).toFixed(1)}%
+            <br>Built in: between-study variance τ² = ${tau2}, within-study standard errors 0.8 to 1.2 times ${withinSE}. Each simulated meta-analysis is pooled with a
+            DerSimonian–Laird random-effects model and tested with the normal distribution. With few studies this test gives
+            too many false positives: set the true effect to 0 to see their share.
 
         </div>
 
@@ -74503,9 +74208,9 @@ function estimateTau2DL(studies) {
 
     var sumW2 = weights.reduce(function(s, w) { return s + w * w; }, 0);
 
-    var C = sumW - sumW2 / sumW;
+    var C = /* dl-scale:eaea9511d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-    return Math.max(0, (Q - df) / C);
+    return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 }
 
@@ -74830,9 +74535,9 @@ function runRandomEffectsDL(studies) {
 
     const sumW2 = weights.reduce((s, w) => s + w * w, 0);
 
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:aeb27ca107 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-    const tau2 = Math.max(0, (Q - df) / C);
+    const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -74884,7 +74589,7 @@ function runRandomEffectsREML(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:3837df1638 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     // IPD-Left fix: this was its own Fisher scoring from the DL start, stopped on an absolute |step| < 1e-8, so with
     // variances of order 1e-8 (data in small units) it returned the DL start (survival x 1e-4: 2.568e-10, metafor
@@ -74938,7 +74643,7 @@ function runRandomEffectsPM(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = sumWF - sumW2F / sumWF;
+    const C = /* dl-scale:9721a842c8 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
     // IPD-Left fix: this was its own bisection on [0, 3 DL + 1], stopped on |Q* - (k-1)| < 1e-8 or a bracket width
     // < 1e-10 (both absolute), so in small units it returned a point of a 1e-10 grid (survival x 1e-4: 2.619e-10,
@@ -79330,9 +79035,9 @@ function displayValidationResults(results) {
 
         const df = k - 1;
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:0a9993f741 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -79809,7 +79514,7 @@ function displayValidationResults(results) {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (Q - df) / (sumW - weights.reduce((s, w) => s + w * w, 0) / sumW));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:43a4e7ce3a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -80709,6 +80414,7 @@ function displayValidationResults(results) {
 
 
         const toNum = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // Number('') is 0: a blank age is not age 0
 
             const n = Number(v);
 
@@ -80717,6 +80423,7 @@ function displayValidationResults(results) {
         };
 
         const asBin = function(v) {
+            if (v === null || v === undefined || String(v).trim() === '') return null; // a blank arm is not the control arm
 
             const n = Number(v);
 
@@ -80742,7 +80449,7 @@ function displayValidationResults(results) {
 
             const p = X[0].length;
 
-            if (n <= p + 1) return null;
+            if (n <= p) return null;
 
             const XtX = Array.from({ length: p }, () => Array(p).fill(0));
 
@@ -80800,11 +80507,16 @@ function displayValidationResults(results) {
 
 
 
+        const arms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: 'Need treatment coded 0/1 or Control/Treatment' };
         const cleaned = ipdData.map(function(r) {
 
             const y = toNum(r[outcomeVar]);
 
-            const t = asBin(r[treatmentVar]);
+            let t = asBin(r[treatmentVar]);
+            if (t === null && !arms.error) { // words that Run Analysis reads (usual care, sham, a drug name against placebo)
+                const token = ipdNormalizeArmToken(r[treatmentVar]);
+                t = token && token === arms.treatmentToken ? 1 : token && token === arms.controlToken ? 0 : null;
+            }
 
             const c = toNum(r[covariateVar]);
 
@@ -80830,11 +80542,12 @@ function displayValidationResults(results) {
 
         const studyIds = Object.keys(byStudy);
 
-        if (studyIds.length < 2) return { error: "Need at least 2 studies with complete data" };
+        if (studyIds.length < 2) return { error: arms.error || "Need at least 2 studies with complete data" };
 
 
 
         const interactionStudies = [];
+        const excludedTrials = []; // named in the result: a trial is never left out without a word
 
         const ecologicalRows = [];
 
@@ -80848,7 +80561,8 @@ function displayValidationResults(results) {
 
             const n0 = rows.filter(r => r.t === 0).length;
 
-            if (n < 12 || n1 < 4 || n0 < 4) return;
+            // the four-term fit needs 5 patients (one residual df), and two in each arm
+            if (n < 5 || n1 < 2 || n0 < 2) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: too few for a within-trial fit)"); return; }
 
             const cMean = rows.reduce((s, r) => s + r.c, 0) / n;
 
@@ -80864,7 +80578,11 @@ function displayValidationResults(results) {
 
             const fit = fitOLS(y, X);
 
-            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) return;
+            if (!fit || !Number.isFinite(fit.beta[3]) || !Number.isFinite(fit.se[3]) || fit.se[3] <= 0) { excludedTrials.push(sid + " (the interaction cannot be estimated, e.g. no spread of the covariate in an arm)"); return; }
+            // An exact fit (e.g. two treated patients and no events among the controls) leaves rounding noise as the SE,
+            // and that trial would then take nearly all the weight.
+            const rss = y.reduce((s, yi, i) => s + Math.pow(yi - X[i].reduce((a, x, j) => a + x * fit.beta[j], 0), 2), 0);
+            if (rss <= 1e-20 * y.reduce((s, yi) => s + yi * yi, 0)) { excludedTrials.push(sid + " (" + n1 + " treated, " + n0 + " control: the fit is exact, so its standard error cannot be estimated)"); return; }
 
             const mean1 = rows.filter(r => r.t === 1).reduce((s, r) => s + r.y, 0) / n1;
 
@@ -80919,16 +80637,22 @@ function displayValidationResults(results) {
         );
 
         const ecoBias = eco.slope - pooledWithin.estimate;
-
-
-
+        const ecoTest = this._ecologicalBiasTest(ecoBias, pooledWithin.se, eco.slopeSE, ecologicalRows.length);
+        const binaryOutcome = cleaned.every(r => r.y === 0 || r.y === 1);
+        const settings = typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults() : (APP.config || {});
+        const survivalOutcome = binaryOutcome && settings.outcomeType === 'survival';
         return {
-
             method: "Centered One-Stage Interaction IPD-MA",
+            scale: survivalOutcome
+                ? "Difference in the proportion with an event, per unit of the covariate. FOLLOW-UP TIME IS IGNORED: this is not a hazard ratio interaction."
+                : binaryOutcome
+                    ? "Difference in the proportion with an event, per unit of the covariate (not an odds ratio interaction)."
+                    : "Difference in means, per unit of the covariate.",
 
             nStudies: interactionStudies.length,
+            excludedTrials: excludedTrials,
 
-            nPatients: cleaned.length,
+            nPatients: ecologicalRows.reduce((s, r) => s + r.n, 0),
 
             variables: {
 
@@ -80970,17 +80694,7 @@ function displayValidationResults(results) {
 
             },
 
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: Math.abs(ecoBias) > Math.abs(pooledWithin.estimate) * 0.25 ?
-
-                    "Meaningful ecological bias detected; prefer centered within-trial interaction estimate." :
-
-                    "Limited ecological bias detected."
-
-            },
+            ecologicalBias: ecoTest,
 
             studyLevel: interactionStudies.map(s => ({ study: s.study, interaction: s.yi, se: s.se, n: s.n })),
 
@@ -81620,7 +81334,9 @@ function displayValidationResults(results) {
 
         if (cleaned.length < 30) return { error: "Insufficient complete rows for RMST IPD meta-analysis" };
 
-        const tau = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const tauAsked = quantile(cleaned.map(r => r.__time), Math.min(0.95, Math.max(0.5, tauQuantile)));
+        const followUp = ipdFollowUpLimit(cleaned, '__time', '__study', '__trt');
+        const tau = Math.min(tauAsked, followUp);
 
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine tau for RMST analysis" };
 
@@ -81683,8 +81399,8 @@ function displayValidationResults(results) {
         return {
 
             method: "RMST IPD Meta-Analysis (auto-derived from survival IPD)",
-
             tau: tau,
+            tauNote: tau < tauAsked ? "Restriction time limited to " + tau + ", the shortest follow-up of any arm in any trial." : null,
 
             nStudies: rmstStudies.length,
 
@@ -83486,13 +83202,17 @@ function displayValidationResults(results) {
 
         // Calculate p-values
 
-        const pValues = studies.map(s => {
+        // z is kept with each p: the 33% power test below needs it
 
-            const z = s.yi / Math.sqrt(s.vi);
+        const sig = studies.map(s => {
 
-            return 2 * AlmTail.pnormUpper(Math.abs(z));
+            const z = Math.abs(s.yi / Math.sqrt(s.vi));
 
-        }).filter(p => p < 0.05); // Only significant studies
+            return { z: z, p: 2 * AlmTail.pnormUpper(z) };
+
+        }).filter(o => o.p < 0.05); // Only significant studies
+
+        const pValues = sig.map(o => o.p);
 
 
 
@@ -83512,7 +83232,7 @@ function displayValidationResults(results) {
 
 
 
-        // Flat test (uniform under null = no effect)
+        // Uniformity test (uniform under null = no effect). A SMALL p-value rejects uniformity: the curve is NOT flat.
 
         // Using chi-square test for uniformity
 
@@ -83532,21 +83252,63 @@ function displayValidationResults(results) {
 
 
 
-        // 33% power test (evidential value even if underpowered)
+        // 33% power test (Simonsohn, Nelson & Simmons 2014; p-curve app 4.x; same formulas as Ahmadmeta p-curve/index.html).
 
-        const pp33 = pValues.map(p => {
+        // ncp gives two-sided power 1/3 at alpha = .05; pp33 = 1 - S(z)/S(c) with S(x) = P(|Z + ncp| > x);
 
-            // PP-value under 33% power assumption
+        // Z = sum qnorm(pp33)/sqrt(k), p = Phi(Z). A SMALL p means the curve is flatter than 33% power would give.
 
-            // Simplified: transform to uniform under H1 with 33% power
+        const C05 = 1.959963984540054;
 
-            return Math.min(1, p / 0.33);
+        const S2 = (x, m) => AlmTail.pnormUpper(x - m) + AlmTail.pnormUpper(x + m);
 
-        });
+        let ncpLo = 0, ncpHi = 40;
 
-        const stoufferZ33 = pp33.reduce((s, p) => s + jStat.normal.inv(1 - p, 0, 1), 0) / Math.sqrt(nSig);
+        for (let i = 0; i < 200; i++) {
 
-        const power33P = AlmTail.pnormUpper(stoufferZ33);
+            const m = (ncpLo + ncpHi) / 2;
+
+            if (m === ncpLo || m === ncpHi) break;
+
+            if (S2(C05, m) < 1 / 3) ncpLo = m; else ncpHi = m;
+
+        }
+
+        const ncp33 = (ncpLo + ncpHi) / 2;
+
+        // normal quantile: jStat start, polished on the tail scale
+
+        const qnormAcc = (pp) => {
+
+            const q = pp < 0.5 ? pp : 1 - pp;
+
+            let x = Math.abs(jStat.normal.inv(q, 0, 1));
+
+            if (!isFinite(x)) x = Math.sqrt(-2 * Math.log(q));
+
+            for (let i = 0; i < 50; i++) {
+
+                const d = (AlmTail.pnormUpper(x) - q) / (Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI));
+
+                const step = d / (1 + 0.5 * x * d);
+
+                x += step;
+
+                if (Math.abs(step) <= 1e-16 * Math.max(1, x)) break;
+
+            }
+
+            return pp < 0.5 ? -x : x;
+
+        };
+
+        const den33 = S2(C05, ncp33);
+
+        const pp33 = sig.map(o => Math.min(Math.max(1 - S2(o.z, ncp33) / den33, 2.2e-16), 1 - 2.2e-16));
+
+        const stoufferZ33 = pp33.reduce((s, p) => s + qnormAcc(p), 0) / Math.sqrt(nSig);
+
+        const power33P = AlmTail.pnormUpper(-stoufferZ33);
 
 
 
@@ -83558,9 +83320,9 @@ function displayValidationResults(results) {
 
             interpretation = "P-curve is right-skewed: evidential value present";
 
-        } else if (flatTestP < 0.05) {
+        } else if (power33P < 0.05) {
 
-            interpretation = "P-curve is flat: results may be p-hacked or lack evidential value";
+            interpretation = "P-curve is flatter than expected with 33% power: evidential value inadequate or absent";
 
         } else {
 
@@ -83590,15 +83352,15 @@ function displayValidationResults(results) {
 
                 rightSkew: { statistic: nLow / nSig, pValue: rightSkewP, conclusion: rightSkewP < 0.05 ? "Right-skewed" : "Not right-skewed" },
 
-                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Flat (concerning)" : "Not flat" },
+                flatness: { chiSquare: chiSq, pValue: flatTestP, conclusion: flatTestP < 0.05 ? "Uniformity rejected: the curve is not flat" : "Uniformity not rejected: a flat curve is not ruled out" },
 
-                power33: { z: stoufferZ33, pValue: power33P, conclusion: power33P < 0.05 ? "Evidence even at 33% power" : "Insufficient at 33% power" }
+                power33: { z: stoufferZ33, pValue: power33P, ncp: ncp33, conclusion: power33P < 0.05 ? "Flatter than 33% power: evidential value inadequate or absent" : "Not flatter than 33% power" }
 
             },
 
             interpretation: interpretation,
 
-            evidentialValue: rightSkewP < 0.05 && flatTestP > 0.05,
+            evidentialValue: rightSkewP < 0.05,
 
             reference: "Simonsohn U, Nelson LD, Simmons JP (2015). P-curve and effect size: Correcting for publication bias using only significant results. Perspectives on Psychological Science, 10(4), 535-547."
 
@@ -83616,219 +83378,67 @@ function displayValidationResults(results) {
 
 
 
+    // Across-trial minus within-trial slope, with its own test. A difference is not evidence of bias unless it is
+    // larger than chance allows, and no difference is not evidence that there is none.
+    _ecologicalBiasTest: function(difference, seWithin, seAcross, nTrials) {
+        const se = Math.sqrt(seWithin * seWithin + seAcross * seAcross);
+        const testable = nTrials >= 3 && [difference, se].every(Number.isFinite) && seAcross > 0;
+        // The across-trial SE has only k - 2 degrees of freedom, so the reference is t (Satterthwaite), not the normal
+        // curve: with 3 trials and no bias the normal curve said "differs" about one time in five.
+        const df = testable ? (nTrials - 2) * Math.pow(se / seAcross, 4) : null;
+        const p = testable ? 2 * AlmTail.ptUpper(Math.abs(difference) / se, df) : null;
+        const crit = testable ? Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, df) : null;
+        return {
+            estimate: difference,
+            se: testable ? se : null,
+            df: df,
+            ci: testable ? { lower: difference - crit * se, upper: difference + crit * se } : null,
+            pValue: p,
+            interpretation: p === null
+                ? "Not tested: the across-trial slope needs at least 3 trials with different covariate means."
+                : p < 0.05
+                    ? "The across-trial slope differs from the within-trial interaction. Use the within-trial estimate."
+                    : "No clear difference between the across-trial slope and the within-trial interaction. With " + nTrials + " trials this does not rule out ecological bias; the within-trial estimate remains the one to use."
+        };
+    },
+
     // Feature 15: Ecological Bias Decomposition
 
     // Reference: Hua et al. (2017) Statistics in Medicine
+    // Within-trial part: per trial, outcome ~ treatment + centred covariate + their product, then pooled (REML).
 
     ecologicalBiasDecomp: function(ipdData, outcome, treatment, covariate, studyVar) {
-
         if (!ipdData || !outcome || !treatment || !covariate || !studyVar) {
-
             return { error: "IPD data with outcome, treatment, covariate, and study variables required" };
-
         }
-
-
-
-        // Group by study
-
-        const studies = {};
-
-        ipdData.forEach(row => {
-
-            const sid = row[studyVar];
-
-            if (!studies[sid]) studies[sid] = [];
-
-            studies[sid].push(row);
-
-        });
-
-
-
-        const studyNames = Object.keys(studies);
-
-        const k = studyNames.length;
-
-        if (k < 2) return { error: "Need at least 2 studies" };
-
-
-
-        // Calculate within-study and across-study effects
-
-        let withinEffects = [];
-
-        let studyMeans = [];
-
-
-
-        studyNames.forEach(sid => {
-
-            const sData = studies[sid];
-
-            const n = sData.length;
-
-
-
-            // Study mean of covariate
-
-            const covMean = sData.reduce((s, r) => s + (parseFloat(r[covariate]) || 0), 0) / n;
-
-
-
-            // Within-study regression (centered covariate)
-
-            const centeredData = sData.map(r => ({
-
-                y: parseFloat(r[outcome]) || 0,
-
-                trt: parseFloat(r[treatment]) || 0,
-
-                cov: (parseFloat(r[covariate]) || 0) - covMean,
-
-                covCentered: (parseFloat(r[covariate]) || 0) - covMean
-
-            }));
-
-
-
-            // Simple within-study interaction effect
-
-            const trtEffect = this._simpleRegression(
-
-                centeredData.map(d => d.trt * d.cov),
-
-                centeredData.map(d => d.y)
-
-            );
-
-
-
-            withinEffects.push({
-
-                study: sid,
-
-                effect: trtEffect.slope,
-
-                se: trtEffect.slopeSE,
-
-                n: n
-
-            });
-
-
-
-            // Study-level mean outcome by treatment
-
-            const trt1 = sData.filter(r => parseFloat(r[treatment]) === 1);
-
-            const trt0 = sData.filter(r => parseFloat(r[treatment]) === 0);
-
-            const meanY1 = trt1.length > 0 ? trt1.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt1.length : 0;
-
-            const meanY0 = trt0.length > 0 ? trt0.reduce((s, r) => s + parseFloat(r[outcome]) || 0, 0) / trt0.length : 0;
-
-
-
-            studyMeans.push({
-
-                study: sid,
-
-                covMean: covMean,
-
-                trtEffect: meanY1 - meanY0,
-
-                n: n
-
-            });
-
-        });
-
-
-
-        // Pool within-study effects
-
-        const withinWeights = withinEffects.map(e => 1 / (e.se * e.se));
-
-        const sumWithinW = withinWeights.reduce((a, b) => a + b, 0);
-
-        const pooledWithin = withinEffects.reduce((s, e, i) => s + withinWeights[i] * e.effect, 0) / sumWithinW;
-
-        const withinSE = Math.sqrt(1 / sumWithinW);
-
-
-
-        // Across-study (ecological) regression
-
-        const acrossResult = this._weightedRegression(
-
-            studyMeans.map(s => s.covMean),
-
-            studyMeans.map(s => s.trtEffect),
-
-            studyMeans.map(s => s.n)
-
-        );
-
-
-
-        // Ecological bias
-
-        const ecoBias = acrossResult.slope - pooledWithin;
-
-
-
+        const fit = this.centeredOneStageInteractionIPD(ipdData, outcome, treatment, covariate, studyVar);
+        if (fit.error) return { error: fit.error };
+        const within = fit.withinTrialInteraction, across = fit.acrossTrialAssociation;
+        const acrossSE = fit.nStudies >= 3 && across.se > 0 ? across.se : null;
+        // as confint(lm()) in R: t with k - 2 degrees of freedom
+        const acrossCrit = acrossSE === null ? null : Stats.tQuantile(1 - (1 - ((APP.config || {}).confLevel || 0.95)) / 2, fit.nStudies - 2);
         return {
-
+            nStudies: fit.nStudies,
+            nPatients: fit.nPatients,
+            variables: fit.variables,
+            scale: fit.scale,
             withinStudyEffect: {
-
-                estimate: pooledWithin,
-
-                se: withinSE,
-
-                ci: { lower: pooledWithin - getConfZ() *withinSE, upper: pooledWithin + getConfZ() *withinSE },
-
-                interpretation: "Effect of covariate on treatment-outcome relationship within studies"
-
+                estimate: within.estimate,
+                se: within.se,
+                ci: within.ci,
+                interpretation: "Treatment-covariate interaction within trials: change in the treatment effect per unit of the covariate"
             },
-
             acrossStudyEffect: {
-
-                estimate: acrossResult.slope,
-
-                se: acrossResult.slopeSE,
-
-                ci: { lower: acrossResult.slope - getConfZ() *acrossResult.slopeSE, upper: acrossResult.slope + getConfZ() *acrossResult.slopeSE },
-
-                interpretation: "Ecological association between study-level covariate and treatment effect"
-
+                estimate: across.estimate,
+                se: acrossSE,
+                ci: acrossSE === null ? null : { lower: across.estimate - acrossCrit * acrossSE, upper: across.estimate + acrossCrit * acrossSE },
+                interpretation: "Ecological association between the trial mean of the covariate and the treatment effect"
             },
-
-            ecologicalBias: {
-
-                estimate: ecoBias,
-
-                interpretation: ecoBias > 0 ? "Across-study association overestimates within-study effect" :
-
-                               ecoBias < 0 ? "Across-study association underestimates within-study effect" :
-
-                               "No ecological bias detected"
-
-            },
-
-            recommendation: Math.abs(ecoBias) > Math.abs(pooledWithin) * 0.5 ?
-
-                "Substantial ecological bias present. Use within-study effect for causal inference." :
-
-                "Ecological bias appears modest.",
-
-            reference: "Hua H, Burke DL, Crowther MJ, et al. (2017). One-stage individual participant data meta-analysis models: estimation of treatment-covariate interactions must avoid ecological bias by separating out within-trial and across-trial information. Statistics in Medicine, 36(5), 772-789."
-
+            ecologicalBias: fit.ecologicalBias,
+            excludedTrials: fit.excludedTrials,
+            reference: fit.reference
         };
-
     },
-
-
 
     // Feature 16: DEFT Approach
 
@@ -83844,52 +83454,24 @@ function displayValidationResults(results) {
 
 
 
-        // The DEFT estimate uses only within-study variation
-
-        // This is the debiased effect
-
-        const deftEstimate = ecoDecomp.withinStudyEffect.estimate;
-
-        const deftSE = ecoDecomp.withinStudyEffect.se;
-
-
-
-        // Naive estimate (ignoring ecological bias)
-
-        const naiveEstimate = ecoDecomp.acrossStudyEffect.estimate;
-
-
-
-        // Bias correction factor
-
-        const biasCorrection = ecoDecomp.ecologicalBias.estimate;
-
-
-
+        // DEFT uses the within-trial interaction only.
         return {
-
+            nStudies: ecoDecomp.nStudies,
+            nPatients: ecoDecomp.nPatients,
+            variables: ecoDecomp.variables,
+            scale: ecoDecomp.scale,
+            excludedTrials: ecoDecomp.excludedTrials,
             deftEstimate: {
-
-                estimate: deftEstimate,
-
-                se: deftSE,
-
-                ci: { lower: deftEstimate - getConfZ() *deftSE, upper: deftEstimate + getConfZ() *deftSE }
-
+                estimate: ecoDecomp.withinStudyEffect.estimate,
+                se: ecoDecomp.withinStudyEffect.se,
+                ci: ecoDecomp.withinStudyEffect.ci
             },
-
-            naiveEstimate: {
-
-                estimate: naiveEstimate,
-
-                biased: Math.abs(biasCorrection) > 0.1 * Math.abs(naiveEstimate)
-
+            acrossTrialEstimate: {
+                estimate: ecoDecomp.acrossStudyEffect.estimate,
+                se: ecoDecomp.acrossStudyEffect.se,
+                difference: ecoDecomp.ecologicalBias
             },
-
-            biasCorrection: biasCorrection,
-
-            interpretation: "DEFT estimate removes ecological bias by centering covariates within each study",
-
+            interpretation: "The DEFT estimate uses only differences between patients of the same trial, so it is free of ecological bias.",
             reference: "Fisher DJ, Carpenter JR, Morris TP, et al. (2017). Meta-analytical methods to identify who benefits most from treatments: daft, deluded, or DEFT? BMJ, 356, j573."
 
         };
@@ -84263,10 +83845,8 @@ function displayValidationResults(results) {
 
 
 
+        const level = (APP.config && APP.config.confLevel > 0 && APP.config.confLevel < 1) ? APP.config.confLevel : 0.95;
         const cvResults = [];
-
-
-
         // Leave-one-study-out cross-validation
 
         for (let i = 0; i < k; i++) {
@@ -84289,15 +83869,10 @@ function displayValidationResults(results) {
 
             const observed = testStudy.yi;
 
-            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2);
-
-
-
-            // Coverage check
-
-            const covered = observed >= predicted - getConfZ() *predSE &&
-
-                           observed <= predicted + getConfZ() *predSE;
+            // What the left-out trial will show also varies by its own sampling error
+            const predSE = Math.sqrt(trainResult.se * trainResult.se + trainResult.tau2 + testStudy.vi);
+            const crit = Stats.tQuantile(1 - (1 - level) / 2, k - 2); // k - 1 trials in the fit, as the prediction interval
+            const covered = Math.abs(observed - predicted) <= crit * predSE;
 
 
 
@@ -84310,9 +83885,8 @@ function displayValidationResults(results) {
                 predicted: predicted,
 
                 error: observed - predicted,
-
                 squaredError: Math.pow(observed - predicted, 2),
-
+                interval: { lower: predicted - crit * predSE, upper: predicted + crit * predSE },
                 covered: covered
 
             });
@@ -84327,7 +83901,16 @@ function displayValidationResults(results) {
 
         const rmse = Math.sqrt(mse);
 
-        const coverage = cvResults.filter(r => r.covered).length / k * 100;
+        const nCovered = cvResults.filter(r => r.covered).length;
+        const coverage = nCovered / k * 100;
+        // Chance of this few or fewer inside when every interval has its nominal coverage. Summed on the log scale:
+        // (1 - level)^k underflows to 0 for a few hundred trials, and every term after it was then 0 too.
+        let pCoverage = 0;
+        for (let i = 0, logTerm = k * Math.log(1 - level); i <= nCovered; i++) {
+            pCoverage += Math.exp(logTerm);
+            logTerm += Math.log((k - i) / (i + 1) * level / (1 - level));
+        }
+        pCoverage = Math.min(1, pCoverage);
 
         const meanError = cvResults.reduce((s, r) => s + r.error, 0) / k;
 
@@ -84344,21 +83927,15 @@ function displayValidationResults(results) {
                 rmse: rmse,
 
                 coverage: coverage,
-
                 meanError: meanError,
-
-                expectedCoverage: 95
-
+                expectedCoverage: Number((level * 100).toFixed(1)),
+                coveragePValue: pCoverage
             },
-
             interpretation: {
-
-                calibration: Math.abs(meanError) < 0.1 ? "Good calibration" : "Potential calibration issues",
-
-                discrimination: rmse < 0.5 ? "Good predictive accuracy" : "Moderate/poor predictive accuracy",
-
-                coverage: coverage >= 90 ? "Adequate coverage" : "Undercoverage detected"
-
+                coverage: nCovered + " of " + k + " left-out trials lie inside the interval predicted from the others. " + (pCoverage < 0.05
+                    ? "That is fewer than expected by chance: the model understates how much trials differ."
+                    : "That is compatible with the expected coverage, but " + k + " trials can show only a large shortfall."),
+                errors: "The errors are in the units of the effect (log scale for ratios). Whether they are small enough is a clinical judgement."
             },
 
             reference: "Royston P, Parmar MKB, Sylvester R (2004). Construction and validation of a prognostic model across several studies, with an application in superficial bladder cancer. Statistics in Medicine, 23(6), 907-926."
@@ -84578,9 +84155,9 @@ function displayValidationResults(results) {
 
         // DL tau2
 
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:41bdd428fd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-        const tau2 = Math.max(0, (Q - df) / C);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
 
 
@@ -86643,7 +86220,7 @@ function displayValidationResults(results) {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((s, yi, i) => s + weights[i] * yi, 0) / sumW;
         const Q = effects.reduce((s, yi, i) => s + weights[i] * Math.pow(yi - fixedEst, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+        const C = /* dl-scale:39a2bbd004 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         return (C > 0) ? Math.max(0, (Q - (effects.length - 1)) / C) : 0;
 
     },
@@ -88010,6 +87587,19 @@ function runBeyondR40(method) {
         );
         return { studyVar, treatmentVar, timeVar, eventVar, outcomeVar };
     };
+
+    // These methods compare two arms patient by patient. They read every code above 0 as treated, so with arms 0, 1 and 2
+    // two different treatments were silently joined. They now refuse what the main analysis refuses.
+    if (['ecologicalBiasDecomp', 'deftApproach', 'centeredOneStageInteractionIPD', 'nonlinearSplineInteractionIPDMA', 'piecewisePoissonIPDMA',
+        'rmstIPDMetaFromData', 'transportabilityIOWIPDMA', 'transportabilitySensitivityIPDMA', 'transportabilityOverlapStressIPDMA',
+        'kmReconstructionUncertaintyIPDMA', 'federatedPseudoObservationSurvivalIPDMA'].includes(method)) {
+        const core = inferCoreVars();
+        const arms = core && core.treatmentVar ? ipdResolveBinaryArmMapping(APP.data, core.treatmentVar) : {};
+        if (arms.error) {
+            outputDiv.innerHTML = '<div class="alert alert-warning">' + escapeHTML(arms.error) + '</div>';
+            return;
+        }
+    }
 
     const buildBeyondRNetwork = function() {
         try {
@@ -95824,8 +95414,8 @@ var TreatmentInteraction = (function() {
         var est = w.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumW;
         var Q = w.reduce(function(a, wi, i) { return a + wi * Math.pow(studies[i].yi - est, 2); }, 0);
         var k = studies.length;
-        var C = sumW - w.reduce(function(a, wi) { return a + wi * wi; }, 0) / sumW;
-        var tau2 = Math.max(0, (Q - (k - 1)) / C);
+        var C = /* dl-scale:55e1a48d93 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+        var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
         var wStar = studies.map(function(s) { return 1 / (s.vi + tau2); });
         var sumWStar = wStar.reduce(function(a, b) { return a + b; }, 0);
         var pooled = wStar.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumWStar;
@@ -100683,14 +100273,3 @@ function exportIPDData() {
 </body>
 
 </html>
-
-
-
-
-
-
-
-
-
-
-

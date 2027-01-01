@@ -2,7 +2,7 @@
 
 Suite of publication-bias and small-study-effect tests: Egger, Peters, Begg, Harbord, trim-and-fill, PET-PEESE, and Copas.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/pubbias-tests/
 
@@ -51,6 +51,38 @@ trim-and-fill and Thompson-Sharp while Peters and Harbord dropped them, so the t
 `hub/shared/tests/pubbias-double-zero.spec.mjs`). The archived 152-configuration replay still feeds the archive's own
 inputs to the engine functions and is unchanged by this rule.
 
+## Sensitivity analysis for publication bias (PublicationBias)
+
+The **Sensitivity analysis for publication bias** panel (`sensitivity.js`, `sensitivity-ui.js`) is the method of Mathur
+and VanderWeele (2020) as in the R package `PublicationBias` 2.4.0. A study is affirmative when it is significant in the
+favoured direction; if affirmative results are eta times more likely to be published, the other studies are weighted eta
+times as heavily. The panel gives the estimate corrected for a chosen eta (`pubbias_meta`: fixed model, or the robust
+model with optional clusters, which is `robumeta::robu` with user weights), the worst case (a meta-analysis of the
+non-affirmative studies only), the S-values (`pubbias_svalue`: the eta needed to move the estimate or its confidence
+limit to a value q), a table over selection ratios, the significance funnel, the R code and a CSV.
+
+R check: `validate/sensitivity-reference.R` runs the three packages (PublicationBias, robumeta, metabias) from their CRAN
+source and writes `validate/sensitivity-reference.json` (built by `validate/sensitivity-reference-build.mjs`); the test is
+`hub/shared/tests/unit/b3-pubbias-sens-r.test.mjs`, the browser test `hub/shared/tests/pubbias-sensitivity-panel.spec.mjs`.
+The corrected and worst-case results equal R once metafor's REML iteration is run to convergence; with metafor's default
+stopping rule R's robust results differ by up to 5e-5 (1,150 fits on 30 data sets; with converged tau^2 the largest
+difference is 1e-10). The panel departs from R on purpose in
+these places, each checked in the test:
+
+- S-values in the robust model are solved exactly (closed form for the estimate, a root search for the confidence
+  limit). R minimises |corrected value - q| with `optimize()` on [1, 200] and returns the minimiser even when it is not a
+  root, so it can print a number, or "> 200", where the true answer is different.
+- R's robust S-values ignore `alpha_select` (the corrected fits inside `pubbias_svalue` always use 0.05); the panel uses
+  the chosen threshold throughout.
+- R's robust worst-case confidence interval is always 95%; the panel uses the chosen level and prints R's as well.
+- In the fixed model R stops with "missing value where TRUE/FALSE needed" when its quadratic has no real root; the panel
+  reports the answer (usually that the uncorrected interval already contains q).
+- With variances near 1e-12 (effects in very small units) R's tau^2 is off by tens of percent, because metafor stops on
+  an absolute change in tau^2, and robumeta's fixed 1e-10 eigenvalue cut-off sets the standard error to 0. The panel's
+  tau^2 does not depend on the unit; it repeats robumeta's standard error and flags it.
+- When all studies, or all non-affirmative studies, form one cluster, R prints a robust standard error of about 1e-17
+  (or NaN); the panel says it cannot be estimated.
+
 ## Regression and rank tests with every metafor option
 
 The **Regression and rank tests with every metafor option** panel (`regtest-variants.js`, `regtest-variants-ui.js`)
@@ -73,7 +105,7 @@ Egger row. R check: `hub/shared/tests/_regtest_variants_gen.mjs`, fixture
 
 ## Cite as
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the allmeta release and the relevant method paper(s).
+Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
 
 ## Reproducibility
 

@@ -70,10 +70,14 @@
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="r-script.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>Proportion MA — single-arm pooling</h1>
     <p>Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM / REML / ML across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.</p>
@@ -165,7 +169,7 @@
         <button type="button" id="btn-bus-save" title="Send per-study logit proportions + SE (metafor PLO scale) to the shared ma-studies-v1 bus so forest-plot, funnel-plot, influence and other tools can pool them without re-typing." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">Send to bus</button>
         <button type="button" id="btn-verify-in-r" title="Push the per-study logit proportions to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">Verify in R</button>
         <button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current per-study logit proportions — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">TruthCert receipt</button>
-        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
+        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
   </main>
@@ -444,6 +448,8 @@
     }
 
     function run(options) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       _lastResults = null;
       _validationDetails = null;
       var text = document.getElementById('src').value;
@@ -592,6 +598,7 @@
         poolPiHi: poolPiHi,
       };
 
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {boundaryCount:rows.filter(function(r){return r.x === 0 || r.x === r.n;}).length});
       render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled, fixed: tauEst === 'FE' });
 
       // One decimal of a percentage cannot show a proportion below 0.05% or above 99.95%: say so and give the
@@ -829,7 +836,7 @@
     window.__almPropValidation = {
       run: function () { run({suppressURL:true}); }, parse: parseTable,
       save: function () { return {results:_lastResults, details:_validationDetails}; },
-      restore: function (s) { _lastResults=s.results; _validationDetails=s.details; },
+      restore: function (s) { _lastResults=s.results; _validationDetails=s.details; if (window.AlmPageMethods) window.AlmPageMethods.restore(); },
       snapshot: function () { return _validationDetails ? JSON.parse(JSON.stringify(_validationDetails)) : null; }
     };
     window._almLastPropMA = function () { return _lastResults; };
@@ -1007,6 +1014,8 @@
     } else {
       run();
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1197,7 +1206,11 @@
 <script src="validate/plus-adapter.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="glmm-browser.js"></script>
+<script src="../shared/rate-glmm.js"></script>
+<script src="../shared/pima.js"></script>
+<script src="../shared/glmm-plsbc.js"></script>
 <script src="glmm-browser-ui.js"></script>
 <script src="single-arm.js"></script>
+<script src="../shared/review-path.js" data-page="proportion-ma"></script>
 </body>
 </html>

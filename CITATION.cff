@@ -1,8 +1,9 @@
 cff-version: 1.2.0
-title: "allmeta — open browser-only tools for evidence synthesis"
+title: "Ahmadmeta — open browser-only tools for evidence synthesis"
 message: >
-  If you use allmeta in your research, please cite it using the metadata in this
-  file. The `identifiers` block below carries the Zenodo concept DOI, which is
+  If you use Ahmadmeta (formerly allmeta) in your research, please cite it using
+  the metadata in this file. Cite the exact archived version used under its
+  historical title, as applicable. The `identifiers` block below carries the Zenodo concept DOI, which is
   version-less and always resolves to the latest archived release.
 type: software
 authors:
@@ -19,7 +20,8 @@ identifiers:
     type: doi
     value: "10.5281/zenodo.20516880"
 abstract: >
-  allmeta is a browser-only catalog of evidence-synthesis tools spanning
+  Ahmadmeta, the statistical analysis engine of the Ahmad Meta-analysis System
+  (AMS), is a browser-only catalog of evidence-synthesis tools spanning
   pairwise and network meta-analysis, diagnostic test accuracy, dose-response
   modelling, risk-of-bias assessment, GRADE, PRISMA, trial sequential analysis,
   individual participant data analysis, and clinical decision support. Each app
@@ -47,6 +49,6 @@ license:
   - GPL-2.0-or-later
   - GPL-3.0-only
   - GPL-3.0-or-later
-  - GPL-3.0
-version: "v1.10.0"
-date-released: 2026-11-24
+  - BSD-3-Clause
+version: "v1.11.0"
+date-released: 2027-01-01

@@ -73,7 +73,7 @@
     var spatial = isSP($("almst-struct").value), coordNames = $("almst-coords").value.split(",").map(function (c) { return c.trim(); }).filter(function (c) { return c !== ""; });
     var spec = Object.assign({}, SPEC, { extraColumns: spatial ? coordNames : [] });
     var t = K.parseTable($("almst-data").value, spec), issues = t.issues.slice(), yi = [], vi = [], inner = [], outer = [], coords = [];
-    var names = t.extraNames || [], lower = {};
+    var names = t.extraNames || [], lower = Object.create(null);
     names.forEach(function (nm) { lower[nm.trim().toLowerCase()] = nm; });
     var find = function (nm) { return names.indexOf(nm) >= 0 ? nm : lower[nm.toLowerCase()]; };
     var innerName = spatial ? (coordNames[0] || "") : $("almst-inner").value.trim(), outerName = $("almst-outer").value.trim();
@@ -217,7 +217,7 @@
     // Headers may be R keywords or data.frame arguments. Use only internal names in code.
     var coordVars = inp.coordNames.map(function (_, k) { return "coord" + (k + 1); });
     var yi = "yi", vi = "vi", outer = "outer", obs = "obs";
-    var L = ["# Spatial random effects, as run on the allmeta page 'Crossed and multilevel random effects' (crossed-ma),", "# panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame(",
+    var L = ["# Spatial random effects, as run on the Ahmadmeta page 'Crossed and multilevel random effects' (crossed-ma),", "# panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame(",
       "  " + yi + " = " + K.rVec(inp.yi) + ",", "  " + vi + " = " + K.rVec(inp.vi) + ",", "  " + outer + " = " + K.rStrVec(inp.outer) + ","];
     coordVars.forEach(function (c, k) { L.push("  " + c + " = " + K.rVec(inp.coords.map(function (r) { return r[k]; })) + ","); });
     L.push("  stringsAsFactors = FALSE, check.names = FALSE)", "", "# " + outer + " is " + inp.outerName);
@@ -237,7 +237,7 @@
       if (f.higherMaximum) higherNote(extra, f);
       return extra.length ? script + extra.join("\n") + "\n" : script;
     }
-    var time = f.struct === "CAR", L = ["# Random effects with a covariance structure between levels, as run on the allmeta page", "# 'Crossed and multilevel random effects' (crossed-ma), panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame("];
+    var time = f.struct === "CAR", L = ["# Random effects with a covariance structure between levels, as run on the Ahmadmeta page", "# 'Crossed and multilevel random effects' (crossed-ma), panel 'Covariance structure between levels'.", "library(metafor)", "", "dat <- data.frame("];
     L.push("  yi = " + K.rVec(inp.yi) + ",", "  vi = " + K.rVec(inp.vi) + ",", "  inner = " + K.rStrVec(inp.inner) + ",", "  outer = " + K.rStrVec(inp.outer) + ",", "  stringsAsFactors = FALSE)");
     var numeric = f.levels.every(function (l) { return String(+l) === l; });
     if (numeric) L.push("dat$inner <- as.character(as.numeric(dat$inner))");

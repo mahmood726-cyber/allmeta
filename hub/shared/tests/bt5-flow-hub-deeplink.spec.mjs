@@ -14,6 +14,18 @@ for (const id of ['card-gosh-plot', 'card-citation-dedup', 'card-bucher-indirect
   });
 }
 
+// The browser scrolls to the link smoothly. When triage.json arrived during that scroll, the card ended above the window.
+for (const wait of [300, 600]) {
+  test(`the card stays on screen when triage.json arrives ${wait} ms late`, async ({ page }) => {
+    await page.route('**/triage.json', async route => { await new Promise(r => setTimeout(r, wait)); await route.continue(); });
+    await page.goto(BASE + '/courses/');
+    await page.click('a[href="../#card-gosh-plot"]');
+    await page.waitForFunction(() => Number(document.getElementById('validated-count')?.textContent) > 0);
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#card-gosh-plot')).toBeInViewport({ ratio: 0.9 });
+  });
+}
+
 test('the page does not jump once the reader has scrolled', async ({ page }) => {
   let release;
   const held = new Promise(r => { release = r; });

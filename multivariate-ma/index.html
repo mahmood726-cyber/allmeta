@@ -43,6 +43,7 @@
     footer{padding:1rem clamp(1rem,3vw,3rem) 2rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);max-width:92ch}
     @media (max-width:1000px){ .panel{overflow-x:auto} select,input,textarea{max-width:100%} }
   </style>
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/multivariate-ma.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="inference.js"></script>
@@ -55,7 +56,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← Ahmadmeta</a>
 <header>
   <h1>Multivariate (multiple-outcome) meta-analysis</h1>
   <p>Jointly pool <strong>two correlated outcomes</strong> measured in the same studies, using each study's within-study covariance. The two outcome means are estimated together with an unstructured between-study covariance (REML), borrowing strength across outcomes — the mvmeta / <code>metafor::rma.mv</code> model.</p>
@@ -98,7 +99,7 @@
     <div id="stats" class="stats"></div>
     <p id="likelihood-diagnostic" class="note" role="status" hidden></p>
     <h2 style="margin-top:1rem">Joint outcome plot</h2>
-    <div id="plot-host"></div>
+    <div id="plot-host" data-alm-bar-after></div>
     <div class="toolbar"><button type="button" id="btn-plot-svg">Download plot (SVG)</button><button type="button" id="btn-plot-png">Download plot (PNG)</button></div>
   </section>
   <section id="alm-inf" class="panel" aria-labelledby="inf-title">
@@ -133,7 +134,7 @@
       <button type="button" id="plus-run">Run &rho;w sweep</button>
     </div>
     <p id="plus-status" class="note" role="status" aria-live="polite">Sweep not run yet.</p>
-    <div id="plus-sweep-plot"></div>
+    <div id="plus-sweep-plot" data-alm-bar-after></div>
     <table aria-describedby="plus-sweep-note"><caption class="note">Sweep results (one row per &rho;w)</caption>
       <thead id="plus-sweep-head"></thead><tbody id="plus-sweep-body"></tbody></table>
     <h3>Interpretation</h3>
@@ -255,7 +256,12 @@ Trial 5, 1988</textarea>
     var _last = null, _parsed = null, _fit = null;
     window._almLastMultivariate = function () { return _last; };
 
-    var parse = window.AlmMvInput.parse;
+    // Refuse a heading row the fixed-position reader would misread (shared/input-guard.js).
+    var parse = function (text, mode, rhoW) {
+      var bad = window.AlmInputGuard ? window.AlmInputGuard.checkMv(text, mode) : [];
+      if (bad.length) return { mode: mode, rhoW: mode === "rhoW" ? rhoW : null, rows: [], omitted: bad };
+      return window.AlmMvInput.parse(text, mode, rhoW);
+    };
     // The mode is kept in a variable updated by the select's change event (select.value is
     // unreliable in some non-browser DOMs used for validation replays).
     var currentMode = "cov";
@@ -443,6 +449,7 @@ Trial 5, 1988</textarea>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

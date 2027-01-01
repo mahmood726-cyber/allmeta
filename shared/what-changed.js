@@ -122,9 +122,10 @@
     }
     ch.forEach(function (c, j) { var on = none.slice(); on[j] = true; var v = p.value(on); c.alone = { mu: v.mu - a.mu, side: side(v), shown: v.shown }; });
     return { type: p.now.det.type, measure: p.now.fx.measure, scale: p.now.fx.scale, before: a, after: b, sideBefore: side(a), sideAfter: side(b), hasNull: hasNull, flipped: flipped,
-      changes: ch, unchanged: p.same, exact: exact, mcse: mcse, minimal: minimal, fits: p.fits(), repeats: p.old.repeats.concat(p.now.repeats), droppedBefore: p.old.fx.dropped.map(function (d) { return d.label; }), droppedNow: p.now.fx.dropped.map(function (d) { return d.label; }) };
+      countBefore: ACount(p.old.fx), countAfter: ACount(p.now.fx), changes: ch, unchanged: p.same, exact: exact, mcse: mcse, minimal: minimal, fits: p.fits(), repeats: p.old.repeats.concat(p.now.repeats), droppedBefore: p.old.fx.dropped.map(function (d) { return d.label; }), droppedNow: p.now.fx.dropped.map(function (d) { return d.label; }) };
   }
 
+  function ACount(fx) { return engine().independenceText(fx.studies) ? engine().countText(fx.studies) : undefined; }
   function f(x) { if (!isFinite(x)) return "NA"; var a = Math.abs(x); return x.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3); }
   function side2(s) { return s === 0 ? "includes no effect" : s > 0 ? "lies wholly above no effect" : "lies wholly below no effect"; }
   function label(c) { return c.study + " " + c.kind + (c.cells.length ? " (" + c.cells.map(function (x) { return x.column + " " + x.from + " \u2192 " + x.to; }).join("; ") + ")" : ""); }
@@ -135,8 +136,8 @@
   function summary(r) {
     var S = [], c = r.changes, cnt = function (k) { return c.filter(function (x) { return x.kind === k; }).length; };
     if (!c.length) { S.push("Every study gives the same numbers in both versions, so the pooled result is the same."); return S; }
-    S.push(r.unchanged + " studies are unchanged; " + cnt("added") + " added, " + cnt("removed") + " removed, " + cnt("corrected") + " corrected.");
-    S.push("The pooled result moved from " + f(r.before.shown.est) + " (95% CI " + f(r.before.shown.lo) + " to " + f(r.before.shown.hi) + ", " + r.before.k + " studies) to " + f(r.after.shown.est) + " (" + f(r.after.shown.lo) + " to " + f(r.after.shown.hi) + ", " + r.after.k + " studies).");
+    S.push(r.unchanged + (r.countBefore || r.countAfter ? " effect rows are unchanged;" : " studies are unchanged;") + " " + cnt("added") + " added, " + cnt("removed") + " removed, " + cnt("corrected") + " corrected.");
+    S.push("The pooled result moved from " + f(r.before.shown.est) + " (95% CI " + f(r.before.shown.lo) + " to " + f(r.before.shown.hi) + ", " + (r.countBefore || r.before.k + " studies") + ") to " + f(r.after.shown.est) + " (" + f(r.after.shown.lo) + " to " + f(r.after.shown.hi) + ", " + (r.countAfter || r.after.k + " studies") + ").");
     var top = ranked(r)[0], total = r.after.mu - r.before.mu;
     if (c.length > 1) S.push("The largest single share comes from " + label(top) + ": " + showShare(r, top.share.mu) + (Math.abs(total) > 0 ? " of the total " + showShare(r, total) : "") + (r.scale === "log" ? " (shares multiply to the total)." : r.scale === "identity" ? " (shares add to the total)." : " (shares add to the total on the analysis scale)."));
     if (r.hasNull) {

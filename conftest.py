@@ -1,4 +1,4 @@
-# Root pytest configuration for the allmeta offline test suite.
+# Root pytest configuration for the Ahmadmeta offline test suite.
 #
 # Some app directories carry legacy *standalone* Selenium runner scripts named
 # `test_*.py` that live at the app root (not under `<app>/tests/`). These are

@@ -16,12 +16,12 @@ obesity verdict, and not manufacture a clean winner where the evidence is mixed.
 | Class | Outcome type | AACT scale | Distinctive method test | Result (honest) |
 |---|---|---|---|---|
 | **Incretins** (obesity) — *the project* | continuous biomarker (% weight) | 273+ trials, full pipeline | surrogacy weight→CV | **Surrogate FAILS** (I²_HR=0%); weight is not a validated CV surrogate |
-| **PCSK9i** (lipids) | continuous biomarker (% LDL-C) | 273 trials, 102 LDL | surrogacy LDL→MACE | **Surrogate direction VALIDATED** — the *same* method discriminates (LDL is a validated surrogate, weight is not), so it is not rigged |
+| **PCSK9i** (lipids) | continuous biomarker (% LDL-C) | 273 trials, 102 LDL | surrogacy LDL→MACE | **Too thin to test** (k=3); the LDL surrogate rests on CTT, not on this set |
 | **SGLT2i** (cardiorenal) | hard outcome (HF/CV HR) | 1165 trials, 18 HR | class-effect homogeneity | **Flags endpoint-definition heterogeneity** (I²=87% from pooling MACE vs HF-hosp vs renal); demands disaggregation by exact endpoint |
 
 ## What this demonstrates
-- **The methods discriminate, they don't pattern-match.** The surrogate test *failed* for weight (incretins)
-  and returned the *validated* direction for LDL (PCSK9) — the verdict depends on the evidence, not the class.
+- **The verdicts are not mechanical.** The surrogate test *failed* for weight (incretins); for LDL (PCSK9) there
+  are too few trials to test it (k=3), and the page says so.
   The SGLT2 repoint did not manufacture a clean "class effect"; it surfaced the real composite-endpoint pitfall
   and flagged it, then resolved it by restricting to one exact endpoint (HF hospitalisation).
 - **Drug-name harvesting, not keyword dragnet.** Each repoint searches AACT by specific drug name
@@ -32,9 +32,8 @@ obesity verdict, and not manufacture a clean winner where the evidence is mixed.
 Each kept class carries the same depth stages as the incretin flagship — league + GRADE/CINeMA certainty +
 transport + offline dashboard — and the league runs on a real **Bayesian draw matrix** (CrI + P(superiority)):
 - **Class 2 (PCSK9), continuous-biomarker path** — full pairwise LDL **league** with GRADE/CINeMA certainty in
-  **both** a frequentist (`pcsk9_league.json`) and a **Bayesian draw-matrix** form (`pcsk9_league_bayes.json`,
-  nutpie R̂=1.00, heteroscedastic per-agent SD — bococizumab lead, more conservative certainty as it propagates
-  cross-trial heterogeneity); **transport** (`pcsk9_transport.json`) % LDL → absolute lowering (mmol/L) in a
+  a frequentist form (`pcsk9_league.json`: no agent separable from another, all Low). The **Bayesian draw-matrix**
+  form (`pcsk9_league_bayes.json`) was fitted to superseded per-trial values and needs a refit; **transport** (`pcsk9_transport.json`) % LDL → absolute lowering (mmol/L) in a
   NHANES elevated-LDL target; **offline dashboard**. RapidMeta workbench conversion (continuous md/se).
 - **Class 3 (SGLT2), hard-outcome / survival path** — a **Bayesian** HF-hospitalisation **league**
   (`sglt2_league.json`, nutpie R̂=1.00) on the **single HF-hospitalisation endpoint**, which resolves the

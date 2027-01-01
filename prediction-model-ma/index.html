@@ -72,9 +72,13 @@
   <script src="../shared/rate-glmm.js"></script>
   <script src="../shared/prediction-model.js"></script>
   <script src="page-kit.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Prediction model performance <span style="font-size:.8rem;color:var(--muted);font-weight:400">· meta-analysis of validation studies</span></h1>
@@ -291,6 +295,7 @@
     }
 
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var inp = readInputs();
       $("input-issues").innerHTML = "";
       if (inp.issues.length) {
@@ -336,6 +341,7 @@
 
       last = { studies: inp.studies, opts: o, result: v };
       window.__almPredictionModel = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last, undefined, { methodsExcluded: unused, methodsZeroE: zeroE.length ? ["For studies with no expected events, 0.5 was added: " + zeroE.map(function(i){return inp.studies[i].label;}).join(", ") + "."] : [] });
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }
@@ -359,7 +365,7 @@
       var rName = { cstat: "cstat", cstat_se: "cstat.se", cstat_lower: "cstat.cilb", cstat_upper: "cstat.ciub", cstat_level: "cstat.cilv", sd_lp: "sd.LP", n: "N", events: "O", po: "Po",
         oe: "OE", oe_se: "OE.se", oe_lower: "OE.cilb", oe_upper: "OE.ciub", oe_level: "OE.cilv", eo: "EO", eo_se: "EO.se", expected: "E", po_se: "Po.se", pe: "Pe" };
       var model = isC ? (o.scale === "logit" ? "normal/logit" : "normal/identity") : (o.scale === "log" ? "normal/log" : "normal/identity");
-      var lines = ["# metamisc analysis of the validation studies entered on the allmeta page", "# 'Prediction model performance' (prediction-model-ma). Needs R packages metamisc and metafor.", "library(metamisc)", "",
+      var lines = ["# metamisc analysis of the validation studies entered on the Ahmadmeta page", "# 'Prediction model performance' (prediction-model-ma). Needs R packages metamisc and metafor.", "library(metamisc)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(s.map(function (x) { return x.label; })) + ","];
       cols.forEach(function (k) { lines.push("  " + k + " = " + K.rVec(s.map(function (x) { return x[k]; })) + ","); });
       lines.push("  stringsAsFactors = FALSE)", "");
@@ -397,5 +403,6 @@
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# RapidMeta / allmeta — accounts + cross-device persistence (setup)
+# RapidMeta / Ahmadmeta — accounts + cross-device persistence (setup)
 
 These apps are **static** (GitHub Pages). On their own they save your work to
 `localStorage`, which is **per-browser and per-device** — it survives reloads in

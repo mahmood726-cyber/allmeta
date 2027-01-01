@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* pubbias-tests/selmodel-panel.js — selection models as metafor::selmodel(rma(yi, vi, method = "ML"), type = ...).
  *
@@ -577,6 +577,7 @@
     if (!el('selp-body')) return;
     el('selp-body').innerHTML = ''; el('selp-delta-body').innerHTML = ''; el('selp-rcall').textContent = ''; el('selp-warn').textContent = '';
     if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
+    if (el('selp-wplot')) { el('selp-wplot').innerHTML = ''; el('selp-wplot').hidden = true; }
     el('selp-csv').disabled = true; el('selp-status').textContent = msg || 'Not calculated for the current input.';
   }
   function currentRows() {
@@ -589,6 +590,43 @@
     el('selp-run').disabled = true;
     // Let the status paint before the (possibly long) fit; the button is disabled meanwhile.
     setTimeout(() => { try { compute(); } finally { el('selp-run').disabled = false; } }, 20);
+  }
+  // Selection weight function w(p) of a fitted model, as the plot draws it: the step heights (stepfun) or the continuous
+  // weight at the fitted delta, with p kept inside [pmin, 1 - pmin] as the fit and metafor's plot() keep it.
+  function weightCurve(type, r, n) {
+    n = n || 401; const d = r.delta.map((x) => x.estimate);
+    if (type === 'stepfun') {
+      const steps = r.steps.slice(); const pts = []; let lo = 0;
+      steps.forEach((hi, j) => { pts.push({ p: lo, w: d[j] }, { p: hi, w: d[j] }); lo = hi; });
+      return pts;
+    }
+    const c = CONT[type], out = [];
+    for (let i = 0; i < n; i++) { const p = i / (n - 1), q = Math.min(Math.max(p, c.pmin), 1 - c.pmin); out.push({ p, w: c.w(q, d) }); }
+    return out;
+  }
+  // opts.type, opts.pvals (one-sided p-values of the studies, drawn as marks on the axis).
+  // A beta weight can run into the thousands at p = 0 or 1, which would flatten the rest of the curve; its axis then stops at
+  // the largest weight between p = 0.01 and 0.99, and the note under the plot gives the largest weight.
+  function weightSvg(pts, opts) {
+    opts = opts || {}; const beta = opts.type === 'beta', top = Math.max(...pts.map((q) => q.w));
+    const inner = beta ? Math.max(...pts.filter((q) => q.p >= 0.0099 && q.p <= 0.9901).map((q) => q.w)) : top, cut = top > 1.5 * inner;
+    const W = 420, H = 220, L = 46, B = 34, T = 12, R = 12, ymax = Math.max(beta ? 0 : 1, cut ? inner : top) * 1.08;
+    const sx = (p) => L + p * (W - L - R), sy = (w) => T + (1 - w / ymax) * (H - T - B);
+    const path = pts.map((q, i) => (i ? 'L' : 'M') + sx(q.p).toFixed(1) + ',' + sy(Math.min(q.w, ymax)).toFixed(1)).join(' ');
+    let ticks = '';
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) ticks += '<text x="' + sx(v) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + v + '</text>';
+    for (const v of [0, ymax / 2, ymax]) ticks += '<text x="' + (L - 4) + '" y="' + (sy(v) + 3) + '" text-anchor="end">' + (v >= 0.1 || v === 0 ? v.toFixed(2) : v.toExponential(1)) + '</text>';
+    let marks = ''; for (const p of opts.pvals || []) marks += '<line class="selp-pmark" x1="' + sx(p).toFixed(1) + '" x2="' + sx(p).toFixed(1) + '" y1="' + (H - B) + '" y2="' + (H - B - 6) + '" stroke="#333"/>';
+    const at = (p) => { const j = Math.max(1, pts.findIndex((q) => q.p >= p)), a = pts[j - 1], b = pts[j]; return a.w + (b.w - a.w) * (p - a.p) / ((b.p - a.p) || 1); }, say = (w) => (w !== 0 && w < 0.001 ? w.toExponential(1) : w >= 1000 ? w.toFixed(0) : w.toFixed(3));
+    const label = 'Selection weight function: weight ' + say(at(0.01)) + ' at p = 0.01, ' + say(at(0.5)) + ' at p = 0.5 and ' + say(at(0.99)) + ' at p = 0.99';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + label + '" font-family="sans-serif" font-size="10" style="background:#fff;width:420px;max-width:100%;height:auto">' +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="#333"/>' +
+      (beta ? '' : '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(1) + '" y2="' + sy(1) + '" stroke="#999" stroke-dasharray="3 3"/>') + marks +
+      '<path d="' + path + '" fill="none" stroke="#c0392b" stroke-width="2"/>' + ticks +
+      '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">One-sided p-value</text>' +
+      '<text transform="rotate(-90 12 ' + ((T + H - B) / 2) + ')" x="12" y="' + ((T + H - B) / 2) + '" text-anchor="middle">Relative selection weight</text></svg>' +
+      '<p style="margin:0.2rem 0;font-size:0.8rem">Estimated chance of a result being included, by its one-sided p-value' + (beta ? '. Only the shape matters for a beta weight; its height has no unit.' : ', relative to ' + (opts.type === 'stepfun' ? 'the first interval' : 'p = 0') + ' (dashed line).') + (opts.pvals ? ' Small marks: your studies.' : '') +
+      (cut ? ' The curve goes above the plot near the ends, up to ' + top.toPrecision(3) * 1 + '.' : '') + ' The curve has the uncertainty of the \u03b4 estimates above, which is not drawn.</p>';
   }
   function compute() {
     try {
@@ -605,6 +643,7 @@
         '. Log-likelihood ' + fmt(r.ll) + ' (unadjusted ML model ' + fmt(r.ll0) + ').';
       el('selp-warn').textContent = (r.warnings.length ? 'Warning (as metafor): ' + r.warnings.join(' ') : '') + (r.notes.length ? (r.warnings.length ? ' ' : '') + 'Note: ' + r.notes.join(' ') : '');
       el('selp-rcall').textContent = r.rcall;
+      if (el('selp-wplot')) { el('selp-wplot').innerHTML = weightSvg(weightCurve(type, r), { type, pvals: rows.map((x) => pnorm(x.te / x.se, false)) }); el('selp-wplot').hidden = false; }
       last = r; el('selp-csv').disabled = false;
       // The unit check is a second fit, so it runs after the result is on screen and only if that result is still the current one.
       const check = () => {
@@ -639,7 +678,7 @@
     for (const id of ['src', 'format']) if (el(id)) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => clear());
     if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
   }
-  g.AlmSelPanel = { fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
+  g.AlmSelPanel = { weightCurve, weightSvg, fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmSelPanel;
 })(typeof window !== 'undefined' ? window : globalThis);

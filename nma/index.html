@@ -98,7 +98,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Network Meta-Analysis</h1>
     <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects estimates (τ² by DerSimonian–Laird, REML or ML) with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
@@ -117,7 +117,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
-            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
+            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). The node-splitting page (/nma-inconsistency/) reads the opposite, A minus B, so swap the two treatments in rows you copy to it. A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
           <label>
             <span class="lbl">Example data (datasets shipped with the R package netmeta)</span>
@@ -233,7 +233,9 @@
 
       <section class="panel" id="alm-smallsample" aria-labelledby="ks-title"></section>
       <section class="panel" id="alm-netheat" aria-labelledby="nh-title"></section>
+      <section class="panel" id="alm-designinc" aria-labelledby="di-title"></section>
       <section class="panel" id="alm-prediction" aria-labelledby="pi-title"></section>
+      <section class="panel" id="alm-ranking" aria-labelledby="rk-title"></section>
       <section class="panel" id="alm-netbin" aria-labelledby="nb-title"></section>
       <section class="panel" id="alm-netposet" aria-labelledby="np-title"></section>
 
@@ -766,7 +768,7 @@
             for (const col of treatments) {
               if (row === col) { tbl.push("<td class=\"diag\">—</td>"); continue; }
               const e = relEffect(a, model, row, col);
-              const cls = e.est > 0 ? "pos" : (e.est < 0 ? "neg" : "");
+              const cls = e.est === 0 ? "" : ((smaller ? e.est < 0 : e.est > 0) ? "pos" : "neg"); // green = row treatment better than column, by the chosen direction
               tbl.push("<td class=\"" + cls + "\">" + tv(e.est) + "<br><span style=\"color:var(--muted);font-size:0.72rem\">[" + tv(e.lo) + ", " + tv(e.hi) + "]</span></td>");
             }
             tbl.push("</tr>");
@@ -1063,9 +1065,13 @@
 <script src="validate/adapter.js"></script>
 <link rel="stylesheet" href="displays-panel.css">
 <script src="prediction-panel.js"></script>
+<script src="ranking-panel.js"></script>
 <script src="displays-panel.js"></script>
 <script src="../shared/upper-tail.js"></script>
 <script src="netheat-panel.js"></script>
+<script src="../shared/panel-kit.js"></script>
+<script src="../shared/nma-design-inconsistency.js"></script>
+<script src="design-inconsistency-panel.js"></script>
 <script src="small-sample-panel.js"></script>
 <script src="netmetabin-panel.js"></script>
 <script src="netposet-panel.js"></script>

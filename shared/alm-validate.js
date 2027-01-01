@@ -1,4 +1,4 @@
-/* Allmeta validation widget. Network hosts: current origin only. Tier 2 reads
+/* Ahmadmeta validation widget. Network hosts: current origin only. Tier 2 reads
  * same-origin corpus files once, then replays from verified memory offline.
  * file:// users select the manifest-listed corpus files (browser fetch restrictions).
  * External github.com / codespaces.new / doi.org links require a user click.
@@ -22,6 +22,24 @@
     if (actual !== expected.toLowerCase()) throw new Error('SHA-256 mismatch; refused: ' + path);
     return raw ? bytes : JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
+  // On a page opened from disk, WebKit on Windows often answers the first reads of a file chosen from disk with NotFoundError
+  // and a later read of the same file works (in 20 trials at most 5 more reads, 200 ms apart). Any other error is final.
+  async function readSelected(file) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(file);
+        });
+      } catch (e) {
+        const name = e ? e.name : 'unknown error';
+        if (name !== 'NotFoundError' || attempt >= 15) throw new Error('This browser could not read the selected file ' + file.name + ' (' + name + '). Select it again, or open this page from a web address, where no file has to be selected.');
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+    }
+  }
   // rawFiles preserves original bytes for adapters that independently recheck pins.
   async function loadFiles(specs, selected, raw) {
     const files = {};
@@ -31,7 +49,7 @@
       if (selected) {
         const file = selected.find(f => f.name === spec.path.split('/').pop());
         if (!file) throw new Error('Select the corpus file: ' + spec.path);
-        bytes = await file.arrayBuffer();
+        bytes = await readSelected(file);
       } else {
         const response = await fetch(url, { redirect: 'error' });
         if (!response.ok) throw new Error('Cannot read ' + spec.path + ' (HTTP ' + response.status + ')');
@@ -129,7 +147,8 @@
     let revision = 0, activeLive = null, completedLive = false, running = false;
     function fingerprint() {
       return JSON.stringify([
-        [...document.querySelectorAll('input,select,textarea')].filter(n => !el.contains(n))
+        [...document.querySelectorAll('input,select,textarea')].filter(n => !el.contains(n) && !(n.closest && n.closest('.alm-xbar')))
+          // the chart download bar's size menu is not an analysis input, and it is re-created whenever a chart is redrawn
           .map(n => [n.id, n.value, n.checked, n.type === 'file' ? [...n.files].map(f => [f.name, f.size, f.lastModified]) : null]),
         adapter.live && adapter.live.revision ? adapter.live.revision() : null
       ]);
@@ -207,7 +226,7 @@
         const expected = adapter.corpus.mode === 'quick' ? adapter.corpus.quickChecks : adapter.paper.checks;
         const countOK = result.checks === expected;
         status.textContent = result.passed + '/' + result.checks + ' passed; ' + failedChecks + ' failed checks. Paper: ' + adapter.paper.checks + ' checks.' + (adapter.corpus.mode === 'quick' ? ' Quick subset: ' + expected + ' checks; not full paper reproduction.' : '') + (countOK ? '' : ' FAIL: check count differs from selected scope.') + (coverageFails.length ? ' FAIL: corpus coverage differs from the published contract.' : '') + (result.displayFails && result.displayFails.length ? ' FAIL: rendered-number audit has failures.' : '') + ' JavaScript replay against stored references; ' + runtime + ' not executed.';
-        node('p', 'Allmeta build stamp ' + (global.AlmBuildInfo ? global.AlmBuildInfo.sha : 'unavailable') + ' (generated metadata); elapsed ' + ((performance.now() - start) / 1000).toFixed(2) + ' s', details);
+        node('p', 'Ahmadmeta build stamp ' + (global.AlmBuildInfo ? global.AlmBuildInfo.sha : 'unavailable') + ' (generated metadata); elapsed ' + ((performance.now() - start) / 1000).toFixed(2) + ' s', details);
         if (adapter.paper.referenceLabel) node('p', 'Stored reference: ' + adapter.paper.referenceLabel, details);
         for (const f of adapter.corpus.files) node('p', 'SHA-256 verified: ' + f.path + ' ' + f.sha256, details);
         for (const line of result.summaryLines || []) node('p', line, details);

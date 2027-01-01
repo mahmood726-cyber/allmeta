@@ -42,6 +42,20 @@
   function ci(e, sc) { return fmt(back(e.mu, sc)) + " (" + fmt(back(e.lo, sc)) + " to " + fmt(back(e.hi, sc)) + ")"; }
   function plural(n, w) { return n + " " + (n === 1 ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s"); }
   function blank(x) { return String(x === undefined || x === null ? "" : x).trim() === ""; }
+  // The cells of a grouping column as group names. "raw", "Raw " and "RAW" are one group, written as it is
+  // most often spelled; "NA" and "N/A" mean no value, as R reads them. Both changes are reported in notes.
+  function labels(cells) {
+    var of = cells.map(function (x) { return blank(x) ? null : String(x).normalize("NFC").trim().replace(/\s+/g, " "); }), seen = Object.create(null), na = 0, notes = [];
+    of = of.map(function (x) { if (x !== null && /^(na|n\/a)$/i.test(x)) { na++; return null; } return x; });
+    of.forEach(function (x) { if (x === null) return; var k = x.toLowerCase(), g = seen[k] || (seen[k] = Object.create(null)); g[x] = (g[x] || 0) + 1; });
+    Object.keys(seen).forEach(function (k) {
+      var forms = Object.keys(seen[k]), use = forms.reduce(function (a, b) { return seen[k][b] > seen[k][a] ? b : a; });
+      if (forms.length > 1) notes.push("Read as one group, \"" + use + "\": " + forms.map(function (f) { return "\"" + f + "\""; }).join(", ") + ".");
+      seen[k] = use;
+    });
+    if (na) notes.push("\"NA\" in " + plural(na, "cell") + " is read as no value. If it is a name (North America, for example), write it in full.");
+    return { of: of.map(function (x) { return x === null ? null : seen[x.toLowerCase()]; }), notes: notes };
+  }
   function toNum(x) { var s = String(x === undefined ? "" : x).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- weighted regression with between-study variance (REML), several moderators ----------
@@ -61,29 +75,39 @@
     for (j = 0; j < p; j++) { M.push([]); b.push(0); for (l = 0; l < p; l++) M[j].push(0); }
     for (i = 0; i < k; i++) { var w = 1 / (v[i] + t2); for (j = 0; j < p; j++) { b[j] += w * X[i][j] * y[i]; for (l = 0; l < p; l++) M[j][l] += w * X[i][j] * X[i][l]; } }
     var S = solve(M); if (!S) return null;
-    var beta = S.inv.map(function (r) { return r.reduce(function (s, x, q) { return s + x * b[q]; }, 0); }), rss = 0, slv = 0, trP = 0, yPPy = 0;
+    var beta = S.inv.map(function (r) { return r.reduce(function (s, x, q) { return s + x * b[q]; }, 0); }), rss = 0, slv = 0, trP = 0, trW = 0, yPPy = 0;
     for (i = 0; i < k; i++) {
       var e = y[i], wi = 1 / (v[i] + t2), h = 0; for (j = 0; j < p; j++) { e -= X[i][j] * beta[j]; for (l = 0; l < p; l++) h += X[i][j] * S.inv[j][l] * X[i][l]; }
-      rss += wi * e * e; slv += Math.log(v[i] + t2); trP += wi - wi * wi * h; yPPy += wi * wi * e * e;
+      rss += wi * e * e; slv += Math.log(v[i] + t2); trW += wi; trP += wi - wi * wi * h; yPPy += wi * wi * e * e;
     }
-    return { beta: beta, V: S.inv, rss: rss, ll: -0.5 * (slv + S.logdet + rss), score: 0.5 * (yPPy - trP) };
+    return { beta: beta, V: S.inv, rss: rss, trP: trP, ll: -0.5 * (slv + S.logdet + rss), score: 0.5 * (yPPy - trP), ml: -0.5 * (slv + rss), mlScore: 0.5 * (yPPy - trW) };
   }
-  function remlX(y, v, X) { // tau-squared maximising the restricted likelihood; the score is solved by bisection
+  function likX(y, v, X, full) { // tau-squared maximising the restricted (or, if full, the ordinary) likelihood; the score is solved by bisection
+    function at(t) { var f = wls(y, v, X, t); return f && full ? { ll: f.ml, score: f.mlScore } : f; }
     var k = y.length, m = y.reduce(function (s, x) { return s + x; }, 0) / k, s2 = y.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / Math.max(1, k - 1);
-    var top = Math.max(20 * s2, 5 * Math.max.apply(null, v)), N = 120, g = [0], best = 0, i, f = wls(y, v, X, 0); if (!f) return null;
+    var top = Math.max(20 * s2, 5 * Math.max.apply(null, v)), N = 120, g = [0], best = 0, i; if (!at(0)) return null;
     for (i = 1; i <= N; i++) g.push(top * Math.pow(i / N, 4));
-    var fits = g.map(function (t) { return wls(y, v, X, t); }); fits.forEach(function (q, j) { if (q.ll > fits[best].ll) best = j; });
+    var fits = g.map(at); fits.forEach(function (q, j) { if (q.ll > fits[best].ll) best = j; });
     var cand = [{ t: 0, ll: fits[0].ll }];
     for (i = Math.max(1, best - 1); i <= Math.min(N, best + 1); i++) if (fits[i - 1].score > 0 && fits[i].score <= 0) {
-      var lo = g[i - 1], hi = g[i]; for (var it = 0; it < 200 && hi - lo > 1e-15 * hi; it++) { var mid = (lo + hi) / 2; if (wls(y, v, X, mid).score > 0) lo = mid; else hi = mid; }
-      cand.push({ t: (lo + hi) / 2, ll: wls(y, v, X, (lo + hi) / 2).ll });
+      var lo = g[i - 1], hi = g[i]; for (var it = 0; it < 200 && hi - lo > 1e-15 * hi; it++) { var mid = (lo + hi) / 2; if (at(mid).score > 0) lo = mid; else hi = mid; }
+      cand.push({ t: (lo + hi) / 2, ll: at((lo + hi) / 2).ll });
     }
     cand.sort(function (a, b) { return b.ll - a.ll || a.t - b.t; }); return cand[0].t;
   }
-  // rma(yi, vi, mods, method = "REML" or "FE", test = "knha" | "adhoc" | "z")
+  // The between-study variance left over around the columns of X, by the estimators of metafor's rma().
+  function tauX(y, v, X, method) {
+    if (method === "FE") return 0; if (!method || method === "REML" || method === "ML") return likX(y, v, X, method === "ML");
+    var k = y.length, df = k - X[0].length, f = wls(y, v, X, 0); if (!f) return null;
+    if (method === "DL") return Math.max(0, (f.rss - df) / f.trP);
+    if (method === "SJ") { var m = y.reduce(function (s, x) { return s + x; }, 0) / k, t0 = y.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / k; return t0 > 0 ? t0 * wls(y, v, X, t0).rss / df : 0; }
+    if (method !== "PM") throw new Error("Unknown estimator " + method + "."); if (f.rss <= df) return 0; // PM: the value at which the generalised Q equals its degrees of freedom
+    var lo = 0, hi = Math.max.apply(null, v), i; for (i = 0; i < 200 && wls(y, v, X, hi).rss > df; i++) { lo = hi; hi *= 2; } for (i = 0; i < 200 && hi - lo > 1e-15 * hi; i++) { var mid = (lo + hi) / 2; if (wls(y, v, X, mid).rss > df) lo = mid; else hi = mid; } return (lo + hi) / 2;
+  }
+  // rma(yi, vi, mods, method = "REML" (default), "ML", "DL", "PM", "SJ" or "FE", test = "knha" | "adhoc" | "z")
   function regress(y, v, X, o) {
     var k = y.length, p = X[0].length, df = k - p; if (df < 1) return null;
-    var t2 = o.method === "FE" ? 0 : o.tau2 !== undefined ? o.tau2 : remlX(y, v, X); if (t2 === null) return null;
+    var t2 = o.method !== "FE" && o.tau2 !== undefined ? o.tau2 : tauX(y, v, X, o.method); if (t2 === null) return null;
     var f = wls(y, v, X, t2), hk = o.test === "hk" || o.test === "floor", s = hk ? f.rss / df : 1; if (o.test === "floor") s = Math.max(1, s);
     var c = hk ? MA()._qt(0.975, df) : 1.959963984540054;
     return { k: k, df: df, tau2: t2, beta: f.beta, hk: hk, se: f.beta.map(function (_, j) { return Math.sqrt(s * f.V[j][j]); }), crit: c, QE: wls(y, v, X, 0).rss,
@@ -108,9 +132,17 @@
       log: [], seen: false };
   }
   function item(plan, id) { return plan.items.filter(function (i) { return i.id === id; })[0]; }
-  function note(plan, key, text, undone) { // one line per thing changed; changing it back removes the line only if no result has been seen since
-    var after = !!plan.seen; plan.log = plan.log.filter(function (l) { return !(l.key === key && l.after === after); });
-    if (!undone || after) plan.log.push({ key: key, after: after, text: text });
+  // One line per thing changed. A change made after a result was seen is listed only once an analysis has actually been run
+  // with it (ran), so a setting that was clicked and never run is not reported as part of the analysis; changing it back
+  // before running removes it.
+  function note(plan, key, text, undone) {
+    var after = !!plan.seen, kept = plan.log.filter(function (l) { return l.key === key && l.after === after && l.ran; }), earlier = plan.log.some(function (l) { return l.key === key && l.after !== after; });
+    plan.log = plan.log.filter(function (l) { return !(l.key === key && l.after === after && !l.ran); });
+    // Only once the page has run the plan does a later change wait for its own run; while only the quick result has been seen, the plan is
+    // still to be run, so each change belongs to it as before.
+    if (after) { var waits = !!plan.hasRun; if (!waits) { plan.log.push({ key: key, after: true, text: text, ran: true }); return; }
+      if (!undone || kept.length || earlier) plan.log.push({ key: key, after: true, text: text, ran: false }); return; } // undone with nothing run under the changed setting: no trace
+    if (!undone) plan.log.push({ key: key, after: after, text: text });
   }
   function setOn(plan, id, on) {
     var i = item(plan, id); if (!i || i.state === "no" || i.on === !!on) return false; if (!on && plan.primary === id) return false;
@@ -120,13 +152,15 @@
     var i = item(plan, id), o = i && i.options.filter(function (x) { return x.id === opt; })[0]; if (!o) return false;
     var c = o.choices.filter(function (x) { return String(x[0]) === String(value); })[0]; if (!c || o.value === c[0]) return false;
     var was = o.choices.filter(function (x) { return x[0] === o.value; })[0]; o.value = c[0];
-    note(plan, "opt:" + id + ":" + opt, i.title + ", " + o.label.toLowerCase() + ": " + c[1] + " (instead of " + (plan.seen ? was : o.choices.filter(function (x) { return x[0] === o.advised; })[0])[1] + ")", o.value === o.advised); return true;
+    note(plan, "opt:" + id + ":" + opt, i.title + ", " + o.label.toLowerCase() + ": " + c[1] + (o.value === o.advised ? " (the suggested setting)" : " (instead of the suggested " + o.choices.filter(function (x) { return x[0] === o.advised; })[0][1] + ")"), o.value === o.advised); return true;
   }
   function setPrimary(plan, id) {
     var i = item(plan, id); if (!i || plan.primary === id || plan.primaryIds.indexOf(id) < 0) return false;
     plan.primary = id; if (!i.on) { i.on = true; note(plan, "on:" + id, "added: " + i.title, i.on === i.advised); } // it stays ticked if another main analysis is chosen later
     note(plan, "primary", "main analysis: " + i.title + " (instead of " + item(plan, plan.advisedPrimary).title + ")", id === plan.advisedPrimary); return true;
   }
+  // An analysis was run with the settings as they now are: changes made since the last run now belong to the record.
+  function markRun(plan) { plan.hasRun = true; plan.log.forEach(function (l) { if (l.after) l.ran = true; }); }
   function markSeen(plan, why) { if (!plan.seen) { plan.seen = why || true; } }
   function valuesOf(i) { var o = {}; i.options.forEach(function (x) { o[x.id] = x.value; }); return o; }
   function defs(plan) { var m = {}; listOf(families[plan.type], plan.design).forEach(function (a) { m[a.id] = a; }); return m; }
@@ -173,9 +207,9 @@
     });
     return L;
   }
-  function rBase(plan, out) { var f = families[plan.type].r; return (f.packages || []).map(function (p) { return "suppressPackageStartupMessages(library(" + p + "))"; }).concat(["one <- function(x) if (length(x)) as.numeric(x)[1] else NA_real_"], f.prelude(out.ctx)); }
+  function rBase(plan, out) { var f = families[plan.type].r, S = plan.design.countText && out.ctx.S, note = S && A().independenceText(S); return (note ? ["# " + A().countText(S) + ". " + note] : []).concat((f.packages || []).map(function (p) { return "suppressPackageStartupMessages(library(" + p + "))"; }).concat(["one <- function(x) if (length(x)) as.numeric(x)[1] else NA_real_"], f.prelude(out.ctx))); }
   function rScript(plan, out) {
-    return ["# Analysis plan as run on the allmeta page 'Analyse my data': the same analyses in R.", "# Run with: Rscript --vanilla plan.R"].concat(rBase(plan, out),
+    return ["# Analysis plan as run on the Ahmadmeta page 'Analyse my data': the same analyses in R.", "# Run with: Rscript --vanilla plan.R"].concat(rBase(plan, out),
       ["show <- function(title, x) { cat('\\n==', title, '==\\n'); print(round(x, 6)) }", ""], blocks(plan, out, false)).join("\n") + "\n";
   }
   // Prints each number next to the page's and ends with MATCH n/n or MISMATCH.
@@ -188,14 +222,17 @@
   // ---------- the plan in words ----------
   function protocolText(plan, table, det) {
     var ctx = context(plan, table, det), D = defs(plan), L = [], pr = item(plan, plan.primary), said = function (i) { return D[i.id].text ? D[i.id].text(valuesOf(i), ctx) : i.title + "."; };
+    var only = table.reading && table.reading.rows.length ? table.reading.rows.map(function (f) { return A().rowChoice(f,table.headers); }) : [];
+    if (only.length) L.push("Data used. Only the rows of the table with " + only.join(" and ") + ".");
     L.push("Main analysis. " + said(pr));
+    if (plan.design.countText && ctx.S && A().independenceText(ctx.S)) L.push("Data used. " + A().countText(ctx.S) + ". " + A().independenceText(ctx.S));
     var rest = plan.items.filter(function (i) { return i.on && i !== pr; }); if (rest.length) L.push("Also planned. " + rest.map(said).join(" "));
     var off = plan.items.filter(function (i) { return !i.on && i.advised; }); if (off.length) L.push("Suggested by the page but left out: " + off.map(function (i) { return i.title.toLowerCase(); }).join("; ") + ".");
     L.push("How the plan was made. The page proposed it from the kind of data, the number of studies, the columns and the presence of empty cells, not from any result. " + changesText(plan));
     return L;
   }
   function changesText(plan) {
-    var b = plan.log.filter(function (l) { return !l.after; }), a = plan.log.filter(function (l) { return l.after; });
+    var b = plan.log.filter(function (l) { return !l.after; }), a = plan.log.filter(function (l) { return l.after && l.ran !== false; });
     var t = b.length ? "Changed before the page showed results: " + b.map(function (l) { return l.text; }).join("; ") + ". " : plan.seen === "quick" && !a.length ? "" : "Nothing in the proposal was changed before results were shown. ";
     if (plan.seen === "quick") t = "The pooled result had already been shown on the page when the plan was made. " + t;
     if (a.length) t += "Changed after results had been seen (treat these as exploratory): " + a.map(function (l) { return l.text; }).join("; ") + ".";
@@ -204,7 +241,7 @@
 
   // ---------- save and reuse ----------
   function save(plan) {
-    return JSON.stringify({ format: "allmeta-analysis-plan", version: 1, type: plan.type, measure: plan.measure, studies: plan.design.k, primary: plan.primary, seen: plan.seen, log: plan.log,
+    return JSON.stringify({ format: "allmeta-analysis-plan", version: 1, type: plan.type, measure: plan.measure, studies: plan.design.k, countText: plan.design.countText, studiesMeaning: plan.design.countText ? "effect rows (legacy field); see countText for distinct study labels" : undefined, primary: plan.primary, seen: plan.seen, log: plan.log,
       items: plan.items.filter(function (i) { return i.state !== "no"; }).map(function (i) { return { id: i.id, on: i.on, options: valuesOf(i) }; }) }, null, 1);
   }
   // Where the plan now differs from what the page proposed.
@@ -235,15 +272,17 @@
     plan.log = seenHere ? was.concat([{ key: "load", after: true, text: "a saved plan was applied" }]) : fromFile;
     differences(plan).forEach(function (l) { if (!plan.log.some(function (q) { return q.key === l.key && (!seenHere || q.text === l.text); })) plan.log.push({ key: l.key, after: seenHere, text: l.text + " (from the saved plan)" }); });
     plan.seen = plan.seen || s.seen || false;
-    return { missing: missing, studiesThen: s.studies };
+    var loaded = { missing: missing, studiesThen: s.studies };
+    if (s.countText || plan.design.countText) loaded.countThen = s.countText || s.studies + " effect rows (study count not recorded)";
+    return loaded;
   }
 
   // The R packages the check script loads.
   function packages(plan, out) { var seen = {}, m, re = /library\((\w+)\)/g, s = rCheckScript(plan, out); while ((m = re.exec(s))) seen[m[1]] = true; return Object.keys(seen).sort(); }
 
-  var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, run: run,
+  var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, markRun: markRun, markRun: markRun, run: run,
     rScript: rScript, rCheckScript: rCheckScript, protocolText: protocolText, changesText: changesText, save: save, load: load, register: register, family: family,
-    u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
+    u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, labels: labels, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
   global.AlmPlan = api;
   if (isNode) { module.exports = api; ["pairwise", "dta", "network", "dose"].forEach(function (f) { try { require.resolve("./analysis-plan-" + f + ".js"); } catch (e) { return; } require("./analysis-plan-" + f + ".js"); }); }
 })(typeof window !== "undefined" ? window : globalThis);

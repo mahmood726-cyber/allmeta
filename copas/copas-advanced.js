@@ -124,8 +124,14 @@
   }
   function rVec(a) { return 'c(' + a.map(rNum).join(', ') + ')'; }
 
-  // snap: { TE, seTE, labels, titles, method_tau, ngrid, level_ma, sign_rsb, settings } of the DISPLAYED fit.
+  // snap: { TE, seTE, labels, titles, method_tau, ngrid, level_ma, sign_rsb, settings, shown } of the DISPLAYED fit.
+  // shown: { te, se, lower, upper, gamma0, gamma1, pval, line_empty }; te is NaN when the page withholds the estimate.
+  // line_empty: the approximate orthogonal line is the no-selection point alone, so the page reports no
+  // selection-adjusted estimate and shows the estimate at no selection under its own label.
   function rScript(snap) {
+    if (!snap.shown) throw new Error('R script: the displayed result is missing');
+    var shown = snap.shown;
+    function rShown(x) { return Number.isFinite(x) ? rNum(x) : 'NA_real_'; }
     var st = snap.settings || {}, args = ['ngrid = ' + rNum(snap.ngrid), 'level.ma = ' + rNum(snap.level_ma),
       'sign.rsb = ' + rNum(snap.sign_rsb)];
     if (st.nlevels !== undefined) args.push('nlevels = ' + rNum(st.nlevels));
@@ -136,10 +142,13 @@
     var t = snap.titles || {};
     ['title', 'complab', 'outclab'].forEach(function (k) { if (t[k]) args.push(k + ' = ' + rString(t[k])); });
     return [
-      '# Copas selection model: a different reference analysis using the displayed inputs and settings.',
-      '# This script runs unmodified metasens::copas(); it does not reproduce the displayed fit.',
-      '# Both engines use L-BFGS-B, but the page also uses a second start for the stage-5 residual-bias fit.',
-      '# The second start can lower residual-bias p-values and change the selected adjusted estimate or cause it to be withheld.',
+      '# Copas selection model: the fit shown on the page, and what metasens::copas() itself gives.',
+      '# Both use L-BFGS-B. metasens starts the search for residual selection bias once; the page starts it again',
+      '# from the fit without that bias and keeps the better likelihood. This can change which point of the',
+      '# orthogonal line is selected, and so the adjusted estimate, or cause it to be withheld.',
+      '# This script prints the result shown on the page, runs unmodified metasens::copas(), and then adds the',
+      '# page\'s extra start(s) in R. In most cases that gives the page\'s result again. The two searches can still',
+      '# end at different points, and the script says so when that happens.',
       'for (p in c("meta", "metasens"))',
       '  if (!requireNamespace(p, quietly = TRUE)) stop("this script needs the R package ", p)',
       'if (as.character(packageVersion("metasens")) != "1.5.3" || as.character(packageVersion("meta")) != "8.5.0")',
@@ -153,10 +162,72 @@
       'fit <- metasens::copas(m, ' + args.join(', ') + ')',
       'print(fit)',
       'print(summary(fit))',
+      '',
+      '# The result shown on the page, copied from it (NA: the page reports no such value).',
+      '# line_empty: the approximate orthogonal line is the no-selection point alone.',
+      'page <- list(te = ' + rShown(shown.te) + ', se = ' + rShown(shown.se) + ', lower = ' + rShown(shown.lower) +
+        ', upper = ' + rShown(shown.upper) + ',',
+      '             gamma0 = ' + rShown(shown.gamma0) + ', gamma1 = ' + rShown(shown.gamma1) + ', p = ' + rShown(shown.pval) +
+        ', line_empty = ' + (shown.line_empty ? 'TRUE' : 'FALSE') + ')',
+      '',
+      '# The page\'s calculation: the same points and the same estimates, with the extra start(s).',
+      'g0 <- c(10, fit$x.slope * (max(fit$gamma0) - min(fit$gamma0)) + min(fit$gamma0))',
+      'g1 <- c(0, fit$y.slope * (max(fit$gamma1) - min(fit$gamma1)) + min(fit$gamma1))',
+      'ord <- rev(order(pnorm(g0 + g1 / max(seTE))))  # metasens reports the points in this order',
+      'rho_lim <- if (fit$left) c(0, fit$rho.bound) else c(-fit$rho.bound, 0)',
+      'nll <- metasens:::copas.loglik.with.beta',
+      'loglik2 <- fit$loglik2[ord]',
+      'keep_better <- function(i, start) {',
+      '  o <- try(optim(start, nll, lower = c(-Inf, rho_lim[1], 0, -Inf), upper = c(Inf, rho_lim[2], Inf, Inf),',
+      '                 gamma = c(g0[ord[i]], g1[ord[i]]), TE = TE, seTE = seTE, method = "L-BFGS-B"), silent = TRUE)',
+      '  if (!inherits(o, "try-error") && o$value < loglik2[i] - 1e-8) loglik2[i] <<- o$value',
+      '}',
+      'for (i in seq_along(ord)) {',
+      '  keep_better(i, c(fit$TE.slope[i], fit$rho.slope[i], fit$tau.slope[i], 0))']
+      .concat(snap.tau0_start ? [
+      '  # the start at tau = 0, switched on in the advanced settings',
+      '  o0 <- try(optim(c(fit$TE.slope[i], fit$rho.slope[i], 0),',
+      '                  function(q) nll(c(q[1], q[2], 0, q[3]), c(g0[ord[i]], g1[ord[i]]), TE, seTE),',
+      '                  lower = c(-Inf, rho_lim[1], -Inf), upper = c(Inf, rho_lim[2], Inf), method = "L-BFGS-B"), silent = TRUE)',
+      '  if (!inherits(o0, "try-error")) keep_better(i, c(o0$par[1], o0$par[2], 0, o0$par[3]))'] : [], [
+      '}',
+      'p_page <- 1 - pchisq(2 * (fit$loglik1[ord] - loglik2), df = 1)',
+      'show <- function(title, r) {',
+      '  cat("\\n", title, "\\n", sep = "")',
+      '  if (r$line_empty) {',
+      '    cat("  no selection-adjusted estimate: the approximate orthogonal line is the no-selection point alone\\n")',
+      '    if (is.na(r$te)) return(invisible())',
+      '  } else if (is.na(r$te)) {',
+      '    return(cat("  adjusted estimate not reported: every point of the orthogonal line shows residual selection bias\\n"))',
+      '  }',
+      '  label <- if (r$line_empty) "estimate at no selection (TE.adjust of metasens)" else "adjusted estimate"',
+      '  cat(sprintf("  %s %.6f, SE %.6f, CI %.6f to %.6f\\n", label, r$te, r$se, r$lower, r$upper))',
+      '  cat(sprintf("  gamma0 %.4f, gamma1 %.4f, p for residual selection bias %.4f\\n", r$gamma0, r$gamma1, r$p))',
+      '}',
+      'result <- function(p) {',
+      '  s <- which(p > fit$sign.rsb)[1]  # the first point without residual selection bias',
+      '  line_empty <- length(fit$TE.slope) == 1',
+      '  if (is.na(s)) return(list(te = NA_real_, line_empty = line_empty))',
+      '  z <- qnorm(1 - (1 - fit$level.ma) / 2)',
+      '  list(te = fit$TE.slope[s], se = fit$seTE.slope[s], lower = fit$TE.slope[s] - z * fit$seTE.slope[s],',
+      '       upper = fit$TE.slope[s] + z * fit$seTE.slope[s], gamma0 = g0[ord[s]], gamma1 = g1[ord[s]], p = p[s],',
+      '       line_empty = line_empty)',
+      '}',
+      'recalc <- result(p_page)',
+      'show("Result shown on the page (copied from the page)", page)',
+      'show("Recalculated in R with the page\'s extra start", recalc)',
+      '# "Different" means by more than 1e-4 of the smallest study standard error, so it does not depend on the units.',
+      'if (is.na(page$te) != is.na(recalc$te) || (!is.na(page$te) && abs(page$te - recalc$te) > 1e-4 * min(seTE))) {',
+      '  cat("\\nNote: R\'s search ended at another point than the page\'s search, so the recalculated result differs",',
+      '      "from the result shown on the page.\\n")',
+      '} else {',
+      '  cat("\\nThe recalculated estimate agrees with the page.\\n")',
+      '}',
+      'show("metasens::copas() with these settings (one start)", result(fit$pval.rsb))',
       'if (interactive()) plot(fit)',
       'sessionInfo()',
       ''
-    ].join('\n');
+    ]).join('\n');
   }
 
   return { parseSettings: parseSettings, engineArgs: engineArgs, noContourReason: noContourReason,

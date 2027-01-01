@@ -1,8 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Ported in part or in full from: gsDesign 4.0.0 (GPL (>= 3)).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # gsDesign 4.0.0 (CRAN, GPL-3) keeps its numerical kernel in compiled C (src/gridpts.c, h1.c, hupdate.c, gsbound.c,
 # gsbound1.c, probpos.c, rprobrej.c), which the repository's WebR cannot load. This file is a line-by-line R
 # transcription of those routines (Jennison-Turnbull grid only: options(gsDesign.quadrature = "jt"), the default)
 # behind a replacement for .C(), so that the package's own, unmodified R code (R/gsDesign.R, R/gsSpending.R, ...)
-# runs on top of it. Test-only; derived from gsDesign, so GPL-3 like the package.
+# runs on top of it. Test-only.
 # Use:  GSDESIGN_SRC <- "<path to a checkout of github.com/cran/gsDesign>"; source("gsdesign-4.0.0-c-shim.R")
 gs_c <- local({
   inv_sqrt_2pi <- 0.3989422804014327

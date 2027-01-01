@@ -3,7 +3,7 @@
  * Every value the extract app surfaces should be traceable to the exact source
  * sentence it came from, and every value an LLM proposes should be REJECTED
  * unless its claimed supporting quote actually appears in the source text. This
- * is what makes allmeta's extraction reproducible and auditable where cloud
+ * is what makes Ahmadmeta's extraction reproducible and auditable where cloud
  * tools (e.g. Elicit) are not — and it directly counters the LLM
  * citation-misattribution / fabricated-default failure modes.
  *

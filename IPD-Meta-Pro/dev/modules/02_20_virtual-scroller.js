@@ -806,7 +806,8 @@ function runRMSTAnalysis() {
 
         const maxTime = Math.max(...APP.data.map(d => d[timeVar]).filter(t => !isNaN(t)));
 
-        const tau = maxTime * 0.9; // Use 90% of max follow-up as restriction time
+        // 90% of the longest follow-up, but never past the end of follow-up in any arm of any trial
+        const tau = Math.min(maxTime * 0.9, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
 
 
 
@@ -3547,9 +3548,9 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+                const C = /* dl-scale:bb28f6fad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
-                const tau2 = df > 0 ? Math.max(0, (Q - df) / C) : 0;   // one study: 0/0
+                const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;   // one study: 0/0
 
 
 
@@ -7691,9 +7692,9 @@ const FederatedMetaAnalysis = {
 
         if (Q > df) {
 
-            const C = totalWeight - weights.reduce((a, w) => a + w*w, 0) / totalWeight;
+            const C = /* dl-scale:d93469b9c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
-            tau2 = (Q - df) / C;
+            tau2 = ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C);
 
         }
 
@@ -8921,7 +8922,7 @@ const PowerMonitor = {
 
         const I2 = Math.max(0, (Q - (k-1)) / Q * 100);
 
-        const tau2 = Math.max(0, (Q - (k-1)) / (totalWeight - weights.reduce((a,w) => a + w*w, 0)/totalWeight));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k-1)) / dlScale; })(/* dl-scale:c6b506c4e4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight)));
 
 
 
@@ -10484,14 +10485,18 @@ function runPowerSimulation() {
 
 
 
-        // Pool with inverse variance
-
-        const weights = ses.map(se => 1 / (se * se));
-
+        // Pool with a random-effects model (DerSimonian-Laird), the model the studies were drawn from.
+        // (Was the fixed-effect standard error sqrt(1 / sum w), which leaves tau2 out: with a true effect of 0
+        // about 40% of the simulated meta-analyses were called significant.)
+        const w0 = ses.map(se => 1 / (se * se));
+        const sumW0 = w0.reduce((a, b) => a + b, 0);
+        const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
+        const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
+        const cDL = /* dl-scale:2d7a5a076a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+        const tau2Hat = Math.max(0, ((w0).length < 2 || !(cDL > 0) ? 0 : (Q - (k - 1)) / cDL));
+        const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);
-
         const pooled = effects.reduce((sum, e, j) => sum + e * weights[j], 0) / totalW;
-
         const pooledSE = Math.sqrt(1 / totalW);
 
 
@@ -10551,6 +10556,9 @@ function runPowerSimulation() {
             Based on ${nSim} simulated meta-analyses with ${k} studies each.
 
             True effect: ${trueEffect}, Estimated power: ${(power*100).toFixed(1)}%
+            <br>Built in: between-study variance τ² = ${tau2}, within-study standard errors 0.8 to 1.2 times ${withinSE}. Each simulated meta-analysis is pooled with a
+            DerSimonian–Laird random-effects model and tested with the normal distribution. With few studies this test gives
+            too many false positives: set the true effect to 0 to see their share.
 
         </div>
 

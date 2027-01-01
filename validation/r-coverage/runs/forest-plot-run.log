@@ -1,0 +1,45 @@
+forest-plot ordinary DL false recorded
+forest-plot ordinary DL true recorded
+forest-plot ordinary PM false recorded
+forest-plot ordinary REML false recorded
+forest-plot one DL false Random-effects pooling needs at least 2 valid studies.
+forest-plot one DL true Random-effects pooling needs at least 2 valid studies.
+forest-plot one PM false Random-effects pooling needs at least 2 valid studies.
+forest-plot one REML false Random-effects pooling needs at least 2 valid studies.
+forest-plot two DL false recorded
+forest-plot two DL true recorded
+forest-plot two PM false recorded
+forest-plot two REML false recorded
+forest-plot tiny DL false recorded
+forest-plot tiny DL true recorded
+forest-plot tiny PM false recorded
+forest-plot tiny REML false recorded
+forest-plot huge10 DL false recorded
+forest-plot huge10 DL true recorded
+forest-plot huge10 PM false recorded
+forest-plot huge10 REML false recorded
+forest-plot huge150 DL false Q-profile search could not bracket the confidence bound
+forest-plot huge150 DL true Q-profile search could not bracket the confidence bound
+forest-plot huge150 PM false Q-profile search could not bracket the confidence bound
+forest-plot huge150 REML false Q-profile search could not bracket the confidence bound
+forest-plot identical DL false recorded
+forest-plot identical DL true recorded
+forest-plot identical PM false recorded
+forest-plot identical REML false recorded
+forest-plot large1000 DL false recorded
+forest-plot large1000 DL true recorded
+forest-plot large1000 PM false recorded
+forest-plot large1000 REML false recorded
+forest-plot missing_effect DL false Row 2: an estimate and a positive SE are required.
+forest-plot missing_effect DL true Row 2: an estimate and a positive SE are required.
+forest-plot missing_effect PM false Row 2: an estimate and a positive SE are required.
+forest-plot missing_effect REML false Row 2: an estimate and a positive SE are required.
+forest-plot missing_variance DL false Row 2: an estimate and a positive SE are required.
+forest-plot missing_variance DL true Row 2: an estimate and a positive SE are required.
+forest-plot missing_variance PM false Row 2: an estimate and a positive SE are required.
+forest-plot missing_variance REML false Row 2: an estimate and a positive SE are required.
+forest-plot dominant DL false recorded
+forest-plot dominant DL true recorded
+forest-plot dominant PM false recorded
+forest-plot dominant REML false recorded
+

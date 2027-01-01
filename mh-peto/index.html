@@ -97,10 +97,14 @@
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>MH / Peto pooling</h1>
     <p>For rare events, inverse-variance pooling on log-OR is biased. Mantel-Haenszel (fixed-effect) and Peto one-step odds ratio avoid continuity correction and perform well when event rates are low (&lt; 1%).</p>
@@ -236,7 +240,7 @@ StudyE, 4, 600, 10, 600</textarea>
         <button type="button" id="btn-bus-save" title="Send the per-study effects (log scale for OR/RR, identity for RD) to the shared ma-studies-v1 bus so forest-plot, funnel-plot, influence and other tools can pool them without re-typing." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">Send to bus</button>
         <button type="button" id="btn-verify-in-r" title="Sends the 0.5-corrected per-study effects to the WebR validator, which fits an inverse-variance model with rma(). This is NOT a check of the Mantel-Haenszel or Peto results; use 'Validate this analysis in R' below or the self-checking R script for that." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">Open study effects in WebR (inverse-variance, not MH/Peto)</button>
         <button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current per-study effects — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer">TruthCert receipt</button>
-        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
+        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
     <section id="mh-random" class="panel" aria-labelledby="mhre-title" style="grid-column:1/-1">
@@ -809,6 +813,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
     var MEASURE_NAME = { OR: 'odds ratio', RR: 'risk ratio', RD: 'risk difference' };
     function clearOutputs() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       ['pooled-body', 'per-body', 'forest', 'labbe', 'het-body', 'assoc-body', 'conv-body'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
       ['k-note', 'estimability-note', 'zero-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
@@ -864,6 +869,7 @@ StudyE, 4, 600, 10, 600</textarea>
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
       syncAxisMeasure(measure);
@@ -1052,6 +1058,8 @@ StudyE, 4, 600, 10, 600</textarea>
       });
       _lastResults.k_double_zero = nDouble;
       _lastResults.zero_cell_convention = 'metafor: pooled MH/Peto without continuity correction; per-study OR/RR add 0.5 to tables with a zero cell';
+
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp});
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
@@ -1343,7 +1351,7 @@ StudyE, 4, 600, 10, 600</textarea>
       var petoKeys = [['est', 'peto_est'], ['ci.lb', 'peto_lo'], ['ci.ub', 'peto_hi'], ['zval', 'peto_z'], ['pval', 'peto_p'], ['QE', 'peto_QE'], ['QEp', 'peto_QEp'], ['I2', 'peto_I2'], ['H2', 'peto_H2']];
       var appVec = function (keys) { return 'c(' + keys.map(function (k) { return '`' + k[0] + '` = ' + rNum(res[k[1]]); }).join(', ') + ')'; };
       var L = [];
-      L.push('# Self-checking R script exported by allmeta mh-peto.');
+      L.push('# Self-checking R script exported by Ahmadmeta mh-peto.');
       L.push('# It refits the analysis shown on the page with metafor and compares every number with the');
       L.push('# page values recorded below. Tolerance 1e-9: relative to max(1, |R value|); p-values absolute.');
       L.push('# NA on the page must match NA in R. Requires the metafor package (validated against 5.2-1).');
@@ -1452,6 +1460,7 @@ StudyE, 4, 600, 10, 600</textarea>
     // missing (refused) instead of shifting the others (Codex/agy review round 3 of #766).
     function csvCell(v) { return v === null || v === undefined ? '' : String(v); }
     window.__almLoad = function (rows) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (refuseImport(rows)) return;
       var lines = rows.map(function (r) {
         return ['"' + String(r.study || '').replace(/"/g, '""') + '"', csvCell(r.e1), csvCell(r.n1), csvCell(r.e2), csvCell(r.n2)].join(',');
@@ -1463,7 +1472,7 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; if (window.AlmPageMethods) window.AlmPageMethods.restore(); }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1500,6 +1509,7 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        if (window.AlmPageMethods) window.AlmPageMethods.begin();
         // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
         // rows and the reason already shown by the shared widget. Keep the current input,
         // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
@@ -1652,6 +1662,8 @@ StudyE, 4, 600, 10, 600</textarea>
       if (typeof noteUserRun === 'function') noteUserRun();
     }
 
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
+
     window.alm.resetUndo({
       target: '#alm-undo-mount',
       snapshot: snapshot,
@@ -1729,5 +1741,6 @@ StudyE, 4, 600, 10, 600</textarea>
 <script src="person-time.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="../shared/review-path.js" data-page="mh-peto"></script>
 </body>
 </html>

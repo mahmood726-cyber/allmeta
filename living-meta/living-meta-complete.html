@@ -392,7 +392,7 @@ STATISTICAL METHODS (with references):
 }</style>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <!-- Skip link for accessibility (WCAG 2.4.1) -->
   <a href="#main-content" class="skip-link" role="link">Skip to main content</a>
 
@@ -747,8 +747,8 @@ window.LMA = window.LMA || {};
     }
 
     const df = k - 1;
-    const C = sumW - sumW2 / sumW;
-    const tau2 = Math.max(0, (Q - df) / C);
+    const C = /* dl-scale:5f2632757d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+    const tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
     // Random effects weights
     let sumWRE = 0, sumWREY = 0;
@@ -1483,7 +1483,7 @@ window.LMA = window.LMA || {};
     const df = k - 1;
     const pvalue = LMA.pchisqUpper(Q, df);
     const sumW2 = w.reduce((sum, wi) => sum + wi * wi, 0);
-    const C = sumW - sumW2 / sumW;
+    const C = /* dl-scale:18c8e021d4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
     return { Q, df, pvalue, thetaFE, sumW, sumW2, C, w };
   };
@@ -1629,7 +1629,9 @@ window.LMA = window.LMA || {};
     // I2_Q and its Higgins-Thompson CI (I2_Q_ci) are kept under their own names.
     let I2 = I2result.I2;
     if (k >= 2) {
-      const s2 = (k - 1) * sumWFE / (sumWFE * sumWFE - sumW2FE);
+      let sw = 0, cross = 0;
+      for (const v of vi) { const w = 1 / v; cross += w * sw; sw += w; }
+      const s2 = (k - 1) / (2 * (cross / sw));
       I2 = (Number.isFinite(s2) && tau2 + s2 > 0) ? 100 * tau2 / (tau2 + s2) : I2result.I2;
     }
 

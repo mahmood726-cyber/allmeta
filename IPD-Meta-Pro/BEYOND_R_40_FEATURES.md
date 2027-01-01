@@ -208,7 +208,7 @@
 
 ### 37. Effect-shift sensitivity
 - **What it counts:** Shifts of 0.1 in single study estimates that change the verdict. No events are changed, so it is not the fragility index of Atal et al. (2019)
-- **R Status:** The event-count index is `fragility::frag.ma` (and the allmeta Fragility page)
+- **R Status:** The event-count index is `fragility::frag.ma` (and the Ahmadmeta Fragility page)
 
 ### 38. Effect-shift sensitivity for a non-significant result
 - **What it counts:** The same shifts, away from zero, until the result is significant

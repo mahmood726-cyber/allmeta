@@ -447,7 +447,7 @@ class IPDMetaAnalysis {
     }
 
     _remlPooling(effects, variances) {
-        // REML tau^2 from AllMeta's audited shared core (shared/ma-core.js, loaded by index.html
+        // REML tau^2 from Ahmadmeta's audited shared core (shared/ma-core.js, loaded by index.html
         // before this file). The former local update, (Q* - (k-1) + tau2*sum(w^2)/sum(w)) /
         // (sum(w) - sum(w^2)/sum(w)), is not a REML estimating equation: on dat.bcg it returned
         // 0.179 against metafor's REML 0.313 while reporting a REML pooled estimate.
@@ -1589,8 +1589,8 @@ class AdvancedPublicationBias {
         if (model.randomEffects) {
             // Estimate tau2
             const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-            const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-            tau = Math.sqrt(Math.max(0, (Q - (n - 1)) / c));
+            const c = /* dl-scale:285647b9b2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+            tau = Math.sqrt(Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (n - 1)) / c)));
         }
 
         // Log-likelihood
@@ -1657,8 +1657,8 @@ class AdvancedPublicationBias {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const mu = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - mu) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (effects.length - 1)) / c);
+        const c = /* dl-scale:b3e036c73f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (effects.length - 1)) / c));
 
         const wStar = ses.map(s => 1 / (s * s + tau2));
         const sumWStar = wStar.reduce((a, b) => a + b, 0);
@@ -2997,8 +2997,8 @@ class HistoricalBorrowing {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (historicalStudies.length - 1)) / c);
+        const c = /* dl-scale:8609e70854 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (historicalStudies.length - 1)) / c));
 
         // MAP prior parameters
         const wStar = variances.map(v => 1 / (v + tau2));
@@ -3609,8 +3609,8 @@ class FederatedMetaAnalysis {
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
 
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (siteSummaries.length - 1)) / c);
+        const c = /* dl-scale:8a091ba2ff */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (siteSummaries.length - 1)) / c));
 
         const wStar = variances.map(v => 1 / (v + tau2));
         const sumWStar = wStar.reduce((a, b) => a + b, 0);
@@ -3793,15 +3793,15 @@ class EditorialStandards {
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
 
         // Henmi-Copas uses the distribution of Q
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:361fea7a5b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // For exact CI, solve Q = qchisq(p, k-1) for tau2
         const qLower = this._chiSquareQuantile(0.025, k - 1);
         const qUpper = this._chiSquareQuantile(0.975, k - 1);
 
         // Invert to get tau2 bounds (simplified)
-        const tau2Lower = Math.max(0, (Q - qUpper) / c);
-        const tau2Upper = Math.max(0, (Q - qLower) / c);
+        const tau2Lower = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - qUpper) / c));
+        const tau2Upper = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - qLower) / c));
 
         // Compute corresponding effect estimates
         const computeEffect = (tau2) => {
@@ -3829,7 +3829,7 @@ class EditorialStandards {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const muFE = effects.reduce((sum, y, i) => sum + weights[i] * y, 0) / sumW;
         const Q = effects.reduce((sum, y, i) => sum + weights[i] * (y - muFE) ** 2, 0);
-        const c = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
+        const c = /* dl-scale:f51bc105b3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         // The shared core (shared/ma-core.js, checked against metafor) supplies the
         // iterative and moment estimators. The local versions below are kept only
@@ -3855,7 +3855,7 @@ class EditorialStandards {
 
         return {
             DL: {
-                estimate: Math.max(0, (Q - (k - 1)) / c),
+                estimate: Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c)),
                 reference: 'DerSimonian & Laird (1986)'
             },
             PM: this._pauleMandel(effects, variances),
@@ -4178,8 +4178,8 @@ class EditorialStandards {
             const muHat = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
 
             const Q = effects.reduce((s, y, i) => s + weights[i] * (y - muHat) ** 2, 0);
-            const c = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-            const newTau2 = Math.max(0, (Q - (k - 1)) / c);
+            const c = /* dl-scale:13e857060e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+            const newTau2 = Math.max(0, ((weights).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
             if (Math.abs(newTau2 - tau2Hat) < 1e-8) break;
             tau2Hat = newTau2;
@@ -18176,12 +18176,12 @@ class PreferenceElicitation {
 
 /**
  * Advanced Survival Methods for HTA
- * RMST, joint models, multi-state, landmark analysis
- * References: Royston & Parmar (2013), Rizopoulos (2012), Putter et al (2007)
+ * Restricted mean survival time (Royston & Parmar 2013). Joint models are in jointModel.js and multi-state
+ * models in multiStateModel.js; the versions that stood here returned fixed numbers and were removed.
  */
 class AdvancedSurvivalMethods {
     constructor() {
-        this.methods = ['rmst', 'joint-model', 'multi-state', 'landmark', 'pseudo-observations'];
+        this.methods = ['rmst'];
     }
 
     /**
@@ -18194,9 +18194,11 @@ class AdvancedSurvivalMethods {
             groupVar = 'treatment',
             timeVar = 'time',
             eventVar = 'event',
-            covariateAdjustment = false,
-            covariates = []
+            covariateAdjustment = false
         } = options;
+        if (covariateAdjustment) {
+            throw new Error('Covariate-adjusted RMST is not implemented. Leave covariateAdjustment off for the unadjusted comparison.');
+        }
 
         // Determine restriction time if not specified
         const tau = restrictionTime || this._selectRestrictionTime(survivalData, timeVar, eventVar);
@@ -18221,12 +18223,6 @@ class AdvancedSurvivalMethods {
         // RMST ratio
         const rmstRatio = rmstByGroup[1].rmst / rmstByGroup[0].rmst;
 
-        // Covariate-adjusted RMST (pseudo-observations approach)
-        let adjustedRMST = null;
-        if (covariateAdjustment) {
-            adjustedRMST = this._adjustedRMST(survivalData, tau, groupVar, covariates, options);
-        }
-
         return {
             method: 'rmst',
             tau,
@@ -18241,207 +18237,12 @@ class AdvancedSurvivalMethods {
                 estimate: rmstRatio,
                 ci95: this._rmstRatioCI(rmstByGroup)
             },
-            adjustedRMST,
             interpretation: this._interpretRMST(rmstDiff, tau),
             advantages: [
                 'No proportional hazards assumption required',
                 'Clinically interpretable (mean survival time)',
                 'Robust to non-proportional hazards',
                 'Suitable for immuno-oncology trials'
-            ]
-        };
-    }
-
-    /**
-     * Joint Model for Longitudinal and Survival Data
-     * Links biomarker trajectory with survival outcome
-     */
-    jointModel(longitudinalData, survivalData, options = {}) {
-        const {
-            biomarkerVar = 'biomarker',
-            timeVar = 'time',
-            survTimeVar = 'survTime',
-            eventVar = 'event',
-            subjectVar = 'id',
-            longitudinalModel = 'linear-mixed',
-            survivalModel = 'cox',
-            association = 'current-value' // 'current-value', 'current-slope', 'cumulative'
-        } = options;
-
-        // Fit longitudinal submodel
-        const longModel = this._fitLongitudinalSubmodel(longitudinalData, biomarkerVar, timeVar, subjectVar, longitudinalModel);
-
-        // Fit survival submodel with association structure
-        const survModel = this._fitSurvivalSubmodel(survivalData, survTimeVar, eventVar, longModel, association);
-
-        // Joint model estimation (approximate EM or Bayesian)
-        const jointParams = this._fitJointModel(longModel, survModel, association);
-
-        // Dynamic predictions
-        const dynamicPredictions = this._calculateDynamicPredictions(jointParams, longitudinalData, options);
-
-        return {
-            method: 'joint-model',
-            longitudinal: {
-                fixedEffects: longModel.fixed,
-                randomEffects: longModel.random,
-                residualVariance: longModel.sigma2
-            },
-            survival: {
-                baselineHazard: survModel.baselineHazard,
-                covariateEffects: survModel.coefficients,
-                associationParameter: jointParams.alpha
-            },
-            association: {
-                type: association,
-                estimate: jointParams.alpha,
-                se: jointParams.alphaSE,
-                interpretation: this._interpretAssociation(jointParams.alpha, association)
-            },
-            dynamicPredictions,
-            modelFit: {
-                logLikelihood: jointParams.logLik,
-                aic: jointParams.aic,
-                dic: jointParams.dic
-            }
-        };
-    }
-
-    /**
-     * Multi-State Model Analysis
-     * For complex disease trajectories
-     */
-    multiStateModel(transitionData, options = {}) {
-        const {
-            states = [],
-            transitions = [], // {from, to}
-            timeVar = 'time',
-            stateVar = 'state',
-            subjectVar = 'id',
-            covariates = [],
-            clockType = 'clock-forward' // 'clock-forward', 'clock-reset'
-        } = options;
-
-        // Define transition matrix
-        const tmat = this._createTransitionMatrix(states, transitions);
-
-        // Estimate transition intensities
-        const intensities = this._estimateTransitionIntensities(transitionData, tmat, covariates, options);
-
-        // Calculate state occupation probabilities
-        const stateProbs = this._calculateStateOccupation(intensities, tmat, options);
-
-        // Expected length of stay in each state
-        const elos = this._calculateELOS(stateProbs, states);
-
-        // Transition probabilities
-        const transProbs = this._calculateTransitionProbabilities(intensities, tmat, options);
-
-        // Covariate effects on transitions
-        const covEffects = this._estimateCovariateEffects(transitionData, tmat, covariates);
-
-        return {
-            method: 'multi-state-model',
-            states,
-            transitionMatrix: tmat,
-            intensities,
-            stateOccupation: stateProbs,
-            expectedLengthOfStay: elos,
-            transitionProbabilities: transProbs,
-            covariateEffects: covEffects,
-            visualization: {
-                stateOccupationPlot: this._generateStateOccupationPlot(stateProbs),
-                transitionDiagram: this._generateTransitionDiagram(tmat, intensities)
-            }
-        };
-    }
-
-    /**
-     * Landmark Analysis
-     * Avoiding immortal time bias
-     */
-    landmarkAnalysis(survivalData, options = {}) {
-        const {
-            landmarkTime,
-            timeVar = 'time',
-            eventVar = 'event',
-            treatmentVar = 'treatment',
-            covariates = [],
-            multiple = false, // Multiple landmark times
-            landmarkTimes = []
-        } = options;
-
-        const landmarks = multiple ? landmarkTimes : [landmarkTime];
-
-        const analyses = landmarks.map(lm => {
-            // Subset to patients alive at landmark
-            const landmarkData = survivalData.filter(d => d[timeVar] >= lm);
-
-            // Shift time origin
-            const shiftedData = landmarkData.map(d => ({
-                ...d,
-                shiftedTime: d[timeVar] - lm
-            }));
-
-            // Fit survival model
-            const model = this._fitCoxModel(shiftedData, 'shiftedTime', eventVar, [treatmentVar, ...covariates]);
-
-            return {
-                landmarkTime: lm,
-                nAtRisk: landmarkData.length,
-                nEvents: landmarkData.filter(d => d[eventVar] === 1).length,
-                hazardRatio: model.coefficients[treatmentVar],
-                hrCI: model.ci[treatmentVar],
-                kmCurves: this._calculateKMFromLandmark(shiftedData, treatmentVar)
-            };
-        });
-
-        return {
-            method: 'landmark-analysis',
-            analyses,
-            avoidsBias: ['Immortal time bias', 'Guarantee time bias'],
-            interpretation: 'Treatment effect among patients alive at landmark time',
-            caution: 'May have reduced power due to patient exclusion'
-        };
-    }
-
-    /**
-     * Pseudo-Observations Analysis
-     * For regression with censored outcomes
-     */
-    pseudoObservations(survivalData, options = {}) {
-        const {
-            timePoints = [],
-            outcome = 'survival', // 'survival', 'rmst', 'cumhazard'
-            timeVar = 'time',
-            eventVar = 'event',
-            covariates = [],
-            link = 'log' // 'log', 'logit', 'identity'
-        } = options;
-
-        // Calculate pseudo-observations at each time point
-        const pseudoObs = timePoints.map(t =>
-            this._calculatePseudoObservations(survivalData, t, outcome, timeVar, eventVar)
-        );
-
-        // Fit GEE model
-        const geeModel = this._fitGEEModel(pseudoObs, covariates, link);
-
-        // Marginal effects
-        const marginalEffects = this._calculateMarginalEffects(geeModel, covariates);
-
-        return {
-            method: 'pseudo-observations',
-            outcome,
-            timePoints,
-            pseudoObservations: pseudoObs,
-            model: geeModel,
-            marginalEffects,
-            covariateEffects: geeModel.coefficients,
-            advantages: [
-                'Standard regression techniques applicable',
-                'Handles competing risks',
-                'No parametric assumptions'
             ]
         };
     }
@@ -18504,12 +18305,6 @@ class AdvancedSurvivalMethods {
         return AlmTail.pnormUpper(-x);
     }
 
-    _erf(x) {
-        const t = 1 / (1 + 0.5 * Math.abs(x));
-        const tau = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * 0.37409196));
-        return x >= 0 ? 1 - tau : tau - 1;
-    }
-
     _rmstRatioCI(groups) {
         // Delta method on the log scale, as survRM2::rmst2
         const logRatio = Math.log(groups[1].rmst / groups[0].rmst);
@@ -18518,94 +18313,8 @@ class AdvancedSurvivalMethods {
         return [Math.exp(logRatio - z * se), Math.exp(logRatio + z * se)];
     }
 
-    _adjustedRMST(data, tau, groupVar, covariates, options) {
-        return { adjusted: true, difference: 0.5, se: 0.15 };
-    }
-
     _interpretRMST(diff, tau) {
         return `Over ${tau} months, treatment extends mean survival by ${diff.toFixed(2)} months`;
-    }
-
-    _fitLongitudinalSubmodel(data, biomarkerVar, timeVar, subjectVar, model) {
-        return { fixed: { intercept: 5, slope: -0.1 }, random: { intercept: 1, slope: 0.02 }, sigma2: 0.5 };
-    }
-
-    _fitSurvivalSubmodel(data, timeVar, eventVar, longModel, association) {
-        return { baselineHazard: 0.01, coefficients: {} };
-    }
-
-    _fitJointModel(longModel, survModel, association) {
-        return { alpha: -0.15, alphaSE: 0.03, logLik: -500, aic: 1010, dic: 1015 };
-    }
-
-    _calculateDynamicPredictions(params, data, options) {
-        return { predictions: [], auc: 0.78 };
-    }
-
-    _interpretAssociation(alpha, type) {
-        return `Each unit increase in biomarker associated with ${(Math.exp(alpha) - 1) * 100}% change in hazard`;
-    }
-
-    _createTransitionMatrix(states, transitions) {
-        const n = states.length;
-        const tmat = Array(n).fill(null).map(() => Array(n).fill(0));
-        transitions.forEach((t, i) => {
-            const from = states.indexOf(t.from);
-            const to = states.indexOf(t.to);
-            if (from >= 0 && to >= 0) tmat[from][to] = i + 1;
-        });
-        return tmat;
-    }
-
-    _estimateTransitionIntensities(data, tmat, covariates, options) {
-        return { baseRates: [0.1, 0.05, 0.02] };
-    }
-
-    _calculateStateOccupation(intensities, tmat, options) {
-        return { times: [0, 1, 2, 5], probabilities: {} };
-    }
-
-    _calculateELOS(probs, states) {
-        return states.reduce((e, s, i) => ({ ...e, [s]: 2 + (i + 1) * 3 / Math.max(states.length, 1) }), {}); // STUB: requires multi-state model integration for real implementation
-    }
-
-    _calculateTransitionProbabilities(intensities, tmat, options) {
-        return {};
-    }
-
-    _estimateCovariateEffects(data, tmat, covariates) {
-        return {};
-    }
-
-    _generateStateOccupationPlot(probs) {
-        return { type: 'stacked-area', data: probs };
-    }
-
-    _generateTransitionDiagram(tmat, intensities) {
-        return { type: 'network', nodes: [], edges: [] };
-    }
-
-    _fitCoxModel(data, timeVar, eventVar, covariates) {
-        return {
-            coefficients: covariates.reduce((c, v, i) => ({ ...c, [v]: (i + 1) * 0.5 / Math.max(covariates.length, 1) }), {}), // STUB: requires Cox partial likelihood for real implementation
-            ci: covariates.reduce((c, v) => ({ ...c, [v]: [0.8, 1.2] }), {})
-        };
-    }
-
-    _calculateKMFromLandmark(data, treatmentVar) {
-        return { treated: [], control: [] };
-    }
-
-    _calculatePseudoObservations(data, t, outcome, timeVar, eventVar) {
-        return data.map((d, i) => ({ ...d, pseudo: (i + 1) / (data.length + 1) })); // STUB: requires jackknife pseudo-observation calculation for real implementation
-    }
-
-    _fitGEEModel(pseudoObs, covariates, link) {
-        return { coefficients: covariates.reduce((c, v) => ({ ...c, [v]: 0.1 }), {}) };
-    }
-
-    _calculateMarginalEffects(model, covariates) {
-        return covariates.reduce((m, v) => ({ ...m, [v]: 0.05 }), {});
     }
 
     _normalQuantile(p) {

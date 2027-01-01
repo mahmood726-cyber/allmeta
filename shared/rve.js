@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only
  * Ported in part or in full from: robumeta 2.1 (GPL-2 only).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* shared/rve.js — Robust Variance Estimation (Hedges, Tipton, Johnson 2010)
  *
@@ -39,7 +39,7 @@
  * is binary64 (e.g. macOS arm64) R's sum()/mean() round differently, and under
  * a non-C collation R orders character cluster labels differently, so results
  * there can differ from this engine at the 1e-9 level.
- * CR2 needs shared/rve-eigen.js (R's LAPACK DSYEVR/DGEEV via WebAssembly).
+ * CR2 needs shared/rve-eigen.js (LAPACK's DSYEVR/DGEEV, which R calls, via WebAssembly).
  * Browser checks: hub/shared/tests/rve-meta-wasm-render.spec.mjs (rendered
  * page, multi-row clusters, R fixture) and rve-meta-cr2-parity.spec.mjs.
  *
@@ -127,7 +127,7 @@
   }
 
   // Symmetric eigendecomposition via cyclic Jacobi rotations (Numerical Recipes
-  // formulation). Not used by the CR2 fit (which calls R's LAPACK through
+  // formulation). Not used by the CR2 fit (which calls LAPACK through
   // rve-eigen.js); kept for rve-extras.js's condition number. Returns
   // { values: [...], vectors } where vectors[i][c] is component i of eigvec c.
   function symEig(Ain) {
@@ -838,9 +838,9 @@
     var Q = 0;
     for (var i = 0; i < k; i++) Q += w[i] * (yi[i] - muFE) * (yi[i] - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
+    var denom = /* dl-scale:96ba47c277 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
     if (denom <= 1e-12) return 0;
-    return Math.max(0, (Q - (k - 1)) / denom);
+    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (k - 1)) / denom));
   }
 
   // ----- Inference --------------------------------------------------------

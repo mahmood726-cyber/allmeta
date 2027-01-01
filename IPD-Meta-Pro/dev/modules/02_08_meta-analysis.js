@@ -16,7 +16,7 @@ const MetaAnalysis = {
  }
 
  const sumW2 = weights.reduce((a, b) => a + b * b, 0);
- const C = sumW > 0 ? (sumW - sumW2 / sumW) : 0;
+ const C = sumW > 0 ? (/* dl-scale:89414e1019 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)) : 0;
  const df = Math.max(0, effects.length - 1);
  const pQ = df > 0 ? (1 - Stats.chiSquareCDF(Q, df)) : 1;
  const I2Q = (df > 0 && Q > df && Q > 0) ? Math.max(0, 100 * (Q - df) / Q) : 0;
@@ -82,7 +82,7 @@ const MetaAnalysis = {
  const vTilde = fe.df / fe.C;
  if (vTilde > 0) {
  I2 = 100 * tau2Safe / (tau2Safe + vTilde);
- H2 = 1 / Math.max(MetaAnalysis.MIN_VARIANCE, 1 - I2 / 100);
+ H2 = 1 + tau2Safe / vTilde; // Avoid rounding I2 near 100% and an artificial upper cap.
  }
  }
 
@@ -154,7 +154,7 @@ const MetaAnalysis = {
  yPPy += py * py;
  }
 
- const traceP = sumW - sumW2 / sumW;
+ const traceP = /* dl-scale:984487c337 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
  const tracePP = sumW2 - (2 * sumW3) / sumW + (sumW2 * sumW2) / (sumW * sumW);
 
  return { weights, sumW, sumW2, pooled, rss, yPPy, traceP, tracePP };
@@ -176,7 +176,7 @@ const MetaAnalysis = {
  let tau2 = MetaAnalysis._estimateTau2HE(effects, variances);
  tau2 = Math.max(tau2Min, tau2);
 
- let change = threshold + 1;
+ let change = Infinity; // Always evaluate one update before testing convergence.
  let iter = 0;
 
  while (change > threshold) {

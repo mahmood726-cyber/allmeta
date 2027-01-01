@@ -1,5 +1,5 @@
 // DTA package register (24 Dec 2026), lane B: bamdit 3.6.0 rows B1-B21.
-// No allmeta page ports bamdit (a Bayesian bivariate model fitted by JAGS). These pins cover the ANALOGUES on the
+// No Ahmadmeta page ports bamdit (a Bayesian bivariate model fitted by JAGS). These pins cover the ANALOGUES on the
 // pages that do the same job by maximum likelihood: the summary ROC curves, their AUC, and the confidence and
 // prediction regions of shared/dta-bivariate.js (dta-sroc, hsroc, HTA), dta-sroc/plus.js and shared/dta-glmm.js.
 // Expected values are formulas written here; nothing is taken from the page's own output as truth.

@@ -86,7 +86,7 @@
   <script src="../shared/ma-studies-v1.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>RCT Extractor <span id="demo-badge" role="status" aria-live="polite">DEMO</span></h1>
@@ -610,6 +610,8 @@
           nativeNote.style.display = "none";
           if (apiErr) resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Extractor error: ${esc(apiErr)}</td></tr>`;
         }
+        // A ratio written with a minus sign is not turned positive: say what was left out, whichever engine ran.
+        (nativeExt.refused || []).forEach(msg => resBody.insertAdjacentHTML("beforeend", `<tr class="refused"><td colspan="7" style="color:var(--err)">${esc(msg)}</td></tr>`));
       } catch (err) {
         dropResults();
         resBody.innerHTML = `<tr><td colspan="7" style="color:var(--err)">Error: ${esc(err.message)}</td></tr>`;
@@ -635,7 +637,8 @@
       const blocks = res.outcomes.map(o => {
         const rows = (o.groups || []).map(g => `<tr><td>${esc(g.group)}</td><td>${esc(g.value ?? "—")}</td><td>${g.lower != null || g.upper != null ? esc((g.lower ?? "?") + " to " + (g.upper ?? "?")) : "—"}</td></tr>`).join("");
         const meta = [o.type, o.paramType, o.unit, o.timeFrame].filter(Boolean).map(esc).join(" · ");
-        return `<div style="margin:0.5rem 0"><strong>${esc(o.title)}</strong>${meta ? ` <span style="color:var(--muted); font-size:0.76rem">${meta}</span>` : ""}` +
+        const warn = (o.warnings || []).map(w => `<p class="ctgov-warn" style="color:var(--err); font-size:0.8rem; margin:0.2rem 0">${esc(w)}</p>`).join("");
+        return `<div style="margin:0.5rem 0"><strong>${esc(o.title)}</strong>${warn}${meta ? ` <span style="color:var(--muted); font-size:0.76rem">${meta}</span>` : ""}` +
           `<table style="margin-top:0.3rem"><thead><tr><th>Arm</th><th>Value</th><th>CI</th></tr></thead><tbody>${rows || `<tr><td colspan="3" style="color:var(--muted)">no per-arm measurements</td></tr>`}</tbody></table></div>`;
       }).join("");
       ctgovOut.innerHTML = head + blocks;

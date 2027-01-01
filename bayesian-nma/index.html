@@ -61,7 +61,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Network Meta-Analysis — contrast-based, with SUCRA</h1>
     <p>Fit a consistency model over contrasts via weighted least squares. Treatment rankings and SUCRA come from the multivariate-normal (flat-prior approximation) posterior of the fitted effects, computed exactly: no random draws, so the same data always give the same ranking. This quick analysis is not a full MCMC; for the full Bayesian model fitted to the data of each arm (as R's gemtc with JAGS) use the <a href="#alm-mcmc">MCMC panel below</a>. <strong>Two-arm contrasts only:</strong> each row is treated independently, so multi-arm trials (correlated contrasts that share a common arm) are not modelled — their shared-arm correlation (τ²/2) is ignored; interpret multi-arm networks with caution.</p>
@@ -281,7 +281,7 @@ A, B, -0.32, 0.08</textarea>
       // Refit with random-effects weights
       const wRE = rows.map(r => 1 / (r.se * r.se + tau2));
       const res2 = fit(wRE);
-      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: Q > df ? 100 * (Q - df) / Q : 0 };
+      return { beta: res2.beta, cov: res2.cov, trts, refTrt, tau2, I2: df > 0 && Q > df ? 100 * (Q - df) / Q : 0 };   // df = 0 (a tree): Q is rounding residue, no heterogeneity information
     }
 
     // --- exact ranking under the multivariate-normal posterior ---
@@ -418,11 +418,13 @@ A, B, -0.32, 0.08</textarea>
       drawNetwork(rows, fit.trts);
 
       const summaryEl = document.getElementById("fit-summary");
-      if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
+      // With no repeated comparison and no loop (df = 0) there is nothing to estimate heterogeneity from.
+      const noHet = rows.length <= fit.trts.length - 1;
+      if (summaryEl) summaryEl.innerHTML = noHet ? `<strong>Fit:</strong> τ² and I² cannot be estimated: no comparison is repeated and there is no loop. The analysis takes τ² as 0, so it treats heterogeneity as absent and overstates certainty.` : `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.` + (fit.tau2 === 0 ? ` <strong>τ² is 0</strong> (the DerSimonian–Laird estimate sits at its boundary), so this ranking treats heterogeneity as absent; with few trials that overstates certainty. The <a href="#alm-mcmc">MCMC panel</a> averages over τ² and can rank differently.` : "");
       body.innerHTML = __bodyParts.join("");
       _lastBNMA = { _schema: "bayesian-nma-results-v1", reference: fit.refTrt, direction: direction,
         parse_warnings: parsed.warnings.map(w => ({ line: w.line, reason: w.reason })),
-        n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
+        n_contrasts: rows.length, tau2: noHet ? null : fit.tau2, I2: noHet ? null : fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
         sucra: ranked.map(r => ({ treatment: r.t, sucra_pct: Math.round(r.sucra * 1000) / 10 })) };

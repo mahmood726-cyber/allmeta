@@ -81,7 +81,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Citation Dedup</h1>
     <p>Given a list of citations, flag likely duplicates via DOI match, normalized title similarity (trigram Jaccard), first-author surname, and year. Export the cleaned set as CSV. Everything runs in your browser.</p>
@@ -368,6 +368,18 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"], ["|", "pipe-delimited"]]) {
           const names = first.split(sep).map(c => c.toLowerCase().replace(/\s+/g, " ").trim().replace(/^"|"$/g, ""));
           if (names.length > 1 && CSV_HEADER_ALIASES.title.some(a => names.includes(a))) { what = name; break; }
+        }
+      }
+      // A header in another language has no title column by name ("id;Titel;Autoren;Jahr"). It is refused only when the first
+      // line is plainly a header row: split at ';', a tab or '|' outside quotes, every cell is a known heading. Anything else
+      // is read as before, since a headerless comma file may hold those characters in a title or an author list.
+      if (!what && rows.length && !csvHeaderMap(rows[0])) {
+        const known = new Set(["titel", "autor", "autoren", "jahr", "zeitschrift"].concat(...Object.values(CSV_HEADER_ALIASES)));
+        for (const [sep, name] of [[";", "semicolon-delimited"], ["\t", "tab-delimited"], ["|", "pipe-delimited"]]) {
+          const cells = first.split(new RegExp("[" + sep + "](?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)"))
+            .map(c => c.trim().replace(/^"|"$/g, "").toLowerCase().trim());
+          while (cells.length && !cells[cells.length - 1]) cells.pop();
+          if (cells.length >= 3 && cells.every(c => known.has(c))) { what = name; break; }
         }
       }
       if (what) throw new RangeError("This looks like " + what + " text, but only comma-separated text with a title column " +
@@ -877,8 +889,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       render();
     });
 
+    // Made-up records: 1 and 2 have nearly the same title, 3 and 4 the same DOI, 5 and 6 have no duplicate.
+    const DEMO = `id,title,authors,year,journal,doi
+D001,Morning walking and sleep quality in older adults: a randomised trial,Example A; Sample B,2021,Journal of Made-up Trials,
+D002,Morning walking and sleep quality in older adults: a randomized trial,Example A,2021,J Made-up Trials,
+D003,Evening tea for mild tension headache,Placeholder C,2019,Invented Medicine,10.5555/demo.0003
+D004,Evening tea in mild tension headache: main results,Placeholder C,2019,Invented Med,10.5555/demo.0003
+D005,Text reminders for blood pressure tablets,Specimen D,2022,Journal of Made-up Trials,10.5555/demo.0005
+D006,School gardens and vegetable intake in children,Instance E,2020,Invented Medicine,10.5555/demo.0006`;
     document.getElementById("btn-demo").addEventListener("click", () => {
-      // Already has demo text; just run
+      const box = document.getElementById("input"), typed = box.value.trim();
+      if (typed && typed !== DEMO && !confirm("Replace the citations in the box with the demo records? Your own text and its results will be lost.")) return;
+      document.getElementById("format").value = "csv";
+      box.value = DEMO;
       document.getElementById("btn-run").click();
     });
 

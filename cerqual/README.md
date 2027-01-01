@@ -4,4 +4,4 @@ Browser-only tool for rating confidence in evidence from reviews of qualitative 
 
 Live: https://mahmood726-cyber.github.io/allmeta/cerqual/
 
-Source: part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Source: part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.

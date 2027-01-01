@@ -92,6 +92,7 @@
       });
     }
   </script>
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/stats-qt.js"></script>
@@ -105,7 +106,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>WebR Validator — browser vs R (metafor)</h1>
     <p>Validate the pooled estimate, τ², I², and Q from the browser against R's <code>metafor::rma</code>. Two paths: (1) run <strong>WebR</strong> directly in this tab (~30 MB one-time download) or (2) export an R script, run in your local R, paste the output back. Either path produces a signed TruthCert-style receipt.</p>
@@ -259,6 +260,7 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies=[], warnings=[];
       let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
@@ -432,7 +434,11 @@
 
         else {
           const diff = Math.abs(b - rv);
-          if (diff <= tol * unit(k)) { status = "✓"; cls = "match"; }
+          // HK can collapse to zero for identical effects. Allow roundoff in the effect's
+          // units without introducing an absolute floor that hides tiny genuine discrepancies.
+          const roundoff = ["estimate", "se", "ci_lb", "ci_ub", "pi_lb", "pi_ub"].includes(k)
+            ? 32 * Number.EPSILON * Math.max(Math.abs(browser.estimate), Math.abs(b), Math.abs(rv)) : 0;
+          if (diff <= tol * unit(k) + roundoff) { status = "✓"; cls = "match"; }
           else { status = "✗ Δ=" + diff.toExponential(2); cls = "mismatch"; allMatch = false; }
         }
         rows.push({ k, b, r: rv, status, cls });

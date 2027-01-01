@@ -72,6 +72,7 @@
     .file-input-hidden { display:none; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -82,7 +83,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>MA Workbench — one paste, full analysis</h1>
     <p>Paste studies once. Forest, funnel, heterogeneity, TSA, and pooled estimate render live as mini-previews. Every tile deep-links into its dedicated app. One click exports a single self-contained HTML report.</p>
@@ -125,7 +126,7 @@
         <button type="button" id="btn-load-bus">↓ Load from bus</button>
         <button type="button" id="btn-verify-in-r" title="Push the current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser.">Verify in R</button>
         <button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — a peer reviewer with your signing key can re-verify it offline.">TruthCert receipt</button>
-        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps).">🔑 Key</button>
+        <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps).">🔑 Key</button>
         <button type="button" id="btn-report">Download full HTML report</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-reset">Reset</button>
@@ -191,6 +192,7 @@
     const COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies=[], warnings=[];
       const lines = String(text||"").split(/\r?\n/);
       const numLike = t => /^[+\-\u2212.]?\d/.test(t);
@@ -280,9 +282,9 @@
       const I2 = df > 0 ? Math.max(0, 100 * (Q0 - df) / Q0) : 0;
       let I2tau = 0;
       if (df > 0) {
-        let sw = 0, sw2 = 0;
-        for (const s of studies) { const w = 1 / s.v; sw += w; sw2 += w * w; }
-        const s2 = df * sw / (sw * sw - sw2);
+        let sw = 0, cross = 0;
+        for (const s of studies) { const w = 1 / s.v; cross += w * sw; sw += w; }
+        const s2 = df / (2 * (cross / sw));
         I2tau = (tau2 + s2) > 0 ? 100 * tau2 / (tau2 + s2) : 0;
       }
       // Q-profile (Viechtbauer 2007) 95% CI for I²/τ² via the shared module.
@@ -735,5 +737,6 @@
   });
 })();
 </script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

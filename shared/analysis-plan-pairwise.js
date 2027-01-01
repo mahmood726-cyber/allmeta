@@ -23,8 +23,8 @@
     var used = {}, out = []; Object.keys(det.mapping).forEach(function (r) { if (r !== "year") used[det.mapping[r]] = true; });
     table.headers.forEach(function (h, j) {
       if (used[j] || U.blank(h)) return;
-      var v = table.rows.map(function (r) { return r[j]; }).filter(function (x) { return !U.blank(x); }); if (v.length < 4) return;
-      var n = {}; v.forEach(function (x) { x = String(x).trim(); n[x] = (n[x] || 0) + 1; });
+      var v = U.labels(table.rows.map(function (r) { return r[j]; })).of.filter(function (x) { return x !== null; }); if (v.length < 4) return;
+      var n = Object.create(null); v.forEach(function (x) { n[x] = (n[x] || 0) + 1; });
       var lev = Object.keys(n), numeric = v.every(function (x) { return isFinite(U.toNum(x)); }), big = lev.filter(function (l) { return n[l] >= 2; });
       if (numeric && lev.length >= 3 && !(lev.length <= 4 && lev.every(function (l) { return n[l] >= 3; }))) out.push({ index: j, name: String(h).trim(), kind: "number", filled: v.length, year: det.mapping.year === j });
       else if (lev.length >= 2 && lev.length <= Math.max(2, v.length / 2) && big.length >= 2) out.push({ index: j, name: String(h).trim(), kind: "group", filled: v.length, groups: lev.length, usable: big.length });
@@ -34,6 +34,7 @@
   function design(table, det, measure) {
     var fx = A().toEffects(table, det, { measure: measure });
     var d = { type: det.type, measure: fx.measure, scale: fx.scale, k: fx.studies.length, dropped: fx.dropped.length, moderators: moderators(table, det), year: null, zeroShare: 0, doubleZero: 0 };
+    if (A().independenceText(fx.studies)) d.countText = A().countText(fx.studies);
     d.moderators.forEach(function (m) { if (m.year) d.year = m.name; });
     if (det.type === "binary" && d.k) {
       d.zeroShare = fx.studies.filter(function (s) { return s.zero; }).length / d.k;
@@ -56,6 +57,8 @@
     }
     return { mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, hk: hk, k: y.length };
   }
+  // The estimator chosen for the pooled effect; REML where that has none, because a common effect leaves the spread out.
+  function spread(c) { var o = c.get("main"); return o.model === "common" ? "REML" : o.estimator; }
   function rOpts(o) { return U.rStr(o.model === "common" ? "FE" : o.estimator) + ", " + U.rStr(o.ci); }
   function settings(o) { return o.model === "common" ? "common-effect model" : (o.estimator + ", " + ({ cochrane: "Cochrane interval rule", hk: "Hartung-Knapp", floor: "Hartung-Knapp with floor", wald: "Wald interval" })[o.ci]); }
   function lm(y, x, w) { // weighted straight line; the t test of the slope and the intercept (R: summary(lm(y ~ x, weights = w)))
@@ -73,13 +76,14 @@
   function checks(prefix, r) { return [[prefix + "estimate", r + "$b"], [prefix + "lower", r + "$ci.lb"], [prefix + "upper", r + "$ci.ub"]]; }
   // The analyses that repeat "Pooled effect" say nothing about another main analysis (counts pooled directly, or Bayesian).
   function aside(c) { var i = c.plan.primary === "main" ? null : P.item(c.plan, c.plan.primary); return i ? ["These numbers repeat the analysis \"Pooled effect\", not the main analysis (" + i.title + "). They do not show whether the main analysis would change."] : []; }
-  function ten(d) { return d.k + " of the 10 studies usually asked for"; }
+  function count(d) { return d.countText || plural(d.k, "study"); }
+  function ten(d) { return d.countText ? d.countText + "; the usual threshold is 10 independent studies" : d.k + " of the 10 studies usually asked for"; }
   function sideWords(p) { return p < 0.05 ? "a difference larger than chance would easily give" : "no clear difference"; }
 
   // ---------- analyses ----------
   var main = {
     id: "main", group: "Main result", title: "Pooled effect", what: "One average effect across the studies, with its interval and where a new study would be expected to fall.",
-    advice: function (d) { return d.k < 2 ? { state: "no", why: "Needs at least two usable studies." } : { state: "on", why: d.k + " studies measure the same thing, so they can be averaged." }; },
+    advice: function (d) { return d.k < 2 ? { state: "no", why: "Needs at least two usable studies." } : { state: "on", why: d.countText ? count(d) + ". The pooled figure treats the rows as independent." : d.k + " studies measure the same thing, so they can be averaged." }; },
     options: function (d) {
       var o = [], M = d.type === "binary" ? [["OR", "Odds ratio"], ["RR", "Risk ratio"], ["RD", "Risk difference"]] : d.type === "continuous" ? [["SMD", "Standardised difference (Hedges' g)"], ["MD", "Mean difference"]] : null;
       if (M) o.push({ id: "measure", label: "Effect measure", choices: M, value: d.measure, why: d.type === "binary" ? "The page's setting. Risk ratios are easier to read; odds ratios fit more kinds of data." : "Choose the mean difference if every study used the same scale." });
@@ -93,7 +97,8 @@
       var f = pool(c.y, c.v, o), sc = c.scale, n = U.nullValue(sc), n0 = nums("", f), out = { est: [{ label: "Pooled effect", mu: f.mu, lo: f.lo, hi: f.hi }], say: [], nums: n0, fit: f, warn: [] };
       n0.tau2 = f.tau2; if (o.model !== "common") n0.I2 = f.I2;
       var sd = U.side(f, sc);
-      out.say.push("Pooled " + c.name + " " + U.ci(f, sc) + " from " + f.k + " studies (" + settings(o) + (o.model !== "common" && o.ci === "cochrane" ? ": " + (f.hk ? "Hartung-Knapp used" : "Wald used, because " + (f.k === 2 ? "there are two studies" : "tau-squared is 0")) : "") + ")." + (sd === null ? "" : sd === 0 ? " The interval includes " + n + " (no effect), which does not show that there is none." : " The interval excludes " + n + " (no effect)."));
+      out.say.push("Pooled " + c.name + " " + U.ci(f, sc) + " from " + A().countText(c.S) + " (" + settings(o) + (o.model !== "common" && o.ci === "cochrane" ? ": " + (f.hk ? "Hartung-Knapp used" : "Wald used, because " + (f.k === 2 ? (c.plan.design.countText ? "there are two effect rows" : "there are two studies") : "tau-squared is 0")) : "") + ")." + (sd === null ? "" : sd === 0 ? " The interval includes " + n + " (no effect), which does not show that there is none." : " The interval excludes " + n + " (no effect)."));
+      if (A().independenceText(c.S)) out.say.push(A().independenceText(c.S));
       if (o.model !== "common" && o.pi === "yes" && f.k > 2) { var p = MA().predictionInterval({ mu: f.mu, se: f.se, tau2: f.tau2, k: f.k }); n0["prediction lower"] = p.lo; n0["prediction upper"] = p.hi; out.pi = p; out.say.push("95% prediction interval " + fmt(U.back(p.lo, sc)) + " to " + fmt(U.back(p.hi, sc)) + ": the range expected for the true effect in a new study."); }
       if (o.model === "common") out.warn.push("A common-effect model assumes every study estimates the same effect; the interval leaves out differences between studies.");
       out.studies = c.S; return out;
@@ -104,15 +109,15 @@
 
   var het = {
     id: "het", group: "How much do the studies differ?", title: "Heterogeneity", what: "How far the true effects spread, with an interval for that spread.",
-    advice: function (d) { return d.k < 3 ? { state: "no", why: "Needs at least three studies." } : { state: "on", why: d.k < 5 ? "Always reported; with " + d.k + " studies expect a very wide interval." : "Always reported next to a pooled effect." }; },
+    advice: function (d) { return d.k < 3 ? { state: "no", why: "Needs at least three studies." } : { state: "on", why: d.k < 5 ? "Always reported; with " + count(d) + " expect a very wide interval." : "Always reported next to a pooled effect." }; },
     run: function (c) {
-      var o = c.get("main"), f = MA().pool(c.y, c.v, { method: "REML" }), q = dep("AlmHetCI", "heterogeneity-ci.js").qProfileCI(c.S.map(function (s) { return { est: s.yi, v: s.vi }; })), p = T().pchisqUpper(f.Q, c.k - 1);
+      var o = c.get("main"), est = spread(c), f = MA().pool(c.y, c.v, { method: est }), q = dep("AlmHetCI", "heterogeneity-ci.js").qProfileCI(c.S.map(function (s) { return { est: s.yi, v: s.vi }; })), p = T().pchisqUpper(f.Q, c.k - 1);
       return { nums: { Q: f.Q, "p of Q": p, tau2: f.tau2, "tau2 lower": q.tau2Lo, "tau2 upper": q.tau2Hi, I2: f.I2, "I2 lower": q.I2Lo, "I2 upper": q.I2Hi }, head: ["", "Estimate", "95% interval"],
-        rows: [["tau (SD of true effects" + (c.scale === "log" ? ", log scale" : "") + ")", fmt(Math.sqrt(f.tau2)), fmt(Math.sqrt(q.tau2Lo)) + " to " + fmt(Math.sqrt(q.tau2Hi))], ["I-squared (share of the variation not due to chance)", fmt(f.I2, 0) + "%", fmt(q.I2Lo, 0) + "% to " + fmt(q.I2Hi, 0) + "%"], ["Q test", fmt(f.Q) + " on " + (c.k - 1) + " df", "p " + fmtP(p).replace(/^(\d)/, "= $1")]],
-        say: ["The true effects are estimated to vary with a standard deviation of " + fmt(Math.sqrt(f.tau2)) + (c.scale === "log" ? " on the log scale" : "") + "; the data are compatible with anything from " + fmt(Math.sqrt(q.tau2Lo)) + " to " + fmt(Math.sqrt(q.tau2Hi)) + "."].concat(o.model === "common" ? ["The main analysis uses a common-effect model, which ignores this spread."] : []) };
+        rows: [["tau (SD of true effects" + (c.scale === "log" ? ", log scale" : "") + "; " + est + ")", fmt(Math.sqrt(f.tau2)), fmt(Math.sqrt(q.tau2Lo)) + " to " + fmt(Math.sqrt(q.tau2Hi))], ["I-squared (share of the variation not due to chance; " + est + ")", fmt(f.I2, 0) + "%", fmt(q.I2Lo, 0) + "% to " + fmt(q.I2Hi, 0) + "%"], ["Q test", fmt(f.Q) + " on " + (c.k - 1) + " df", "p " + fmtP(p).replace(/^(\d)/, "= $1")]],
+        say: ["The true effects are estimated to vary with a standard deviation of " + fmt(Math.sqrt(f.tau2)) + (c.scale === "log" ? " on the log scale" : "") + " (" + est + "); the data are compatible with anything from " + fmt(Math.sqrt(q.tau2Lo)) + " to " + fmt(Math.sqrt(q.tau2Hi)) + "."].concat(o.model === "common" ? ["The main analysis uses a common-effect model, which ignores this spread."] : []) };
     },
-    r: function () { return { code: ["r <- fit(yi, vi, \"REML\", \"wald\")", "q <- confint(r, control = list(tol = 1e-12, maxiter = 10000, tau2.max = 1e4 * max(vi, var(yi))))$random"], checks: [["Q", "r$QE"], ["p of Q", "r$QEp"], ["tau2", "r$tau2"], ["tau2 lower", "q[\"tau^2\", \"ci.lb\"]"], ["tau2 upper", "q[\"tau^2\", \"ci.ub\"]"], ["I2", "r$I2", "1e-4"], ["I2 lower", "q[\"I^2(%)\", \"ci.lb\"]", "1e-4"], ["I2 upper", "q[\"I^2(%)\", \"ci.ub\"]", "1e-4"]] }; },
-    text: function () { return "Heterogeneity: tau-squared (REML) and I-squared with Q-profile intervals, and Cochran's Q."; }
+    r: function (c) { return { code: ["r <- fit(yi, vi, \"" + spread(c) + "\", \"wald\")", "q <- confint(r, control = list(tol = 1e-12, maxiter = 10000, tau2.max = 1e4 * max(vi, var(yi))))$random"], checks: [["Q", "r$QE"], ["p of Q", "r$QEp"], ["tau2", "r$tau2"], ["tau2 lower", "q[\"tau^2\", \"ci.lb\"]"], ["tau2 upper", "q[\"tau^2\", \"ci.ub\"]"], ["I2", "r$I2", "1e-4"], ["I2 lower", "q[\"I^2(%)\", \"ci.lb\"]", "1e-4"], ["I2 upper", "q[\"I^2(%)\", \"ci.ub\"]", "1e-4"]] }; },
+    text: function (o, c) { return "Heterogeneity: tau-squared (" + spread(c) + ") and I-squared with Q-profile intervals, and Cochran's Q."; }
   };
 
   var bayes = {
@@ -120,7 +125,7 @@
     advice: function (d) {
       if (d.k < 2) return { state: "no", why: "Needs at least two usable studies." };
       if (d.scale === "identity" && d.measure !== "SMD") return { state: "caution", why: "The prior must fit the units of your effect; the choices offered suit ratios and standardised differences. Tick it only if they fit." };
-      return d.k < 5 ? { state: "on", why: "With " + d.k + " studies the data say little about how much studies differ, so a prior for it helps." } : { state: "off", why: "With " + d.k + " studies the prior matters less; useful as a check." };
+      return d.k < 5 ? { state: "on", why: "With " + count(d) + " the data say little about how much studies differ, so a prior for it helps." } : { state: "off", why: "With " + count(d) + " the prior matters less; useful as a check." };
     },
     options: function (d) { var v = d.scale === "fisher" ? 0.25 : 0.5; return [{ id: "scale", label: "Prior for the spread (half-normal)", choices: [[0.1, "scale 0.1 (small differences)"], [0.25, "scale 0.25"], [0.5, "scale 0.5 (small to large differences)"], [1, "scale 1 (also very large)"]], value: v, why: "The between-study SD gets a half-normal prior; the average effect gets a flat one." }]; },
     run: function (c, o) { var f = dep("AlmPriorSens", "prior-sensitivity.js").fit(c.y, c.v, { family: "halfNormal", scale: o.scale }); if (!f.ok) throw new Error(f.error);
@@ -157,7 +162,7 @@
       return d.zeroShare >= 0.25 ? { state: "on", why: Math.round(100 * d.zeroShare) + "% of the studies have an empty cell. Adding 0.5 to those would drive the usual result." } : d.zeroShare > 0 ? { state: "on", why: "Some studies have an empty cell; this shows whether adding 0.5 to them mattered." } : { state: "off", why: "No study has an empty cell, so nothing was added to the counts." }; },
     options: function () { return [{ id: "method", label: "Method", choices: [["mh", "Mantel-Haenszel, no correction"], ["peto", "Peto odds ratio"]], value: "mh", why: "Peto suits very rare events with arms of similar size and modest effects; it can mislead otherwise." }]; },
     run: function (c, o) { var f = mh(c, o.method), n = o.method === "peto" ? "Peto odds ratio" : "Mantel-Haenszel " + c.name; if (!isFinite(f.se)) throw new Error("No usable counts.");
-      return { est: [{ label: n, mu: f.mu, lo: f.lo, hi: f.hi }], nums: nums("", f), say: [n + " " + U.ci(f, c.scale) + ", without adding anything to empty cells. This is a common-effect method."].concat(c.plan.design.doubleZero && c.measure !== "RD" ? [plural(c.plan.design.doubleZero, "study") + " with no events in either arm " + (c.plan.design.doubleZero === 1 ? "adds" : "add") + " nothing to it."] : []) }; },
+      return { est: [{ label: n, mu: f.mu, lo: f.lo, hi: f.hi }], nums: nums("", f), say: [n + " " + U.ci(f, c.scale) + ", without adding anything to empty cells. This is a common-effect method."].concat(c.plan.design.doubleZero && c.measure !== "RD" ? [plural(c.plan.design.doubleZero, c.plan.design.countText ? "effect row" : "study") + " with no events in either arm " + (c.plan.design.doubleZero === 1 ? "adds" : "add") + " nothing to it."] : []) }; },
     r: function (c, o) { return { code: ["r <- " + (o.method === "peto" ? "rma.peto(ai = ai, n1i = n1i, ci = ci, n2i = n2i)" : "rma.mh(measure = \"" + c.measure + "\", ai = ai, n1i = n1i, ci = ci, n2i = n2i, correct = FALSE)")], checks: checks("", "r") }; },
     text: function (o) { return o.method === "peto" ? "The Peto odds ratio, without continuity corrections." : "A Mantel-Haenszel analysis without continuity corrections."; }
   };
@@ -190,7 +195,7 @@
     id: "measures", group: "Does the answer depend on one choice or one study?", title: "Other effect measures", what: "The same data as odds ratio, risk ratio and risk difference (or standardised and plain mean difference).",
     advice: function (d) { return d.k < 2 || (d.type !== "binary" && d.type !== "continuous") ? { state: "no", why: d.k < 2 ? "Needs at least two usable studies." : "Only possible when the numbers of each arm are given." } : { state: d.type === "binary" ? "on" : "off", why: d.type === "binary" ? "Relative and absolute effects can look different; both are worth reporting." : "The plain mean difference only makes sense if every study used the same scale." }; },
     run: function (c) {
-      var o = c.get("main"), n = {}, rows = (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).map(function (m) { var fx = A().toEffects(c.table, c.det, { measure: m }), f = pool(fx.studies.map(function (s) { return s.yi; }), fx.studies.map(function (s) { return s.vi; }), o), s = U.side(f, fx.scale); nums(m + " ", f, n);
+      var o = c.get("main"), n = {}, rows = (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).map(function (m) { var fx = A().toEffects(c.table, c.det, { measure: m }), noInfo = A().uninformative(fx); if (noInfo) throw new RangeError(noInfo); var f = pool(fx.studies.map(function (s) { return s.yi; }), fx.studies.map(function (s) { return s.vi; }), o), s = U.side(f, fx.scale); nums(m + " ", f, n);
         return [({ OR: "Odds ratio", RR: "Risk ratio", RD: "Risk difference", SMD: "Standardised mean difference", MD: "Mean difference" })[m], U.ci(f, fx.scale), s === 0 ? "includes no effect" : "excludes no effect", o.model === "common" ? "" : fmt(f.I2, 0) + "%", s]; });
       var same = rows.every(function (r) { return r[4] === rows[0][4]; }); rows = rows.map(function (r) { return r.slice(0, 4); });
       return { nums: n, warn: aside(c), head: ["Measure", "Pooled (95% interval)", "", "I-squared"], rows: rows, say: [same ? "All measures lead to the same conclusion." : "The measures do not all lead to the same conclusion."] };
@@ -206,7 +211,7 @@
     run: function (c, o) { var idx = cumulative.order(c, o), n = {}, rows = [], m = c.get("main"); if (idx.length < 3) throw new Error("Fewer than three studies have a year.");
       for (var j = 2; j <= idx.length; j++) { var s = idx.slice(0, j).map(function (q) { return q.i; }), f = pool(s.map(function (i) { return c.y[i]; }), s.map(function (i) { return c.v[i]; }), m); nums("first " + j + " ", f, n); rows.push(["+ " + c.lab[s[j - 1]] + (o.order === "year" ? " (" + idx[j - 1].v + ")" : ""), String(j), U.ci(f, c.scale), U.side(f, c.scale)]); }
       var last = rows[rows.length - 1][3], from = rows.length; while (from > 0 && rows[from - 1][3] === last) from--;
-      return { nums: n, head: ["Study added", "Studies", c.name + " (95% interval)"], rows: rows.map(function (r) { return r.slice(0, 3); }), warn: ["Repeated looks at growing data inflate the chance of a false positive; read this as a picture, not as a series of tests."].concat(aside(c)), say: last === null ? [] : [from === 0 ? "The conclusion was the same at every step." : "The conclusion has been the same since " + rows[from][1] + " studies were in."] }; },
+      return { nums: n, head: [c.plan.design.countText ? "Effect added" : "Study added", c.plan.design.countText ? "Effects" : "Studies", c.name + " (95% interval)"], rows: rows.map(function (r) { return r.slice(0, 3); }), warn: ["Repeated looks at growing data inflate the chance of a false positive; read this as a picture, not as a series of tests."].concat(aside(c)), say: last === null ? [] : [from === 0 ? "The conclusion was the same at every step." : "The conclusion has been the same since " + (c.plan.design.countText ? A().countText(idx.slice(0, Number(rows[from][1])).map(function (q) { return c.S[q.i]; })) : rows[from][1] + " studies") + " were in."] }; },
     r: function (c, o) { var idx = cumulative.order(c, o).map(function (q) { return q.i + 1; }), ch = []; for (var j = 2; j <= idx.length; j++) ["estimate", "lower", "upper"].forEach(function (n, l) { ch.push(["first " + j + " " + n, "m[" + (l + 1) + ", " + (j - 1) + "]"]); });
       return { code: ["o <- " + U.rVec(idx) + "   # " + (o.order === "year" ? "oldest first" : "most precise first"), "m <- sapply(2:length(o), function(j) { r <- fit(yi[o[1:j]], vi[o[1:j]], " + rOpts(c.get("main")) + "); c(r$b, r$ci.lb, r$ci.ub) })"], checks: ch }; },
     text: function (o) { return "A cumulative meta-analysis, " + (o.order === "year" ? "oldest study first." : "most precise study first."); }
@@ -219,7 +224,7 @@
   function peters(c) { var a = c.cell("ev1"), b = c.cell("ev0"), N = pooledN(c); return lm(c.y, N.map(function (x) { return 1 / x; }), a.map(function (x, i) { var e = x + b[i], s = N[i] - e; return e > 0 && s > 0 ? 1 / (1 / e + 1 / s) : 0; })); }
   var asym = {
     id: "asym", group: SMALL, title: "Small-study effects", what: "Tests whether small studies give systematically different results (funnel-plot asymmetry).",
-    advice: function (d) { return d.scale === "logit" && d.k >= 10 ? { state: "caution", why: "Not advised for proportions: a proportion and its standard error are linked, so Egger's test often raises false alarms when nothing is wrong." } : tenAdvice(d, d.k + " studies: enough to look."); },
+    advice: function (d) { return d.scale === "logit" && d.k >= 10 ? { state: "caution", why: "Not advised for proportions: a proportion and its standard error are linked, so Egger's test often raises false alarms when nothing is wrong." } : tenAdvice(d, count(d) + ": enough to look."); },
     options: function (d) { return [{ id: "test", label: "Test", choices: (d.type === "binary" ? [["peters", "Peters (for counts)"]] : []).concat([["egger", "Egger"]]), value: d.type === "binary" ? "peters" : "egger", why: d.type === "binary" ? "Egger's test raises false alarms with odds ratios, because the effect and its standard error are linked." : d.measure === "SMD" ? "For standardised differences the test can raise false alarms, because the effect and its standard error are linked." : d.scale === "logit" ? "A proportion and its standard error are linked, so this test often raises false alarms." : "The usual test when only effects and standard errors are known." }]; },
     run: function (c, o) { var f = o.test === "peters" ? peters(c) : lm(c.y, c.v.map(Math.sqrt), c.v.map(function (v) { return 1 / v; })); if (!f) throw new Error("The studies are all the same size, or lie exactly on a line, so there is nothing to test.");
       return { nums: { slope: f.b, "standard error": f.sb, p: f.pb }, funnel: true, say: [(o.test === "peters" ? "Peters" : "Egger") + " test: p " + fmtP(f.pb).replace(/^(\d)/, "= $1") + ". " + (f.pb < 0.1 ? "Small studies differ from large ones more than chance would easily give. Missing studies are one explanation; real differences between small and large studies are another." : "No clear sign that small studies differ. That does not show that no studies are missing.")] }; },
@@ -230,7 +235,7 @@
     id: "trimfill", group: SMALL, title: "Trim and fill", what: "Fills in the studies that would make the funnel symmetrical and pools again.",
     advice: function (d) { return tenAdvice(d, null, "Assumes that asymmetry means missing studies; reported by many journals, weaker than the selection model.", true); },
     run: function (c) { var f = dep("AlmTrimFill", "trimfill.js").trimAndFill(c.y, c.v, { method: "REML" }); if (f.sideUndetermined) throw new Error("The studies all have the same standard error, so no side can be chosen.");
-      return { est: [{ label: "Trim and fill (" + f.k0 + " added)", mu: f.mu, lo: f.ciLo, hi: f.ciHi }], nums: { added: f.k0, estimate: f.mu, lower: f.ciLo, upper: f.ciHi }, say: [plural(f.k0, "study") + " added" + (f.k0 ? " on the " + f.side : "") + "; pooled effect then " + U.ci({ mu: f.mu, lo: f.ciLo, hi: f.ciHi }, c.scale) + " (REML, Wald interval)."] }; },
+      return { est: [{ label: "Trim and fill (" + f.k0 + " added)", mu: f.mu, lo: f.ciLo, hi: f.ciHi }], nums: { added: f.k0, estimate: f.mu, lower: f.ciLo, upper: f.ciHi }, say: [plural(f.k0, c.plan.design.countText ? "effect row" : "study") + " added" + (f.k0 ? " on the " + f.side : "") + "; pooled effect then " + U.ci({ mu: f.mu, lo: f.ciLo, hi: f.ciHi }, c.scale) + " (REML, Wald interval)."] }; },
     r: function () { return { code: ["f <- trimfill(fit(yi, vi, \"REML\", \"wald\"), estimator = \"L0\"); r <- fit(as.numeric(f$yi), as.numeric(f$vi), \"REML\", \"wald\")   # pooled again to full precision"], checks: [["added", "f$k0"]].concat(checks("", "r")) }; },
     text: function () { return "Trim and fill (L0 estimator) as a sensitivity analysis."; }
   };
@@ -254,7 +259,7 @@
       var f = dep("AlmSelModel", "selmodel.js").fit(y, c.v, { steps: [0.025] }), d = f.delta[1]; if (!isFinite(f.se)) throw new Error("The model did not settle on an answer for these studies.");
       if (d > 50 || d < 0.01) throw new Error("The estimated chance of publication ran to its limit, so the model gives no usable answer for these studies.");
       var e = { mu: s * f.mu, lo: s * f.mu - Z * f.se, hi: s * f.mu + Z * f.se };
-      return { est: [{ label: "Selection model", mu: e.mu, lo: e.lo, hi: e.hi }], sign: s, nums: { estimate: e.mu, "standard error": f.se, "relative chance of publication": d, "p of selection": f.LRTp }, warn: sig < 4 || c.k - sig < 4 ? ["Only " + plural(Math.min(sig, c.k - sig), "study") + (Math.min(sig, c.k - sig) === 1 ? " is" : " are") + " on one side of p = 0.05, so this is unstable."] : [],
+      return { est: [{ label: "Selection model", mu: e.mu, lo: e.lo, hi: e.hi }], sign: s, nums: { estimate: e.mu, "standard error": f.se, "relative chance of publication": d, "p of selection": f.LRTp }, warn: sig < 4 || c.k - sig < 4 ? ["Only " + plural(Math.min(sig, c.k - sig), c.plan.design.countText ? "effect row" : "study") + (Math.min(sig, c.k - sig) === 1 ? " is" : " are") + " on one side of p = 0.05, so this is unstable."] : [],
         say: ["Allowing for selective publication, " + U.ci(e, c.scale) + ". A study without a result significant in the favoured direction is estimated to be " + fmt(d) + " times as likely to appear as one with it (test for selection p " + fmtP(f.LRTp).replace(/^(\d)/, "= $1") + ")."] };
     },
     r: function (c, o, res) { return { code: ["b <- fit(" + (res.sign < 0 ? "-yi" : "yi") + ", vi, \"ML\", \"wald\"); r <- NULL   # three optimisers, three starting values; the fit with the highest likelihood is kept", "for (s0 in c(1, 0.2, 4)) for (o in c(\"optim\", \"nlminb\", \"Nelder-Mead\")) { q <- tryCatch(suppressWarnings(selmodel(b, type = \"stepfun\", steps = 0.025, alternative = \"greater\", control = list(optimizer = o, delta.init = c(1, s0)))), error = function(e) NULL); if (!is.null(q) && (is.null(r) || as.numeric(logLik(q)) > as.numeric(logLik(r)))) r <- q }"], checks: [["estimate", (res.sign < 0 ? "-" : "") + "r$beta[1]", "1e-3"], ["standard error", "r$se[1]", "1e-3"], ["relative chance of publication", "r$delta[2]", "5e-3"], ["p of selection", "r$LRTp", "1e-3"]] }; },
@@ -265,36 +270,36 @@
   var WHY = "What might explain differences?";
   function budget(d) { return Math.floor(d.k / 10); }
   function modAdvice(d, m, what) { var rank = d.moderators.indexOf(m) + 1, b = budget(d);
-    return m.filled < 4 ? { state: "no", why: "Fewer than four studies have a value." } : b === 0 ? { state: "caution", why: "Not advised: " + ten(d) + " per characteristic. A chance finding is likely." } : rank <= b ? { state: "on", why: "Your table has the column \"" + m.name + "\" and " + d.k + " studies allow " + plural(b, "characteristic") + "." } : { state: "caution", why: d.k + " studies allow " + plural(b, "characteristic") + " (10 studies each), and one that comes earlier in your table is already ticked. Swap them if this one matters more." }; }
+    return m.filled < 4 ? { state: "no", why: "Fewer than four studies have a value." } : b === 0 ? { state: "caution", why: "Not advised: " + ten(d) + " per characteristic. A chance finding is likely." } : rank <= b ? { state: "on", why: "Your table has the column \"" + m.name + "\" and " + count(d) + " allow " + plural(b, "characteristic") + "." } : { state: "caution", why: count(d) + " allow " + plural(b, "characteristic") + " (10 studies each), and one that comes earlier in your table is already ticked. Swap them if this one matters more." }; }
   function subgroup(m) { return {
     id: "sub:" + m.name, group: WHY, title: "Subgroups by " + m.name, what: "The pooled effect in each group, and a test of whether the groups differ.",
     advice: function (d) { return modAdvice(d, m); },
     options: function () { return [{ id: "tau", label: "Spread between studies", choices: [["separate", "Its own in each group"], ["common", "The same in all groups"]], value: m.usable < m.groups ? "common" : "separate", why: m.usable < m.groups ? "Some groups have a single study, which cannot have a spread of its own." : "Lets the groups differ in how consistent they are." }]; },
-    groups: function (c) { var g = c.col(m.index).map(function (x) { return U.blank(x) ? null : String(x).trim(); }), L = []; g.forEach(function (x) { if (x !== null && L.indexOf(x) < 0) L.push(x); }); return { of: g, levels: L }; },
+    groups: function (c) { var q = U.labels(c.col(m.index)), L = []; q.of.forEach(function (x) { if (x !== null && L.indexOf(x) < 0) L.push(x); }); var other = []; c.col(m.index).forEach(function (x, i) { var w = String(x == null ? "" : x).normalize("NFC").trim().replace(/\s+/g, " "); if (q.of[i] !== null && w !== q.of[i] && other.indexOf(w) < 0) other.push(w); }); return { of: q.of, levels: L, other: other, notes: q.notes.filter(function (t) { return t.indexOf("Read as one group") !== 0; }) }; },
     run: function (c, o) {
-      var G = this.groups(c), n = {}, rows = [], warn = [], main = c.get("main"), mo = { model: "random", estimator: "REML", ci: main.ci || "cochrane" }, L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
+      var G = this.groups(c), n = {}, rows = [], warn = G.notes.slice(), main = c.get("main"), mo = main, fe = main.model === "common", L = G.levels, res, p, small, none = G.of.filter(function (x) { return x === null; }).length;
       function pick(l) { return G.of.map(function (x, i) { return x === l ? i : -1; }).filter(function (i) { return i >= 0; }); }
-      if (o.tau === "separate") {
-        small = L.filter(function (l) { return pick(l).length < 2; }); L = L.filter(function (l) { return pick(l).length >= 2; }); if (L.length < 2) throw new Error("Fewer than two groups have two or more studies.");
-        res = L.map(function (l) { var i = pick(l), y = i.map(function (j) { return c.y[j]; }), v = i.map(function (j) { return c.v[j]; }), f = pool(y, v, mo); f.w = pool(y, v, { model: "random", estimator: "REML", ci: "wald" }).se; f.l = l; return f; });
+      if (o.tau === "separate" || fe) {
+        if (!fe) { small = L.filter(function (l) { return pick(l).length < 2; }); L = L.filter(function (l) { return pick(l).length >= 2; }); } if (L.length < 2) throw new Error(fe ? "Only one group has studies." : "Fewer than two groups have two or more studies.");
+        res = L.map(function (l) { var i = pick(l), y = i.map(function (j) { return c.y[j]; }), v = i.map(function (j) { return c.v[j]; }), f = pool(y, v, mo); f.w = pool(y, v, { model: main.model, estimator: main.estimator, ci: "wald" }).se; f.l = l; return f; });
         var W = 0, m0 = 0, Q = 0; res.forEach(function (f) { W += 1 / (f.w * f.w); m0 += f.mu / (f.w * f.w); }); m0 /= W; res.forEach(function (f) { Q += Math.pow((f.mu - m0) / f.w, 2); }); p = T().pchisqUpper(Q, L.length - 1); n["test statistic"] = Q;
-        if (small.length) warn.push("Left out, with one study each: " + small.join(", ") + ".");
+        if (small && small.length) warn.push("Left out, with one study each: " + small.join(", ") + ".");
       } else {
         var idx = G.of.map(function (x, i) { return x === null ? -1 : i; }).filter(function (i) { return i >= 0; }), y = idx.map(function (i) { return c.y[i]; }), v = idx.map(function (i) { return c.v[i]; }), hk = mo.ci === "wald" ? "z" : mo.ci === "floor" ? "floor" : "hk";
-        var X = idx.map(function (i) { return L.map(function (l, j) { return j === 0 || G.of[i] === l ? 1 : 0; }); }), r = U.regress(y, v, X, { test: hk }); if (!r) throw new Error("Too few studies for this many groups.");
+        var X = idx.map(function (i) { return L.map(function (l, j) { return j === 0 || G.of[i] === l ? 1 : 0; }); }), r = U.regress(y, v, X, { test: hk, method: main.estimator }); if (!r) throw new Error("Too few studies for this many groups.");
         var X2 = idx.map(function (i) { return L.map(function (l) { return G.of[i] === l ? 1 : 0; }); }), r2 = U.regress(y, v, X2, { test: hk, tau2: r.tau2 }), om = r.omnibus(); p = om.p; n["test statistic"] = om.stat; n.tau2 = r.tau2;
         res = L.map(function (l, j) { return { l: l, k: pick(l).length, mu: r2.beta[j], lo: r2.beta[j] - r2.crit * r2.se[j], hi: r2.beta[j] + r2.crit * r2.se[j], tau2: r.tau2 }; });
       }
-      n.p = p; res.forEach(function (f, j) { nums("group " + (j + 1) + " ", f, n); rows.push([f.l, String(f.k), U.ci(f, c.scale), fmt(f.tau2)]); }); if (none) warn.push(plural(none, "study") + (none === 1 ? " has" : " have") + " no value in this column.");
-      return { est: res.map(function (f) { return { label: m.name + ": " + f.l, mu: f.mu, lo: f.lo, hi: f.hi, compare: false }; }), nums: n, head: [m.name, "Studies", c.name + " (95% interval)", "tau-squared"], rows: rows, warn: warn, levels: L, forest: true,
-        say: ["Difference between the groups: p " + fmtP(p).replace(/^(\d)/, "= $1") + ", " + sideWords(p) + ". Studies were not randomised to these groups, so a difference may have another cause."] };
+      n.p = p; res.forEach(function (f, j) { nums("group " + (j + 1) + " ", f, n); rows.push([f.l, String(f.k), U.ci(f, c.scale), fe ? "" : fmt(f.tau2)]); }); if (G.other.length) warn.push("Read as the same group although written with other capital letters: " + G.other.join(", ") + "."); if (none) warn.push(plural(none, c.plan.design.countText ? "effect row" : "study") + (none === 1 ? " has" : " have") + " no value in this column.");
+      return { est: res.map(function (f) { return { label: m.name + ": " + f.l, mu: f.mu, lo: f.lo, hi: f.hi, compare: false }; }), nums: n, head: [m.name, c.plan.design.countText ? "Effects" : "Studies", c.name + " (95% interval)", fe ? "" : "tau-squared (" + main.estimator + ")"], rows: rows, warn: warn, levels: L, forest: true,
+        say: (c.plan.design.countText ? L.map(function (l) { return l + ": " + A().countText(pick(l).map(function (i) { return c.S[i]; })) + "."; }) : []).concat(["Each group is pooled as in the main analysis (" + settings(main) + (fe ? "" : o.tau === "separate" ? "; each group has a spread of its own" : "; one spread for all groups") + ").", "Difference between the groups: p " + fmtP(p).replace(/^(\d)/, "= $1") + ", " + sideWords(p) + ". Studies were not randomised to these groups, so a difference may have another cause."]) };
     },
-    r: function (c, o, res) { var L = res.levels, G = this.groups(c), ch = [["test statistic", "Q"], ["p", "p"], ["tau2", "t2"]], ciR = U.rStr((c.get("main").ci) || "cochrane"); L.forEach(function (_, j) { ["estimate", "lower", "upper"].forEach(function (n, l) { ch.push(["group " + (j + 1) + " " + n, "m[" + (l + 1) + ", " + (j + 1) + "]"]); }); });
+    r: function (c, o, res) { var L = res.levels, G = this.groups(c), ch = [["test statistic", "Q"], ["p", "p"], ["tau2", "t2"]], M = c.get("main"), fe = M.model === "common", E = U.rStr(M.estimator); L.forEach(function (_, j) { ["estimate", "lower", "upper"].forEach(function (n, l) { ch.push(["group " + (j + 1) + " " + n, "m[" + (l + 1) + ", " + (j + 1) + "]"]); }); });
       var code = ["g <- c(" + G.of.map(function (x) { return x === null ? "NA" : U.rStr(x); }).join(", ") + ")", "L <- c(" + L.map(U.rStr).join(", ") + ")", "t2 <- NA"];
-      if (o.tau === "separate") code.push("m <- sapply(L, function(l) { i <- which(g == l); r <- fit(yi[i], vi[i], \"REML\", " + ciR + "); w <- fit(yi[i], vi[i], \"REML\", \"wald\"); c(r$b, r$ci.lb, r$ci.ub, w$se) })", "b <- rma(m[1, ], sei = m[4, ], mods = ~ factor(L), method = \"FE\")", "Q <- b$QM; p <- b$QMp");
-      else { var t = c.get("main").ci === "wald" ? "z" : c.get("main").ci === "floor" ? "adhoc" : "knha"; code.push("i <- !is.na(g); f <- factor(g[i], levels = L)", "b <- rma(yi[i], vi[i], mods = ~ f, method = \"REML\", test = \"" + t + "\", control = ctl)", "Q <- b$QM; p <- b$QMp; t2 <- b$tau2", "a <- rma(yi[i], vi[i], mods = ~ f - 1, method = \"REML\", test = \"" + t + "\", tau2 = b$tau2)", "m <- rbind(as.numeric(a$b), a$ci.lb, a$ci.ub)"); }
+      if (o.tau === "separate" || fe) code.push("m <- sapply(L, function(l) { i <- which(g == l); r <- fit(yi[i], vi[i], " + rOpts(M) + "); w <- fit(yi[i], vi[i], " + rOpts({ model: M.model, estimator: M.estimator, ci: "wald" }) + "); c(r$b, r$ci.lb, r$ci.ub, w$se) })", "b <- rma(m[1, ], sei = m[4, ], mods = ~ factor(L), method = \"FE\")", "Q <- b$QM; p <- b$QMp");
+      else { var t = c.get("main").ci === "wald" ? "z" : c.get("main").ci === "floor" ? "adhoc" : "knha"; code.push("i <- !is.na(g); f <- factor(g[i], levels = L)", "b <- rma(yi[i], vi[i], mods = ~ f, method = " + E + ", test = \"" + t + "\", control = ctl)", "Q <- b$QM; p <- b$QMp; t2 <- b$tau2", "a <- rma(yi[i], vi[i], mods = ~ f - 1, method = " + E + ", test = \"" + t + "\", tau2 = b$tau2)", "m <- rbind(as.numeric(a$b), a$ci.lb, a$ci.ub)"); }
       return { code: code, checks: ch }; },
-    text: function (o) { return "Subgroups by " + m.name + " (REML; tau-squared " + (o.tau === "separate" ? "estimated within each group" : "common to the groups") + "), with a test for a difference between them."; } }; }
+    text: function (o, c) { var M = c.get("main"); return "Subgroups by " + m.name + " (" + (M.model === "common" ? "common-effect model" : M.estimator + "; tau-squared " + (o.tau === "separate" ? "estimated within each group" : "common to the groups")) + "), with a test for a difference between them."; } }; }
   function metareg(m) { return {
     id: "reg:" + m.name, group: WHY, title: "Trend with " + m.name, what: "Meta-regression: does the effect change as this number goes up?",
     advice: function (d) { return modAdvice(d, m); },
@@ -303,16 +308,23 @@
     run: function (c, o) {
       var d = this.xy(c), k = d.y.length; if (k < 4) throw new Error("Fewer than four studies have a number in this column.");
       var mx = d.x.reduce(function (a, b) { return a + b; }, 0) / k, sx = Math.sqrt(d.x.reduce(function (a, b) { return a + (b - mx) * (b - mx); }, 0) / (k - 1)); if (!(sx > 0)) throw new Error("Every study has the same value.");
-      var r = U.regress(d.y, d.v, d.x.map(function (x) { return [1, (x - mx) / sx]; }), { test: o.test === "hk" ? "hk" : "z" }), b = r.beta[1] / sx, se = r.se[1] / sx, t = b / se, p = r.hk ? T().p2t(t, r.df) : T().p2norm(t), t0 = MA().pool(d.y, d.v, { method: "REML" }).tau2, R2 = t0 > 0 ? Math.max(0, 100 * (t0 - r.tau2) / t0) : null;
+      var r = U.regress(d.y, d.v, d.x.map(function (x) { return [1, (x - mx) / sx]; }), { test: o.test === "hk" ? "hk" : "z", method: spread(c) }), b = r.beta[1] / sx, se = r.se[1] / sx, t = b / se, p = r.hk ? T().p2t(t, r.df) : T().p2norm(t), t0 = MA().pool(d.y, d.v, { method: spread(c) }).tau2, R2 = t0 > 0 ? Math.max(0, 100 * (t0 - r.tau2) / t0) : null;
       var n = { slope: b, "slope lower": b - r.crit * se, "slope upper": b + r.crit * se, p: p, tau2: r.tau2 }; if (R2 !== null) n.R2 = R2;
       var per = c.scale === "log" ? "Each step of 1 in " + m.name + " multiplies the " + c.name + " by " + fmt(Math.exp(b)) + " (" + fmt(Math.exp(n["slope lower"])) + " to " + fmt(Math.exp(n["slope upper"])) + ")" : "Each step of 1 in " + m.name + " changes the effect by " + fmt(b) + " (" + fmt(n["slope lower"]) + " to " + fmt(n["slope upper"]) + ")" + (c.scale === "identity" ? "" : " on the analysis scale");
-      return { nums: n, bubble: { x: d.x, y: d.y, v: d.v, lab: d.lab, a: r.beta[0] - b * mx, b: b, tau2: r.tau2, name: m.name }, say: [per + "; p " + fmtP(p).replace(/^(\d)/, "= $1") + "." + (R2 === null ? "" : " It accounts for " + fmt(R2, 0) + "% of the between-study variance."), "This compares studies, not people: a trend across studies need not hold within them."], warn: k < c.k ? [(c.k - k) + " of the studies have no number in this column and are left out here."] : [] };
+      return { nums: n, bubble: { x: d.x, y: d.y, v: d.v, lab: d.lab, a: r.beta[0] - b * mx, b: b, tau2: r.tau2, name: m.name }, say: [per + "; p " + fmtP(p).replace(/^(\d)/, "= $1") + "." + (R2 === null ? "" : " It accounts for " + fmt(R2, 0) + "% of the between-study variance."), "Random-effects model, " + spread(c) + ", " + (o.test === "hk" ? "Knapp-Hartung" : "Wald") + " interval. This compares studies, not people: a trend across studies need not hold within them."], warn: k < c.k ? [(c.k - k) + (c.plan.design.countText ? " effect rows" : " of the studies") + " have no number in this column and are left out here."] : [] };
     },
-    r: function (c, o) { var x = c.col(m.index).map(U.toNum), t = o.test === "hk" ? "knha" : "z"; return { code: ["x <- " + U.rVec(x), "i <- !is.na(x); x <- x[i]; s <- sd(x); u <- (x - mean(x)) / s", "r <- rma(yi[i], vi[i], mods = ~ u, method = \"REML\", test = \"" + t + "\", control = ctl)", "r0 <- fit(yi[i], vi[i], \"REML\", \"wald\")"], checks: [["slope", "r$beta[2] / s"], ["slope lower", "r$ci.lb[2] / s"], ["slope upper", "r$ci.ub[2] / s"], ["p", "r$pval[2]"], ["tau2", "r$tau2"], ["R2", "max(0, 100 * (r0$tau2 - r$tau2) / r0$tau2)", "1e-4"]] }; },
-    text: function () { return "Random-effects meta-regression on " + m.name + " (REML, Knapp-Hartung unless stated otherwise)."; } }; }
+    r: function (c, o) { var x = c.col(m.index).map(U.toNum), t = o.test === "hk" ? "knha" : "z"; return { code: ["x <- " + U.rVec(x), "i <- !is.na(x); x <- x[i]; s <- sd(x); u <- (x - mean(x)) / s", "r <- rma(yi[i], vi[i], mods = ~ u, method = \"" + spread(c) + "\", test = \"" + t + "\", control = ctl)", "r0 <- fit(yi[i], vi[i], \"" + spread(c) + "\", \"wald\")"], checks: [["slope", "r$beta[2] / s"], ["slope lower", "r$ci.lb[2] / s"], ["slope upper", "r$ci.ub[2] / s"], ["p", "r$pval[2]"], ["tau2", "r$tau2"], ["R2", "max(0, 100 * (r0$tau2 - r$tau2) / r0$tau2)", "1e-4"]] }; },
+    text: function (o, c) { return "Random-effects meta-regression on " + m.name + " (" + spread(c) + ", " + (o.test === "hk" ? "Knapp-Hartung" : "Wald") + " intervals)."; } }; }
 
   var fixed = [main, rare, bayes, het];
-  function expand(d) { return fixed.concat(d.moderators.map(function (m) { return m.kind === "number" ? metareg(m) : subgroup(m); }), [loo, models, measures, cumulative, asym, sel, pet, tf]); }
+  // Every plan entry point uses the same relative-information guard as the quick analysis.
+  function guarded(a) {
+    return Object.assign({}, a, { run: function (c, o) {
+      var noInfo = A().uninformative(c.fx); if (noInfo) throw new RangeError(noInfo);
+      return a.run(c, o);
+    } });
+  }
+  function expand(d) { return fixed.concat(d.moderators.map(function (m) { return m.kind === "number" ? metareg(m) : subgroup(m); }), [loo, models, measures, cumulative, asym, sel, pet, tf]).map(guarded); }
 
   // ---------- R prelude ----------
   function prelude(c) {
@@ -329,7 +341,7 @@
   }
 
   P.register(["binary", "continuous", "effect-se", "effect-ci", "correlation", "proportion"], {
-    design: design, context: context, expand: expand, analyses: fixed, primaryIds: ["main", "rare", "bayes"],
+    design: design, context: context, expand: expand, analyses: fixed.map(guarded), primaryIds: ["main", "rare", "bayes"],
     primary: function (d) { return d.type === "binary" && d.zeroShare >= 0.25 ? { id: "rare", why: "Many studies have an empty cell, so the analysis that adds nothing to the counts is taken as the main one." } : { id: "main", why: "" }; },
     r: { packages: ["metafor"], prelude: prelude }
   });

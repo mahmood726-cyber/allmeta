@@ -155,6 +155,7 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5c 375 px: no horizontal page scroll', async ({ page }) => {
+    // Not a B2 item. Fits at 375 px in any font: the study table scrolls inside its own box.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(PAGE);
     await coreVisible(page);

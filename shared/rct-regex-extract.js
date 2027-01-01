@@ -6,7 +6,7 @@
  *   <measure keyword> ... VALUE ( 95% CI LOW to HIGH )
  * across the JAMA / NEJM / Lancet reporting styles (incl. Lancet middle-dot decimals).
  *
- * Why this exists: allmeta's rct-extractor front-end POSTs to the rct-extractor-v2
+ * Why this exists: Ahmadmeta's rct-extractor front-end POSTs to the rct-extractor-v2
  * FastAPI server for extraction and falls back to *demo* data when that server is
  * offline. This module lets the browser do REAL extraction with no backend, so the
  * PDF/text extractor works fully offline (GitHub Pages, file://).
@@ -119,6 +119,10 @@
     if (stop) window = window.slice(0, stop.index);
     var m = P_RE.exec(window);
     if (!m) return { value: null, text: null };
+    // "P=0,03" is read as 0, then ",03": a whole-number p followed by a comma and digits is a decimal comma; "P=0.2-0.8" is a range, not p = 0.2.
+    // Neither is an exact p-value, so none is reported.
+    var tail = window.slice(m.index + m[0].length);
+    if ((!/[.\u00B7]/.test(m[2]) && /^,\d/.test(tail)) || /^\s*(?:[-\u2013\u2014]|to\b)\s*[.\u00B7]?\d/i.test(tail)) return { value: null, text: null };
     var v = num(m[2]), exp = m[3] || m[4], pow = P_POWER.exec(window.slice(m.index + m[0].length - m[2].length));
     if (exp) v = Number(v + "e-" + exp);
     else if (v === 10 && pow) v = Number("1e-" + pow[1]);
@@ -126,11 +130,17 @@
     return { value: m[1] === ">" || m[1] === "\u2265" ? null : v, text: (m[1] === "=" ? "" : m[1]) + v };
   }
 
+  // A dash written as a sign: after a space, bracket or "=", and against its digit ("HR -0.75", "CI -0.05 to 0.3").
+  // Glued to a word ("HR-0.75", "CI\u20130.62") or standing apart it is punctuation.
+  function writtenNegative(text, at, s) {
+    return /^[-\u2010\u2011\u2013\u2212]\d/.test(s) && /[\s(\[=:,]/.test(text.charAt(at - 1));
+  }
+
   function inYearRange(v) { return v >= 1900 && v <= 2099 && Number.isInteger(v); }
 
   function extract(text) {
     if (!text || typeof text !== "string") return [];
-    var out = [], seen = {};
+    var out = [], seen = {}, refused = [], refusedAt = {};
     COMPILED.forEach(function (c) {
       var re = c.re, m;
       re.lastIndex = 0;
@@ -141,13 +151,33 @@
         if (c.m.ratio && UNIT.test(m[0].slice(m[0].indexOf(m[2], m[0].indexOf(m[1]) + m[1].length) + m[2].length))) continue;
         if (c.m.ratio && TIME_UNIT.test(text.slice(m.index + m[0].length, m.index + m[0].length + 20))) continue;   // "65 (95% CI 60 to 70) years"
         var sEst = m[m.length - 4], sLo = m[m.length - 2], sHi = m[m.length - 1]; // as written, counted from the end
+        // "0.8 to 2,5": the upper limit stops at the comma, so 2.5 was reported as 2. A limit with no decimal point that is followed by a comma
+        // and digits is a decimal comma (or a thousands separator): nothing is taken from it, and it is named.
+        if (!/[.\u00B7]/.test(sHi) && /^,\d/.test(text.slice(m.index + m[0].length))) {
+          var cm = c.m.type + ": the upper limit is followed by a comma and digits (\"" + m[0].replace(/\s+/g, " ").trim() + text.slice(m.index + m[0].length, m.index + m[0].length + 4) + "\"), which is a decimal comma or thousands separator, so nothing was taken from it. Write decimals with a point.";
+          if (refused.indexOf(cm) < 0) refused.push(cm);
+          continue;
+        }
         // A logarithm of a ratio is not a ratio, whatever its sign: "log hazard ratio (HR) 0.1 (95% CI -0.05 to 0.3)".
         if (c.m.ratio && c.m.logBefore.test(text.slice(Math.max(0, m.index - 60), m.index))) continue;
         if (c.m.ratio && (est < 0 || lo < 0 || hi < 0)) {
           // A ratio is never negative: a hyphen or en dash there is punctuation ("95% CI–0.62–0.91"). A true minus,
           // or an absolute risk reduction (ARR) read as "aRR" is not a ratio at all: drop it.
-          if (/\u2212/.test(sEst + sLo + sHi) || /^ARR\b/.test(m[0])) continue;
+          if (/^ARR\b/.test(m[0])) continue;
+          var estAt = m.index + m[0].indexOf(sEst, m[0].indexOf(m[1]) + m[1].length);
+          var head = m[0].slice(0, m[0].length - sHi.length), sep = /\s*(?:to|[-\u2013\u2014]|,)\s*$/i.exec(head)[0];
+          var loAt = m.index + head.length - sep.length - sLo.length;
+          // Before a dash range a dash on the lower limit is punctuation ("95% CI -0.62-0.91").
+          if (/\u2212/.test(sEst + sLo + sHi) || writtenNegative(text, estAt, sEst) || (!/^\s*[-\u2013\u2014]/.test(sep) && writtenNegative(text, loAt, sLo)) ||
+              writtenNegative(text, m.index + m[0].length - sHi.length, sHi)) {
+            var said = c.m.type + ": a ratio cannot be negative, so nothing was taken from \"" + m[0].replace(/\s+/g, " ").trim() + "\". Check the source.";
+            if (!refusedAt[estAt]) { refusedAt[estAt] = 1; refused.push(said); } // one message per number
+            continue;
+          }
           est = Math.abs(est); lo = Math.abs(lo); hi = Math.abs(hi);
+          // Without its dash the estimate must sit in the middle of the interval on the log scale. "HR 0.1 (95% CI -0.05
+          // to 0.3)" does not: that is a log ratio or a misprint, and nothing is reported.
+          if (!(lo > 0 && hi > lo && Math.abs(Math.log(est * est / (lo * hi))) / 2 <= Math.log(hi / lo) / 20)) continue;
         } else if (!c.m.ratio) {
           // A difference sits in the middle of its interval: that settles an unsure dash before the lower limit. When
           // neither reading, or both, put the estimate in the middle, the sign cannot be told and nothing is reported.
@@ -188,7 +218,9 @@
     // abbreviation), prefer the highest-confidence per (estimate, lo, hi) triple.
     // By measure family and, within one, in the order of the text: the first is offered for the meta-analysis, and a
     // primary result written "HR 0.74" must not come after a secondary "hazard ratio 0.82".
-    return dedupeByValue(out).sort(function (a, b) { return a.family - b.family || a.at - b.at; }).map(function (r) { return r.row; });
+    var rows = dedupeByValue(out).sort(function (a, b) { return a.family - b.family || a.at - b.at; }).map(function (r) { return r.row; });
+    Object.defineProperty(rows, "refused", { value: refused }); // not a result: kept off the list itself
+    return rows;
   }
 
   function dedupeByValue(rows) {

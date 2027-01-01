@@ -1,5 +1,5 @@
 /**
- * shared/snapshot-diff.js — semantic diff between two allmeta analysis
+ * shared/snapshot-diff.js — semantic diff between two Ahmadmeta analysis
  * exports (JSON receipts, report bundles, MA-studies envelopes).
  *
  * Why this is more than a generic deep-diff:
@@ -131,7 +131,10 @@
         return;
       }
 
-      if (_isStudyArray(aVal) || _isStudyArray(bVal)) {
+      // Studies are compared as studies only when the other side is a list or absent; a string or object
+      // there is an ordinary changed field (it used to throw, leaving the page at "Comparing…").
+      var listOrAbsent = function (v) { return v === undefined || v === null || Array.isArray(v); };
+      if ((_isStudyArray(aVal) || _isStudyArray(bVal)) && listOrAbsent(aVal) && listOrAbsent(bVal)) {
         var ds = _diffStudies(aVal, bVal, keyPath);
         if (ds.added.length || ds.removed.length || ds.changed.length) {
           changes.push({ path: keyPath, kind: 'studies', studies: ds });
@@ -180,7 +183,10 @@
 
   function diffJson(a, b, opts) {
     opts = opts || {};
-    var top = _diffFields(a || {}, b || {}, '', true);
+    // Only objects have keys to walk: a top-level list or single value was reported as
+    // "no semantic differences" whatever it held, so wrap it in a named field.
+    var wrap = !(_isObject(a) && _isObject(b));
+    var top = _diffFields(wrap ? { '(top level)': a } : a, wrap ? { '(top level)': b } : b, '', true);
 
     // Partition into provenance / studies / other fields.
     var provenance = top.provenance || [];

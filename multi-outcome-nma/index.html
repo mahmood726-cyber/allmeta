@@ -56,7 +56,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Multi-outcome NMA (Achana 2014)</h1>
     <p>Joint network meta-analysis across multiple correlated outcomes, with the multi-arm τ²/2 off-diagonal correction layered on the K-outcome between-study covariance Σ_RE^outcomes. After Achana et al. (BMC Med Res Methodol 2014;14:92), here as a frequentist GLS approximation. When outcomes are correlated, joint pooling borrows strength across them — studies that report only a subset of outcomes still contribute to the joint network estimates via ρ_between.</p>
@@ -159,6 +159,19 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
+    // An entry of Σ_RE that was not estimated (τ not estimable; correlation set to 0 for want of rows) is named, not
+    // shown as the number 0.0000.
+    function sigmaCell(fit, i, j) {
+      var te = fit.tauEstimable || [];
+      if (te[i] === false || te[j] === false) return "not estimable";
+      if ((fit.corrNotEstimated || []).some(function (c) { return (c[0] === i && c[1] === j) || (c[0] === j && c[1] === i); })) {
+        // The repair to a valid correlation matrix can move such an entry away from 0: then the value used is shown.
+        var v = fit.Sigma_RE_outcomes[i][j];
+        return Math.abs(v) < 1e-12 ? "not estimated (0 used)" : fmt(v, 4) + " (not estimated from the data)";
+      }
+      return fmt(fit.Sigma_RE_outcomes[i][j], 4);
+    }
+
     function run() {
       document.getElementById("analysis-stale").hidden = true;
       // Clear first, so a refusal never leaves the previous fit on screen.
@@ -206,7 +219,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
         fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        "τ̂ per outcome = [" + fit.taus.map(function (t, k) { return fit.tauEstimable && fit.tauEstimable[k] === false ? "not estimable" : t.toFixed(3); }).join(", ") + "]." +
         (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "") +
         (fit.warnings || []).map(function (w) { return '<br><span style="color:var(--warn)">' + esc(w) + "</span>"; }).join("");
 
@@ -231,7 +244,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       var tbody = "";
       for (var i = 0; i < fit.K; i++) {
         tbody += "<tr><th>O" + (i + 1) + "</th>";
-        for (var j = 0; j < fit.K; j++) tbody += "<td>" + fmt(fit.Sigma_RE_outcomes[i][j], 4) + "</td>";
+        for (var j = 0; j < fit.K; j++) tbody += "<td>" + sigmaCell(fit, i, j) + "</td>";
         tbody += "</tr>";
       }
       document.querySelector("#sigma thead").innerHTML = thead;

@@ -37,16 +37,16 @@ the driver is [`benchmark/_embed/asreview_groundtruth.py`](benchmark/_embed/asre
 
 | Engine | Cohen-15 mean WSS@95 [m] | SYNERGY-4 mean [m] | All-19 mean [m] |
 |---|--:|--:|--:|
-| **allmeta Screen** (NB + balanced + per-record AL) | **0.374** | 0.721 | **0.447** |
+| **Ahmadmeta Screen** (NB + balanced + per-record AL) | **0.374** | 0.721 | **0.447** |
 | **ASReview** (their NB recipe, run here) | **0.360** | 0.683 | **0.428** |
 
-allmeta is **ahead on 12 of the 19 datasets** and behind on 7; mean paired advantage
-(allmeta − ASReview) = **+0.019** WSS@95.
+Ahmadmeta is **ahead on 12 of the 19 datasets** and behind on 7; mean paired advantage
+(Ahmadmeta − ASReview) = **+0.019** WSS@95.
 
 **Reading (honest).** A paired **Wilcoxon signed-rank test** across the 19 datasets gives
-**W = 61, p = 0.18** — allmeta is **nominally ahead on the mean and wins the majority of
+**W = 61, p = 0.18** — Ahmadmeta is **nominally ahead on the mean and wins the majority of
 datasets, but the difference is *not* statistically significant.** So the honest verdict is
-a **statistical tie with allmeta now in front**, *not* "allmeta beats ASReview". Neither
+a **statistical tie with Ahmadmeta now in front**, *not* "Ahmadmeta beats ASReview". Neither
 tool rescues the hardest sets (Opioids and NSAIDs favour ASReview; Antihistamines is
 near-zero for both); reported, not hidden.
 
@@ -61,7 +61,7 @@ near-zero for both); reported, not hidden.
 > (small); and **(5) unigrams only** (bigrams added no measured WSS@95 and doubled
 > retraining cost — dropped). Discarded as measured non-wins: logistic/ensemble rankers,
 > char n-grams, sublinear-TF, ε-greedy exploration (even with decay), and uncertainty
-> sampling (catastrophic). Net: from a **significant deficit** to a **tie with allmeta
+> sampling (catastrophic). Net: from a **significant deficit** to a **tie with Ahmadmeta
 > nominally ahead** — an honest, measured improvement, not a claimed conquest.
 
 > **Earlier correction (retained).** A still-earlier version of this file reported the old
@@ -69,10 +69,10 @@ near-zero for both); reported, not hidden.
 > That 0.83 is **not reproducible** on these datasets and was retracted — ASReview's own code
 > scores 0.360 (Cohen-15) / 0.428 (all-19) here.
 
-> Verdict vs ASReview active learning: **statistical tie, allmeta nominally ahead**
+> Verdict vs ASReview active learning: **statistical tie, Ahmadmeta nominally ahead**
 > (Cohen-15 0.374 vs 0.360, all-19 0.447 vs 0.428, wins 12/19, paired Wilcoxon p = 0.18 —
 > n.s.). Reproduce: `SEEDS=101,202,303,404,505,606,707,808,909,1010 node benchmark/run_benchmark.mjs`
-> (allmeta, writes `benchmark/results.json`) + `benchmark/_embed/asreview_groundtruth.py`
+> (Ahmadmeta, writes `benchmark/results.json`) + `benchmark/_embed/asreview_groundtruth.py`
 > (ASReview); paired test: `node benchmark/sweep.mjs pairedjson results.json`.
 
 ---
@@ -145,7 +145,7 @@ Free, deterministic, no key — the recall gap is narrowed without a cloud index
   + `cites:` expansion of the result set recovers work keyword search alone misses.
 
 > Verdict vs Elicit semantic recall: **narrowed, not erased.** Elicit's ~200M-paper
-> neural index still wins raw semantic recall; allmeta now adds free expansion +
+> neural index still wins raw semantic recall; Ahmadmeta now adds free expansion +
 > snowballing + transparent ranking that a keyword tool lacked.
 
 ---
@@ -189,21 +189,21 @@ shareable **`sr-bundle-v1`** (protocol + records + both reviewers + counts + κ)
 
 ## 7. Updated scorecard
 
-| Criterion | allmeta | Best incumbent | Verdict (was → now) |
+| Criterion | Ahmadmeta | Best incumbent | Verdict (was → now) |
 |---|---|---|---|
 | Cost / privacy / reproducibility / pipeline | Free, local, deterministic, Search→Screen→Extract→meta | Rayyan/Elicit/Covidence (cloud, paid) | **Win** (unchanged) |
-| Active-learning recall | WSS@95 0.374 Cohen-15 / 0.447 all-19 [m] (10 seeds) | ASReview (their NB code, run here: 0.360 / 0.428) | Loss → **statistical tie, allmeta nominally ahead (12/19; paired Wilcoxon p=0.18, n.s.)** |
+| Active-learning recall | WSS@95 0.374 Cohen-15 / 0.447 all-19 [m] (10 seeds) | ASReview (their NB code, run here: 0.360 / 0.428) | Loss → **statistical tie, Ahmadmeta nominally ahead (12/19; paired Wilcoxon p=0.18, n.s.)** |
 | Dedup recall/precision | F1 0.95 reformatted; 0.64 real-gold [m] | Rayyan/EPPI multi-field | Loss/unproven → **measured, strong** |
 | Scale (>50k) | 100k in ~6 s [m] | cloud | Loss → **Win (client-side 100k)** |
 | Semantic search recall | expansion + cosine + snowball [t] | Elicit neural index | Loss → **narrowed** |
 | Automated extraction | free deterministic + handoff, feeds pooling [t,m] | Elicit (metered) | Loss → **free/automated win; raw-accuracy parity via handoff** |
 | Real-time collaboration | async file merge + conflict detection [t] | Rayyan live | Loss → **async serverless collaboration** |
 
-**Bottom line:** allmeta keeps its decisive lead on **cost, privacy, reproducibility
+**Bottom line:** Ahmadmeta keeps its decisive lead on **cost, privacy, reproducibility
 and an integrated design→search→screen→extract→synthesis pipeline**, and the four
 cells it previously lost on — classifier quality, dedup, scale, extraction — are now
 either **won or measured-competitive**; on classifier quality specifically it is a
-**measured statistical tie with ASReview** (the strongest open screening engine) — allmeta
+**measured statistical tie with ASReview** (the strongest open screening engine) — Ahmadmeta
 is nominally ahead (Cohen-15 0.374 vs 0.360, all-19 0.447 vs 0.428, wins 12/19) but the
 paired difference is not significant (Wilcoxon p=0.18), run with ASReview's own NB code on
 the same 19 datasets. The honest residuals: Elicit's neural index still wins

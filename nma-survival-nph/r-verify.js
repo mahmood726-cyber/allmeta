@@ -39,11 +39,11 @@
     var rows = st.rows, o = st.opts, res = st.res;
     var method = o.method || "DL";
     var model = o.model === "re" ? "re" : "fe";
-    var ccTo = o.ccTo === "only0" ? "only0" : "all";
+    var ccTo = o.ccTo === "all" ? "all" : "only0";
     var globalRef = res.globalRef == null ? "" : res.globalRef;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + window.AlmBuildInfo.shortSha) : "unknown build";
     var L = [];
-    L.push("# R check of the allmeta Non-PH Survival NMA page (nma-survival-nph).");
+    L.push("# R check of the Ahmadmeta Non-PH Survival NMA page (nma-survival-nph).");
     L.push("# Generated " + new Date().toISOString() + " from " + location.href.split("#")[0] + " (" + build + ").");
     L.push("# Requires installed netmeta and metafor; installed package versions are not pinned.");
     L.push("# Tolerance: 1e-6 * max(1, abs(page)); not a replay of the version-pinned paper archive (1e-9).");

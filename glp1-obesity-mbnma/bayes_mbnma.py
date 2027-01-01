@@ -157,7 +157,7 @@ def main():
         print(f'  {rk}. {agents[i]:22s} SUCRA={sucra[i]:.3f}  P(best)={p_best:.2f}  '
               f'pred={np.median(pred[:,i]):.1f}pp ({np.percentile(pred[:,i],2.5):.1f},{np.percentile(pred[:,i],97.5):.1f})')
     pj = poth_js(sucra)
-    print(f'\nPOTH (posterior-mean SUCRA) = {poth:.3f}; allmeta poth.js = {pj} '
+    print(f'\nPOTH (posterior-mean SUCRA) = {poth:.3f}; Ahmadmeta poth.js = {pj} '
           f'(match {pj is not None and abs(pj-poth)<1e-6})')
 
     json.dump({'agents': agents, 'sucra': sucra.tolist(), 'poth': poth,

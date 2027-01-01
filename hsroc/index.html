@@ -87,7 +87,9 @@
     th, td { padding:0.35rem 0.5rem; border-bottom:1px solid var(--border); text-align:left; }
     th { color:var(--muted); font-size:0.74rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
-  </style>
+  
+    @media (max-width: 720px) { .panel { min-width: 0; overflow-x: auto; } }
+</style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.7 shared UX modules:
        wired: csv-upload, chart-download, axis-controls, results-export, url-state, reset-undo, tooltips (7 total) -->
@@ -103,11 +105,16 @@
   <script src="../shared/autosave.js"></script>
   <!-- Audited Reitsma ML bivariate DTA engine (shared with dta-sroc). Drives the summary
        operating point, SROC curve, and confidence/prediction regions for k>=4. -->
+  <script src="../shared/dta-columns.js"></script>
   <script src="../shared/dta-bivariate.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Bivariate <abbr data-gloss="DTA">DTA</abbr> / <abbr data-gloss="HSROC">HSROC</abbr></h1>
     <p>Meta-analysis of diagnostic test accuracy: bivariate random-effects model on logit(<abbr data-gloss="Se">Se</abbr>) and logit(<abbr data-gloss="FPR">FPR</abbr> = 1−<abbr data-gloss="Sp">Sp</abbr>), with a parametric <abbr data-gloss="HSROC">HSROC</abbr> curve and summary operating point. Fitted by full maximum-likelihood bivariate random effects (Reitsma), matching R's <code>mada::reitsma</code> for k&nbsp;&ge;&nbsp;4; a DerSimonian-Laird per-margin approximation is retained only as a small-sample fallback when k&nbsp;&lt;&nbsp;4.</p>
@@ -171,7 +178,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Model: bivariate random-effects on logit-<abbr data-gloss="Se">Se</abbr>, logit-<abbr data-gloss="FPR">FPR</abbr>, correlation ρ — Reitsma JB et&nbsp;al. <em>J Clin Epidemiol</em> 2005;58:982–990; Rutter CM, Gatsonis CA. <em>Stat Med</em> 2001;20:2865–2884 (<abbr data-gloss="HSROC">HSROC</abbr>). Fitted by maximum-likelihood bivariate random effects for k&nbsp;&ge;&nbsp;4 via the shared Reitsma engine (the IGLS start and BFGS optimisation of <code>mvmeta</code>; parity with <code>mada::reitsma(method = "ml")</code> on all six <code>mada</code> example datasets). The prediction region is that of <code>mada::plot.reitsma(predict = TRUE)</code> (between-study plus estimation uncertainty). For k&nbsp;=&nbsp;3 (or if the ML fit fails) the page shows a univariate DerSimonian-Laird per-margin approximation instead (Harbord RM et&nbsp;al. <em>Biostatistics</em> 2007;8:239–251) and says so above the results: the shared engine fits the bivariate model only for k&nbsp;&ge;&nbsp;4, although <code>mada::reitsma</code> does fit k&nbsp;=&nbsp;3 (with a warning), so those values are not mada's. SROC AUC = <code>mada::AUC</code> (trapezoid over FPR 0.01–0.99), shown for the bivariate ML fit only. Per-study CIs are exact Clopper-Pearson (= <code>binom.test</code>). 0.5 continuity correction when any cell is zero. <abbr data-gloss="HSROC">HSROC</abbr> curve = locus of (FPR, Se) pairs from the conditional mean linear predictor. <strong>Choosing a tool:</strong> for the Moses SROC line and a Spearman threshold-effect check (e.g. k&lt;5 or when bivariate fails to converge), use <a href="../dta-sroc/">Moses DTA-SROC &rarr;</a>.</p>
+  <p class="footer-note">Model: bivariate random-effects on logit-<abbr data-gloss="Se">Se</abbr>, logit-<abbr data-gloss="FPR">FPR</abbr>, correlation ρ — Reitsma JB et&nbsp;al. <em>J Clin Epidemiol</em> 2005;58:982–990; Rutter CM, Gatsonis CA. <em>Stat Med</em> 2001;20:2865–2884 (<abbr data-gloss="HSROC">HSROC</abbr>). Fitted by maximum-likelihood bivariate random effects for k&nbsp;&ge;&nbsp;4 via the shared Reitsma engine (the IGLS start and BFGS optimisation of <code>mvmeta</code>; parity with <code>mada::reitsma(method = "ml")</code> on all six <code>mada</code> example datasets). The prediction region is that of <code>mada::plot.reitsma(predict = TRUE)</code> (between-study plus estimation uncertainty). For k&nbsp;=&nbsp;3 (or if the ML fit fails) the page shows a univariate DerSimonian-Laird per-margin approximation instead (Harbord RM et&nbsp;al. <em>Biostatistics</em> 2007;8:239–251) and says so above the results: the shared engine fits the bivariate model only for k&nbsp;&ge;&nbsp;4, although <code>mada::reitsma</code> does fit k&nbsp;=&nbsp;3 (with a warning), so those values are not mada's. SROC AUC = <code>mada::AUC</code> (trapezoid over FPR 0.01–0.99), shown for the bivariate ML fit only. Per-study CIs are exact Clopper-Pearson (= <code>binom.test</code>). 0.5 continuity correction when any cell is zero. The plotted <abbr data-gloss="HSROC">HSROC</abbr> curve is the Rutter-Gatsonis curve implied by the bivariate estimates (the <code>mada</code> default): logit Se = &Lambda;&middot;exp(&minus;&beta;/2) + exp(&minus;&beta;)&middot;logit FPR. It is not the conditional-mean regression of logit Se on logit FPR, whose slope follows the sign of the between-study correlation. <strong>Choosing a tool:</strong> for the Moses SROC line and a Spearman threshold-effect check (e.g. k&lt;5 or when bivariate fails to converge), use <a href="../dta-sroc/">Moses DTA-SROC &rarr;</a>.</p>
 
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -267,19 +274,22 @@
 
     function parseStudies(text) {
       var studies = [], warnings = [];
-      var lines = String(text || "").split(/\r?\n/);
+      // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
+      var cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text) : { text: text, notes: [], problems: [] };
+      if (typeof EXAMPLE_DATA !== "undefined" && text === EXAMPLE_DATA) cols.notes = cols.notes.filter(function (n) { return !/^No heading row/.test(n); }); // the page's own example is headerless by design
+      if (cols.problems.length) return { studies: [], warnings: ["Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN."].concat(cols.problems) };
+      var lines = String(cols.text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        // Skip header rows: if any of the last 4 comma-separated tokens are non-numeric
         var parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 4) { warnings.push("Line " + (i+1) + ": need at least 4 columns"); continue; }
-        var tn = parseFloat(parts[parts.length - 1]);
-        var fn = parseFloat(parts[parts.length - 2]);
-        var fp = parseFloat(parts[parts.length - 3]);
-        var tp = parseFloat(parts[parts.length - 4]);
+        // The whole cell must be a number: parseFloat would read "33abc" as 33.
+        var cells = parts.slice(-4).map(function (c) { return c === "" ? NaN : Number(c); });
+        var tp = cells[0], fp = cells[1], fn = cells[2], tn = cells[3];
         if (![tp, fp, fn, tn].every(function (v) { return Number.isFinite(v) && v >= 0; })) {
-          if (studies.length === 0 && i < 3) continue; // tolerate header
+          // A heading has four words where the counts go; a first study with a missing or negative count is not a heading.
+          if (studies.length === 0 && warnings.length === 0 && i < 3 && parts.slice(-4).every(function (c) { return /[a-z]/i.test(c) && !Number.isFinite(parseFloat(c)) && !/^(na|n\/a|nan|nr|null|none|nil|missing|inf|-inf|infinity|-infinity)$/i.test(c); })) continue;
           warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
@@ -305,7 +315,10 @@
           vSe: vSe, vFPR: vFPR,
         });
       }
-      return { studies: studies, warnings: warnings };
+      // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+      // reduced set of studies reads as the user's data.
+      if (warnings.length) return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(warnings) };
+      return { studies: studies, warnings: cols.notes.slice(), notes: cols.notes.slice() };
     }
 
     // The logits the fitted model used. The bivariate fit adds 0.5 to every cell of every study
@@ -331,7 +344,7 @@
         var Q = ys.reduce(function (a,y,i) { return a + w[i]*(y-muFE)*(y-muFE); }, 0);
         var df = ys.length - 1;
         var swSq = w.reduce(function (a,b) { return a + b*b; }, 0);
-        var tau2 = Math.max(0, (Q - df) / (sw - swSq/sw));
+        var tau2 = Math.max(0, (function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:413017ed29 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw)));
         var wRE = vs.map(function (v) { return 1/(v + tau2); });
         var swRE = wRE.reduce(function (a,b) { return a+b; }, 0);
         var mu = ys.reduce(function (a,y,i) { return a + wRE[i]*y; }, 0) / swRE;
@@ -436,7 +449,7 @@
       return [x === 0 ? 0 : _qbeta(0.025, x, n - x + 1), x === n ? 1 : _qbeta(0.975, x + 1, n - x)];
     }
 
-    function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d == null ? 3 : d) : "—"; }
+    function fmt(x, d) { if (!Number.isFinite(x)) return "—"; var t = x.toFixed(d == null ? 3 : d); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t; } // never "-0.000"
     function fmtPct(x) { return Number.isFinite(x) ? (100*x).toFixed(1) + "%" : "—"; }
 
     function escXml(s) {
@@ -545,6 +558,8 @@
     }
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      window.__almMethodsHsroc = null;
       var state = readState();
       var parsed = parseStudies(state.data);
       var studies = parsed.studies;
@@ -568,6 +583,7 @@
         summaryWrap.innerHTML  = "";
         srocHost.innerHTML = "";
         statsWrap.innerHTML = "";
+        persistState(state);
         return;
       }
 
@@ -625,7 +641,7 @@
         '<tr><td><strong>Pooled Sensitivity</strong></td><td><strong>' + fmtPct(sumSe) + '</strong></td><td>95% CI ' + fmtPct(ciSe[0]) + ' – ' + fmtPct(ciSe[1]) + '</td></tr>' +
         '<tr><td><strong>Pooled Specificity</strong></td><td><strong>' + fmtPct(sumSp) + '</strong></td><td>95% CI ' + fmtPct(ciSp[0]) + ' – ' + fmtPct(ciSp[1]) + '</td></tr>' +
         '<tr><td>τ²(logit Se)</td><td>' + fmt(p.tauSe2, 4) + '</td><td>τ²(logit FPR) = ' + fmt(p.tauFPR2, 4) + '</td></tr>' +
-        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>|ρ|&gt;0.6 → threshold effect: SROC is the right summary (advanced-stats.md).</td></tr>' +
+        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>' + (Math.abs(p.rho) >= 0.999 ? 'ρ is at the edge of its range, which is common with few studies or little between-study variation. It is not reliably estimated and on its own is not evidence of a threshold effect' + (p.rho < 0 ? ' (and a negative value is not what a threshold effect gives).' : '.') : p.rho > 0.6 ? 'ρ &gt; 0.6: threshold effect likely; SROC is the right summary.' : p.rho < -0.6 ? 'Strongly negative: not a threshold effect, which would make Se and FPR rise together (ρ &gt; 0). Studies differ in accuracy.' : 'ρ &gt; 0.6 would suggest a threshold effect.') + '</td></tr>' +
         '<tr><td>Diagnostic OR (<abbr data-gloss="DOR">DOR</abbr>)</td><td>' + fmt(dorVal, 2) + '</td><td>95% CI ' + fmt(ciDOR[0], 2) + ' to ' + fmt(ciDOR[1], 2) + '</td></tr>' +
         '<tr><td>Positive LR (LR+)</td><td>' + fmt(lrPos, 2) + '</td><td>95% CI ' + fmt(ciLRp[0], 2) + ' to ' + fmt(ciLRp[1], 2) + ' &nbsp;Se/(1-Sp)</td></tr>' +
         '<tr><td>Negative LR (LR-)</td><td>' + fmt(lrNeg, 2) + '</td><td>95% CI ' + fmt(ciLRn[0], 2) + ' to ' + fmt(ciLRn[1], 2) + ' &nbsp;(1-Se)/Sp</td></tr>' +
@@ -633,6 +649,9 @@
           : (!fm.mlUsed ? '<tr><td>SROC area under curve (AUC)</td><td>not available</td><td>Reported only for the bivariate ML fit (<code>mada::AUC</code>); the univariate DL fallback shown here has no mada counterpart.</td></tr>' : '')) +
         '</tbody></table>';
 
+      window.__almMethodsHsroc = {k:studies.length, fit:fit, mlUsed:fm.mlUsed, sens:sumSe, spec:sumSp, sensCI:ciSe, specCI:ciSp, warnings:warnings,
+        correction:anyCorrected ? (ccAll ? 'A zero cell triggered addition of 0.5 to all cells of all studies.' : 'Studies with a zero cell received 0.5 in all four cells.') : 'No continuity correction was needed.'};
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(window.__almMethodsHsroc);
       // Stat chips
       var rhoLabel = fm.mlUsed ? "ρ (between-study)" : "ρ (empirical)";
       var rhoTitle = fm.mlUsed
@@ -650,7 +669,12 @@
       // SROC plot
       srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
 
-      // Persist to localStorage
+      persistState(state);
+    }
+
+    // Persist the current inputs (localStorage + share link). An empty or too-short input is saved too, so a reload
+    // after Clear all stays empty instead of bringing the cleared studies back.
+    function persistState(state) {
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
 
       // Push url-state if available
@@ -667,7 +691,7 @@
       // localStorage first, then example (url-state read happens after module init)
       try {
         var saved = localStorage.getItem(LS_KEY);
-        if (saved) { var obj = JSON.parse(saved); if (obj && obj.data) { writeState(obj); return; } }
+        if (saved) { var obj = JSON.parse(saved); if (obj && typeof obj.data === "string") { writeState(obj); return; } }
       } catch(e) {}
       // Default example
       document.getElementById("f-data").value = EXAMPLE_DATA;
@@ -741,6 +765,7 @@
       if (linked && Object.keys(linked).length > 0) {
         window.__almRestore(linked);
       }
+      window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
       // tooltips
       window.alm.tooltips({ src: "../hub/shared/glossary.json" });
@@ -786,5 +811,6 @@
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="hsroc"></script>
 </body>
 </html>

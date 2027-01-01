@@ -170,7 +170,7 @@
         const trans = project.transitions || {};
         const L = [];
         const P = (s) => L.push(s);
-        P('# HTA Base Case (allmeta HTA page) — independent check in R.');
+        P('# HTA Base Case (Ahmadmeta HTA page) — independent check in R.');
         P('# Generated ' + new Date().toISOString() + ' from the page\'s CURRENT model and its last base-case run.');
         P('# Markov cohort re-implemented in base R following the page\'s documented conventions:');
         P('#   rewards at time points t = 0..N, weights by within-cycle method (trapezoidal: 0.5 at t = 0 and N),');
@@ -208,8 +208,8 @@
                 : typeof st.cost === 'string' ? rExprItemSafe(st.cost, used) : 'list(kind = "default", value = NULL)';
             const util = typeof st.utility === 'number' ? 'list(kind = "num", value = ' + rNum(st.utility) + ')'
                 : typeof st.utility === 'string' ? rExprItemSafe(st.utility, used)
-                    // no utility given: 1, or 0 for an absorbing dead state (the page's rule)
-                    : st.type === 'absorbing' && /dead|death|\bdied\b|deceased/i.test(label) ? 'list(kind = "num", value = 0)' : 'list(kind = "default", value = NULL)';
+                    // no utility given: 1, or 0 for an absorbing state (the page's rule)
+                    : st.type === 'absorbing' ? 'list(kind = "num", value = 0)' : 'list(kind = "default", value = NULL)';
             return '  list(id = ' + rStr(s) + ', label = ' + rStr(label) + ', init = ' + rNum(ip || 0) + ', cost = ' + cost + ', utility = ' + util + ')';
         }).join(',\n'));
         P(')');

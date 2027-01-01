@@ -108,6 +108,11 @@ test("works as plain scripts in a page", () => {
 
 test("a study left out for one effect measure comes back for another", () => {
   const x = read(H + "S1,A,0,50\nS1,B,0,50\nS2,A,5,40\nS2,B,3,41\nS3,A,5,40\nS3,B,3,41\n"); assert.equal(P.run(x.plan, x.table, x.det).k, 2); P.setOption(x.plan, "main", "measure", "RD"); assert.equal(P.run(x.plan, x.table, x.det).k, 3);
-  // a treatment seen only in such a study cannot be the reference then
-  const y = read(H + "S1,A,50,50\nS1,B,40,40\nS1,C,3,40\nS2,A,5,40\nS2,B,3,41\nS3,A,5,40\nS3,B,3,41\n"); P.setOption(y.plan, "main", "reference", "C"); P.setOption(y.plan, "main", "measure", "RR"); assert.match(res(P.run(y.plan, y.table, y.det), "main").error, /Choose another one/);
+  // All-event pairs now remain usable for RR, including a three-arm study with two all-event arms (meta::pairwise).
+  const y = read(H + "S1,A,50,50\nS1,B,40,40\nS1,C,3,40\nS2,A,5,40\nS2,B,3,41\nS3,A,5,40\nS3,B,3,41\n"); P.setOption(y.plan, "main", "reference", "C"); P.setOption(y.plan, "main", "measure", "RR"); const kept = P.run(y.plan, y.table, y.det); assert.equal(kept.k, 3); assert.equal(res(kept, "main").error, undefined);
+});
+
+test("typed effects of a study with three or more arms: the page and the script say how netmeta alone differs, and only then", () => {
+  const told = CASES.filter((k) => { const { plan, table, det, out } = runCase(k), note = /R's netmeta, run with (REML|ML) on the same typed effects, treats those comparisons as independent/.test(res(out, "main")?.warn?.join(" ") ?? ""), script = [P.rScript(plan, out), P.rCheckScript(plan, out)].map((s) => s.includes("typed <- p ") && /plain <- tryCatch\(netmeta\([^\n]*data = typed,[^\n]*method\.tau = "(REML|ML)"/.test(s) && !/plain <- [^\n]*tau\.preset/.test(s)); assert.ok(script.every((x) => x === note), k.id); return note; }).map((k) => k.id);
+  assert.deepEqual(told, CASES.filter((k) => ["hazard-ratios", "senn2013-as-differences", "four-arm-study-as-smd", "four-arm-study-as-smd-cut"].includes(k.data) && k.main.estimator !== "DL" && k.main.model !== "common").map((k) => k.id)); assert.equal(told.length, 5);
 });

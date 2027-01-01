@@ -548,7 +548,7 @@ class I2ConfidenceInterval {
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
     const df = this.n - 1;
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+    const C = /* dl-scale:5d59e1be08 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
     return { Q, df, C, fixedEffect };
   }
@@ -797,8 +797,8 @@ class ThreeParameterSelectionModel {
     const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
     const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-    const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-    const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+    const C = /* dl-scale:ed5baa8918 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+    const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
     let bestNLL = Infinity;
     let bestParams = { mu: muInit, tau2: tau2Init, eta: 1 };

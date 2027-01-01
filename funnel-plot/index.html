@@ -71,6 +71,8 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/input-guard.js"></script>
+  <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -90,10 +92,14 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Funnel Plot Explorer</h1>
     <p>Paste study-level effect sizes on the analysis scale. Renders a funnel plot with 95% pseudo-CI limits; reports Egger's regression test for small-study effects.</p>
@@ -149,11 +155,13 @@
       <div class="actions">
         <button type="button" id="btn-svg" class="primary">Download SVG</button>
         <button type="button" id="btn-png">Download PNG</button>
+        <button type="button" id="btn-tiff" title="TIFF, 300 dpi, 170 mm wide">Download TIFF</button>
+        <button type="button" id="btn-eps" title="EPS, 300 dpi, 170 mm wide">Download EPS</button>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
-        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset" style="display:none">Reset</button>
         <div id="alm-undo-mount" style="display:inline-flex"></div>
@@ -204,6 +212,7 @@
     }
 
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
@@ -214,10 +223,13 @@
         const est = parseFloat(parts[parts.length - 2]);
         const se = parseFloat(parts[parts.length - 1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Only a heading (words, no digits) is skipped unread; "NA" or a corrupted value in the first rows is named like any other bad row.
+          if (studies.length === 0 && i < 3 && !/\d/.test(parts[parts.length - 2] + parts[parts.length - 1]) && !/^(na|n\/a|nan|inf|-inf|#div\/0!|#n\/a)$/i.test(parts[parts.length - 2].trim())) continue;
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
+        // Beyond this the inverse-variance weight or its square overflows: the pooled mean becomes NaN and nothing can be drawn to scale.
+        if (se < 1e-75 || se > 1e75) { warnings.push("Line " + (i+1) + ": SE is outside the supported numerical range, so this study was left out"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: se * se });
       }
@@ -308,14 +320,22 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
-    function fmt(x, d) { if (!isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
+    // A floating-point residue (-3.6e-19) is a zero, not "-0.00". A real nonzero value that the fixed decimals would
+    // print as zero (effects per small unit: -0.0000201) keeps two significant figures. raw = tick text, plain decimals.
+    var _fmtScale = 1;
+    function fmt(x, d, raw) {
+      if (!Number.isFinite(x)) return "--";
+      if (!raw && x !== 0 && Math.abs(x) < 1e-12 * (d == null ? _fmtScale : 1)) x = 0;
+      const out = x.toFixed(d == null ? 3 : d);
+      return !raw && x !== 0 && Number(out) === 0 ? x.toPrecision(2) : out;
+    }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
     // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
     function tickText(t, ticks) {
       const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
       if (Math.abs(t) < step * 1e-6) t = 0;
-      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2);
+      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2, true);
     }
     function niceTicks(lo, hi, n) {
       if (!(hi > lo)) return [lo];
@@ -557,19 +577,31 @@
     window._almLastLFK = function () { return _lastLFK; };
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       const state = readState();
       const parsed = parseStudies(state.data);
+      _fmtScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
       // Trim-and-fill (Duval-Tweedie L0, FE) — sensitivity analysis for funnel asymmetry.
-      const tf = (window.AlmTrimFill && parsed.studies.length >= 3)
-        ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
-        : null;
+      // A study with an SE so small or large that its inverse-variance weight is out of range makes the shared
+      // pool throw a RangeError; that used to abort render() after the data box was updated, leaving the PREVIOUS
+      // plot and statistics on screen with no message. The add-ons are skipped with a stated reason instead.
+      let tf = null, lfk = null;
+      try {
+        tf = (window.AlmTrimFill && parsed.studies.length >= 3)
+          ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
+          : null;
+      } catch (e) { tf = null; parsed.warnings.push("Trim-and-fill was not computed: " + e.message + "."); }
       // Doi plot / LFK index (Furuya-Kanamori) — verified vs metasens::lfkindex.
-      const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
-        ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
-        : null;
+      try {
+        lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
+          ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
+          : null;
+      } catch (e) { lfk = null; parsed.warnings.push("The Doi plot / LFK index was not computed: " + e.message + "."); }
       _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(fe, undefined, {k:parsed.studies.length, egg:egg, warnings:parsed.warnings});
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)
@@ -668,6 +700,15 @@
       img.onerror = function () { URL.revokeObjectURL(url); Toast.show("PNG render failed.", "error"); };
       img.src = url;
     }
+    async function onDownloadJournal(fmt) {
+      const r = currentSvg(); if (!r) return Toast.show("No studies parsed.", "warn");
+      const res = await buildExportReceipt(r);
+      const stamped = (res && window.AlmTruthCertExport) ? AlmTruthCertExport.stampSVG(r.svg, res) : r.svg;
+      try {
+        const blob = await window.alm.chartExportAuto.exportSvgText(stamped, fmt, "170");
+        downloadBlob(blob, "funnel-" + slugify(r.state.title, "plot") + (fmt === "tiff" ? ".tif" : ".eps"));
+      } catch (e) { Toast.show(fmt.toUpperCase() + " export failed.", "error"); }
+    }
     async function onDownloadJson() {
       const r = currentSvg();
       const state = r ? r.state : readState();
@@ -742,6 +783,8 @@
       }
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
+      document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
+      document.getElementById("btn-eps").addEventListener("click", function () { onDownloadJournal("eps"); });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
       document.getElementById("btn-example").addEventListener("click", onExample);
@@ -912,6 +955,8 @@
       window.__almRestore(restored);
     }
 
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
+
     window.alm.resetUndo({
       target: '#alm-undo-mount',
       snapshot: function () { return window.__almSnapshot(); },
@@ -1008,5 +1053,6 @@
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="funnel-plot"></script>
 </body>
 </html>

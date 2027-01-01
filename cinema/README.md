@@ -13,6 +13,6 @@ Reporting bias has no rule in CINeMA and is never assessed from data. A domain t
 unresolved (no domain starts at "no concerns"), and a judgement entered or changed by hand counts only with a written
 reason. `cinema-data.js` holds the rules; `validate/` holds the netmeta reference (script, input, output).
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/cinema/

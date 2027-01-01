@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)).
- * Not covered by allmeta's MIT licence. Details: NOTICE.
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
  */
 /* GOSH with other tau^2 estimators: every non-empty subset refitted with REML, ML, PM, EB, HE, SJ, HS or HSk,
  * as metafor::gosh(rma(yi, sei = sei, method = M, control = CONTROL)) does for k <= 15 (exact enumeration).
@@ -108,12 +108,12 @@
     var c = 0, i;
     for (i = 0; i < n; i++) c += y[i];
     c /= n;
-    var yc = new Array(n), sw = 0, sw2 = 0, swy = 0;
-    for (i = 0; i < n; i++) { yc[i] = y[i] - c; var w = 1 / v[i]; sw += w; sw2 += w * w; swy += w * yc[i]; }
+    var yc = new Array(n), sw = 0, cross = 0, swy = 0;
+    for (i = 0; i < n; i++) { yc[i] = y[i] - c; var w = 1 / v[i]; cross += w * sw; sw += w; swy += w * yc[i]; }
     var muFE = swy / sw, QE = 0;
     for (i = 0; i < n; i++) { var r = yc[i] - muFE; QE += r * r / v[i]; }
     QE = Math.max(0, QE);
-    var vt = (n - 1) / (sw - sw2 / sw), tau2, rFails = false, reason = '', iter = 0;
+    var vt = (n - 1) / (2 * (cross / sw)), tau2, rFails = false, reason = '', iter = 0;
     if (method === 'HE') tau2 = Core.tau2HE(y, v);
     else if (method === 'SJ') tau2 = Core.tau2SJ(y, v);
     else if (method === 'HS') tau2 = Core.tau2HS(y, v);

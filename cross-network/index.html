@@ -56,7 +56,7 @@
   <script src="../shared/autosave.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Cross-network synthesis (NMA + IPD + obs)</h1>
     <p>Combine RCT NMA effects, IPD trial-level summaries, and observational evidence under a unified bias model. Each evidence stream gets a design-specific bias offset δ and between-study bias variance σ², estimated by method of moments on the residuals relative to the RCT anchor. The synthesis effect uses inverse-variance weighting with effective variance v + τ²_RCT + σ²_design and bias-adjusted means y − δ_design.</p>
@@ -200,6 +200,12 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
+    // An edit to a bias option makes the shown synthesis (and the JSON exported from it) stale: withdraw both until Run.
+    document.getElementById("bias-prior").addEventListener("input", function () {
+      window.__almLastCrossNetwork = function () { return null; };
+      document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--warn)">The bias options changed since the last run, so the results were cleared. Press Run to recalculate.</td></tr>';
+      document.getElementById("warnings").innerHTML = "⚠ The bias options changed since the last run; the synthesis above was cleared and is not exportable until you press Run.";
+    });
     run();
   })();
   </script>

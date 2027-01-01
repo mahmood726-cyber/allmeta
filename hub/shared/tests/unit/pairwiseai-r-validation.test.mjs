@@ -136,13 +136,12 @@ test('cumulative meta-analysis by year (DL) vs rma() on each prefix', () => {
   assert.equal(c.length, k);
   c.forEach((x, i) => { agree(`cumul theta ${i + 1}`, x.theta, R.cumul_DL.estimate[i], 1e-6); agree(`cumul se ${i + 1}`, x.se, R.cumul_DL.se[i], 1e-6); agree(`cumul tau2 ${i + 1}`, x.tau2, R.cumul_DL.tau2[i], 1e-6); });
 });
-// Until #2132 the page took tau2 from the model without the moderator (R.metareg[mod].fixed_total_tau2) and this was a todo.
-// tau2 and intercept to 1e-5: the fixture was made with rma()'s default REML stopping rule. With threshold = 1e-12, R gives 0.07634796396
-// for ablat, which is the page's value.
-test('metaRegression(REML) equals rma(yi, vi, mods, method = "REML"): slope, intercept, residual tau2, QE', () => {
+test('metaRegression(REML) vs rma(yi, vi, mods, method = "REML"): slope, intercept, residual tau2, QE', () => {
+  // metafor stops its REML Fisher scoring about 7e-6 short of the root on ablat (the page's tau2 has the higher restricted log-likelihood), so tau2 is compared to 1e-5
   for (const mod of ['year', 'ablat']) {
     const r = g('metaRegression')(yi, vi, R.bcg[mod], mod, 'REML'), v = R.metareg[mod].REML;
-    agree(`${mod} slope`, r.slope, v.slope, 1e-6); agree(`${mod} intercept`, r.intercept, v.intercept, 1e-5); agree(`${mod} residual tau2`, r.tau2_residual, v.tau2, 1e-5); agree(`${mod} QE`, r.Q_E, v.QE, 1e-6);
+    agree(`${mod} slope`, r.slope, v.slope, 1e-6); agree(`${mod} intercept`, r.intercept, v.intercept, 1e-5);
+    agree(`${mod} residual tau2`, r.tau2_residual, v.tau2, 1e-5); agree(`${mod} QE`, r.Q_E, v.QE, 1e-6);
   }
 });
 test('metaRegression(DL) vs rma(yi, vi, mods, method = "DL")', () => {
@@ -150,6 +149,34 @@ test('metaRegression(DL) vs rma(yi, vi, mods, method = "DL")', () => {
     const r = g('metaRegression')(yi, vi, R.bcg[mod], mod, 'DL'), v = R.metareg[mod].DL;
     agree(`${mod} DL slope`, r.slope, v.slope, 1e-6); agree(`${mod} DL intercept`, r.intercept, v.intercept, 1e-6); agree(`${mod} DL tau2`, r.tau2_residual, v.tau2, 1e-6);
   }
+});
+// Fixture from metafor 4.8-0 (see robma-bench-a-fix-pairwise-metareg-residual.test.mjs, which checks app.js on the same data).
+// SJ, HE, HS, HSk, EB and PMM used to take tau2 from the model without the covariate here (SJ, data A: a different tau2).
+const MR = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'fixtures', 'pairwise-metareg-metafor.json'), 'utf8'));
+const MRSE = [0.1107, 0.331, 0.1674, 0.2329, 0.2247, 0.22, 0.1438, 0.1972, 0.3571, 0.1271, 0.2139, 0.1537];
+const MRD = { A: { y: [2.4988, 2.0391, 1.5289, 1.2281, 1.0838, 1.8012, 1.988, 2.1084, 2.4532, 2.0091, 1.5269, 1.4854], x: [6.447, 6.709, 5.493, 4.519, 4.2, 4.167, 5.975, 4.974, 4.557, 5.501, 3.883, 4.838] },
+  B: { y: [.1, -.4, .8, .3, .9, -.2, .5, 1.3, .05, .6, -.5, .7], x: [1200, 340, 560, 90, 4100, 770, 230, 150, 980, 60, 410, 2000] } };
+for (const name of ['A', 'B']) for (const m of Object.keys(MR[name])) {
+  test(`metaRegression, data ${name}, ${m}: residual tau2, coefficients, QE, I2 and R2 equal metafor`, () => {
+    const r = g('metaRegression')(MRD[name].y, MRSE.map(q => q * q), MRD[name].x, 'x', m), v = MR[name][m], tol = m === 'EB' ? 2e-5 : 1e-7;   // metafor's EB scoring stops short of the root its PM reaches
+    assert.equal(r.tau2_method, m); assert.equal(r.tau2_note, null);
+    agree('residual tau2', r.tau2_residual, v.tau2, tol); agree('intercept', r.intercept, v.b0, tol); assert.ok(Math.abs(r.slope / v.b1 - 1) < tol, `slope: page ${r.slope}, R ${v.b1}`);
+    agree('QE', r.Q_E, v.QE, tol * 100); agree('I2', r.I2_residual, v.I2, tol * 1000); agree('R2', r.R2, v.R2, 1e-2);
+  });
+}
+// metafor 4.8-0 (control = list(threshold = 1e-9, ...)): variances far below the spread of the outcomes. The search for tau2 stopped at
+// 1e10 times the largest variance, so ML, REML, EB, PM and PMM gave 0.
+const TINY = { REML: 3999.99999999, ML: 2399.99999999, DL: 3999.99999999, HE: 3999.99999999, HS: 2399.99999999, HSk: 3999.99999999, SJ: 3999.99999999, PM: 3999.99999999, PMM: 5071.90720879, EB: 3999.99999999 };
+test('metaRegression: tau2 is found when the variances are tiny beside the spread of the outcomes (metafor)', () => {
+  for (const [m, tau2] of Object.entries(TINY)) for (const c of [1, 1e-4]) {
+    const r = g('metaRegression')([0, 100, 0, 100, 0].map(q => q * c), Array(5).fill(1e-8 * c * c), [0, 1, 2, 3, 4], 'x', m);
+    assert.ok(Math.abs(r.tau2_residual / (tau2 * c * c) - 1) < 1e-8, `${m} x ${c}: page ${r.tau2_residual}, R ${tau2 * c * c}`);
+    agree('intercept', r.intercept / c, 40, 1e-8); agree('slope', r.slope / c, 0, 1e-8);
+  }
+});
+test('metaRegression: an estimator without a version for a covariate uses REML and says so', () => {
+  const d = MRD.A, v = MRSE.map(q => q * q), a = g('metaRegression')(d.y, v, d.x, 'x', 'DL2'), b = g('metaRegression')(d.y, v, d.x, 'x', 'REML');
+  assert.equal(a.tau2_residual, b.tau2_residual); assert.equal(a.tau2_method, 'REML'); assert.match(a.tau2_note, /DL2/);
 });
 // ---- effect sizes from arm-level inputs ----
 test('effect sizes OR, RR, RD, SMD, MD vs escalc', () => {

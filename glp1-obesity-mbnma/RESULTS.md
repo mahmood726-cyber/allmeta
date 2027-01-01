@@ -1,6 +1,6 @@
 # Prototype results — GLP-1/GIP obesity dose-response NMA (10-trial)
 
-Snapshot: AACT 2026-06-01 (CT.gov mirror). Worktree off allmeta; rapidmeta untouched.
+Snapshot: AACT 2026-06-01 (CT.gov mirror). Worktree off Ahmadmeta; rapidmeta untouched.
 
 ## Extraction — works and is validated EXACT against published
 
@@ -23,7 +23,7 @@ continuous weight outcomes is accurate** when the estimand is pinned.
 
 ## Dose-response surface — sane, monotone, biologically plausible
 
-Per-agent Emax `loss = Emax·dose/(ED50+dose)` (IVW NLS, same model as allmeta `fitEmaxModel`):
+Per-agent Emax `loss = Emax·dose/(ED50+dose)` (IVW NLS, same model as Ahmadmeta `fitEmaxModel`):
 
 | agent | trials | dose grid | Emax | ED50 | monotone |
 |---|---|---|---|---|---|
@@ -39,10 +39,10 @@ Per-agent Emax `loss = Emax·dose/(ED50+dose)` (IVW NLS, same model as allmeta `
 
 ## Validated-engine cross-check (honest)
 
-allmeta `bma-bmd.js` imported and consumed the contrasts correctly (per-dose IVW pooling
+Ahmadmeta `bma-bmd.js` imported and consumed the contrasts correctly (per-dose IVW pooling
 verified), but `BayesianModelAveragedBMD` returns a **benchmark dose** (toxicology estimand),
 not the obesity Emax — output (BMD 321/6697 mg) is not the right object here. The correct
-allmeta module for this question is the **MBNMA network engine** (`src/network-meta-analysis`)
+Ahmadmeta module for this question is the **MBNMA network engine** (`src/network-meta-analysis`)
 — wiring it is the first scale-phase task.
 
 ## Genuine extraction challenges surfaced (the real "large-scale" work)
