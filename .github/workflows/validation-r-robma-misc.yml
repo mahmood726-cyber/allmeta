@@ -71,7 +71,8 @@ jobs:
         if: always()
         with:
           name: robma-${{ matrix.dataset }}-${{ github.sha }}
-          path: validation/r-misc/robma_r.*
+          path: |
+            validation/r-misc/robma_r.*
             validation/r-misc/robma_refit.*
 
   misc:
