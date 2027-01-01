@@ -101,7 +101,7 @@ for (const effect of input.ties) {
     assert.equal(h.output().filter(el => Object.hasOwn(el.dataset, 'refusal')).length, 0);
     const cells = h.output().filter(el => el.dataset.quantity);
     for (const j of [0, 1]) for (const key of ['estimate', 'lower', 'upper']) {
-      assert.equal(cells.find(el => el.dataset.quantity === `profile.${j}.${key}`).textContent, String(result.profiles[j][key]));
+      assert.equal(cells.find(el => el.dataset.quantity === `profile.${j}.${key}`).textContent, String(Number(result.profiles[j][key].toPrecision(10))));
     }
     const quantities = h.api.quantities(result);
     assert.ok(Object.keys(quantities).every(key => !key.startsWith('robust.')), 'No fabricated robust statistics');
@@ -139,7 +139,7 @@ test('P07-R2 control: heterogeneous data retains complete CR2, display and expor
   const quantities = h.api.quantities(result);
   for (const [key, value] of Object.entries(result.robust)) {
     assert.equal(quantities[`robust.${key}`], value);
-    assert.equal(h.output().find(el => el.dataset.quantity === `robust.${key}`).textContent, String(value));
+    assert.equal(h.output().find(el => el.dataset.quantity === `robust.${key}`).textContent, String(Number(value.toPrecision(10))));
   }
   const exported = JSON.parse(h.api.exportText());
   assert.equal(exported.inference, 'CR2; Satterthwaite; 95% confidence');

@@ -11,7 +11,9 @@
   // A robust p-value below the smallest positive double is stored as 0 (e.g. 320 studies, t = 758). It is not 0:
   // print a bound, as the likelihood and correlated-effects panels do. The JSON export keeps the stored number.
   const P_BOUND='< 1e-300';
-  const display=(value,key)=>value===null?NOT_ESTIMABLE:value===0&&key==='robust.p'?P_BOUND:String(value);
+  // Table cells show 10 significant digits (validate/ compares p-values at 1e-9 absolute); the JSON export keeps full precision.
+  const shown=value=>Number.isFinite(value)?String(Number(value.toPrecision(10))):String(value);
+  const display=(value,key)=>value===null?NOT_ESTIMABLE:value===0&&key==='robust.p'?P_BOUND:shown(value);
   function quantities(r){
     const out={rows:r.rows,clusters:r.clusters,logLik:r.logLik};
     if(r.robust.status!=='unavailable')for(const [key,v] of Object.entries(r.robust))out['robust.'+key]=v;
@@ -39,7 +41,7 @@
     if(r.status!=='ok'){const p=node('p',r.reason,target);p.dataset.refusal='';p.setAttribute('role','alert');return;}
     node('h3','CR2 cluster-robust inference',target);
     if(r.robust.status==='unavailable'){const p=node('p',r.robust.reason,target);p.dataset.robustUnavailable='';}
-    const wrap=node('div',undefined,target);wrap.style.overflowX='auto';const table=node('table',undefined,wrap);node('caption',r.robust.status==='unavailable'?'REML variance profiles (full precision)':'CR2 cluster-robust inference for the pooled effect (full precision)',table);const head=node('tr',undefined,node('thead',undefined,table));for(const h of ['Quantity','Value'])node('th',h,head).scope='col';
+    const wrap=node('div',undefined,target);wrap.style.overflowX='auto';const table=node('table',undefined,wrap);node('caption',r.robust.status==='unavailable'?'REML variance profiles (10 significant digits; the JSON export keeps full precision)':'CR2 cluster-robust inference for the pooled effect (10 significant digits; the JSON export keeps full precision)',table);const head=node('tr',undefined,node('thead',undefined,table));for(const h of ['Quantity','Value'])node('th',h,head).scope='col';
     const tbody=node('tbody',undefined,table);
     for(const [key,value] of Object.entries(quantities(r)).filter(([k])=>!/^profile\.[01]\.(x|ll)\./.test(k))){const tr=node('tr',undefined,tbody);node('th',label(key),tr).scope='row';const td=node('td',display(value,key),tr);td.dataset.quantity=key;}
     r.profiles.forEach((p,j)=>{const figure=node('figure',undefined,target);figure.style.margin='1rem 0';figure.append(plot(document,p,j));node('figcaption',names[j]+': the other component is re-estimated at each point. The interval uses the profile likelihood-ratio cutoff.',figure);});

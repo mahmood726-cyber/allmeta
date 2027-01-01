@@ -439,7 +439,7 @@ test('multilevel-ma-plus an unavailable profile limit is displayed and exported 
   expect(outcome.text).toBe('not estimable (> upper search bound)');
   expect(outcome.text).toBe(outcome.expected);
   expect(outcome.label).toBe('Between-study variance 95% profile CI upper');
-  expect(outcome.numericText).toBe(String(outcome.numericValue));
+  expect(outcome.numericText).toBe(String(Number(outcome.numericValue.toPrecision(10))));
   expect(outcome.cells).toBe(outcome.quantities);
   expect(outcome.exported).toBe('null');
 });
