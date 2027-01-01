@@ -44,7 +44,7 @@
   function blank() {
     var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
     return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
-      outcomes: [], hta: {}, thresholds: "", appraisal: {}, coi: [], comments: [], members: [], threshold: 0.7, criteria: cr, votes: {},
+      outcomes: [], hta: {}, thresholds: "", appraisal: {}, coi: [], comments: [], living: null, members: [], threshold: 0.7, criteria: cr, votes: {},
       rec: { type: "", rationale: "", paradigmatic: "", conditions: "", implementation: "", monitoring: "", research: "" } };
   }
   function judgement(state, id) { var c = state && state.criteria && state.criteria[id]; return c ? str(c.judgement) : ""; }
@@ -126,7 +126,22 @@
     if (nom.length) out.push({ level: "warn", text: "Declared interests with no note on how they were managed (for example abstained, did not vote on the affected criteria): " + nom.join(", ") + "." });
     return out;
   }
-  function check(state) { return checkCore(state).concat(panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
+  // Living-evidence alert from an EvidenceOS report (schema evidenceos.report.*). Only the counts, topic and dates are kept.
+  function fromEvidenceOs(rep) {
+    if (!rep || typeof rep !== "object" || !/^evidenceos\.report\./.test(str(rep.schema)) || !rep.summary || typeof rep.summary !== "object") return null;
+    var cnt = function (k) { var v = rep.summary[k]; return typeof v === "number" && isFinite(v) && v >= 0 ? Math.floor(v) : null; };
+    var d = str(rep.generated_at); if (!/^\d{4}-\d{2}-\d{2}/.test(d)) d = "";
+    return { topic: str(rep.topic && typeof rep.topic === "object" ? rep.topic.name || rep.topic.title || "" : rep.topic).slice(0, 200), generated: d.slice(0, 10), newPublications: cnt("new_publications_since_anchor"), newTrialUpdates: cnt("new_trial_updates_since_anchor"), verdict: str(rep.summary.verdict).slice(0, 100) };
+  }
+  function livingCheck(state) {
+    var l = state.living; if (!l || typeof l !== "object") return [];
+    var np = l.newPublications, nt = l.newTrialUpdates, out = [];
+    if (np === null && nt === null) return [{ level: "note", text: "The evidence-watch report has no counts of new publications or trial updates." }];
+    var any = (np || 0) > 0 || (nt || 0) > 0, when = l.generated ? " (report of " + l.generated + ")" : "";
+    out.push({ level: any ? "warn" : "note", text: any ? "Evidence watch" + when + ": " + (np === null ? "?" : np) + " new publication candidate(s) and " + (nt === null ? "?" : nt) + " trial record update(s) since the report's own anchor date. Check whether they change the pooled result before relying on this recommendation. The anchor date may differ from the date this recommendation was drafted." : "Evidence watch" + when + ": no new publications or trial updates since the report's anchor date. This does not show the search was complete." });
+    return out;
+  }
+  function check(state) { return checkCore(state).concat(livingCheck(state), panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
   // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
   // NICE reference case (health technology evaluations manual, economic evaluation): NHS and PSS costs, QALYs, 3.5% a year on costs and
   // health effects (1.5% only in narrow circumstances), horizon long enough for all important differences, PSA with CEAC and the
@@ -291,6 +306,7 @@
     var ap = state.appraisal || {}; if (APPRAISAL.some(function (d) { return ap[d.id]; })) { L.push("", "## Guideline self-check (after the AGREE II domains; no score)", ""); APPRAISAL.forEach(function (d) { L.push("- " + d.label + ": " + ({ yes: "yes", partly: "partly", no: "no" }[ap[d.id]] || "not assessed")); }); }
     if (Array.isArray(state.coi) && state.coi.length) { L.push("", "## Competing interests", ""); state.coi.forEach(function (r) { L.push("- " + md(r.member) + ": " + ({ none: "no competing interests", has: "has interests: " + md(r.detail) + (str(r.managed).trim() ? "; managed: " + md(r.managed) : "") }[r.status] || "not recorded")); }); }
     if (Array.isArray(state.comments) && state.comments.length) { L.push("", "## Comment log", ""); state.comments.forEach(function (c) { L.push("- " + md(c.date) + " " + md(c.who) + " (" + md(c.about) + "): " + md(c.text)); }); }
+    if (state.living) { L.push("", "## Evidence watch", ""); livingCheck(state).forEach(function (c) { L.push("- " + md(c.text)); }); }
     L.push("", "## Recommendation (draft)", "");
     if (rt) { L.push("**" + rt.label + "**", "", md(wording(state)), ""); } else L.push("Not yet chosen by the panel.", "");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + md(str(p[1]).trim()), ""); });
@@ -312,6 +328,7 @@
     var ap = state.appraisal || {}; if (APPRAISAL.some(function (d) { return ap[d.id]; })) h.push("<h2>Guideline self-check (after the AGREE II domains; no score)</h2><ul>" + APPRAISAL.map(function (d) { return "<li>" + esc(d.label) + ": " + ({ yes: "yes", partly: "partly", no: "no" }[ap[d.id]] || "not assessed") + "</li>"; }).join("") + "</ul>");
     if (Array.isArray(state.coi) && state.coi.length) h.push("<h2>Competing interests</h2><ul>" + state.coi.map(function (r) { return "<li>" + esc(r.member) + ": " + esc({ none: "no competing interests", has: "has interests: " + str(r.detail) + (str(r.managed).trim() ? "; managed: " + str(r.managed) : "") }[r.status] || "not recorded") + "</li>"; }).join("") + "</ul>");
     if (Array.isArray(state.comments) && state.comments.length) h.push("<h2>Comment log</h2><ul>" + state.comments.map(function (c) { return "<li>" + esc(c.date) + " " + esc(c.who) + " (" + esc(c.about) + "): " + esc(c.text) + "</li>"; }).join("") + "</ul>");
+    if (state.living) h.push("<h2>Evidence watch</h2><ul>" + livingCheck(state).map(function (c) { return "<li>" + esc(c.text) + "</li>"; }).join("") + "</ul>");
     h.push("<h2>Recommendation (draft)</h2>");
     if (rt) h.push("<p><strong>" + esc(rt.label) + "</strong></p><p>" + esc(wording(state)) + "</p>"); else h.push("<p>Not yet chosen by the panel.</p>");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) h.push("<p><strong>" + p[0] + ".</strong> " + esc(str(p[1]).trim()) + "</p>"); });
@@ -320,6 +337,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);
