@@ -44,7 +44,7 @@ const BENCHMARK_DATASETS = {
 
             DL: { estimate: -0.4876, se: 0.1570, tau2: 0.2561, I2: 91.24, Q: 136.91 },
 
-            REML: { estimate: -0.4876, se: 0.1761, tau2: 0.3361, I2: 91.24 },
+            REML: { estimate: -0.4877, se: 0.1836, tau2: 0.3706, I2: 93.77 },
 
             PM: { estimate: -0.4877, se: 0.1841, tau2: 0.3727 }
 
@@ -138,7 +138,7 @@ function estimateTau2DL(studies) {
 
     var sumW2 = weights.reduce(function(s, w) { return s + w * w; }, 0);
 
-    var C = /* dl-scale:d803f95485 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+    var C = /* dl-scale:eaea9511d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
     return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
@@ -147,75 +147,18 @@ function estimateTau2DL(studies) {
 
 
 function estimateTau2REML(studies) {
-
-    var tau2 = estimateTau2DL(studies);
-
-    for (var iter = 0; iter < 100; iter++) {
-
-        var weights = studies.map(function(s) { return 1 / (s.vi + tau2); });
-
-        var sumW = weights.reduce(function(a, b) { return a + b; }, 0);
-
-        var estimate = studies.reduce(function(s, st, i) { return s + weights[i] * st.yi; }, 0) / sumW;
-
-        var num = 0, denom = 0;
-
-        studies.forEach(function(s, i) {
-
-            var w = weights[i];
-
-            var resid = s.yi - estimate;
-
-            num += w * w * (resid * resid - s.vi);
-
-            denom += w * w;
-
-        });
-
-        var tau2New = Math.max(0, tau2 + num / denom);
-
-        if (Math.abs(tau2New - tau2) < 1e-8) break;
-
-        tau2 = tau2New;
-
-    }
-
-    return tau2;
-
+    // IPD-Tau fix: this was its own iteration, tau2 <- tau2 + sum w^2 (r^2 - v) / sum w^2. Its fixed point
+    // sum w^2 (r^2 - v) = 0 omits tau^2 from the marginal variance v + tau^2 (and the REML term), so tau^2 ran
+    // upwards to the 100-step cap (survival 0.808, metafor REML 0.0312), and its absolute 1e-8 step stopped at the
+    // DL start for data in small units. It now uses the REML solver the P60 archive validates.
+    return MetaAnalysis._estimateTau2Fisher(studies.map(function(s) { return s.yi; }), studies.map(function(s) { return s.vi; }), true);
 }
-
-
 
 function estimateTau2PM(studies) {
-
-    var k = studies.length;
-
-    var tau2 = 0;
-
-    for (var iter = 0; iter < 100; iter++) {
-
-        var weights = studies.map(function(s) { return 1 / (s.vi + tau2); });
-
-        var sumW = weights.reduce(function(a, b) { return a + b; }, 0);
-
-        var estimate = studies.reduce(function(s, st, i) { return s + weights[i] * st.yi; }, 0) / sumW;
-
-        var Qstar = studies.reduce(function(s, st, i) { return s + weights[i] * Math.pow(st.yi - estimate, 2); }, 0);
-
-        if (Math.abs(Qstar - (k - 1)) < 1e-6) break;
-
-        if (Qstar > k - 1) tau2 += 0.01;
-
-        else tau2 = Math.max(0, tau2 - 0.005);
-
-    }
-
-    return tau2;
-
+    // IPD-Tau fix: this stepped tau^2 by a fixed +0.01 / -0.005 from 0, so it returned a point of that grid
+    // (survival 0.025, metafor PM 0.0244; in units x 1e4, 1.0 vs 2443912). It now uses the validated PM solver.
+    return MetaAnalysis._estimateTau2PM(studies.map(function(s) { return s.yi; }), studies.map(function(s) { return s.vi; }));
 }
-
-
-
 
 
 /**
@@ -522,7 +465,7 @@ function runRandomEffectsDL(studies) {
 
     const sumW2 = weights.reduce((s, w) => s + w * w, 0);
 
-    const C = /* dl-scale:e570f5eda8 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+    const C = /* dl-scale:aeb27ca107 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
     const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
@@ -576,58 +519,13 @@ function runRandomEffectsREML(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = /* dl-scale:ab51f52046 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
+    const C = /* dl-scale:3837df1638 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
-    let tau2 = Math.max(0, ((weightsFixed).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
-
-
-
-    // Fisher scoring iterations
-
-    for (let iter = 0; iter < 50; iter++) {
-
-        const weights = studies.map(s => 1 / (s.vi + tau2));
-
-        const sumW = weights.reduce((a, b) => a + b, 0);
-
-        const estimate = studies.reduce((s, st, i) => s + weights[i] * st.yi, 0) / sumW;
-
-
-
-        // First derivative of REML log-likelihood
-
-        let deriv1 = -0.5 * weights.reduce((s, w) => s + w, 0);
-
-        deriv1 += 0.5 * studies.reduce((s, st, i) => {
-
-            const resid = st.yi - estimate;
-
-            return s + weights[i] * weights[i] * resid * resid;
-
-        }, 0);
-
-
-
-        // Fisher information (expected second derivative)
-
-        const deriv2 = 0.5 * weights.reduce((s, w) => s + w * w, 0);
-
-
-
-        // Newton-Raphson update
-
-        const delta = deriv1 / deriv2;
-
-        const tau2New = Math.max(0, tau2 + delta);
-
-
-
-        if (Math.abs(tau2New - tau2) < 1e-8) break;
-
-        tau2 = tau2New;
-
-    }
-
+    // IPD-Left fix: this was its own Fisher scoring from the DL start, stopped on an absolute |step| < 1e-8, so with
+    // variances of order 1e-8 (data in small units) it returned the DL start (survival x 1e-4: 2.568e-10, metafor
+    // REML 3.117e-10). The benchmark checks the page against R, so it now uses the REML solver the page runs and the
+    // P60 archive validates.
+    const tau2 = MetaAnalysis._estimateTau2Fisher(studies.map(s => s.yi), studies.map(s => s.vi), true);
 
 
     // Final calculations with converged tau2
@@ -640,7 +538,8 @@ function runRandomEffectsREML(studies) {
 
     const seFinal = Math.sqrt(1 / sumWFinal);
 
-    const I2 = Math.max(0, (Q - (k - 1)) / Q * 100);
+    // I2 from tau2 and the typical within-study variance, as metafor reports it
+    const I2 = 100 * tau2 / (tau2 + (k - 1) * sumWF / (sumWF * sumWF - sumW2F));
 
 
 
@@ -674,54 +573,12 @@ function runRandomEffectsPM(studies) {
 
     const sumW2F = weightsFixed.reduce((s, w) => s + w * w, 0);
 
-    const C = /* dl-scale:c50c3add0b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
+    const C = /* dl-scale:9721a842c8 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weightsFixed, sumWF);
 
-    let tau2 = Math.max(0, ((weightsFixed).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
-
-
-
-    // Iteratively solve Q*(tau2) = k - 1 using bisection
-
-    let lo = 0, hi = tau2 * 3 + 1;
-
-    
-
-    for (let iter = 0; iter < 100; iter++) {
-
-        const mid = (lo + hi) / 2;
-
-        const weights = studies.map(s => 1 / (s.vi + mid));
-
-        const sumW = weights.reduce((a, b) => a + b, 0);
-
-        const estimate = studies.reduce((s, st, i) => s + weights[i] * st.yi, 0) / sumW;
-
-        const Qstar = studies.reduce((s, st, i) => s + weights[i] * Math.pow(st.yi - estimate, 2), 0);
-
-
-
-        if (Math.abs(Qstar - (k - 1)) < 1e-8 || (hi - lo) < 1e-10) {
-
-            tau2 = mid;
-
-            break;
-
-        }
-
-
-
-        if (Qstar > k - 1) {
-
-            lo = mid;
-
-        } else {
-
-            hi = mid;
-
-        }
-
-    }
-
+    // IPD-Left fix: this was its own bisection on [0, 3 DL + 1], stopped on |Q* - (k-1)| < 1e-8 or a bracket width
+    // < 1e-10 (both absolute), so in small units it returned a point of a 1e-10 grid (survival x 1e-4: 2.619e-10,
+    // metafor PM 2.444e-10). It now uses the PM solver the page runs and the P60 archive validates.
+    const tau2 = MetaAnalysis._estimateTau2PM(studies.map(s => s.yi), studies.map(s => s.vi));
 
 
     const weights = studies.map(s => 1 / (s.vi + tau2));

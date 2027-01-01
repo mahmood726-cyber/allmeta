@@ -454,7 +454,7 @@ const HelpSystem = {
 
                         <h4>🔄 Random-Effects Models</h4>
 
-                        <p>7 estimators: REML, DL, PM, SJ, HE, ML, EB</p>
+                        <p>Fixed effect and 6 between-study variance estimators: REML, DL, PM, SJ, HE, ML</p>
 
                     </div>
 
@@ -778,7 +778,7 @@ const HelpSystem = {
 
                     <ul>
 
-                        <li>7 heterogeneity estimators (REML, DL, PM, SJ, HE, ML, EB)</li>
+                        <li>Fixed effect and 6 between-study variance estimators (REML, DL, PM, SJ, HE, ML)</li>
 
                         <li>Bayesian MCMC with convergence diagnostics</li>
 
@@ -834,7 +834,10 @@ const HelpSystem = {
 
     showModal: function(title, content, size = 'medium') {
 
-        const modalId = 'helpModal';
+        // Its own overlay, created on first use. It used to be #helpModal, whose innerHTML it rewrote: the
+        // first Help menu item destroyed the Statistical Validation (Verify in R) tab that lives there
+        // (dev/tests/webr_panel_reachable_ui.test.cjs).
+        const modalId = 'helpSystemModal';
 
         // Save previously focused element for focus restoration
         this._previousFocus = document.activeElement;
@@ -1012,7 +1015,7 @@ const HelpSystem = {
 
     closeModal: function() {
 
-        const modal = document.getElementById('helpModal');
+        const modal = document.getElementById('helpSystemModal');
 
         if (modal) {
 
@@ -1919,7 +1922,7 @@ function showMICEImputationModal() {
 
                         <label class="form-label">Number of Imputations</label>
 
-                        <select class="form-select" id="miceNImp">
+                        <select class="form-select" id="miceNImp" aria-label="Number of Imputations">
 
                             <option value="5" selected>5 (Standard)</option>
 
@@ -1937,7 +1940,7 @@ function showMICEImputationModal() {
 
                         <label class="form-label">Iterations</label>
 
-                        <select class="form-select" id="miceIter">
+                        <select class="form-select" id="miceIter" aria-label="Iterations">
 
                             <option value="5">5</option>
 
@@ -2944,9 +2947,30 @@ function switchPanel(panelName) {
 
     });
 
+    requestAnimationFrame(() => {
+        if (panelName === 'network' && APP.data && APP.data.length) buildNetworkFromData();
+        if ((panelName === 'results' || panelName === 'pubbias') && APP.results) updateResults();
+    });
 }
 
 
+
+// This handler is deliberately top-level: the legacy demo resize listener is
+// in the archived legacy block and does not register when the application loads.
+let ipdPlotResizeFrame = null;
+window.addEventListener('resize', () => {
+    if (ipdPlotResizeFrame !== null) cancelAnimationFrame(ipdPlotResizeFrame);
+    ipdPlotResizeFrame = requestAnimationFrame(() => {
+        ipdPlotResizeFrame = null;
+        const active = document.querySelector('.panel.active');
+        if (active && active.id === 'panel-network' && APP.data && APP.data.length) {
+            buildNetworkFromData();
+        }
+        if (active && (active.id === 'panel-results' || active.id === 'panel-pubbias') && APP.results) {
+            updateResults();
+        }
+    });
+});
 
 function drawMissingnessPlot(data) {
 

@@ -27,7 +27,7 @@ var JointModels = (function() {
     }
     function getZ() { return (typeof getConfZ === 'function') ? getConfZ() : 1.96; }
     function normCDF(x) { return (typeof Stats !== 'undefined') ? Stats.normalCDF(x) : 0.5; }
-    function pFromZ(z) { return 2 * (1 - normCDF(Math.abs(z))); }
+    function pFromZ(z) { return 2 * AlmTail.pnormUpper(Math.abs(z)); }
 
     // ── LMM with random intercept + slope ───────────────────────
     // Y_ij = (β₀ + b₀_i) + (β₁ + b₁_i)*t_ij + β₂*trt_i + ε_ij

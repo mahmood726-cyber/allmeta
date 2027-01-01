@@ -13,22 +13,51 @@ const Stats = {
 
 
  normalCDF: (x, mean = 0, sd = 1) => {
-
+ // P60 fix: Phi(z) = 1 - Q(1/2, z^2/2)/2 for z >= 0 (Q = regularised upper incomplete gamma),
+ // evaluated by series / continued fraction to double precision.
  const z = (x - mean) / sd;
-
- const t = 1 / (1 + 0.2316419 * Math.abs(z));
-
- const d = 0.3989422804 * Math.exp(-z * z / 2);
-
- const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-
- return z > 0 ? 1 - p : p;
-
+ if (Number.isNaN(z)) return NaN;
+ if (!Number.isFinite(z)) return z > 0 ? 1 : 0;
+ const h = 0.5 * z * z;
+ if (h === Infinity) return z > 0 ? 1 : 0; // z * z overflows for finite |z| > ~1.3e154 (R: pnorm(1e155) = 1)
+ const a = 0.5, LG = 0.5723649429247001; // log Gamma(1/2) = log(sqrt(pi))
+ let q;
+ if (h === 0) {
+ q = 1;
+ } else if (h < 1.5) {
+ let ap = a, del = 1 / a, sum = del;
+ for (let i = 0; i < 500; i++) { ap += 1; del *= h / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-17) break; }
+ q = 1 - sum * Math.exp(-h + a * Math.log(h) - LG);
+ } else {
+ const FPMIN = 1e-300;
+ let bb = h + 1 - a, c = 1 / FPMIN, d = 1 / bb, f = d;
+ for (let i = 1; i < 500; i++) {
+ const an = -i * (i - a); bb += 2;
+ d = an * d + bb; if (Math.abs(d) < FPMIN) d = FPMIN;
+ c = bb + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+ d = 1 / d; const del = d * c; f *= del;
+ if (Math.abs(del - 1) < 1e-16) break;
+ }
+ q = Math.exp(-h + a * Math.log(h) - LG) * f;
+ }
+ return z >= 0 ? 1 - 0.5 * q : 0.5 * q;
  },
 
 
 
  normalQuantile: (p, mean = 0, sd = 1) => {
+ // P60 fix: Acklam's rational approximation (relative error ~1e-9) refined by Halley steps.
+ if (!(p > 0)) return p === 0 ? -Infinity : NaN;
+ if (!(p < 1)) return p === 1 ? Infinity : NaN;
+ let x = Stats._normalQuantileAcklam(p);
+ for (let it = 0; it < 2; it++) {
+ const e = Stats.normalCDF(x) - p;
+ const u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2);
+ x = x - u / (1 + x * u / 2);
+ }
+ return mean + sd * x;
+ },
+ _normalQuantileAcklam: (p, mean = 0, sd = 1) => {
 
 
 
@@ -251,65 +280,19 @@ const Stats = {
 
 
  tCDF: (t, df) => {
-
- const x = df / (df + t * t);
-
- return 1 - 0.5 * Stats.betaCDF(x, df / 2, 0.5);
-
+ // IPD-Follow fix: was 1 - I_{df/(df+t^2)}(df/2, 1/2) / 2 for every t, i.e. P(T <= |t|) (tCDF(-2, 5) = 0.949,
+ // R pt 0.0510). Now MathUtils.tCDF (P(T <= t) from the AlmTail upper tail, both signs).
+ return MathUtils.tCDF(t, df);
  },
 
 
 
  tQuantile: (p, df) => {
-
- if (p === 0.5) return 0;
-
- const sign = p < 0.5 ? -1 : 1;
-
- const p2 = p < 0.5 ? p : 1 - p;
-
-
-
- const a = 1 / (df - 0.5);
-
- const b = 48 / (a * a);
-
- let c = ((20700 * a / b - 98) * a - 16) * a + 96.36;
-
- const d = ((94.5 / (b + c) - 3) / b + 1) * Math.sqrt(a * Math.PI / 2) * df;
-
- let x = d * p2;
-
- let y = Math.pow(x, 2 / df);
-
-
-
- if (y > 0.05 + a) {
-
- x = Stats.normalQuantile(p2);
-
- y = x * x;
-
- if (df < 5) c += 0.3 * (df - 4.5) * (x + 0.6);
-
- c += (((0.05 * d * x - 5) * x - 7) * x - 2) * x + b;
-
- y = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * x;
-
- y = a * y * y;
-
- y = y > 0.002 ? Math.exp(y) - 1 : 0.5 * y * y + y;
-
- } else {
-
- y = ((1 / (((df + 6) / (df * y) - 0.089 * d - 0.822) * (df + 2) * 3) + 0.5 / (df + 4)) * y - 1) * (df + 1) / (df + 2) + 1 / y;
-
- }
-
-
-
- return sign * Math.sqrt(df * y);
-
+ // IPD-Quant fix: was a separate Hill (1970) start + 50 unbracketed Newton steps, which returned the wrong
+ // sign next to the median at df = 1000 (Stats.tQuantile(0.5 + 1e-8, 1000) = -5.4e-8, R qt +2.5e-8), NaN for
+ // df = 0.5 and df = Infinity, and up to ~1e-9 relative off at df = 1e6. Now the single corrected
+ // implementation (MathUtils.tQuantile: bracketed Newton on AlmTail's upper tail), as EnhancedPredictionInterval.
+ return MathUtils.tQuantile(p, df);
  },
 
 
@@ -348,9 +331,9 @@ const Stats = {
 
  betaCF: (x, a, b) => {
 
- const EPSILON = 1e-10;
+ const EPSILON = 1e-15; // P60 fix (was 1e-10)
 
- const MAX_ITER = 200;
+ const MAX_ITER = 1000;
 
 
 
@@ -423,37 +406,15 @@ const Stats = {
 
 
  logGamma: (x) => {
-
- const c = [
-
- 76.18009172947146, -86.50532032941677, 24.01409824083091,
-
- -1.231739572450155, 0.001208650973866179, -0.000005395239384953
-
- ];
-
-
-
- let y = x;
-
- let tmp = x + 5.5;
-
- tmp -= (x + 0.5) * Math.log(tmp);
-
- let ser = 1.000000000190015;
-
-
-
- for (let j = 0; j < 6; j++) {
-
- ser += c[j] / ++y;
-
- }
-
-
-
- return -tmp + Math.log(2.5066282746310005 * ser / x);
-
+ // P60 fix: Lanczos (g = 7, n = 9), relative error ~1e-15 (was gammln, ~2e-10), with reflection for x < 0.5.
+ if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - Stats.logGamma(1 - x);
+ const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+ -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+ const z = x - 1;
+ let a = c[0];
+ for (let i = 1; i < 9; i++) a += c[i] / (z + i);
+ const tt = z + 7.5;
+ return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(tt) - tt + Math.log(a);
  },
 
 
@@ -559,7 +520,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  ssTot += w[i] * dy * dy;
  }
  const rSquared = 1 - ssRes / ssTot;
- const mse = ssRes / (sumW - 2);
+ const mse = ssRes / (n - 2);
  const seSlope = Math.sqrt(mse / sxx);
  const seIntercept = Math.sqrt(mse * (1 / sumW + xMean * xMean / sxx));
  return { slope, intercept, rSquared, seSlope, seIntercept, mse };

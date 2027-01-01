@@ -26,7 +26,7 @@ var FrailtySurvival = (function() {
 
     function getZ() { return (typeof getConfZ === 'function') ? getConfZ() : 1.96; }
     function normCDF(x) { return (typeof Stats !== 'undefined') ? Stats.normalCDF(x) : 0.5; }
-    function pFromZ(z) { return 2 * (1 - normCDF(Math.abs(z))); }
+    function pFromZ(z) { return 2 * AlmTail.pnormUpper(Math.abs(z)); }
 
     // ── Shared Frailty Cox Model ────────────────────────────────
     // Model: h_ij(t) = h_0(t) * exp(X_ij'β + b_i)

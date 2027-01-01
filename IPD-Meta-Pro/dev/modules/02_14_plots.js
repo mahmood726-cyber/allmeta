@@ -252,7 +252,8 @@ const Plots = {
 
  const maxSE = Math.max(...se) * 1.1;
 
- const effectRange = Math.max(...effects.map(e => Math.abs(e - pooled))) * 1.5;
+ // Keep identical-effect datasets finite and include the funnel boundaries.
+ const effectRange = Math.max(Math.max(...effects.map(e => Math.abs(e - pooled))) * 1.5, getConfZ() * maxSE, 1e-12);
 
 
 
@@ -336,7 +337,13 @@ const Plots = {
 
  ctx.arc(toX(e), toY(se[i]), 5, 0, Math.PI * 2);
 
- ctx.fill();
+ if (Number.isInteger(options.observedCount) && i >= options.observedCount) {
+   ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent-primary').trim();
+   ctx.lineWidth = 2;
+   ctx.stroke();
+ } else {
+   ctx.fill();
+ }
 
  });
 
@@ -375,6 +382,9 @@ const Plots = {
  ctx.textAlign = 'center';
 
  ctx.fillText('Effect Size', w / 2, h - 10);
+ if (Number.isInteger(options.observedCount)) {
+   ctx.fillText('Filled: observed; open: imputed', w / 2, 18);
+ }
 
 
 
@@ -1684,7 +1694,8 @@ const Plots = {
 
  const text = e.target.result;
 
- const delimiter = file.name.endsWith('.tsv') ? '\t' : ',';
+ // .tsv is tab-delimited; for other text files the delimiter (comma, semicolon or tab) is read from the header
+ const delimiter = file.name.endsWith('.tsv') ? '\t' : undefined;
 
  parsed = parseDelimited(text, delimiter);
 
@@ -1695,6 +1706,7 @@ const Plots = {
  if (parsed && parsed.data.length > 0) {
 
  APP.data = parsed.data;
+ (parsed.warnings || []).forEach(w => showNotification(w, 'warning'));
 
  APP.variables = detectVariableTypes(parsed.data, parsed.headers);
 
@@ -1731,40 +1743,141 @@ const Plots = {
 
 
 
-function parseDelimited(text, delimiter = ',') {
-
- const lines = text.split(/\r?\n/).filter(line => line.trim());
-
- const headers = lines[0].split(delimiter).map(h => h.trim().replace(/^["']|["']$/g, ''));
-
- const data = [];
-
- for (let i = 1; i < lines.length; i++) {
-
- const regex = delimiter === ',' ? /("([^"]|"")*"|[^,]*)/g : /[^\t]+/g;
-
- const values = lines[i].match(regex) || [];
-
- const row = {};
-
- headers.forEach((h, j) => {
-
- let val = (values[j] || '').trim().replace(/^["']|["']$/g, '');
-
- const num = parseFloat(val);
-
- row[h] = isNaN(num) ? val : num;
-
- });
-
- data.push(row);
-
+function parseDelimited(text, delimiter) {
+ // IPD-CSV fix: rows were split with line.match(/("([^"]|"")*"|[^,]*)/g), whose [^,]* also matches the empty string,
+ // so every field was followed by an empty match: "S1,1,11.148881" loaded as {study:"S1", treat:"", y:1}. The TSV
+ // branch (/[^\t]+/g) dropped empty fields and shifted the next value left; headers were split on the bare delimiter;
+ // "" was not unescaped; a quoted field spanning lines became two rows; parseFloat read "1.5abc" as 1.5 and a quoted
+ // "11,148881" as 11. This is an RFC 4180 reader: quoted fields may hold the delimiter, "" and line breaks.
+ // IPD-Left (review of PR #535): a file the reader cannot read unambiguously is REFUSED with the line, never loaded
+ // silently -- an unterminated quote, a row whose field count differs from the header, duplicate column names, and a
+ // delimiter that comma and semicolon fit equally well. Every message names a physical line of the file.
+ text = String(text == null ? '' : text);
+ if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+ const warnings = [];
+ let lineBase = 0;
+ // Excel writes "sep=;" (or "sep=,") as a first line to name the delimiter; it was read as the header. Honour it.
+ const sepHint = text.match(/^sep=(.)[ \t]*(\r\n|\n|\r|$)/i);
+ if (sepHint) {
+  text = text.slice(sepHint[0].length); lineBase = 1;
+  delimiter = sepHint[1];
+  warnings.push('The first line "sep=' + sepHint[1] + '" is an Excel delimiter hint: it was used as the delimiter and not read as data.');
  }
-
- return { headers, data };
-
+ const delimName = (d) => d === ',' ? 'comma' : d === ';' ? 'semicolon' : d === '\t' ? 'tab' : JSON.stringify(d);
+ // readAll(delim, maxRecords): records (arrays of {v, q}), each with .line = the file line it starts on; out.malformed
+ // counts text after a closing quote or a quote inside an unquoted field (used only to choose the delimiter).
+ const readAll = (delim, maxRecords) => {
+  const out = [];
+  out.malformed = 0;
+  let row = [], field = '', quoted = false, wasQuoted = false, closed = false, i = 0, kept = 0;
+  // line = physical file line of text[i]; quoteLine = line on which the open quoted field started
+  let line = 1 + lineBase, quoteLine = 0, rowLine = line;
+  const endField = () => { row.push({ v: field, q: wasQuoted }); field = ''; wasQuoted = false; closed = false; };
+  const endRow = () => {
+   endField(); row.line = rowLine;
+   // blank lines (and the empty record after a trailing newline) are not data
+   if (row.some(f => f.q || f.v.trim() !== '')) { out.push(row); kept++; }
+   row = [];
+  };
+  while (i < text.length) {
+   const ch = text[i];
+   if (quoted) {
+    if (ch === '"') {
+     if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+     quoted = false; closed = true; i++; continue;
+    }
+    if (ch === '\n' || (ch === '\r' && text[i + 1] !== '\n')) line++;
+    field += ch; i++; continue;
+   }
+   if (ch === '"' && field.trim() === '' && !closed) { field = ''; quoted = true; wasQuoted = true; quoteLine = line; i++; continue; }
+   if (ch === delim) { endField(); i++; continue; }
+   if (ch === '\r' || ch === '\n') {
+    endRow(); line++; rowLine = line; i += (ch === '\r' && text[i + 1] === '\n') ? 2 : 1;
+    if (maxRecords && kept >= maxRecords) return out;
+    continue;
+   }
+   if (ch === '"' || (closed && ch.trim() !== '')) out.malformed++;
+   field += ch; i++;
+  }
+  // IPD-CSV fix: a quote that is never closed kept the reader inside one field to the end of the text, so every later
+  // row was swallowed into that field without any message. Refuse the file instead, naming the line.
+  if (quoted) throw new Error('unterminated quoted field: the double quote opened on line ' + quoteLine + ' is never closed, so the file cannot be read from line ' + quoteLine + ' on. Close or remove that quote and load the file again.');
+  if (field !== '' || wasQuoted || row.length) endRow();
+  return out;
+ };
+ if (delimiter === undefined || delimiter === null || delimiter === '') {
+  // Detect the delimiter: comma, semicolon or tab. IPD-Left fix: this read only the first PHYSICAL line, so a quoted
+  // header field holding a line break was cut before its closing quote and the comma inside it was counted; and a tie
+  // (comma and semicolon one each: "Study, year";"log OR, adj") kept comma, garbling the headers silently. Each
+  // candidate now reads the first records with the same quote-state scan as the data and is scored on, in order:
+  // well-formed quoting, rows with the header's field count, then fields in the header. A tie on all three is refused.
+  const scores = [',', ';', '\t'].map(d => {
+   try {
+    const recs = readAll(d, 6);
+    if (!recs.length) return null;
+    const n = recs[0].length;
+    return { d, n, bad: recs.malformed, cons: recs.slice(1).filter(r => r.length === n).length };
+   } catch (e) { return null; }   // an unterminated quote: refused, with its line, by the full read below
+  }).filter(s => s && s.n > 1);
+  delimiter = ',';
+  if (scores.length) {
+   scores.sort((a, b) => (a.bad - b.bad) || (b.cons - a.cons) || (b.n - a.n));
+   const best = scores[0], next = scores[1];
+   if (next && next.bad === best.bad && next.cons === best.cons && next.n === best.n)
+    throw new Error('cannot tell the delimiter: ' + delimName(best.d) + ' and ' + delimName(next.d) + ' both split the first rows into ' + best.n + ' fields. Save the file with a single delimiter, or add a first line "sep=;" (or "sep=,") naming it.');
+   delimiter = best.d;
+  }
+ }
+ // IPD-Left fix: records.push(...readAll()) passed every row as a call argument and overflowed the call stack above
+ // ~120-150k rows ("Maximum call stack size exceeded"); the array is now used as returned.
+ const records = readAll(delimiter);
+ if (!records.length) return { headers: [], data: [], delimiter, warnings };
+ const headers = records[0].map(f => f.v.trim());
+ const hLine = records[0].line;
+ const seen = new Set(), dup = [];
+ headers.forEach(h => { if (seen.has(h) && !dup.includes(h)) dup.push(h); seen.add(h); });
+ if (dup.length) throw new Error('duplicate column name' + (dup.length > 1 ? 's ' : ' ') + dup.map(h => JSON.stringify(h)).join(', ') + ' in the header (line ' + hLine + '): a later column would overwrite the earlier one. Give each column its own name and load the file again.');
+ const numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+ const decComma = /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/;
+ const thousandsLike = /^[+-]?[1-9]\d{0,2},\d{3}$/;
+ const commaCols = new Set();
+ const data = [];
+ const K = headers.length;
+ for (let r = 1; r < records.length; r++) {
+  const rec = records[r];
+  if (rec.length !== K) {
+   let hint = '';
+   if (delimiter === ',' && rec.length > K) {
+    for (let j = 0; j + 1 < rec.length; j++) {
+     if (!rec[j].q && !rec[j + 1].q && /^[+\-−]?\d+$/.test(rec[j].v.trim()) && /^\d+([eE][+\-−]?\d+)?$/.test(rec[j + 1].v.trim())) {
+      hint = ' "' + rec[j].v.trim() + ',' + rec[j + 1].v.trim() + '" looks like a number with a decimal comma in a comma-delimited file; save the file with a semicolon delimiter, or with decimal points.';
+      break;
+     }
+    }
+   }
+   throw new Error('line ' + rec.line + ' has ' + rec.length + ' field' + (rec.length === 1 ? '' : 's') + ' but the header (line ' + hLine + ') has ' + K + ' (' + delimName(delimiter) + '-delimited), so its values cannot be matched to columns.' + hint + ' Correct that row and load the file again.');
+  }
+  const row = {};
+  for (let j = 0; j < K; j++) {
+   const h = headers[j];
+   const val = rec[j].v.trim();
+   const num = val.indexOf('−') >= 0 ? val.replace(/−/g, '-') : val;   // U+2212 MINUS SIGN is a minus
+   const identifier = /^(study|trial|patient|participant|subject|id|label|name)([ _-]?(id|label|name))?$/i.test(h);
+   if (identifier) row[h] = val;   // its spelling (3.10, 007) is kept; blanks around it are not part of the name
+   else if (numRe.test(num)) row[h] = Number(num);
+   else if (decComma.test(num)) {
+    // "1,234" is a decimal comma in a semicolon file (that is why the file uses semicolons), but may be a thousands separator in a
+    // tab file. There it stays text, unless another cell of the column can only be a decimal comma ("0,125", "12,5").
+    const ambiguous = delimiter === '\t' && thousandsLike.test(num) && !records.slice(1).some(o => o[j] && decComma.test(o[j].v.trim()) && !thousandsLike.test(o[j].v.trim()));
+    if (delimiter !== ',' && !ambiguous) row[h] = Number(num.replace(',', '.'));
+    else { row[h] = val; commaCols.add(h); }
+   } else row[h] = val;
+  }
+  data.push(row);
+ }
+ if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold ambiguous comma numbers (decimal comma or thousands separators); they were kept as text, not read as numbers. Use decimal points and remove thousands separators before loading again.');
+ return { headers, data, delimiter, warnings };
 }
-
 
 
 function escapeHTML(value) {
@@ -1852,6 +1965,12 @@ function showNotification(message, type = 'info') {
  const notif = document.createElement('div');
 
  notif.className = 'notification';
+
+ // LIM-P60 L33: announce it -- refusals and errors as alerts, other messages as status
+ const urgent = type === 'error' || type === 'warning';
+ notif.setAttribute('role', urgent ? 'alert' : 'status');
+ notif.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+ notif.setAttribute('aria-atomic', 'true');
 
  notif.textContent = message;
 
@@ -1972,8 +2091,17 @@ function runAdoptionBoosterAfterDataLoad(source, options) {
  const alreadyAnalyzed = !!(APP.results && APP.results.pooled) && APP.lastAnalysisDataFingerprint === fingerprint;
  const qcPassForRun = qcReport ? !!qcReport.pass : true;
  const enoughStudies = report.studyCount >= 2;
+ // No column is named as the outcome (ipd80AutoMapVariables: outcomeConfident false): no analysis is run by itself;
+ // the user is asked to map the columns (dev/tests/auto_map_identifier_columns.test.cjs).
+ const outcomeIdentified = !(mapReport && mapReport.outcomeConfident === false);
 
- if (allowAutoRun && !alreadyAnalyzed && !APP.analysisRunning && qcPassForRun && enoughStudies && typeof runAnalysis === 'function') {
+ if (!outcomeIdentified) {
+ report.skippedReason = report.skippedReason || 'outcome_not_identified';
+ const guess = mapReport.outcomeGuess;
+ showNotification(guess
+ ? 'No column is named as the outcome, so no analysis was run. Suggested outcome variable: "' + guess + '" (' + mapReport.outcomeType + '). Check the outcome type and the Event/Outcome column mapping, then press Run Analysis.'
+ : 'No column is named as the outcome, so no analysis was run. Map the columns: choose the outcome type and the Event/Outcome variable, then press Run Analysis.', 'warning');
+ } else if (allowAutoRun && !alreadyAnalyzed && !APP.analysisRunning && qcPassForRun && enoughStudies && typeof runAnalysis === 'function') {
  const preservePanel = APP.config.firstRunAdoptionBoosterPreservePanel !== false;
  const activeTab = preservePanel ? document.querySelector('.nav-tab.active') : null;
  const activePanel = activeTab && activeTab.dataset ? activeTab.dataset.panel : '';

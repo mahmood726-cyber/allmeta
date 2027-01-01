@@ -185,9 +185,12 @@ function escapeCSV(value, options = {}) {
 
 
 
- // Prevent CSV formula injection in spreadsheet tools.
+ // Prevent CSV formula injection in spreadsheet tools. A plain decimal number (e.g. a negative log OR)
+ // is not a formula: it used to be prefixed too, so every negative estimate was exported as text (LIM-P60 L24).
+ const plainNumber = (typeof value === 'number' && Number.isFinite(value)) ||
+  /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cell);
 
- if (preventFormulaInjection && /^[\t ]*[=+\-@]/.test(cell)) {
+ if (preventFormulaInjection && !plainNumber && /^[\t ]*[=+\-@]/.test(cell)) {
 
   cell = "'" + cell;
 
@@ -259,7 +262,8 @@ function exportAllFormats() {
 
  var num = toNumberOrNull(value);
 
- return num === null ? '' : num.toFixed(digits);
+ // 'full': the columns a re-import reads (Effect, SE) keep ten significant digits; four decimals turned an SE of 0.00123 into 0.0012 (a 3% SE change, 6% in the weight).
+ return num === null ? '' : (digits === 'full' ? String(Number(num.toPrecision(10))) : num.toFixed(digits));
 
  };
 
@@ -267,7 +271,7 @@ function exportAllFormats() {
 
  var NL = String.fromCharCode(10);
 
- var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value' + NL;
+ var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure' + NL;
 
  (APP.results.studies || []).forEach(function(s) {
 
@@ -279,9 +283,9 @@ function exportAllFormats() {
 
  s.events ?? '',
 
- fixedOrBlank(s.effect, 4),
+ fixedOrBlank(s.effect, 'full'),
 
- fixedOrBlank(s.se, 4),
+ fixedOrBlank(s.se, 'full'),
 
  fixedOrBlank(s.lower, 4),
 
@@ -289,7 +293,9 @@ function exportAllFormats() {
 
  fixedOrBlank(s.weight, 4),
 
- fixedOrBlank(s.p, 6)
+ fixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]) + NL;
 
@@ -313,7 +319,9 @@ function exportAllFormats() {
 
  '1',
 
- fixedOrBlank(pooledP, 6)
+ fixedOrBlank(pooledP, 6),
+
+ ''
 
  ]);
 
@@ -527,11 +535,12 @@ function exportResults(format) {
 
  const num = toNumberOrNull(value);
 
- return num === null ? '' : num.toFixed(digits);
+ // 'full': the columns a re-import reads (Effect, SE) keep ten significant digits; four decimals turned an SE of 0.00123 into 0.0012 (a 3% SE change, 6% in the weight).
+ return num === null ? '' : (digits === 'full' ? String(Number(num.toPrecision(10))) : num.toFixed(digits));
 
  };
 
- const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value'];
+ const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure'];
 
  rows.push(...APP.results.studies.map(function(s) {
 
@@ -543,9 +552,9 @@ function exportResults(format) {
 
  s.events,
 
- toFixedOrBlank(s.effect, 4),
+ toFixedOrBlank(s.effect, 'full'),
 
- toFixedOrBlank(s.se, 4),
+ toFixedOrBlank(s.se, 'full'),
 
  toFixedOrBlank(s.lower, 4),
 
@@ -553,11 +562,19 @@ function exportResults(format) {
 
  toFixedOrBlank(s.weight, 4),
 
- toFixedOrBlank(s.p, 6)
+ toFixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]);
 
  }));
+
+ if ((APP.results.excludedStudies || []).length) {
+  rows[0] += ',Status,Reason';
+  for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', '', 'Excluded', s.reason])));
+ }
 
  const csv = rows.join(NL);
 
@@ -643,11 +660,11 @@ function exportPublicationTables() {
 
 
 
- const effectType = APP.config.outcomeType === 'survival' ? 'HR' :
+ const effectType = ipdSettingsOfShownResults().outcomeType === 'survival' ? 'HR' :
 
- APP.config.outcomeType === 'binary' ? 'OR' : 'MD';
+ ipdSettingsOfShownResults().outcomeType === 'binary' ? 'OR' : 'MD';
 
- const isLogScale = APP.config.outcomeType !== 'continuous';
+ const isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
 
 
@@ -917,11 +934,11 @@ function downloadTablesCSV() {
 
 
 
- const effectType = APP.config.outcomeType === 'survival' ? 'HR' :
+ const effectType = ipdSettingsOfShownResults().outcomeType === 'survival' ? 'HR' :
 
- APP.config.outcomeType === 'binary' ? 'OR' : 'MD';
+ ipdSettingsOfShownResults().outcomeType === 'binary' ? 'OR' : 'MD';
 
- const isLogScale = APP.config.outcomeType !== 'continuous';
+ const isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
 
 

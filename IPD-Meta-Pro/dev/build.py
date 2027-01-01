@@ -343,7 +343,8 @@ def _render_manifest(manifest: dict) -> str:
             content = f.read()
 
         if fname.endswith('.js'):
-            output_parts.append(f'<script>{content}</script>')
+            attr = manifest.get('script_attrs', {}).get(fname, '')
+            output_parts.append(f'<script{attr}>{content}</script>')
         else:
             output_parts.append(content)
 

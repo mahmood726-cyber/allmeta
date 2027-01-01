@@ -2,6 +2,7 @@
   "order": [
     "00_head.html",
     "01_body_html.html",
+    "02_00_upper-tail.js",
     "02_00_vendor_xlsx.js",
     "02_00_vendor_jspdf.js",
     "02_01_math-utils.js",
@@ -40,7 +41,15 @@
     "02_31_ipd-imputation.js",
     "export_schema_module.js",
     "02_24_runtime-ready.js",
-    "03_body_html.html"
+    "03_body_html.html",
+    "02_32_ipd-diagnostic-rendering.js",
+    "03a_body_html.html",
+    "02_33_tested-clustering.js",
+    "03b_body_html.html",
+    "02_34_secondary-plot-adapters.js"
   ],
-  "tail": "</body>\n\n</html>\n\n\n\n\n\n\n\n\n\n\n\n"
+  "tail": "</body>\n\n</html>\n",
+  "script_attrs": {
+    "02_34_secondary-plot-adapters.js": " data-source=\"src/secondary-plot-adapters.js\""
+  }
 }

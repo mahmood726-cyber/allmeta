@@ -182,7 +182,7 @@ const SurvivalAnalysis = {
 
  const chiSq = Math.pow(O1 - E1, 2) / V;
 
- const p = 1 - Stats.chiSquareCDF(chiSq, 1);
+ const p = AlmTail.pchisqUpper(chiSq, 1);
 
 
 
@@ -193,203 +193,85 @@ const SurvivalAnalysis = {
 
 
  coxPH: (times, events, covariates) => {
-
+ // P60 fix: Efron handling of tied event times (R coxph default); Newton-Raphson with step halving.
  const n = times.length;
-
  const p = covariates[0].length;
-
-
-
- let beta = new Array(p).fill(0);
-
- const maxIter = 50;
-
- const tol = 1e-8;
-
-
-
- const order = times.map((t, i) => i)
-
- .sort((a, b) => times[a] - times[b]);
-
-
-
- for (let iter = 0; iter < maxIter; iter++) {
-
-
-
+ const order = times.map((t, i) => i).sort((a, b) => times[a] - times[b]);
+ const zeros = () => new Array(p).fill(0);
+ const zeros2 = () => Array.from({ length: p }, () => new Array(p).fill(0));
+ // Covariates are centred at their means (as R's coxph does): the partial likelihood and beta are unchanged,
+ // but uncentred x (e.g. 1e6 + x) made exp(eta) overflow and S2/s0 - (s1/s0)^2 cancel, so the fit returned NaN.
+ const xbar = zeros();
+ for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) xbar[a] += covariates[i][a] / n;
+ covariates = covariates.map(x => x.map((v, a) => v - xbar[a]));
+ const evalAt = (beta) => {
  const eta = covariates.map(x => x.reduce((sum, xi, j) => sum + xi * beta[j], 0));
-
- const expEta = eta.map(e => Math.exp(e));
-
-
-
- const score = new Array(p).fill(0);
-
- const hessian = Array(p).fill().map(() => new Array(p).fill(0));
-
-
-
- let s0 = 0, s1 = new Array(p).fill(0), s2 = Array(p).fill().map(() => new Array(p).fill(0));
-
-
-
- for (let ii = n - 1; ii >= 0; ii--) {
-
- const i = order[ii];
-
-
-
- s0 += expEta[i];
-
- for (let j = 0; j < p; j++) {
-
- s1[j] += covariates[i][j] * expEta[i];
-
- for (let k = 0; k <= j; k++) {
-
- const val = covariates[i][j] * covariates[i][k] * expEta[i];
-
- s2[j][k] += val;
-
- if (j !== k) s2[k][j] += val;
-
- }
-
- }
-
-
-
+ const r = eta.map(e => Math.exp(e));
+ let loglik = 0;
+ const U = zeros(), I = zeros2();
+ let S0 = 0; const S1 = zeros(), S2 = zeros2();
+ let idx = n - 1;
+ while (idx >= 0) {
+ const tcur = times[order[idx]];
+ let A0 = 0, dcount = 0, etaSum = 0;
+ const A1 = zeros(), A2 = zeros2(), xSum = zeros();
+ let j = idx;
+ while (j >= 0 && times[order[j]] === tcur) {
+ const i = order[j], ri = r[i], xi = covariates[i];
+ S0 += ri;
+ for (let a = 0; a < p; a++) { S1[a] += xi[a] * ri; for (let b = 0; b < p; b++) S2[a][b] += xi[a] * xi[b] * ri; }
  if (events[i] === 1) {
-
- for (let j = 0; j < p; j++) {
-
- score[j] += covariates[i][j] - s1[j] / s0;
-
- for (let k = 0; k <= j; k++) {
-
- const val = s2[j][k] / s0 - (s1[j] / s0) * (s1[k] / s0);
-
- hessian[j][k] -= val;
-
- if (j !== k) hessian[k][j] -= val;
-
+ dcount++; A0 += ri; etaSum += eta[i];
+ for (let a = 0; a < p; a++) { A1[a] += xi[a] * ri; xSum[a] += xi[a]; for (let b = 0; b < p; b++) A2[a][b] += xi[a] * xi[b] * ri; }
  }
-
+ j--;
  }
-
+ if (dcount > 0) {
+ loglik += etaSum;
+ for (let a = 0; a < p; a++) U[a] += xSum[a];
+ for (let l = 0; l < dcount; l++) {
+ const f = l / dcount;
+ const s0 = S0 - f * A0;
+ const s1 = S1.map((v, a) => v - f * A1[a]);
+ loglik -= Math.log(s0);
+ for (let a = 0; a < p; a++) {
+ U[a] -= s1[a] / s0;
+ for (let b = 0; b < p; b++) I[a][b] += (S2[a][b] - f * A2[a][b]) / s0 - s1[a] * s1[b] / (s0 * s0);
  }
-
  }
-
-
-
- if (p === 1) {
-
- const delta = score[0] / (-hessian[0][0]);
-
- beta[0] += delta;
-
- if (Math.abs(delta) < tol) break;
-
- } else {
-
-
-
- const invH = MatrixUtils.inverse(hessian);
-
- const delta = MatrixUtils.multiply(invH, score);
-
- let maxDelta = 0;
-
- for (let j = 0; j < p; j++) {
-
- beta[j] += delta[j];
-
- maxDelta = Math.max(maxDelta, Math.abs(delta[j]));
-
  }
-
- if (maxDelta < tol) break;
-
+ idx = j;
  }
-
+ return { loglik, U, I };
+ };
+ const solve = (I, U) => (p === 1 ? [U[0] / I[0][0]] : MatrixUtils.multiply(MatrixUtils.inverse(I), U));
+ let beta = zeros();
+ let cur = evalAt(beta);
+ for (let iter = 0; iter < 100; iter++) {
+ let delta = solve(cur.I, cur.U);
+ // singular information (e.g. a constant covariate): no estimate exists (R coxph: NA); never report the start value
+ if (!delta.every(Number.isFinite)) { beta = beta.map(() => NaN); break; }
+ let next = evalAt(beta.map((b, j) => b + delta[j]));
+ let halvings = 0;
+ // A decrease within rounding of the log likelihood (summed over n terms) is not a decrease: an absolute 1e-12
+ // made the final Newton step of a converged fit halve to nothing and stop ~1e-7 short of the optimum.
+ const slack = 1e-10 * Math.max(1, Math.abs(cur.loglik));
+ while (!(next.loglik >= cur.loglik - slack) && halvings < 30) {
+ delta = delta.map(v => v / 2); halvings++;
+ next = evalAt(beta.map((b, j) => b + delta[j]));
  }
-
-
-
- const eta = covariates.map(x => x.reduce((sum, xi, j) => sum + xi * beta[j], 0));
-
- const expEta = eta.map(e => Math.exp(e));
-
-
-
- const hessian = Array(p).fill().map(() => new Array(p).fill(0));
-
- let s0 = 0, s1 = new Array(p).fill(0), s2 = Array(p).fill().map(() => new Array(p).fill(0));
-
-
-
- for (let ii = n - 1; ii >= 0; ii--) {
-
- const i = order[ii];
-
- s0 += expEta[i];
-
- for (let j = 0; j < p; j++) {
-
- s1[j] += covariates[i][j] * expEta[i];
-
- for (let k = 0; k <= j; k++) {
-
- const val = covariates[i][j] * covariates[i][k] * expEta[i];
-
- s2[j][k] += val;
-
- if (j !== k) s2[k][j] += val;
-
+ if (!Number.isFinite(next.loglik)) break; // never accept a non-finite iterate (a finite non-increase is rounding near the optimum)
+ beta = beta.map((b, j) => b + delta[j]);
+ cur = next;
+ if (Math.max(...delta.map(Math.abs)) < 1e-12) break;
  }
-
- }
-
-
-
- if (events[i] === 1) {
-
- for (let j = 0; j < p; j++) {
-
- for (let k = 0; k <= j; k++) {
-
- const val = s2[j][k] / s0 - (s1[j] / s0) * (s1[k] / s0);
-
- hessian[j][k] -= val;
-
- if (j !== k) hessian[k][j] -= val;
-
- }
-
- }
-
- }
-
- }
-
-
-
- const vcov = MatrixUtils.inverse(hessian.map(row => row.map(v => -v)));
-
+ const vcov = !beta.every(Number.isFinite) ? zeros2().map(r => r.map(() => NaN))
+ : (p === 1 ? [[1 / cur.I[0][0]]] : MatrixUtils.inverse(cur.I));
  const se = vcov.map((row, i) => Math.sqrt(row[i]));
-
  const hr = beta.map(b => Math.exp(b));
-
  const z = beta.map((b, i) => b / se[i]);
-
- const pvals = z.map(zv => 2 * (1 - Stats.normalCDF(Math.abs(zv))));
-
-
-
+ const pvals = z.map(zv => 2 * AlmTail.pnormUpper(Math.abs(zv)));
  return { beta, se, hr, z, pvals, vcov };
-
  }
 
  };
@@ -432,7 +314,7 @@ const Statistics = {
  const hr = Math.exp(beta);
  const lower = Math.exp(beta - getConfZ() * se);
  const upper = Math.exp(beta + getConfZ() * se);
- const p = 2 * (1 - Stats.normalCDF(Math.abs(beta / se)));
+ const p = 2 * AlmTail.pnormUpper(Math.abs(beta / se));
  return {
  effect: beta,
  beta: beta,

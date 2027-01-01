@@ -778,6 +778,33 @@ const VirtualScroller = {
 
 // Survival Analysis Wrappers
 
+// RMST difference in each trial, then a random-effects (REML) average of the trials. tau is the shortest of the
+// arms' longest follow-up times, so no curve is extended past its data.
+function ipdStratifiedRMST(rows, v) {
+    const bad = rows.findIndex(d => !ipdTimeIsUsable(d[v.timeVar]));
+    if (bad >= 0) return { error: 'row ' + (bad + 1) + ', ' + v.timeVar + ': the time is blank, negative or not a number' };
+    // a row without a trial would otherwise become a trial called "undefined", pooled with the other unlabelled rows
+    const noStudy = rows.map((d, i) => i).filter(i => rows[i][v.studyVar] == null || String(rows[i][v.studyVar]).trim() === '');
+    if (noStudy.length) return { error: 'row' + (noStudy.length > 1 ? 's ' : ' ') + noStudy.slice(0, 8).map(i => i + 1).join(', ') + (noStudy.length > 8 ? ' and ' + (noStudy.length - 8) + ' more' : '') + ', ' + v.studyVar + ': no study given' };
+    const trials = new Map();
+    rows.forEach(d => {
+        if (d[v.treatmentVar] !== 1 && d[v.treatmentVar] !== 0) return;
+        if (!trials.has(d[v.studyVar])) trials.set(d[v.studyVar], [[], []]);
+        trials.get(d[v.studyVar])[d[v.treatmentVar]].push(d);
+    });
+    const usable = [...trials.values()].filter(a => a[0].length > 0 && a[1].length > 0);
+    if (!usable.length) return { error: 'No trial has patients in both arms (treatment coded 1 and 0).' };
+    const tau = Math.min(...usable.flat().map(arm => arm.reduce((m, d) => Math.max(m, Number(d[v.timeVar])), 0)));
+    const fits = usable.map(a => compareRMST(a[1], a[0], tau, { timeVar: v.timeVar, eventVar: v.eventVar }))
+        .filter(r => !r.error && Number.isFinite(r.difference) && r.se > 0);
+    if (!fits.length) return { error: 'No trial gives an RMST difference with a standard error.' };
+    const one = fits.length === 1 ? fits[0] : null;
+    const p = one ? null : MetaAnalysis.randomEffectsREML(fits.map(r => r.difference), fits.map(r => r.se * r.se));
+    return { tau: tau, nTrials: fits.length, nLeftOut: trials.size - fits.length,
+        difference: one ? one.difference : p.pooled, se: (one || p).se,
+        ci_lower: (one || p).ci_lower, ci_upper: (one || p).ci_upper, pValue: (one || p).pValue };
+}
+
 function runRMSTAnalysis() {
 
     if (!APP.data || APP.data.length === 0) {
@@ -790,30 +817,18 @@ function runRMSTAnalysis() {
 
     try {
 
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        const treatmentVar = APP.config.treatmentVar || 'treatment';
-
-
-
-        const treated = APP.data.filter(d => d[treatmentVar] === 1);
-
-        const control = APP.data.filter(d => d[treatmentVar] === 0);
-
-
-
-        const maxTime = Math.max(...APP.data.map(d => d[timeVar]).filter(t => !isNaN(t)));
-
-        // 90% of the longest follow-up, but never past the end of follow-up in any arm of any trial
-        const tau = Math.min(maxTime * 0.9, ipdFollowUpLimit(APP.data, timeVar, APP.config.studyVar || 'study', treatmentVar));
-
-
-
-        const result = compareRMST(treated, control, tau, { timeVar: timeVar, eventVar: eventVar });
+        // The columns chosen on the page now, as the main analysis reads them (APP.config is only refreshed by Run
+        // Analysis, so before that it can name another file's columns; reading it here merged every trial into one).
+        const form = ipdFormAnalysisConfig();
+        const missing = ['studyVar', 'treatmentVar', 'timeVar', 'eventVar'].filter(k => !form[k] || form.emptyControls.includes(k));
+        if (missing.length) throw new Error('choose the ' + missing.map(k => k.replace('Var', '')).join(', ') + ' column' + (missing.length > 1 ? 's' : ''));
+        const issues = ipdMainInputIssues(APP.data, Object.assign({}, form, { outcomeType: 'survival' }));
+        if (issues.length) throw new Error('Not computed: ' + issues.join('; '));
+        const result = ipdStratifiedRMST(APP.data, { studyVar: form.studyVar, treatmentVar: form.treatmentVar, timeVar: form.timeVar, eventVar: form.eventVar });
 
         if (result.error) throw new Error(result.error);
+
+        const tau = result.tau;
 
 
 
@@ -829,9 +844,11 @@ function runRMSTAnalysis() {
 
             '<div class="card"><p><strong>Restriction Time (τ):</strong> ' + tau.toFixed(1) + '</p>' +
 
+            '<p>' + (result.nTrials > 1 ? 'Average of ' + result.nTrials + ' trials, random effects' : 'One trial') + (result.nLeftOut ? '; ' + result.nLeftOut + ' left out' : '') + '</p>' +
+
             '<p><strong>RMST Difference:</strong> ' + result.difference.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>P-value:</strong> ' + (result.pValue < 0.001 ? '<0.001' : result.pValue.toFixed(4)) + '</p>' +
 
@@ -936,7 +953,7 @@ function runAFTModel() {
 
             '<div class="card"><p><strong>Time Ratio:</strong> ' + result.timeRatio.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>Shape Parameter:</strong> ' + result.shape.toFixed(3) + '</p>' +
 
@@ -1529,9 +1546,9 @@ function runGEstimationAnalysis() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Treatment Effect (ψ):</strong> ' + result.psi.toFixed(4) + '</p>' +
+            '<div class="card"><p><strong>Treatment Effect (ψ):</strong> ' + ipdNum(result.psi, 4) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(4) + ' to ' + result.ci_upper.toFixed(4) + '</p>' +
+            '<p><strong>95% CI:</strong> ' + ipdNum(result.CI && result.CI[0], 4) + ' to ' + ipdNum(result.CI && result.CI[1], 4) + ' (SE ' + ipdNum(result.SE, 4) + ')</p>' +
 
             '</div></div>';
 
@@ -1559,7 +1576,17 @@ function runIVMAAnalysis() {
 
     try {
 
-        const result = runIVMetaAnalysis(APP.results.studies);
+        const ivStudies = APP.results.studies.filter(st => [st.betaX, st.betaY, st.seBetaY].every(v => typeof v === 'number' && Number.isFinite(v)) && st.betaX !== 0);
+
+        if (ivStudies.length < 2) {
+
+            showNotification('IV (Mendelian randomization) meta-analysis needs per-study exposure and outcome associations (betaX, betaY, seBetaY) for at least 2 studies; the two-stage study results do not contain them.', 'warning');
+
+            return;
+
+        }
+
+        const result = runIVMetaAnalysis(ivStudies);
 
 
 
@@ -1571,13 +1598,13 @@ function runIVMAAnalysis() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>IV Estimate:</strong> ' + result.ivEstimate.toFixed(4) + '</p>' +
+            '<div class="card"><p><strong>IV Estimate:</strong> ' + ipdNum(result.IVW.estimate, 4) + ' (IVW, SE ' + ipdNum(result.IVW.se, 4) + ')</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(4) + ' to ' + result.ci_upper.toFixed(4) + '</p>' +
+            '<p><strong>95% CI:</strong> ' + ipdNum(result.IVW.ci[0], 4) + ' to ' + ipdNum(result.IVW.ci[1], 4) + '</p>' +
 
-            '<p><strong>F-statistic:</strong> ' + result.fStatistic.toFixed(2) + '</p>' +
+            '<p><strong>MR-Egger intercept:</strong> ' + ipdNum(result.MREgger.intercept, 4) + ' (' + escapeHTML(result.MREgger.pleiotropyTest) + ')</p>' +
 
-            '<p><strong>Weak IV Warning:</strong> ' + (result.fStatistic < 10 ? 'Yes - consider weak instrument bias' : 'No') + '</p>' +
+            '<p><strong>Weighted median:</strong> ' + ipdNum(result.weightedMedian, 4) + '</p>' +
 
             '</div></div>';
 
@@ -1689,7 +1716,15 @@ function runComponentNMAAnalysis() {
 
         const result = runComponentNMA(APP.data);
 
-        showNotification('Component NMA completed. ' + result.components.length + ' components analyzed.', 'success');
+        if (!result.nComponents) {
+
+            showNotification('Component NMA: no treatment components were identified in the data (it needs combination treatments, e.g. "A+B").', 'warning');
+
+            return;
+
+        }
+
+        showNotification('Component NMA completed. ' + result.nComponents + ' components analyzed.', 'success');
 
     } catch (e) {
 
@@ -1817,6 +1852,8 @@ function runDesignByTreatment() {
 
         const result = runDesignByTreatmentInteraction(APP.data);
 
+        const dbtTestable = !!(result.globalTest && result.globalTest.df > 0 && Number.isFinite(result.globalTest.p));
+
 
 
         const modal = document.createElement('div');
@@ -1827,15 +1864,15 @@ function runDesignByTreatment() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Chi-squared statistic:</strong> ' + result.chiSquared.toFixed(2) + '</p>' +
+            '<div class="card"><p><strong>Chi-squared statistic:</strong> ' + (dbtTestable ? ipdNum(result.globalTest.Q, 2) : 'not estimable (' + result.nDesigns + ' design' + (result.nDesigns === 1 ? '' : 's') + ': no inconsistency degrees of freedom)') + '</p>' +
 
-            '<p><strong>Degrees of freedom:</strong> ' + result.df + '</p>' +
+            '<p><strong>Degrees of freedom:</strong> ' + (result.globalTest ? result.globalTest.df : 'not estimable') + '</p>' +
 
-            '<p><strong>P-value:</strong> ' + (result.pValue < 0.001 ? '<0.001' : result.pValue.toFixed(4)) + '</p>' +
+            '<p><strong>P-value:</strong> ' + (!dbtTestable ? 'not estimable' : result.globalTest.p < 0.001 ? '<0.001' : result.globalTest.p.toFixed(4)) + '</p>' +
 
-            '<div class="alert ' + (result.pValue < 0.05 ? 'alert-warning' : 'alert-success') + '">' +
+            '<div class="alert ' + (!dbtTestable ? 'alert-info' : result.globalTest.p < 0.05 ? 'alert-warning' : 'alert-success') + '">' +
 
-            (result.pValue < 0.05 ? 'Significant design-by-treatment interaction detected. This may indicate inconsistency in the network.' :
+            (!dbtTestable ? 'Design-by-treatment inconsistency cannot be tested here (no inconsistency degrees of freedom).' : result.globalTest.p < 0.05 ? 'Significant design-by-treatment interaction detected. This may indicate inconsistency in the network.' :
 
              'No significant design-by-treatment interaction detected.') +
 
@@ -1895,6 +1932,14 @@ function runMIMA() {
 
         const result = runMultipleImputationMA(APP.results.studies, 5);
 
+        if (result.message) {
+
+            showNotification('Multiple imputation meta-analysis: ' + result.message + ' in the study estimates; nothing to impute.', 'info');
+
+            return;
+
+        }
+
 
 
         const modal = document.createElement('div');
@@ -1905,15 +1950,15 @@ function runMIMA() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Pooled Estimate:</strong> ' + result.pooledEffect.toFixed(4) + '</p>' +
+            '<div class="card"><p><strong>Pooled Estimate:</strong> ' + ipdNum(result.pooledEstimate, 4) + '</p>' +
 
-            '<p><strong>Within-Imputation Variance:</strong> ' + result.withinVar.toFixed(6) + '</p>' +
+            '<p><strong>Within-Imputation Variance:</strong> ' + ipdNum(result.varianceComponents.within, 6) + '</p>' +
 
-            '<p><strong>Between-Imputation Variance:</strong> ' + result.betweenVar.toFixed(6) + '</p>' +
+            '<p><strong>Between-Imputation Variance:</strong> ' + ipdNum(result.varianceComponents.between, 6) + '</p>' +
 
-            '<p><strong>Total Variance:</strong> ' + result.totalVar.toFixed(6) + '</p>' +
+            '<p><strong>Total Variance:</strong> ' + ipdNum(result.varianceComponents.total, 6) + '</p>' +
 
-            '<p><strong>Fraction Missing Information:</strong> ' + (result.fmi * 100).toFixed(1) + '%</p>' +
+            '<p><strong>Fraction Missing Information:</strong> ' + ipdNumUnit(result.fractionMissingInfo * 100, 1, '', '%') + '</p>' +
 
             '</div></div>';
 
@@ -2045,17 +2090,17 @@ function runTSA() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Required Information Size:</strong> ' + result.ris.toFixed(0) + '</p>' +
+            '<div class="card"><p><strong>Required Information Size:</strong> ' + ipdNum(result.requiredInformationSize, 0) + '</p>' +
 
-            '<p><strong>Accrued Information:</strong> ' + result.accruedInfo.toFixed(0) + ' (' + (result.accruedInfo / result.ris * 100).toFixed(1) + '%)</p>' +
+            '<p><strong>Accrued Information:</strong> ' + ipdNum(result.currentInformation, 0) + ' (' + ipdNumUnit(result.informationFraction * 100, 1, '', '%') + ')</p>' +
 
-            '<p><strong>TSA Monitoring Boundary Crossed:</strong> ' + (result.boundaryReached ? 'Yes' : 'No') + '</p>' +
+            '<p><strong>Cumulative Z:</strong> ' + ipdNum(result.currentZScore, 3) + ' (monitoring boundary ' + ipdNum(result.monitoringBoundary, 3) + ')</p>' +
 
-            '<p><strong>Futility Boundary Crossed:</strong> ' + (result.futilityReached ? 'Yes' : 'No') + '</p>' +
+            '<p><strong>Decision:</strong> ' + escapeHTML(result.decision || '') + '</p>' +
 
-            '<div class="alert ' + (result.boundaryReached ? 'alert-success' : 'alert-warning') + '">' +
+            '<div class="alert ' + (/^Crossed/.test(result.decision || '') ? 'alert-success' : 'alert-warning') + '">' +
 
-            (result.boundaryReached ? 'Sufficient evidence has accumulated to conclude the meta-analysis.' :
+            (/^Crossed/.test(result.decision || '') ? 'Sufficient evidence has accumulated to conclude the meta-analysis.' :
 
              'More studies may be needed before definitive conclusions can be drawn.') +
 
@@ -2159,11 +2204,11 @@ function runVOI() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Expected Value of Perfect Information (EVPI):</strong> $' + result.evpi.toLocaleString() + '</p>' +
+            '<div class="card"><p><strong>Expected Value of Perfect Information (EVPI):</strong> ' + (Number.isFinite(result.EVPI) ? '$' + result.EVPI.toLocaleString() : 'not estimable') + '</p>' +
 
-            '<p><strong>Expected Value of Sample Information (EVSI):</strong> $' + result.evsi.toLocaleString() + '</p>' +
+            '<p><strong>Expected Value of Sample Information (EVSI):</strong> ' + (Number.isFinite(result.EVSI) ? '$' + result.EVSI.toLocaleString() : 'not estimable') + '</p>' +
 
-            '<p><strong>Optimal Sample Size:</strong> ' + result.optimalN + '</p>' +
+            '<p><strong>Expected Net Benefit of Sampling (ENBS):</strong> ' + (Number.isFinite(result.ENBS) ? '$' + result.ENBS.toLocaleString() : 'not estimable') + ' (' + (result.recommendFurtherResearch ? 'further research recommended' : 'further research not recommended') + ')</p>' +
 
             '</div></div>';
 
@@ -2379,6 +2424,10 @@ function runOIS() {
 
         const result = calculateOptimalInformationSize(0.05, 0.20, 0.3, APP.results.pooled.tau2 ?? 0.1, APP.results.studies.length);
 
+        result.ris = result.metaAnalysisOIS;
+
+        result.accrued = APP.results.studies.reduce((a, st) => a + (Number(st.n) || 0), 0);
+
 
 
         const modal = document.createElement('div');
@@ -2389,11 +2438,11 @@ function runOIS() {
 
             '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button></div>' +
 
-            '<div class="card"><p><strong>Required Information Size:</strong> ' + result.ris.toFixed(0) + ' participants</p>' +
+            '<div class="card"><p><strong>Required Information Size:</strong> ' + ipdNumUnit(result.ris, 0, '', ' participants') + '</p>' +
 
-            '<p><strong>Current Accrued:</strong> ' + result.accrued.toFixed(0) + ' participants</p>' +
+            '<p><strong>Current Accrued:</strong> ' + ipdNumUnit(result.accrued, 0, '', ' participants') + '</p>' +
 
-            '<p><strong>Percentage of Required:</strong> ' + (result.accrued / result.ris * 100).toFixed(1) + '%</p>' +
+            '<p><strong>Percentage of Required:</strong> ' + ipdNumUnit(result.accrued / result.ris * 100, 1, '', '%') + '</p>' +
 
             '<div class="alert ' + (result.accrued >= result.ris ? 'alert-success' : 'alert-warning') + '">' +
 
@@ -2479,6 +2528,8 @@ function switchHelpTab(tab) {
 
     }
 
+    if (tab === 'rcode') ipdRefreshRValidationCode();   // KNOWN_BUGS E7: the script embeds the page's current results
+
 }
 
 // Arrow key navigation for help tabs
@@ -2509,21 +2560,345 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 
+// KNOWN_BUGS E7: Help > "R Validation Code". The script used to be fixed text headed "vs archived R metafor 4.8-0"
+// (it ran whatever metafor was installed), took its prediction interval from predict() on a default rma() fit, which
+// is z-based (the page's PI is t with k - 1 df, MetaAnalysis.predictionInterval), and compared nothing with the page.
+// It is now generated when the tab is opened or the code copied. It embeds the page's own results -- the page's
+// engine on the BCG benchmark data, and the last analysis run on this page when there is one -- recomputes them with
+// whatever metafor is installed (and says which version), and prints page vs R with a stated tolerance and
+// MATCH / MISMATCH. Every prediction interval in it is t with k - 1 df.
+// opts.includeData: embed the analysed patient-level rows so R recomputes each study's estimate (default: the
+// Help > R Code checkbox #rValidationIncludeIPD, checked by default; true when the page has no such checkbox).
+function ipdBuildRValidationScript(opts) {
+    var num = function (x) { return (typeof x === 'number' && isFinite(x)) ? x.toPrecision(17) : 'NA'; };
+    var vec = function (a) { return 'c(' + a.map(num).join(', ') + ')'; };
+    // shortest round-trip decimal (JS String) for the patient rows, 20 values per line
+    var short = function (x) { return (typeof x === 'number' && isFinite(x)) ? String(x) : 'NA'; };
+    var wrapVec = function (a, f) {
+        var parts = [];
+        for (var i = 0; i < a.length; i += 20) parts.push(a.slice(i, i + 20).map(f).join(', '));
+        return 'c(' + parts.join(',\n    ') + ')';
+    };
+    // an R string literal for any JS string: printable ASCII as is (\\ and \" escaped), everything else as \n, \t or
+    // \U{hex}, so a label with quotes, backslashes, newlines or non-ASCII characters can neither end the string nor
+    // depend on the encoding R reads the file in; NUL (not allowed in R strings) becomes U+FFFD
+    var rstr = function (v) {
+        var out = '"';
+        for (var ch of String(v)) {
+            var c = ch.codePointAt(0);
+            if (ch === '"' || ch === '\\') out += '\\' + ch;
+            else if (c >= 32 && c < 127) out += ch;
+            else if (ch === '\n') out += '\\n';
+            else if (ch === '\r') out += '\\r';
+            else if (ch === '\t') out += '\\t';
+            else out += '\\U{' + (c === 0 ? 0xFFFD : c).toString(16) + '}';
+        }
+        return out + '"';
+    };
+    var includeData = true;
+    if (opts && typeof opts === 'object' && 'includeData' in opts) includeData = !!opts.includeData;
+    else if (typeof document !== 'undefined' && document.getElementById) {
+        var box = document.getElementById('rValidationIncludeIPD');
+        if (box) includeData = !!box.checked;
+    }
+    var ipdWarn = null;
+    var L = [];
+    L.push('#!/usr/bin/env Rscript');
+    L.push('# IPD Meta-Analysis Pro: page results vs R metafor.');
+    L.push('# Generated by the page on ' + new Date().toISOString() + '. The page\'s numbers are embedded below; this script');
+    L.push('# recomputes them with the metafor installed where it runs (it prints that version) and prints, for each');
+    L.push('# quantity, page vs R with |difference| and MATCH / MISMATCH at the stated tolerance.');
+    L.push('# Prediction intervals are t with k - 1 df, as on the page: predict() on fits with test = "t"');
+    L.push('# (test = "knha" for HKSJ). A default rma() fit is z-based and would not match.');
+    L.push('suppressPackageStartupMessages(library(metafor))');
+    L.push('cat("metafor version used by this run:", as.character(packageVersion("metafor")), "\\n")');
+    L.push('cat(R.version.string, "\\n\\n")');
+    // Review of PR #794: the tolerance was 1e-6 * max(1, |R|), an absolute 1e-6 below 1, so on an outcome in small
+    // units (tau2 ~ 1e-9) a wrong page value still printed MATCH. Each comparison is now relative to the scale of the
+    // data it belongs to (s = sqrt(vi_scale(vi)) for estimates, SEs and PI limits, s^2 for tau2, 1 for I2 in %), and the R
+    // fits converge to that scale (thresholds x s^2), so the check is the same in any unit.
+    // Review of PR #794: s^2 was mean(vi), which one study with an enormous variance (a Cox study with no events in
+    // one arm, vi ~ 1e16) inflates until every tolerance is ~ 1e2 on the log scale and nothing can MISMATCH (and the
+    // REML/PM fits stop far from convergence). s^2 is now the lower median of vi, which one outlying study cannot
+    // inflate (also with k = 2); each study's own estimate and SE (section 2b) are compared at that study's own SE.
+    L.push('tol <- 1e-6   # |page - R| <= tol * max(scale, |R|); scale = s for pooled estimates, SEs, PIs; s^2 for tau2; 1 for I2 (%);');
+    L.push('              # each study\'s own SE for its estimate and SE; s^2 = vi_scale(vi), the lower median of the variances');
+    L.push('vi_scale <- function(vi) sort(vi)[ceiling(length(vi) / 2)]   # one study with a huge variance cannot inflate it');
+    L.push('ctrl_for <- function(vi) list(threshold = 1e-12 * vi_scale(vi), maxiter = 1000)   # REML/ML converged to the scale of the data');
+    L.push('ctrl_pm_for <- function(vi) list(tol = 1e-12 * vi_scale(vi), maxiter = 1000)      # Paule-Mandel root likewise (default uniroot tol is absolute)');
+    L.push('n_cmp <- 0; n_bad <- 0; n_none <- 0');
+    L.push('cmp <- function(label, page, r, scale = 1) {');
+    L.push('  d <- abs(page - r); ok <- is.finite(d) && d <= tol * max(scale, abs(r))');
+    L.push('  n_cmp <<- n_cmp + 1; if (!ok) n_bad <<- n_bad + 1');
+    L.push('  cat(sprintf("%-34s page %18.12g   R %18.12g   |diff| %9.2e   %s\\n", label, page, r, d, if (ok) "MATCH" else "MISMATCH"))');
+    L.push('}');
+    L.push('');
+
+    // 1. BCG benchmark: the page's engine on BENCHMARK_DATASETS.bcg (yi, sei^2), so both sides use identical inputs.
+    var bcg = (typeof BENCHMARK_DATASETS !== 'undefined' && BENCHMARK_DATASETS.bcg) ? BENCHMARK_DATASETS.bcg.studies : null;
+    if (bcg && typeof MetaAnalysis !== 'undefined') {
+        var y = bcg.map(function (s) { return s.yi; });
+        var v = bcg.map(function (s) { return s.sei * s.sei; });
+        var r = {
+            FE: MetaAnalysis.fixedEffect(y, v),
+            DL: MetaAnalysis.randomEffectsDL(y, v),
+            REML: MetaAnalysis.randomEffectsREML(y, v),
+            PM: MetaAnalysis.randomEffectsPM(y, v),
+            SJ: MetaAnalysis.randomEffectsSJ(y, v)
+        };
+        r.HKSJ = MetaAnalysis.applyHKSJ(r.DL, y, v);
+        var pi = {
+            DL: MetaAnalysis.predictionInterval(r.DL, 0.95),
+            REML: MetaAnalysis.predictionInterval(r.REML, 0.95),
+            HKSJ: MetaAnalysis.predictionInterval(r.HKSJ, 0.95)
+        };
+        L.push('cat("== 1. BCG vaccine trials (k = ' + y.length + ', log risk ratio): the page\'s engine on the same yi, vi ==\\n")');
+        L.push('# yi and vi exactly as the page uses them (BENCHMARK_DATASETS.bcg: yi, sei^2; rounded values of metafor::dat.bcg)');
+        L.push('bcg_yi <- ' + vec(y));
+        L.push('bcg_vi <- ' + vec(v));
+        L.push('bcg_s <- sqrt(vi_scale(bcg_vi)); ctrl <- ctrl_for(bcg_vi); ctrl_pm <- ctrl_pm_for(bcg_vi)');
+        L.push('bcg_fe <- rma(yi = bcg_yi, vi = bcg_vi, method = "FE")');
+        L.push('bcg_dl <- rma(yi = bcg_yi, vi = bcg_vi, method = "DL", test = "t")');
+        L.push('bcg_reml <- rma(yi = bcg_yi, vi = bcg_vi, method = "REML", test = "t", control = ctrl)');
+        L.push('bcg_pm <- rma(yi = bcg_yi, vi = bcg_vi, method = "PM", test = "t", control = ctrl_pm)');
+        L.push('bcg_sj <- rma(yi = bcg_yi, vi = bcg_vi, method = "SJ", test = "t")');
+        L.push('bcg_hksj <- rma(yi = bcg_yi, vi = bcg_vi, method = "DL", test = "knha")');
+        [['FE', 'bcg_fe'], ['DL', 'bcg_dl'], ['REML', 'bcg_reml'], ['PM', 'bcg_pm'], ['SJ', 'bcg_sj'], ['HKSJ', 'bcg_hksj']].forEach(function (m) {
+            var lab = m[0] === 'HKSJ' ? 'DL+HKSJ' : m[0], o = r[m[0]];
+            L.push('cmp("BCG ' + lab + ' pooled", ' + num(o.pooled) + ', as.numeric(coef(' + m[1] + ')), bcg_s)');
+            L.push('cmp("BCG ' + lab + ' SE", ' + num(o.se) + ', ' + m[1] + '$se, bcg_s)');
+            if (m[0] !== 'FE') L.push('cmp("BCG ' + lab + ' tau2", ' + num(o.tau2) + ', ' + m[1] + '$tau2, bcg_s^2)');
+            L.push('cmp("BCG ' + lab + ' I2 (%)", ' + num(o.I2) + ', ' + m[1] + '$I2)');
+        });
+        [['DL', 'bcg_dl'], ['REML', 'bcg_reml'], ['HKSJ', 'bcg_hksj']].forEach(function (m) {
+            var lab = m[0] === 'HKSJ' ? 'DL+HKSJ' : m[0], nm = m[1] + '_pi';
+            L.push(nm + ' <- predict(' + m[1] + ', level = 95)   # t, k - 1 df');
+            L.push('cmp("BCG ' + lab + ' PI lower (t, k-1)", ' + num(pi[m[0]].lower) + ', ' + nm + '$pi.lb, bcg_s)');
+            L.push('cmp("BCG ' + lab + ' PI upper (t, k-1)", ' + num(pi[m[0]].upper) + ', ' + nm + '$pi.ub, bcg_s)');
+        });
+        L.push('');
+    } else {
+        L.push('cat("== 1. BCG benchmark: not included (the page\'s benchmark data or engine was not available) ==\\n\\n")');
+    }
+
+    // 2. The last analysis run on this page (two-stage inverse-variance pooling of its per-study estimates).
+    var res = (typeof APP !== 'undefined' && APP) ? APP.results : null;
+    // Review of PR #794: the saved settings belong to APP.results only while APP.lastResults === APP.results
+    // (runAnalysis sets both). A loaded session, undo/redo or the batch workflow replaces APP.results (and
+    // APP.config) without them, so those results are not checked rather than refitted with another run's settings
+    // (same rule as the WebR panel's generateRScript). APP.config is never used here: it can hold refused settings.
+    var tied = !!(res && typeof APP !== 'undefined' && APP.analysisSettings && typeof APP.analysisSettings === 'object' &&
+        APP.lastResults === res);
+    var set = tied ? APP.analysisSettings : {};
+    var st = res && Array.isArray(res.studies) ? res.studies : [];
+    var method = String(set.reMethod || 'REML');
+    var known = { FE: 1, DL: 1, REML: 1, PM: 1, SJ: 1, HE: 1, ML: 1 };
+    var ok = tied && res.pooled && Number.isFinite(res.pooled.pooled) && st.length >= 2 && !!known[method] &&
+        st.every(function (s) { return Number.isFinite(s.effect) && Number.isFinite(s.variance); });
+    if (ok) {
+        // the adjustment the page applied: runAnalysis() applies HKSJ whenever selected, fixed effect included
+        // (MetaAnalysis.applyHKSJ records seHKSJ on the result)
+        var hksj = Number.isFinite(res.pooled.seHKSJ) || !!set.useHKSJ;
+        var level = Number(set.confLevel);
+        if (!(level > 0 && level < 1)) level = 0.95;
+        var p = res.pooled;
+        L.push('cat("== 2. The analysis last run on this page' + (APP.lastAnalysisAt ? ' (' + APP.lastAnalysisAt + ')' : '') +
+            ': k = ' + st.length + ', method ' + method + (hksj ? ' + HKSJ' : '') + ', level ' + level + ' ==\\n")');
+        L.push('# the page\'s per-study estimates (log scale) and their variances, as pooled by the page');
+        L.push('cur_yi <- ' + vec(st.map(function (s) { return s.effect; })));
+        L.push('cur_vi <- ' + vec(st.map(function (s) { return s.variance; })));
+        L.push('cur_level <- ' + num(level));
+        L.push('cur_s <- sqrt(vi_scale(cur_vi)); ctrl <- ctrl_for(cur_vi); ctrl_pm <- ctrl_pm_for(cur_vi)');
+        L.push('cur_fit <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "t", level = 100 * cur_level' +
+            ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) + ')');
+        L.push('cur_k <- cur_fit$k; cur_mu <- as.numeric(coef(cur_fit)); cur_se <- cur_fit$se');
+        if (hksj) {
+            L.push('# HKSJ as on the page: SE scaled by sqrt(max(1, q)), q = sum(w * (y - mu)^2) / (k - 1), w = 1 / (v + tau2)');
+            L.push('cur_w <- 1 / (cur_vi + cur_fit$tau2)');
+            L.push('cur_se <- cur_se * sqrt(max(1, sum(cur_w * (cur_yi - cur_mu)^2) / (cur_k - 1)))');
+            L.push('cur_adhoc <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "adhoc"' +
+                ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) +
+                ')   # metafor\'s own Knapp-Hartung SE with the same max(1, q) floor');
+            L.push('cmp("Analysis SE, metafor adhoc", ' + num(res.pooled.se) + ', cur_adhoc$se, cur_s)');
+        }
+        L.push('cmp("Analysis pooled", ' + num(p.pooled) + ', cur_mu, cur_s)');
+        L.push('cmp("Analysis SE", ' + num(p.se) + ', cur_se, cur_s)');
+        if (method !== 'FE') L.push('cmp("Analysis tau2", ' + num(p.tau2) + ', cur_fit$tau2, cur_s^2)');
+        if (method !== 'FE' && res.pi && Number.isFinite(res.pi.lower)) {
+            L.push('cur_h <- qt(1 - (1 - cur_level) / 2, cur_k - 1) * sqrt(cur_fit$tau2 + cur_se^2)   # t, k - 1 df');
+            L.push('cmp("Analysis PI lower (t, k-1)", ' + num(res.pi.lower) + ', cur_mu - cur_h, cur_s)');
+            L.push('cmp("Analysis PI upper (t, k-1)", ' + num(res.pi.upper) + ', cur_mu + cur_h, cur_s)');
+            L.push('cat(sprintf("R_PI_CURRENT %.15g %.15g\\n", cur_mu - cur_h, cur_mu + cur_h))');
+            if (!hksj) {
+                L.push('cur_pi <- predict(cur_fit, level = 100 * cur_level)   # metafor\'s own t-based PI, same fit');
+                L.push('cmp("Analysis PI lower, predict()", ' + num(res.pi.lower) + ', cur_pi$pi.lb, cur_s)');
+                L.push('cmp("Analysis PI upper, predict()", ' + num(res.pi.upper) + ', cur_pi$pi.ub, cur_s)');
+            }
+        } else {
+            L.push('cat("The page reports no prediction interval for this analysis (fixed effect), so none is compared.\\n")');
+        }
+        L.push('');
+        ipdWarn = ipdRScriptStudySection(L, res, st, includeData, { num: num, vec: vec, short: short, wrapVec: wrapVec, rstr: rstr });
+    } else if (res && res.pooled && !tied) {
+        L.push('cat("== 2. The settings the page\'s current results were computed under are not recorded (restored from a\\n")');
+        L.push('cat("   saved session, by undo/redo, or after the batch workflow), so this script does not check them;\\n")');
+        L.push('cat("   run the analysis on the page and reopen Help > R Validation Code to include it ==\\n\\n")');
+    } else if (res && res.pooled) {
+        L.push('cat("== 2. The page\'s last analysis is not a two-stage pooling of per-study estimates this script can\\n")');
+        L.push('cat("   recompute (method ' + method.replace(/[^A-Za-z0-9+ -]/g, '') + '), so this script does not compare it ==\\n\\n")');
+    } else {
+        L.push('cat("== 2. No analysis has been run on this page, so this script does not compare one (run the analysis and\\n")');
+        L.push('cat("   reopen Help > R Validation Code to include it) ==\\n\\n")');
+    }
+    L.push('cat(sprintf("\\nRESULT: %d of %d comparisons MATCH (tolerance %g)%s\\n", n_cmp - n_bad, n_cmp, tol,');
+    L.push('    if (n_bad > 0) sprintf("; %d MISMATCH", n_bad) else ""))');
+    // a study without a finite estimate is in the page's pooled result, so the check cannot end in success
+    L.push('if (n_none > 0) cat(sprintf("INCOMPLETE: %d study/studies have no finite Cox estimate, but the page\'s pooled result includes them (with a\\n  near-zero weight, and in k and the degrees of freedom of the intervals). Exclude them and run the analysis again.\\n", n_none))');
+    L.push('if (n_bad > 0) quit(status = 1)');
+    L.push('if (n_none > 0) quit(status = 2)');
+    if (ipdWarn) L.splice(1, 0,
+        '# ---------------------------------------------------------------------------------------------------------',
+        '# CONTAINS PATIENT-LEVEL DATA: this script embeds the ' + ipdWarn.n + ' patient records (' + ipdWarn.k + ' studies) the page',
+        '# analysed, so that R can recompute each study\'s estimate. Share it only where that patient-level data may be',
+        '# shared. For a script without them, untick "Include patient data so R can recheck each study\'s estimate"',
+        '# in Help > R Validation Code.',
+        '# ---------------------------------------------------------------------------------------------------------');
+    return L.join('\n') + '\n';
+}
+
+// Section 2b of the Help R script: each study's estimate and SE recomputed in R from the patient-level rows the page
+// analysed (recorded with the results object by runAnalysis, ipdAnalysedIPD), compared with the page's per-study yi
+// and SE at that study's own scale (its SE as pooled, sqrt(cur_vi[j])), so a study with a huge variance loosens
+// only its own check. Returns { n, k } when patient rows were
+// embedded (the script then says so at the top), otherwise null.
+function ipdRScriptStudySection(L, res, st, includeData, f) {
+    var ipd = (typeof ipdAnalysedIPD !== 'undefined' && ipdAnalysedIPD) ? ipdAnalysedIPD.get(res) : null;
+    if (!includeData) return null;   // unchecked: the pooling-only script, as before
+    var type = ipd && ipd.outcomeType;
+    var kinds = { survival: 'log hazard ratio (Cox, Efron ties)', binary: 'log odds ratio', continuous: 'mean difference' };
+    if (!ipd || !kinds[type] || !ipd.s.length || ipd.s[ipd.s.length - 1] !== st.length) {
+        L.push('cat("== 2b. Per-study estimates: not rechecked (the patient-level rows behind these results are not on the page,\\n")');
+        L.push('cat("   e.g. results restored from a saved session; run the analysis to include them) ==\\n\\n")');
+        return null;
+    }
+    var surv = type === 'survival';
+    L.push('cat("== 2b. Each study\'s ' + kinds[type] + ' and SE recomputed in R from the patient-level data the page analysed ==\\n")');
+    if (surv) L.push('suppressPackageStartupMessages(library(survival))');
+    L.push('# study labels; s in the rows below is the position of the study here (the order of cur_yi)');
+    L.push('ipd_study <- c(' + st.map(function (x) { return f.rstr(x.study); }).join(', ') + ')');
+    L.push('ipd_lab <- gsub("[[:cntrl:]]", " ", ipd_study)   # for the printed lines only');
+    L.push('# trt = 1: the arm the page took as treatment (' + 'ipd_arms["treatment"]), 0: control (ipd_arms["control"])');
+    L.push('ipd_arms <- c(treatment = ' + f.rstr(ipd.treatmentLabel) + ', control = ' + f.rstr(ipd.controlLabel) + ')');
+    L.push('# the page\'s per-study SE (sqrt of cur_vi, as the page reports it)');
+    L.push('cur_sei <- ' + f.vec(st.map(function (x) { return x.se; })));
+    L.push('# one row per patient, as the page analysed them' + (surv ? ' (time, y = event 0/1)' : type === 'binary' ? ' (y = event 0/1)' : ' (y = outcome)'));
+    L.push('ipd <- data.frame(');
+    L.push('  s = ' + f.wrapVec(ipd.s, String) + ',');
+    L.push('  trt = ' + f.wrapVec(ipd.trt, String) + ',');
+    if (surv) L.push('  time = ' + f.wrapVec(ipd.time, f.short) + ',');
+    L.push('  y = ' + f.wrapVec(ipd.y, f.short) + ')');
+    if (surv && ipd.fallback.length) {
+        L.push('cat("Note: for study ' + ipd.fallback.join(', ') + ' (position in ipd_study) the page\'s Cox fit failed and it used the\\n")');
+        L.push('cat("   log-rank (O - E) / V estimate instead; R below fits the Cox model, so those studies may differ.\\n")');
+    }
+    L.push('for (j in seq_along(ipd_study)) {');
+    L.push('  d <- ipd[ipd$s == j, ]');
+    if (surv) {
+        L.push('  # No finite Cox estimate exists when the partial likelihood is monotone in the treatment coefficient: every');
+        L.push('  # event is in the treated arm whenever both arms are at risk, or every one in the control arm (e.g. no events');
+        L.push('  # in one arm). Any number for such a study is where the iterations stopped, so it is shown but not compared.');
+        L.push('  ev <- which(d$y == 1)');
+        L.push('  mono <- all(vapply(ev, function(i) d$trt[i] >= max(d$trt[d$time >= d$time[i]]), TRUE)) ||');
+        L.push('    all(vapply(ev, function(i) d$trt[i] <= min(d$trt[d$time >= d$time[i]]), TRUE))');
+        L.push('  if (mono) {');
+        L.push('    cat(sprintf("%-34s page %18.12g   SE %12.6g   no finite Cox estimate (monotone partial likelihood,\\n   e.g. no events in one arm): not compared\\n", paste0("Study ", ipd_lab[j], " log HR"), cur_yi[j], cur_sei[j]))');
+        L.push('    n_none <- n_none + 1; next');
+        L.push('  }');
+        L.push('  # Cox model with Efron ties, as the page (SurvivalAnalysis.coxPH, converged to |step| < 1e-12)');
+        L.push('  r <- tryCatch({');
+        L.push('    fit <- coxph(Surv(time, y) ~ trt, data = d, ties = "efron", control = coxph.control(eps = 1e-12, iter.max = 100))');
+        L.push('    c(unname(coef(fit))[1], sqrt(fit$var[1, 1]))');
+        L.push('  }, error = function(e) c(NA_real_, NA_real_))');
+        L.push('  what <- "log HR"');
+    } else if (type === 'binary') {
+        L.push('  # log odds ratio; 0.5 added to all four cells only when one of them is zero (as the page, metafor escalc default)');
+        L.push('  a <- sum(d$trt == 1 & d$y == 1); b <- sum(d$trt == 1) - a; c0 <- sum(d$trt == 0 & d$y == 1); d0 <- sum(d$trt == 0) - c0');
+        L.push('  cc <- if (min(a, b, c0, d0) == 0) 0.5 else 0');
+        L.push('  r <- c(log((a + cc) * (d0 + cc) / ((b + cc) * (c0 + cc))), sqrt(1 / (a + cc) + 1 / (b + cc) + 1 / (c0 + cc) + 1 / (d0 + cc)))');
+        L.push('  what <- "log OR"');
+    } else {
+        L.push('  # mean difference (treatment - control); SE = sqrt(sd1^2 / n1 + sd0^2 / n0), sample SDs (n - 1), as the page');
+        L.push('  y1 <- d$y[d$trt == 1]; y0 <- d$y[d$trt == 0]');
+        L.push('  r <- c(mean(y1) - mean(y0), sqrt(var(y1) / length(y1) + var(y0) / length(y0)))');
+        L.push('  what <- "MD"');
+    }
+    L.push('  sc <- sqrt(cur_vi[j])   # this study\'s own SE: the tolerance scale for its estimate and SE');
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " ", what, " estimate"), cur_yi[j], r[1], sc)');
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " SE"), cur_sei[j], r[2], sc)');
+    L.push('}');
+    L.push('');
+    return { n: ipd.s.length, k: st.length };
+}
+
+// null after a successful build; the error message after a failed one (Copy R Code then copies nothing)
+var ipdRValidationError = null;
+
+function ipdRefreshRValidationCode() {
+    var codeBlock = document.getElementById('rValidationCode');
+    if (!codeBlock) return null;
+    var btn = document.getElementById('copyRValidationCodeBtn');
+    try {
+        codeBlock.textContent = ipdBuildRValidationScript();
+        ipdRValidationError = null;
+        if (btn) { btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.title = ''; }
+    } catch (e) {
+        // B5: the catch used to keep whatever the <pre> held, which after one successful build is the PREVIOUS
+        // analysis's script, so a script that does not match the current analysis could be copied. Replace it with a
+        // notice that holds no numbers and no comparisons, and stops if it is run in R anyway; disable Copy R Code.
+        var msg = String((e && e.message) || e || 'unknown error').replace(/[\r\n]+/g, ' ').slice(0, 300);
+        ipdRValidationError = msg;
+        if (typeof console !== 'undefined') console.error('R validation script not generated:', e);
+        codeBlock.textContent = [
+            '# IPD Meta-Analysis Pro: the R check script was NOT generated for the current state of the page.',
+            '# Error: ' + msg,
+            '# No script is shown, so nothing here can be taken for a check of the current results. Rerun the',
+            '# analysis and reopen Help > R Validation Code; if this notice stays, please report the error above.',
+            'stop("IPD Meta-Analysis Pro: the R check script was not generated (see the error in the comments above)")',
+            ''
+        ].join('\n');
+        if (btn) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'The R check script was not generated: ' + msg; }
+    }
+    return codeBlock;
+}
+
 function copyValidationCode() {
 
-    const codeBlock = document.getElementById('rValidationCode');
+    const codeBlock = ipdRefreshRValidationCode();
+
+    if (codeBlock && ipdRValidationError !== null) {
+        showNotification('R validation code not copied: the script was not generated (' + ipdRValidationError + ')', 'error');
+        return;
+    }
 
     if (codeBlock) {
 
-        navigator.clipboard.writeText(codeBlock.textContent).then(() => {
+        // the script as built now; the fallback below runs later, when the build may have failed in between
+        const script = codeBlock.textContent;
+
+        navigator.clipboard.writeText(script).then(() => {
 
             showNotification('R validation code copied to clipboard!', 'success');
 
         }).catch(() => {
 
+            if (ipdRValidationError !== null || codeBlock.textContent !== script) {
+                showNotification('R validation code not copied: the script changed or was not generated since Copy was pressed; press Copy R Code again', 'error');
+                return;
+            }
+
             const textarea = document.createElement('textarea');
 
-            textarea.value = codeBlock.textContent;
+            textarea.value = script;
 
             document.body.appendChild(textarea);
 
@@ -3399,7 +3774,7 @@ const MetaAnalyticSEM = {
 
         return {
 
-            method: 'Two-Stage Structural Equation Modeling (TSSEM)',
+            method: 'Two-stage pooled-correlation mediation (simplified TSSEM: each correlation pooled separately, Fisher z, DerSimonian-Laird)',
 
             nStudies: k,
 
@@ -3517,6 +3892,7 @@ const MetaAnalyticSEM = {
         const pooledMatrix = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
 
         const variances = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
+        const tau2s = Array(nVars).fill(null).map(() => Array(nVars).fill(0));
 
 
 
@@ -3548,7 +3924,7 @@ const MetaAnalyticSEM = {
 
                 const df = k - 1;
 
-                const C = /* dl-scale:bb28f6fad5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+                const C = /* dl-scale:451a992284 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
                 const tau2 = df > 0 ? Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C)) : 0;   // one study: 0/0
 
@@ -3577,6 +3953,8 @@ const MetaAnalyticSEM = {
                 variances[i][j] = 1 / sumREW;
 
                 variances[j][i] = 1 / sumREW;
+                tau2s[i][j] = tau2;
+                tau2s[j][i] = tau2;
 
             }
 
@@ -3584,11 +3962,44 @@ const MetaAnalyticSEM = {
 
 
 
-        return { matrix: pooledMatrix, vars, variances };
+        return { matrix: pooledMatrix, vars, variances, tau2: tau2s, acov: this.pooledCovariance(pooledMatrix, tau2s, sampleSizes) };
 
     },
 
 
+
+    // Covariance matrix of the pooled correlations (stage 1), for delta-method standard errors in stage 2.
+    // Each pooled correlation is tanh of a random-effects mean of Fisher z with weights w_i = 1/(1/(n_i - 3) + tau2),
+    // so for two cells s and t
+    //   Cov(zbar_s, zbar_t) = sum_i w_si w_ti Cov(z_si, z_ti) / (W_s W_t),
+    //   Cov(z_si, z_ti)     = rho_st / (n_i - 3)  for s != t,   1/(n_i - 3) + tau2_s  for s = t,
+    // where rho_st is the large-sample correlation between two sample correlations of one study (Olkin & Siotani
+    // 1976; Steiger 1980), evaluated at the pooled matrix; it is the same on the z scale. The between-study deviations
+    // of different correlations are taken as uncorrelated (as the default RE.type = "Diag" of metaSEM), so tau2 enters
+    // the variances only. Back on the r scale: Cov(r_s, r_t) = (1 - r_s^2)(1 - r_t^2) Cov(zbar_s, zbar_t).
+    // Returns { pairs: [[i, j], ...], cov: matrix in that order }.
+    pooledCovariance: function(R, tau2s, sampleSizes) {
+        const nVars = R.length, pairs = [];
+        for (let i = 0; i < nVars; i++) for (let j = i + 1; j < nVars; j++) pairs.push([i, j]);
+        const olkin = (i, j, k, l) => 0.5 * R[i][j] * R[k][l] * (R[i][k] * R[i][k] + R[i][l] * R[i][l] + R[j][k] * R[j][k] + R[j][l] * R[j][l])
+            + R[i][k] * R[j][l] + R[i][l] * R[j][k]
+            - (R[i][j] * R[i][k] * R[i][l] + R[j][i] * R[j][k] * R[j][l] + R[k][i] * R[k][j] * R[k][l] + R[l][i] * R[l][j] * R[l][k]);
+        const cov = pairs.map(() => pairs.map(() => 0));
+        for (let s = 0; s < pairs.length; s++) for (let t = s; t < pairs.length; t++) {
+            const [i, j] = pairs[s], [k, l] = pairs[t];
+            const ts = tau2s[i][j], tt = tau2s[k][l];
+            const rho = s === t ? 1 : olkin(i, j, k, l) / ((1 - R[i][j] * R[i][j]) * (1 - R[k][l] * R[k][l]));
+            let num = 0, Ws = 0, Wt = 0;
+            for (const n of sampleSizes) {
+                const v = 1 / (n - 3), ws = 1 / (v + ts), wt = 1 / (v + tt);
+                Ws += ws; Wt += wt;
+                num += ws * wt * (s === t ? v + ts : rho * v);
+            }
+            const c = (1 - R[i][j] * R[i][j]) * (1 - R[k][l] * R[k][l]) * num / (Ws * Wt);
+            cov[s][t] = c; cov[t][s] = c;
+        }
+        return { pairs, cov };
+    },
 
     fitMediationModel: function(pooledCorr, totalN, X, M, Y) {
 
@@ -3654,21 +4065,35 @@ const MetaAnalyticSEM = {
 
 
 
-        // Standard errors using Sobel's formula
+        // Standard errors by the delta method from the covariance matrix of the pooled correlations (pooledCovariance):
+        // a, b, c' and a*b are functions of (r_XM, r_XY, r_MY), so Var(f) = g' V g with g the gradient of f.
+        // (Before: sqrt((1 - a^2)/(N - 2)), sqrt((1 - b^2)/(N - 3)), sqrt((1 - c'^2)/(N - 3)) on the total N: b and c'
+        // are not correlations, and the between-study variance estimated in stage 1 never reached any SE.)
+        // Without a covariance matrix (a direct call with a bare matrix) the total N stands in for one sample.
+        let acov = pooledCorr.acov;
+        if (!acov) acov = this.pooledCovariance(R, R.map(row => row.map(() => 0)), [totalN]);
+        const cell = (i, j) => acov.pairs.findIndex(p => (p[0] === i && p[1] === j) || (p[0] === j && p[1] === i));
+        const idx = [cell(xIdx, mIdx), cell(xIdx, yIdx), cell(mIdx, yIdx)];       // order: r_XM, r_XY, r_MY
+        const D = 1 - r_XM * r_XM;
+        const grad_a = [1, 0, 0];
+        const grad_b = [(2 * r_XM * b - r_XY) / D, -r_XM / D, 1 / D];
+        const grad_c = [(2 * r_XM * cPrime - r_MY) / D, 1 / D, -r_XM / D];
+        const grad_ab = grad_b.map((g, q) => a * g + b * grad_a[q]);
+        const deltaSE = (g) => {
+            let v = 0;
+            for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) v += g[p] * acov.cov[idx[p]][idx[q]] * g[q];
+            return Math.sqrt(Math.max(0, v));
+        };
+        const se_a = deltaSE(grad_a);
+        const se_b = deltaSE(grad_b);
+        const se_cPrime = deltaSE(grad_c);
+        const se_indirect = deltaSE(grad_ab);
 
-        const se_a = Math.sqrt((1 - a * a) / (totalN - 2));
-
-        const se_b = Math.sqrt((1 - b * b) / (totalN - 3));
-
-        const se_indirect = Math.sqrt(a * a * se_b * se_b + b * b * se_a * se_a);
-
-
-
-        // Sobel test for indirect effect
+        // Wald z test for the indirect effect (delta-method SE)
 
         const z_indirect = indirect / se_indirect;
 
-        const p_indirect = 2 * (1 - this.pnorm(Math.abs(z_indirect)));
+        const p_indirect = 2 * AlmTail.pnormUpper(Math.abs(z_indirect));
 
 
 
@@ -3690,11 +4115,11 @@ const MetaAnalyticSEM = {
 
             paths: {
 
-                a: { estimate: a, se: se_a, z: a / se_a, p: 2 * (1 - this.pnorm(Math.abs(a / se_a))), label: `${X} → ${M}` },
+                a: { estimate: a, se: se_a, z: a / se_a, p: 2 * AlmTail.pnormUpper(Math.abs(a / se_a)), label: `${X} → ${M}` },
 
-                b: { estimate: b, se: se_b, z: b / se_b, p: 2 * (1 - this.pnorm(Math.abs(b / se_b))), label: `${M} → ${Y}` },
+                b: { estimate: b, se: se_b, z: b / se_b, p: 2 * AlmTail.pnormUpper(Math.abs(b / se_b)), label: `${M} → ${Y}` },
 
-                cPrime: { estimate: cPrime, se: Math.sqrt((1 - cPrime * cPrime) / (totalN - 3)), label: `${X} → ${Y} (direct)` },
+                cPrime: { estimate: cPrime, se: se_cPrime, label: `${X} → ${Y} (direct)` },
 
                 c: { estimate: c, label: `${X} → ${Y} (total)` }
 
@@ -3907,11 +4332,13 @@ function showMediationAnalysis() {
 
             <div class="alert alert-info">
 
-                <strong>Two-Stage Structural Equation Modeling (TSSEM)</strong><br>
+                <strong>Two-stage pooled-correlation mediation (a simplified TSSEM)</strong><br>
 
                 Tests whether the effect of treatment (X) on outcome (Y) is mediated through an intermediate variable (M).
 
-                Uses the pooled correlation matrix approach (Cheung, 2015).
+                Uses the pooled correlation matrix approach (Cheung, 2015) in a simplified form: in stage 1 each correlation is pooled separately
+                (Fisher z, DerSimonian&ndash;Laird random effects); in stage 2 the paths of the saturated X &rarr; M &rarr; Y model are computed from the pooled matrix.
+                This is not the multivariate TSSEM fitted by the R package metaSEM: the correlations are not pooled jointly.
 
             </div>
 
@@ -3923,7 +4350,7 @@ function showMediationAnalysis() {
 
                     <label class="form-label">Exposure/Treatment (X)</label>
 
-                    <select class="form-select" id="semExposure">${varOptions}</select>
+                    <select class="form-select" id="semExposure" aria-label="Exposure/Treatment (X)">${varOptions}</select>
 
                 </div>
 
@@ -3931,7 +4358,7 @@ function showMediationAnalysis() {
 
                     <label class="form-label">Mediator (M)</label>
 
-                    <select class="form-select" id="semMediator">${varOptions}</select>
+                    <select class="form-select" id="semMediator" aria-label="Mediator (M)">${varOptions}</select>
 
                 </div>
 
@@ -3939,7 +4366,7 @@ function showMediationAnalysis() {
 
                     <label class="form-label">Outcome (Y)</label>
 
-                    <select class="form-select" id="semOutcome">${varOptions}</select>
+                    <select class="form-select" id="semOutcome" aria-label="Outcome (Y)">${varOptions}</select>
 
                 </div>
 
@@ -3951,7 +4378,7 @@ function showMediationAnalysis() {
 
                 <label class="form-label">Study Variable</label>
 
-                <select class="form-select" id="semStudy">
+                <select class="form-select" id="semStudy" aria-label="Study Variable">
 
                     ${APP.variables.map(v => getVarName(v)).filter(Boolean).map(name => `<option value="${escapeHTML(name)}" ${name.toLowerCase().includes('study') ? 'selected' : ''}>${escapeHTML(name)}</option>`).join('')}
 
@@ -3969,6 +4396,13 @@ function showMediationAnalysis() {
 
 
 
+            <p id="masemSeNote" style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted);">
+                <strong>Standard errors:</strong> delta method from the covariance matrix of the pooled correlations. Each pooled correlation is a
+                random-effects mean of Fisher z (DerSimonian&ndash;Laird), so its variance includes the between-study variance &tau;&sup2;. The covariance between
+                two pooled correlations uses the large-sample correlation between sample correlations (Olkin &amp; Siotani 1976), evaluated at the pooled
+                values; between-study deviations of different correlations are taken as uncorrelated. With few studies &tau;&sup2; is itself uncertain and
+                the intervals can be too narrow.
+            </p>
             <div class="alert alert-info" style="margin-top:1rem;">
 
                 <strong>References:</strong><br>
@@ -4033,7 +4467,7 @@ function runMASEMAnalysis() {
 
             <div class="card" style="background:var(--bg-tertiary);">
 
-                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (TSSEM)</h4>
+                <h4 style="margin-bottom:1rem;color:var(--accent-primary);">Mediation Analysis Results (two-stage, simplified)</h4>
 
 
 
@@ -4063,6 +4497,7 @@ function runMASEMAnalysis() {
 
 
 
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">Standard errors, the interval and the p-values are approximate: delta method, with the between-study variance of each correlation (see I&sup2; below) estimated by DerSimonian&ndash;Laird and treated as known, so intervals can be too narrow with few studies.</p>
                 <h5>Path Coefficients</h5>
 
                 <table class="results-table" style="margin-bottom:1rem;">
@@ -4177,6 +4612,7 @@ function runMASEMAnalysis() {
 
 
 
+                <p style="font-size:0.85rem;color:var(--text-muted);">SEs, the interval and p-values: delta method from the covariance matrix of the pooled correlations, including their between-study variance (&tau;&sup2;).</p>
                 <h5 style="margin-top:1rem;">Heterogeneity in Correlations</h5>
 
                 <table class="results-table" style="font-size:0.85rem;">
@@ -4323,9 +4759,10 @@ const SmartInterpretation = {
 
         const effect = isLogScale ? Math.exp(pooled.pooled) : pooled.pooled;
 
-        const lowerCI = isLogScale ? Math.exp(pooled.pooled - getConfZ() *pooled.se) : pooled.pooled - getConfZ() *pooled.se;
+        // the interval of the main result (HKSJ when that is on), not a fresh z interval
+        const lowerCI = isLogScale ? Math.exp(pooled.ci_lower) : pooled.ci_lower;
 
-        const upperCI = isLogScale ? Math.exp(pooled.pooled + getConfZ() *pooled.se) : pooled.pooled + getConfZ() *pooled.se;
+        const upperCI = isLogScale ? Math.exp(pooled.ci_upper) : pooled.ci_upper;
 
 
 
@@ -4611,7 +5048,7 @@ const SmartInterpretation = {
 
         // Imprecision
 
-        const ciWidth = getConfZ() * 2 * pooled.se;
+        const ciWidth = pooled.ci_upper - pooled.ci_lower;
 
         // The width of a difference depends on the unit of the outcome, so there the test is whether it includes 0.
         const imprecise = isLogScale === false ? !(pooled.ci_lower > 0 || pooled.ci_upper < 0) : ciWidth > 0.5;
@@ -5298,11 +5735,20 @@ const MLSubgroupDiscovery = {
 
         const treatment = config.treatmentVar;
 
+        // Columns computed from the outcome, and patient numbers, are not patient characteristics.
+        const derived = new Set(ipdOutcomeDerivedColumns(data, { ...config, eventVar: outcome }).excluded.map(x => x.name));
+
         const covariates = APP.variables.map(v => getVarName(v)).filter(Boolean).filter(v =>
 
-            v !== outcome && v !== treatment && v !== config.studyVar && v !== config.timeVar
+            v !== outcome && v !== treatment && v !== config.studyVar && v !== config.timeVar &&
+
+            !derived.has(v) && !/^(study|trial|patient|subject|participant)?_?(id|no|number)$|^(study|trial|treatment_name|event|time)$/i.test(v)
 
         );
+
+        const overall = this.createLeaf(data, treatment, outcome, config);
+
+        if (!Number.isFinite(overall.effect)) throw new Error(overall.error || 'the treatment effect cannot be estimated');
 
 
 
@@ -5356,11 +5802,13 @@ const MLSubgroupDiscovery = {
 
         let bestGain = 0;
 
+        let nTried = 0;
+
 
 
         for (const covariate of covariates) {
 
-            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null);
+            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null && v !== '');
 
             if (values.length === 0) continue;
 
@@ -5372,15 +5820,17 @@ const MLSubgroupDiscovery = {
 
             if (isNumeric) {
 
-                // Try different split points
+                // Try the deciles of the covariate
 
-                const sorted = [...new Set(values)].sort((a, b) => a - b);
+                const sorted = values.slice().sort((a, b) => a - b);
 
-                for (let i = 0; i < Math.min(sorted.length - 1, 10); i++) {
+                const cuts = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map(q => sorted[Math.floor(q * (sorted.length - 1) / 10)]))];
 
-                    const splitPoint = (sorted[i] + sorted[i + 1]) / 2;
+                for (const splitPoint of cuts) {
 
-                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config);
+                    const gain = this.calculateGain(data, covariate, splitPoint, treatment, outcome, config, false, minNodeSize);
+
+                    if (gain > 0) nTried++;
 
                     if (gain > bestGain) {
 
@@ -5400,7 +5850,9 @@ const MLSubgroupDiscovery = {
 
                 if (categories.length === 2) {
 
-                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true);
+                    const gain = this.calculateGain(data, covariate, categories[0], treatment, outcome, config, true, minNodeSize);
+
+                    if (gain > 0) nTried++;
 
                     if (gain > bestGain) {
 
@@ -5418,7 +5870,8 @@ const MLSubgroupDiscovery = {
 
 
 
-        if (!bestSplit || bestGain < 0.01) {
+        // bestGain is the z value of the largest difference. Split only if it is clear after allowing for every cut tried.
+        if (!bestSplit || 2 * AlmTail.pnormUpper(bestGain) * nTried >= 0.05) {
 
             return this.createLeaf(data, treatment, outcome, config);
 
@@ -5432,15 +5885,15 @@ const MLSubgroupDiscovery = {
 
         if (bestSplit.isNumeric) {
 
-            leftData = data.filter(d => d[bestSplit.covariate] <= bestSplit.splitPoint);
+            leftData = data.filter(d => typeof d[bestSplit.covariate] === 'number' && d[bestSplit.covariate] <= bestSplit.splitPoint);
 
-            rightData = data.filter(d => d[bestSplit.covariate] > bestSplit.splitPoint);
+            rightData = data.filter(d => typeof d[bestSplit.covariate] === 'number' && d[bestSplit.covariate] > bestSplit.splitPoint);
 
         } else {
 
             leftData = data.filter(d => d[bestSplit.covariate] === bestSplit.splitValue);
 
-            rightData = data.filter(d => d[bestSplit.covariate] !== bestSplit.splitValue);
+            rightData = data.filter(d => d[bestSplit.covariate] !== bestSplit.splitValue && d[bestSplit.covariate] != null && d[bestSplit.covariate] !== '');
 
         }
 
@@ -5480,105 +5933,36 @@ const MLSubgroupDiscovery = {
 
 
 
+    // lm(outcome ~ treatment + trial)
+    trialAdjustedDifference: function(data, cfg) {
+        const arms = ipdResolveBinaryArmMapping(APP.data, cfg.treatmentVar);
+        if (arms.error) return { effect: NaN, se: NaN, error: arms.error };
+        const ok = d => typeof d[cfg.eventVar] === 'number' && Number.isFinite(d[cfg.eventVar]);
+        let sw = 0, swd = 0, rss = 0, df = -1;
+        const parts = [];
+        new Set(data.map(d => d[cfg.studyVar])).forEach(study => {
+            const split = ipdSplitBinaryArms(data.filter(d => d[cfg.studyVar] === study && ok(d)), cfg.treatmentVar, arms);
+            const y1 = split.treat1.map(d => d[cfg.eventVar]), y0 = split.treat0.map(d => d[cfg.eventVar]);
+            [y1, y0].forEach(y => { if (y.length) { const m = Stats.mean(y); rss += y.reduce((s, v) => s + (v - m) * (v - m), 0); } });
+            df += y1.length + y0.length - (y1.length + y0.length ? 1 : 0);
+            if (!y1.length || !y0.length) return;
+            const w = y1.length * y0.length / (y1.length + y0.length), d = Stats.mean(y1) - Stats.mean(y0);
+            sw += w; swd += w * d; parts.push([w, d]);
+        });
+        if (!(sw > 0) || df < 1) return { effect: NaN, se: NaN, error: 'too few patients in one of the treatment groups' };
+        const effect = swd / sw;
+        parts.forEach(([w, d]) => { rss += w * (d - effect) * (d - effect); });
+        return { effect, se: Math.sqrt(rss / df / sw) };
+    },
+
     createLeaf: function(data, treatment, outcome, config) {
 
-        const treated = data.filter(d => d[treatment] === 1 || d[treatment] === 'treatment' || d[treatment] === 'Treatment');
-
-        const control = data.filter(d => d[treatment] === 0 || d[treatment] === 'control' || d[treatment] === 'Control');
-
-
-
-        let effect = NaN, se = NaN;
-
-
-
-        // Guard: need at least 1 subject in each group
-
-        if (treated.length === 0 || control.length === 0) {
-
-            return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                     effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'Empty treatment group' };
-
-        }
-
-
-
-        if (config.outcomeType === 'continuous') {
-
-            // Guard: need at least 2 subjects per group for variance calculation
-
-            if (treated.length < 2 || control.length < 2) {
-
-                return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                         effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'Insufficient subjects for variance' };
-
-            }
-
-            const meanT = treated.reduce((s, d) => s + (d[outcome] ?? 0), 0) / treated.length;
-
-            const meanC = control.reduce((s, d) => s + (d[outcome] ?? 0), 0) / control.length;
-
-            effect = meanT - meanC;
-
-
-
-            const varT = treated.reduce((s, d) => s + Math.pow((d[outcome] ?? 0) - meanT, 2), 0) / (treated.length - 1);
-
-            const varC = control.reduce((s, d) => s + Math.pow((d[outcome] ?? 0) - meanC, 2), 0) / (control.length - 1);
-
-            se = Math.sqrt(varT / treated.length + varC / control.length);
-
-        } else if (config.outcomeType === 'binary') {
-
-            const eventsT = treated.filter(d => d[outcome] === 1).length;
-
-            const eventsC = control.filter(d => d[outcome] === 1).length;
-
-            // Use 0.5 continuity correction for zero cells
-
-            const pT = (eventsT + 0.5) / (treated.length + 1);
-
-            const pC = (eventsC + 0.5) / (control.length + 1);
-
-
-
-            const or = (pT / (1 - pT)) / (pC / (1 - pC));
-
-            effect = Math.log(or);
-
-            se = Math.sqrt(1/((eventsT + 0.5)) + 1/((treated.length - eventsT + 0.5)) +
-
-                          1/((eventsC + 0.5)) + 1/((control.length - eventsC + 0.5)));
-
-        } else {
-
-            // Survival - simplified log-rank
-
-            const eventsT = treated.filter(d => d[outcome] === 1).length;
-
-            const eventsC = control.filter(d => d[outcome] === 1).length;
-
-            // Guard: need at least 1 event in each group
-
-            if (eventsT === 0 || eventsC === 0) {
-
-                return { type: 'leaf', n: data.length, nTreated: treated.length, nControl: control.length,
-
-                         effect: NaN, se: NaN, ci_lower: NaN, ci_upper: NaN, pValue: NaN, error: 'No events in group' };
-
-            }
-
-            const hr = (eventsT / treated.length) / (eventsC / control.length);
-
-            effect = Math.log(hr);
-
-            se = Math.sqrt(1/eventsT + 1/eventsC);
-
-        }
-
-
+        // Patients are only compared with patients of their own trial. Survival and binary: the per-trial estimate of
+        // Run Analysis (Cox log HR, log OR), pooled across trials. Continuous: a regression with one level per trial and
+        // one residual variance, because in a small subgroup a trial can have two or three patients in an arm, and its own
+        // variance can then be near 0 and take all the weight.
+        const cfg = { studyVar: config.studyVar, treatmentVar: treatment, eventVar: outcome, timeVar: config.timeVar, outcomeType: config.outcomeType };
+        const g = config.outcomeType === 'continuous' ? this.trialAdjustedDifference(data, cfg) : calculateGroupEffect(data, cfg);
 
         return {
 
@@ -5586,19 +5970,17 @@ const MLSubgroupDiscovery = {
 
             n: data.length,
 
-            nTreated: treated.length,
+            effect: g.effect,
 
-            nControl: control.length,
+            se: g.se,
 
-            effect: effect,
+            ci_lower: g.effect - getConfZ() * g.se,
 
-            se: se,
+            ci_upper: g.effect + getConfZ() * g.se,
 
-            ci_lower: effect - getConfZ() *se,
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(g.effect / g.se)),
 
-            ci_upper: effect + getConfZ() *se,
-
-            pValue: 2 * (1 - this.pnorm(Math.abs(effect / se)))
+            error: g.error
 
         };
 
@@ -5606,7 +5988,7 @@ const MLSubgroupDiscovery = {
 
 
 
-    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false) {
+    calculateGain: function(data, covariate, splitPoint, treatment, outcome, config, isCategorical = false, minNodeSize = 30) {
 
         let leftData, rightData;
 
@@ -5616,19 +5998,20 @@ const MLSubgroupDiscovery = {
 
             leftData = data.filter(d => d[covariate] === splitPoint);
 
-            rightData = data.filter(d => d[covariate] !== splitPoint);
+            rightData = data.filter(d => d[covariate] !== splitPoint && d[covariate] != null && d[covariate] !== '');
 
         } else {
 
-            leftData = data.filter(d => d[covariate] <= splitPoint);
+            leftData = data.filter(d => typeof d[covariate] === 'number' && d[covariate] <= splitPoint);
 
-            rightData = data.filter(d => d[covariate] > splitPoint);
+            rightData = data.filter(d => typeof d[covariate] === 'number' && d[covariate] > splitPoint);
 
         }
 
 
 
-        if (leftData.length < 30 || rightData.length < 30) return 0;
+        // A cut that leaves too few patients on one side can never be used, so it must not hide one that can.
+        if (leftData.length < minNodeSize || rightData.length < minNodeSize) return 0;
 
 
 
@@ -5639,6 +6022,8 @@ const MLSubgroupDiscovery = {
 
 
         // Gain = difference in treatment effects between subgroups
+
+        if (!Number.isFinite(leftLeaf.effect) || !Number.isFinite(rightLeaf.effect)) return 0;
 
         const effectDiff = Math.abs(leftLeaf.effect - rightLeaf.effect);
 
@@ -5688,9 +6073,9 @@ const MLSubgroupDiscovery = {
 
         if (node.isNumeric) {
 
-            leftPath.push(`${node.covariate} ≤ ${node.splitPoint.toFixed(1)}`);
+            leftPath.push(`${node.covariate} ≤ ${Number(node.splitPoint.toPrecision(6))}`);
 
-            rightPath.push(`${node.covariate} > ${node.splitPoint.toFixed(1)}`);
+            rightPath.push(`${node.covariate} > ${Number(node.splitPoint.toPrecision(6))}`);
 
         } else {
 
@@ -5722,7 +6107,7 @@ const MLSubgroupDiscovery = {
 
         for (const covariate of covariates.slice(0, 10)) { // Limit to 10 covariates
 
-            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null);
+            const values = data.map(d => d[covariate]).filter(v => v !== undefined && v !== null && v !== '');
 
             if (values.length < data.length * 0.5) continue;
 
@@ -5736,11 +6121,14 @@ const MLSubgroupDiscovery = {
 
                 // Continuous interaction
 
-                const median = values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+                const median = values.sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 
-                const lowData = data.filter(d => d[covariate] <= median);
+                // a yes/no covariate with a median of 1 has nobody above it: compare below with at the median
+                const top = values[values.length - 1] === median;
 
-                const highData = data.filter(d => d[covariate] > median);
+                const lowData = data.filter(d => typeof d[covariate] === 'number' && (top ? d[covariate] < median : d[covariate] <= median));
+
+                const highData = data.filter(d => typeof d[covariate] === 'number' && (top ? d[covariate] >= median : d[covariate] > median));
 
 
 
@@ -5754,7 +6142,7 @@ const MLSubgroupDiscovery = {
 
                 const interactionSE = Math.sqrt(lowLeaf.se * lowLeaf.se + highLeaf.se * highLeaf.se);
 
-                const interactionP = 2 * (1 - this.pnorm(Math.abs(interactionEffect / interactionSE)));
+                const interactionP = 2 * AlmTail.pnormUpper(Math.abs(interactionEffect / interactionSE));
 
 
 
@@ -5852,13 +6240,15 @@ function showMLSubgroupDiscovery() {
 
         try {
 
-            const result = MLSubgroupDiscovery.runCART(APP.data, APP.config);
+            const cfg = ipdFormAnalysisConfig();
+
+            const result = MLSubgroupDiscovery.runCART(APP.data, cfg);
 
 
 
-            const isLogScale = APP.config.outcomeType === 'survival' ||
+            const isLogScale = cfg.outcomeType === 'survival' || cfg.outcomeType === 'binary';
 
-                (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+            const none = result.tree.type === 'leaf';
 
 
 
@@ -5884,9 +6274,9 @@ function showMLSubgroupDiscovery() {
 
                         <strong>Beyond R:</strong> Automated CART-based recursive partitioning to discover
 
-                        treatment effect heterogeneity. Tests all covariates for effect modification without
-
-                        multiple testing burden of exhaustive subgroup analysis.
+                        treatment effect heterogeneity. Patients are only compared with patients of their own trial. The data are
+                        split only if the effects on the two sides differ at p &lt; 0.05 after allowing for every cut tried.
+                        A subgroup found this way still needs confirming in other data.
 
                     </div>
 
@@ -5894,7 +6284,8 @@ function showMLSubgroupDiscovery() {
 
                     <div class="card" style="background:var(--bg-tertiary);margin-bottom:1rem;">
 
-                        <h4 style="color:var(--accent-primary);margin-bottom:1rem;">Discovered Subgroups</h4>
+                        <h4 style="color:var(--accent-primary);margin-bottom:1rem;">${none ? 'No subgroup found' : 'Discovered Subgroups'}</h4>
+                        ${none ? '<p style="font-size:0.85rem;">No covariate divides the patients into groups whose treatment effects clearly differ. The row below is the effect in all patients.</p>' : ''}
 
                         <table class="results-table">
 
@@ -5904,9 +6295,9 @@ function showMLSubgroupDiscovery() {
 
                                 <th>N</th>
 
-                                <th>Effect ${isLogScale ? '(HR/OR)' : ''}</th>
+                                <th>Effect ${cfg.outcomeType === 'survival' ? '(HR)' : isLogScale ? '(OR)' : '(MD)'}</th>
 
-                                <th>95% CI</th>
+                                <th>${Math.round((Number(cfg.confLevel) || 0.95) * 100)}% CI</th>
 
                                 <th>p-value</th>
 
@@ -6062,6 +6453,13 @@ function showMLSubgroupDiscovery() {
 
 
 
+// Codex review of PR #830: the settings of the analysis whose results are on screen. After a refused rerun the form
+// (APP.config) already holds the refused settings while APP.results is still the last successful run, so a panel that
+// reads APP.results must take its measure, scale and labels from here, not from APP.config.
+function ipdSettingsOfShownResults() {
+    return APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config;
+}
+
 const IndividualRiskPredictor = {
 
 
@@ -6072,143 +6470,98 @@ const IndividualRiskPredictor = {
 
 
 
-        const baselineEffect = results.pooled.pooled;
-
-        const tau2 = results.pooled.tau2;
-
-
-
-        // Get meta-regression coefficients if available
-
-        const modifiers = this.getEffectModifiers(patientData, results, config);
-
-
-
-        // Calculate predicted effect for this patient
-
-        let predictedEffect = baselineEffect;
-
-        let additionalVariance = 0;
-
-
-
-        for (const mod of modifiers) {
-
-            predictedEffect += mod.coefficient * mod.patientValue;
-
-            additionalVariance += mod.variance;
-
-        }
-
-
-
-        // Prediction interval (accounts for heterogeneity)
-
-        const predictionSE = Math.sqrt(results.pooled.se * results.pooled.se + tau2 + additionalVariance);
-
-
-
+        // KNOWN_BUGS A6 (B5): this module built its own interval with z around an invented variance and called it
+        // the "95% Prediction Interval", and shifted the effect by an invented age interaction. It now reports the
+        // page's own prediction interval (APP.results.pi: t with k - 1 df, MetaAnalysis.predictionInterval) and the
+        // pooled effect; no effect-modifier model is estimated here, so patient characteristics are not used.
+        const pooled = results.pooled;
+        const mu = pooled.pooled;
+        const modifiers = this.getEffectModifiers(patientData, results, config);   // always [] (see there)
         const isLogScale = config.outcomeType === 'survival' ||
-
             (config.outcomeType === 'binary' && config.effectMeasure !== 'RD');
-
-
-
-        const effect = isLogScale ? Math.exp(predictedEffect) : predictedEffect;
-
-        const lower = isLogScale ? Math.exp(predictedEffect - getConfZ() *predictionSE) : predictedEffect - getConfZ() *predictionSE;
-
-        const upper = isLogScale ? Math.exp(predictedEffect + getConfZ() *predictionSE) : predictedEffect + getConfZ() *predictionSE;
-
-
-
-        // Calculate benefit probability
-
-        const benefitThreshold = isLogScale ? 0 : 0; // log(1) = 0 for ratios
-
-        const probBenefit = this.pnorm(-predictedEffect / predictionSE); // P(effect < 0) for HR
-
-
-
-        // NNT/NNH calculation for binary/survival
-
-        let nnt = null;
-
+        const back = (x) => isLogScale ? Math.exp(x) : x;
+        const effect = back(mu);
+        const pi = results.pi && Number.isFinite(results.pi.lower) && Number.isFinite(results.pi.upper) ? results.pi : null;
+        const predictionInterval = pi ? { lower: back(pi.lower), upper: back(pi.upper) } : null;
+        // Probability of an effect below 0 in a new setting: the predictive t distribution with k - 1 df that the
+        // interval uses; without a prediction interval (fixed effect, or k < 2), the normal distribution of the
+        // pooled estimate.
+        const tau2 = Number.isFinite(pooled.tau2) ? pooled.tau2 : 0;
+        const predSE = Math.sqrt(pooled.se * pooled.se + (pi ? tau2 : 0));
+        // both tails computed directly, never as 1 - CDF (dev/tests/upper_tails.test.cjs); by symmetry of t and normal
+        const useT = pi && pooled.df >= 1;
+        const pLess = useT ? MathUtils.tCDF(-mu / predSE, pooled.df) : AlmTail.pnormUpper(mu / predSE);
+        const pGreater = useT ? MathUtils.tCDF(mu / predSE, pooled.df) : AlmTail.pnormUpper(-mu / predSE);
+        const probBenefit = pLess; // P(effect < 0), benefit for a ratio below 1
+        // Review of PR #770: the risk under treatment was baseline x ratio for every measure, right only for a risk
+        // ratio, while Run Analysis fits an odds ratio (binary) or a hazard ratio (time-to-event). For a control
+        // (baseline) risk p: OR -> OR p / (1 - p + OR p) (Cochrane Handbook v6.5, 15.4.4.2); HR -> 1 - (1 - p)^HR, the
+        // event risk by the same time (Altman & Andersen, BMJ 1999); RR -> RR p; RD -> p + RD (as meta::nnt).
+        // NNT = 1 / |p - p_T|, an NNH when treatment raises the risk. A baseline outside (0, 1) gives none.
+        const measure = this.effectMeasureName(config);
+        let nnt = null, nntExact = null, nntKind = null, nntNote = null;
         if (config.outcomeType === 'binary' || config.outcomeType === 'survival') {
-
-            const baselineRisk = patientData.baselineRisk || 0.2;
-
-            const treatedRisk = baselineRisk * effect;
-
-            const ard = Math.abs(baselineRisk - treatedRisk);
-
-            nnt = ard > 0 ? Math.ceil(1 / ard) : null;
-
+            const p0 = Number(patientData.baselineRisk);
+            if (!(Number.isFinite(p0) && p0 > 0 && p0 < 1)) {
+                nntNote = 'No NNT: the baseline risk must be a number above 0% and below 100%.';
+            } else {
+                const pT = measure === 'OR' ? effect * p0 / (1 - p0 + effect * p0)
+                    : measure === 'HR' ? 1 - Math.pow(1 - p0, effect)
+                    : measure === 'RR' ? effect * p0
+                    : measure === 'RD' ? p0 + effect : NaN;
+                // pT - p0 in forms that do not cancel: 1 - (1 - p0) loses a tiny baseline risk (HR 2 at 1e-20 read as benefit)
+                const change = measure === 'OR' ? p0 * (1 - p0) * (effect - 1) / (1 - p0 + effect * p0)
+                    : measure === 'HR' ? -(1 - p0) * Math.expm1((effect - 1) * Math.log1p(-p0))
+                    : measure === 'RR' ? p0 * (effect - 1)
+                    : measure === 'RD' ? effect : NaN;
+                const ard = Math.abs(change);
+                if (Number.isFinite(ard) && ard > 0 && pT >= 0 && pT <= 1) {
+                    nntExact = 1 / ard;
+                    nnt = Math.ceil(nntExact * (1 - 16 * Number.EPSILON));   // rounded up; only rounding error is forgiven
+                    nntKind = change < 0 ? 'NNT' : 'NNH';
+                } else if (Number.isFinite(ard) && ard === 0) {
+                    nntNote = 'No NNT: the predicted effect does not change the risk.';
+                } else {
+                    nntNote = 'No NNT: the predicted risk under treatment is outside 0 to 100% at this baseline risk.';
+                }
+            }
         }
-
-
-
         return {
-
             predictedEffect: effect,
-
-            ci_lower: lower,
-
-            ci_upper: upper,
-
-            predictionInterval: { lower, upper },
-
-            probabilityOfBenefit: isLogScale ? probBenefit : (1 - probBenefit),
-
+            ci_lower: predictionInterval ? predictionInterval.lower : NaN,
+            ci_upper: predictionInterval ? predictionInterval.upper : NaN,
+            predictionInterval: predictionInterval,
+            confLevel: Number(config.confLevel) || 0.95,
+            probabilityOfBenefit: isLogScale ? probBenefit : pGreater,
+            ratioScale: isLogScale,   // the label of probabilityOfBenefit follows this, never the form (Codex #830)
             nnt: nnt,
-
+            nntExact: nntExact,
+            nntKind: nntKind,
+            nntNote: nntNote,
+            baselineRisk: Number(patientData.baselineRisk),
+            measure: measure,
             riskCategory: this.categorizeRisk(effect, isLogScale),
-
             recommendation: this.generateRecommendation(effect, probBenefit, isLogScale, config),
-
             modifiers: modifiers
-
         };
 
     },
 
 
 
+    // The measure the pooled effect is on: Run Analysis fits a hazard ratio for time-to-event and the chosen
+    // binary measure (it refuses RR and RD, so OR) for a binary outcome; continuous outcomes are differences.
+    effectMeasureName: function(config) {
+        if (config.outcomeType === 'survival') return 'HR';
+        if (config.outcomeType === 'binary') return ['OR', 'RR', 'RD'].indexOf(config.effectMeasure) !== -1 ? config.effectMeasure : 'OR';
+        return config.effectMeasure === 'SMD' ? 'SMD' : 'MD';
+    },
+
     getEffectModifiers: function(patientData, results, config) {
-
-        // Simplified - would use actual meta-regression coefficients
-
-        const modifiers = [];
-
-
-
-        // Age modifier (example)
-
-        if (patientData.age !== undefined) {
-
-            const meanAge = 60;
-
-            const ageEffect = (patientData.age - meanAge) * 0.005; // Small age interaction
-
-            modifiers.push({
-
-                variable: 'Age',
-
-                patientValue: patientData.age - meanAge,
-
-                coefficient: 0.005,
-
-                variance: 0.001,
-
-                contribution: ageEffect
-
-            });
-
-        }
-
-
-
-        return modifiers;
+        // No effect-modifier model is estimated by this module. The previous body returned an invented age
+        // interaction (coefficient 0.005 per year from age 60, variance 0.001) that no analysis had estimated
+        // (KNOWN_BUGS A6). Effect modification belongs to the meta-regression / interaction analyses.
+        return [];
 
     },
 
@@ -6229,17 +6582,9 @@ const IndividualRiskPredictor = {
             return { level: 'Potential Harm', color: 'danger' };
 
         } else {
-
-            const absEffect = Math.abs(effect);
-
-            if (absEffect > 0.8) return { level: 'Large Effect', color: 'success' };
-
-            if (absEffect > 0.5) return { level: 'Moderate Effect', color: 'info' };
-
-            if (absEffect > 0.2) return { level: 'Small Effect', color: 'info' };
-
-            return { level: 'Minimal Effect', color: 'warning' };
-
+            // Review of PR #770: |MD| > 0.8 / 0.5 / 0.2 in the outcome's raw units graded the same data "Large" in one
+            // unit and "Minimal" in another. A difference has no unit-free size grade here.
+            return { level: 'Not graded: the size of a difference depends on the outcome and its unit', color: 'info' };
         }
 
     },
@@ -6269,21 +6614,7 @@ const IndividualRiskPredictor = {
             }
 
         } else {
-
-            if (Math.abs(effect) > 0.5 && probBenefit > 0.8) {
-
-                return 'Treatment shows substantial effect. Recommend treatment consideration.';
-
-            } else if (Math.abs(effect) > 0.2) {
-
-                return 'Moderate effect observed. Shared decision-making recommended.';
-
-            } else {
-
-                return 'Effect size is small. Individual patient values should guide decision.';
-
-            }
-
+            return 'Compare the pooled difference and its prediction interval with the minimal important difference for this outcome; which direction is better depends on the outcome.';
         }
 
     },
@@ -6324,9 +6655,9 @@ function showRiskPredictor() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
-
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    // the outcome of the results shown, not of the form (Codex #830: after a refused continuous rerun the binary
+    // result lost its baseline-risk field)
+    const shownCfg = ipdSettingsOfShownResults();
 
 
 
@@ -6350,9 +6681,8 @@ function showRiskPredictor() {
 
             <div class="alert alert-info">
 
-                <strong>Beyond R:</strong> Real-time personalized treatment effect prediction.
-
-                Translates meta-analysis results into individual patient recommendations.
+                Shows the pooled effect, its prediction interval and, from a baseline risk you enter, the number needed
+                to treat. No effect modification is estimated here, so the result is the same for every patient.
 
             </div>
 
@@ -6368,7 +6698,7 @@ function showRiskPredictor() {
 
                         <label class="form-label">Age (years)</label>
 
-                        <input type="number" class="form-input" id="predAge" value="60" min="18" max="100">
+                        <input type="number" class="form-input" id="predAge" value="60" min="18" max="100" aria-label="Age (years)">
 
                     </div>
 
@@ -6376,7 +6706,7 @@ function showRiskPredictor() {
 
                         <label class="form-label">Sex</label>
 
-                        <select class="form-select" id="predSex">
+                        <select class="form-select" id="predSex" aria-label="Sex">
 
                             <option value="0">Female</option>
 
@@ -6386,13 +6716,13 @@ function showRiskPredictor() {
 
                     </div>
 
-                    ${APP.config.outcomeType !== 'continuous' ? `
+                    ${shownCfg.outcomeType !== 'continuous' ? `
 
                     <div class="form-group">
 
                         <label class="form-label">Baseline Risk (%)</label>
 
-                        <input type="number" class="form-input" id="predBaseline" value="20" min="1" max="100">
+                        <input type="number" class="form-input" id="predBaseline" value="20" min="1" max="100" aria-label="Baseline Risk (%)">
 
                         <small style="color:var(--text-muted)">Expected event rate without treatment</small>
 
@@ -6404,7 +6734,7 @@ function showRiskPredictor() {
 
                         <label class="form-label">Disease Stage</label>
 
-                        <select class="form-select" id="predStage">
+                        <select class="form-select" id="predStage" aria-label="Disease Stage">
 
                             <option value="early">Early</option>
 
@@ -6418,7 +6748,7 @@ function showRiskPredictor() {
 
                 </div>
 
-                <button class="btn btn-primary" onclick="runRiskPrediction()" style="margin-top:1rem;">Calculate Personalized Risk</button>
+                <button class="btn btn-primary" onclick="runRiskPrediction()" style="margin-top:1rem;">Calculate predicted effect and NNT</button>
 
             </div>
 
@@ -6436,6 +6766,26 @@ function showRiskPredictor() {
 
 
 
+// "12.5", "12,5" (decimal comma) -> 12.5; empty or anything else -> NaN (never a default)
+function ipdRiskReadPercent(v) {
+    const t = String(v == null ? '' : v).trim().replace(/^([+-]?\d*),(\d+)$/, '$1.$2');
+    // A whole-string exponent is a number too ("2e1" is 20%, as parseFloat read it on main; Codex #770).
+    return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+}
+
+// The scale the Effect and SE columns of an export are on, named for a re-import (ratio measures are analysed on the log scale, so the estimates are log ratios).
+function ipdExportMeasure() {
+    let m = '';
+    try { m = String((typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults().effectMeasure : (APP.config || {}).effectMeasure) || ''); } catch (e) { m = String((APP.config || {}).effectMeasure || ''); }
+    return ({ HR: 'log HR', OR: 'log OR', RR: 'log RR', RD: 'RD', MD: 'MD', SMD: 'SMD' })[m] || '';
+}
+
+// The box is in percent. A value below 1 (0.45) is usually a fraction typed into a percent box, and it predicts for a 0.45% baseline risk.
+function ipdRiskScaleNote(v) {
+    const p = ipdRiskReadPercent(v);
+    return p > 0 && p < 1 ? 'Baseline risk was read as ' + p + '% (this box is in percent). If you meant ' + Number((p * 100).toPrecision(6)) + '%, type ' + Number((p * 100).toPrecision(6)) + '.' : '';
+}
+
 function runRiskPrediction() {
 
     const patientData = {
@@ -6444,7 +6794,9 @@ function runRiskPrediction() {
 
         sex: parseInt(document.getElementById('predSex').value),
 
-        baselineRisk: (parseFloat(document.getElementById('predBaseline')?.value) || 20) / 100,
+        // Review of PR #770: an empty or 0 baseline used to become 20% and 150% was used as a risk of 1.5; a
+        // decimal comma ("12,5") was truncated to 12. The value is read whole and predict() refuses one outside (0, 100)%.
+        baselineRisk: ipdRiskReadPercent(document.getElementById('predBaseline')?.value) / 100,
 
         stage: document.getElementById('predStage').value
 
@@ -6452,7 +6804,10 @@ function runRiskPrediction() {
 
 
 
-    const result = IndividualRiskPredictor.predict(patientData, APP.results, APP.config);
+    const riskScaleNote = ipdRiskScaleNote(document.getElementById('predBaseline')?.value);
+    if (riskScaleNote) showNotification(riskScaleNote, 'warning');
+    // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
+    const result = IndividualRiskPredictor.predict(patientData, APP.results, ipdSettingsOfShownResults());
 
 
 
@@ -6466,9 +6821,8 @@ function runRiskPrediction() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
-
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    // the scale predict() computed the probability on (Codex #830: was read from the form, "P(OR > 0)" for P(OR < 1))
+    const isLogScale = result.ratioScale;
 
 
 
@@ -6478,7 +6832,7 @@ function runRiskPrediction() {
 
         <div class="card" style="background:linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);color:white;">
 
-            <h4 style="margin-bottom:1rem;">Personalized Treatment Effect</h4>
+            <h4 style="margin-bottom:1rem;">Predicted Treatment Effect (pooled)</h4>
 
             <div class="stats-grid" style="margin-bottom:1rem;">
 
@@ -6486,7 +6840,7 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${result.predictedEffect.toFixed(2)}</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">Predicted ${isLogScale ? 'HR' : 'Effect'}</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">Predicted ${result.measure}</div>
 
                 </div>
 
@@ -6494,7 +6848,7 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${(result.probabilityOfBenefit * 100).toFixed(0)}%</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">Prob. of Benefit</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">${isLogScale ? 'Prob. of Benefit (ratio &lt; 1)' : 'P(' + result.measure + ' &gt; 0)'}</div>
 
                 </div>
 
@@ -6504,17 +6858,21 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${result.nnt}</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">NNT</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">${result.nntKind}</div>
 
                 </div>
 
                 ` : ''}
 
             </div>
+            ${result.nntNote ? `<div style="font-size:0.85rem;margin-bottom:0.75rem;">${result.nntNote}</div>` : ''}
 
             <div style="background:rgba(255,255,255,0.1);padding:0.75rem;border-radius:8px;">
 
-                <strong>95% Prediction Interval:</strong> ${result.ci_lower.toFixed(2)} - ${result.ci_upper.toFixed(2)}
+                ${result.predictionInterval
+                    ? `<strong>${Math.round(result.confLevel * 100)}% prediction interval</strong> (t, k&nbsp;&minus;&nbsp;1 df, as in the main analysis): ${result.predictionInterval.lower.toFixed(2)} to ${result.predictionInterval.upper.toFixed(2)}`
+                    : `<strong>No prediction interval:</strong> the analysis is fixed-effect or has fewer than 2 studies.`}
+                <div style="font-size:0.8rem;opacity:0.85;margin-top:0.35rem;">Age, sex and stage are not used: this module estimates no effect modification, so the predicted effect is the pooled effect for every patient. Use the meta-regression or interaction analyses for effect modifiers.</div>
 
             </div>
 
@@ -6538,7 +6896,7 @@ function runRiskPrediction() {
 
         <div class="alert alert-warning" style="margin-top:1rem;font-size:0.85rem;">
 
-            <strong>Note:</strong> This prediction is based on meta-analysis results and simplified effect modification.
+            <strong>Note:</strong> This is the pooled meta-analysis result; no effect modification is estimated, so it is not personalised.
 
             Clinical decisions should consider additional factors and be made in consultation with healthcare providers.
 
@@ -6834,7 +7192,7 @@ function showMetaRegCV() {
 
                 <label class="form-label">Select Moderator Variable</label>
 
-                <select class="form-select" id="cvModerator">
+                <select class="form-select" id="cvModerator" aria-label="Select Moderator Variable">
 
                     ${numericVars.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('')}
 
@@ -7052,9 +7410,9 @@ const LivingReviewMonitor = {
 
             tau2: results.pooled.tau2,
 
-            pValue: 2 * (1 - this.pnorm(Math.abs(results.pooled.pooled / results.pooled.se))),
-
-            significant: Math.abs(results.pooled.pooled / results.pooled.se) > getConfZ()
+            // the p value of the main result (t test when HKSJ is on), not a fresh z test
+            pValue: this.resultP(results),
+            significant: this.resultP(results) < 1 - ipdResultLevel()
 
         };
 
@@ -7166,48 +7524,29 @@ const LivingReviewMonitor = {
 
 
 
-    calculateOIS: function(results, config, alpha = 0.05, beta = 0.20) {
+    resultP: function(results) {
+        const view = typeof getIPDFittedDisplay === 'function' ? getIPDFittedDisplay(results) : null;
+        if (view && Number.isFinite(view.p)) return view.p;
+        return 2 * AlmTail.pnormUpper(Math.abs(results.pooled.pooled / results.pooled.se));
+    },
 
-        // Optimal Information Size
-
-        const effect = results.pooled.pooled;
-
-        const tau2 = results.pooled.tau2;
-
-        const avgN = APP.data.length / results.studies.length;
-
-
-
-        const zAlpha = this.qnorm(1 - alpha / 2);
-
-        const zBeta = this.qnorm(1 - beta);
-
-
-
-        const D = 1 + tau2 / (4 / avgN); // Design effect
-
-        const OIS = Math.ceil(4 * Math.pow(zAlpha + zBeta, 2) * D / (effect * effect));
-
-
-
-        const currentInfo = APP.data.length;
-
-        const percentComplete = Math.min(100, (currentInfo / OIS) * 100);
-
-
-
+    // Information size for a target effect chosen by the user, on the model scale (log HR, log OR, or the
+    // outcome's unit). Information = sum of 1/variance, so event counts, spread and units are all accounted for.
+    // The required size is multiplied by the ratio of random- to fixed-effect variance (1 / (1 - D2), Wetterslev 2009).
+    calculateOIS: function(results, target, alpha = 0.05, beta = 0.20) {
+        const v = results.studies.map(s => Number(s.variance)).filter(x => Number.isFinite(x) && x > 0);
+        if (!Number.isFinite(target) || target === 0 || v.length === 0) return null;
+        const tau2 = Math.max(0, Number(results.pooled.tau2) || 0);
+        const currentInfo = v.reduce((s, x) => s + 1 / x, 0);
+        const infoRE = v.reduce((s, x) => s + 1 / (x + tau2), 0);
+        const requiredInfo = Math.pow((this.qnorm(1 - alpha / 2) + this.qnorm(1 - beta)) / target, 2) * currentInfo / infoRE;
+        const n = results.studies.reduce((s, x) => s + (Number(x.n) || 0), 0);
         return {
-
-            ois: OIS,
-
-            current: currentInfo,
-
-            percentComplete: percentComplete,
-
-            reachedOIS: currentInfo >= OIS
-
+            ois: Math.ceil(n * requiredInfo / currentInfo),
+            current: n,
+            percentComplete: 100 * currentInfo / requiredInfo,
+            reachedOIS: currentInfo >= requiredInfo
         };
-
     },
 
 
@@ -7284,6 +7623,26 @@ const LivingReviewMonitor = {
 
 
 
+function ipdResultLevel() {
+    const c = Number(ipdSettingsOfShownResults().confLevel);
+    return c > 0 && c < 1 ? c : 0.95;
+}
+
+function updateLivingOIS() {
+    const out = document.getElementById('livingOISResult');
+    const raw = Number(document.getElementById('livingOISTarget').value);
+    const cfg = ipdSettingsOfShownResults();
+    const ratio = cfg.outcomeType === 'survival' || (cfg.outcomeType === 'binary' && cfg.effectMeasure !== 'RD');
+    const ois = LivingReviewMonitor.calculateOIS(APP.results, ratio ? (raw > 0 ? Math.log(raw) : NaN) : raw);
+    if (!ois) {
+        out.textContent = ratio ? 'Enter a ratio above 0 other than 1, for example 0.80.' : 'Enter a difference other than 0.';
+        return;
+    }
+    out.innerHTML = `<div>${ois.percentComplete.toFixed(1)}% of the information needed (80% power, two-sided 5%)</div>
+        <div>Current: ${ois.current.toLocaleString()} patients / about ${ois.ois.toLocaleString()} needed at the same event rate and precision</div>
+        <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">${ois.reachedOIS ? 'Information size reached for this effect' : 'More data needed for this effect'}</div>`;
+}
+
 function showLivingReviewDashboard() {
 
     if (!APP.results) {
@@ -7298,7 +7657,7 @@ function showLivingReviewDashboard() {
 
     const snapshot = LivingReviewMonitor.snapshot(APP.results);
 
-    const ois = LivingReviewMonitor.calculateOIS(APP.results, APP.config);
+
 
     const previous = LivingReviewMonitor.state.history.length > 0 ?
 
@@ -7316,9 +7675,12 @@ function showLivingReviewDashboard() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
+    // the scale of the results shown, not of the form (Codex #830: after a refused rerun a log OR was shown as "Effect")
+    const shownCfg = ipdSettingsOfShownResults();
 
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    const isLogScale = shownCfg.outcomeType === 'survival' ||
+
+        (shownCfg.outcomeType === 'binary' && shownCfg.effectMeasure !== 'RD');
 
     const displayEffect = isLogScale ? Math.exp(snapshot.pooledEffect) : snapshot.pooledEffect;
 
@@ -7422,35 +7784,12 @@ function showLivingReviewDashboard() {
 
                     <h5 style="color:var(--accent-warning);margin-bottom:0.5rem;">Information Size</h5>
 
-                    <div style="margin-bottom:0.5rem;">
-
-                        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.25rem;">
-
-                            <span>Progress to OIS</span>
-
-                            <span>${ois.percentComplete.toFixed(1)}%</span>
-
-                        </div>
-
-                        <div style="background:var(--bg-secondary);border-radius:4px;height:20px;overflow:hidden;">
-
-                            <div style="width:${Math.min(100, ois.percentComplete)}%;height:100%;background:${ois.reachedOIS ? 'var(--accent-success)' : 'var(--gradient-1)'};transition:width 0.5s;"></div>
-
-                        </div>
-
+                    <label for="livingOISTarget" style="font-size:0.85rem;">Smallest effect worth finding (${isLogScale ? 'as a ratio, for example 0.80' : 'in the unit of the outcome'})</label>
+                    <div style="display:flex;gap:0.5rem;margin:0.35rem 0;">
+                        <input id="livingOISTarget" class="form-input" type="number" step="any" style="max-width:8rem;">
+                        <button class="btn btn-secondary" onclick="updateLivingOIS()">Calculate</button>
                     </div>
-
-                    <div style="font-size:0.85rem;color:var(--text-secondary);">
-
-                        Current: ${ois.current.toLocaleString()} / Required: ${ois.ois.toLocaleString()} patients
-
-                    </div>
-
-                    <div class="badge ${ois.reachedOIS ? 'badge-success' : 'badge-warning'}" style="margin-top:0.5rem;">
-
-                        ${ois.reachedOIS ? 'OIS Reached - Sufficient Evidence' : 'More Data Needed'}
-
-                    </div>
+                    <div id="livingOISResult" role="status" style="font-size:0.85rem;color:var(--text-secondary);">Not computed yet: it needs an effect chosen in advance, not the one seen in these studies.</div>
 
                 </div>
 
@@ -7542,31 +7881,20 @@ const FederatedMetaAnalysis = {
 
         // Group data by study (simulating distributed sites)
 
-        const studies = [...new Set(data.map(d => d.study))];
-
-        const siteResults = [];
-
-
-
-        studies.forEach(study => {
-
-            const siteData = data.filter(d => d.study === study);
-
-            // Each "site" computes local sufficient statistics only
-
-            const localStats = this.computeLocalStatistics(siteData, config);
-
-            siteResults.push({
-
-                siteId: study,
-
-                n: siteData.length,
-
-                ...localStats
-
-            });
-
-        });
+        // IPD-Fed: each site's local estimate is the CONFIGURED outcome on the scale runAnalysis pools
+        // (ipdConfiguredStudyEstimates -> ipdStudyEstimate: Cox log HR, log OR, mean difference). It used to be the
+        // difference of arm means of the mapped column whatever the outcome type, i.e. a difference in crude event
+        // proportions on time-to-event data and a risk difference on binary data. A site without both arms is not pooled.
+        const ce = ipdConfiguredStudyEstimates(data, config, 'Federated Analysis');
+        if (ce.refused) throw new Error(ce.message);
+        const siteResults = ce.estimates.map(e => ({
+            siteId: e.study,
+            n: e.n,
+            effect: e.effect,
+            se: e.se,
+            nTreated: e.n1,
+            nControl: e.n0
+        }));
 
 
 
@@ -7584,71 +7912,11 @@ const FederatedMetaAnalysis = {
 
             privacyMetrics: this.computePrivacyMetrics(siteResults),
 
+            outcomeType: ce.outcomeType,
+
+            effectMeasure: ce.measure,
+
             method: 'Federated Two-Stage IPD-MA'
-
-        };
-
-    },
-
-
-
-    computeLocalStatistics: function(siteData, config) {
-
-        // Compute only summary statistics - no raw data leaves
-
-        const n = siteData.length;
-
-        const outcomes = siteData.map(d => d.outcome || d.y || d.effect);
-
-        const treatments = siteData.map(d => d.treatment || d.trt || d.arm);
-
-
-
-        // Sufficient statistics for linear model
-
-        const nTreated = treatments.filter(t => t === 1).length;
-
-        const nControl = treatments.filter(t => t === 0).length;
-
-
-
-        const meanTreated = outcomes.filter((o, i) => treatments[i] === 1)
-
-            .reduce((a, b) => a + b, 0) / nTreated || 0;
-
-        const meanControl = outcomes.filter((o, i) => treatments[i] === 0)
-
-            .reduce((a, b) => a + b, 0) / nControl || 0;
-
-
-
-        const varTreated = outcomes.filter((o, i) => treatments[i] === 1)
-
-            .reduce((a, o) => a + Math.pow(o - meanTreated, 2), 0) / (nTreated - 1) || 1;
-
-        const varControl = outcomes.filter((o, i) => treatments[i] === 0)
-
-            .reduce((a, o) => a + Math.pow(o - meanControl, 2), 0) / (nControl - 1) || 1;
-
-
-
-        const effect = meanTreated - meanControl;
-
-        const se = Math.sqrt(varTreated/nTreated + varControl/nControl);
-
-
-
-        return {
-
-            effect: effect,
-
-            se: se,
-
-            nTreated: nTreated,
-
-            nControl: nControl,
-
-            localVariance: (varTreated + varControl) / 2
 
         };
 
@@ -7692,7 +7960,7 @@ const FederatedMetaAnalysis = {
 
         if (Q > df) {
 
-            const C = /* dl-scale:d93469b9c9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
+            const C = /* dl-scale:6f7b67abab */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
             tau2 = ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C);
 
@@ -7722,7 +7990,7 @@ const FederatedMetaAnalysis = {
 
                 ci_upper: pooledEffect + getConfZ() *pooledSE,
 
-                pValue: 2 * (1 - jStat.normal.cdf(Math.abs(pooledEffect / pooledSE), 0, 1))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(pooledEffect / pooledSE))
 
             },
 
@@ -7736,7 +8004,7 @@ const FederatedMetaAnalysis = {
 
                 ci_upper: rePooledEffect + getConfZ() *rePooledSE,
 
-                pValue: 2 * (1 - jStat.normal.cdf(Math.abs(rePooledEffect / rePooledSE), 0, 1))
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(rePooledEffect / rePooledSE))
 
             },
 
@@ -7810,11 +8078,15 @@ function showFederatedAnalysis() {
 
         try {
 
-            const result = FederatedMetaAnalysis.runFederatedAnalysis(APP.data, APP.config);
+            const result = FederatedMetaAnalysis.runFederatedAnalysis(APP.data, ipdFormAnalysisConfig());
 
             const re = result.aggregatedResult.randomEffect;
 
             const het = result.aggregatedResult.heterogeneity;
+
+            const ratioLabel = result.outcomeType === 'survival' ? 'HR' : result.outcomeType === 'binary' ? 'OR' : '';
+
+            const ciPct = Math.round(((APP.config && APP.config.confLevel) || 0.95) * 100);
 
 
 
@@ -7854,13 +8126,15 @@ function showFederatedAnalysis() {
 
                             <h4 style="color:var(--accent-primary);margin-bottom:0.5rem;">Pooled Result</h4>
 
+                            <div style="font-size:0.8rem;color:var(--text-muted);">Random-effects (DerSimonian-Laird) pool, ${escapeHTML(result.effectMeasure)}</div>
+
                             <div style="font-size:1.5rem;font-weight:bold;color:var(--accent-success);">
 
-                                ${re.effect.toFixed(3)}
+                                ${re.effect.toFixed(3)}${ratioLabel ? ' (' + ratioLabel + ' ' + Math.exp(re.effect).toFixed(3) + ')' : ''}
 
                             </div>
 
-                            <div style="font-size:0.9rem;">95% CI: ${re.ci_lower.toFixed(3)} to ${re.ci_upper.toFixed(3)}</div>
+                            <div style="font-size:0.9rem;">${ciPct}% CI: ${re.ci_lower.toFixed(3)} to ${re.ci_upper.toFixed(3)}${ratioLabel ? ' (' + ratioLabel + ' ' + Math.exp(re.ci_lower).toFixed(3) + ' to ' + Math.exp(re.ci_upper).toFixed(3) + ')' : ''}</div>
 
                             <div style="font-size:0.9rem;">p = ${re.pValue < 0.001 ? '<0.001' : re.pValue.toFixed(4)}</div>
 
@@ -7902,7 +8176,7 @@ function showFederatedAnalysis() {
 
                                 <th>N</th>
 
-                                <th>Local Effect</th>
+                                <th>Local Effect (${escapeHTML(result.effectMeasure)})</th>
 
                                 <th>SE</th>
 
@@ -8838,69 +9112,21 @@ const PowerMonitor = {
 
     calculateCurrentPower: function(data, config) {
 
-        const studies = [...new Set(data.map(d => d.study))];
+        // IPD-Modal: per-study estimates of the CONFIGURED outcome on the runAnalysis scale (ipdStudyEstimate:
+        // Cox log HR, log OR, mean difference). It used to pool the arm means of the mapped column whatever the
+        // outcome, i.e. a difference in crude event proportions on time-to-event data.
+        // IPD-Fed: the per-study estimation is shared with Federated Analysis (ipdConfiguredStudyEstimates).
+        const totalN = Array.isArray(data) ? data.length : 0;
+        const type = (config && config.outcomeType) || 'survival';
+        const MEASURES = IPD_STUDY_MEASURES;
+        const ce = ipdConfiguredStudyEstimates(data, config, 'Power Monitor');
+        if (ce.refused) return { power: 0, refused: true, message: ce.message, currentStudies: 0, totalParticipants: totalN };
+        const effects = ce.estimates.map(e => e.effect);
+        const ses = ce.estimates.map(e => e.se);
+        const k = effects.length;
+        // The test uses k - 1 degrees of freedom: with one study there are none (NaN, which was shown as 0.0% power).
+        if (k < 2) return { power: 0, refused: true, message: 'Power Monitor needs at least two studies with a usable estimate.', currentStudies: k, totalParticipants: totalN };
 
-        const k = studies.length;
-
-        const totalN = data.length;
-
-        const avgN = totalN / k;
-
-
-
-        // Estimate effect size and heterogeneity from current data
-
-        const effects = [];
-
-        const ses = [];
-
-
-
-        studies.forEach(study => {
-
-            const studyData = data.filter(d => d.study === study);
-
-            const outcomes = studyData.map(d => d.outcome ?? (d.y ?? 0));
-
-            const treatments = studyData.map(d => d.treatment ?? (d.trt ?? 0));
-
-
-
-            const treated = outcomes.filter((o, i) => treatments[i] === 1);
-
-            const control = outcomes.filter((o, i) => treatments[i] === 0);
-
-
-
-            if (treated.length > 0 && control.length > 0) {
-
-                const meanT = treated.reduce((a, b) => a + b, 0) / treated.length;
-
-                const meanC = control.reduce((a, b) => a + b, 0) / control.length;
-
-                const effect = meanT - meanC;
-
-
-
-                const varT = treated.reduce((a, o) => a + Math.pow(o - meanT, 2), 0) / (treated.length - 1) || 1;
-
-                const varC = control.reduce((a, o) => a + Math.pow(o - meanC, 2), 0) / (control.length - 1) || 1;
-
-                const se = Math.sqrt(varT/treated.length + varC/control.length);
-
-
-
-                effects.push(effect);
-
-                ses.push(se);
-
-            }
-
-        });
-
-
-
-        if (effects.length === 0) return { power: 0, message: 'Insufficient data' };
 
 
 
@@ -8920,9 +9146,9 @@ const PowerMonitor = {
 
         const Q = effects.reduce((sum, e, i) => sum + weights[i] * Math.pow(e - pooledEffect, 2), 0);
 
-        const I2 = Math.max(0, (Q - (k-1)) / Q * 100);
-
-        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k-1)) / dlScale; })(/* dl-scale:c6b506c4e4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight)));
+        // with one study I2 and tau2 are not defined (they were 0/0 = NaN, printed as "NaN%")
+        const I2 = k > 1 ? (Q > 0 ? Math.max(0, (Q - (k-1)) / Q * 100) : 0) : NaN;
+        const tau2 = k > 1 ? Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k-1)) / dlScale; })(/* dl-scale:9107a31160 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight))) : NaN;
 
 
 
@@ -8949,7 +9175,7 @@ const PowerMonitor = {
 
         // Power = P(|T| > critical | H1)
 
-        const power = 1 - jStat.studentt.cdf(criticalValue - ncp, df) + jStat.studentt.cdf(-criticalValue - ncp, df);
+        const power = AlmTail.ptUpper(criticalValue - ncp, df) + jStat.studentt.cdf(-criticalValue - ncp, df);
 
 
 
@@ -8971,7 +9197,11 @@ const PowerMonitor = {
 
             unitVariance: unitVariance,
 
-            effectSize: effectSize
+            effectSize: effectSize,
+
+            effectMeasure: MEASURES[type],
+
+            outcomeType: type
 
         };
 
@@ -9009,7 +9239,7 @@ const PowerMonitor = {
 
             const ncp = effectSize * Math.sqrt(newK);
 
-            const power = 1 - jStat.studentt.cdf(criticalValue - ncp, Math.max(1, df)) +
+            const power = AlmTail.ptUpper(criticalValue - ncp, Math.max(1, df)) +
 
                          jStat.studentt.cdf(-criticalValue - ncp, Math.max(1, df));
 
@@ -9074,7 +9304,7 @@ const PowerMonitor = {
 
             const ncp = effectSize * Math.sqrt(k);
 
-            power = 1 - jStat.studentt.cdf(criticalValue - ncp, df) + jStat.studentt.cdf(-criticalValue - ncp, df);
+            power = AlmTail.ptUpper(criticalValue - ncp, df) + jStat.studentt.cdf(-criticalValue - ncp, df);
 
         }
 
@@ -9120,7 +9350,12 @@ function showPowerMonitor() {
 
         try {
 
-            const stats = PowerMonitor.calculateCurrentPower(APP.data, APP.config);
+            const stats = PowerMonitor.calculateCurrentPower(APP.data, ipdFormAnalysisConfig());
+
+            if (stats.refused) {
+                showNotification(stats.message, 'warning');
+                return;
+            }
 
             const projections = PowerMonitor.projectFuturePower(stats, 10, stats.totalParticipants / stats.currentStudies);
 
@@ -9206,7 +9441,7 @@ function showPowerMonitor() {
 
                         <div class="stat-card" style="background:var(--bg-tertiary);">
 
-                            <div class="stat-value">${stats.I2.toFixed(1)}%</div>
+                            <div class="stat-value">${ipdHetText(stats.I2, 1, stats.currentStudies, '%')}</div>
 
                             <div class="stat-label">I² Heterogeneity</div>
 
@@ -9344,11 +9579,13 @@ function showPowerMonitor() {
 
                             <h4 style="color:var(--accent-primary);margin-bottom:0.5rem;">Current Effect</h4>
 
-                            <div style="font-size:1.2rem;font-weight:bold;">${stats.pooledEffect.toFixed(3)}</div>
+                            <div style="font-size:0.8rem;color:var(--text-muted);">Fixed-effect pool, ${escapeHTML(stats.effectMeasure)}</div>
+
+                            <div style="font-size:1.2rem;font-weight:bold;">${stats.pooledEffect.toFixed(3)}${stats.outcomeType === 'survival' ? ' (HR ' + Math.exp(stats.pooledEffect).toFixed(3) + ')' : stats.outcomeType === 'binary' ? ' (OR ' + Math.exp(stats.pooledEffect).toFixed(3) + ')' : ''}</div>
 
                             <div style="font-size:0.9rem;">SE: ${stats.pooledSE.toFixed(3)}</div>
 
-                            <div style="font-size:0.9rem;">τ²: ${stats.tau2.toFixed(4)}</div>
+                            <div style="font-size:0.9rem;">τ²: ${ipdHetText(stats.tau2, 4, stats.currentStudies)}</div>
 
                         </div>
 
@@ -9370,10 +9607,8 @@ function showPowerMonitor() {
 
                             }
 
-                            ${stats.I2 > 50 ?
-
+                            ${!Number.isFinite(stats.I2) ? '<li style="color:var(--accent-warning);">Heterogeneity is not estimable from one study</li>' : stats.I2 > 50 ?
                                 '<li>High heterogeneity detected - consider subgroup analyses or meta-regression</li>' :
-
                                 '<li style="color:var(--accent-success);">Heterogeneity is acceptable</li>'
 
                             }
@@ -9752,11 +9987,11 @@ const TOOLTIPS = {
 
     'outcomeType': 'Survival: time-to-event with censoring. Binary: yes/no outcomes. Continuous: numeric measures.',
 
-    'analysisApproach': 'Two-stage: analyze each study, then pool. One-stage: single mixed model. Both recommended.',
+    'analysisApproach': 'Two-stage: analyze each study, then pool. Run Analysis fits the two-stage model only; fit one-stage mixed models from the One-Stage analyses.',
 
-    'effectMeasure': 'HR for survival, OR/RR for binary, MD/SMD for continuous outcomes.',
+    'effectMeasure': 'Run Analysis fits HR (Cox, per study) for survival, OR for binary and MD for continuous outcomes; other measures are refused.',
 
-    'reMethod': 'REML is default and most accurate. DL is classic but can underestimate variance.',
+    'reMethod': 'Check the method selected here before running. REML and ML are likelihood-based; DL is the classic moment estimator and can underestimate between-study variance.',
 
     'confLevel': 'Confidence level for intervals. 95% is standard, 99% for stricter inference.',
 
@@ -9920,7 +10155,7 @@ const CONTEXTUAL_HELP = {
 
             <ul>
 
-                <li><strong>REML:</strong> Default, most accurate</li>
+                <li><strong>REML:</strong> Restricted maximum likelihood</li>
 
                 <li><strong>DL:</strong> Classic method, may underestimate variance</li>
 
@@ -10066,7 +10301,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Expected Effect Size (log scale)</label>
 
-                        <input type="number" class="form-input" id="pwrEffect" value="-0.5" step="0.1">
+                        <input type="number" class="form-input" id="pwrEffect" value="-0.5" step="0.1" aria-label="Expected Effect Size (log scale)">
 
                     </div>
 
@@ -10074,7 +10309,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Number of Studies</label>
 
-                        <input type="number" class="form-input" id="pwrStudies" value="10" min="2">
+                        <input type="number" class="form-input" id="pwrStudies" value="10" min="2" aria-label="Number of Studies">
 
                     </div>
 
@@ -10082,7 +10317,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Average Study Size</label>
 
-                        <input type="number" class="form-input" id="pwrN" value="200" min="10">
+                        <input type="number" class="form-input" id="pwrN" value="200" min="10" aria-label="Average Study Size">
 
                     </div>
 
@@ -10090,7 +10325,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Expected τ² (heterogeneity)</label>
 
-                        <input type="number" class="form-input" id="pwrTau2" value="0.1" step="0.01" min="0">
+                        <input type="number" class="form-input" id="pwrTau2" value="0.1" step="0.01" min="0" aria-label="Expected τ² (heterogeneity)">
 
                     </div>
 
@@ -10098,7 +10333,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Significance Level (Î±)</label>
 
-                        <select class="form-select" id="pwrAlpha">
+                        <select class="form-select" id="pwrAlpha" aria-label="Significance Level (Î±)">
 
                             <option value="0.05">0.05</option>
 
@@ -10114,7 +10349,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Test Type</label>
 
-                        <select class="form-select" id="pwrTest">
+                        <select class="form-select" id="pwrTest" aria-label="Test Type">
 
                             <option value="two-sided">Two-sided</option>
 
@@ -10142,7 +10377,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Desired Power</label>
 
-                        <select class="form-select" id="ssDesiredPower">
+                        <select class="form-select" id="ssDesiredPower" aria-label="Desired Power">
 
                             <option value="0.80">80%</option>
 
@@ -10158,7 +10393,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Expected Effect Size</label>
 
-                        <input type="number" class="form-input" id="ssEffect" value="-0.3" step="0.1">
+                        <input type="number" class="form-input" id="ssEffect" value="-0.3" step="0.1" aria-label="Expected Effect Size">
 
                     </div>
 
@@ -10166,7 +10401,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Expected τ²</label>
 
-                        <input type="number" class="form-input" id="ssTau2" value="0.1" step="0.01">
+                        <input type="number" class="form-input" id="ssTau2" value="0.1" step="0.01" aria-label="Expected τ²">
 
                     </div>
 
@@ -10174,7 +10409,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Average Within-Study Variance</label>
 
-                        <input type="number" class="form-input" id="ssWithinVar" value="0.05" step="0.01">
+                        <input type="number" class="form-input" id="ssWithinVar" value="0.05" step="0.01" aria-label="Average Within-Study Variance">
 
                     </div>
 
@@ -10202,7 +10437,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Simulations</label>
 
-                        <input type="number" class="form-input" id="simN" value="1000" min="100" max="10000">
+                        <input type="number" class="form-input" id="simN" value="1000" min="100" max="10000" aria-label="Simulations">
 
                     </div>
 
@@ -10210,7 +10445,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">True Effect</label>
 
-                        <input type="number" class="form-input" id="simEffect" value="-0.4" step="0.1">
+                        <input type="number" class="form-input" id="simEffect" value="-0.4" step="0.1" aria-label="True Effect">
 
                     </div>
 
@@ -10218,7 +10453,7 @@ function showPowerCalculator() {
 
                         <label class="form-label">Studies per MA</label>
 
-                        <input type="number" class="form-input" id="simK" value="8" min="2">
+                        <input type="number" class="form-input" id="simK" value="8" min="2" aria-label="Studies per MA">
 
                     </div>
 
@@ -10492,7 +10727,7 @@ function runPowerSimulation() {
         const sumW0 = w0.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((sum, e, j) => sum + e * w0[j], 0) / sumW0;
         const Q = effects.reduce((sum, e, j) => sum + w0[j] * (e - fixedEst) * (e - fixedEst), 0);
-        const cDL = /* dl-scale:2d7a5a076a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+        const cDL = /* dl-scale:ddf1dc86f0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
         const tau2Hat = Math.max(0, ((w0).length < 2 || !(cDL > 0) ? 0 : (Q - (k - 1)) / cDL));
         const weights = ses.map(se => 1 / (se * se + tau2Hat));
         const totalW = weights.reduce((a, b) => a + b, 0);
@@ -10962,6 +11197,22 @@ function runPCurveAnalysis() {
 
 
 
+// Ioannidis & Trikalinos (2007), one-sided for an excess, as metafor tes(test = "chi2"), at a given true effect.
+function ipdExcessSignificance(studies, trueEffect) {
+    const zc = Stats.normalQuantile(0.975), n = studies.length;
+    const observed = studies.filter(s => Math.abs(s.effect / s.se) >= zc).length;
+    const expected = studies.reduce((sum, s) => sum + AlmTail.pnormUpper(zc - trueEffect / s.se) + AlmTail.pnormUpper(zc + trueEffect / s.se), 0);
+    // The chi-square test compares O with E out of n; it is undefined when E is 0 or n (metafor tes(test = "chi2")
+    // stops: "elements of 'p' must be in (0,1)"). Then 0 * Infinity made the P-value NaN and the page said "No excess".
+    if (!(expected > 0 && expected < n)) {
+        return { observed, expected, pValue: null, notComputed: 'Not computed: ' + (expected > 0 ? 'every' : 'no') + ' study is expected to be significant (expected ' + expected.toFixed(1) + ' of ' + n + '), so the test cannot tell an excess from chance' };
+    }
+    const x2 = Math.pow(observed - expected, 2) * (1 / expected + 1 / (n - expected));
+    const pValue = AlmTail.pnormUpper(Math.sign(observed - expected) * Math.sqrt(x2));
+    if (!Number.isFinite(pValue)) return { observed, expected, pValue: null, notComputed: 'Not computed: the test gave no finite P-value' };
+    return { observed, expected, pValue };
+}
+
 function runExcessSignificanceTest() {
 
     if (!APP.results) {
@@ -10976,35 +11227,20 @@ function runExcessSignificanceTest() {
 
     const studies = APP.results.studies;
 
-    const observedSig = studies.filter(s => s.p < 0.05).length;
+    // true effect: the fixed-effect estimate, as metafor tes() by default
+    const trueEffect = MetaAnalysis.fixedEffect(studies.map(s => s.effect), studies.map(s => s.se * s.se)).pooled;
+
+    const t = ipdExcessSignificance(studies, trueEffect);
+
+    const observedSig = t.observed;
 
 
 
-    // Expected significant results under true effect
+    const expectedSig = t.expected;
 
-    const pooledEffect = APP.results.pooled.pooled;
+    const excessRatio = observedSig / expectedSig;
 
-    let expectedSig = 0;
-
-
-
-    studies.forEach(s => {
-
-        const ncp = Math.abs(pooledEffect) / s.se;  // Non-centrality parameter
-
-        const power = 1 - MathUtils.normCDF(getConfZ() - ncp);
-
-        expectedSig += power;
-
-    });
-
-
-
-    const excessRatio = observedSig / Math.max(1, expectedSig);
-
-    const chiSq = Math.pow(observedSig - expectedSig, 2) / expectedSig;
-
-    const pValue = 1 - MathUtils.chi2CDF(chiSq, 1);
+    const pValue = t.pValue;
 
 
 
@@ -11026,13 +11262,13 @@ function runExcessSignificanceTest() {
 
 
 
-            <div class="alert ${pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
+            <div class="alert ${pValue === null ? 'alert-info' : pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
 
-                ${pValue < 0.10 ?
+                ${pValue === null ? t.notComputed : pValue < 0.10 ?
 
-                    'EXCESS SIGNIFICANCE detected - possible publication bias or p-hacking' :
+                    'More significant studies than expected. This can be a sign of publication bias or p-hacking.' :
 
-                    'No excess significance detected'}
+                    'No excess of significant studies found'}
 
             </div>
 
@@ -11058,7 +11294,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${excessRatio.toFixed(2)}</div>
+                    <div class="stat-value">${ipdNum(excessRatio, 2)}</div>
 
                     <div class="stat-label">O/E Ratio</div>
 
@@ -11066,7 +11302,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${pValue.toFixed(3)}</div>
+                    <div class="stat-value">${pValue === null ? 'not computed' : pValue.toFixed(3)}</div>
 
                     <div class="stat-label">P-value</div>
 
@@ -11075,6 +11311,8 @@ function runExcessSignificanceTest() {
             </div>
 
 
+
+            <p style="margin-top:1rem;">True effect assumed: ${trueEffect.toFixed(3)} (fixed-effect estimate, as metafor tes)</p>
 
             <div class="alert alert-info" style="margin-top:1rem;">
 
@@ -14182,7 +14420,7 @@ function populateNormalityTests() {
 
     const skewZ = skewness / skewSE;
 
-    const skewP = 2 * (1 - (MathUtils.normCDF ? MathUtils.normCDF(Math.abs(skewZ)) : normCDF(Math.abs(skewZ))));
+    const skewP = 2 * AlmTail.pnormUpper(Math.abs(skewZ));
 
     html += '<tr><td>Skewness</td>';
 
@@ -14200,7 +14438,7 @@ function populateNormalityTests() {
 
     const kurtZ = kurtosis / kurtSE;
 
-    const kurtP = 2 * (1 - (MathUtils.normCDF ? MathUtils.normCDF(Math.abs(kurtZ)) : normCDF(Math.abs(kurtZ))));
+    const kurtP = 2 * AlmTail.pnormUpper(Math.abs(kurtZ));
 
     html += '<tr><td>Excess Kurtosis</td>';
 
@@ -14481,7 +14719,7 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
         if (!Number.isFinite(I2)) I2 = fit.heterogeneity && Number.isFinite(fit.heterogeneity.I2) ? Number(fit.heterogeneity.I2) : 0;
         I2 = Math.max(0, Math.min(100, I2));
         var H2 = I2 >= 100 ? 1e6 : (1 / Math.max(1e-12, 1 - I2 / 100));
-        var Q = qDf * H2;
+        var Q = null; // P60 fix: no Cochran Q is defined for the one-stage model (was (K-1)/(1-I2), not a test)
 
         var clusterEffects = [];
         if (fit.randomEffects && Array.isArray(fit.randomEffects.studyEffects)) {
@@ -14511,7 +14749,7 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
             H2: H2,
             Q: Q,
             Q_df: qDf,
-            Q_pvalue: (qDf > 0 && Number.isFinite(Q)) ? (1 - Stats.chiSquareCDF(Q, qDf)) : 1,
+            Q_pvalue: null,
             prediction_interval: fit.treatment && Array.isArray(fit.treatment.predictionInterval)
                 ? { lower: Number(fit.treatment.predictionInterval[0]), upper: Number(fit.treatment.predictionInterval[1]) }
                 : null,
@@ -14538,6 +14776,8 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
 
     try {
         covariates = covariates || [];
+        const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, clusterVar, covariates, false);
+        if (inputIssues.length) return { error: 'One-stage IPD refused: ' + inputIssues.join('; ') };
 
         function invert2x2(mat) {
             var a = Number(mat && mat[0] && mat[0][0]);
@@ -14902,6 +15142,165 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
             }
         }
 
+        // P60 fix: the EM updates converge sublinearly near the boundary and the covariance was
+        // clamped (|rho| <= 0.95, variances >= 1e-6), so singular fits (a variance at 0 or |rho| = 1)
+        // were never reached. The ML fit is now completed by minimising the profiled deviance over
+        // the relative covariance factor L (D = sigma^2 L L'), starting from the EM solution.
+        var mlFit = (function() {
+            var Kc = studyRowsById.length;
+            var sums = studyRowsById.map(function(rows) {
+                var S = { ZtZ: [[0, 0], [0, 0]], ZtX: [new Array(p).fill(0), new Array(p).fill(0)], Zty: [0, 0], XtX: [], Xty: new Array(p).fill(0), yty: 0 };
+                for (var a = 0; a < p; a++) S.XtX.push(new Array(p).fill(0));
+                rows.forEach(function(r) {
+                    var z = [1, r.t];
+                    for (var a1 = 0; a1 < 2; a1++) {
+                        S.Zty[a1] += z[a1] * r.y;
+                        for (var c1 = 0; c1 < 2; c1++) S.ZtZ[a1][c1] += z[a1] * z[c1];
+                        for (var c2 = 0; c2 < p; c2++) S.ZtX[a1][c2] += z[a1] * r.x[c2];
+                    }
+                    for (var a2 = 0; a2 < p; a2++) {
+                        S.Xty[a2] += r.x[a2] * r.y;
+                        for (var c3 = 0; c3 < p; c3++) S.XtX[a2][c3] += r.x[a2] * r.x[c3];
+                    }
+                    S.yty += r.y * r.y;
+                });
+                return S;
+            });
+            function evalTheta(th) {
+                var L = [[Math.abs(th[0]), 0], [th[1], Math.abs(th[2])]];
+                var XVX = [], XVy = new Array(p).fill(0), yVy = 0, logdet = 0, parts = [];
+                for (var a = 0; a < p; a++) XVX.push(new Array(p).fill(0));
+                for (var k = 0; k < Kc; k++) {
+                    var S = sums[k];
+                    var B = [[0, 0], [0, 0]];
+                    for (var i1 = 0; i1 < 2; i1++) for (var j1 = 0; j1 < 2; j1++) {
+                        var v = 0;
+                        for (var m1 = 0; m1 < 2; m1++) for (var m2 = 0; m2 < 2; m2++) v += L[m1][i1] * S.ZtZ[m1][m2] * L[m2][j1];
+                        B[i1][j1] = v;
+                    }
+                    var A00 = 1 + B[0][0], A01 = B[0][1], A11 = 1 + B[1][1];
+                    var detA = A00 * A11 - A01 * A01;
+                    if (!(detA > 0)) return null;
+                    var Ai = [[A11 / detA, -A01 / detA], [-A01 / detA, A00 / detA]];
+                    logdet += Math.log(detA);
+                    var LZX = [new Array(p), new Array(p)], LZy = [0, 0];
+                    for (var a3 = 0; a3 < 2; a3++) {
+                        LZy[a3] = L[0][a3] * S.Zty[0] + L[1][a3] * S.Zty[1];
+                        for (var c4 = 0; c4 < p; c4++) LZX[a3][c4] = L[0][a3] * S.ZtX[0][c4] + L[1][a3] * S.ZtX[1][c4];
+                    }
+                    for (var r1 = 0; r1 < p; r1++) {
+                        var w0 = Ai[0][0] * LZX[0][r1] + Ai[0][1] * LZX[1][r1];
+                        var w1 = Ai[1][0] * LZX[0][r1] + Ai[1][1] * LZX[1][r1];
+                        XVy[r1] += S.Xty[r1] - (w0 * LZy[0] + w1 * LZy[1]);
+                        for (var c5 = 0; c5 < p; c5++) XVX[r1][c5] += S.XtX[r1][c5] - (w0 * LZX[0][c5] + w1 * LZX[1][c5]);
+                    }
+                    yVy += S.yty - (LZy[0] * (Ai[0][0] * LZy[0] + Ai[0][1] * LZy[1]) + LZy[1] * (Ai[1][0] * LZy[0] + Ai[1][1] * LZy[1]));
+                    parts.push({ Ai: Ai, LZX: LZX, LZy: LZy });
+                }
+                var bh = solveLinearSystem(XVX, XVy);
+                if (!bh || bh.length !== p) return null;
+                var rss = yVy;
+                for (var a4 = 0; a4 < p; a4++) rss -= bh[a4] * XVy[a4];
+                if (!(rss > 0)) return null;
+                return { dev: logdet + n * (1 + Math.log(2 * Math.PI * rss / n)), beta: bh, rss: rss, XVX: XVX, parts: parts, L: L };
+            }
+            function devAt(th) { var e = evalTheta(th); return e ? e.dev : Infinity; }
+            function nelderMead(x0) {
+                var dim = 3, pts = [x0.slice()], fv = [devAt(x0)], evals = 1, met = false;
+                for (var d = 0; d < dim; d++) { var xp = x0.slice(); xp[d] += (Math.abs(xp[d]) > 1e-3 ? 0.1 * xp[d] : 0.05); pts.push(xp); fv.push(devAt(xp)); evals++; }
+                while (evals < 20000) {
+                    var ord = [0, 1, 2, 3].sort(function(i, j) { return fv[i] - fv[j]; });
+                    pts = ord.map(function(i) { return pts[i]; }); fv = ord.map(function(i) { return fv[i]; });
+                    var size = 0;
+                    for (var q = 1; q <= dim; q++) for (var e = 0; e < dim; e++) size = Math.max(size, Math.abs(pts[q][e] - pts[0][e]));
+                    if (fv[dim] - fv[0] < 1e-13 && size < 1e-10) { met = true; break; }
+                    var cen = [0, 0, 0];
+                    for (var q2 = 0; q2 < dim; q2++) for (var e2 = 0; e2 < dim; e2++) cen[e2] += pts[q2][e2] / dim;
+                    var xr = cen.map(function(c, e3) { return c + (c - pts[dim][e3]); }), fr = devAt(xr); evals++;
+                    if (fr < fv[0]) {
+                        var xe = cen.map(function(c, e4) { return c + 2 * (c - pts[dim][e4]); }), fe = devAt(xe); evals++;
+                        if (fe < fr) { pts[dim] = xe; fv[dim] = fe; } else { pts[dim] = xr; fv[dim] = fr; }
+                    } else if (fr < fv[dim - 1]) {
+                        pts[dim] = xr; fv[dim] = fr;
+                    } else {
+                        var xc = cen.map(function(c, e5) { return c + 0.5 * (pts[dim][e5] - c); }), fc = devAt(xc); evals++;
+                        if (fc < fv[dim]) { pts[dim] = xc; fv[dim] = fc; }
+                        else {
+                            for (var q3 = 1; q3 <= dim; q3++) { pts[q3] = pts[q3].map(function(v, e6) { return pts[0][e6] + 0.5 * (v - pts[0][e6]); }); fv[q3] = devAt(pts[q3]); evals++; }
+                        }
+                    }
+                }
+                var best = 0;
+                for (var q4 = 1; q4 <= dim; q4++) if (fv[q4] < fv[best]) best = q4;
+                // Converged when the stopping rule was met, or when the cap ended the loop on a collapsed simplex
+                // whose values agree to the deviance's own precision (the absolute 1e-13 is below one ulp of a
+                // deviance in the thousands, so a converged simplex can sit a few ulps apart until the cap).
+                // A simplex still moving when the cap is reached is not converged.
+                if (!met) {
+                    var sizeEnd = 0;
+                    for (var q5 = 1; q5 <= dim; q5++) for (var e7 = 0; e7 < dim; e7++) sizeEnd = Math.max(sizeEnd, Math.abs(pts[q5][e7] - pts[0][e7]));
+                    var lo = Math.min.apply(null, fv), hi = Math.max.apply(null, fv);
+                    met = sizeEnd < 1e-10 && hi - lo <= 1e-13 * Math.max(1, Math.abs(lo));
+                }
+                return { x: pts[best], f: fv[best], evals: evals, converged: met };
+            }
+            // start from the EM solution: L = chol(D / sigma^2) (diagonal if D is not positive definite)
+            var s2 = Math.max(sigma_sq, 1e-12);
+            var d00 = Math.max(D[0][0], 0) / s2, d01 = D[0][1] / s2, d11 = Math.max(D[1][1], 0) / s2;
+            var l00 = Math.sqrt(d00), l10 = l00 > 0 ? d01 / l00 : 0, l11 = Math.sqrt(Math.max(d11 - l10 * l10, 0));
+            var starts = [[l00, l10, l11], [l00, 0, Math.sqrt(d11)], [l00, 0, 0]];
+            var bestFit = null, settledFits = [];
+            starts.forEach(function(x0) {
+                var cur = nelderMead(x0), settled = false;
+                for (var rs = 0; rs < 10; rs++) {          // restart from the best point until no further gain
+                    var nxt = nelderMead(cur.x);
+                    var gain = cur.f - nxt.f;
+                    if (nxt.f < cur.f) cur = nxt;
+                    // the start is settled when a restart from its best point met the stopping rule without further gain
+                    if (!(gain > 1e-12)) { settled = nxt.converged; break; }
+                }
+                cur = { x: cur.x, f: cur.f, evals: cur.evals, converged: settled };
+                if (settled) settledFits.push(cur);
+                if (!bestFit || cur.f < bestFit.f) bestFit = cur;
+            });
+            if (!bestFit || !Number.isFinite(bestFit.f)) return null;
+            // Convergence belongs to the reported fit (IPD-Follow fix, Codex review of #530): it was granted when any
+            // settled start reached the best deviance within 1e-10 relative while the estimates came from bestFit,
+            // whose own run could have ended at the cap on a simplex that never collapsed. Now, when bestFit did not
+            // settle but a settled start is within that tolerance, the settled start is the reported fit; the flag is
+            // the reported fit's own.
+            if (!bestFit.converged) {
+                var tolF = 1e-10 * Math.max(1, Math.abs(bestFit.f)), alt = null;
+                settledFits.forEach(function(sf) { if (sf.f - bestFit.f <= tolF && (!alt || sf.f < alt.f)) alt = sf; });
+                if (alt) bestFit = alt;
+            }
+            var fitConverged = bestFit.converged === true;
+            var fit = evalTheta(bestFit.x);
+            if (!fit) return null;
+            var sig = fit.rss / n, Lf = fit.L;
+            var Dml = [[sig * Lf[0][0] * Lf[0][0], sig * Lf[0][0] * Lf[1][0]], [sig * Lf[0][0] * Lf[1][0], sig * (Lf[1][0] * Lf[1][0] + Lf[1][1] * Lf[1][1])]];
+            var XVXinv = invertSquareMatrix(fit.XVX);
+            if (!XVXinv) return null;
+            var cov = XVXinv.map(function(row) { return row.map(function(v) { return v * sig; }); });
+            var effs = fit.parts.map(function(pt) {
+                var rr = [pt.LZy[0], pt.LZy[1]];
+                for (var c6 = 0; c6 < p; c6++) { rr[0] -= pt.LZX[0][c6] * fit.beta[c6]; rr[1] -= pt.LZX[1][c6] * fit.beta[c6]; }
+                var v0 = pt.Ai[0][0] * rr[0] + pt.Ai[0][1] * rr[1], v1 = pt.Ai[1][0] * rr[0] + pt.Ai[1][1] * rr[1];
+                return [Lf[0][0] * v0, Lf[1][0] * v0 + Lf[1][1] * v1];
+            });
+            return { beta: fit.beta, cov: cov, D: Dml, sigma2: sig, dev: fit.dev, studyEffects: effs, converged: fitConverged };
+        })();
+
+        if (mlFit) {
+            beta = mlFit.beta;
+            sigma_sq = mlFit.sigma2;
+            D = mlFit.D;
+            studyEffects = mlFit.studyEffects;
+            finalLogLik = -0.5 * mlFit.dev;
+            converged = mlFit.converged;
+            var betaCov = mlFit.cov;
+            var betaSE = betaCov.map(function(row, idx2) { return Math.sqrt(Math.max(0, row[idx2])); });
+        } else {
         var XtVinvXFinal = new Array(p);
         for (var fr = 0; fr < p; fr++) XtVinvXFinal[fr] = new Array(p).fill(0);
         for (var s4 = 0; s4 < studyRowsById.length; s4++) {
@@ -14924,13 +15323,14 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
         var betaSE = betaCov.map(function(row, idx2) {
             return Math.sqrt(Math.max(1e-12, row[idx2]));
         });
+        }
 
         var treatmentEffect = beta[1];
         var treatmentSE = betaSE[1];
         var CI_lower = treatmentEffect - getConfZ() * treatmentSE;
         var CI_upper = treatmentEffect + getConfZ() * treatmentSE;
         var zStat = treatmentEffect / treatmentSE;
-        var pValue = 2 * (1 - Stats.normalCDF(Math.abs(zStat)));
+        var pValue = 2 * AlmTail.pnormUpper(Math.abs(zStat));
 
         var tau0Final = Math.max(0, D[0][0]);
         var tau1Final = Math.max(0, D[1][1]);
@@ -14948,11 +15348,14 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
         var I2 = (tau1Final + meanWithinSlopeVar) > 0
             ? Math.max(0, Math.min(100, 100 * tau1Final / (tau1Final + meanWithinSlopeVar)))
             : 0;
-        var predInt_lower = treatmentEffect - getConfZ() * Math.sqrt(treatmentSE * treatmentSE + tau1Final);
-        var predInt_upper = treatmentEffect + getConfZ() * Math.sqrt(treatmentSE * treatmentSE + tau1Final);
+        // P60 fix: prediction interval with t_{K-1} (was z)
+        var piLevel = (typeof APP !== 'undefined' && APP.config && Number.isFinite(APP.config.confLevel)) ? APP.config.confLevel : 0.95;
+        var piT = K >= 2 ? Stats.tQuantile(1 - (1 - piLevel) / 2, K - 1) : NaN;
+        var predInt_lower = treatmentEffect - piT * Math.sqrt(treatmentSE * treatmentSE + tau1Final);
+        var predInt_upper = treatmentEffect + piT * Math.sqrt(treatmentSE * treatmentSE + tau1Final);
         var H2 = I2 >= 100 ? 1e6 : (1 / Math.max(1e-12, 1 - I2 / 100));
         var qDf = Math.max(1, K - 1);
-        var Q = qDf * H2;
+        var Q = null; // P60 fix: no Cochran Q is defined for the one-stage model (was (K-1)/(1-I2), not a test)
 
         return {
             method: 'One-Stage Mixed-Effects IPD-MA',
@@ -15004,7 +15407,7 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
             H2: H2,
             Q: Q,
             Q_df: qDf,
-            Q_pvalue: (qDf > 0 && Number.isFinite(Q)) ? (1 - Stats.chiSquareCDF(Q, qDf)) : 1,
+            Q_pvalue: null,
             prediction_interval: { lower: predInt_lower, upper: predInt_upper }
         };
     } catch (err) {
@@ -15180,9 +15583,12 @@ function runTwoStageIPD(data, outcomeVar, treatmentVar, clusterVar, method = 'RE
 
 
 
-    // Q statistic
-
-    const Q = studyEffects.reduce((s, st) => s + (1/st.vi) * Math.pow(st.yi - pooledEffect, 2), 0);
+    // Q statistic (Cochran's Q, metafor QE). IPD-CSV fix: this was centred on the random-effects pooledEffect, so Q,
+    // its p-value and I^2 changed with the tau^2 method and were not Cochran's Q (k = 7 uploaded rows: 19.59 REML /
+    // 19.60 DL; metafor QE 19.45). It is centred on the fixed-effect (inverse-variance) mean.
+    const sumWFE = studyEffects.reduce((s, st) => s + 1 / st.vi, 0);
+    const feEffect = studyEffects.reduce((s, st) => s + st.yi / st.vi, 0) / sumWFE;
+    const Q = studyEffects.reduce((s, st) => s + (1/st.vi) * Math.pow(st.yi - feEffect, 2), 0);
 
     const df = studyEffects.length - 1;
 
@@ -15204,7 +15610,7 @@ function runTwoStageIPD(data, outcomeVar, treatmentVar, clusterVar, method = 'RE
 
         z_value: pooledEffect / pooledSE,
 
-        p_value: 2 * (1 - Stats.normalCDF(Math.abs(pooledEffect / pooledSE))),
+        p_value: 2 * AlmTail.pnormUpper(Math.abs(pooledEffect / pooledSE)),
 
         tau2: tau2,
 
@@ -15216,7 +15622,7 @@ function runTwoStageIPD(data, outcomeVar, treatmentVar, clusterVar, method = 'RE
 
         Q_df: df,
 
-        Q_pvalue: 1 - Stats.chiSquareCDF(Q, df),
+        Q_pvalue: AlmTail.pchisqUpper(Q, df),
 
         n_studies: studyEffects.length,
 
@@ -15462,9 +15868,9 @@ function calculateSandwichSE(data, outcomeVar, treatmentVar, clusterVar) {
 
         t_regular: beta[1] / SE_regular,
 
-        p_robust: 2 * (1 - Stats.tCDF(Math.abs(beta[1] / SE_robust), k - 1)),
+        p_robust: 2 * AlmTail.ptUpper(Math.abs(beta[1] / SE_robust), k - 1),
 
-        p_regular: 2 * (1 - Stats.tCDF(Math.abs(beta[1] / SE_regular), N - p)),
+        p_regular: 2 * AlmTail.ptUpper(Math.abs(beta[1] / SE_regular), N - p),
 
         n_clusters: k,
 
@@ -15532,11 +15938,20 @@ function showClusteredIPDAnalysis() {
 
 
 
+    // LIM-P60 L32: a keyboard-usable dialog (role, name, focus in, Tab contained, Escape, named close, focus back)
+    const stale = document.getElementById('clusteredIPDModal');
+    if (stale) stale.remove();
+    const opener = document.activeElement;
+
     const modal = document.createElement('div');
 
     modal.className = 'modal';
 
     modal.id = 'clusteredIPDModal';
+
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'clusteredIPDTitle');
 
     modal.style.cssText = 'display:block;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:10000;overflow:auto;';
 
@@ -15548,9 +15963,9 @@ function showClusteredIPDAnalysis() {
 
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
 
-                <h2 style="margin:0;color:var(--text-primary);">Clustered IPD Analysis</h2>
+                <h2 id="clusteredIPDTitle" style="margin:0;color:var(--text-primary);">Clustered IPD Analysis</h2>
 
-                <button onclick="this.closest('.modal').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-secondary);">&times;</button>
+                <button type="button" id="clusteredIPDClose" aria-label="Close Clustered IPD Analysis" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-secondary);">&times;</button>
 
             </div>
 
@@ -15566,9 +15981,9 @@ function showClusteredIPDAnalysis() {
 
                         <label style="display:block;margin-bottom:5px;font-weight:500;">Outcome Variable:</label>
 
-                        <select id="ipdOutcomeVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);">
+                        <select id="ipdOutcomeVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);" aria-label="Outcome Variable:">
 
-                            ${getVariableOptions()}
+                            ${getVariableOptions(ipdFormAnalysisConfig().eventVar)}
 
                         </select>
 
@@ -15578,9 +15993,9 @@ function showClusteredIPDAnalysis() {
 
                         <label style="display:block;margin-bottom:5px;font-weight:500;">Treatment Variable:</label>
 
-                        <select id="ipdTreatmentVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);">
+                        <select id="ipdTreatmentVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);" aria-label="Treatment Variable:">
 
-                            ${getVariableOptions()}
+                            ${getVariableOptions(ipdFormAnalysisConfig().treatmentVar)}
 
                         </select>
 
@@ -15590,9 +16005,9 @@ function showClusteredIPDAnalysis() {
 
                         <label style="display:block;margin-bottom:5px;font-weight:500;">Cluster/Study Variable:</label>
 
-                        <select id="ipdClusterVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);">
+                        <select id="ipdClusterVar" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);" aria-label="Cluster/Study Variable:">
 
-                            ${getVariableOptions()}
+                            ${getVariableOptions(ipdFormAnalysisConfig().studyVar)}
 
                         </select>
 
@@ -15602,7 +16017,7 @@ function showClusteredIPDAnalysis() {
 
                         <label style="display:block;margin-bottom:5px;font-weight:500;">Method:</label>
 
-                        <select id="ipdMethod" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);">
+                        <select id="ipdMethod" style="width:100%;padding:8px;border-radius:4px;border:1px solid var(--border-color);" aria-label="Method:">
 
                             <option value="one-stage">One-Stage (Mixed Effects)</option>
 
@@ -15662,17 +16077,41 @@ function showClusteredIPDAnalysis() {
 
     document.body.appendChild(modal);
 
+    const focusables = () => Array.from(modal.querySelectorAll('button, select, input, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.disabled && el.offsetParent !== null);
+    const onKey = (e) => {
+        if (!document.body.contains(modal)) { document.removeEventListener('keydown', onKey, true); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDialog(); return; }
+        if (e.key !== 'Tab') return;
+        const f = focusables();
+        if (!f.length) { e.preventDefault(); return; }
+        const first = f[0], last = f[f.length - 1];
+        if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    function closeDialog() {
+        document.removeEventListener('keydown', onKey, true);
+        modal.remove();
+        if (opener && typeof opener.focus === 'function' && document.body.contains(opener)) opener.focus();
+    }
+    document.addEventListener('keydown', onKey, true);
+    modal.querySelector('#clusteredIPDClose').addEventListener('click', closeDialog);
+    const firstControl = modal.querySelector('#ipdOutcomeVar') || focusables()[0];
+    if (firstControl) firstControl.focus();
+
 }
 
 
 
-function getVariableOptions() {
+function getVariableOptions(preferred) {
 
     if (!APP.currentData || APP.currentData.length === 0) return '<option>No data loaded</option>';
 
     const vars = Object.keys(APP.currentData[0]);
 
-    return vars.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+    // IPD-Modal: preselect the configured column; without it all three selects defaulted to the first column (study_id)
+    return vars.map(v => '<option value="' + v + '"' + (preferred && v === preferred ? ' selected' : '') + '>' + v + '</option>').join('');
 
 }
 
@@ -15687,6 +16126,18 @@ function runClusteredIPDAnalysis() {
     const clusterVar = document.getElementById('ipdClusterVar').value;
 
     const method = document.getElementById('ipdMethod').value;
+    // These runners fit Gaussian outcomes; binary and survival endpoints are unsupported.
+    const cfgNow = ipdFormAnalysisConfig();
+    const outVals = APP.currentData.map(r => r[outcomeVar])
+        .filter(v => v != null && String(v).trim() !== '').map(Number).filter(Number.isFinite);
+    const binaryOutcome = outVals.length > 0 && outVals.every(v => v === 0 || v === 1);
+    const survivalPart = cfgNow.outcomeType === 'survival' && (outcomeVar === cfgNow.eventVar || outcomeVar === cfgNow.timeVar);
+    if (binaryOutcome || survivalPart) {
+        document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">The Clustered IPD dialog fits continuous-outcome (Gaussian) models only. ' + (binaryOutcome ? 'The outcome "' + escapeHTML(outcomeVar) + '" is a 0/1 variable' : 'The outcome is part of a time-to-event outcome') + '; it is not analysed here.</p>';
+        document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+        return;
+    }
+
 
 
 
@@ -15750,9 +16201,15 @@ function formatClusteredIPDResults(result, iccResult) {
 
 
 
-    const effect = result.pooled_effect || result.treatment_effect;
+    // LIM-P60 L21: ?? keeps an exact 0 (|| dropped it and toFixed() then threw); the label states the level
+    // getConfZ() used (APP.config.confLevel), and a fit that did not converge says so.
+    const effect = result.pooled_effect ?? result.treatment_effect;
 
-    const se = result.SE || result.SE_robust;
+    const se = result.SE ?? result.SE_robust;
+
+    const ciPct = Math.round(100 * ((typeof APP !== 'undefined' && APP.config && APP.config.confLevel) ? APP.config.confLevel : 0.95));
+
+    const notConverged = result.converged === false || !!(result.convergence && result.convergence.converged === false);
 
     const ci = result.CI_lower !== undefined ?
 
@@ -15780,7 +16237,7 @@ function formatClusteredIPDResults(result, iccResult) {
 
             <div style="color:var(--text-secondary);">
 
-                95% CI: [${ci[0].toFixed(4)}, ${ci[1].toFixed(4)}]
+                ${ciPct}% CI: [${ci[0].toFixed(4)}, ${ci[1].toFixed(4)}]
 
             </div>
 
@@ -15789,6 +16246,7 @@ function formatClusteredIPDResults(result, iccResult) {
                 SE: ${se.toFixed(4)} | p = ${(result.p_value ?? (result.p_robust ?? 0)).toFixed(4)}
 
             </div>
+${notConverged ? '            <div style="color:var(--accent-danger);font-weight:600;margin-top:6px;">Warning: the fit did not converge; do not interpret these estimates.</div>' : ''}
 
         </div>
 
@@ -15802,15 +16260,15 @@ function formatClusteredIPDResults(result, iccResult) {
 
                 <table style="width:100%;font-size:14px;">
 
-                    <tr><td>ICC:</td><td><strong>${iccResult.ICC.toFixed(4)}</strong></td></tr>
+                    <tr><td>ICC:</td><td><strong>${ipdNum(iccResult.ICC, 4)}</strong></td></tr>
 
-                    <tr><td>Design Effect:</td><td>${iccResult.design_effect.toFixed(2)}</td></tr>
+                    <tr><td>Design Effect:</td><td>${ipdNum(iccResult.design_effect, 2)}</td></tr>
 
                     <tr><td>N Clusters:</td><td>${iccResult.n_clusters}</td></tr>
 
                     <tr><td>N Total:</td><td>${iccResult.n_total}</td></tr>
 
-                    <tr><td>Effective N:</td><td>${(iccResult.n_total / iccResult.design_effect).toFixed(0)}</td></tr>
+                    <tr><td>Effective N:</td><td>${ipdNum(iccResult.n_total / iccResult.design_effect, 0)}</td></tr>
 
                 </table>
 
@@ -15827,14 +16285,15 @@ function formatClusteredIPDResults(result, iccResult) {
                 <table style="width:100%;font-size:14px;">
 
                     <tr><td>I&sup2;:</td><td><strong>${result.I2.toFixed(1)}%</strong></td></tr>
+                    <tr><td colspan="2" style="font-size:12px;color:var(--text-secondary);">${ipdI2Note()}</td></tr>
 
                     <tr><td>&tau;&sup2;:</td><td>${result.tau2.toFixed(4)}</td></tr>
 
                     <tr><td>&tau;:</td><td>${result.tau.toFixed(4)}</td></tr>
 
-                    <tr><td>Q:</td><td>${result.Q.toFixed(2)} (df=${result.Q_df})</td></tr>
+                    <tr><td>Q:</td><td>${result.Q != null ? result.Q.toFixed(2) + ' (df=' + result.Q_df + ')' : 'not defined for this model'}</td></tr>
 
-                    <tr><td>Q p-value:</td><td>${result.Q_pvalue.toFixed(4)}</td></tr>
+                    <tr><td>Q p-value:</td><td>${result.Q_pvalue != null ? result.Q_pvalue.toFixed(4) : 'not defined for this model'}</td></tr>
 
                 </table>
 
@@ -15887,6 +16346,16 @@ function drawICCPlot(iccResult) {
 
 
     const ctx = canvas.getContext('2d');
+
+    if (!iccResult || !Number.isFinite(iccResult.ICC)) {
+        // IPD-Modal: a non-finite ICC (one cluster, or a non-numeric outcome) drew a bar of height NaN and threw
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary') || '#aaa';
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('ICC not estimable (' + ((iccResult && iccResult.n_clusters) || 0) + ' cluster(s))', canvas.width / 2, canvas.height / 2);
+        return;
+    }
 
     const w = canvas.width;
 

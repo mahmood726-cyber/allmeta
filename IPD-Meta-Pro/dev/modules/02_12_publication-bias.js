@@ -17,7 +17,7 @@ const PublicationBias = {
 
  const t = reg.intercept / reg.seIntercept;
 
- const p = 2 * (1 - Stats.tCDF(Math.abs(t), n - 2));
+ const p = 2 * AlmTail.ptUpper(Math.abs(t), n - 2);
 
 
 
@@ -56,7 +56,7 @@ const PublicationBias = {
  + (n > 2 ? tx[2]*ty[2]/(9*pairs2*(n-2)) : 0);
  if (!(variance > 0)) return refuse();
  const tau = score / denom, z = score / Math.sqrt(variance);
- const p = 2 * (1 - Stats.normalCDF(Math.abs(z)));
+ const p = 2 * AlmTail.pnormUpper(Math.abs(z));
  return { tau, z, p };
  },
 
@@ -64,73 +64,51 @@ const PublicationBias = {
 
  trimAndFill: (effects, variances, side = 'auto') => {
 
+ // Duval & Tweedie, L0 estimator, as metafor trimfill(rma(..., method = "DL")). side = where studies are missing;
+ // 'auto' takes it from the sign of the regression of effect on its standard error.
  const n = effects.length;
 
  const fe = MetaAnalysis.fixedEffect(effects, variances);
-
-
-
- const deviations = effects.map(e => e - fe.pooled);
+ // metafor trimfill stops at k = 1 ("Stopped because k = 1") whatever the side
+ if (n < 2) return { error: 'Not computed: trim-and-fill needs at least 2 trials (metafor trimfill stops at k = 1).', reason: 'too-few', needs: 2, side: null };
 
  if (side === 'auto') {
-
- side = Stats.mean(deviations) > 0 ? 'right' : 'left';
-
+ // the side comes from the sign of the slope on sei. When there is no slope (every trial has the same standard
+ // error, or the regression is not computed) metafor's trimfill stops (beta[2] is NA: "missing value where TRUE/FALSE
+ // needed"); an error is not a slope, and reading .slope from it (undefined < 0 is false) chose 'left' silently.
+ const mr = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL');
+ if (!mr || mr.error || !Number.isFinite(mr.slope)) {
+  // reason: 'too-few' (the regression needs 3 trials), 'equal-se' (no slope), or 'no-regression' (not computed)
+  // the side regression is metafor's rma(yi, vi, mods = ~ sei, method = "DL"): it needs k >= 3 (one more than its 2
+  // coefficients); at k = 2 metafor stops too, while an explicit side still runs (below)
+  const reason = n < 3 ? 'too-few' : (mr && /same value/.test(String(mr.error)) ? 'equal-se' : 'no-regression');
+  const why = { 'too-few': 'there are too few trials (' + n + ') for the regression on the standard error, which needs 3',
+   'equal-se': 'every trial has the same standard error', 'no-regression': 'the regression on the standard error was not computed' }[reason];
+  return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' + why +
+   ' (metafor trimfill stops here too). Choose the side explicitly.', reason, needs: reason === 'too-few' ? 3 : undefined, side: null };
+ }
+ side = mr.slope < 0 ? 'right' : 'left';
  }
 
-
-
- const ranks = deviations.map(d => side === 'right' ? d : -d)
-
- .map((d, i) => ({ d: Math.abs(d), i }))
-
- .sort((a, b) => a.d - b.d)
-
- .map((x, r) => ({ ...x, rank: r + 1 }));
-
-
-
- let k0 = 0;
-
- const sortedDeviations = deviations.slice().sort((a, b) => Math.abs(a) - Math.abs(b));
-
-
-
- for (let i = n - 1; i >= 0; i--) {
-
- const extreme = side === 'right' ? sortedDeviations[i] > 0 : sortedDeviations[i] < 0;
-
- if (extreme) k0++;
-
- else break;
-
+ const sign = side === 'right' ? -1 : 1;
+ const sorted = effects.map((e, i) => ({ e: sign * e, v: variances[i] })).sort((a, b) => a.e - b.e);
+ // the L0 iteration runs from k = 2 when the side is given (metafor: trimfill(rma(c(0,1), c(.1,.2), method="DL"),
+ // side="left") gives k0 1, 0, se 0.5176206); it was skipped below k = 3
+ let k0 = 0, centre = 0, settled = false;
+ for (let iter = 0, last = -1; !settled && iter < 100; iter++) {
+ last = k0;
+ const kept = sorted.slice(0, n - k0);
+ centre = MetaAnalysis.randomEffectsDL(kept.map(s => s.e), kept.map(s => s.v)).pooled;
+ const byDistance = sorted.map(s => s.e - centre).sort((a, b) => Math.abs(a) - Math.abs(b));
+ const Sr = byDistance.reduce((sum, d, i) => sum + (d > 0 ? i + 1 : 0), 0);
+ k0 = Math.min(n - 1, Math.max(0, Math.round((4 * Sr - n * (n + 1)) / (2 * n - 1))));
+ settled = k0 === last;
  }
+ // k0 can alternate (1, 2, 1, 2, ...); metafor's trimfill then stops ("did not converge" after maxiter 100). The last
+ // iterate is not an estimate, so none is returned.
+ if (!settled) return { error: 'Trim-and-fill did not converge (the number of missing studies alternates between iterations); no adjusted estimate.', reason: 'no-convergence', side };
 
- k0 = Math.floor(k0 / 2);
-
-
-
- const imputed = [];
-
- const indices = ranks.filter(r => (side === 'right' ? deviations[r.i] > 0 : deviations[r.i] < 0))
-
- .sort((a, b) => b.d - a.d)
-
- .slice(0, k0);
-
-
-
- for (const idx of indices) {
-
- imputed.push({
-
- effect: 2 * fe.pooled - effects[idx.i],
-
- variance: variances[idx.i]
-
- });
-
- }
+ const imputed = sorted.slice(n - k0).map(s => ({ effect: sign * (2 * centre - s.e), variance: s.v }));
 
 
 
@@ -163,41 +141,9 @@ const PublicationBias = {
 
 
  function parseCSV(text) {
-
- const lines = text.split(/\r?\n/).filter(line => line.trim());
-
- const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
-
- const data = [];
-
-
-
- for (let i = 1; i < lines.length; i++) {
-
- const values = lines[i].match(/("([^"]|"")*"|[^,]*)/g) || [];
-
- const row = {};
-
- headers.forEach((h, j) => {
-
- let val = (values[j] || '').trim().replace(/^["']|["']$/g, '');
-
-
-
- const num = parseFloat(val);
-
- row[h] = isNaN(num) ? val : num;
-
- });
-
- data.push(row);
-
- }
-
-
-
- return { headers, data };
-
+ // IPD-CSV fix: this second copy split rows with the same /("([^"]|"")*"|[^,]*)/g regex as parseDelimited (an empty
+ // match after every field); it now uses the one reader.
+ return parseDelimited(text, ',');
  }
 
 
