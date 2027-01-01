@@ -59,6 +59,30 @@
     }
   }
 
+  // The file has a white background, so read the colours of the page's light theme, also when the reader's
+  // screen is dark: pale dark-theme text and lines are unreadable on white paper (same as chart-export-auto.js).
+  function _withLightTheme(fn) {
+    const undo = [];
+    [document.documentElement, document.body].forEach(function (el) {
+      const t = el && el.getAttribute && el.getAttribute('data-theme');
+      if (t && /dark/i.test(t)) { el.setAttribute('data-theme', 'light'); undo.push(function () { el.setAttribute('data-theme', t); }); }
+    });
+    function walk(rules) {
+      for (let i = 0; rules && i < rules.length; i++) {
+        const m = rules[i].media;
+        if (m && /prefers-color-scheme:\s*dark/i.test(m.mediaText)) (function (m, old) {
+          m.mediaText = 'not all'; undo.push(function () { m.mediaText = old; });
+        })(m, m.mediaText);
+        else if (rules[i].cssRules) walk(rules[i].cssRules);
+      }
+    }
+    const sheets = document.styleSheets || [];
+    for (let i = 0; i < sheets.length; i++) {
+      try { walk(sheets[i].cssRules); } catch (e) { /* a sheet from another site cannot be read */ }
+    }
+    try { fn(); } finally { undo.forEach(function (f) { f(); }); }
+  }
+
   function _padViewBox(srcSvg, dstSvg) {
     const vb = srcSvg.getAttribute('viewBox');
     if (vb) {
@@ -74,7 +98,7 @@
 
   function _prepareSvg(src) {
     const clone = src.cloneNode(true);
-    _inlineStyles(src, clone);
+    _withLightTheme(function () { _inlineStyles(src, clone); });
     _padViewBox(src, clone);
     if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     return clone;
