@@ -440,6 +440,10 @@
       function shortLabel(s, max) { const a = Array.from(String(s)); return a.length > max ? a.slice(0, max - 1).join('') + '\u2026' : String(s); }
       // A point label is written to the right of its point, or to the left when the point is in the right part of the plot,
       // so it never runs out of the figure.
+      // With many studies the printed labels would overprint into a solid mass, so only the POINT_LABEL_CAP most influential
+      // points are labelled; every point keeps its <title> tooltip, and the table lists every study.
+      const POINT_LABEL_CAP = 30;
+      function topIdx(vals, cap) { return new Set(vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a] || a - b).slice(0, cap)); }
       function pointLabel(x, y, label, mid, size, extra) {
         const left = x > mid, shown = shortLabel(label, 28);
         return `<text x="${left ? x - 7 : x + 7}" y="${y}" text-anchor="${left ? 'end' : 'start'}" font-size="${size}" fill="currentColor"${extra || ''}>${esc(shown)}</text>`;
@@ -755,9 +759,11 @@
         s.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="currentColor" opacity="0.5"/><line x1="${padL}" y1="${padT + ph}" x2="${padL + pw}" y2="${padT + ph}" stroke="currentColor" opacity="0.5"/>`);
         s.push(`<title>Baujat plot: squared Pearson residual against influence on the pooled estimate, one point per study</title>`);
         s.push(axisTicks('x', [0, xMax / 2, xMax], X, padT + ph) + axisTicks('y', [0, yMax / 2, yMax], Y, padL));
+        const bjLab = topIdx(bj.y, POINT_LABEL_CAP);
         bj.x.forEach((xi, i) => {
           s.push(`<g data-i="${i}"><title>${esc(rows[i].label || (i + 1))}</title><circle cx="${X(xi)}" cy="${Y(bj.y[i])}" r="4" fill="var(--accent)" fill-opacity="0.6" stroke="currentColor" stroke-width="0.6"/>`);
-          s.push(pointLabel(X(xi), Y(bj.y[i]) + 3, rows[i].label || (i + 1), padL + pw / 2, 9, ' opacity="0.75"') + `</g>`);
+          if (bjLab.has(i)) s.push(pointLabel(X(xi), Y(bj.y[i]) + 3, rows[i].label || (i + 1), padL + pw / 2, 9, ' opacity="0.75"'));
+          s.push(`</g>`);
         });
         s.push(`<text x="${padL + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="currentColor">Squared Pearson residual (REML)</text>`);
         s.push(`<text x="14" y="${padT + ph / 2}" transform="rotate(-90 14 ${padT + ph / 2})" text-anchor="middle" font-size="11" fill="currentColor">Influence on pooled estimate</text>`);
@@ -827,7 +833,7 @@
 
         // Full pool reference
         __svgParts.push(`<line x1="${X(full.mu)}" y1="20" x2="${X(full.mu)}" y2="${H - 30}" stroke="var(--warn)" stroke-dasharray="4 2" opacity="0.6"/>`);
-        __svgParts.push(`<text x="${X(full.mu) + 4}" y="16" font-size="10" fill="var(--warn)" opacity="0.8">full-sample mean</text>`);
+        { const nearRight = X(full.mu) > padL + plotW - 95; __svgParts.push(`<text x="${X(full.mu) + (nearRight ? -4 : 4)}" y="16"${nearRight ? ' text-anchor="end"' : ''} font-size="10" fill="var(--warn)" opacity="0.8">full-sample mean</text>`); }
 
         diag.forEach((d, i) => {
           const y = 35 + i * 26;
@@ -857,13 +863,15 @@
         __svgParts.push(`<line x1="${X(3 / diag.length)}" y1="${padT}" x2="${X(3 / diag.length)}" y2="${padT + plotH}" stroke="var(--flag)" stroke-dasharray="3 3" opacity="0.5"/>`);
         __svgParts.push(`<line x1="${padL}" y1="${Y(0.4549364231195727)}" x2="${padL + plotW}" y2="${Y(0.4549364231195727)}" stroke="var(--flag)" stroke-dasharray="3 3" opacity="0.5"/>`);
         __svgParts.push(`<title>Influence plot: Cook's distance against hat value; influential studies drawn as red diamonds</title>`);
+        const infLab = topIdx(diag.map(d => d.cooksD), POINT_LABEL_CAP);
         diag.forEach((d, i) => {
           const flag = d.influential, cx = X(d.hat), cy = Y(d.cooksD);
           // Shape as well as colour marks influential studies (WCAG 1.4.1).
           __svgParts.push(`<g data-i="${i}"><title>${esc(d.label)}${flag ? ' (influential)' : ''}</title>` + (flag
             ? `<path d="M${cx} ${cy - 6}L${cx + 6} ${cy}L${cx} ${cy + 6}L${cx - 6} ${cy}Z" fill="var(--flag)" opacity="0.85"/>`
             : `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--accent)" opacity="0.85"/>`));
-          __svgParts.push(pointLabel(cx, cy + 4, shortLabel(d.label, 26) + (flag ? ' *' : ''), padL + plotW / 2, 10) + `</g>`);
+          if (infLab.has(i)) __svgParts.push(pointLabel(cx, cy + 4, shortLabel(d.label, 26) + (flag ? ' *' : ''), padL + plotW / 2, 10));
+          __svgParts.push(`</g>`);
         });
         __svgParts.push(axisTicks('x', [0, xMax / 2, xMax], X, padT + plotH) + axisTicks('y', [0, yMax / 2, yMax], Y, padL));
         __svgParts.push(`<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Hat value</text>`);
