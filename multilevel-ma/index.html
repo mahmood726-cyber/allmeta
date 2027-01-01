@@ -70,6 +70,10 @@
   <script src="../shared/grade-push.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -434,6 +438,7 @@
     function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
     // The reason for a refusal is shown where the results were, so it cannot be missed.
     function clearOutputs(reason) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (clusterLoo) clusterLoo.reset();
       _lastResults = null; _lastReml = null;
       document.getElementById('summary').innerHTML = reason ? '<p class="refusal" role="alert">' + escHtml(reason) + '</p>' : '';
@@ -526,6 +531,7 @@
     function fmtP(p) { return !Number.isFinite(p) ? '—' : p < 1e-4 ? '&lt; 0.0001' : p.toFixed(4); }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (clusterLoo) clusterLoo.reset();
       var parsed = parseDetailed(document.getElementById('src').value);
       var rows = parsed.rows;
@@ -656,6 +662,8 @@
         mom_pi_lb: f.piLo,
         mom_pi_ub: f.piHi,
       };
+
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp, excluded:notes});
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {

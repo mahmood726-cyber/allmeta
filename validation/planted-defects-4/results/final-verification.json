@@ -1,0 +1,294 @@
+{
+  "node": "v24.15.0",
+  "commit": "754b7d3ce8316c1a6cd5dba82ce9779e9bbdd8b2",
+  "trackedChanges": [],
+  "files": 15,
+  "tests": 108,
+  "pass": 108,
+  "fail": 0,
+  "skipped": 0,
+  "sourceSha256": {
+    "HTA/src/engine/partitioned_survival.js": "5c0ab94c2ad66dd6e1dcd73ddd8e929273ab5477d3c8b483492350f75556aa24",
+    "pubbias-tests/clustered-selection.js": "298ba4bafeebb3364f710d9a860c17a54f02c109bb54691b02a48b4d147899e9",
+    "rare-events-glmm/copas-heckman.js": "990e73a09d150a1a641b20415dc30911b62388033c2e5ce8e286a86943b5f05f",
+    "rare-events-glmm/profile-bartlett.js": "6207e6b2e65302f2a912fed6ce148a6bd7c59275f13a4f4f787d92a2d0a6559e",
+    "dta-glmm/copas-t.js": "ff65d99e0368c6409aa74a77f9464e521067975e3973ebd509caaa9170b51041",
+    "shared/exact-optimal.js": "0c969512a1f816cd14b44ab29f156eb8f8b7f59e43e420b97faf7e0836a5e274",
+    "p-curve/hmp.js": "9f7210642a55f2d4b0647651fe897a86f67f7a6f778a9789cd05a42733fab09b"
+  },
+  "tapSha256": "f35496cc603183ff9ef0ff436155023e9d623a25f2a63d1ee858e1c198ecea0e",
+  "runs": [
+    {
+      "file": "hub/shared/tests/pubbias-clustered-selection.node.cjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/pubbias-clustered-selection.node.cjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "0b2e4adb853f65da585ea12a539cac31a5857801daaff4da4c76257341f7faeb",
+      "testSha256": "479107ac8919cd220b47f9965e76c2444774bc0fa78f30a4862dff9136ad0294"
+    },
+    {
+      "file": "hub/shared/tests/unit/copas-heckman-rare.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/copas-heckman-rare.test.mjs"
+      ],
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "df0d8f6efed2c8edcd2a5f4867cbb61ed55493bea868ecd378b71c3198714b94",
+      "testSha256": "bd17a581ec0eda30708652bebee6db4aae32c11337b965de65e47ed0d6b89beb"
+    },
+    {
+      "file": "hub/shared/tests/unit/dta-copas-t.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "--test-name-pattern",
+        "^(?!planted defects are noticed)",
+        "hub/shared/tests/unit/dta-copas-t.test.mjs"
+      ],
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "9d5a44f700561f2fde815cf69d2695e5d8210373bccb959c15aca1030493e15f",
+      "testSha256": "02b8a76c474f2ac4731bb24ee196525d031fd2228e2cbe6aed3173c994bc9c9d"
+    },
+    {
+      "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/exact-optimal.test.mjs"
+      ],
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "a3d28ccca981c0ba5be4675f903886150fa96db04afd2f07a600e5f962919f62",
+      "testSha256": "9b8ddabb40b497be18043eeee676ea84fad5bf20f8542301d6a1dd0c4e89f10a"
+    },
+    {
+      "file": "hub/shared/tests/unit/hmp.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/hmp.test.mjs"
+      ],
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "7a38891fa161fcaddeebfba99fefde9e13260dbdcb82f96bba0beb7df3d3c899",
+      "testSha256": "97184aec3d42b266f1b1090639ed6ada15dfcc046056e280823af55034c61395"
+    },
+    {
+      "file": "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/hta-partsa-r-validation.test.mjs"
+      ],
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "373740d426d6da5ca4a211446717a5fea437dd3e34a758241c56f05af774a67e",
+      "testSha256": "8ede10cf95f06a1c63fb4abe453fe5f3dd8510930cdab86026c078832fcf44ce"
+    },
+    {
+      "file": "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs"
+      ],
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "b0c380261161eb0bbcb8db40694d1b8ea68772e2737a89af5b956ed58d4aae09",
+      "testSha256": "b3c7922509343c9dadc0e9cd5cff7e0fd965a005abec5f708f018768b0eb07b1"
+    },
+    {
+      "file": "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs"
+      ],
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "1d7470d26a4c6452dcadc120174578d9a7ddb8f81e9afe38c674bda093e23632",
+      "testSha256": "2e602ac56f64f1632d73e513ecdabf99d21fed09c88053bf6a5f1e60eab22655"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ab7d62371b379d82a12760be9476fac55bb7d3ce11191d2ab0e341f6d35ec22e",
+      "testSha256": "209d876654d2d06821dddf3539e166965da2fed712296cb0dd6671380fd49cb9"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs"
+      ],
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "ac2b829f208ae0fce35c2ec596da9c080bb0eef209f298ae8a64453e30e4b6da",
+      "testSha256": "73506e098e2352ad292c00867ef12a11440cf578def971d686f32b9914012527"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-hta.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-hta.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "723cb2318425b82ad65b8c2045a700b022dd1f57d43e29e410d6969724f45b2b",
+      "testSha256": "ecf5f08dc39542bb5e1f352a5d3e6304a6711f6166b5d3e27db83364a3f79e22"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs"
+      ],
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "875cd871b3e8d565e714bbff4227f1213bbaada511656c0577c5ddda8c161828",
+      "testSha256": "b5429beb3d0afb4a58d1269af0c658ff3ebcd59858355ccb360a97ab1d33d0ac"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "61d523a11c2a1b0483f98cc89aac822050622222effedb81d96977b612089655",
+      "testSha256": "e355ed8c1b0536f37c317efb8404815ea39d18887e04cad76cf7b88568fc1b0f"
+    },
+    {
+      "file": "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs"
+      ],
+      "tests": 5,
+      "pass": 5,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "a338a7480b01adb90879bcb4ad6f86bfb0b2b87442efacec54e81523cf5f7381",
+      "testSha256": "90c0acb95be714500eb21db6f1f95dc2e62db39d2b1ea3cdbf20f93c5506356e"
+    },
+    {
+      "file": "rare-events-glmm/tests/profile-bartlett.test.cjs",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "rare-events-glmm/tests/profile-bartlett.test.cjs"
+      ],
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "tapSha256": "5f3b304e4f451f6739558665313ac5a332e20b24d87158e3e35b77aee2ea5248",
+      "testSha256": "8e89842160ae51194b155551e091f2f7f37495db83e7158fece872e618e47ec4"
+    }
+  ]
+}

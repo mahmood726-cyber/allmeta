@@ -74,6 +74,6 @@ for (i in 1:150) {
   bia <- c(bia, sprintf('{"id":"B%d","config":{"population":%s,%s,"timeHorizon":%d,"uptake":%s,"discountRate":%s,"newTx":{"drugCost":%s,"adminCost":%s,"monitoringCost":%s,"aeCost":%s},"currentTx":{"drugCost":%s,"adminCost":%s,"monitoringCost":%s,"aeCost":%s},"offsets":{"hospitalization":%s,"productivity":%s}},"eligible":%s,"patients":%s,"incremental":%s,"discounted":%s,"total":%s,"total_discounted":%s,"peak_year":%d,"per_patient":%s}',
     i, num(pop), if (useInc) sprintf('"incidence":%s', num(inc)) else sprintf('"prevalence":%s', num(prev)), H, arr(uptake), num(dr),
     num(new[1]), num(new[2]), num(new[3]), num(new[4]), num(cur[1]), num(cur[2]), num(cur[3]), num(cur[4]), num(offs[1]), num(offs[2]),
-    num(elig), arr(pat), arr(incr), arr(disc), num(sum(incr)), num(sum(disc)), which.max(disc), num(if (sum(pat) > 0) sum(incr) / sum(pat) else 0)))
+    num(elig), arr(pat), arr(incr), arr(disc), num(sum(incr)), num(sum(disc)), which.max(incr), num(if (sum(pat) > 0) sum(incr) / sum(pat) else 0)))
 }
 cat('{"generator":"hta-decision-r-validation.R","r_version":"', R.version.string, '",\n"trees":[\n', paste(trees, collapse = ",\n"), '\n],\n"bia":[\n', paste(bia, collapse = ",\n"), "\n]}\n", sep = "")

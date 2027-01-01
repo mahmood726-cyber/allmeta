@@ -36,6 +36,10 @@
   <script src="qnorm-as241.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
@@ -103,7 +107,7 @@
         f.push(wasQ ? cur : cur.trim()); q.push(wasQ);
         return { f: f, q: q };
       }
-      var YEAR = /^(19|20)\d\d$/, seenData = false, hcol = false;   // hcol: the first data line is a 4-field header ending in "horizon"
+      var YEAR = /^(19|20)\d\d$/, seenData = false, hcol = false, badHeading = "";   // hcol: the first data line is a 4-field header ending in "horizon"
       String(text || "").split(/\r?\n/).forEach(function (line, i) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
         function refuse(reason) { rejected.push({ line: i + 1, text: t, reason: reason }); }
@@ -112,7 +116,19 @@
         var p = sp.f, first = !seenData; seenData = true;
         // Header row: only the first data line, 3 fields, and no digit at all in the difference and SE fields
         // ("label, RMST difference, SE", "study,rmst_diff,se"). It is ignored, not counted as a refused row.
-        if (first && p.length === 3 && !/\d/.test(p[1]) && !/\d/.test(p[2])) return;
+        // "A,NA,NA" or "A,-,-" has no digit either but is a study with missing values, not a heading: it falls through and is named as unused.
+        var MISSING = /^(|na|n\/a|nr|nan|null|none|missing|nd|\.+|-+|\?+|\*+)$/i;
+        if (first && p.length === 3 && !/\d/.test(p[1]) && !/\d/.test(p[2]) && !MISSING.test(p[1].trim()) && !MISSING.test(p[2].trim())) {
+          // The heading is read, not just skipped: a spread in the wrong place or of the wrong kind would be pooled as the number it is not.
+          var SDN = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, VARN = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, SEN = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
+          var h1 = p[1].trim(), h2 = p[2].trim();
+          badHeading = SEN.test(h1) ? "the second column (\"" + h1 + "\") is a standard error: this page reads label, RMST difference, SE in that order"
+            : SDN.test(h2) ? "the third column (\"" + h2 + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
+            : VARN.test(h2) ? "the third column (\"" + h2 + "\") is a variance: this page needs the standard error (its square root)"
+            : (SDN.test(h1) || VARN.test(h1)) ? "the second column (\"" + h1 + "\") is named as a spread, not an RMST difference" : "";
+          if (badHeading) refuse("the heading row says " + badHeading + ", so no row was read");
+          return;
+        }
         // Optional fourth column: a header row "label, RMST difference, SE, horizon" turns it on. Without that
         // header the input is read exactly as before (three fields; "A, 12, 1.2, 0.4" is still refused).
         if (first && p.length === 4 && !/\d/.test(p[1] + p[2] + p[3]) && /horizon|tau|\u03c4/i.test(p[3])) { hcol = true; return; }
@@ -154,6 +170,7 @@
         if (hcol) row.horizon = hz;   // only with the horizon column; never used in pooling
         rows.push(row);
       });
+      if (badHeading) rows.length = 0;   // nothing is pooled from a table whose own heading says the columns are not what this page reads
       return rows;
     }
 
@@ -180,6 +197,7 @@
     }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // Clear first: if this run fails (e.g. the pooling throws), neither the R check nor the export may
       // offer the previous analysis as if it were the current one.
       _last = null; _rstate = null;
@@ -215,6 +233,7 @@
         page: { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, weights: w.map(function (x) { return 100 * x / sw; }) } };
       _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
       if (hc.status !== "none") _last.horizonCheck = { status: hc.status, text: hc.text };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc});
     }
 
     function showRejected(rej, nUsed) {

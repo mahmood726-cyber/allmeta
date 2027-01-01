@@ -12,6 +12,25 @@ const bare = (plan) => JSON.stringify([plan.primary, plan.primaryWhy, plan.items
 const run = (x) => P.run(x.plan, x.table, x.det);
 const words = (x) => P.protocolText(x.plan, x.table, x.det).join("\n");
 
+test('all-zero counts cannot produce relative-effect plan estimates or agreement claims',()=>{
+  // Direct uncorrected OR = (a*d)/(b*c) = 0/0 in every study: no relative information.
+  assert.ok(Number.isNaN((0*100)/(100*0)));
+  for(const measure of ['OR','RR','RD']) {
+    const x=read('study,e1,n1,e0,n0\nA,0,100,0,100\nB,0,200,0,200');
+    P.setOption(x.plan,'main','measure',measure);
+    x.plan.items.forEach(i=>P.setOn(x.plan,i.id,true));
+    const out=run(x);
+    if(measure!=='RD') {
+      for(const r of out.results) { assert.match(r.error||'',/no pooled relative effect/i,r.id); assert.deepEqual(r.nums,{}); }
+      assert.deepEqual(out.overview.rows,[]);
+    } else {
+      assert.ok(!out.results.find(r=>r.id==='main').error,'absolute effects remain available');
+      assert.match(out.results.find(r=>r.id==='measures').error||'',/no pooled relative effect/i,'changing measures must guard OR/RR too');
+    }
+    assert.doesNotMatch(JSON.stringify(out.results),/All measures lead to the same conclusion/);
+  }
+});
+
 test("every number agrees with R, on published data sets and edge cases, under the suggested and other settings", () => {
   let n = 0, seen = new Set();
   for (const k of CASES) {
@@ -51,9 +70,9 @@ test("Cochrane's rule for the interval: Hartung-Knapp, but Wald with two studies
 test("the record says what was changed, and whether results had been seen", () => {
   const x = read(text("bcg")); assert.match(words(x), /Nothing in the proposal was changed before results were shown/);
   P.setOption(x.plan, "main", "measure", "RR"); P.setOn(x.plan, "loo", false); P.setOn(x.plan, "bayes", true); P.setOn(x.plan, "bayes", false);
-  let w = words(x); assert.match(w, /Changed before the page showed results: .*Risk ratio \(instead of Odds ratio\); removed: Leave one study out/); assert.doesNotMatch(w, /added: Bayes/); assert.match(w, /left out: leave one study out/i);
-  run(x); P.markSeen(x.plan, "run"); P.setOption(x.plan, "main", "measure", "OR"); P.setOn(x.plan, "bayes", true); P.setOn(x.plan, "bayes", false);
-  w = words(x); assert.match(w, /Changed after results had been seen \(treat these as exploratory\): .*Odds ratio \(instead of Risk ratio\)/); assert.match(w, /removed: Bayesian/, "undoing a change after seeing results stays on record"); assert.match(w, /Changed before the page showed results: .*Risk ratio/);
+  let w = words(x); assert.match(w, /Changed before the page showed results: .*Risk ratio \(instead of the suggested Odds ratio\); removed: Leave one study out/); assert.doesNotMatch(w, /added: Bayes/); assert.match(w, /left out: leave one study out/i);
+  run(x); P.markSeen(x.plan, "run"); P.markRun(x.plan); P.setOption(x.plan, "main", "measure", "OR"); P.setOn(x.plan, "loo", true); P.setOn(x.plan, "bayes", true); P.setOn(x.plan, "bayes", false); P.markRun(x.plan);
+  w = words(x); assert.match(w, /Changed after results had been seen \(treat these as exploratory\): .*Odds ratio \(the suggested setting\)/); assert.doesNotMatch(w, /Bayesian/, "a setting switched on and off again before any run was never part of an analysis"); assert.match(w, /Changed before the page showed results: .*Risk ratio/);
   const q = read(text("bcg")); P.markSeen(q.plan, "quick"); P.setOn(q.plan, "loo", false); w = words(q); assert.match(w, /already been shown/); assert.match(w, /exploratory/);
 });
 
@@ -87,7 +106,7 @@ test("the wording keeps to what was found", () => {
 
 test("using a saved plan cannot make the record say less than what happened", () => {
   const saved = read(text("bcg")); P.setOption(saved.plan, "main", "estimator", "DL"); const file = P.save(saved.plan), plain = P.save(read(text("bcg")).plan);
-  const loadAfter = (f) => { const x = read(text("bcg")); P.markSeen(x.plan, "run"); P.setOption(x.plan, "main", "ci", "wald"); const y = read(text("bcg")); y.plan.seen = x.plan.seen; y.plan.log = x.plan.log; P.load(f, y.plan); return P.changesText(y.plan); };
+  const loadAfter = (f) => { const x = read(text("bcg")); P.markSeen(x.plan, "run"); P.markRun(x.plan); P.setOption(x.plan, "main", "ci", "wald"); P.markRun(x.plan); const y = read(text("bcg")); y.plan.seen = x.plan.seen; y.plan.log = x.plan.log; P.load(f, y.plan); return P.changesText(y.plan); };
   let w = loadAfter(file); assert.match(w, /^Nothing in the proposal was changed before/); assert.match(w, /exploratory\): .*DerSimonian-Laird/); assert.match(w, /exploratory\): .*interval: Wald/);
   w = loadAfter(plain); assert.match(w, /exploratory\): .*interval: Wald.*a saved plan was applied/);
   const f = JSON.parse(file); f.log = []; const z = read(text("bcg")); P.load(JSON.stringify(f), z.plan); assert.match(P.changesText(z.plan), /Changed before the page showed results: .*DerSimonian-Laird \(instead of REML\) \(from the saved plan\)/);

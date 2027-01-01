@@ -53,11 +53,12 @@ test('dta-sroc: a strong positive correlation is flagged', () => {
 test('hsroc: a strong negative correlation is not called a threshold effect', () => {
   const r = hsroc(ACCURACY);
   assert.ok(r.rho < -0.6, `rho ${r.rho}`);
-  assert.match(r.row, /not a threshold effect/);
+  assert.match(r.row, /not a threshold effect|not what a threshold effect gives/); // at rho = -1.000 the page says the value is at its edge
   assert.doesNotMatch(r.row, /\|ρ\|/);
 });
 test('hsroc: a strong positive correlation is called a threshold effect', () => {
   const r = hsroc(THRESHOLD);
   assert.ok(r.rho > 0.6, `rho ${r.rho}`);
-  assert.match(r.row, /threshold effect likely/);
+  // this small set gives rho = 1.000, the edge of its range, where the page no longer says "likely" (see the HSROC edge-case spec)
+  assert.match(r.row, /threshold effect likely|edge of its range/);
 });

@@ -292,6 +292,10 @@ class ThresholdAnalysisEngine {
         const loNMB = this._computeNMB(loResult, wtp);
         const hiNMB = this._computeNMB(hiResult, wtp);
 
+        // Exact endpoint roots need no sign change or bisection.
+        if (loNMB === 0) return lo;
+        if (hiNMB === 0) return hi;
+
         // No sign change → no threshold in range
         if ((loNMB >= 0) === (hiNMB >= 0)) {
             return null;

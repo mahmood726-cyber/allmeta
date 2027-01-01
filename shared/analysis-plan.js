@@ -132,9 +132,17 @@
       log: [], seen: false };
   }
   function item(plan, id) { return plan.items.filter(function (i) { return i.id === id; })[0]; }
-  function note(plan, key, text, undone) { // one line per thing changed; changing it back removes the line only if no result has been seen since
-    var after = !!plan.seen; plan.log = plan.log.filter(function (l) { return !(l.key === key && l.after === after); });
-    if (!undone || after) plan.log.push({ key: key, after: after, text: text });
+  // One line per thing changed. A change made after a result was seen is listed only once an analysis has actually been run
+  // with it (ran), so a setting that was clicked and never run is not reported as part of the analysis; changing it back
+  // before running removes it.
+  function note(plan, key, text, undone) {
+    var after = !!plan.seen, kept = plan.log.filter(function (l) { return l.key === key && l.after === after && l.ran; }), earlier = plan.log.some(function (l) { return l.key === key && l.after !== after; });
+    plan.log = plan.log.filter(function (l) { return !(l.key === key && l.after === after && !l.ran); });
+    // Only once the page has run the plan does a later change wait for its own run; while only the quick result has been seen, the plan is
+    // still to be run, so each change belongs to it as before.
+    if (after) { var waits = !!plan.hasRun; if (!waits) { plan.log.push({ key: key, after: true, text: text, ran: true }); return; }
+      if (!undone || kept.length || earlier) plan.log.push({ key: key, after: true, text: text, ran: false }); return; } // undone with nothing run under the changed setting: no trace
+    if (!undone) plan.log.push({ key: key, after: after, text: text });
   }
   function setOn(plan, id, on) {
     var i = item(plan, id); if (!i || i.state === "no" || i.on === !!on) return false; if (!on && plan.primary === id) return false;
@@ -144,13 +152,15 @@
     var i = item(plan, id), o = i && i.options.filter(function (x) { return x.id === opt; })[0]; if (!o) return false;
     var c = o.choices.filter(function (x) { return String(x[0]) === String(value); })[0]; if (!c || o.value === c[0]) return false;
     var was = o.choices.filter(function (x) { return x[0] === o.value; })[0]; o.value = c[0];
-    note(plan, "opt:" + id + ":" + opt, i.title + ", " + o.label.toLowerCase() + ": " + c[1] + " (instead of " + (plan.seen ? was : o.choices.filter(function (x) { return x[0] === o.advised; })[0])[1] + ")", o.value === o.advised); return true;
+    note(plan, "opt:" + id + ":" + opt, i.title + ", " + o.label.toLowerCase() + ": " + c[1] + (o.value === o.advised ? " (the suggested setting)" : " (instead of the suggested " + o.choices.filter(function (x) { return x[0] === o.advised; })[0][1] + ")"), o.value === o.advised); return true;
   }
   function setPrimary(plan, id) {
     var i = item(plan, id); if (!i || plan.primary === id || plan.primaryIds.indexOf(id) < 0) return false;
     plan.primary = id; if (!i.on) { i.on = true; note(plan, "on:" + id, "added: " + i.title, i.on === i.advised); } // it stays ticked if another main analysis is chosen later
     note(plan, "primary", "main analysis: " + i.title + " (instead of " + item(plan, plan.advisedPrimary).title + ")", id === plan.advisedPrimary); return true;
   }
+  // An analysis was run with the settings as they now are: changes made since the last run now belong to the record.
+  function markRun(plan) { plan.hasRun = true; plan.log.forEach(function (l) { if (l.after) l.ran = true; }); }
   function markSeen(plan, why) { if (!plan.seen) { plan.seen = why || true; } }
   function valuesOf(i) { var o = {}; i.options.forEach(function (x) { o[x.id] = x.value; }); return o; }
   function defs(plan) { var m = {}; listOf(families[plan.type], plan.design).forEach(function (a) { m[a.id] = a; }); return m; }
@@ -222,7 +232,7 @@
     return L;
   }
   function changesText(plan) {
-    var b = plan.log.filter(function (l) { return !l.after; }), a = plan.log.filter(function (l) { return l.after; });
+    var b = plan.log.filter(function (l) { return !l.after; }), a = plan.log.filter(function (l) { return l.after && l.ran !== false; });
     var t = b.length ? "Changed before the page showed results: " + b.map(function (l) { return l.text; }).join("; ") + ". " : plan.seen === "quick" && !a.length ? "" : "Nothing in the proposal was changed before results were shown. ";
     if (plan.seen === "quick") t = "The pooled result had already been shown on the page when the plan was made. " + t;
     if (a.length) t += "Changed after results had been seen (treat these as exploratory): " + a.map(function (l) { return l.text; }).join("; ") + ".";
@@ -270,7 +280,7 @@
   // The R packages the check script loads.
   function packages(plan, out) { var seen = {}, m, re = /library\((\w+)\)/g, s = rCheckScript(plan, out); while ((m = re.exec(s))) seen[m[1]] = true; return Object.keys(seen).sort(); }
 
-  var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, run: run,
+  var api = { packages: packages, design: function (table, det, measure) { var f = families[det.type]; return f ? f.design(table, det, measure) : null; }, propose: propose, item: item, setOn: setOn, setOption: setOption, setPrimary: setPrimary, markSeen: markSeen, markRun: markRun, markRun: markRun, run: run,
     rScript: rScript, rCheckScript: rCheckScript, protocolText: protocolText, changesText: changesText, save: save, load: load, register: register, family: family,
     u: { fmt: fmt, fmtP: fmtP, back: back, nullValue: nullValue, ci: ci, plural: plural, blank: blank, labels: labels, toNum: toNum, rVec: rVec, rNum: rNum, rStr: rStr, regress: regress, side: side, dep: dep } };
   global.AlmPlan = api;

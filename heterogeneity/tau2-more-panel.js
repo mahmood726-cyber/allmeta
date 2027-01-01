@@ -23,7 +23,7 @@
  * Where the page goes beyond what R prints (each said on screen):
  *   - DLIT and SJIT: metafor stops when tau^2 changes by less than 1e-5 (absolute) or fails after 100 iterations.
  *     The Paule-Mandel solution is the limit if the iteration converges (DLIT can cycle). The panel shows the
- *     value R prints (the same iteration with the same stopping rule) and the PM solution beside it. If the
+ *     iteration with threshold 1e-10 * max(vi), and the PM solution beside it. If the
  *     iteration fails, the row says "Not computed"; no PM fallback is substituted.
  *   - PMM and GENQM: by default metafor stops its root search at an absolute tolerance of 1.2e-4
  *     (.Machine$double.eps^0.25), so the printed tau^2 is good to about four decimals whatever the unit of the effect
@@ -45,7 +45,7 @@
     unit: { label: "equal weights (GENQ is then HE)", r: "rep(1, length(yi))", f: function () { return 1; } },
     invvar: { label: "1/variance (GENQ is then DL)", r: "1/vi", f: function (v) { return 1 / v; } }
   };
-  var R_THRESHOLD = 1e-5, R_MAXITER = 100;
+  var R_THRESHOLD = 1e-10, R_MAXITER = 10000;   // 100 is too few for this tolerance: SJIT closes in slowly near 0
 
   function deps() {
     var het = global.AlmHetCI, ci = global.AlmTau2CI;
@@ -91,7 +91,7 @@
     return { est: b, se: se, lower: b - Z975 * se, upper: b + Z975 * se, z: z };
   }
 
-  // the iteration exactly as rma() runs it: stop when |change| <= threshold; fail once iter exceeds maxiter
+  // the rma() iteration with a variance-scaled threshold: stop when |change| <= threshold; fail once iter exceeds maxiter
   function iterate(step, start, threshold, maxiter) {
     var t = start, iter = 0, change = threshold + 1, conv = true;
     while (change > threshold) {
@@ -147,7 +147,7 @@
     return fb.Qq;
   }
 
-  /* One estimator. Returns { method, tau2, se, limit?, rStops?, ... } with tau2 as R prints it where R gives a value. */
+  /* One estimator. Returns { method, tau2, se, limit?, rStops?, ... } with a variance-scaled stopping tolerance for iterative estimators. */
   function estimate(yi, vi, method, opts) {
     opts = opts || {};
     var k = yi.length, i, out = { method: method, k: k, notes: [] };
@@ -168,11 +168,13 @@
         ? function (t) { var q = qAt(yi, vi, t); return Math.max(0, (q.Q - q.trPV) / q.trP); }
         : function (t) { return t * qAt(yi, vi, t).Q / (k - 1); };
       var start = method === "DLIT" ? 0 : varPop(yi);
-      var r = iterate(step, start, R_THRESHOLD, R_MAXITER);
-      if (!r.conv) throw refuse("Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge within rma()'s iteration limit; no estimate reported.");
+      var threshold = R_THRESHOLD * Math.max.apply(null, vi);
+      var r = iterate(step, start, threshold, R_MAXITER);
+      if (!r.conv) throw refuse("Iterative " + (method === "DLIT" ? "DL" : "SJ") + " estimator did not converge within " + R_MAXITER + " iterations; no estimate reported.");
       out.limit = qRoot(yi, vi, k - 1);                          // the Paule-Mandel solution
       out.iterations = r.iter; out.start = start;
-      out.tau2R = r.tau2; out.tau2 = r.tau2;
+      out.notes.push("Iteration stops at 1e-10 * max(vi), rather than metafor default 1e-5; no PM fallback.");
+      out.tau2 = r.tau2;
       out.se = Math.sqrt(2 * k * k / (k - 1)) / qAt(yi, vi, out.tau2).sw;
       out.seLimit = Math.sqrt(2 * k * k / (k - 1)) / qAt(yi, vi, out.limit).sw;
       if (method === "SJIT" && !(start > 0)) out.notes.push("All estimates are equal: the iteration starts at 0 and stays there.");
@@ -226,7 +228,7 @@
   function rCall(row) {
     if (/^GENQ/.test(row.method)) return 'rma(yi, vi, weights = ' + WEIGHTS[row.weights].r + ', method = "' + row.method + '"' + (row.method === "GENQM" ? ', control = list(tol = 1e-12)' : '') + ')';
     if (row.method === "PMM") return 'rma(yi, vi, method = "PMM", control = list(tol = 1e-12))';
-    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '")   # stops when tau^2 changes by less than 1e-5; tighter control does not guarantee convergence (DLIT can cycle)';
+    if (row.method === "DLIT" || row.method === "SJIT") return 'rma(yi, vi, method = "' + row.method + '", control = list(threshold = 1e-10 * max(vi), maxiter = 10000))   # DLIT can cycle; no PM fallback';
     return 'rma(yi, vi, method = "' + row.method + '")';
   }
   function rScript(res) {
@@ -336,7 +338,7 @@
         cell(tr, r.I2.toFixed(2), "I2", r.I2); cell(tr, f4(r.H2), "H2", r.H2);
         cell(tr, f4(r.pooled.est), "estimate", r.pooled.est); cell(tr, f4(r.pooled.lower) + " to " + f4(r.pooled.upper), "ci", r.pooled.lower + " " + r.pooled.upper).style.whiteSpace = "nowrap";
         if (r.limit === undefined) cell(tr, "", "limit");
-        else cell(tr, f4(r.limit) + (r.tau2R == null ? "" : " (R stops after " + r.iterations + " iteration" + (r.iterations === 1 ? "" : "s") + ")"), "limit", r.limit);
+        else cell(tr, f4(r.limit) + (r.iterations == null ? "" : " (Stops after " + r.iterations + " iteration" + (r.iterations === 1 ? "" : "s") + ")"), "limit", r.limit);
         var nt = cell(tr, r.notes.join(" "), "notes"); nt.style.minWidth = "13rem"; nt.style.textAlign = "left";
         tb.append(tr);
       });
