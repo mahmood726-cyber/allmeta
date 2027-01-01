@@ -21,13 +21,15 @@ for i, (p, r) in enumerate(zip(P['threelevel'], R['threelevel'])):
 for i, (p, r) in enumerate(zip(P['multivariate'], R['multivariate'])):
     if 'error' in p: err('multivariate', i, p['error']); continue
     if 'error' in r: err('multivariate', i, 'R: ' + r['error']); continue
+    add('multivariate', i, 'REML logLik', p['logLik'], r['logLik'])
     for po, ro in zip(p['outcomes'], r['outcomes']):
         for q in ['estimate', 'se', 'tau2']: add('multivariate', f"{i}:{po['outcome']}", q, po[q], ro[q])
 
 for i, (p, r) in enumerate(zip(P['cr2'], R['cr2'])):
     if 'error' in p: err('CR2', i, p['error']); continue
     mode = INP['cr2'][i]['mode']
-    for a, b in [('theta', 'theta'), ('se_cr2', 'se_cr2'), ('df', 'df'), ('t', 't'), ('p', 'p')]: add('CR2-' + mode, i, a, p[a], r[b])
+    for a, b in [('theta', 'theta'), ('se_cr2', 'se_cr2'), ('df', 'df'), ('t', 't'), ('p', 'p')]:
+        add('CR2-' + mode, i, a, p[a], r[b], info=('clubSandwichCR2 (several rows per cluster) uses the scalar adjustment 1/sqrt(1-h_j) where CR2 needs the matrix (I-H_jj)^(-1/2); equal to CR2 at one row per cluster (CR2-weighted panel: exact). Used only by the selection-model CRVE panel, left to that panel' if mode == 'cluster' else None))
 
 for i, (p, r) in enumerate(zip(P['gosh'], R['gosh'])):
     if 'error' in p: err('GOSH', i, p['error']); continue
@@ -50,7 +52,7 @@ for i, (p, r) in enumerate(zip(P['gosh'], R['gosh'])):
     for s in p['results']:
         j = idx.get(','.join(map(str, s['idx'])))
         if j is not None: wi = max(wi, abs(s['I2'] - r['I2'][j]))
-    add('GOSH-' + tag, f"k={len(INP['gosh'][i]['yi'])}", 'max|I2 diff| (page Q-based vs gosh tau2-based)', wi, 0.0, info='different definitions of I2: page 100*(Q-df)/Q, gosh 100*tau2/(tau2+typical v)')
+    add('GOSH-' + tag, f"k={len(INP['gosh'][i]['yi'])}", 'max|I2 diff|', wi, 0.0)
 
 for i, (p, r) in enumerate(zip(P['zcurve'], R['zcurve'])):
     if 'error' in p: err('z-curve', i, p['error']); continue
@@ -73,6 +75,8 @@ for i, (p, r) in enumerate(zip(P['conv'], R['conv'])):
     kind = INP['conv'][i]['kind']
     for q in r:
         if q in p: add('escalc-' + kind, i, q, p[q], r[q])
+        elif q.startswith(('PASdefault', 'PFTdefault')):
+            add('escalc-prop vs escalc default add=1/2 (x=0 or x=n only)', i, q, p[q.replace('default', '')], r[q], info='convention: escalc adds 1/2 to zero/full cells by default; the page applies no correction to PAS/PFT (equal to escalc(add=0), panel escalc-prop). Only x=0 or x=n differ.' ) if (INP['conv'][i]['x'] in (0, INP['conv'][i]['n'])) else None
         else: rows.append(('escalc-' + kind, i, q, None, r[q], None, 'FAIL', None))
 for i, (p, r) in enumerate(zip(P['hrconv'], R['hrconv'])):
     if 'error' in p: err('HR from CI', i, p['error']); continue

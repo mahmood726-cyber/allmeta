@@ -25,7 +25,7 @@ out$multivariate <- lapply(inp$multivariate, function(c) {
   f <- try(rma.mv(yi, V, mods = ~ 0 + outcome, random = ~ outcome | study, struct = "HCS", rho = 0.5,
                   data = d, method = "REML"), silent = TRUE)
   if (inherits(f, "try-error")) return(list(error = as.character(f)))
-  list(outcomes = lapply(seq_len(no), function(o) list(outcome = sub("^outcome", "", names(coef(f))[o]),
+  list(logLik = as.numeric(logLik(f)), outcomes = lapply(seq_len(no), function(o) list(outcome = sub("^outcome", "", names(coef(f))[o]),
          estimate = unname(coef(f)[o]), se = f$se[o], tau2 = f$tau2[o])))
 })
 
@@ -88,7 +88,14 @@ out$conv <- lapply(inp$conv, function(c) {
   } else if (c$kind == "cont") { v <- vec(c$v)
     for (m in c("SMD", "MD")) g(m, escalc(measure = m, m1i = v[1], sd1i = v[2], n1i = v[3], m2i = v[4], sd2i = v[5], n2i = v[6]))
   } else { x <- c$x; n <- c$n
-    for (m in c("PLO", "PAS", "PFT", "PR")) g(m, escalc(measure = m, xi = x, ni = n, add = 1/2, to = "only0"))
+    for (m in c("PLO", "PR")) g(m, escalc(measure = m, xi = x, ni = n, add = 1/2, to = "only0"))
+    ## PAS, PFT: the page applies no continuity correction (the transforms are defined at 0 and n) = escalc(add = 0);
+    ## the page's PFT is twice metafor's (documented; its R export divides by 2): yi x 2, vi x 4
+    a0 <- escalc(measure = "PAS", xi = x, ni = n, add = 0); g("PAS", a0)
+    f0 <- escalc(measure = "PFT", xi = x, ni = n, add = 0); o[["PFT_yi"]] <- 2 * as.numeric(f0$yi); o[["PFT_vi"]] <- 4 * as.numeric(f0$vi)
+    ## with escalc's default add = 1/2, to = "only0" (differs only when x = 0 or x = n)
+    a1 <- escalc(measure = "PAS", xi = x, ni = n, add = 1/2, to = "only0"); o[["PASdefault_yi"]] <- as.numeric(a1$yi); o[["PASdefault_vi"]] <- as.numeric(a1$vi)
+    f1 <- escalc(measure = "PFT", xi = x, ni = n, add = 1/2, to = "only0"); o[["PFTdefault_yi"]] <- 2 * as.numeric(f1$yi); o[["PFTdefault_vi"]] <- 4 * as.numeric(f1$vi)
   }
   o
 })
