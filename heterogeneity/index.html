@@ -764,7 +764,7 @@
         statsWrap.innerHTML="";looTable.innerHTML="";
         extras.push("Analysis blocked: "+(error.message||String(error)));
       }
-      document.getElementById("analysis-status").textContent = info ? "Heterogeneity results for " + parsed.studies.length + " studies; I? " + info.sum.I2.toFixed(1) + "%." : "No fitted analysis; check the input notes.";
+      document.getElementById("analysis-status").textContent = info ? "Heterogeneity results for " + parsed.studies.length + " studies; I² " + info.sum.I2.toFixed(1) + "%." : "No fitted analysis; check the input notes.";
       _lastInfo=info;_lastStudies=parsed.studies;
       if (window.AlmPageMethods) window.AlmPageMethods.capture(info, undefined, { inputNotes: parsed.warnings.concat(parsed.notes || []), methodsDecimals: _effectDp });
       _lastState=JSON.stringify(state);

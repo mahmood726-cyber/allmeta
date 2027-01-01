@@ -10,6 +10,13 @@ const apps = {
   influence: [['loo','Leave-one-out forest','#loo-plot'],['influence','Influence plot','#influence-plot'],['baujat','Baujat plot','#baujat-plot'],['radial','Radial plot','#radial-plot']],
   'dose-response-ma': [['curve','Dose-response curve','#curve-host svg'],['residuals','Residual plot','#resid-host svg']],
 };
+// These pages announce the result itself to screen readers, not only that it changed.
+const summaries = {
+  'dta-sroc': /^Diagnostic accuracy results for \d+ studies; sensitivity [\d.]+, specificity [\d.]+\.$/,
+  heterogeneity: /^Heterogeneity results for \d+ studies; I² [\d.]+%\.$/,
+  nma: /^Network results for \d+ treatments;/,
+  influence: /^Influence results for \d+ studies; pooled estimate /,
+};
 for (const [app, plots] of Object.entries(apps)) {
   test(`${app} Run analysis placement, edits, keyboard and results`, async ({page}) => {
     await page.setViewportSize({width:1366,height:768});
@@ -43,7 +50,7 @@ for (const [app, plots] of Object.entries(apps)) {
     expect(await plot.innerHTML()).not.toBe(pending);
     await expect(page.locator('#analysis-stale')).toBeHidden();
     await expect(page.locator('#analysis-status')).toBeVisible();
-    await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+    await expect(page.locator('#analysis-status')).toHaveText(summaries[app] || 'Analysis updated');
     await expect(page.locator('#analysis-status')).toHaveAttribute('aria-live','polite');
     for (const [key,value] of [['Enter',app==='influence'?data:edited],['Space',app==='influence'?edited:data]]) {
       const previous=await plot.innerHTML();

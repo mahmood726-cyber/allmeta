@@ -27,7 +27,7 @@ async function current(page) {
 async function ready(page) {
   await page.goto(PAGE);
   await page.waitForFunction(() => typeof window.__almResults === 'function');
-  await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+  await expect(page.locator('#analysis-status')).toHaveText(/^Diagnostic accuracy results for \d+ studies; /);
   expect((await current(page)).bivariate).not.toBeNull();
 }
 async function headlines(page) {
@@ -128,7 +128,7 @@ for (const count of [0, 1, 2, 3]) {
     }
     await noExports(page);
     await page.locator('#f-data').fill(GOOD);
-    await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+    await expect(page.locator('#analysis-status')).toHaveText(/^Diagnostic accuracy results for \d+ studies; /);
     await headlines(page);
   });
 }
@@ -304,7 +304,7 @@ for (const [example, count] of [
     await ready(page);
     await page.locator('#f-example').selectOption(example);
     await page.locator('#btn-example').click();
-    await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+    await expect(page.locator('#analysis-status')).toHaveText(/^Diagnostic accuracy results for \d+ studies; /);
     const result = await current(page);
     expect(result.k).toBe(count);
     expect(result.bivariate).not.toBeNull();
@@ -328,7 +328,7 @@ for (const key of ['Enter', 'Space']) {
     await expect(page.locator('#btn-run')).toBeFocused();
     await page.keyboard.press(key);
     await expect(page.locator('#analysis-status')).toBeVisible();
-    await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+    await expect(page.locator('#analysis-status')).toHaveText(/^Diagnostic accuracy results for \d+ studies; /);
     await headlines(page);
   });
 }
