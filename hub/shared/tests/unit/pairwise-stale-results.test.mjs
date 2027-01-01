@@ -8,8 +8,8 @@ const { chromium } = createRequire(import.meta.url)('@playwright/test');
 const root = new URL('../../../../', import.meta.url);
 const origin = 'http://127.0.0.1:8000';
 
-// The bundle keeps the old results on screen after a refusal; the Truthcert1 page already replaces them.
-for (const [path, keepsOld] of [['Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', true], ['Truthcert1/TruthCert-PairwisePro-v1.0-production.html', false]]) {
+// Both pages now withdraw the old results after a refusal.
+for (const [path, keepsOld] of [['Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', false], ['Truthcert1/TruthCert-PairwisePro-v1.0-production.html', false]]) {
   test(path + ': old results are not left unmarked after an edit or a refused run', async () => {
     const browser = await chromium.launch({ headless: true });
     try {
