@@ -2621,7 +2621,7 @@ function finishPowerCurve(effects, powerMap, powerVague) {
 
 // ---- Export ----
 function exportReport() {
-  if (!mapResult) return;
+  if (!mapResult) { alert('Please derive the MAP prior first.'); return; }
   const r = mapResult;
   let csv = '# MAP Prior Derivation Report\n';
   csv += `# Generated: ${new Date().toISOString()}\n\n`;
@@ -4134,7 +4134,7 @@ function handleDrop(e) {
 // ---- PNG Export ----
 function exportPNG() {
   const svgEl = document.querySelector('#densityPlot svg') ?? document.querySelector('#forestPlot svg');
-  if (!svgEl) { console.warn('Run analysis first.'); return; }
+  if (!svgEl) { alert('Please derive the MAP prior first.'); return; }
   // Outside the page the CSS variables (var(--map-color)) and currentColor have no value, so the curves were not drawn
   // and the picture was blank: write the colours in force on screen into a copy, with its size from the viewBox.
   const copy = svgEl.cloneNode(true), shown = [svgEl, ...svgEl.querySelectorAll('*')];
