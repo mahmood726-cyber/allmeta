@@ -74,7 +74,7 @@
     if (o.columns.events !== undefined || o.columns.ev1 !== undefined) if (o.columns.counts === "percent") {
       var wide = badWidth(t), n = 0; t.rows = t.rows.map(function (r) { return r.slice(); });
       [["ev1", "n1"], ["ev0", "n0"], ["events", "total"]].forEach(function (p) { if (o.columns[p[0]] === undefined || o.columns[p[1]] === undefined) return; var e = columnAt(t.headers, o.columns[p[0]]), m = columnAt(t.headers, o.columns[p[1]]);
-        if (e >= 0 && m >= 0) t.rows.forEach(function (r, i) { var x = num(r[e]), N = num(r[m]); if (!wide[i + 1] && isFinite(x) && isFinite(N)) { r[e] = x >= 0 && x <= 100 ? String(Math.round(x * N / 100)) : "NA"; n++; } }); });
+        if (e >= 0 && m >= 0) t.rows.forEach(function (r, i) { var x = num(String(r[e]).trim().replace(/%$/, "")), N = num(r[m]); if (!wide[i + 1] && isFinite(x) && isFinite(N)) { r[e] = x >= 0 && x <= 100 ? String(Math.round(x * N / 100)) : "NA"; n++; } }); });
       t.notes.push("Events were worked out from the percentages, rounded to whole people (" + n + " numbers).");
     }
     if (o.columns.people === "total") { // one column with the total of both groups: half in each
@@ -202,19 +202,65 @@
     return t;
   }
   function parseTable(text) { var t = parseLines(text), o = t.rows.length ? readingOf(text) : null; if(o) o.sourceHeaders=t.headers.slice(); return o ? applyReading(t, o) : t; }
+  // Split records outside quotes. A quote opens a field only at its start and only if it is closed again at the end of a
+  // field; a stray quote (5" catheter, or one never closed) must not swallow the rows below it.
+  function splitRecords(text) {
+    var records = [], start = 0;
+    function closing(i) {
+      for (i++; i < text.length; i++) if (text[i] === '"') { if (text[i + 1] === '"') i++; else return /^[ ]*([,;\t|\r\n]|$)/.test(text.slice(i + 1, i + 40)) ? i : -1; }
+      return -1;
+    }
+    for (var i = 0; i < text.length; i++) {
+      if (text[i] === '"' && /(^|[,;\t|])[ ]*$/.test(text.slice(start, i)) && !/^\s*#/.test(text.slice(start, i))) { var e = closing(i); if (e > 0) i = e; }
+      else if (text[i] === "\n" || text[i] === "\r") {
+        records.push(text.slice(start, i));
+        if (text[i] === "\r" && text[i + 1] === "\n") i++;
+        start = i + 1;
+      }
+    }
+    records.push(text.slice(start)); return records;
+  }
+  // Every column may hold numbers (a moderator such as age has no role) except study, group and treatment names.
+  function numericColumns(headers, reading) {
+    var numeric = {}, textual = /^(label|effectid|treat|t1|t2)$/;
+    headers.forEach(function (h, j) {
+      var roles = Object.keys(ROLE).filter(function (role) { return ROLE[role].test(norm(h)); });
+      numeric[j] = !roles.length || roles.some(function (role) { return !textual.test(role); });
+    });
+    if (reading) Object.keys(reading.columns).forEach(function (role) {
+      if (!WORD[role]) return; var j = columnAt(headers, reading.columns[role]);
+      if (j >= 0) numeric[j] = !textual.test(role);
+    });
+    return numeric;
+  }
+  // 1,000 can be one or one thousand; 0,125 and 1234,567 can only be decimals.
+  var AMBIGUOUS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
+  function ambiguousComma(table, r) {
+    if (table.delimiter === ";") return false;
+    var numeric = numericColumns(table.headers, table.reading);
+    return r.some(function (v, j) { return numeric[j] && AMBIGUOUS.test(v); });
+  }
+  var DECIMAL_CHOICE = "Ambiguous comma followed by three digits. Choose a decimal convention: use decimal points, remove thousands separators, or use semicolon-delimited decimal-comma data.";
   function parseLines(text) {
-    var lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim() && !/^\s*#/.test(l); });
+    var lines = splitRecords(String(text || "").replace(/^\uFEFF/, "")).filter(function (l) { return l.trim() && !/^\s*#/.test(l); });
     if (lines.length < 2) return { headers: [], rows: [], delimiter: "", notes: ["Need a header line and at least one data row."] };
-    var best = ",", bestN = -1, cand = ["\t", ";", ",", "|"];
+    var best = "", bestN = -1, cand = ["\t", ";", ",", "|"];
     cand.forEach(function (d) { var n = splitLine(lines[0], d).length; if (n > bestN && n > 1) { best = d; bestN = n; } });
     var notes = [], headers = splitLine(lines[0], best).map(function (h) { return h.trim(); });
     var rows = lines.slice(1).map(function (l) { return splitLine(l, best).map(function (c) { return c.trim(); }); });
-    // A minus sign copied from a PDF, Word or a web page is U+2212 (or an en dash): read it as "-" in a number cell.
-    var typoMinus = false;
-    rows = rows.map(function (r) { return r.map(function (c) { if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; return "-" + c.slice(1).trim(); } return c; }); });
-    var decComma = best === ";" || best === "\t" ? rows.some(function (r) { return r.some(function (c) { return /^-?\d+,\d+$/.test(c); }); }) : false;
+    // Only numeric columns are normalised; study and treatment identifiers are source text.
+    var numeric = numericColumns(headers, readingOf(text)), typoMinus = false, decComma = false;
+    // One clear decimal comma settles 1,250 in the same table, unless decimal points are used there too.
+    var cells = [].concat.apply([], rows.map(function (r) { return r.filter(function (c, j) { return numeric[j]; }); }));
+    var settled = best === ";" || (cells.some(function (c) { return /^[+\-\u2212\u2012\u2013]?\s*\d+,\d+$/.test(c) && !AMBIGUOUS.test(c.replace(/^[\u2212\u2012\u2013]\s*/, "-")); }) && !cells.some(function (c) { return /^[^\d]*\d*\.\d+$/.test(c); }));
+    rows = rows.map(function (r) { return r.map(function (c, j) {
+      if (!numeric[j]) return c;
+      if (/^[\u2212\u2012\u2013]\s*(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(c)) { typoMinus = true; c = "-" + c.slice(1).trim(); }
+      if ((best === ";" || best === "\t" || best === "") && /^[+-]?\d+,\d+$/.test(c) && (settled || !AMBIGUOUS.test(c))) { decComma = true; c = c.replace(",", "."); }
+      return c;
+    }); });
     if (typoMinus) notes.push("Typographic minus signs (\u2212) were read as ordinary minus signs.");
-    if (decComma) { notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points."); rows = rows.map(function (r) { return r.map(function (c) { return /^-?\d+,\d+$/.test(c) ? c.replace(",", ".") : c; }); }); }
+    if (decComma) notes.push("Decimal commas found (e.g. 0,25); they were read as decimal points.");
     // A row with a different number of fields than the header cannot be assigned to the columns (an unquoted
     // delimiter in a label, a decimal comma in a comma-separated table, a missing cell): it is never read with its
     // numbers shifted. Empty cells after the last column (a trailing delimiter) are not fields.
@@ -228,7 +274,7 @@
   }
   function badWidth(table) { var o = {}; (table.widthErrors || []).forEach(function (w) { o[w.row] = w; }); return o; }
   function norm(h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ""); }
-  function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim().replace(/%$/, ""); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+  function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim(); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- column roles ----------
   // Whole words only. "treat\\w*" and "int\\w*" used to match any word that starts so: "Intervention Mean" and "Treatment Mean" then
@@ -549,6 +595,8 @@
   function validate(table, det) {
     var f = [], m = det.mapping, type = det.type, rows = table.rows;
     function add(sev, code, msg, rowIdx) { f.push({ severity: sev, code: code, msg: msg, rows: rowIdx || [] }); }
+    var ambiguous = []; rows.forEach(function (r, i) { if (ambiguousComma(table, r)) ambiguous.push(i + 1); });
+    if (ambiguous.length) add("error", "DECIMAL_CONVENTION", DECIMAL_CHOICE, ambiguous);
     if (!type) { add("error", "UNDETECTED", det.reasons[0]); return f; }
     var lab = function (r, i) { return m.label !== undefined && r[m.label] ? r[m.label] : "row " + (i + 1); };
     var wide = badWidth(table), we = table.widthErrors || [];
@@ -622,7 +670,7 @@
     Object.keys(bad).forEach(function (role) { add("error", "NON_NUMERIC", "Column '" + table.headers[m[role]] + "' has missing or non-numeric values in row" + (bad[role].length > 1 ? "s " : " ") + bad[role].join(", ") + ". Those studies cannot be used.", bad[role]); });
     var pct = [];
     rows.forEach(function (r, i) { cols.forEach(function (role) { if (/%\s*$/.test(String(r[m[role]] || ""))) pct.push(i + 1); }); });
-    if (pct.length) add("warn", "PERCENT", "Some values end in '%'. Counts must be numbers of people, not percentages; check rows " + Array.from(new Set(pct)).join(", ") + ".", pct);
+    if (pct.length) add("error", "PERCENT", "Percent values cannot be used as counts. Confirm percent-to-count conversion under Columns and rows; excluded rows " + Array.from(new Set(pct)).join(", ") + ".", pct);
     function each(fn) { rows.forEach(function (r, i) { if (!wide[i + 1]) fn(r, i); }); }
     function g(r, role) { return num(r[m[role]]); }
     if (type === "binary" || type === "proportion" || type === "dta") {
@@ -703,8 +751,11 @@
     opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
     function g(r, role) { return num(r[m[role]]); }
     table.rows.forEach(function (r, i) {
-      if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1 }); return; }
-      var label = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), yi, vi, ok = true, extra = {};
+      if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1, reason: "Wrong number of fields." }); return; }
+      var label = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), yi, vi, ok = true, extra = {}, reason;
+      if (ambiguousComma(table, r)) { dropped.push({ label: label, row: i + 1, reason: DECIMAL_CHOICE }); return; }
+      var percent = Object.keys(m).some(function (role) { return !/^(label|effectid|treat|t1|t2|_also)$/.test(role) && /%\s*$/.test(String(r[m[role]] || "")); });
+      if (percent) { dropped.push({ label: label, row: i + 1, reason: "Percent input: confirm percent-to-count conversion under Columns and rows before analysis." }); return; }
       if (type === "binary") {
         measure = opts.measure || "OR"; scale = measure === "RD" ? "identity" : "log";
         var a = g(r, "ev1"), n1 = g(r, "n1"), c = g(r, "ev0"), n0 = g(r, "n0");
@@ -732,6 +783,7 @@
         if(det.derivedMeasure) measure=det.derivedMeasure;
         if (type === "effect-se") {
           var se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi"));
+          if (!(se > 0) || !isFinite(se)) reason = "Standard error must be finite and positive (or supply a positive variance).";
           if (ratio && !(est > 0)) ok = false;
           else if (!isFinite(est) || !(se > 0)) ok = false; else { yi = ratio ? Math.log(est) : est; vi = se * se; }
         } else {
@@ -742,7 +794,7 @@
         }
       } else ok = false;
       if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push(extra.pn === undefined ? { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null } : { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null, px: extra.px, pn: extra.pn }); // px, pn: events and total of a proportion, for the as-published panel
-      else dropped.push({ label: label, row: i + 1 });
+      else dropped.push({ label: label, row: i + 1, reason: reason || "Invalid or non-numeric inputs, or non-positive sampling variance." });
     });
     return { type: type, measure: measure, scale: scale, studies: studies, dropped: dropped };
   }
@@ -819,21 +871,27 @@
   function measureName(fx) { var m = fx.measure; return { HR: "hazard ratio",  OR: "odds ratio", RR: "risk ratio", RD: "risk difference", SMD: "standardised mean difference (Hedges' g)", MD: "mean difference", ZCOR: "correlation (via Fisher's z)", PLO: "proportion (via the logit)" }[m] || (m && /ratio/.test(m) ? "ratio" : m && /log/.test(m) ? "ratio" : "effect"); }
   // The usual figures, or more decimals for a narrow interval: an HR of 1.008 (1.003 to 1.013) read "1.01 (1.00 to 1.01)",
   // next to "the interval excludes 1". A width below 0.05 is shown with two figures.
-  function figures(lo, hi) {
+  function figures(lo, hi, nullV) {
     var width = Math.abs(hi - lo), dp = width > 1e-14 && width > 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)) && width < 0.05 ? Math.min(15, Math.ceil(-Math.log10(width)) + 1) : null;
-    return function (x) { if (dp === null || !isFinite(x)) return f(x); var t = x.toFixed(dp); return x !== 0 && Number(t) === 0 ? f(x) : t; /* a nonzero value never prints as 0.0000 or -0.0000 */ };
+    var g = function (x) { if (dp === null || !isFinite(x)) return f(x); var t = x.toFixed(dp); return x !== 0 && Number(t) === 0 ? f(x) : t; /* a nonzero value never prints as 0.0000 or -0.0000 */ };
+    // A limit that is strictly on one side of the null value must not be PRINTED as the null value (1.00 to 1.28 beside
+    // "excludes 1"): add decimals, up to 15, until neither limit rounds onto it.
+    if (typeof nullV === "number" && isFinite(lo) && isFinite(hi) && (lo > nullV || hi < nullV) && (Number(g(lo)) === nullV || Number(g(hi)) === nullV)) {
+      for (var d = (dp === null ? 3 : dp + 1); d <= 15; d++) { if (Number(lo.toFixed(d)) !== nullV && Number(hi.toFixed(d)) !== nullV) { dp = d; break; } }
+    }
+    return g;
   }
   // A prediction interval is shown with its OWN figures (the CI's width decides how many digits the CI needs, not the PI's),
   // and a limit that is not zero is never shown as 0.00: "-1.22 to 0.00" hid that the interval crossed zero.
-  function piText(pi, nullV) {
+  function piText(pi, nullV, noSuffix) {
     if (!pi || !isFinite(pi.lo) || !isFinite(pi.hi)) return "NA";
-    var g = figures(pi.lo, pi.hi), one = function (x) { var t = g(x); return x !== 0 && Number(t) === 0 ? x.toPrecision(2) : t; };
+    var g = figures(pi.lo, pi.hi, nullV === null ? undefined : nullV), one = function (x) { var t = g(x); return x !== 0 && Number(t) === 0 ? x.toPrecision(2) : t; };
     var t = one(pi.lo) + " to " + one(pi.hi);
-    if (nullV !== null && nullV !== undefined && pi.lo <= nullV && pi.hi >= nullV) t += " (includes " + nullV + ", no effect)";
+    if (!noSuffix && nullV !== null && nullV !== undefined && pi.lo <= nullV && pi.hi >= nullV) t += " (includes " + nullV + ", no effect)";
     return t;
   }
   function interpret(fx, an) {
-    var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, g = figures(S.lo, S.hi), out = [];
+    var ratio = fx.scale === "log", nullV = ratio ? 1 : fx.scale === "fisher" ? 0 : fx.scale === "logit" ? null : 0, name = measureName(fx), S = an.shown, g = figures(S.lo, S.hi, nullV === null ? undefined : nullV), out = [];
     var intro = "Across " + countText(fx.studies) + " the pooled " + name + " is " + g(S.est) + " (95% CI " + g(S.lo) + " to " + g(S.hi) + ").";
     out.push(intro);
     if (independenceText(fx.studies)) out.push(independenceText(fx.studies));
@@ -845,7 +903,7 @@
     }
     var i2 = an.I2, band = i2 < 30 ? "low" : i2 < 60 ? "moderate" : i2 < 75 ? "substantial" : "considerable";
     out.push("Between-study heterogeneity is " + band + " (I-squared " + f(i2, 0) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : f(an.tau2, 3)) + (an.k < 5 ? "; with so few studies these are very uncertain" : "") + ").");
-    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + piText(S.pi) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
+    if (an.shown.pi && nullV !== null) { var piEx = S.pi.lo > nullV || S.pi.hi < nullV; out.push("The 95% prediction interval, where the true effect in a new study would be expected to lie, is " + piText(S.pi, nullV, true) + (piEx ? ", which stays on one side of " + nullV + "." : ", which includes " + nullV + ": a new study could show no effect or an effect in the opposite direction.")); }
     else if (an.shown.pi) out.push("The 95% prediction interval is " + piText(S.pi) + ".");
     out.push("Statistical significance is not clinical importance: whether an effect of this size matters to patients depends on the outcome and on what difference is worth having, which this page cannot judge.");
     out.push("This describes an association in the pooled data; it does not by itself show cause, and it is only as reliable as the studies and the data entered.");

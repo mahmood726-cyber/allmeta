@@ -959,3 +959,14 @@ select:focus-visible, textarea:focus-visible, .filter-chip:focus-visible {
 /* and in the other chips it was 3.8:1, 3:1 in the last two: at least 4.5:1 for text of this size */
 .filter-chip:not(.is-active) .filter-chip-count { opacity: 0.75; }
 .filter-chip-set { opacity: 1; }
+
+/* One obvious front door: the primary route is large, the worked example sits beside it, the other ways in are plain links. */
+.front-door { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.route-primary { padding: 26px 30px; }
+.route-primary .route-title { font-size: 1.9rem; }
+.route-primary .route-copy { font-size: 1.02rem; }
+.route-example .route-title { font-size: 1.3rem; }
+.other-ways { grid-column: 1 / -1; margin: 0; font-size: 0.92rem; color: var(--muted); }
+.other-ways a { color: var(--accent-cool); font-weight: 600; display: inline-block; min-height: 24px; line-height: 24px; }
+.hint-inline { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+@media (max-width: 1024px) { .front-door { grid-template-columns: 1fr; } }

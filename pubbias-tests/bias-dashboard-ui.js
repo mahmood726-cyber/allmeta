@@ -5,10 +5,20 @@
   "use strict";
   var host = document.getElementById("alm-glance"); if (!host || !window.AlmBiasDashboard) return;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  function f(x, d) { return Number.isFinite(x) ? x.toFixed(d === undefined ? 3 : d) : "NA"; }
+  // Magnitude of the entered effects/SEs, set in inputs(): below 1e-12 of it a value is numerical residue.
+  var mag = 1;
+  function f(x, d) {
+    if (!Number.isFinite(x)) return "NA";
+    d = d === undefined ? 3 : d;
+    var s = x.toFixed(d);
+    if (+s !== 0) return s;
+    // rounds to zero: residue prints as an unsigned zero, a genuinely non-zero value with 2 significant figures
+    return (x === 0 || Math.abs(x) < 1e-12 * mag) ? (0).toFixed(d) : x.toPrecision(2);
+  }
   function inputs(res) {
     var rows = res.studies, binary = res.format === "binary", E = window.__almPubBiasEngine, P = window.AlmPubbiasPlus, C = window.AlmMaCore;
     var u = null;
+    mag = rows.reduce(function (m, r) { return Math.max(m, Math.abs(r.te), Math.abs(r.se)); }, 0) || 1;
     try { var fit = C.pool(rows.map(function (r) { return r.te; }), rows.map(function (r) { return r.se * r.se; }), { method: "REML" }); u = { est: fit.mu, lo: fit.ciLo, hi: fit.ciHi }; } catch (e) {}
     var pet = null, peese = null, cond = null;
     try { var p = P.pet(rows), q = P.peese(rows); if (p.status === "ok") pet = { est: p.values.est, p: p.values.p }; if (q.status === "ok") peese = { est: q.values.est, p: q.values.p };
