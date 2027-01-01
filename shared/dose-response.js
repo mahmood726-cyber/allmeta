@@ -944,6 +944,26 @@
     var chi2 = _quad(M, f); return { chi2: chi2, df: w, p: pchisqUpper(chi2, w) };
   }
 
+  // Scalar intercept-only REML has an exact solution for two studies or equal
+  // sampling variances. Work in dimensionless coefficient units: an absolute
+  // Psi start/stopping tolerance can otherwise dominate tiny or huge variances.
+  function scalarRemlClosedForm(ctx) {
+    var n = ctx.y.length;
+    if (ctx.k !== 1 || ctx.X[0][0].length !== 1 || n < 2) return null;
+    var v0 = ctx.S[0][0][0], equal = ctx.S.every(function (s) { return s[0][0] === v0; });
+    if (n !== 2 && !equal) return null;
+    var center = ctx.y[0][0], scale = 0;
+    ctx.y.forEach(function (y, i) { scale = Math.max(scale, Math.abs(y[0] - center), Math.sqrt(ctx.S[i][0][0])); });
+    var y = ctx.y.map(function (r) { return (r[0] - center) / scale; });
+    var v = ctx.S.map(function (s) { return (s[0][0] / scale) / scale; }), tau;
+    if (n === 2) tau = ((y[0] - y[1]) * (y[0] - y[1]) - v[0] - v[1]) / 2;
+    else {
+      var mean = y.reduce(function (a, b) { return a + b; }, 0) / n;
+      tau = y.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / (n - 1) - v[0];
+    }
+    return Math.max(0, tau) * scale * scale;
+  }
+
   function twoStage(S, q, method, useMod, polish) {
     var short = S.filter(function (s) { return s.nr.length < q; });
     if (short.length) throw new DRError("A two-stage fit needs at least " + q + " non-reference dose levels in every study; too few in: " +
@@ -965,24 +985,29 @@
       ctx.reml = method === "reml";
       var U0 = cholU(sumCross(ctx.X));
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
-      Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
-      // The fixed start 0.001 I is in units of the coefficients squared. With very small doses it can be so small
-      // against the sampling variances of every study that adding it is lost in rounding: the search in the doses'
-      // own units then fails or stops short by chance. Such a fit goes straight to the search on rescaled terms.
-      var rescue = Psi.some(function (r, j) { return 0.001 < SQRT_EPS * Math.min.apply(null, ctx.S.map(function (s) { return s[j][j]; })); });
-      if (!rescue) try {
-        for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
-        var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
-          psiToPar(Psi), 100, SQRT_EPS);
-        Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
-      } catch (e) {
-        // On very small or very large doses the search in the doses' own units can fail on rounding alone (a
-        // Cholesky error at a nearly singular Psi). The likelihood is still well defined, so the search is then
-        // made on rescaled dose terms (polishPsi), which does not depend on the unit of the dose.
-        if (!(e instanceof DRError)) throw e;
-        rescue = true; Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 0.001;
+      var exactTau = ctx.reml ? scalarRemlClosedForm(ctx) : null;
+      if (exactTau !== null) {
+        Psi = [[exactTau]]; logLik = loglik(ctx, Psi);
+      } else {
+        Psi = mz(q, q); for (var i = 0; i < q; i++) Psi[i][i] = 0.001;
+        // The fixed start 0.001 I is in units of the coefficients squared. With very small doses it can be so small
+        // against the sampling variances of every study that adding it is lost in rounding: the search in the doses'
+        // own units then fails or stops short by chance. Such a fit goes straight to the search on rescaled terms.
+        var rescue = Psi.some(function (r, j) { return 0.001 < SQRT_EPS * Math.min.apply(null, ctx.S.map(function (s) { return s[j][j]; })); });
+        if (!rescue) try {
+          for (var it = 0; it < 10; it++) Psi = rescaledStep(ctx, Psi);
+          var opt = vmmin(function (p) { return -loglik(ctx, parToPsi(p, q)); }, function (p) { return llGrad(ctx, p).map(function (v) { return -v; }); },
+            psiToPar(Psi), 100, SQRT_EPS);
+          Psi = parToPsi(opt.x, q); logLik = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+        } catch (e) {
+          // On very small or very large doses the search in the doses' own units can fail on rounding alone (a
+          // Cholesky error at a nearly singular Psi). The likelihood is still well defined, so the search is then
+          // made on rescaled dose terms (polishPsi), which does not depend on the unit of the dose.
+          if (!(e instanceof DRError)) throw e;
+          rescue = true; Psi = mz(q, q); for (var i0 = 0; i0 < q; i0++) Psi[i0][i0] = 0.001;
+        }
+        if (polish || rescue) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts; }
       }
-      if (polish || rescue) { var pol = polishPsi(ctx, Psi, colScale(S, q), polish === "quick" ? false : polish); Psi = pol.Psi; logLik = pol.logLik; converged = true; niter += pol.iter; var polGrad = pol.grad, polStarts = pol.starts; }
     }
     g = glsfit(ctx.X, ctx.y, Psi ? sigmas(ctx, Psi) : ctx.S);
     var vcov = vcovFromR(g.R), coef = g.coef;

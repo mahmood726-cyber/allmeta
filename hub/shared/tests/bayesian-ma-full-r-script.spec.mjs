@@ -85,6 +85,8 @@ test('the R buttons do not empty the optional comparisons panel either', async (
   await open(page);
   await page.locator('#b2-panel summary').click();
   await page.click('#b2-run');
+  // The chart's download bar is added just after the chart is drawn; wait for it so that both readings include it.
+  await page.waitForSelector('#b2-result .alm-xbar');
   const before = await page.locator('#b2-result').textContent();
   expect(before.length).toBeGreaterThan(20);
   expect(before).not.toContain('Inputs changed');

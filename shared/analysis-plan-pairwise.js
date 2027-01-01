@@ -195,7 +195,7 @@
     id: "measures", group: "Does the answer depend on one choice or one study?", title: "Other effect measures", what: "The same data as odds ratio, risk ratio and risk difference (or standardised and plain mean difference).",
     advice: function (d) { return d.k < 2 || (d.type !== "binary" && d.type !== "continuous") ? { state: "no", why: d.k < 2 ? "Needs at least two usable studies." : "Only possible when the numbers of each arm are given." } : { state: d.type === "binary" ? "on" : "off", why: d.type === "binary" ? "Relative and absolute effects can look different; both are worth reporting." : "The plain mean difference only makes sense if every study used the same scale." }; },
     run: function (c) {
-      var o = c.get("main"), n = {}, rows = (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).map(function (m) { var fx = A().toEffects(c.table, c.det, { measure: m }), f = pool(fx.studies.map(function (s) { return s.yi; }), fx.studies.map(function (s) { return s.vi; }), o), s = U.side(f, fx.scale); nums(m + " ", f, n);
+      var o = c.get("main"), n = {}, rows = (c.det.type === "binary" ? ["OR", "RR", "RD"] : ["SMD", "MD"]).map(function (m) { var fx = A().toEffects(c.table, c.det, { measure: m }), noInfo = A().uninformative(fx); if (noInfo) throw new RangeError(noInfo); var f = pool(fx.studies.map(function (s) { return s.yi; }), fx.studies.map(function (s) { return s.vi; }), o), s = U.side(f, fx.scale); nums(m + " ", f, n);
         return [({ OR: "Odds ratio", RR: "Risk ratio", RD: "Risk difference", SMD: "Standardised mean difference", MD: "Mean difference" })[m], U.ci(f, fx.scale), s === 0 ? "includes no effect" : "excludes no effect", o.model === "common" ? "" : fmt(f.I2, 0) + "%", s]; });
       var same = rows.every(function (r) { return r[4] === rows[0][4]; }); rows = rows.map(function (r) { return r.slice(0, 4); });
       return { nums: n, warn: aside(c), head: ["Measure", "Pooled (95% interval)", "", "I-squared"], rows: rows, say: [same ? "All measures lead to the same conclusion." : "The measures do not all lead to the same conclusion."] };
@@ -317,7 +317,14 @@
     text: function (o, c) { return "Random-effects meta-regression on " + m.name + " (" + spread(c) + ", " + (o.test === "hk" ? "Knapp-Hartung" : "Wald") + " intervals)."; } }; }
 
   var fixed = [main, rare, bayes, het];
-  function expand(d) { return fixed.concat(d.moderators.map(function (m) { return m.kind === "number" ? metareg(m) : subgroup(m); }), [loo, models, measures, cumulative, asym, sel, pet, tf]); }
+  // Every plan entry point uses the same relative-information guard as the quick analysis.
+  function guarded(a) {
+    return Object.assign({}, a, { run: function (c, o) {
+      var noInfo = A().uninformative(c.fx); if (noInfo) throw new RangeError(noInfo);
+      return a.run(c, o);
+    } });
+  }
+  function expand(d) { return fixed.concat(d.moderators.map(function (m) { return m.kind === "number" ? metareg(m) : subgroup(m); }), [loo, models, measures, cumulative, asym, sel, pet, tf]).map(guarded); }
 
   // ---------- R prelude ----------
   function prelude(c) {
@@ -334,7 +341,7 @@
   }
 
   P.register(["binary", "continuous", "effect-se", "effect-ci", "correlation", "proportion"], {
-    design: design, context: context, expand: expand, analyses: fixed, primaryIds: ["main", "rare", "bayes"],
+    design: design, context: context, expand: expand, analyses: fixed.map(guarded), primaryIds: ["main", "rare", "bayes"],
     primary: function (d) { return d.type === "binary" && d.zeroShare >= 0.25 ? { id: "rare", why: "Many studies have an empty cell, so the analysis that adds nothing to the counts is taken as the main one." } : { id: "main", why: "" }; },
     r: { packages: ["metafor"], prelude: prelude }
   });

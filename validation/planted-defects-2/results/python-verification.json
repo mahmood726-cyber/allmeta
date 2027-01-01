@@ -1,0 +1,1485 @@
+{
+  "date": "2026-12-29",
+  "commit": "d9ccb52b7fa4f67071043eff0d71d026d485ae79",
+  "python": "3.13.13",
+  "node": "v24.15.0",
+  "environment": {
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUTF8": "1"
+  },
+  "execution": "Serial: one pytest process and test file/selection at a time; no xdist or auto-loaded plugins. Each mutant is produced by the exact-site block extracted from batch 2 mutate.mjs, syntax-checked by vm.Script, temporarily planted for Python source readers, and loaded by Node through unchanged batch 2 redirect.cjs. Original bytes restored in finally after every invocation. Canonical hash checks use the same LF normalization as mutate.mjs/verify.mjs; raw hashes additionally prove byte identity.",
+  "machinerySha256": {
+    "mutate.mjs": "c1e8706dad7e9daaf34caf26526fc11f4608aa28fb3f4772b0c62533c88f9968",
+    "verify.mjs": "33a7920b071cc3f88e02d6e3f433cd8a8979f10f42430d3145f94939482b2488",
+    "redirect.cjs": "6328c0074cc0375dcefbba5a8feeb83997fe4bf83d2fcd6c2fc90763a8faadf7",
+    "mutants.json": "c57ebc2b597ecd320d1d5f2b217354dffe46161a9425faaa73d136a241787e03"
+  },
+  "initialSurvivors": 24,
+  "mutantRuns": 29,
+  "originalTests": 73,
+  "mutantTestExecutions": 221,
+  "notRun": [
+    {
+      "test": "webr-validator/tests/test_refused_input_handoff.py::test_refused_input_opens_no_validator[cross-design-5]",
+      "reason": "playwright-core is not a loadable Node package at the fixture's configured path; the unmutated refusal baseline failed with MODULE_NOT_FOUND before browser startup. Both cases share that harness; no dependency was installed."
+    },
+    {
+      "test": "webr-validator/tests/test_refused_input_handoff.py::test_valid_input_opens_the_validator_with_the_page_studies[cross-design]",
+      "reason": "playwright-core is not a loadable Node package at the fixture's configured path; the unmutated refusal baseline failed with MODULE_NOT_FOUND before browser startup. Both cases share that harness; no dependency was installed."
+    }
+  ],
+  "excludedAttempts": [
+    {
+      "reason": "Initial preflight rejected cross-network source-hash drift. It has zero initial survivors; no archived mutations were planted there and its Node records were not refreshed."
+    },
+    {
+      "reason": "Initial NMI M01 instrumentation attempt could not load the preload because NODE_OPTIONS stripped Windows backslashes. Missing source trace rejected all failures. Scratch adapter changed the preload path to forward slashes and reran the complete NMI page; none of the failed attempt contributes a kill."
+    },
+    {
+      "reason": "playwright-core is not a loadable Node package at the fixture's configured path; the unmutated refusal baseline failed with MODULE_NOT_FOUND before browser startup. Both cases share that harness; no dependency was installed.",
+      "log": ".codex-scratch/fxD5/runs/cross-design/browser-baseline/webr-validator_tests_test_refused_input_handoff__test_refused_input_opens_no_validator[cross-design-5].log",
+      "logSha256": "eaf59fc268147683577da81345c317a62fbc9ce1c1cbd173b705f4f851951308",
+      "sourceRestoredByteForByte": true
+    }
+  ],
+  "discovery": {
+    "searches": [
+      "rg --no-ignore -l -i nmi|multi.outcome.nma|cross.network|living.rob.pool|everything.model|cross.design tests -g *.py",
+      "git grep -l -i -E nmi|multi.outcome.nma|cross.network|living.rob.pool|everything.model|cross.design -- *.py",
+      "git grep -n -E nmi.js|multi-outcome-nma.js|cross-network-synthesis.js|living-rob-pool.js|everything-model.js|cross-design.js -- *.py",
+      "git grep glob/rglob/iterdir in tracked Python tests to check indirect discovery"
+    ],
+    "engineReaders": "tests/test_nmi.py and the other five engine-named files invoke Node require on the exact shared source. Achana citation tests directly read the mutated multi-outcome-nma.js and scan tracked working-tree text with git grep. Only the two selected BCG cases in test_real_data_calibration.py load these engines; its remaining cases use other engines.",
+    "pageOnlyReaders": [
+      "webr-validator/tests/test_estimator_handoff.py",
+      "webr-validator/tests/test_user_path.py",
+      "tests/test_aria_labels.py",
+      "tests/test_offline_compliance.py"
+    ],
+    "pageOnlyReason": "These read unchanged HTML script tags, handoff text or accessibility/resource attributes; they neither evaluate nor read the mutated external shared engine bytes. Not used as mutation evidence.",
+    "otherMatches": "test_app_flow.py, test_citation.py, test_hero_examples.py and test_method_finder.py test catalogues/data/metadata without importing these engines; README generator/encoding guards read README files. nma-pro-v2 cross-design tests exercise a different inline implementation. Registry-survival minmin and NMA dose unminified matches are lexical false positives. Non-test scripts are not pytest coverage."
+  },
+  "pages": [
+    {
+      "page": "nmi",
+      "source": "shared/nmi.js",
+      "sourceRawSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+      "sourceNormalizedSha256": "5360a9e31199846fd476e042afd3a4a6192705d493f5143daa6be9a5b369bebb",
+      "archivedSourceNormalizedSha256": "5360a9e31199846fd476e042afd3a4a6192705d493f5143daa6be9a5b369bebb",
+      "sourceMatchesArchive": true,
+      "selections": [
+        "tests/test_nmi.py"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_nmi.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_nmi.py"
+          ],
+          "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+          "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+          "exitCode": 0,
+          "logSha256": "97b2b90f6d5529b7de109c9ad01eb6abe531d839113b2f26b0ec06ca2b465631",
+          "log": ".codex-scratch/fxD5/runs/nmi/baseline/tests_test_nmi.log",
+          "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+          "seconds": 2.841,
+          "passed": 9,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "nodeGap": true,
+          "sha256": "737b69b3a27a2277d5a40bd974f319d2506d022195d4d276e15ff3a499dd7a78",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "737b69b3a27a2277d5a40bd974f319d2506d022195d4d276e15ff3a499dd7a78",
+              "exitCode": 0,
+              "logSha256": "c13fda3d79d3846ba63f3ae04a80c6a409e784ebc25ffe064a001ca3e1bdc73e",
+              "log": ".codex-scratch/fxD5/runs/nmi/M01/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.794,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M03",
+          "nodeGap": true,
+          "sha256": "412a59efa6a460b57b16226cafbf903c351e09b1278caedb32fa31921e238808",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "412a59efa6a460b57b16226cafbf903c351e09b1278caedb32fa31921e238808",
+              "exitCode": 0,
+              "logSha256": "22e467f007ec89285dd42487eac6823bed70e190e3291c803e0a719a3e219eea",
+              "log": ".codex-scratch/fxD5/runs/nmi/M03/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.702,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M06",
+          "nodeGap": true,
+          "sha256": "01dde253e1a298cacba398063319c9b59c5f7deccd3bb73a9772d663550617e9",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "01dde253e1a298cacba398063319c9b59c5f7deccd3bb73a9772d663550617e9",
+              "exitCode": 0,
+              "logSha256": "add9a001fc514aa01b0169aea63f62dcbee1e63239f92198e8ff71b4c3ad5cb8",
+              "log": ".codex-scratch/fxD5/runs/nmi/M06/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.795,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M18",
+          "nodeGap": true,
+          "sha256": "ca12b7384a84beb35125b4c6373aa53b510a350e4e92ed6574c9351207c4509f",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "ca12b7384a84beb35125b4c6373aa53b510a350e4e92ed6574c9351207c4509f",
+              "exitCode": 0,
+              "logSha256": "6de4bbfcfd95e1980d4eef29f431d18fa766e64486891470a0763cb125ea65fb",
+              "log": ".codex-scratch/fxD5/runs/nmi/M18/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.806,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M19",
+          "nodeGap": true,
+          "sha256": "7f13800c0badbe06f4d3c08eeceaf365fcfe9e109de3f93daeb018688f5a8d00",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "7f13800c0badbe06f4d3c08eeceaf365fcfe9e109de3f93daeb018688f5a8d00",
+              "exitCode": 0,
+              "logSha256": "4cc488d47ca3edf0a04a40a780797621315f073361ba1c5a51681047eb2c4295",
+              "log": ".codex-scratch/fxD5/runs/nmi/M19/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 3.217,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M20",
+          "nodeGap": true,
+          "sha256": "b5414ece2a98262110fd5e367f62ecd98fb327342ac383134fae6a5e9842111e",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "b5414ece2a98262110fd5e367f62ecd98fb327342ac383134fae6a5e9842111e",
+              "exitCode": 0,
+              "logSha256": "8391a881a53435d1c3ee91affc5cc50df535e3c0e790a1633cbdb4f9565c88d3",
+              "log": ".codex-scratch/fxD5/runs/nmi/M20/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.666,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M21",
+          "nodeGap": true,
+          "sha256": "4e206a49d7a627b918fa1dc71579a956eb8565f071a61c1eb58b2d673c883345",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "4e206a49d7a627b918fa1dc71579a956eb8565f071a61c1eb58b2d673c883345",
+              "exitCode": 0,
+              "logSha256": "1b04befe8281193524b50a90673551dd6d02461654d84ec272f9693170eb08ee",
+              "log": ".codex-scratch/fxD5/runs/nmi/M21/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.713,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M26",
+          "nodeGap": true,
+          "sha256": "352255fd382eedac38e53a8e0256d61aa96555bd9b955955e31c372dc4de631a",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "352255fd382eedac38e53a8e0256d61aa96555bd9b955955e31c372dc4de631a",
+              "exitCode": 0,
+              "logSha256": "1b04befe8281193524b50a90673551dd6d02461654d84ec272f9693170eb08ee",
+              "log": ".codex-scratch/fxD5/runs/nmi/M26/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.718,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M27",
+          "nodeGap": true,
+          "sha256": "ebdbbb4d403ebb43555420576b436313d9258bf640597806ed27c5b550d288da",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "ebdbbb4d403ebb43555420576b436313d9258bf640597806ed27c5b550d288da",
+              "exitCode": 0,
+              "logSha256": "a4858cd666fcaf6051688c06940cf5d90a5d538149e632211ae9152765f260e3",
+              "log": ".codex-scratch/fxD5/runs/nmi/M27/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.667,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M28",
+          "nodeGap": true,
+          "sha256": "82da220368b144a9a50d9885f912505adc9ea9d10abd84771f3a3c7ba4b37452",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "82da220368b144a9a50d9885f912505adc9ea9d10abd84771f3a3c7ba4b37452",
+              "exitCode": 0,
+              "logSha256": "ea952634abf0f4608a4393501665761808408e58113b3feffb484377d1d0e5ec",
+              "log": ".codex-scratch/fxD5/runs/nmi/M28/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.799,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M29",
+          "nodeGap": true,
+          "sha256": "cab93a9c76cebd944d302df7f25f624f582f9e1a6a249b6ed7b1586183ae8791",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "cab93a9c76cebd944d302df7f25f624f582f9e1a6a249b6ed7b1586183ae8791",
+              "exitCode": 0,
+              "logSha256": "f5b4cd5b9f82ff9ba586546959f34d194d459cde527d2f4b173471a8c8fc270f",
+              "log": ".codex-scratch/fxD5/runs/nmi/M29/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 2.777,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        },
+        {
+          "id": "M30",
+          "nodeGap": true,
+          "sha256": "f40609883702605f969838a3ff778c9ee74fd9084028a38b34af7379549411cb",
+          "runs": [
+            {
+              "selection": "tests/test_nmi.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_nmi.py"
+              ],
+              "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+              "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "plantedSha256": "f40609883702605f969838a3ff778c9ee74fd9084028a38b34af7379549411cb",
+              "exitCode": 0,
+              "logSha256": "e82750e56049779c6d53126c2764ef05706b02f15a68ade8d1f18aa1cf4993f5",
+              "log": ".codex-scratch/fxD5/runs/nmi/M30/tests_test_nmi.log",
+              "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+              "seconds": 3.065,
+              "passed": 9,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 14
+            }
+          ]
+        }
+      ],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_nmi.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_nmi.py"
+          ],
+          "testSha256": "39e0f803ac5b13f1b94a6eca94127fa9b61b427dda61db0e0ac2298502c33bbd",
+          "sourceBeforeSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+          "exitCode": 0,
+          "logSha256": "f1b79d5ce971a2bed481baef112861bcaed657d951cbcae2e29ccdfec362727b",
+          "log": ".codex-scratch/fxD5/runs/nmi/restored-baseline/tests_test_nmi.log",
+          "sourceAfterSha256": "77a5b25b01f5c52b7bde9837392d3dbd31d98abff43dbcdede8447496653c388",
+          "seconds": 3.016,
+          "passed": 9,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    },
+    {
+      "page": "multi-outcome-nma",
+      "source": "shared/multi-outcome-nma.js",
+      "sourceRawSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+      "sourceNormalizedSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "archivedSourceNormalizedSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+      "sourceMatchesArchive": true,
+      "selections": [
+        "tests/test_multi_outcome_nma.py",
+        "tests/test_achana2014_citation.py"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_multi_outcome_nma.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_multi_outcome_nma.py"
+          ],
+          "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+          "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "exitCode": 0,
+          "logSha256": "7cc8ef03dccd0c5994644673f2d27baa479c8aea022902a542294e8296c3eb56",
+          "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/baseline/tests_test_multi_outcome_nma.log",
+          "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "seconds": 1.564,
+          "passed": 5,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_achana2014_citation.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_achana2014_citation.py"
+          ],
+          "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+          "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "exitCode": 0,
+          "logSha256": "8de84ac955ace913f0630fa2efe4fc394fa4b99c6fd2079b5ec5bacb643081a7",
+          "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/baseline/tests_test_achana2014_citation.log",
+          "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "seconds": 4.029,
+          "passed": 4,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M03",
+          "nodeGap": false,
+          "sha256": "5c62d10d9ce22ae7a2b6c265dec4fc7559c3a8c2bdccf3430169fde06ea90539",
+          "runs": [
+            {
+              "selection": "tests/test_multi_outcome_nma.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_multi_outcome_nma.py"
+              ],
+              "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "5c62d10d9ce22ae7a2b6c265dec4fc7559c3a8c2bdccf3430169fde06ea90539",
+              "exitCode": 0,
+              "logSha256": "7cc8ef03dccd0c5994644673f2d27baa479c8aea022902a542294e8296c3eb56",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M03/tests_test_multi_outcome_nma.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 1.579,
+              "passed": 5,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 5
+            },
+            {
+              "selection": "tests/test_achana2014_citation.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_achana2014_citation.py"
+              ],
+              "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "5c62d10d9ce22ae7a2b6c265dec4fc7559c3a8c2bdccf3430169fde06ea90539",
+              "exitCode": 0,
+              "logSha256": "4c438dec81f8b69c9cd8e1917b29fb580478a8c6b6a9d3f66bd4279882429c38",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M03/tests_test_achana2014_citation.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 2.787,
+              "passed": 4,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 0,
+              "sourceReadMethod": "Path.read_text and git grep on temporarily planted working-tree bytes"
+            }
+          ]
+        },
+        {
+          "id": "M27",
+          "nodeGap": false,
+          "sha256": "32164c89b1fe93ced6902166464c2347c840668a885fb35ee1c2a957088798e4",
+          "runs": [
+            {
+              "selection": "tests/test_multi_outcome_nma.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_multi_outcome_nma.py"
+              ],
+              "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "32164c89b1fe93ced6902166464c2347c840668a885fb35ee1c2a957088798e4",
+              "exitCode": 0,
+              "logSha256": "046123a3217c18fffd22aede456fe67f4713e5db96d57fb3ef1ca8d9d9b40e9b",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M27/tests_test_multi_outcome_nma.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 1.748,
+              "passed": 5,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 5
+            },
+            {
+              "selection": "tests/test_achana2014_citation.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_achana2014_citation.py"
+              ],
+              "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "32164c89b1fe93ced6902166464c2347c840668a885fb35ee1c2a957088798e4",
+              "exitCode": 0,
+              "logSha256": "5e650aeb063699232292ed682d58e4f20b464082116321e422eaf92cebac4b08",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M27/tests_test_achana2014_citation.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 3.276,
+              "passed": 4,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 0,
+              "sourceReadMethod": "Path.read_text and git grep on temporarily planted working-tree bytes"
+            }
+          ]
+        },
+        {
+          "id": "M29",
+          "nodeGap": true,
+          "sha256": "0a8026a52b00ffd313be4317f3ec5ff59741c885efb8e15a5ce8d8e8987274dd",
+          "runs": [
+            {
+              "selection": "tests/test_multi_outcome_nma.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_multi_outcome_nma.py"
+              ],
+              "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "0a8026a52b00ffd313be4317f3ec5ff59741c885efb8e15a5ce8d8e8987274dd",
+              "exitCode": 0,
+              "logSha256": "2cca5018f18703110d1bb3ad4800dfd7e83b2a1947021ef9742b62c4bd8cf961",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M29/tests_test_multi_outcome_nma.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 1.721,
+              "passed": 5,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 5
+            },
+            {
+              "selection": "tests/test_achana2014_citation.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_achana2014_citation.py"
+              ],
+              "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "0a8026a52b00ffd313be4317f3ec5ff59741c885efb8e15a5ce8d8e8987274dd",
+              "exitCode": 0,
+              "logSha256": "1a599bdb63216464a8b502322d787f1600e8a42934a303aee93e7b4fc8299284",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M29/tests_test_achana2014_citation.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 2.773,
+              "passed": 4,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 0,
+              "sourceReadMethod": "Path.read_text and git grep on temporarily planted working-tree bytes"
+            }
+          ]
+        },
+        {
+          "id": "M30",
+          "nodeGap": true,
+          "sha256": "e0cfd4736a16383ef360786625fc858689681d3099102ff316845774628ea65c",
+          "runs": [
+            {
+              "selection": "tests/test_multi_outcome_nma.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_multi_outcome_nma.py"
+              ],
+              "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "e0cfd4736a16383ef360786625fc858689681d3099102ff316845774628ea65c",
+              "exitCode": 0,
+              "logSha256": "5eb0643d5751b71df21233f1fbaad10fd280f72863c50f87e567ab1c38478db0",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M30/tests_test_multi_outcome_nma.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 1.555,
+              "passed": 5,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 5
+            },
+            {
+              "selection": "tests/test_achana2014_citation.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_achana2014_citation.py"
+              ],
+              "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+              "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "plantedSha256": "e0cfd4736a16383ef360786625fc858689681d3099102ff316845774628ea65c",
+              "exitCode": 0,
+              "logSha256": "88793c3b24a5844d6f2967bd3d8efbca08d6c0c1f4264c98d471d0e588164d00",
+              "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/M30/tests_test_achana2014_citation.log",
+              "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+              "seconds": 2.831,
+              "passed": 4,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 0,
+              "sourceReadMethod": "Path.read_text and git grep on temporarily planted working-tree bytes"
+            }
+          ]
+        }
+      ],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_multi_outcome_nma.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_multi_outcome_nma.py"
+          ],
+          "testSha256": "5ffea7d47e08d30524ef61bf8641f53631d3e0f7dab4e0e07d66dfb2614b4262",
+          "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "exitCode": 0,
+          "logSha256": "c9adfa7407c9a8f383562654f156a27ac65b49c1cb611929a2df1f487049a5cf",
+          "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/restored-baseline/tests_test_multi_outcome_nma.log",
+          "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "seconds": 1.747,
+          "passed": 5,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_achana2014_citation.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_achana2014_citation.py"
+          ],
+          "testSha256": "b4e1a196d3d65430ee88a2b3759651b22f63ba4ac779f15728c40f245eb99c0c",
+          "sourceBeforeSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "exitCode": 0,
+          "logSha256": "2e836794da387decd62e32d2b043fabfc39d9a1e6d482dee124be589135c4133",
+          "log": ".codex-scratch/fxD5/runs/multi-outcome-nma/restored-baseline/tests_test_achana2014_citation.log",
+          "sourceAfterSha256": "0d6a7c5eff25ea0b45af077e06560407e5dd62491f552e5bd626b4a8c2c4bb23",
+          "seconds": 3.234,
+          "passed": 4,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    },
+    {
+      "page": "cross-network",
+      "source": "shared/cross-network-synthesis.js",
+      "sourceRawSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+      "sourceNormalizedSha256": "c72757149565436cc40a007e1025b07cbf128e23f5293550bc710dada3d6e31c",
+      "archivedSourceNormalizedSha256": "47c87813e8546db4fa6040a8ebcf437f9e9729d5d7dcad7ef62f6d36d03c16c3",
+      "sourceMatchesArchive": false,
+      "selections": [
+        "tests/test_cross_network_synthesis.py",
+        "tests/test_real_data_calibration.py::test_bcg_cross_network_synthesis_anchor"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_cross_network_synthesis.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_cross_network_synthesis.py"
+          ],
+          "testSha256": "19dfa9d12e6917a8fa8279a3df26949c7f9ac16b0a735c83fc67655252623482",
+          "sourceBeforeSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "exitCode": 0,
+          "logSha256": "46ab37541177719373478cf4a9e0a9107c3cfa15f051afe7ea53b5cc38760f0e",
+          "log": ".codex-scratch/fxD5/runs/cross-network/baseline/tests_test_cross_network_synthesis.log",
+          "sourceAfterSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "seconds": 1.946,
+          "passed": 5,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_real_data_calibration.py::test_bcg_cross_network_synthesis_anchor",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_real_data_calibration.py::test_bcg_cross_network_synthesis_anchor"
+          ],
+          "testSha256": "79561b99636adfa07bc509542580c649b278c978398b4572d3b9f623cc5be33c",
+          "sourceBeforeSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "exitCode": 0,
+          "logSha256": "1b6d285e9bf8c2d7876becb3febd98832a4a060079ff2e22611ccc00af141ee5",
+          "log": ".codex-scratch/fxD5/runs/cross-network/baseline/tests_test_real_data_calibration__test_bcg_cross_network_synthesis_anchor.log",
+          "sourceAfterSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "seconds": 1.14,
+          "passed": 1,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_cross_network_synthesis.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_cross_network_synthesis.py"
+          ],
+          "testSha256": "19dfa9d12e6917a8fa8279a3df26949c7f9ac16b0a735c83fc67655252623482",
+          "sourceBeforeSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "exitCode": 0,
+          "logSha256": "7cc8ef03dccd0c5994644673f2d27baa479c8aea022902a542294e8296c3eb56",
+          "log": ".codex-scratch/fxD5/runs/cross-network/restored-baseline/tests_test_cross_network_synthesis.log",
+          "sourceAfterSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "seconds": 1.566,
+          "passed": 5,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_real_data_calibration.py::test_bcg_cross_network_synthesis_anchor",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_real_data_calibration.py::test_bcg_cross_network_synthesis_anchor"
+          ],
+          "testSha256": "79561b99636adfa07bc509542580c649b278c978398b4572d3b9f623cc5be33c",
+          "sourceBeforeSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "exitCode": 0,
+          "logSha256": "1b6d285e9bf8c2d7876becb3febd98832a4a060079ff2e22611ccc00af141ee5",
+          "log": ".codex-scratch/fxD5/runs/cross-network/restored-baseline/tests_test_real_data_calibration__test_bcg_cross_network_synthesis_anchor.log",
+          "sourceAfterSha256": "68ad3b7a4a74b8d161551a36039578b90efa97afa3561e582213550a4650c738",
+          "seconds": 1.176,
+          "passed": 1,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    },
+    {
+      "page": "living-rob-pool",
+      "source": "shared/living-rob-pool.js",
+      "sourceRawSha256": "bc32d0dfe958abbf0892fcd7f49dbf2d083e08013e08fb8546e1a97a21d59dc4",
+      "sourceNormalizedSha256": "8bdc9eddd606b6f61914192f61396f3e74ad16f81d9625d73e85b8519f23a5ef",
+      "archivedSourceNormalizedSha256": "8bdc9eddd606b6f61914192f61396f3e74ad16f81d9625d73e85b8519f23a5ef",
+      "sourceMatchesArchive": true,
+      "selections": [
+        "tests/test_living_rob_pool.py"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_living_rob_pool.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_living_rob_pool.py"
+          ],
+          "testSha256": "7569167d70d017185d7c7a1c48d4ffa46a279225f6570b934885d10046b1fa29",
+          "sourceBeforeSha256": "bc32d0dfe958abbf0892fcd7f49dbf2d083e08013e08fb8546e1a97a21d59dc4",
+          "exitCode": 0,
+          "logSha256": "03722276a179732bc2194b63baa136b2fa622680bb443f04e556229a1e165a6a",
+          "log": ".codex-scratch/fxD5/runs/living-rob-pool/baseline/tests_test_living_rob_pool.log",
+          "sourceAfterSha256": "bc32d0dfe958abbf0892fcd7f49dbf2d083e08013e08fb8546e1a97a21d59dc4",
+          "seconds": 1.926,
+          "passed": 8,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_living_rob_pool.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_living_rob_pool.py"
+          ],
+          "testSha256": "7569167d70d017185d7c7a1c48d4ffa46a279225f6570b934885d10046b1fa29",
+          "sourceBeforeSha256": "bc32d0dfe958abbf0892fcd7f49dbf2d083e08013e08fb8546e1a97a21d59dc4",
+          "exitCode": 0,
+          "logSha256": "79314ab626fb990c9786cfe2a95a99b891f587ebe01dfad344d308f939e9841b",
+          "log": ".codex-scratch/fxD5/runs/living-rob-pool/restored-baseline/tests_test_living_rob_pool.log",
+          "sourceAfterSha256": "bc32d0dfe958abbf0892fcd7f49dbf2d083e08013e08fb8546e1a97a21d59dc4",
+          "seconds": 1.964,
+          "passed": 8,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    },
+    {
+      "page": "everything-model",
+      "source": "shared/everything-model.js",
+      "sourceRawSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+      "sourceNormalizedSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "archivedSourceNormalizedSha256": "c59c615b68eb327c4c5a5ef5901be20d990d19acc8f69bcdc014aad3d73e8c77",
+      "sourceMatchesArchive": true,
+      "selections": [
+        "tests/test_everything_model.py"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_everything_model.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_everything_model.py"
+          ],
+          "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+          "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+          "exitCode": 0,
+          "logSha256": "a7aa2c588962644b82d9200a4b13490acfa1ff2f2a4457fcece7c7a37a8eef7a",
+          "log": ".codex-scratch/fxD5/runs/everything-model/baseline/tests_test_everything_model.log",
+          "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+          "seconds": 1.69,
+          "passed": 6,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M11",
+          "nodeGap": false,
+          "sha256": "5f71e0506fd6402615c5eaf2bc152379b5f599cd5f68839091aefde09fad5866",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "5f71e0506fd6402615c5eaf2bc152379b5f599cd5f68839091aefde09fad5866",
+              "exitCode": 0,
+              "logSha256": "41b1dc5f3deb07d680f1286401ad84cdc771227c15e1660c09c6be87f874ca8a",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M11/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.743,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M16",
+          "nodeGap": false,
+          "sha256": "2ac31819928d495e0d710e4dd7b6209954daa17dc7525939032766cf2fb52390",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "2ac31819928d495e0d710e4dd7b6209954daa17dc7525939032766cf2fb52390",
+              "exitCode": 0,
+              "logSha256": "073c5ccf94c522c62cd6007860022758549f02d8bbd7f6583ba9f15269c230c7",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M16/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.675,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M23",
+          "nodeGap": false,
+          "sha256": "72b22cf2823a9795da04dfba2f904c648875741b4a626f35372512b6bb2344db",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "72b22cf2823a9795da04dfba2f904c648875741b4a626f35372512b6bb2344db",
+              "exitCode": 0,
+              "logSha256": "7cdd5f55905ae2ebf8e9839e1da9f6982d6c50df704c82d6c31282ddc98a0f79",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M23/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.812,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M24",
+          "nodeGap": false,
+          "sha256": "ca782629543e8eea9b3cfa9cb1ceedbefc49bc98575d3b4338ee99c46f1bea64",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "ca782629543e8eea9b3cfa9cb1ceedbefc49bc98575d3b4338ee99c46f1bea64",
+              "exitCode": 0,
+              "logSha256": "4a6b2d4a45741e444ac589594fd977fbd82c06672bad60e29890c6eb6bd3c835",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M24/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.719,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M25",
+          "nodeGap": false,
+          "sha256": "f53ffe5f6e5cdbe977f32f2b70bd4507677daadda9357c1b2a40b6a9bbd491d8",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "f53ffe5f6e5cdbe977f32f2b70bd4507677daadda9357c1b2a40b6a9bbd491d8",
+              "exitCode": 0,
+              "logSha256": "847bd4cd08a3b5ee2a51fa0a260ac5d2c73b5db7fdf099974ebf700b1cae1e39",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M25/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.769,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M27",
+          "nodeGap": false,
+          "sha256": "1b9f7632ce67b476e150c36a68d1aeda01b304299bdc0daad905798be71beb18",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "1b9f7632ce67b476e150c36a68d1aeda01b304299bdc0daad905798be71beb18",
+              "exitCode": 0,
+              "logSha256": "e37080b721110829881a7de690d25c7ddd372b69e686bf3a0b0c2087578c541e",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M27/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.88,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        },
+        {
+          "id": "M28",
+          "nodeGap": false,
+          "sha256": "803ef3c6640e2eb90f1dc72a32f20fda20875c97453d8fc357de5d5a966418e5",
+          "runs": [
+            {
+              "selection": "tests/test_everything_model.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_everything_model.py"
+              ],
+              "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+              "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "plantedSha256": "803ef3c6640e2eb90f1dc72a32f20fda20875c97453d8fc357de5d5a966418e5",
+              "exitCode": 0,
+              "logSha256": "4a9b7882988cf774084c0d1c949b5dcf85265233015540a0bb73ba49afacf225",
+              "log": ".codex-scratch/fxD5/runs/everything-model/M28/tests_test_everything_model.log",
+              "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+              "seconds": 1.79,
+              "passed": 6,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 6
+            }
+          ]
+        }
+      ],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_everything_model.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_everything_model.py"
+          ],
+          "testSha256": "4d9345040f9ea003fac6703ab19e70d22922c3390838274bb1a4ec29a1067140",
+          "sourceBeforeSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+          "exitCode": 0,
+          "logSha256": "4a6b2d4a45741e444ac589594fd977fbd82c06672bad60e29890c6eb6bd3c835",
+          "log": ".codex-scratch/fxD5/runs/everything-model/restored-baseline/tests_test_everything_model.log",
+          "sourceAfterSha256": "ec3bca9d9eec8b778e5f00d05442f15177abb1426091e03111a2163f5e6ab19f",
+          "seconds": 1.681,
+          "passed": 6,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    },
+    {
+      "page": "cross-design",
+      "source": "shared/cross-design.js",
+      "sourceRawSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+      "sourceNormalizedSha256": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721",
+      "archivedSourceNormalizedSha256": "96ace1dc29c77415f27c53913ee29272479f1656db6b72c68be3a25b2ece4721",
+      "sourceMatchesArchive": true,
+      "selections": [
+        "tests/test_cross_design.py",
+        "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor"
+      ],
+      "baselines": [
+        {
+          "selection": "tests/test_cross_design.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_cross_design.py"
+          ],
+          "testSha256": "ff86af307436713e505b75b009b5ac62c94a18e59b5a9296d93aec58258555cb",
+          "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "exitCode": 0,
+          "logSha256": "74ddd35d7ad747c2e6d7483fc28a56db2a8da3d3dee97128bc51f4107ad30463",
+          "log": ".codex-scratch/fxD5/runs/cross-design/baseline/tests_test_cross_design.log",
+          "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "seconds": 4.545,
+          "passed": 34,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor"
+          ],
+          "testSha256": "79561b99636adfa07bc509542580c649b278c978398b4572d3b9f623cc5be33c",
+          "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "exitCode": 0,
+          "logSha256": "4b901e9fb121489422c56c94f4112a34c14f497e2e01c9caa23941fe690489cf",
+          "log": ".codex-scratch/fxD5/runs/cross-design/baseline/tests_test_real_data_calibration__test_bcg_cross_design_anchor.log",
+          "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "seconds": 1.162,
+          "passed": 1,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M07",
+          "nodeGap": true,
+          "sha256": "c9e9f351251f4a69204aead279b2611b9a53c40afdcd12b00081c02e12183a06",
+          "runs": [
+            {
+              "selection": "tests/test_cross_design.py",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_cross_design.py"
+              ],
+              "testSha256": "ff86af307436713e505b75b009b5ac62c94a18e59b5a9296d93aec58258555cb",
+              "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+              "plantedSha256": "c9e9f351251f4a69204aead279b2611b9a53c40afdcd12b00081c02e12183a06",
+              "exitCode": 0,
+              "logSha256": "722855a4552b59f90a9e7b29864705d68dc22bf0533866a8280376dce1a1ada5",
+              "log": ".codex-scratch/fxD5/runs/cross-design/M07/tests_test_cross_design.log",
+              "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+              "seconds": 4.69,
+              "passed": 34,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 34
+            },
+            {
+              "selection": "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor",
+              "command": [
+                "python",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor"
+              ],
+              "testSha256": "79561b99636adfa07bc509542580c649b278c978398b4572d3b9f623cc5be33c",
+              "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+              "plantedSha256": "c9e9f351251f4a69204aead279b2611b9a53c40afdcd12b00081c02e12183a06",
+              "exitCode": 0,
+              "logSha256": "4b901e9fb121489422c56c94f4112a34c14f497e2e01c9caa23941fe690489cf",
+              "log": ".codex-scratch/fxD5/runs/cross-design/M07/tests_test_real_data_calibration__test_bcg_cross_design_anchor.log",
+              "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+              "seconds": 1.201,
+              "passed": 1,
+              "skipped": [],
+              "failures": [],
+              "failureMessages": [],
+              "nodeSourceLoads": 1
+            }
+          ]
+        }
+      ],
+      "restoredBaselines": [
+        {
+          "selection": "tests/test_cross_design.py",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_cross_design.py"
+          ],
+          "testSha256": "ff86af307436713e505b75b009b5ac62c94a18e59b5a9296d93aec58258555cb",
+          "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "exitCode": 0,
+          "logSha256": "08269273b276d3ac806e7698a805c4993e4768bf98aa1a0839c706acf09a1c77",
+          "log": ".codex-scratch/fxD5/runs/cross-design/restored-baseline/tests_test_cross_design.log",
+          "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "seconds": 4.489,
+          "passed": 34,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        },
+        {
+          "selection": "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor",
+          "command": [
+            "python",
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "tests/test_real_data_calibration.py::test_bcg_cross_design_anchor"
+          ],
+          "testSha256": "79561b99636adfa07bc509542580c649b278c978398b4572d3b9f623cc5be33c",
+          "sourceBeforeSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "exitCode": 0,
+          "logSha256": "4b901e9fb121489422c56c94f4112a34c14f497e2e01c9caa23941fe690489cf",
+          "log": ".codex-scratch/fxD5/runs/cross-design/restored-baseline/tests_test_real_data_calibration__test_bcg_cross_design_anchor.log",
+          "sourceAfterSha256": "7a2c57fa6c353d284dce7c6e22148e6e469da60dbd556f23c7720a25898a3870",
+          "seconds": 1.188,
+          "passed": 1,
+          "skipped": [],
+          "failures": [],
+          "failureMessages": []
+        }
+      ],
+      "sourceRestoredByteForByte": true
+    }
+  ]
+}

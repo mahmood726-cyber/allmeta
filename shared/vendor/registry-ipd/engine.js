@@ -100,7 +100,8 @@
     let nRisk = rows.length, S = 1;
     const steps = [];
     for (const t of times) {
-      const atT = rows.filter(r => Math.abs(r.time - t) < 1e-12);
+      // Match the exact unique times above: tolerance windows can count rows twice.
+      const atT = rows.filter(r => r.time === t);
       const d = atT.filter(r => r.status === 1).length;
       const c = atT.filter(r => r.status === 0).length;
       if (d > 0) S *= (1 - d / nRisk);
@@ -159,7 +160,7 @@
   // Evaluate a KM step function (from kmFromIPD) at arbitrary time t (right-continuous).
   function evalKM(steps, t) {
     let S = 1;
-    for (const s of steps) { if (s.t <= t + 1e-12) S = s.S; else break; }
+    for (const s of steps) { if (s.t <= t) S = s.S; else break; }
     return S;
   }
 
@@ -195,8 +196,9 @@
     for (; iters < 100; iters++) {
       let U = 0, I = 0;
       for (const et of evTimes) {
-        const risk = rows.filter(r => r.time >= et - 1e-12);
-        const ev = rows.filter(r => r.status === 1 && Math.abs(r.time - et) < 1e-12);
+        // Use the same exact-time rule for event groups and their risk sets.
+        const risk = rows.filter(r => r.time >= et);
+        const ev = rows.filter(r => r.status === 1 && r.time === et);
         let S0 = 0, S1 = 0;
         for (const r of risk) { const e = Math.exp(beta * r.x); S0 += e; S1 += r.x * e; }
         const dt = ev.length;
@@ -989,7 +991,8 @@
     let n = rows.length, S = 1, cif1 = 0, cif2 = 0;
     const out = [];
     for (const t of times) {
-      const at = rows.filter(r => Math.abs(r.time - t) < 1e-12);
+      // As in KM, exact ties form disjoint groups; every row exits once.
+      const at = rows.filter(r => r.time === t);
       const d1 = at.filter(r => r.cause === 1).length;
       const d2 = at.filter(r => r.cause === 2).length;
       const c = at.filter(r => !(r.cause > 0)).length;

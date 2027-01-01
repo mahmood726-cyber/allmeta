@@ -46,9 +46,16 @@ test('plant P05-R1: Q-profile upper bound beyond 2^30 matches fresh metafor', ()
   near(2e6 / (1 + actual.tau2Hi), HetCI.chiSqQuantile(0.025, 1), 'upper-tail Q target', 'absolute');
 });
 
+test('plant P05-R1: a bound far beyond 200 doublings is found and solves the Q equation', () => {
+  // Symmetric pair: Q(tau2) = 2e80 / (1 + tau2), so the bounds are 2e80 / quantile - 1.
+  const actual = HetCI.qProfileCI([{ est: -1e40, v: 1 }, { est: 1e40, v: 1 }]);
+  near(actual.tau2Hi / (2e80 / HetCI.chiSqQuantile(0.025, 1)), 1, 'upper bound');
+  near(actual.tau2Lo / (2e80 / HetCI.chiSqQuantile(0.975, 1)), 1, 'lower bound');
+});
+
 test('plant P05-R1: exhausted Q-profile search explicitly refuses an unbracketed bound', () => {
-  // Finite input/Q, but the root is beyond the retained 200-doubling safety guard.
-  assert.throws(() => HetCI.qProfileCI([{ est: -1e40, v: 1 }, { est: 1e40, v: 1 }]),
+  // Finite input, but the squared distance is not a finite number, so no finite tau2 brings Q down to the target.
+  assert.throws(() => HetCI.qProfileCI([{ est: -1e160, v: 1 }, { est: 1e160, v: 1 }]),
     { name: 'RangeError', message: /Q-profile.*bracket/i });
 });
 

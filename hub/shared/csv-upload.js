@@ -95,7 +95,7 @@
   // doubled-quote escapes). Returns array of arrays of strings.
   function _splitCSV(text) {
     var rows = [];
-    var row = [], field = '', inQuotes = false;
+    var row = [], field = '', inQuotes = false, quoteOpenAt = -1;
     for (var i = 0; i < text.length; i++) {
       var c = text[i];
       if (inQuotes) {
@@ -103,13 +103,15 @@
         else if (c === '"') { inQuotes = false; }
         else { field += c; }
       } else {
-        if (c === '"' && field === '') { inQuotes = true; }
+        if (c === '"' && field === '') { inQuotes = true; quoteOpenAt = i; }
         else if (c === ',') { row.push(field); field = ''; }
         else if (c === '\r') { /* swallow CR in CRLF */ }
         else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
         else { field += c; }
       }
     }
+    // A quote still open at the end of the text swallowed every row after it into one cell: say where it opened.
+    if (inQuotes) rows.unterminatedLine = text.slice(0, quoteOpenAt).split('\n').length;
     // Flush final field/row (no trailing newline).
     if (field.length || row.length) { row.push(field); rows.push(row); }
     // Drop trailing empty row that some editors append.
@@ -119,6 +121,19 @@
       rows.pop();
     }
     return rows;
+  }
+
+  // bytes -> { text, note }. A BOM decides UTF-16/UTF-8; otherwise strict UTF-8, then Windows-1252 with a note.
+  function _decode(buf) {
+    var b = new Uint8Array(buf);
+    if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(b.subarray(2)), note: null };
+    if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(b.subarray(2)), note: null };
+    try {
+      var t = new TextDecoder('utf-8', { fatal: true }).decode(b);
+      return { text: t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t, note: null };
+    } catch (e) {
+      return { text: new TextDecoder('windows-1252').decode(b), note: 'This file is not UTF-8, so it was read as Windows-1252 (the encoding Excel uses for "CSV" files). Check that accented names look right; save as "CSV UTF-8" to be sure.' };
+    }
   }
 
   function _coerce(value, type) {
@@ -146,7 +161,9 @@
   }
 
   /**
-   * parse(text, columns) -> { headers, rows, warnings }
+   * parse(text, columns, { requireHeaders }) -> { headers, rows, warnings }
+   * requireHeaders (opt-in): a required float/int column that no header names refuses the file (no rows). Off by default because several pages
+   * give their own, more specific reason from the rows (semicolon, tab, metafor names) and keep the page's input when rows are absent.
    *
    * text    — raw CSV string (RFC-4180)
    * columns — array of { name: string, type?: 'int'|'float'|'string' }
@@ -154,12 +171,17 @@
    * Fuzzy header matching: any header within Levenshtein <= 2 of a declared
    * column name is silently remapped (with a warning in the warnings array).
    */
-  function parse(text, columns) {
+  function parse(text, columns, options) {
     columns = columns || [];
     var warnings = [];
     var matrix = _splitCSV(text);
     if (matrix.length === 0) {
       return { headers: [], rows: [], warnings: ['empty CSV'] };
+    }
+    if (matrix.unterminatedLine) {
+      warnings.push('CSV rejected: the quoted cell that opens on line ' + matrix.unterminatedLine + ' is never closed, so every row after it would be read as part of that one cell. ' +
+        'Close the quote (or remove it) and load the file again. Nothing was loaded.');
+      return { headers: [], rows: [], warnings: warnings };
     }
     var rawHeaders = matrix[0].map(function (h) { return h.trim(); });
 
@@ -302,6 +324,15 @@
       if (anyEmptyTail || numericTail) return _refuseRow(tailFilled[tf]);
     }
 
+    // A numeric column declared required must be named in the header (a missing label column is left to the page). Without this a file with no SE column
+    // (only lower and upper limits, say) loaded as rows with the SE missing, with no message at all. Checked after the row-shape refusals above so
+    // their more specific reasons (decimal comma, unquoted comma, extra cells) are given first.
+    var missingReq = !(options && options.requireHeaders) ? [] : columns.filter(function (c) { return c.required && (c.type === 'float' || c.type === 'int') && !destinations.has(c.name); }).map(function (c) { return c.name; });
+    if (missingReq.length) {
+      warnings.push('CSV rejected: no column is headed ' + missingReq.join(', ') + ' (required). Found: ' + rawHeaders.map(function (h) { return '"' + h + '"'; }).join(', ') + '. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
+
     var rows = [];
     for (var r = 1; r < matrix.length; r++) {
       var rowArr = matrix[r];
@@ -378,9 +409,10 @@
     const fileInput = target.querySelector('input[type="file"]');
     const ta = target.querySelector('textarea');
     const warnEl = target.querySelector('[data-section="warnings"]');
-    function _emit(text) {
+    function _emit(text, note) {
       // Apps needing stricter schemas may supply their own parser; default unchanged.
-      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns);
+      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns, { requireHeaders: opts.requireHeaders === true });
+      if (note && result && Array.isArray(result.warnings)) result.warnings.push(note);
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
       onParse(result);
@@ -388,8 +420,15 @@
     fileInput.addEventListener('change', () => {
       const f = fileInput.files[0]; if (!f) return;
       const reader = new FileReader();
-      reader.onload = () => _emit(String(reader.result));
-      reader.readAsText(f);
+      // Read the bytes and decide the encoding here: readAsText assumes UTF-8, so a file saved by Excel as ANSI (Windows-1252) turned every
+      // accented study name into U+FFFD with no message. UTF-8 is tried first (strictly); failing that the file is read as Windows-1252, and says so.
+      if (typeof reader.readAsArrayBuffer === 'function' && typeof TextDecoder === 'function') {
+        reader.onload = () => { const d = _decode(reader.result); _emit(d.text, d.note); };
+        reader.readAsArrayBuffer(f);
+      } else {
+        reader.onload = () => _emit(String(reader.result));
+        reader.readAsText(f);
+      }
     });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
       _emit(ta.value);
@@ -402,6 +441,7 @@
   // Attach parse directly onto init so callers can use
   // window.alm.csvUpload.parse(text, columns).
   init.parse = parse;
+  init.decode = _decode;
 
   window.alm = window.alm || {};
   window.alm.csvUpload = init;

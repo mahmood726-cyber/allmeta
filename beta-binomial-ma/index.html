@@ -53,6 +53,10 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/beta-binomial-ma.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);opacity:.85">&larr; Ahmadmeta</a>
@@ -126,6 +130,7 @@
     function card(k, v) { return '<div class="card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
 
     function clear(msg) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       window.__almLastBetaBinomial = null;
       document.querySelector("#results tbody").innerHTML = "";
       document.getElementById("plain").textContent = "";
@@ -159,6 +164,7 @@
       rowsHtml.push("<tr><td>Control-arm risk (b0)</td><td>" + f3(1 / (1 + Math.exp(-f.b0))) + "</td><td>log-likelihood " + f.loglik.toFixed(4) + "</td></tr>");
       if (f.binomial) rowsHtml.push("<tr><td>Contrast: &rho; fixed at 0 (pooled binomial)</td><td>" + f3(f.binomial.OR) + "</td><td>" + f3(f.binomial.OR_lo) + " to " + f3(f.binomial.OR_hi) + "</td></tr>");
       tb.innerHTML = rowsHtml.join("");
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(f);
       var open = pr.lo_open || pr.hi_open;
       document.getElementById("plain").innerHTML =
         "Across " + f.k + " studies (" + f.double_zero + " with no events in either arm, all kept), the summary odds ratio is " + f3(f.OR) +
