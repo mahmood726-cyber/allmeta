@@ -25,8 +25,9 @@ for (d in C$data) for (p in C$priors) {
   hi <- if (p$type == "uniform") p$scale else max(b$summary["95% upper", "tau"] * 40, 10 * sqrt(mean(v)))
   Ef <- function(f) integrate(function(t) sapply(t, f) * dpost(t), 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
   Em <- Ef(function(t) cond(t)["m"]); Em2 <- Ef(function(t) cond(t)["m"]^2); Es2 <- Ef(function(t) cond(t)["s2"])
-  mu <- do.call(rbind, lapply(dr[[key]]$mu, as.numeric)); tau <- do.call(rbind, lapply(dr[[key]]$tau, as.numeric))
-  if (is.null(dim(mu))) { mu <- do.call(rbind, dr[[key]]$mu); tau <- do.call(rbind, dr[[key]]$tau) }
+  getm <- function(x) if (is.matrix(x)) x else do.call(rbind, lapply(x, as.numeric))   # chains x draws
+  mu <- getm(dr[[key]]$mu); tau <- getm(dr[[key]]$tau)
+  stopifnot(nrow(mu) == C$chains, ncol(mu) > 100)
   o <- list(mu_mean = Em, mu_sd = sqrt(Es2 + Em2 - Em^2), tau_mean = b$summary["mean", "tau"], tau_sd = b$summary["sd", "tau"])
   o$mu_mean__tol <- 3 * mcse_mean(mu); o$mu_sd__tol <- 3 * mcse_sd(mu); o$tau_mean__tol <- 3 * mcse_mean(tau); o$tau_sd__tol <- 3 * mcse_sd(tau)
   # split R-hat of the page's draws with posterior (draws x chains x variable); R supplies its own value, tolerance 1e-6

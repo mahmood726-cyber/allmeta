@@ -8,5 +8,6 @@ if (length(pinned)) {
 if (length(plain)) install.packages(plain)
 names <- sub("@.*", "", args)
 miss <- names[!sapply(names, requireNamespace, quietly = TRUE)]
+for (m in miss) { cat('--- loading', m, 'failed:\n'); tryCatch(loadNamespace(m), error = function(e) cat(conditionMessage(e), '\n')) }
 if (length(miss)) stop("not installed: ", paste(miss, collapse = ", "))
 for (p in names) cat(p, as.character(packageVersion(p)), "\n")
