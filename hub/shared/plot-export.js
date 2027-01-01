@@ -215,7 +215,7 @@
 
   async function artifact(plot, format, dpi, widthMm, getReceiptInput) {
     const src = await plot.getSvg();
-    if (!src || src.localName !== 'svg') throw new Error('No SVG for ' + plot.name);
+    if (!src || src.localName !== 'svg' || !src.children.length) throw new Error('No SVG for ' + plot.name);
     const prepared = _prepareSvg(src);
     const [x, y, w, h] = prepared.getAttribute('viewBox').split(/[\s,]+/).map(Number);
     if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) throw new Error('Invalid SVG dimensions');
