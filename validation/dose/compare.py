@@ -55,10 +55,10 @@ for c in (cases['cases'] if MODE == 'det' else []):
         if 'error' in dr or 'coef' not in dr: rec(nm, f'{nm}/dosresmeta', False, f'dosresmeta did not run: {dr.get("error", dr)}')
         else:
             pu = pg['fits']['A']['slope']; cid = f'{nm}/dosresmeta-slope'; dd = abs(pu - dr['coef'])
-            txt = f'page slope={pu:.10g} dosresmeta={dr["coef"]:.10g} |diff|={dd:.3g} tol={DET_TOL:g}; GLS with dosresmeta\'s pooled per-study variance={dr["slope_pooled_variance_gls"]:.10g}'
+            txt = f'page slope={pu:.10g} dosresmeta={dr["coef"]:.10g} |diff|={dd:.3g} tol={DET_TOL:g}; GLS with the covariance matrices dosresmeta built={dr["slope_from_dosresmeta_covariance"]:.10g}'
             if dd <= DET_TOL: rec(nm, cid, True, txt)
-            elif abs(dr['coef'] - dr['slope_pooled_variance_gls']) <= DET_TOL:
-                rows.append((nm, cid, 'EXPLAINED', txt + '  [R side: covariance="md" replaces each arm variance by the study mean variance; reproduced exactly in base R, and the page equals the GLS with the arms own variances (see the equal-se case)]'))
+            elif abs(dr['coef'] - dr['slope_from_dosresmeta_covariance']) <= DET_TOL:
+                rows.append((nm, cid, 'EXPLAINED', txt + '  [R side: covariance="md" builds its within-study matrix from a pooled study variance, not the arms own SEs (printed in the log); its slope is exactly the GLS with that matrix, and with equal SEs inside studies it equals the page (see the _equalse case)]'))
             else: rec(nm, cid, False, txt)
             print(f'  dosresmeta {dr["version"]}: {dr["call"]}; slope={dr["coef"]}')
     if c['covariate']: cmp_abs(nm, f'{nm}/covariateBeta', pg['covariateBeta'], R['covariateBeta'])
@@ -82,7 +82,9 @@ for c in (cases['cases'] if MODE == 'det' else []):
 for nm, b in bayes.items():
     if 'error' in b: rec('bayes/' + nm, f'bayes/{nm}/run', False, f'MBNMAdose run failed: {b["error"]}'); continue
     for r in b['rows']:
-        cid = f'bayes/{nm}/{r["agent"]}@{r["dose"]:g}'; diag = f'Rhat<={r["rhat_max"]:.3f} nEff>={r["n_eff_min"]:.0f} chains={b["chains"]} iter={b["iter"]} seed={b["seed"]}'
+        cid = f'bayes/{nm}/{r["agent"]}@{r["dose"]:g}'
+        if r['rhat_max'] > 1.05 or r['n_eff_min'] < 400: rec('bayes/' + nm, cid + '/convergence', False, f'chains not converged: Rhat={r["rhat_max"]:.3f} nEff={r["n_eff_min"]:.0f} (no comparison is made on unconverged chains)'); continue
+        diag = f'Rhat<={r["rhat_max"]:.3f} nEff>={r["n_eff_min"]:.0f} chains={b["chains"]} iter={b["iter"]} seed={b["seed"]}'
         if 'is_mean' not in r:   # conjugate model (flat priors, normal likelihood): the posterior mean IS the page's weighted-least-squares estimate
             tol = 3 * r['mcse']; d = abs(r['post_mean'] - r['page'])
             rec('bayes/' + nm, cid, d <= tol, f'page LS estimate={r["page"]:.6g} posterior mean={r["post_mean"]:.6g} sd={r["post_sd"]:.3g} MCSE={r["mcse"]:.3g} |diff|={d:.3g} 3xMCSE={tol:.3g} {diag}')

@@ -14,10 +14,11 @@ mcse <- function(x) { # x: iterations x chains; spectral-density (AR) MCSE of th
 posterior_mean_is <- function(cs, doses, nsamp, seed) {
   set.seed(seed); P <- prep_case(cs); w <- 1 / P$d$v; ag <- nl_agents(P); hill <- cs$bayes == "hill"; sz <- if (hill) 2 else 1
   mkpar <- function(x) { par <- setNames(rep(list(numeric(0)), length(P$trts)), P$trts); for (k in seq_along(ag)) par[[ag[k]]] <- exp(x[(k - 1) * sz + seq_len(sz)]); par }
-  evalx <- function(x) {   # density on the log scale of (ED50[, hill]): includes the Jacobian; priors: ED50 ~ N(0, 100^2) T(0,), hill ~ N(0, 100^2)
+  evalx <- function(x) {   # density on the log scale of (ED50[, hill]): includes the Jacobian; priors: ED50 ~ N(0, 100^2) T(0,), hill ~ U(0.1, 100)
     r <- tryCatch(wfit(P, mkpar(x), w), error = function(e) NULL); if (is.null(r) || r$f$rank < ncol(r$D$X)) return(list(lp = -Inf))
-    R <- qr.R(qr(sqrt(w) * r$D$X)); pr <- exp(x)
-    list(lp = -0.5 * r$rss - sum(log(abs(diag(R)))) - 0.5 * sum(pr^2) / 100^2 + sum(x), r = r) }
+    R <- qr.R(qr(sqrt(w) * r$D$X)); pr <- exp(x); ed <- pr[(seq_along(ag) - 1) * sz + 1]
+    if (hill) { h <- pr[(seq_along(ag) - 1) * sz + 2]; if (any(h < 0.1 | h > 100)) return(list(lp = -Inf)) }   # hill ~ U(0.1, 100)
+    list(lp = -0.5 * r$rss - sum(log(abs(diag(R)))) - 0.5 * sum(ed^2) / 100^2 + sum(x), r = r) }
   logpost <- function(x) evalx(x)$lp
   fit <- fit_joint(P, w); x0 <- fit$x
   o <- optim(x0, function(x) -logpost(x), method = "BFGS", hessian = TRUE, control = list(reltol = 1e-14, maxit = 500)); xm <- o$par
@@ -53,7 +54,7 @@ for (cs in inp$cases) {
   net <- mbnma.network(df)
   fun <- switch(cs$bayes, loglin = dloglin(), emax = demax(emax = "rel", ed50 = "rel"), hill = demax(emax = "rel", ed50 = "rel", hill = "rel"))
   t0 <- Sys.time()
-  fit <- mbnma.run(net, fun = fun, method = "common", n.iter = st$iter, n.burnin = st$iter %/% 2, n.thin = 2, n.chains = N_CHAIN)
+  fit <- mbnma.run(net, fun = fun, method = "common", n.iter = st$iter, n.burnin = st$iter %/% 2, n.thin = 2, n.chains = N_CHAIN, priors = if (cs$bayes == "hill") list(hill = "dunif(0.1, 100)") else NULL)
   cat(sprintf("== %s: MBNMAdose %s, R %s, JAGS chains=%d iter=%d burnin=%d thin=2 seed(set.seed)=%d, %.0fs\n", cs$name, as.character(packageVersion("MBNMAdose")), R.version.string, N_CHAIN, st$iter, st$iter %/% 2, st$seed, as.numeric(difftime(Sys.time(), t0, units = "secs"))))
   print(fit$model.arg$priors); stopifnot(!is.null(fit$BUGSoutput))
   arr <- fit$BUGSoutput$sims.array; nm <- dimnames(arr)[[3]]
