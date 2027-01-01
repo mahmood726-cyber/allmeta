@@ -32,7 +32,11 @@ button, input, select, textarea, summary, label, .badge, .pill, .hint, kbd { fon
 button, .btn, .button { border: 1px solid var(--ed-ink); font-size: .84rem; letter-spacing: .02em; }
 button:not(.primary):hover, .btn:not(.primary):hover { border-color: var(--ed-link); }
 button.primary, .btn.primary, .button-primary { background: var(--ed-ink) !important; color: var(--ed-paper) !important; border-color: var(--ed-ink) !important; }
-button.primary:hover, .btn.primary:hover, .button-primary:hover { background: var(--ed-link) !important; border-color: var(--ed-link) !important; color: var(--ed-paper) !important; }
+/* :not(:disabled) matches the specificity of the hover rule in hub/app-style.css, whose teal under near-black text is 3.2:1 in dark mode */
+button.primary:hover, .btn.primary:hover, .button-primary:hover, button.primary:hover:not(:disabled), button.btn-primary:hover:not(:disabled) { background: var(--ed-link) !important; border-color: var(--ed-link) !important; color: var(--ed-paper) !important; }
+/* filled with the accent, which is pale blue in dark mode: the text on it follows the paper colour, not fixed white */
+.chip.active, .skip-link, #tabs > button[aria-selected=true] { background: var(--ed-link) !important; color: var(--ed-paper) !important; }
+@media (prefers-color-scheme: dark) { button.danger { color: var(--ed-amber) !important; border-color: var(--ed-amber) !important; } }
 textarea, select, input[type=text], input[type=search], input[type=number] { border: 1px solid var(--ed-line); border-bottom: 2px solid var(--ed-ink); background: var(--ed-paper); color: var(--ed-ink); }
 :focus-visible { outline: 2px solid var(--ed-link) !important; outline-offset: 2px; }
 
