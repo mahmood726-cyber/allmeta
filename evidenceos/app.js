@@ -130,6 +130,7 @@ function renderPublication(publication) {
 }
 
 function renderRecords() {
+  if (!state.report) return;
   const trialList = $("trial-list");
   const publicationList = $("publication-list");
   trialList.replaceChildren(...filterTrials().map(renderTrial));
@@ -192,6 +193,33 @@ async function loadReport() {
   const slug = new URLSearchParams(window.location.search).get("report");
   if (slug !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("The report name may only contain lower-case letters, digits and hyphens.");
+  }
+  if (location.protocol === "file:") {
+    // Browsers cannot fetch sibling JSON files from a local copy. A user-selected
+    // file remains readable, including reports built for a named topic.
+    setText("verdict", "Choose a local report");
+    setText("verdict-detail", "This page was opened from a local file (file://), where browsers block loading report JSON automatically. Choose the report below, or serve this folder over http (python -m http.server) and open it from localhost.");
+    const label = document.createElement("label");
+    label.textContent = `Choose ${slug ? `report-${slug}.json` : "report.json"}: `;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.addEventListener("change", async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const report = JSON.parse(await file.text());
+        if (report.schema !== "evidenceos.report.v0.1") throw new Error(`Unsupported report schema: ${report.schema}`);
+        state.report = report;
+        renderSummary();
+      } catch (error) {
+        setText("verdict", "Report load failed");
+        setText("verdict-detail", error.message);
+      }
+    });
+    label.appendChild(input);
+    $("verdict-detail").after(label);
+    return;
   }
   const response = await fetch(slug ? `./data/report-${slug}.json` : "./data/report.json", { cache: "no-store" });
   if (!response.ok) {
