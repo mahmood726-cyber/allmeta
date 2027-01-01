@@ -1,5 +1,6 @@
 (function(){
   'use strict';
+  const fmt=x=>typeof x==='number'&&isFinite(x)?String(Number(x.toPrecision(6))):String(x); // shown to 6 significant digits; the JSON export keeps full precision
   const region=document.createElement('section');
   region.className='panel';region.style.margin='1.5rem';
   region.setAttribute('aria-label','Optional interval and data handling sensitivity');
@@ -33,13 +34,13 @@
       if(get('b2-tau').value.trim())opts.tau2=Number(get('b2-tau').value);
       const r=FragilityParityB2.calculate(parsed.studies,opts);
       record={schema:'fragility-alternate-v2',sourceText:get('data').value,studies:parsed.studies,labels:parsed.labels,...r};
-      const transform=x=>opts.measure==='RD'?x:Math.exp(x);
+      const transform=x=>fmt(opts.measure==='RD'?x:Math.exp(x));
       get('b2-result').textContent=[
         `DL; ${opts.measure}; test ${r.options.test}; 95% confidence interval`,
         `Pooled: ${transform(r.pooled.est)} [${transform(r.pooled.lo)}, ${transform(r.pooled.hi)}]`,
-        `Original pooled p-value: ${r.pooled.pval}`,
+        `Original pooled p-value: ${fmt(r.pooled.pval)}`,
         ...r.pooled.audit.map(a=>`Row ${a.row} (${parsed.labels[a.row-1]}): ${a.reason}; correction ${a.correction}`),
-        `Tau squared: ${r.pooled.tau2}; FI: ${r.FI===null?'not computed':r.FI}; FQ: ${r.FQ===null?'not computed':r.FQ}`,
+        `Tau squared: ${fmt(r.pooled.tau2)}; FI: ${r.FI===null?'not computed':r.FI}; FQ: ${r.FQ===null?'not computed':fmt(r.FQ)}`,
         r.status,...r.rounded,...r.modifications.map(m=>`Row ${m.study} (${parsed.labels[m.study-1]}): ${m.arm} ${m.dir>0?'+1':'-1'} event`)
       ].join('\n');get('b2-export').disabled=false;
     }catch(e){get('b2-result').textContent='Not computed: '+e.message;}

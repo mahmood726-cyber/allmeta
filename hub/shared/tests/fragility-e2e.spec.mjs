@@ -26,6 +26,8 @@ const URL = '/fragility/index.html';
 const BENIGN = /frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)/;
 
 const EXAMPLE_ROWS = [[8, 100, 18, 100, 'Study A'], [5, 90, 14, 95, 'Study B'], [11, 120, 21, 118, 'Study C'], [3, 60, 9, 62, 'Study D'], [7, 110, 16, 108, 'Study E']];
+// the optional panels show numbers to 6 significant digits (the JSON exports keep full precision)
+const six = (x) => String(Number(x.toPrecision(6)));
 const text = (rows) => rows.map((r) => r.join(', ')).join('\n');
 const K2 = '8, 100, 18, 100, A\n5, 90, 14, 95, B';
 const DZ = '0, 100, 0, 100, A\n5, 90, 24, 95, B\n3, 50, 12, 50, C';
@@ -302,7 +304,7 @@ test('sensitivity panel: every estimator, alpha and null value gives the FI of t
     await expect(page.locator('#parity-export')).toBeDisabled();
     await page.locator('#parity-run').click();
     await expect(out).toContainText(`${method}; OR; 95% confidence interval; null 1`);
-    await expect(out).toContainText(`FI: ${fi}; FQ: ${fi / 963}`);
+    await expect(out).toContainText(`FI: ${fi}; FQ: ${six(fi / 963)}`);
     await expect(out).toContainText('Significance altered to non-significance.');
     expect((await out.textContent()).split('\n').filter((l) => /event$/.test(l))).toHaveLength(fi);
   }
@@ -353,8 +355,8 @@ test('sensitivity panel: every estimator, alpha and null value gives the FI of t
   expect(j.studies.map((s) => [s.e1, s.n1, s.e0, s.n0])).toEqual(EXAMPLE_ROWS.map((r) => r.slice(0, 4)));
   expect(j.labels).toEqual(EXAMPLE_ROWS.map((r) => r[4]));
   expect(j.modifications).toHaveLength(14);
-  await expect(out).toContainText(`Pooled: ${j.pooled.est} [${j.pooled.lo}, ${j.pooled.hi}]`);
-  await expect(out).toContainText(`FQ: ${j.FQ}`);
+  await expect(out).toContainText(`Pooled: ${six(j.pooled.est)} [${six(j.pooled.lo)}, ${six(j.pooled.hi)}]`);
+  await expect(out).toContainText(`FQ: ${six(j.FQ)}`);
 });
 
 test('interval panel: z, t and Knapp-Hartung tests and the zero-cell options give the FI of the R reference', async ({ page }) => {
@@ -377,7 +379,7 @@ test('interval panel: z, t and Knapp-Hartung tests and the zero-cell options giv
     expect(c[1]).toBeCloseTo(lo, 6);
     expect(c[2]).toBeCloseTo(hi, 6);
     expect(Number(/Original pooled p-value: ([\d.e-]+)/.exec(s)[1]) / pval).toBeCloseTo(1, 4);
-    expect(s).toContain(`FI: ${fi}; FQ: ${fi / 963}`);
+    expect(s).toContain(`FI: ${fi}; FQ: ${six(fi / 963)}`);
     expect(s.split('\n').filter((l) => /event$/.test(l))).toHaveLength(fi);
   }
   await page.locator('#b2-test').selectOption('z');
@@ -406,7 +408,7 @@ test('interval panel: z, t and Knapp-Hartung tests and the zero-cell options giv
     await set(o);
     const s = await run();
     expect(ci(s)[0]).toBeCloseTo(est, 6);
-    expect(s).toContain(`FI: ${fi}; FQ: ${fi / 485}`);
+    expect(s).toContain(`FI: ${fi}; FQ: ${six(fi / 485)}`);
     expect(s).toContain(audit);
   }
   // R path for add = 0.1: 3 treatment +1 x2, 1 treatment +1, 3 treatment +1 x2, 3 control -1
@@ -420,9 +422,9 @@ test('interval panel: z, t and Knapp-Hartung tests and the zero-cell options giv
   expect(j.sourceText).toBe(DZ);
   expect(j.modifications).toHaveLength(6);
   const shown = ci(await out.textContent());     // exp() of the exported log-scale values (engines differ in the last digit of exp)
-  expect(shown[0]).toBeCloseTo(Math.exp(j.pooled.est), 12);
-  expect(shown[1]).toBeCloseTo(Math.exp(j.pooled.lo), 12);
-  expect(shown[2]).toBeCloseTo(Math.exp(j.pooled.hi), 12);
+  expect(Math.abs(shown[0] / Math.exp(j.pooled.est) - 1)).toBeLessThan(1e-5);
+  expect(Math.abs(shown[1] / Math.exp(j.pooled.lo) - 1)).toBeLessThan(1e-5);
+  expect(Math.abs(shown[2] / Math.exp(j.pooled.hi) - 1)).toBeLessThan(1e-5);
   for (const [bad, message] of [['', 'add: empty value'], ['-0.5', 'sampling variance']]) {
     await page.locator('#b2-add').fill(bad);
     await page.locator('#b2-run').click();
@@ -461,7 +463,7 @@ test('trajectory panel: one step per change, ending where significance is lost; 
   const j = JSON.parse(d.text);
   expect(j).toMatchObject({ schema: 'fragility-trajectory-v3', FI: 17, source: { kind: 'page' } });
   expect(j.steps).toHaveLength(17);
-  expect(j.steps.map((x) => [x.step, x.est, x.lo, x.hi])).toEqual(steps);
+  expect(j.steps.map((x) => [x.step, Number(six(x.est)), Number(six(x.lo)), Number(six(x.hi))])).toEqual(steps);
   expect(j.steps[16].events[2]).toEqual({ e0: 18, e1: 25 });
   // named-column JSON rows
   await page.locator('#b3-source').selectOption('named');

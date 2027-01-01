@@ -1,5 +1,6 @@
 (function(){
   'use strict';
+  const fmt=x=>typeof x==='number'&&isFinite(x)?String(Number(x.toPrecision(6))):String(x); // shown to 6 significant digits; the JSON export keeps full precision
   const region=document.createElement('section');
   region.className='panel'; region.setAttribute('aria-label','Optional fragility sensitivity analysis');
   region.style.margin='1.5rem';
@@ -37,11 +38,11 @@
       if(get('parity-null').value.trim()) opts.nullValue=Number(get('parity-null').value);
       const r=FragilityParity.calculate(parsed.studies,opts);
       record={schema:'fragility-sensitivity-v1',sourceText:get('data').value,studies:parsed.studies,labels:parsed.labels,...r};
-      const transform=x=>opts.measure==='RD'?x:Math.exp(x);
+      const transform=x=>fmt(opts.measure==='RD'?x:Math.exp(x));
       get('parity-result').textContent=[
         `${opts.method}; ${opts.measure}; ${Number((100*(1-opts.alpha)).toPrecision(8))}% confidence interval; null ${r.options.nullValue}`,
         `Pooled: ${transform(r.pooled.est)} [${transform(r.pooled.lo)}, ${transform(r.pooled.hi)}]`,
-        `Tau²: ${r.pooled.tau2}; FI: ${r.FI===null?'not computed':r.FI}; FQ: ${r.FQ===null?'not computed':r.FQ}`,
+        `Tau²: ${fmt(r.pooled.tau2)}; FI: ${r.FI===null?'not computed':r.FI}; FQ: ${r.FQ===null?'not computed':fmt(r.FQ)}`,
         r.status,...r.rounded,...r.modifications.map(m=>`Row ${m.study} (${parsed.labels[m.study-1]}): ${m.arm} ${m.dir>0?'+1':'−1'} event`)
       ].join('\n');
       get('parity-export').disabled=false; get('parity-exact').disabled=r.FI===null||!window.FragilityExact;
