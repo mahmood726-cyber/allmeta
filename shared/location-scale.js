@@ -201,9 +201,36 @@
       if (G0inv) { var s0 = _matVec(G0inv, r0); if (s0.every(function (x) { return isFinite(x); })) a0 = s0; }
     }
     var obj = function (al) { return _negLL(yi, X, Zs, al); };
-    var opt = _nelderMead(obj, a0, 0.4, 1500);
-    opt = _nelderMead(obj, opt.x, 0.05, 1000);
-    opt = _nelderMead(obj, opt.x, 0.005, 600);
+    // Score a grid in standardised scale units and refine three distinct starts,
+    // retaining the original start as a fallback. Allow only one numerically
+    // negligible-tau2 seed in the three: otherwise all can represent the same
+    // zero boundary and miss a shallow, positive-tau2 maximum.
+    var starts = [a0], sl = [];
+    for (j = 0; j < q; j++) if (!isIntercept[j]) sl.push(j);
+    var ic = isIntercept.indexOf(true);
+    [0, -3, 3, -10, -30].forEach(function (sh) {
+      var base = a0.slice(); if (ic >= 0) base[ic] += sh;
+      if (sh !== 0) starts.push(base);
+      sl.forEach(function (j) { [-30, -10, -3, -1, 1, 3, 10, 30].forEach(function (v) { var b = base.slice(); b[j] = v; starts.push(b); }); });
+    });
+    var scored = starts.map(function (st) {
+      var negligible = _tau2(Zs, st).every(function (t, i) { return t <= Math.sqrt(Number.EPSILON) * vi[i]; });
+      return { x: st, f: obj(st), negligible: negligible };
+    }).filter(function (r) { return Number.isFinite(r.f); })
+      .sort(function (a, b) { return a.f - b.f; });
+    var pick = [], first = starts[0];
+    scored.forEach(function (r) {
+      if (pick.length >= 3 || (r.negligible && pick.some(function (o) { return o.negligible; }))) return;
+      if (!pick.some(function (o) { return o.x.every(function (v, jj) { return v === r.x[jj]; }); })) pick.push(r);
+    });
+    if (!pick.some(function (o) { return o.x === first; })) pick.push({ x: first, f: obj(first) });
+    var opt = null;
+    pick.forEach(function (st) {
+      var o = _nelderMead(obj, st.x, 0.4, 1500);
+      o = _nelderMead(obj, o.x, 0.05, 1000);
+      o = _nelderMead(obj, o.x, 0.005, 600);
+      if (!opt || o.f < opt.f) opt = o;
+    });
     var derivs = function (al) { return _profileDerivs(yi, X, Zs, al); };
     opt = _newton(obj, derivs, opt.x);
     var as = opt.x; // α in standardised space
@@ -243,7 +270,18 @@
     return { LRT: d >= -1e-7 ? Math.max(0, d) : null, df: f.q - 1, logLik0: r.logLik };
   }
 
-  var api = { fit: fit, scaleTest: scaleTest };
+  // Independent evaluations use the same stable location basis as fit().
+  function logLikAt(yi, vi, X, Z, alpha) {
+    _viShared = vi;
+    if (X[0].length === 2 && X.every(function (r) { return r[0] === 1; })) {
+      var mean = X.reduce(function (s, r) { return s + r[1]; }, 0) / X.length;
+      var sd = Math.sqrt(X.reduce(function (s, r) { return s + (r[1] - mean) * (r[1] - mean); }, 0) / X.length);
+      if (!(sd > 0)) throw new Error("Constant location moderator");
+      X = X.map(function (r) { return [1, (r[1] - mean) / sd]; });
+    }
+    return -_negLL(yi, X, Z, alpha);
+  }
+  var api = { fit: fit, scaleTest: scaleTest, logLikAt: logLikAt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmLocationScale = api;
 })(typeof window !== "undefined" ? window : globalThis);

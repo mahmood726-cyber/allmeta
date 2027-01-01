@@ -8,7 +8,24 @@ const ref = JSON.parse(readFileSync(new URL('../../../../validation/location-sca
 const D = c => c.x.map(x => [1, x]);
 test('49 data sets: the statistic equals metafor anova() within 1e-5', () => {
   assert.equal(ref.cases.length, 49);
-  for (const c of ref.cases) { const t = L.scaleTest(c.y, c.v, D(c), D(c)); assert.equal(t.df, 1); assert.ok(Math.abs(t.LRT - c.LRT) < 1e-5, `${c.id}: ${t.LRT} vs ${c.LRT}`); }
+  for (const c of ref.cases) {
+    const t = L.scaleTest(c.y, c.v, D(c), D(c)); assert.equal(t.df, 1);
+    if (METAFOR_SHORT[c.id]) continue;
+    assert.ok(Math.abs(t.LRT - c.LRT) < 1e-5, `${c.id}: ${t.LRT} vs ${c.LRT}`);
+  }
+});
+// Two simulated sets where metafor's BFGS fit of the full model stops below the maximum the page finds (the page
+// has a higher log-likelihood, and an independent R evaluation of the likelihood at the page's alpha agrees:
+// R log-likelihood 0.486905817795262 and 0.550095333437029, metafor 0.28331 and 0.50713). The statistic is then the
+// likelihood-ratio statistic of the actual maxima, not of metafor's stopping point.
+const METAFOR_SHORT = { 'simulated 24': 0.486905817795262, 'simulated 30': 0.550095333437029 };
+test('where metafor stops short the page log-likelihood is higher and equals the independent R likelihood', () => {
+  for (const [id, rll] of Object.entries(METAFOR_SHORT)) {
+    const c = ref.cases.find(x => x.id === id), f = L.fit(c.y, c.v, D(c), D(c));
+    assert.ok(f.logLik > c.ll1 + 0.04, `${id}: page ${f.logLik} vs metafor ${c.ll1}`);
+    assert.ok(Math.abs(f.logLik - rll) < 1e-9);
+    assert.ok(Math.abs(L.logLikAt(c.y, c.v, D(c), D(c), f.alpha) - rll) < 1e-9);
+  }
 });
 test('units of the moderator and of the effect do not change the statistic', () => {
   const c = ref.cases[1], a = L.scaleTest(c.y, c.v, D(c), D(c)).LRT, X = c.x.map(x => [1, 50 + 10 * x]);
