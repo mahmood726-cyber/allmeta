@@ -57,6 +57,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/stats-qt.js"></script>
   <script src="../shared/multilevel-reml.js"></script>
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/bayesian-multilevel-ma.js"></script>
 </head>
 <body>
@@ -196,7 +197,12 @@
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d ?? 3) : "—"; }
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
-    function parse(text, col3) { return B.parseText(text, col3); }   // shared/bayesian-multilevel-ma.js
+    function parse(text, col3) {
+      // Refuse headings the positional reader would misread (shared/input-guard.js); this page reads variances or SEs by the col3 option.
+      var g = window.AlmInputGuard ? window.AlmInputGuard.check(text, { last: col3 === "se" ? "se" : "variance", allowSemicolon: true }).problems : [];
+      if (g.length) return { error: "Nothing was read: " + g.join(" ") };
+      return B.parseText(text, col3);
+    }   // shared/bayesian-multilevel-ma.js
     function sdPrior(prefix) {
       var t = $(prefix + "-type").value, sc = Number($(prefix + "-scale").value), df = Number($(prefix + "-df").value);
       if (t === "halft") return { type: t, scale: sc, df: df };

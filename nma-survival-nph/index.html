@@ -145,7 +145,9 @@
           var ev = NUM.test(p[3]) ? Number(p[3]) : NaN, pt = NUM.test(p[4]) ? Number(p[4]) : NaN;
           if (!(isFinite(ev) && ev >= 0)) { errors.push(where + "events must be a number >= 0, got \"" + p[3] + "\""); return; }
           if (!(isFinite(pt) && pt > 0)) { errors.push(where + "person-time must be a finite number > 0, got \"" + p[4] + "\""); return; }
-          rows.push({ study: p[0], treatment: p[1], interval: p[2], events: ev, ptime: pt });
+          // A sixth column naming a unit ("days", "years") would be ignored, and person-time in different units pooled as if equal: refused.
+          if (p.length > 5 && /^(days?|weeks?|months?|years?|yrs?|mos?|person[-\s]?(days?|months?|years?)|units?)$/i.test(String(p[5]).trim())) { errors.push(where + "column 6 (\u201c" + p[5] + "\u201d) names a time unit, which this page does not convert. Give all person-time in one unit and delete the column."); return; }
+        rows.push({ study: p[0], treatment: p[1], interval: p[2], events: ev, ptime: pt });
         });
         rows.errors = errors;
         return rows;

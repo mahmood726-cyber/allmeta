@@ -405,6 +405,8 @@
       $("rho-slider").disabled = live; $("btn-rho-tip").disabled = live;
     }
     var keepTip = false, lastTip = null;
+    // Every model input except rho: the tipping curves are valid across rho only while these are unchanged.
+    function modelSig() { return JSON.stringify([$("src").value, $("f-model").value, $("f-names").value, $("f-centre").checked]); }
     var clusterLoo = window.AlmClusterLooUI && window.AlmClusterLooUI.mount({target:'cluster-loo',basename:'rve-meta',watch:['src','f-model','f-rho','f-names','f-centre']});
 
     function clearResults() {
@@ -549,7 +551,7 @@
       }
       $("coef-body").innerHTML = rowsHtml;
 
-      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model };
+      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model, sig: modelSig() };
       lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, model: model, centred: centred, means: means, fit: fit, summary: summary,
         kappa: kappa, warnings: warnings, parseInfo: parsed, buildInfo: window.AlmBuildInfo });
       if (clusterLoo) clusterLoo.set({rows:fitRows,model:model,rho:rho,names:coefNames,fit:fit,summary:summary});
@@ -592,7 +594,7 @@
       $("rho-slider-out").textContent = v.toFixed(2); $("f-rho").value = String(v);
       var line = document.getElementById("rho-now-line");
       if (line && lastTip) { var x = lastTip.x0 + v * lastTip.w; line.setAttribute("x1", x); line.setAttribute("x2", x); }
-      whenEigenReady(function () { keepTip = true; try { run(); } finally { keepTip = false; } });
+      whenEigenReady(function () { keepTip = !!lastTip && lastTip.sig === modelSig(); try { run(); } finally { keepTip = false; } });
     }
     $("rho-slider").addEventListener("input", tipRefit);
     function tipSvg(series, ci, tips, name) {
@@ -614,7 +616,7 @@
     $("btn-rho-tip").addEventListener("click", function () {
       if (!lastState || lastState.model !== "CORR") return;
       var t = E.rhoTipping(lastState.fitRows), cn = lastState.coefNames, h = "";
-      lastTip = { x0: 46, w: 520 - 46 - 12 };
+      lastTip = { x0: 46, w: 520 - 46 - 12, sig: lastState.sig };
       if (t.refused.length === t.steps + 1) { $("rho-tip").innerHTML = '<p class="note">The model could not be fitted at any ρ, so there is nothing to scan.</p>'; $("rho-tip").hidden = false; return; }
       if (!t.tipping.length) h += '<p class="note info" id="rho-tip-flag">No coefficient changes sign or crosses p = 0.05 anywhere in ρ = 0 to 1 (checked at 0.01 steps' + (t.refused.length ? "; " + t.refused.length + " ρ value(s) refused and skipped" : "") + ").</p>";
       else h += '<p class="note" id="rho-tip-flag"><strong>Conclusion depends on ρ.</strong> Tipping points:</p><ul id="rho-tip-list">' + t.tipping.map(function (z) {
