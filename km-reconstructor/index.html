@@ -231,6 +231,8 @@
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
       const raw = parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      const neg = raw.find(p => p.t < 0);
+      if (neg) throw new Error("the curve has a negative time (" + neg.t + "). Follow-up time starts at 0; a negative time is dropped by the reconstruction, so the counts would be wrong. Remove it or shift the time axis");
       if (columnsSwapped(raw)) throw new Error("the curve looks like \"survival, time\": the first column runs from 1 downwards while the second starts at 0 and rises. Write each line as \"time, survival\"");
       return raw;
     }

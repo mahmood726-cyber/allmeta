@@ -123,7 +123,18 @@ Trial 8, 1, 210, 3, 215</textarea>
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seenData = true; header = { line: i + 1, text: line }; continue; }
+        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) {
+          seenData = true; header = { line: i + 1, text: line };
+          // The heading is read, not skipped: the counts are taken by position (events_T, n_T, events_C, n_C).
+          var role = function (s) { var t = String(s).toLowerCase().replace(/[^a-z]+/g, " ").trim(), arm = /(^| )(c|ctrl|control|placebo|comparator|usual care)( |$)/.test(t) ? "C" : /(^| )(t|trt|treat|treated|treatment|experimental|intervention|active|drug)( |$)/.test(t) ? "T" : "", kind = /(^| )(n|total|size|sample|participants|randomi[sz]ed|patients)( |$)/.test(t) ? "n" : /(^| )(e|ev|events?|cases|deaths|responders?|successes)( |$)/.test(t) ? "e" : ""; return { arm: arm, kind: kind }; };
+          var want = [["e", "T"], ["n", "T"], ["e", "C"], ["n", "C"]];
+          if (parts.slice(1).map(function (s) { return s.toLowerCase(); }).join(",") === "a,b,c,d" || parts.slice(1).map(function (s) { return s.toLowerCase(); }).join(",") === "tp,fp,fn,tn") errors.push(where + ": the headings " + parts.slice(1).join(", ") + " name the cells of a 2x2 table, but this page reads events and the group size for each arm. Give events_T, n_T, events_C, n_C.");
+          for (var hj = 1; hj < 5; hj++) {
+            var rr = role(parts[hj]), w = want[hj - 1];
+            if ((rr.arm && rr.arm !== w[1]) || (rr.kind && rr.kind !== w[0])) { errors.push(where + ": the heading \"" + parts[hj] + "\" is in column " + (hj + 1) + ", where this page reads " + (w[0] === "e" ? "events" : "the group size") + " of the " + (w[1] === "T" ? "treatment" : "control") + " arm. The order must be label, events_T, n_T, events_C, n_C; reorder the columns."); break; }
+          }
+          continue;
+        }
         seenData = true;
         if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
         var c = parts.slice(1);
