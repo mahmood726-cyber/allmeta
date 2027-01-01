@@ -23,6 +23,12 @@ var PCG32Ref = (function() {
     return null;
 })();
 
+var PSAEngineRef = (function() {
+    if (typeof globalThis !== 'undefined' && globalThis.PSAEngine) return globalThis.PSAEngine;
+    if (typeof require === 'function') { try { return require('./psa').PSAEngine; } catch(e) {} }
+    return null;
+})();
+
 // ---------- Math helpers ----------
 
 /**
@@ -615,6 +621,9 @@ class CorrelatedPSAEngine {
                 var marg = marginals[i];
                 var u = uniforms[i];
                 sample[marg.name] = this._inverseCDF(marg.dist, u);
+                if (!Number.isFinite(sample[marg.name])) {
+                    throw new Error('Invalid ' + marg.dist.type + ' marginal for ' + marg.name + ': sample must be finite');
+                }
             }
 
             samples.push(sample);
@@ -627,6 +636,24 @@ class CorrelatedPSAEngine {
      * Inverse CDF for supported distributions.
      */
     _inverseCDF(dist, u) {
+        const nativeKeys = {
+            beta: ['alpha', 'beta'], gamma: ['shape', 'scale'], lognormal: ['meanlog', 'sdlog']
+        }[dist.type];
+        if (nativeKeys && nativeKeys.some(key => dist[key] === undefined) &&
+            (dist.mean !== undefined || dist.se !== undefined || dist.sd !== undefined)) {
+            const mean = dist.mean;
+            const sd = dist.type === 'lognormal'
+                ? (dist.sd ?? dist.se ?? mean * 0.1)
+                : (dist.se ?? dist.sd ?? mean * 0.1);
+            const variance = sd * sd;
+            const valid = Number.isFinite(mean) && mean > 0 && Number.isFinite(sd) &&
+                Number.isFinite(variance) && (dist.type === 'lognormal' ? sd >= 0 : sd > 0 && variance > 0) &&
+                (dist.type !== 'beta' || (mean < 1 && variance < mean * (1 - mean)));
+            if (!valid) throw new Error('Invalid ' + dist.type + ' marginal moments: incompatible mean and se/sd');
+            if (!PSAEngineRef) throw new Error('PSAEngine dependency required for marginal moment conversion');
+            // Reuse PSA's stateless method-of-moments conversion and quantile implementation.
+            return PSAEngineRef.prototype.transformFromNormal(normalQuantile(u), dist, mean);
+        }
         switch (dist.type) {
             case 'normal':
                 return dist.mean + dist.sd * normalQuantile(u);

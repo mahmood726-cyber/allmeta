@@ -346,6 +346,100 @@ def test_textareaFromStudies_roundtrip_est_se_label():
 
 
 # --- TruthCert receipt (added 2026-05-24 for moat C-3) ------------------------
+@pytest.mark.parametrize("fmt", ["label-est-se", "est-se-label", "est-se-label-mod"])
+def test_bus_textarea_lossless_labels(fmt):
+    labels = ['Smith, 2020', '#3 trial', '  # padded  ', 'Smith "Tom"',
+              'first\n#still label, not a record\nlast']
+    seed = [dict(label=label, est=.2, se=.1) for label in labels]
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const text = M.textareaFromStudies({json.dumps(seed)}, {json.dumps(fmt)});
+        console.log(JSON.stringify(M.studiesFromTextarea('  # comment\\n' + text, {json.dumps(fmt)})));
+    """)
+    assert [dict(label=r['label'], est=r['est'], se=r['se']) for r in out] == seed
+
+
+@pytest.mark.parametrize("fmt", ["label-est-se", "est-se-label", "est-se-label-mod"])
+def test_bus_textarea_preserves_measure(fmt):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        const rows = ['OR', 'RR'].map(measure => ({{label:'A', est:.2, se:.1, measure}}));
+        console.log(JSON.stringify(M.studiesFromTextarea(M.textareaFromStudies(rows, {json.dumps(fmt)}), {json.dumps(fmt)})));
+    """)
+    assert [r.get('measure') for r in out] == ['OR', 'RR']
+
+
+STORAGE_STUB = """
+    let stored = null;
+    global.localStorage = {getItem: () => stored, setItem: (k, v) => {stored = v;}};
+    const warnings = [];
+    console.warn = msg => warnings.push(msg);
+"""
+
+
+@pytest.mark.parametrize("measures", [['OR', 'RR'], ['HR', 'IRR'], ['OR', 'MD']])
+def test_bus_write_keeps_mixed_measures_with_a_warning(measures):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        {STORAGE_STUB}
+        M.write([{{label:'saved', est:.2, se:.1}}]);
+        const before = stored;
+        const ok = M.write({json.dumps(measures)}.map(measure => ({{label:'A', est:.2, se:.1, measure}})));
+        console.log(JSON.stringify({{ok, unchanged:stored === before, warnings}}));
+    """)
+    # refused, the earlier studies would stay on the bus and the next page would open those instead
+    assert out['ok'] is True
+    assert out['unchanged'] is False
+    assert any('different measures' in w.lower() for w in out['warnings'])
+
+
+def test_bus_damaged_text_is_reported_and_can_be_replaced():
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        {STORAGE_STUB}
+        stored = '{{not json';
+        const before = M.read().length, said = warnings.slice();
+        const ok = M.write([{{label:'A', est:.2, se:.1}}]);
+        console.log(JSON.stringify({{before, said, ok, n:M.read().length}}));
+    """)
+    assert out['before'] == 0 and out['said'] and out['ok'] is True and out['n'] == 1
+
+
+def test_bus_merge_deduplicates_exact_key_only():
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        {STORAGE_STUB}
+        const a = {{label:'A', est:.2, se:.1}};
+        M.write([a]);
+        const n = M.merge([a, {{...a, year:2020}}, {{...a, est:.3}},
+            {{...a, se:.2}}, {{...a, label:'B'}}, {{...a, measure:'OR'}}]);
+        console.log(JSON.stringify({{n, rows:M.read()}}));
+    """)
+    assert out['n'] == 5  # original + four distinct key changes
+    assert len(out['rows']) == 5
+
+
+@pytest.mark.parametrize("operation", ['write', 'merge'])
+def test_bus_unsupported_schema_requires_explicit_overwrite(operation):
+    out = _run_node(f"""
+        const M = require({json.dumps(str(MODULE))});
+        {STORAGE_STUB}
+        stored = JSON.stringify({{_schema:'ma-studies-v2', studies:[{{label:'future', est:.3, se:.2}}]}});
+        const before = stored;
+        M.read();
+        const readWarnings = warnings.slice();
+        const blocked = M.{operation}([{{label:'A', est:.2, se:.1}}]);
+        const unchanged = before === stored;
+        const allowed = M.{operation}([{{label:'A', est:.2, se:.1}}], {{overwrite:true}});
+        console.log(JSON.stringify({{blocked, unchanged, allowed, readWarnings, rows:M.read()}}));
+    """)
+    assert out['blocked'] is False
+    assert out['unchanged'] is True
+    assert any('schema' in w.lower() for w in out['readWarnings'])
+    assert out['allowed']
+    assert [r['label'] for r in out['rows']] == ['A']
+
+
 # Node 20+ exposes globalThis.crypto with SubtleCrypto. These tests use a
 # canned key passed via opts (not localStorage, which Node lacks). The
 # placeholder-signature lesson is enforced via test_toTruthCert_fails_closed_without_key.

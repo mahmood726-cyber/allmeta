@@ -562,7 +562,7 @@ betaInverseCDF(p, alpha, beta) {
         const absorbing = state.type === 'absorbing';
         const cost = this.evaluateExpression(state.cost, parameterValues, patient, cycle);
         const utility = state.utility === undefined || state.utility === null
-            ? (absorbing && appearsDead ? 0 : 1)
+            ? (absorbing ? 0 : 1)   // the cohort model's rule: an absorbing state without a utility is death
             : this.evaluateExpression(state.utility, parameterValues, patient, cycle);
         let lyWeight = 1;
         if (typeof state.life_year_weight === 'number' && Number.isFinite(state.life_year_weight)) {
