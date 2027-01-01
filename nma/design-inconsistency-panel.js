@@ -90,6 +90,9 @@
     });
     rb.addEventListener("click", function () { if (last) K.download("design-inconsistency-check.R", rScript(last.rows, last.d), "text/plain"); });
     ["input", "change"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.target && /^f-/.test(e.target.id || "")) clear(); }, true); });
+    // these buttons fill the page's fields from code, which sends no input event
+    document.addEventListener("click", function (e) { if (last && e.target && e.target.closest && e.target.closest("#btn-example,#btn-reset,#btn-bus")) clear(); }, true);
+    document.addEventListener("change", function (e) { if (last && e.target && e.target.id === "file-import") clear(); }, true);
     global.__almDesignIncLast = function () { return last; };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
