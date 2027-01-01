@@ -83,6 +83,7 @@
 0.28, 0.10, 50, Davis</textarea>
         <span class="hint">k ≤ 18 studies. Moderator: mean age, baseline risk, year, etc.</span>
       </label>
+      <p id="input-notes" class="hint" role="status" style="margin:0 0 .5rem"></p>
       <label>
         <span>Minimum subset size</span>
         <input id="min-k" type="number" step="1" min="3" value="4" aria-label="Min k">
@@ -127,6 +128,12 @@
         return { te, se, mod, label: label || `S${i + 1}` };
       }).filter(Boolean);
       rows.bad = bad;
+      // "1,234" for a moderator of 1234 splits into moderator 1 and label "234": both are valid, so only a notice can say so (no result changes).
+      rows.notes = [];
+      text.trim().split(/\n/).forEach((l, i) => {
+        const q = l.split(",").map(x => x.trim());
+        if (q.length >= 4 && /^\d{1,3}$/.test(q[2]) && /^\d{3}(\D.*)?$/.test(q[3])) rows.notes.push(`Line ${i + 1}: moderator ${q[2]} and label "${q.slice(3).join(", ")}". If ${q[2]},${q[3].slice(0, 3)} was one number (a thousands separator), write ${q[2]}${q[3].slice(0, 3)} with no comma: commas separate the fields here.`);
+      });
       return rows;
     }
 
@@ -228,6 +235,8 @@
       };
       // A row that is not three plain numbers (effect, SE > 0, moderator) used to be dropped without a word, or read by its numeric prefix.
       if (rows.bad && rows.bad.length) { clearSummary(); msg.textContent = `Not run: line ${rows.bad[0].line} ("${rows.bad[0].text}") is not an effect, an SE above 0 and a moderator as plain numbers${rows.bad.length > 1 ? ` (${rows.bad.length - 1} more line(s) too)` : ""}. Fix or delete it.`; return; }
+      const notesEl = document.getElementById("input-notes");
+      if (notesEl) notesEl.textContent = (rows.notes || []).slice(0, 3).join(" ");
       if (rows.length < 3) { clearSummary(); msg.textContent = "Need at least 3 studies."; return; }
       if (rows.length > 18) { clearSummary(); msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
       const k = rows.length;
