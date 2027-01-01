@@ -623,6 +623,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const guard = window.AlmInputGuard.check(text, { cellsHandled: true }).problems;
         if (guard.length) return { studies: [], warnings: ["Analysis blocked: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       }
+      let betweenCount = 0, notBetween = 0;
       let firstRecord = true;
       let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
@@ -677,11 +678,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
+        const beforeNum = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(before) ? Number(before) : NaN;
         studies.push({ label: label, est: est, se: se, v: v });
+        if (Number.isFinite(beforeNum) && beforeNum > est && beforeNum < se) betweenCount++; else notBetween++;
+      }
+      // A table of "label, estimate, lower, upper" has no heading to tell it apart from "label, x, estimate, SE": the last two numbers are read
+      // as estimate and SE. When EVERY row has a number before them that lies strictly between them, that is the shape of an estimate with its
+      // limits, which a real (estimate, SE) pair would rarely show on every row. A notice only: it does not block, and no result changes.
+      const notices = [];
+      if (!ext && studies.length >= 3 && betweenCount === studies.length && notBetween === 0) {
+        notices.push("Every row has a number between the last two (for example " + studies[0].label + ": the number before " + studies[0].est + " and " + studies[0].se + " lies between them). If the columns are estimate, lower limit, upper limit, this page has read the limits as estimate and SE and the pooled result is wrong. This page reads the last two numbers as estimate and SE; give a heading (label, estimate, se) and an SE column, or compute SE = (upper - lower) / 3.92 first.");
       }
       // No silently selected subset. Correct every malformed study before pooling/exporting.
       if (warnings.length) warnings.unshift("Analysis blocked: correct all invalid study rows; no partial dataset has been pooled.");
-      return { studies: warnings.length ? [] : studies, warnings: warnings };
+      return { studies: warnings.length ? [] : studies, warnings: warnings, notices: notices };
     }
 
     // Two-sided 95% t-quantile for df 1..30 (4 d.p., enough for forest-plot CI).
@@ -824,8 +834,15 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     function fmt(x, digits) {
       if (!isFinite(x)) return "--";
-      return x.toFixed(digits == null ? _effectDp : digits);
+      // A floating-point residue (-3.6e-19 from effects that cancel) is a zero, not "-0.00".
+      if (x !== 0 && Math.abs(x) < 1e-12 * _effectScale) x = 0;
+      const out = x.toFixed(digits == null ? _effectDp : digits);
+      // A real nonzero value that the default decimals would print as 0.00 keeps two significant figures
+      // (an upper limit of -0.0044 is not "-0.00"). Decimals the user chose are respected.
+      if (digits == null && x !== 0 && Number(out) === 0) return Math.abs(x) < 1e-6 ? x.toExponential(1) : x.toPrecision(2);
+      return out;
     }
+    var _effectScale = 1;   // magnitude of the data, so a residue is judged relative to it
 
     // Decimals for effects and their limits: 2, more only when a standard error is below 0.005. Effects per small
     // unit (0.0012, SE 0.0004) read "0.00 [0.00, 0.00]" with two decimals, for every study and the pooled rows.
@@ -1363,9 +1380,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
       _effectDp = effectDecimals(parsed.studies);
+      _effectScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const mixed = mixedMeasures(state.data);
       if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
-      renderWarnings(parsed.warnings);
+      renderWarnings(parsed.warnings.concat(parsed.studies.length ? (parsed.notices || []) : []));
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
       // helpers like AlmReport.exportBundle and AlmWebR.attachLiveButton
@@ -1435,7 +1453,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         var cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         var dropped = looState.dropped.has(i);
         return "<tr class='study" + (dropped ? " dropped" : "") + "' data-loo-idx='" + i + "'>"
-          + "<td><span class='tog'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
+          + "<td><span class='tog' role='checkbox' tabindex='0' aria-checked='" + (dropped ? "false" : "true") + "' aria-label='Include " + escapeXml(s.label) + "'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
           + "<td>" + fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]</td>"
           + "<td>" + (omit ? fmt(omit.mu) + " [" + fmt(omit.lo) + ", " + fmt(omit.hi) + "]" : "—") + "</td>"
           + "<td>" + (dMuI >= 0 ? "+" : "") + fmt(dMuI) + "</td></tr>";
@@ -1723,7 +1741,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       document.getElementById("f-data").addEventListener("input", function () {
         if (_measureFor !== null && document.getElementById("f-data").value !== _measureFor) { document.getElementById("f-measure").value = ""; _measureFor = null; }
       });
-      document.getElementById("f-measure").addEventListener("change", function () { _measureFor = null; });
+      document.getElementById("f-measure").addEventListener("change", function () {
+        _measureFor = null;
+        // The default axis label names the measure; a label the user typed is left alone.
+        const DEF = { "": "Effect (log scale)", OR: "Effect (log scale)", RR: "Effect (log scale)", HR: "Effect (log scale)", MD: "Mean difference", SMD: "Standardised mean difference", RD: "Risk difference" };
+        const ef = document.getElementById("f-effect"), m = document.getElementById("f-measure").value;
+        if (ef && Object.keys(DEF).some(k => DEF[k] === ef.value) && DEF[m] !== undefined && ef.value !== DEF[m]) { ef.value = DEF[m]; render(); }
+      });
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
       document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
@@ -1740,13 +1764,27 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         this.textContent = looState.open ? "Hide leave-one-out" : "Compute leave-one-out";
         renderLOO(currentStudies());
       });
-      document.getElementById("loo-host").addEventListener("click", function (e) {
-        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
-        if (!tr) return;
+      function looToggle(tr, keepFocus) {
         var i = parseInt(tr.getAttribute("data-loo-idx"), 10);
         if (!isFinite(i)) return;
         if (looState.dropped.has(i)) looState.dropped.delete(i); else looState.dropped.add(i);
         renderLOO(currentStudies());
+        if (keepFocus) {   // the table is rebuilt, so put focus back on the same study's toggle
+          var t = document.querySelector("#loo-host tr[data-loo-idx='" + i + "'] .tog");
+          if (t) t.focus();
+        }
+      }
+      document.getElementById("loo-host").addEventListener("click", function (e) {
+        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
+        if (tr) looToggle(tr, false);
+      });
+      document.getElementById("loo-host").addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var tog = e.target && e.target.closest ? e.target.closest(".tog") : null;
+        var tr = tog && tog.closest("tr.study");
+        if (!tr) return;
+        e.preventDefault();
+        looToggle(tr, true);
       });
       if (window.TruthCertUI) {
         TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
