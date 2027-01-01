@@ -180,12 +180,16 @@
     var p = _proj(yi, vi, a); if (!p || !(p.trP > 0)) return 0;
     function cdf(t2) { var lam = _lambdas(vi, a, t2); return lam.length ? _cdfPosChisq(p.Q, lam) : 1; }
     if (cdf(0) <= 0.5) return 0;
-    var lo = 0, hi = Math.max(1, 2 * tau2GENQ(yi, vi, a) + 0.1), g = 0;
-    while (cdf(hi) > 0.5 && g++ < 60) { lo = hi; hi *= 2; }
-    for (var it = 0; it < 80; it++) {
+    // Bracket and stopping rule in the data's own units: a fixed first bracket of 1 and an absolute stop of 1e-12 gave
+    // one and the same tau2 (2^-41) for every outcome measured in small units, and six digits at best for precise studies.
+    var unitV = _sum(vi) / vi.length;
+    var lo = 0, hi = Math.max(unitV, 2 * tau2GENQ(yi, vi, a) + 0.1 * unitV), g = 0;
+    while (cdf(hi) > 0.5 && g++ < 200) { lo = hi; hi *= 2; }
+    for (var it = 0; it < 200; it++) {
       var mid = 0.5 * (lo + hi);
+      if (!(mid > lo && mid < hi)) break;
       if (cdf(mid) > 0.5) lo = mid; else hi = mid;
-      if (hi - lo < 1e-12 * Math.max(1, hi)) break;
+      if (hi - lo < 1e-13 * hi) break;
     }
     return 0.5 * (lo + hi);
   }
