@@ -378,6 +378,8 @@
     // to show two digits of it (at most six).
     var raw = function (x) { return (riskFrom(type, x, b) - b) * 1000; }, de = Math.abs(raw(e)), dp = 1;
     if (de > 0 && de < 0.05) dp = Math.min(6, 1 + Math.ceil(-Math.log(de) / Math.LN10));
+    // Below 1 per 1,000 the decimals also follow the baseline itself: 0.1 per 1,000 at RR 0.4 is 0.06 fewer, not "0.1 fewer, so 0 would".
+    if (per < 1) dp = Math.max(dp, Math.min(6, 1 + Math.ceil(-Math.log(per) / Math.LN10 - 1e-9)));
     var q = Math.pow(10, dp), f = function (x) { return Math.round(raw(x) * q) / q; };
     var crosses = l <= 1 && h >= 1;
     return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), dp: dp, crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
