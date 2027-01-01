@@ -205,11 +205,13 @@ ml_fit <- function(d, target, ref = "A") {
   dgn <- list(max_abs_yi = max(abs(as.numeric(f$yi) - d$yi)), max_abs_vi = max(abs(as.numeric(f$vi) - d$se^2)), k = f$k, p = f$p,
               rankZ = qr(Z)$rank, metafor_FE_beta_max_abs_diff_from_lm = max(abs(coef(fe) - coef(lmf))),
               Q_from_metafor_residuals = sum((residuals(fe))^2 / d$se^2), metafor_version = as.character(packageVersion("metafor")))
-  # RE refit by hand at the by-hand DL tau2 (the page's model): GLS with weights 1/(vi + tau2)
-  t2h <- max(0, (Qm - dfm) / sum(diag(Pm))); Wr <- diag(1 / (d$se^2 + t2h)); Ar <- solve(crossprod(Z, Wr %*% Z)); br <- Ar %*% crossprod(Z, Wr %*% d$yi)
-  hand <- list(tau2 = t2h, Q = Qm, df = dfm, effects = setNames(lapply(seq_along(trts), function(j) list(est = br[j], se = sqrt(Ar[j, j]))), trts),
-               interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = br[length(trts) + j], se = sqrt(Ar[length(trts) + j, length(trts) + j]))))
-  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_metafor_FE = fe$QE, Q_lm = Qlm, Q_by_hand = Qm, tau2_by_hand = t2h, trP = sum(diag(Pm)), diagnostics = dgn, hand = hand,
+  # the page's model: common-effect GLS (weights 1/vi) for the effects and their SEs; tau2 = the DL moment estimate of the residual heterogeneity
+  t2h <- max(0, (Qm - dfm) / sum(diag(Pm))); Af <- solve(A); bf <- Af %*% crossprod(Z, W %*% d$yi); cf <- coef(fe); sf <- fe$se
+  mk <- function(bv, sv) list(effects = setNames(lapply(seq_along(trts), function(j) list(est = unname(bv[j]), se = unname(sv[j]))), trts),
+    interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = unname(bv[length(trts) + j]), se = unname(sv[length(trts) + j]))))
+  hand <- c(list(tau2 = t2h, Q = Qm, df = dfm), mk(bf, sqrt(diag(Af))))
+  metafor_fe <- c(list(tau2 = t2h, Q = Qm, df = dfm), mk(cf, sf))
+  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_metafor_FE = fe$QE, Q_lm = Qlm, Q_by_hand = Qm, tau2_by_hand = t2h, trP = sum(diag(Pm)), diagnostics = dgn, hand = hand, metafor_fe = metafor_fe,
        effects = setNames(lapply(seq_along(trts), function(j) list(est = unname(co[j]), se = unname(se[j]))), trts),
        interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = unname(co[length(trts) + j]), se = unname(se[length(trts) + j]))))
 }

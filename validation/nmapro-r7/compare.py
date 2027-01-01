@@ -72,16 +72,23 @@ for key, pt in P['threshold'].items():
         rec(panel, n + ' crosses threshold', float(c['crosses']), float(r['crosses']), 0)
         rec(panel, n + ' robustness label', 0.0 if c['robustness'] == r['robustness'] else 1.0, 0.0, 0, f'{c["robustness"]} vs {r["robustness"]}')
 # ---------------------------------------------------------------- ML-NMR
+# The page fits a common-effect treatment x covariate model (GLS with weights 1/vi; effects, SEs and slopes) and reports tau2 = the
+# DL moment estimate of the residual heterogeneity of that model. R counterparts: the same GLS written out in R, and
+# metafor::rma(method = "FE", mods = ..., intercept = FALSE) for coefficients and SEs. metafor's own DL tau2 / QE are shown as info.
 for key, pm in P['mlnmr'].items():
-    panel = 'ML-NMR vs hand-written GLS + DL in R'; rm = R['mlnmr'][key]; rh = rm['hand']
-    if 'error' in pm: fails.append((panel, key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
-    print(f'ML-NMR {key}: metafor QE={rm["Q"]:.8g} (FE fit QE {rm["Q_metafor_FE"]:.8g}), weighted lm Q={rm["Q_lm"]:.8g}, diagnostics={rm["diagnostics"]}')
-    for pn, ref_ in (('ML-NMR vs hand-written GLS + DL in R', rh), ('ML-NMR vs metafor::rma(DL, mods)', rm)):
-        rec(pn, key + ' tau2', pm['tau2'], ref_['tau2'], DET); rec(pn, key + ' Q', pm['Q'], ref_['Q'], DET); rec(pn, key + ' df', pm['df'], ref_['df'], DET)
+    rm = R['mlnmr'][key]
+    if 'error' in pm: fails.append(('ML-NMR', key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
+    print(f'ML-NMR {key}: metafor DL rma QE={rm["Q"]:.8g} tau2={rm["tau2"]:.8g}; metafor FE QE={rm["Q_metafor_FE"]:.8g}; weighted lm Q={rm["Q_lm"]:.8g}; '
+          f'sum(metafor residuals^2 / vi)={rm["diagnostics"]["Q_from_metafor_residuals"]:.8g}; page Q={pm["Q"]:.8g}')
+    for pn, ref_ in (('ML-NMR vs GLS + DL written in R', rm['hand']), ('ML-NMR vs metafor::rma(FE, mods) coefficients', rm['metafor_fe'])):
+        if 'hand' in pn or 'GLS' in pn:
+            rec(pn, key + ' tau2', pm['tau2'], ref_['tau2'], DET); rec(pn, key + ' Q', pm['Q'], ref_['Q'], DET); rec(pn, key + ' df', pm['df'], ref_['df'], DET)
         for t, e in pm['effects'].items():
             rec(pn, f'{key} effect {t}', e['est'], ref_['effects'][t]['est'], DET); rec(pn, f'{key} se {t}', e['se'], ref_['effects'][t]['se'], DET)
         for a, b in zip(pm['interactions'], ref_['interactions']):
             rec(pn, f'{key} slope {a["treatment"]}', a['slope'], b['slope'], DET); rec(pn, f'{key} slope se {a["treatment"]}', a['se'], b['se'], DET)
+    rows.append(('ML-NMR vs metafor::rma(DL) (info)', key + ' tau2', pm['tau2'], rm['tau2'], None, None, 'info: metafor QE differs from its own residual Q on this design'))
+    rows.append(('ML-NMR vs metafor::rma(DL) (info)', key + ' Q', pm['Q'], rm['Q'], None, None, 'info'))
 # ---------------------------------------------------------------- report
 print(f'{"panel":58s} {"quantity":44s} {"page":>14s} {"R":>14s} {"tol":>10s} {"diff":>10s} ok')
 for panel, name, a, b, tol, ok, note in rows:
