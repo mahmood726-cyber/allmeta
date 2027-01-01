@@ -172,13 +172,22 @@ test('undefined metrics are null with reasons; no nonfinite or undefined values 
   assert.equal(api.analyse(fixture('constant_treatment_degree')).bipartite.assortativity, null);
 });
 
+// The unit-test runner on GitHub has neither R with igraph nor Python with networkx. The values those engines gave are
+// stored and always compared; only running the engines again is skipped where they are missing.
+const R_CMD = process.env.R_SCRIPT || 'Rscript', PY_CMD = process.env.PYTHON || 'python';
+function missing(command, args, name) {
+  const probe = spawnSync(command, args, { encoding: 'utf8', timeout: 60000, windowsHide: true });
+  return !probe.error && probe.status === 0 ? false : `${name} is not installed here; the stored values are compared instead`;
+}
+const NO_LIVE = { igraph: missing(R_CMD, ['-e', 'library(igraph);library(jsonlite)'], 'R with igraph and jsonlite'),
+  networkx: missing(PY_CMD, ['-I', '-c', 'import networkx'], 'Python with networkx') };
 for (const engine of ['igraph', 'networkx']) {
   for (const f of reference.fixtures) test(`${engine} stored oracle: ${f.id}`, () => {
     const expected = reference.oracles[engine].cases.find(c => c.id === f.id);
     assert.ok(expected, 'oracle case is present');
     close(api.analyse(f.trials), expected.profile, `${engine}:${f.id}`);
   });
-  test(`${engine} live oracle independently reproduces stored values and agrees with JS`, () => {
+  test(`${engine} live oracle independently reproduces stored values and agrees with JS`, { skip: NO_LIVE[engine] }, () => {
     const script = fileURLToPath(new URL(engine === 'igraph' ? 'oracle.R' : 'oracle.py', folder));
     const command = engine === 'igraph' ? (process.env.R_SCRIPT || 'Rscript') : (process.env.PYTHON || 'python');
     const result = spawnSync(command, engine === 'igraph' ? [script] : ['-I', script],
@@ -341,15 +350,12 @@ test('fail-first guard kills an ordered-pair APL mutant with the unchanged hand-
   checkFigure1(api);
 });
 
-// Independent review fixtures and exact integer/Fraction moments, generated fresh.
+// Independent review fixtures and exact integer/Fraction moments: the output of review-oracle.py, stored.
+// Renew with: python -I validation/nma-network-structure/review-oracle.py > validation/nma-network-structure/review-reference.json
 let independentReview;
 function reviewCases() {
   if (!independentReview) {
-    const run = spawnSync(process.env.PYTHON || 'python',
-      ['-I', fileURLToPath(new URL('review-oracle.py', folder))],
-      { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
-    assert.equal(run.status, 0, run.error?.message || run.stderr);
-    independentReview = JSON.parse(run.stdout).cases;
+    independentReview = JSON.parse(readFileSync(new URL('review-reference.json', folder), 'utf8')).cases;
     assert.equal(independentReview.length, 18);
   }
   return independentReview;
@@ -409,7 +415,15 @@ test('review hand derivations: seven-leaf star, six-node path, bridged triangles
     assert.equal(p.summary.components, 1);
   }
 });
-test('independent review igraph incidence-matrix oracle agrees on all 18 new fixtures', () => {
+test('the stored review values are what review-oracle.py gives', { skip: NO_LIVE.networkx }, () => {
+  const run = spawnSync(PY_CMD, ['-I', fileURLToPath(new URL('review-oracle.py', folder))],
+    { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024 });
+  assert.equal(run.status, 0, run.error?.message || run.stderr);
+  const fresh = JSON.parse(run.stdout).cases;
+  assert.deepEqual(fresh.map(c => [c.id, c.trials]), reviewCases().map(c => [c.id, c.trials]));
+  fresh.forEach((c, i) => close(c.expected, reviewCases()[i].expected, 'review reproducibility ' + c.id));
+});
+test('independent review igraph incidence-matrix oracle agrees on all 18 new fixtures', { skip: NO_LIVE.igraph }, () => {
   const fixtures = reviewCases().map(({ id, trials }) => ({ id, trials }));
   const run = spawnSync(process.env.R_SCRIPT || 'Rscript',
     [fileURLToPath(new URL('review-oracle.R', folder))],
