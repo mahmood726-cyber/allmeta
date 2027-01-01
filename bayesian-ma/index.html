@@ -279,8 +279,9 @@
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
     // Never print a posterior probability as 0.000 or 1.000. Under a normal posterior P < 1 always (a stored 1 is
-    // rounding); P = 0 is exact only for P(|theta| < 0).
-    function fmtProb(p) { var s = fmt(p, 3); return s === "0.000" && p > 0 ? "< 0.001" : s === "1.000" ? "> 0.999" : s; }
+    // rounding); P = 0 is exact only for P(|theta| < 0) (exactZero). normCDF clamps a tail beyond 37 SD to 0, which is
+    // underflow, not an exact zero.
+    function fmtProb(p, exactZero) { var s = fmt(p, 3); return s === "0.000" && !exactZero ? "< 0.001" : s === "1.000" ? "> 0.999" : s; }
     function niceTicks(lo,hi,n) { return window.BayesPlot.niceTicks(lo,hi,n); }
     function buildSvg(state,studies,post,mu0,tau0) { return window.BayesPlot.buildSvg(state,studies,post,mu0,tau0); }
 
@@ -361,7 +362,7 @@
         if (isFinite(rope) && rope >= 0) {
           const pInside = window.BayesInput.intervalMass((-rope - post.mu) / post.sd, (rope - post.mu) / post.sd, normCDF);
           _rcheck.page.pInside = pInside;
-          parts.push(statCard("P(|θ| < " + fmt(rope, 2) + ")", fmtProb(pInside)));
+          parts.push(statCard("P(|θ| < " + fmt(rope, 2) + ")", fmtProb(pInside, rope === 0)));
         }
         svg = buildSvg(state, parsed.studies, post, mu0, tau0);
       } else {
