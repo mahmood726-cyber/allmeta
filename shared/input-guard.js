@@ -11,6 +11,7 @@
 (function (global) {
   "use strict";
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-|\u2013|\u2014)$/i;
   var ROLE = [
     ["se", /^(se|sei|s\.?e\.?|se\s*\(.*\)|std\.?\s*err(or)?|standard\s*error|sd\s*error)$/i],
     ["variance", /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i],
@@ -81,7 +82,7 @@
       var t = raw.trim(); if (!t || t.charAt(0) === "#") return;
       var f = t.split(/\s*,\s*/); seen++;
       var tail = f.slice(Math.max(1, f.length - want.length));
-      var isHead = seen === 1 && tail.length && tail.some(function (c) { return c !== ""; }) && !tail.some(function (c) { return NUM.test(c); }); // a first row whose value cells are all empty is a study with nothing read, not a heading
+      var isHead = seen === 1 && tail.length && tail.some(function (c) { return !MISSING.test(c); }) && !tail.some(function (c) { return NUM.test(c); }); // a first row whose value cells are all empty or marked missing (NA) is a study with nothing read, not a heading
       if (isHead) {
         var low = tail.map(function (c) { return c.toLowerCase(); });
         if (low.join() === want.join()) return;
