@@ -230,6 +230,7 @@
       }
       if (i === undefined || k !== "finding") return;
       ROWS[i][k] = e.target.value;
+      if (!DEFAULT_ROWS.some(d => d.finding === e.target.value)) ROWS[i].illustrative = false;   // the reader's own finding is not an example
       drawHeat();  // the heat-map row label follows the edit
     });
     document.getElementById("body").addEventListener("click", e => {

@@ -460,7 +460,7 @@
         // Preserve wizard state (radios/checkboxes are not [data-field]).
         if (state && state.outcomes && state.outcomes[i] && state.outcomes[i].grade) {
           r.grade = state.outcomes[i].grade;
-          if (state.outcomes[i].illustrative) r.illustrative = true;
+          if (state.outcomes[i].illustrative && stillExample(r)) r.illustrative = true;
         }
         out.push(r);
       });
@@ -865,8 +865,12 @@
 
     // The label stays while any example outcome is on screen (also on the first visit and after a reload), and goes once
     // the reader's own outcomes have replaced them.
+    // An example outcome stays labelled while its name or its effect and interval are still those of the example.
+    function stillExample(o) {
+      return EXAMPLE_STATE.outcomes.some(e => o.outcome === e.outcome || ["effect", "ciLo", "ciHi"].every(k => o[k] === e[k]));
+    }
     function isIllustrative() {
-      return state.outcomes.some(o => o.illustrative || EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k])));
+      return state.outcomes.some(o => (o.illustrative && stillExample(o)) || EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k])));
     }
     function showExampleNote() {
       document.getElementById("example-note").hidden = !isIllustrative();
