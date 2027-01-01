@@ -12,7 +12,7 @@
   "use strict";
   var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
   var ROLE = [
-    ["se", /^(se|sei|s\.?e\.?|se\s*\(.*\)|std\.?\s*err(or)?|standard\s*error|sd\s*error)$/i],
+    ["se", /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error|sd\s*error)(\s*\(.*\))?$/i],
     ["variance", /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i],
     ["sd", /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i],
     ["ratio", /^(or|rr|hr|irr|odds\s*ratio|risk\s*ratio|rate\s*ratio|hazard\s*ratio)$/i],
