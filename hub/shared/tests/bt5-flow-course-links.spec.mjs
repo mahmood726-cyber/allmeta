@@ -8,7 +8,7 @@ test('every tool link on the courses page reaches a hub card or a page', async (
   const links = await page.$$eval('a[href^="../"]', as => as.map(a => ({ name: a.textContent.trim(), url: a.href })));
   expect(links.length).toBeGreaterThan(20);
   await page.goto(BASE + '/');
-  await page.waitForSelector('[id^="card-"]');
+  await page.waitForSelector('[id^="card-"]', { state: 'attached' }); // the tool groups start closed
   const missing = [];
   for (const { name, url } of links) {
     const u = new URL(url);

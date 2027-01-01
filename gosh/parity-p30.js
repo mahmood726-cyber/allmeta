@@ -55,6 +55,8 @@
   var mount=document.getElementById('alm-parity-p30');
   mount.className='panel';
   mount.innerHTML='<details><summary>Optional metafor-distribution sampling</summary><p>Uses current effect/SE inputs and model. For 2 to 100 studies; requests at or above all possible subsets enumerate exactly. Uniform nonempty subsets, including single studies; duplicates are possible. Separate from the original preview. User-set Mulberry32 seed; R uses a different random stream. Fractional seeds are truncated as in R.</p><label>Requested fits <input id="p30-draws" type="number" value="5000" min="2" max="100000"></label> <label>Seed <input id="p30-seed" type="number" value="42" step="1"></label> <button type="button" id="p30-run">Run optional analysis</button><pre id="p30-status" role="status" aria-live="polite">Not run.</pre></details>';
+  // Bounded display: 6 significant digits (the full-precision means are not shown).
+  function sig6(x){return Number.isFinite(x)?String(Number(x.toPrecision(6))):'NA';}
   var status=document.getElementById('p30-status');
   document.getElementById('p30-run').addEventListener('click',function(){
     status.textContent='';
@@ -62,7 +64,7 @@
       var rows=window.__almGoshParse(document.getElementById('src').value);
       var out=run(rows,document.getElementById('model').value,Number(document.getElementById('p30-draws').value),window.__almGoshParityFit,document.getElementById('p30-seed').value);
       var means=out.results.reduce(function(a,p){a[0]+=p.mu;a[1]+=p.I2;return a;},[0,0]);
-      status.textContent=out.mode+'; '+out.results.length+' fits; seed '+out.seed+' ('+out.rng+').\nMean estimate: '+means[0]/out.results.length+'\nMean I2: '+means[1]/out.results.length+'%';
+      status.textContent=out.mode+'; '+out.results.length+' fits; seed '+out.seed+' ('+out.rng+').\nMean estimate: '+sig6(means[0]/out.results.length)+'\nMean I2: '+sig6(means[1]/out.results.length)+'%';
     } catch(e) { status.textContent=e.message; }
   });
   // Clear optional results when their source changes, without running analysis.
