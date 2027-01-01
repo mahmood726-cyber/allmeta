@@ -922,7 +922,7 @@ function parseCSVAndLoad(text, fileName) {
     return;
   }
 
-  // Parse header with fuzzy matching
+  // Parse headers with exact-name and whole-word matching.
   const headerCells = lines[0].fields;
   const rawHeaders = headerCells.map(h => h.trim().replace(/^'(.*)'$/, '$1').trim().toLowerCase());   // 'n' in single quotes is still n
 
@@ -941,19 +941,21 @@ function parseCSVAndLoad(text, fileName) {
   // Test: tests/csv_se_column.test.js.
   const isSEHeader = h => /(^|[^a-z0-9])(se|sei|sem|stderr|semean)([^a-z0-9]|$)/.test(h) || /(^|[^a-z])(std|standard)[^a-z0-9]*err/.test(h);
 
+  const usedCols = new Set();
   function findCol(aliases, sdSearch) {
     // Outside the SD search, a header that names a standard error is never taken ("std_err" contains "std").
     const okh = h => sdSearch || !isSEHeader(h);
     for (const alias of aliases) {
       const idx = rawHeaders.indexOf(alias);
-      if (idx !== -1) return idx;
+      if (idx !== -1 && !usedCols.has(idx)) { usedCols.add(idx); return idx; }
     }
-    // Partial match fallback
+    // Whole-word fallback: "trial" is not events ("r"), and "Mean" is not N ("n").
+    // Reserve each match so "n_events" cannot supply both events and sample size.
     for (const alias of aliases) {
       // SD: whole words only ("USD", "first_dose" hold the letters sd but are not SDs).
-      const hit = h => sdSearch ? (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) : h.includes(alias) && okh(h);
-      const idx = rawHeaders.findIndex(hit);
-      if (idx !== -1) return idx;
+      const hit = h => sdSearch ? (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) : h.split(/[^a-z0-9]+/).includes(alias) && okh(h);
+      const idx = rawHeaders.findIndex((h, i) => !usedCols.has(i) && hit(h));
+      if (idx !== -1) { usedCols.add(idx); return idx; }
     }
     return -1;
   }
