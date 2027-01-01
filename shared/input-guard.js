@@ -36,7 +36,9 @@
     var semi = SEMI ? [] : rows.filter(function (r) { return r.l.indexOf(";") >= 0 && r.l.indexOf(",") < 0 && r.l.indexOf("\t") < 0; });
     if (semi.length) problems.push("Line " + semi[0].n + ": the fields are separated by semicolons. Use commas or tabs between the columns, and a decimal point (not a comma) inside a number.");
     var first = split(rows[0].l);
-    var isHeader = first.length >= 2 && !first.slice(1).some(function (c) { return NUM.test(c.trim()); });
+    // A first row is a heading only if its cells are words. A cell that starts with a digit or a sign and a digit ("1-Mar", "1 000", "\u22120.2") is a value
+    // that is not a plain number, not a heading: read as a heading it was skipped unread, and the page then took a numeric prefix of it (found by the 1 Jan 2027 sweep).
+    var isHeader = first.length >= 2 && !first.slice(1).some(function (c) { c = c.trim(); return NUM.test(c) || /^[+\-\u2212\u2013]?\s*[.]?\d/.test(c); });
     var body = rows;
     if (isHeader) {
       header = first.map(function (c) { return c.trim(); });

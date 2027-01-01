@@ -223,7 +223,8 @@
         const est = parseFloat(parts[parts.length - 2]);
         const se = parseFloat(parts[parts.length - 1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Only a heading (words, no digits) is skipped unread; "NA" or a corrupted value in the first rows is named like any other bad row.
+          if (studies.length === 0 && i < 3 && !/\d/.test(parts[parts.length - 2] + parts[parts.length - 1]) && !/^(na|n\/a|nan|inf|-inf|#div\/0!|#n\/a)$/i.test(parts[parts.length - 2].trim())) continue;
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
