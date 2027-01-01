@@ -108,7 +108,7 @@ test('the page names the treatment whose level is set to 0', async () => {
   assert.ok(!withRef.warnings.some(w => /measured from/.test(w)), 'no note when a reference is chosen');
 });
 
-test('levels, slopes, targets, AUCs, Q and df match independent R 4.6.0 weighted least squares', async () => {
+test('levels, slopes, targets, AUCs, Q and df match independent R weighted least squares', async () => {
   const csv = readFileSync(new URL('./fixtures/free-baseline-sample.csv', import.meta.url), 'utf8');
   const rows = csv.trim().split(/\r?\n/).slice(1).map(line => line.split(',').map((x, i) => i < 2 ? x : Number(x)));
   assert.deepEqual(rows, SAMPLE, 'R and the page use the same synthetic data');
@@ -120,7 +120,7 @@ test('levels, slopes, targets, AUCs, Q and df match independent R 4.6.0 weighted
     close(got.fits[t].e0, level, 1e-9, `${t}: R level`);
     close(got.fits[t].slope, slope, 1e-9, `${t}: R slope`);
     close(got.target[t], target, 1e-9, `${t}: R target`);
-    close(got.auc[t], auc, 1e-9, `${t}: R trapezoidal AUC`);
+    close(got.auc[t], auc, 1e-9, `${t}: R Simpson AUC`);
     close(got.q, q, 1e-9, 'R Q');
     assert.equal(got.df, df, 'R residual df');
   }

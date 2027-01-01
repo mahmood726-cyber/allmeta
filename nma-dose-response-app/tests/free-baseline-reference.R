@@ -11,13 +11,13 @@ for (t in trts) {
 fit <- lm.wfit(X, d$effect, 1 / d$se^2)
 stopifnot(fit$rank == ncol(X))
 q <- sum((fit$residuals / d$se)^2)
-grid <- seq(min(d$dose), max(d$dose), length.out = 81)
+grid <- seq(min(d$dose), max(d$dose), length.out = 401)
 result <- do.call(rbind, lapply(seq_along(trts), function(j) {
   b <- fit$coefficients[length(unique(d$study)) + c(2*j-1, 2*j)]
   y <- b[1] + b[2] * log1p(grid / shifts[j])
   data.frame(treatment = trts[j], level = b[1], slope = b[2],
              target = b[1] + b[2] * log1p(20 / shifts[j]),
-             auc = sum(diff(grid) * (head(y, -1) + tail(y, -1)) / 2),
+             auc = sum(c(1, rep(c(4, 2), 199), 4, 1) * y) * diff(grid)[1] / 3,  # composite Simpson, 400 panels
              Q = q, df = nrow(d) - fit$rank)
 }))
 result <- rbind(result, data.frame(treatment = "Placebo", level = 0, slope = 0,
