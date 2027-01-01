@@ -54,6 +54,12 @@ for (const d of inp.datasets) {
   for (const [nm, cl] of Object.entries(d.clusters)) {
     o.cr2[nm] = tryit(() => { const r = cr2(y, v, cl, th); return { theta: r.theta, se: r.se_robust_CR2, df: r.df, p: r.pValue }; });
   }
+  // CR2 with estimating weights that are not 1 / working variance (w_i = 1 / (v_i (1 + i mod 3))), working variances v_i
+  const wb = v.map((x, i) => 1 / (x * (1 + (i % 3)))), Wb = wb.reduce((a, b) => a + b, 0), thb = wb.reduce((a, x, i) => a + x * y[i], 0) / Wb;
+  o.cr2w = {};
+  for (const [nm, cl] of Object.entries(d.clusters)) {
+    o.cr2w[nm] = tryit(() => { const r = cr2(y, v, cl, thb, wb); return { theta: r.theta, se: r.se_robust_CR2, df: r.df, p: r.pValue }; });
+  }
   out[d.id] = o;
 }
 fs.writeFileSync(process.argv[3], JSON.stringify(out));

@@ -33,11 +33,11 @@ crve_page <- function(y, v, steps = c(.025, .05, .5, 1)) {
   bin <- sapply(p, function(pp) { j <- which(pp > lw & pp <= steps); if (length(j)) j[1] else NA })
   l <- rep(1, length(steps))
   for (j in seq_along(steps)) { cnt <- sum(bin == j, na.rm = TRUE); if (cnt > 0) l[j] <- max(.01, min(1, cnt / ((steps[j] - lw[j]) * k))) }
-  wj <- ifelse(is.na(bin), 1, l[bin]) / v
-  list(thetaAdjusted = sum(wj * y) / sum(wj), seAdjusted = sqrt(1 / sum(wj)), weights = l)
+  wj <- 1 / (ifelse(is.na(bin), 1, l[bin]) * v)
+  list(thetaAdjusted = sum(wj * y) / sum(wj), seAdjusted = sqrt(1 / sum(wj)), weights = l, wj = wj)
 }
-cr2_cs <- function(y, v, cl) {
-  m <- lm(y ~ 1, weights = 1 / v); V <- vcovCR(m, cluster = cl, type = "CR2"); ct <- coef_test(m, vcov = V, test = "Satterthwaite")
+cr2_cs <- function(y, v, cl, w = 1 / v) {
+  m <- lm(y ~ 1, weights = w); V <- vcovCR(m, cluster = cl, type = "CR2", target = v); ct <- coef_test(m, vcov = V, test = "Satterthwaite")
   list(theta = unname(coef(m)), se = ct$SE, df = ct$df_Satt, p = ct$p_Satt)
 }
 
@@ -54,8 +54,9 @@ for (d in inp$datasets) {
   o$beta_true_selmodel <- q({ f <- selmodel(ml, type = "beta", alternative = "two.sided"); list(theta = unname(coef(f)[1]), se = f$se[1], tau2 = f$tau2, delta = f$delta) })
   o$copas_bounds <- copas_bounds(y, v, re$tau2); o$copas_adj <- q(copas_adj(y, v))
   o$metasens <- q({ m <- metagen(y, sqrt(v), sm = "MD"); cp <- copas(m); list(TE_adjust = cp$TE.adjust, seTE_adjust = cp$seTE.adjust, TE_random = cp$TE.random, seTE_random = cp$seTE.random, pval_rsb = cp$pval.rsb, gamma0 = cp$gamma0, gamma1 = cp$gamma1) })
-  o$crve_formula <- list(); o$cr2 <- list()
-  for (nm in names(d$clusters)) { cl <- unlist(d$clusters[[nm]]); o$crve_formula[[nm]] <- crve_page(y, v); o$cr2[[nm]] <- q(cr2_cs(y, v, cl)) }
+  o$crve_formula <- list(); o$crve_cs <- list(); o$cr2 <- list(); o$cr2w <- list()
+  for (nm in names(d$clusters)) { cl <- unlist(d$clusters[[nm]]); cf <- crve_page(y, v); o$crve_formula[[nm]] <- cf; o$crve_cs[[nm]] <- q(cr2_cs(y, v, cl, cf$wj))
+    o$cr2[[nm]] <- q(cr2_cs(y, v, cl)); o$cr2w[[nm]] <- q(cr2_cs(y, v, cl, 1 / (v * (1 + (seq_along(y) - 1) %% 3)))) }
   o$crve_selmodel <- q({ f <- selmodel(ml, type = "stepfun", steps = c(.025, .05, .5, 1)); list(theta = unname(coef(f)[1]), se = f$se[1], delta = f$delta) })
   out[[d$id]] <- o
 }

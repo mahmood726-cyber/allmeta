@@ -28,6 +28,6 @@ ds = []
 for name, (yi, vi) in specs:
     k = len(yi)
     ds.append({'id': name, 'yi': yi, 'vi': vi,
-               'clusters': {'single': list(range(k)), 'pairs': [i // 2 for i in range(k)], 'triples': [i // 3 for i in range(k)]}})
+               'clusters': {'single': list(range(k)), 'pairs': [i // 2 for i in range(k)], 'triples': [i // 3 for i in range(k)], 'uneven': [int((2 * i) ** 0.5) for i in range(k)]}})
 json.dump({'seed': seed, 'datasets': ds}, open(sys.argv[1], 'w'))
 print(len(ds), 'datasets, k =', [len(d['yi']) for d in ds])
