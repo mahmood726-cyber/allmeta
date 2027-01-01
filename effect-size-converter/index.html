@@ -1191,6 +1191,12 @@
       }
     }
 
+    // Browser Back/Forward: show the conversion the address names (runs inside withoutWrites, so no history entry).
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) {
+      window.__almRestore(s);
+      committedConv = window.__almSnapshot();
+    });
+
     window.alm.resetUndo({
       target: '#alm-undo-mount',
       snapshot: function () { return screenState(); },
