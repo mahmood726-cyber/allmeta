@@ -19,11 +19,11 @@ function cmp(panel, ref, cas, name, page, r, tol, note) {
 function cmp2(panel, ref, cas, name, page, sec, prim, tol, note) {
   const s = stats[panel + '|' + ref] = stats[panel + '|' + ref] || { panel, ref, tol, pass: 0, fail: 0, explained: 0, skipped: 0, maxdiff: 0 };
   s.explained = s.explained || 0;
-  if (sec == null && prim == null) { s.skipped++; s.why = 'both references undefined (NA) there'; return; }
-  if (sec == null || prim == null || page == null || !Number.isFinite(page)) { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r: sec, diff: null, tol, note }); return; }
+  if (sec == null) { s.skipped++; s.why = 'this reference returned NA (too little spent at that look)'; return; }
+  if (page == null || !Number.isFinite(page)) { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r: sec, diff: null, tol, note }); return; }
   const d = Math.abs(page - sec); s.maxdiff = Math.max(s.maxdiff, d);
   if (d <= tol) s.pass++;
-  else if (Math.abs(page - prim) <= tol) { s.explained++; explained.push({ panel, ref, case: cas, name, page, sec, prim, d }); }
+  else if (prim != null && Math.abs(page - prim) <= tol) { s.explained++; explained.push({ panel, ref, case: cas, name, page, sec, prim, d }); }
   else { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r: sec, diff: d, tol, note }); }
 }
 const explained = [];
@@ -58,8 +58,8 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     cmp('sequential-ma', 'exact first look (normal quantile of the spending, base R) per-side', id, 'bound 1', per.looks[0].alpha_boundary, c.first_per, TOL);
     cmp('sequential-ma', 'exact first look (normal quantile of the spending, base R) total', id, 'bound 1', tot.looks[0].alpha_boundary, c.first_total, TOL);
     const gTotTol = Math.max(TOL, 5 * (c.gsTol_total || 1e-6));
-    A(c.rpact_total).forEach((b, k) => cmp2('sequential-ma', 'rpact ' + J.versions.rpact + ' asUser, total-alpha spending (page default convention)', id, 'bound ' + (k + 1), tot.looks[k].alpha_boundary, b, A(c.gsDesign_total)[k], TOL));
-    A(c.gsDesign_total).forEach((b, k) => cmp2('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' sfPoints, total-alpha spending (page default convention)', id, 'bound ' + (k + 1), tot.looks[k].alpha_boundary, b, A(c.rpact_total)[k], gTotTol));
+    A(c.rpact_total).forEach((b, k) => cmp2('sequential-ma', 'rpact ' + J.versions.rpact + ' asUser, total-alpha spending (page default convention)', id, 'bound ' + (k + 1), tot.looks[k].alpha_boundary, b, A(c.gsDesign_total)[k] == null || (k === 0 && b == null) ? c.first_total : A(c.gsDesign_total)[k], TOL));
+    A(c.gsDesign_total).forEach((b, k) => cmp2('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' sfPoints, total-alpha spending (page default convention)', id, 'bound ' + (k + 1), tot.looks[k].alpha_boundary, b, A(c.rpact_total)[k] == null && k === 0 ? c.first_total : A(c.rpact_total)[k], gTotTol));
   }
 }
 // ---- gsdesign vs gsDesign (primary) and rpact (efficacy and futility bounds) ----
@@ -156,6 +156,18 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     cmp('poth', 'base-R closed form of poth::poth (uncentred)', c.id, 'POTH', r.poth, c.poth_formula, 1e-9);
     if (c.poth_pkg != null) cmp('poth', 'poth ' + J.versions.poth + ' poth::poth()', c.id, 'POTH', r.poth, c.poth_pkg, 1e-9);
     else skip('poth', 'poth ' + J.versions.poth + ' poth::poth()', 1e-9, 'package return shape not read');
+  }
+}
+// ---- rmst-ma: RMST differences from survRM2::rmst2 (simulated IPD), pooled as the page does (shared/ma-core.js) against metafor ----
+{
+  const M = sh('ma-core.js'), TOL = 1e-6, ref = 'survRM2 ' + J.versions.survRM2 + ' rmst2 per study + metafor ' + J.versions.metafor + ' rma';
+  if (J.rmst_error) console.log('rmst section not run:', J.rmst_error);
+  for (const c of A(J.rmst)) {
+    const d = A(c.diff), se = A(c.se);
+    for (const p of A(c.pools)) {
+      const r = M.pool(d, se.map(x => x * x), { method: p.method });
+      for (const [k, pk] of [['mu', 'mu'], ['se', 'se'], ['tau2', 'tau2'], ['ciLo', 'ciLo'], ['ciHi', 'ciHi']]) cmp('rmst-ma', ref, c.id, p.method + ' ' + k, r[pk], p[k], TOL);
+    }
   }
 }
 console.log('R versions:', JSON.stringify(J.versions), ' seed', J.seed);

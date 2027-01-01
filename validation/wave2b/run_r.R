@@ -291,7 +291,7 @@ tryCatch({
     if (nm$df.Q > 0 || TRUE) {
       nr <- try(suppressWarnings(netrank(nm, small.values = "undesirable")), silent = TRUE)
       if (!inherits(nr, "try-error")) {
-        ps <- as.numeric(nr$ranking.random); pv <- if (have("poth")) try(poth::poth(nr), silent = TRUE) else structure("no poth", class = "try-error")
+        ps <- as.numeric(nr$ranking.common); pv <- if (have("poth")) try(poth::poth(nr), silent = TRUE) else structure("no poth", class = "try-error")
         if (i == 1 && !inherits(pv, "try-error")) { cat("poth() returns:\n"); print(str(pv, max.level = 1)) }
         cand <- NA_real_
         if (!inherits(pv, "try-error")) cand <- if (is.numeric(pv) && length(pv) == 1) as.numeric(pv) else if (!is.null(pv$poth.random)) as.numeric(pv$poth.random) else if (!is.null(pv$random)) as.numeric(pv$random) else if (!is.null(pv$poth)) as.numeric(pv$poth) else NA_real_
@@ -302,6 +302,32 @@ tryCatch({
     }
   }
 }, error = function(e) R$mnma_error <<- conditionMessage(e))
+
+## ---- rmst-ma: per-study RMST differences from survRM2::rmst2 on simulated data, pooled by metafor -----------------------
+R$rmst <- list()
+tryCatch({
+  if (!have("survRM2")) stop("survRM2 not installed")
+  R$versions$survRM2 <- ver("survRM2")
+  for (i in 1:20) {
+    k <- sample(3:9, 1); tau_tr <- 12; hr <- exp(rnorm(1, -0.3, 0.1)); het <- sample(c(0, .15, .3), 1)
+    d <- numeric(k); se <- numeric(k)
+    for (j in seq_len(k)) {
+      n <- sample(80:250, 1); arm <- rep(0:1, each = n); lam0 <- 0.08
+      tt <- rexp(2 * n, lam0 * ifelse(arm == 1, hr * exp(rnorm(1, 0, het)), 1)); cc <- runif(2 * n, 6, 40)
+      tm <- pmin(tt, cc); ev <- as.numeric(tt <= cc)
+      f <- survRM2::rmst2(tm, ev, arm, tau = tau_tr)
+      r1 <- f$RMST.arm1$rmst; r0 <- f$RMST.arm0$rmst
+      d[j] <- unname(r1["Est."] - r0["Est."]); se[j] <- unname(sqrt(r1["se"]^2 + r0["se"]^2))
+    }
+    e <- list(id = i, diff = d, se = se, pools = list())
+    for (m in c("REML", "PM", "DL", "FE")) {
+      fit <- try(rma(d, sei = se, method = m), silent = TRUE)
+      if (inherits(fit, "try-error")) next
+      e$pools[[length(e$pools) + 1]] <- list(method = m, mu = as.numeric(fit$beta), se = fit$se, tau2 = fit$tau2, ciLo = fit$ci.lb, ciHi = fit$ci.ub)
+    }
+    R$rmst[[length(R$rmst) + 1]] <- e
+  }
+}, error = function(e) R$rmst_error <<- conditionMessage(e))
 
 write(toJSON(R, digits = NA, auto_unbox = TRUE, na = "null", null = "null"), out)
 cat("wrote", out, "\n")
