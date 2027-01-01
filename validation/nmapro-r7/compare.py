@@ -84,7 +84,8 @@ for key, pm in P['mlnmr'].items():
 print(f'{"panel":58s} {"quantity":44s} {"page":>14s} {"R":>14s} {"tol":>10s} {"diff":>10s} ok')
 for panel, name, a, b, tol, ok, note in rows:
     diff = abs(a - b) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else float('nan')
-    print(f'{panel[:58]:58s} {name[:44]:44s} {a if a is None else format(a, ".6g"):>14} {b if b is None else format(b, ".6g"):>14} {tol if tol is None else format(tol, ".2e"):>10} {diff:10.2e} {"-" if ok is None else ("ok" if ok else "FAIL")} {note}')
+    f = lambda x, spec: format(x, spec) if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x)
+    print(f'{panel[:58]:58s} {name[:44]:44s} {f(a, ".6g"):>14} {f(b, ".6g"):>14} {f(tol, ".2e"):>10} {diff:10.2e} {"-" if ok is None else ("ok" if ok else "FAIL")} {note}')
 print('\nCOUNTS (pass, fail):'); [print(f'  {k}: {v[0]} pass, {v[1]} fail') for k, v in counts.items()]
 print('Versions (R):', R['versions'])
 if fails:
