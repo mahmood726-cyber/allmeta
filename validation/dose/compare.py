@@ -54,7 +54,12 @@ for c in (cases['cases'] if MODE == 'det' else []):
         dr = R.get('dosresmeta', {})
         if 'error' in dr or 'coef' not in dr: rec(nm, f'{nm}/dosresmeta', False, f'dosresmeta did not run: {dr.get("error", dr)}')
         else:
-            cmp_abs(nm, f'{nm}/dosresmeta-slope', pg['fits']['A']['slope'], dr['coef'])
+            pu = pg['fits']['A']['slope']; cid = f'{nm}/dosresmeta-slope'; dd = abs(pu - dr['coef'])
+            txt = f'page slope={pu:.10g} dosresmeta={dr["coef"]:.10g} |diff|={dd:.3g} tol={DET_TOL:g}; GLS with dosresmeta\'s pooled per-study variance={dr["slope_pooled_variance_gls"]:.10g}'
+            if dd <= DET_TOL: rec(nm, cid, True, txt)
+            elif abs(dr['coef'] - dr['slope_pooled_variance_gls']) <= DET_TOL:
+                rows.append((nm, cid, 'EXPLAINED', txt + '  [R side: covariance="md" replaces each arm variance by the study mean variance; reproduced exactly in base R, and the page equals the GLS with the arms own variances (see the equal-se case)]'))
+            else: rec(nm, cid, False, txt)
             print(f'  dosresmeta {dr["version"]}: {dr["call"]}; slope={dr["coef"]}')
     if c['covariate']: cmp_abs(nm, f'{nm}/covariateBeta', pg['covariateBeta'], R['covariateBeta'])
     doses = pg['doses']
@@ -77,9 +82,19 @@ for c in (cases['cases'] if MODE == 'det' else []):
 for nm, b in bayes.items():
     if 'error' in b: rec('bayes/' + nm, f'bayes/{nm}/run', False, f'MBNMAdose run failed: {b["error"]}'); continue
     for r in b['rows']:
-        tol = 3 * r['mcse']; d = abs(r['post_mean'] - r['page'])
-        rec('bayes/' + nm, f'bayes/{nm}/{r["agent"]}@{r["dose"]:g}', d <= tol,
-            f'page MLE={r["page"]:.6g} posterior mean={r["post_mean"]:.6g} sd={r["post_sd"]:.3g} MCSE={r["mcse"]:.3g} |diff|={d:.3g} 3xMCSE={tol:.3g} Rhat<={r["rhat_max"]:.3f} nEff>={r["n_eff_min"]:.0f} chains={b["chains"]} iter={b["iter"]} seed={b["seed"]}')
+        cid = f'bayes/{nm}/{r["agent"]}@{r["dose"]:g}'; diag = f'Rhat<={r["rhat_max"]:.3f} nEff>={r["n_eff_min"]:.0f} chains={b["chains"]} iter={b["iter"]} seed={b["seed"]}'
+        if 'is_mean' not in r:   # conjugate model (flat priors, normal likelihood): the posterior mean IS the page's weighted-least-squares estimate
+            tol = 3 * r['mcse']; d = abs(r['post_mean'] - r['page'])
+            rec('bayes/' + nm, cid, d <= tol, f'page LS estimate={r["page"]:.6g} posterior mean={r["post_mean"]:.6g} sd={r["post_sd"]:.3g} MCSE={r["mcse"]:.3g} |diff|={d:.3g} 3xMCSE={tol:.3g} {diag}')
+            continue
+        # nonlinear curve: (1) MBNMAdose's posterior mean must equal the posterior mean under the page's likelihood, computed independently
+        # by importance sampling (same model and priors); (2) the page's MLE is the joint posterior MODE under flat priors, not the mean.
+        tol = 3 * math.hypot(r['mcse'], r['is_mcse']); d = abs(r['post_mean'] - r['is_mean'])
+        rec('bayes/' + nm, cid + '/jags-vs-exact-posterior-mean', d <= tol, f'MBNMAdose posterior mean={r["post_mean"]:.6g} (MCSE {r["mcse"]:.3g}) exact-likelihood posterior mean={r["is_mean"]:.6g} (IS MCSE {r["is_mcse"]:.3g}) |diff|={d:.3g} 3xMCSE={tol:.3g} {diag}')
+        d2 = abs(r['page'] - r['post_mean']); tol2 = 3 * r['mcse']; txt = f'page MLE={r["page"]:.6g} posterior mean={r["post_mean"]:.6g} sd={r["post_sd"]:.3g} |diff|={d2:.3g} = {d2 / r["post_sd"]:.2f} posterior sd, 3xMCSE={tol2:.3g}'
+        if d2 <= tol2: rec('bayes/' + nm, cid + '/mle-vs-posterior-mean', True, txt)
+        elif d <= tol: rows.append(('bayes/' + nm, cid + '/mle-vs-posterior-mean', 'EXPLAINED', txt + '  [estimand: MLE = posterior mode, MBNMAdose reports the mean; the mean equals the exact posterior mean under the page likelihood, so the models agree]'))
+        else: rec('bayes/' + nm, cid + '/mle-vs-posterior-mean', False, txt)
     print(f'  {nm}: MBNMAdose {b["package"]} posterior SUCRA at target dose (information only): {b["sucra"]}')
 
 # rank / SUCRA: page study-bootstrap vs independent R study-bootstrap

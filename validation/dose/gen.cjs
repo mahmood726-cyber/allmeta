@@ -13,11 +13,11 @@ function build(spec) {
   const r = rng(spec.seed); const rows = [['study', 'treatment', 'dose', 'effect', 'se'].concat(spec.covariate ? ['covariate'] : [])];
   let k = 0;
   for (const st of spec.studies) {
-    k += 1; const id = 'S' + String(k).padStart(2, '0'); const mu = (spec.sdStudy || 0.3) * normal(r);
+    k += 1; const id = 'S' + String(k).padStart(2, '0'); const mu = (spec.sdStudy || 0.3) * normal(r); const seStudy = spec.se * (0.8 + 0.4 * r());
     const arms = [['Placebo', 0]];
     for (const a of st.agents) for (const d of st.doses[a]) arms.push([a, d]);
     for (const [a, d] of arms) {
-      const se = spec.se * (0.8 + 0.4 * r());
+      const se = spec.seConst ? seStudy : spec.se * (0.8 + 0.4 * r());
       const f = a === 'Placebo' ? 0 : shapes[spec.shape](d, spec.agents[a]);
       const cov = spec.covariate ? 0.5 * normal(r) : null;
       const y = mu + f + (spec.covariate ? spec.covariate * cov : 0) + se * normal(r);

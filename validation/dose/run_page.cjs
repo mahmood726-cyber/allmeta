@@ -23,6 +23,7 @@ const CASES = [
   ...['reml', 'dl', 'pm', 'sj', 'eb'].map(m => ({ name: 'loglin_re_' + m, model: 'log_linear', csv: network(22, 'loglin', logT, 0.10), ...base, randomEffects: true, tau2Method: m })),
   { name: 'rcs_re_dl', model: 'rcs', csv: network(23, 'quad', quadT, 0.08), ...base, randomEffects: true, tau2Method: 'dl' },
   { name: 'exact_fit', model: 'emax', csv: ['study,treatment,dose,effect,se', 'S1,Placebo,0,0.30,0.1', 'S1,A,1,0.70,0.1', 'S2,Placebo,0,-0.20,0.1', 'S2,A,5,0.95,0.1'].join('\n'), ...base },
+  { name: 'loglin_single_dosresmeta_equalse', model: 'log_linear', csv: network(52, 'loglin', { A: logT.A }, 0.10, { seConst: true }), ...base, dosresmeta: true },
   { name: 'loglin_single_dosresmeta', model: 'log_linear', csv: network(51, 'loglin', { A: logT.A }, 0.10), ...base, dosresmeta: true },
   // Bayesian comparison networks: min positive dose 2 for every agent so the page's log(1 + dose/(min/2)) equals MBNMAdose's log(dose + 1)
   { name: 'bayes_loglin', model: 'log_linear', csv: network(31, 'loglin', logT, 0.10).replace(/,1,/g, ',2,'), ...base, bayes: 'loglin' },

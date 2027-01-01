@@ -1,11 +1,43 @@
 # Page (frequentist joint fit, MLE) vs MBNMAdose (JAGS, common-effect, vague priors) on the same data and model.
 # usage: Rscript r_bayes.R cases.json out.json
 suppressPackageStartupMessages({ library(jsonlite); library(MBNMAdose); library(coda) })
+source(file.path(dirname(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)[1])), "r_fit.R"))
 a <- commandArgs(TRUE); inp <- fromJSON(a[1], simplifyVector = FALSE)
 N_CHAIN <- 4L
 settings <- list(bayes_loglin = list(iter = 20000L, seed = 20270101L), bayes_emax = list(iter = 60000L, seed = 20270102L), bayes_hill = list(iter = 120000L, seed = 20270103L))
 mcse <- function(x) { # x: iterations x chains; spectral-density (AR) MCSE of the mean, pooled over chains
   n <- nrow(x); sp <- mean(apply(x, 2, function(z) spectrum0.ar(z)$spec)); sqrt(sp / (n * ncol(x))) }
+
+# Exact (up to importance-sampling error) posterior mean of the curve under the SAME likelihood and MBNMAdose's priors, by
+# importance sampling over the nonlinear parameters with the linear ones (study intercepts, Emax) integrated out analytically:
+# p(ED50, hill | y) ∝ |X'WX|^(-1/2) exp(-RSS/2) prior(ED50, hill); E[f | ED50, hill] = GLS estimate (flat prior on the linear parameters).
+posterior_mean_is <- function(cs, doses, nsamp, seed) {
+  set.seed(seed); P <- prep_case(cs); w <- 1 / P$d$v; ag <- nl_agents(P); hill <- cs$bayes == "hill"; sz <- if (hill) 2 else 1
+  mkpar <- function(x) { par <- setNames(rep(list(numeric(0)), length(P$trts)), P$trts); for (k in seq_along(ag)) par[[ag[k]]] <- exp(x[(k - 1) * sz + seq_len(sz)]); par }
+  evalx <- function(x) {   # density on the log scale of (ED50[, hill]): includes the Jacobian; priors: ED50 ~ N(0, 100^2) T(0,), hill ~ N(0, 100^2)
+    r <- tryCatch(wfit(P, mkpar(x), w), error = function(e) NULL); if (is.null(r) || r$f$rank < ncol(r$D$X)) return(list(lp = -Inf))
+    R <- qr.R(qr(sqrt(w) * r$D$X)); pr <- exp(x)
+    list(lp = -0.5 * r$rss - sum(log(abs(diag(R)))) - 0.5 * sum(pr^2) / 100^2 + sum(x), r = r) }
+  logpost <- function(x) evalx(x)$lp
+  fit <- fit_joint(P, w); x0 <- fit$x
+  o <- optim(x0, function(x) -logpost(x), method = "BFGS", hessian = TRUE, control = list(reltol = 1e-14, maxit = 500)); xm <- o$par
+  V <- tryCatch(solve(o$hessian), error = function(e) diag(0.01, length(xm))); V <- (V + t(V)) / 2
+  L <- t(chol(V * 1.5^2)); nu <- 6; dim <- length(xm)
+  Z <- matrix(rnorm(nsamp * dim), nsamp, dim); g <- rchisq(nsamp, nu) / nu
+  X <- matrix(xm, nsamp, dim, byrow = TRUE) + (Z %*% t(L)) / sqrt(g)
+  ldq <- function(xs) { z <- solve(L, xs - xm); -0.5 * (nu + dim) * log1p(sum(z^2) / nu) - sum(log(diag(L))) }
+  lw <- numeric(nsamp); f <- matrix(NA_real_, nsamp, length(ag) * length(doses), dimnames = list(NULL, NULL)); cols <- list()
+  for (i in seq_len(nsamp)) {
+    ev <- evalx(X[i, ]); lp <- ev$lp; if (!is.finite(lp)) { lw[i] <- -Inf; next }
+    lw[i] <- lp - ldq(X[i, ]); par <- mkpar(X[i, ]); r <- ev$r
+    for (k in seq_along(ag)) { cf <- r$f$coefficients[which(r$D$owner == ag[k])]; pos <- par[[ag[k]]]
+      g1 <- function(d) if (hill) 1 / (1 + exp(pos[2] * (log(pos[1]) - log(d)))) else d / (pos[1] + d)
+      f[i, (k - 1) * length(doses) + seq_along(doses)] <- cf[length(cf)] * sapply(doses, g1) }
+  }
+  wts <- exp(lw - max(lw[is.finite(lw)])); wts[!is.finite(wts)] <- 0; sw <- sum(wts); ess <- sw^2 / sum(wts^2)
+  m <- colSums(wts * f, na.rm = TRUE) / sw; se <- sqrt(colSums((wts * (sweep(f, 2, m)))^2, na.rm = TRUE)) / sw
+  list(mean = m, mcse = se, ess = ess, ag = ag, doses = doses, seed = seed, nsamp = nsamp, mode_log = xm)
+}
 res <- list()
 for (cs in inp$cases) {
   if (is.null(cs$bayes) || !is.null(cs$error)) next
@@ -39,11 +71,17 @@ for (cs in inp$cases) {
       em <- getp("emax", ag); ed <- getp("ed50", ag); if (is.null(ed)) ed <- exp(getp("log.ed50", ag))
       if (cs$bayes == "emax") return(em * x / (ed + x))
       h <- getp("hill", ag); if (is.null(h)) h <- exp(getp("log.hill", ag))
-      ifelse(x > 0, em / (1 + exp(h * (log(ed) - log(pmax(x, 1e-300))))), 0) }
+      if (x > 0) em / (1 + exp(h * (log(ed) - log(x)))) else em * 0 }
     for (k in seq_along(doses)) if (doses[k] > 0) {
       e <- eff(doses[k]); rows[[length(rows) + 1]] <- list(agent = ag, dose = doses[k], post_mean = mean(e), post_sd = sd(as.vector(e)), mcse = mcse(e),
         page = pg$curves[[ag]][[k]], rhat_max = max(rhat[grep(paste0("\\[", match(ag, agents), "\\]"), names(rhat))]), n_eff_min = min(neff[grep(paste0("\\[", match(ag, agents), "\\]"), names(neff))])) }
     draws_eff[[ag]] <- eff(tgt)
+  }
+  isres <- NULL
+  if (cs$bayes %in% c("emax", "hill")) {
+    pd <- unlist(pg$doses); pd <- pd[pd > 0]; isres <- posterior_mean_is(cs, pd, 100000L, st$seed + 7L)
+    cat(sprintf("importance sampling (exact-likelihood posterior mean): n=%d seed=%d ESS=%.0f\n", isres$nsamp, isres$seed, isres$ess))
+    for (i in seq_along(rows)) { k <- match(rows[[i]]$agent, isres$ag); j <- match(rows[[i]]$dose, pd); rows[[i]]$is_mean <- isres$mean[(k - 1) * length(pd) + j]; rows[[i]]$is_mcse <- isres$mcse[(k - 1) * length(pd) + j] }
   }
   # posterior ranks at the target dose (higher is better) and SUCRA, for information (different estimand from the page's bootstrap)
   A <- setdiff(agents, "Placebo"); M <- sapply(A, function(ag) as.vector(draws_eff[[ag]])); ranks <- t(apply(-M, 1, base::rank))
