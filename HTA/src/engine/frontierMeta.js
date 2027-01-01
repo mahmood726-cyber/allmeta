@@ -2522,6 +2522,7 @@ class MendelianRandomizationMA {
         } = options;
 
         // data: [{betaExposure, seBetaExposure, betaOutcome, seBetaOutcome}, ...]
+        this._checkRows(data);
         const ratios = data.map(d => d.betaOutcome / d.betaExposure);
         const seRatios = data.map(d =>
             Math.abs(d.seBetaOutcome / d.betaExposure)
@@ -2577,6 +2578,7 @@ class MendelianRandomizationMA {
      */
     mrEgger(data, options = {}) {
         // Weighted regression of betaOutcome on betaExposure
+        this._checkRows(data);
         // Code every variant to its exposure-raising allele. Egger has an intercept, so the slope
         // depends on this coding; a negative exposure beta would otherwise bend the line.
         const x = data.map(d => Math.abs(d.betaExposure));
@@ -2591,7 +2593,12 @@ class MendelianRandomizationMA {
         const sumWXY = x.reduce((sum, xi, i) => sum + w[i] * xi * y[i], 0);
         const sumWX2 = x.reduce((sum, xi, i) => sum + w[i] * xi * xi, 0);
 
-        const slope = (sumWXY - sumWX * sumWY / sumW) / (sumWX2 - sumWX * sumWX / sumW);
+        // No spread in the exposure effects (after coding to the exposure-raising allele): no line can be fitted.
+        const sxx = sumWX2 - sumWX * sumWX / sumW;
+        if (!(sxx > 1e-12 * sumWX2)) {
+            throw new Error('MR-Egger needs variants with different exposure effects: every variant here has the same absolute exposure effect.');
+        }
+        const slope = (sumWXY - sumWX * sumWY / sumW) / sxx;
         const intercept = (sumWY - slope * sumWX) / sumW;
 
         // Residuals and standard errors
@@ -2643,8 +2650,13 @@ class MendelianRandomizationMA {
      */
     weightedMedian(data, options = {}) {
         const {
-            bootstrapIterations = 1000
+            bootstrapIterations = 1000,
+            seed = 12345
         } = options;
+        this._checkRows(data, true);
+        // Start the random stream afresh: the same data and seed give the same interval on every
+        // run, whatever was run before on this engine (the page keeps one engine for the session).
+        this._rngState = seed;
 
         const ratios = data.map(d => d.betaOutcome / d.betaExposure);
         const weights = data.map(d =>
@@ -2709,8 +2721,11 @@ class MendelianRandomizationMA {
     mrPresso(data, options = {}) {
         const {
             nDistributions = 1000,
-            significanceThreshold = 0.05
+            significanceThreshold = 0.05,
+            seed = 12345
         } = options;
+        this._checkRows(data);
+        this._rngState = seed; // as weightedMedian: the same answer on every run
 
         // Step 1: Global test for horizontal pleiotropy
         const ivwResult = this.ivw(data, { fixedEffects: false });
@@ -2798,6 +2813,25 @@ class MendelianRandomizationMA {
     }
 
     // Helper methods
+    /**
+     * Every row must be usable: finite numbers, a non-zero exposure effect, a positive outcome SE.
+     * A missing value must not reach the estimators: a NaN in a sort or a sum gives a number that
+     * looks like a result (or counts the row in the degrees of freedom).
+     */
+    _checkRows(data, requireExposureSE = false) {
+        if (!Array.isArray(data)) throw new Error('MR data must be a list of variants.');
+        if (!data.length) throw new Error('MR data must contain at least one variant.');
+        for (const [i, d] of data.entries()) {
+            const ok = d && Number.isFinite(d.betaExposure) && Number.isFinite(d.betaOutcome) &&
+                Number.isFinite(d.seBetaOutcome) && d.seBetaOutcome > 0 && d.betaExposure !== 0 &&
+                ((!requireExposureSE && d.seBetaExposure === undefined) ||
+                    (Number.isFinite(d.seBetaExposure) && d.seBetaExposure >= 0));
+            if (!ok) {
+                throw new Error(`MR data row ${i + 1} has a missing or unusable value (exposure effect, outcome effect and outcome SE must be numbers; the exposure effect not 0 and the outcome SE above 0; exposure SE must be non-negative and is required for the weighted median).`);
+            }
+        }
+    }
+
     /** Two-sided 95% critical value of t (R qt(0.975, df)). */
     _tCritical(df) {
         if (!(df > 0)) return NaN;
