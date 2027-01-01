@@ -176,7 +176,9 @@ test('receipt signs the page-parsed studies: multiline label is one study', () =
   assert.equal(signed.length, 4);
   assert.deepEqual(signed.map(r => r.label), ['Trial A\n0.4,0.3,subgroup B', 'B', 'C', 'D']);
   assert.deepEqual(signed.map(r => [r.est, r.se]), [[0.1, 0.1], [0.2, 0.2], [-0.1, 0.15], [0.3, 0.25]]);
-  assert.match(html, /attachReceiptButton\(\{[^}]*getStudies:[^}]*__almReceiptStudies/,
+  // The button signs what Verify in R checks: the same page parser, refusing input the page refuses.
+  assert.deepEqual(plain(page.window.__almValidatorStudies()).map(r => r.label), signed.map(r => r.label.replace(/\n/g, ' ')));
+  assert.match(html, /attachReceiptButton\(\{[\s\S]{0,200}?getStudies:[^}]*__almValidatorStudies/,
     'receipt button uses the page parser, not the line-splitting textarea reader');
 });
 
