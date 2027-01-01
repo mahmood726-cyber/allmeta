@@ -209,6 +209,7 @@
 
     .notes {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
       margin-top: 14px;
     }
@@ -216,6 +217,8 @@
     .note {
       border-radius: var(--radius-md);
       padding: 18px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .note-head {

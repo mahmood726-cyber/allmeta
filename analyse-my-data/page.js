@@ -460,7 +460,22 @@
     r.readAsArrayBuffer(f);
   });
   $("mbin").addEventListener("change", go);
-  $("clear").addEventListener("click", function () { V.fresh(false); closeBook(); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis.")); $("out").appendChild(p); state = null; gen++; });
+  // The empty state: what the page does, and one click to see it on real data.
+  function emptyPanel() {
+    var p = panel("Nothing to analyse"); p.appendChild(el("p", "hint", "Paste data or pick an example, then press Plan my analysis."));
+    p.appendChild(el("p", null, "Not sure where to start? See the whole path on a real data set, or try a small example of another kind."));
+    var row = el("div", "row"), w = el("button", "primary", "See the worked example (13 BCG trials)"), c = el("button", null, "Try a continuous-outcome example"), r = el("button", null, "Try hazard ratios with confidence intervals");
+    [w, c, r].forEach(function (b) { b.type = "button"; row.appendChild(b); }); row.id = "empty-examples"; p.appendChild(row);
+    w.addEventListener("click", function () { startExample("binary-bcg", true); });
+    c.addEventListener("click", function () { startExample("continuous", false); });
+    r.addEventListener("click", function () { startExample("effect-ci-hr", false); });
+    return p;
+  }
+  function startExample(k, tour) {
+    closeBook(); $("example").value = k; $("data").value = EX[k].text; V.fresh(true);
+    tourOn = !!tour && k === "binary-bcg"; wanted = tourOn ? "RR" : undefined; run();
+  }
+  $("clear").addEventListener("click", function () { V.fresh(false); closeBook(); earlier = ""; $("data").value = ""; $("example").value = ""; $("opts").hidden = true; $("out").textContent = ""; $("out").appendChild(emptyPanel()); state = null; gen++; });
   // ---- files: text, Excel (shared/xlsx-read.js), or RevMan (shared/revman-reader.js) ----
   var book = null, bookNo = 0, revman = null, revmanChoices = [];
   function fileTrouble(title, text) { $("out").textContent = ""; var p = panel(title); p.appendChild(msg("err", text)); $("out").appendChild(p); }
@@ -611,6 +626,17 @@
   $("data").addEventListener("input", function () { if (tourOn && $("data").value.trim() !== EX["binary-bcg"].text.trim()) tourHide(); });
   ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", tourHide); });
   $("clear").addEventListener("click", tourHide);
+  if (typeof document !== "undefined" && !$("out").querySelector("#empty-examples") && !$("data").value) { $("out").textContent = ""; $("out").appendChild(emptyPanel()); }
+  // A file dropped on the hub's front door arrives here through sessionStorage (shared/../hub/drop.js), in this tab only.
+  (function takeHandoff() {
+    if (typeof URLSearchParams === "undefined" || !/[?&]handoff=1\b/.test(location.search)) return;
+    var raw = null; try { raw = window.sessionStorage.getItem("alm-handoff"); window.sessionStorage.removeItem("alm-handoff"); } catch (e) { raw = null; }
+    if (!raw) { fileTrouble("The file did not arrive", "The file dropped on the home page could not be passed on (the browser may block storage). Drop it here instead."); return; }
+    try {
+      var o = JSON.parse(raw), bin = atob(o.b64), u = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      readFile(new File([u], String(o.name || "data.csv").slice(0, 200), { type: String(o.type || "") }));
+    } catch (e) { fileTrouble("The file did not arrive", "The file could not be read after it was passed on. Drop it here instead."); }
+  })();
   (function startFromAddress() {
     if (typeof URLSearchParams === "undefined" || !location.search) return;
     var q = new URLSearchParams(location.search), k = q.get("example");

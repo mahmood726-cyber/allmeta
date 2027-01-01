@@ -235,9 +235,10 @@
       // LIM-P23 F04: one row per treatment; a repeated name (supplied or generated) is two rows for one treatment.
       var seen = {};
       rows.forEach(function (r) {
-        if (Object.prototype.hasOwnProperty.call(seen, r.label)) {
-          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[r.label]);
-        } else seen[r.label] = r.line;
+        var key = String(r.label).replace(/\s+/g, " ").trim().toLowerCase();   // capitals and spaces do not make a second treatment
+        if (Object.prototype.hasOwnProperty.call(seen, key)) {
+          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[key] + " (names that differ only in capitals or spaces are one treatment)");
+        } else seen[key] = r.line;
       });
       errs = errs.filter(function (e, k) { return errs.indexOf(e) === k; });
       return { rows: rows, errs: errs, pct: anyPct, why: why, warn: warn, ambig: ambig, decimalMark: mode };
