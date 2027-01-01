@@ -89,3 +89,10 @@ test('dta-columns: a label with a comma or a year is still folded; the rest load
     assert.equal(r.problems.length, 0, row + ' ' + JSON.stringify(r.problems));
   }
 });
+
+test('hsroc: studies numbered 1, 2, 3 with 100 or more true positives are ordinary rows, with or without a heading', () => {
+  for (const head of ['study,TP,FP,FN,TN\n', '']) {
+    const r = hsroc().parseStudies(head + '1,120,5,6,70\n2,130,4,8,80\n3,30,4,8,80');
+    assert.equal(r.studies.length, 3, JSON.stringify(r.warnings)); assert.equal(r.studies[0].tp, 120);
+  }
+});
