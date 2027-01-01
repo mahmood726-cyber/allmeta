@@ -3520,8 +3520,11 @@ function importFromKMExtractor(e) {
       } else if (void 0 !== e.events_t || void 0 !== e.alive_t) {
         n.dataType = "binary", n.measure = t.measure || "OR";
         const e = t.landmark || t.timepoint || null;
+        // The landmark is labelled in the unit the file states (meta.time_unit or time_unit); a file that states none keeps the months label it has always had.
+        const u = String((t.meta && t.meta.time_unit) || t.time_unit || "").trim().toLowerCase(),
+          unit = !u || /^(m|mo|month|months)$/.test(u) ? "mo" : /^(y|yr|year|years)$/.test(u) ? " years" : /^(d|day|days)$/.test(u) ? " days" : /^(w|wk|week|weeks)$/.test(u) ? " weeks" : " " + u;
         for (const a of t.studies) {
-          const t = e ? `${a.name||a.study_name} (${e}mo)` : a.name || a.study_name,
+          const t = e ? `${a.name||a.study_name} (${e}${unit})` : a.name || a.study_name,
             s = void 0 !== a.events_t ? a.events_t : a.n_t - a.alive_t,
             i = void 0 !== a.events_c ? a.events_c : a.n_c - a.alive_c;
           a.n_t <= 0 || a.n_c <= 0 ? n.warnings.push(`${t}: Sample size must be > 0`) : s < 0 || s > a.n_t ? n.warnings.push(`${t}: Events (T) out of range`) : i < 0 || i > a.n_c ? n.warnings.push(`${t}: Events (C) out of range`) : n.studies.push({

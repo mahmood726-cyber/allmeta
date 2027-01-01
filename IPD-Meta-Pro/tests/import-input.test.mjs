@@ -23,6 +23,7 @@ test('a decimal comma with three decimals is a decimal in a semicolon file, and 
 test('blanks around a study name do not split the study in two', () => {
   assert.deepEqual(Array.from(c.parseDelimited('study,y\nA ,1\nA,2').data, r => r.study), ['A', 'A']);
 });
+<<<<<<< HEAD
 test('a fraction typed into the percent baseline-risk box gets a scale note; a percent does not', () => {
   const c3 = vm.createContext({});
   const i = text.indexOf('function ipdRiskReadPercent(');
@@ -38,4 +39,15 @@ test('the CSV exports keep ten significant digits of Effect and SE', () => {
   const f = (d, n) => (d === 'full' ? String(Number(n.toPrecision(10))) : n.toFixed(d));
   assert.equal(f('full', 0.00123456789), '0.00123456789');
   assert.equal(f('full', -0.6931471805599453), '-0.6931471806');
+=======
+test('a censoring-flag column is not read as the event column', () => {
+  const c2 = vm.createContext({});
+  const i = text.indexOf('function ipdMainInputIssues(');
+  vm.runInContext(text.slice(i, text.indexOf('function runAnalysis(', i)) + ';function ipdTimeIsUsable(t){return Number.isFinite(t)&&t>=0}', c2);
+  const rows = [{ study: 'S', trt: 'A', time: 6, censored: 1 }, { study: 'S', trt: 'B', time: 12, censored: 0 }];
+  const cfg = (ev) => ({ studyVar: 'study', treatmentVar: 'trt', timeVar: 'time', eventVar: ev, outcomeType: 'survival' });
+  assert.match(c2.ipdMainInputIssues(rows, cfg('censored')).join(' '), /censoring flag/);
+  const r2 = rows.map((r) => ({ study: r.study, trt: r.trt, time: r.time, event: 1 - r.censored }));
+  assert.equal(c2.ipdMainInputIssues(r2, cfg('event')).length, 0);
+>>>>>>> origin/claude/input-r11-bundles
 });
