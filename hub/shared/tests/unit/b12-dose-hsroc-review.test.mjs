@@ -182,13 +182,13 @@ test('hsroc: without a zero cell nothing is corrected; the k = 3 fallback still 
   assert.match(k3.table, /every cell of that study/);
 });
 
-test('hsroc: SROC study points use the same correction as the table (every study once any cell is zero)', () => {
+test('hsroc: SROC study points and exported rows show the observed proportions, as the table does', () => {
   const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data: ZERO, title: 't' });
   const tips = [...p.el('sroc-host').innerHTML.matchAll(/<title>([^<]*): Se=([\d.]+)%, Sp=([\d.]+)%<\/title>/g)].map(m => [m[1], +m[2], +m[3]]).filter(t => !t[0].startsWith("Summary"));
   assert.equal(tips.length, 5);
-  // (TP+.5)/(TP+FN+1) and (TN+.5)/(TN+FP+1): B 30.5/37 = 82.4%, 80.5/85 = 94.7% (uncorrected: 83.3%, 95.2%)
-  assert.deepEqual(tips[1], ['B', 82.4, 94.7]);
+  // observed: B 83.3%, 95.2%; with 0.5 added (used in the logits and the model only) 82.4%, 94.7%
+  assert.deepEqual(tips[1], ['B', 83.3, 95.2]);
   const r = p.ctx.__almResults();
   tips.forEach(([, se, sp], i) => { near(se, 100 * r.rows[i].Se, 0.051, 'Se'); near(sp, 100 * r.rows[i].Sp, 0.051, 'Sp'); });
 });
