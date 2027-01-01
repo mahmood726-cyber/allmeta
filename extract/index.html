@@ -393,7 +393,8 @@
           if (e <= n && n > 0) warn.push(pair + " " + unit[1] + " is a dose or measurement, so it was left out of the event counts.");
           continue;
         }
-        if (/^\s*(?:sites?\b|of\s+(?:the\s+)?participants\b)/i.test(text.slice(re.lastIndex))) continue;
+        // sites, and people enrolled, are not outcome events; '45/150 of participants' had the outcome unless one of these verbs follows
+        if (/^\s*(?:(?:(?:trial|study|clinical)\s+)?(?:sites?|centers?|centres?)\b|(?:of\s+(?:the\s+)?)?(?:participants|patients)\s+(?:were\s+|was\s+)?(?:enrolled|recruited|randomi[sz]ed|screened)\b)/i.test(text.slice(re.lastIndex))) continue;
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) {
           var prev = out[out.length - 1], pos = positions[positions.length - 1];
           var between = pos ? text.slice(pos.end, m.index) : "";
@@ -414,7 +415,6 @@
         if (pairAt >= 0) out = out.slice(pairAt, pairAt + 2).concat(out.slice(0, pairAt), out.slice(pairAt + 2));
         else if (out.length) warn.push("The arms could not be identified from an explicit comparison; check the event counts and arm order before using them.");
       }
-      if (!out.length) warn.push("No event counts extracted. Check the source and enter event counts manually if needed.");
       return out.slice(0, 8);
     }
 
@@ -490,13 +490,15 @@
     }
 
     function extractRecord(r) {
-      var text = recordText(r), evWarn = [];
+      var text = recordText(r), evWarn = [], events = extractEvents(text, evWarn, true), effects = extractEffects(text);
+      // Only a two-group outcome needs event counts: a hazard ratio or a mean difference is not missing anything.
+      if (!events.length && effects.some(function (x) { return /^(?:OR|RR|RD)$/.test(x.measure); })) evWarn.push("No event counts extracted. Check the source and enter event counts manually if needed.");
       return {
         id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
         design: extractDesign(text), pico: extractPICO(text),
-        sampleSizes: extractSampleSizes(text), events: extractEvents(text, evWarn, true), eventWarnings: evWarn,
+        sampleSizes: extractSampleSizes(text), events: events, eventWarnings: evWarn,
         demographics: extractDemographics(text, r),
-        effects: extractEffects(text), followup: extractFollowup(text), rob: extractRoB(text),
+        effects: effects, followup: extractFollowup(text), rob: extractRoB(text),
         // the chosen primary effect for meta-analysis (auto unless overridden)
         chosen: null, manual: null
       };

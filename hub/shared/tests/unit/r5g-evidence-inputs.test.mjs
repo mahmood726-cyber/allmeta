@@ -86,3 +86,19 @@ test('registry: unlabeled numeric engine inputs remain supported', () => {
   const r=p.ctx.AlmRegistryPubbias.assess({published:[{est:0.2,se:0.1},{est:0.3,se:0.2}]});
   assert.equal(r.ok,true);
 });
+
+test('extract: an outcome reported as n/N of participants is kept; only enrolment counts are left out', () => {
+  const api = extractor();
+  assert.deepEqual(plain(api.extractEvents('Response occurred in 45/150 of participants on drug vs 30/148 on placebo.')), [{events:45,total:150},{events:30,total:148}]);
+  assert.equal(api.extractEvents('At 5/6 sites, 140/150 patients were enrolled.').length, 0);
+});
+test('extract: a hazard ratio or mean difference without event counts gets no event note', () => {
+  const api = extractor();
+  for (const abstract of ['Survival was longer (HR 0.70, 95% CI 0.55 to 0.90).', 'A cohort of adults with asthma.'])
+    assert.equal(api.extractRecord({id:'test', abstract}).eventWarnings.length, 0);
+});
+test('registry: rows without a label are pooled, not called duplicates', () => {
+  const p = registry();
+  p.el('f-pub').value=',0.2,0.1\n,0.3,0.2'; p.el('f-ghost').value=',0.3,0.1'; p.fire('btn-run');
+  assert.equal(p.ctx.__lastRPB.ok,true); assert.equal(p.ctx.__lastRPB.warnings.length,0);
+});

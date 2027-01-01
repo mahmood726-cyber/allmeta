@@ -113,7 +113,7 @@
           if (e == null) why = 'effect "' + c[1] + '" is not a number';
           else if (se == null) why = 'SE "' + c[2] + '" is not a number';
           else if (!(se > 0)) why = "SE must be > 0";
-          else if (kind === "published" && out.some(function (r) { return r.label === c[0]; })) {
+          else if (kind === "published" && c[0] && out.some(function (r) { return r.label === c[0]; })) {
             why = 'Duplicate label "' + c[0] + '". Use a unique label for each study';
             out.error = why + ".";
           }
