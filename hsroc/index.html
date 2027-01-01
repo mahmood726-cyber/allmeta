@@ -721,6 +721,15 @@
         getSvg:  function () { return srocHost.querySelector("svg"); },
         basename: "hsroc",
       });
+      // With no plot drawn (after Clear all) the download buttons would do nothing, silently: disable them.
+      (function () {
+        function syncDl() {
+          var has = !!srocHost.querySelector("svg");
+          document.querySelectorAll("#alm-chart-mount button[data-fmt]").forEach(function (b) { b.disabled = !has; });
+        }
+        new MutationObserver(syncDl).observe(srocHost, { childList: true, subtree: true });
+        syncDl();
+      })();
 
       // axis-controls: the ROC plot is always the unit square, so every box is disabled
       window.alm.axisControls({
