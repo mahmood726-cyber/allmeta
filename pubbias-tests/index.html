@@ -673,9 +673,10 @@
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
         // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
         // "Load from bus" writes); with numbers at both ends the line stays refused rather than guessed.
+        var label = 'Study ' + (out.length + 1);
         if (fields.length === names.length + 1) {
-          if (!num.test(fields[0])) fields = fields.slice(1);
-          else if (!num.test(fields[fields.length - 1])) fields = fields.slice(0, -1);
+          if (!num.test(fields[0])) { label = fields[0] || label; fields = fields.slice(1); }
+          else if (!num.test(fields[fields.length - 1])) { label = fields[fields.length - 1] || label; fields = fields.slice(0, -1); }
         }
         var msg = null;
         if (fields.length !== names.length) msg = 'expected ' + names.length + ' numbers (' + names.join(', ') + '), optionally after a label, but found ' + fields.length + ' fields';
@@ -685,7 +686,7 @@
           else msg = check(fields.map(Number));
         }
         if (msg) errors.push('line ' + (i + 1) + ': ' + msg);
-        else out.push(fields.map(Number));
+        else { var values = fields.map(Number); values.label = label; out.push(values); }
       }
       if (errors.length) {
         var e = new Error('Input not used. ' + errors.length + ' line' + (errors.length > 1 ? 's' : '') + ' could not be read; fix ' + (errors.length > 1 ? 'them' : 'it') + ' and run again. ' + errors.slice(0, 5).join('; ') + (errors.length > 5 ? '; and ' + (errors.length - 5) + ' more.' : '.'));
@@ -698,7 +699,7 @@
     function parseTESE(text) {
       return parseLines(text, ['effect', 'SE'], function (p) {
         return p[1] > 0 ? null : 'SE must be positive';
-      }).map(function (p) { return { te: p[0], se: p[1] }; });
+      }).map(function (p) { return { te: p[0], se: p[1], label: p.label }; });
     }
 
     function parseBinary(text) {
@@ -713,7 +714,7 @@
         if (e1 === 0 || e2 === 0 || e1 === n1 || e2 === n2) { e1 += 0.5; n1 += 1; e2 += 0.5; n2 += 1; }
         var logOR = Math.log((e1 / (n1 - e1)) / (e2 / (n2 - e2)));
         var varLogOR = 1 / e1 + 1 / (n1 - e1) + 1 / e2 + 1 / (n2 - e2);
-        return { e1: raw.e1, n1: raw.n1, e2: raw.e2, n2: raw.n2, te: logOR, se: Math.sqrt(varLogOR), total: raw.n1 + raw.n2 };
+        return { e1: raw.e1, n1: raw.n1, e2: raw.e2, n2: raw.n2, te: logOR, se: Math.sqrt(varLogOR), total: raw.n1 + raw.n2, label: parts.label };
       });
     }
 
@@ -1550,15 +1551,16 @@
       run();
     };
 
-    // Current input as shared-bus studies (effect, SE) for "Verify in R": the same
+    // Current input for bus Save and TruthCert, also used by "Verify in R": the same
     // parsers the analysis uses, so binary rows go out as log odds ratios with their
     // SEs (0.5 correction only for zero cells), never as raw counts. Throws on
     // unreadable input so the button reports it instead of sending stale studies.
+    // Sharing has no minimum k; the validator applies its own analysis checks below.
     window.__almPubbiasBusStudies = function () {
       var binary = document.getElementById('format').value === 'binary';
       var rows = analysisSet(binary, document.getElementById('src').value).rows;
-      return rows.map(function (r, i) {
-        return { label: 'Study ' + (i + 1), est: r.te, se: r.se, measure: binary ? 'OR' : null };
+      return rows.map(function (r) {
+        return { label: r.label, est: r.te, se: r.se, measure: binary ? 'OR' : null };
       });
     };
 
@@ -1636,13 +1638,6 @@
         try { rows = window.__almPubbiasBusStudies(); }
         catch (e) { busNotify('Not saved. ' + e.message, 'error'); return; }
         if (!rows.length) { busNotify('Nothing to save.'); return; }
-        if (document.getElementById('format').value === 'te-se') {
-          // One row per non-blank line, in order: keep the names typed before the numbers.
-          document.getElementById('src').value.split(/\r?\n/).filter(function (l) { return l.trim(); }).forEach(function (l, i) {
-            var f = l.trim().split(/[,;\t]/);
-            if (f.length === 3 && f[0].trim()) rows[i].label = f[0].trim();
-          });
-        }
         var ok = MaStudies.write(rows);
         busNotify(ok ? ('Saved ' + rows.length + ' studies to shared bus' + (rows[0].measure === 'OR' ? ' as log odds ratios.' : '.')) : 'Could not save to bus.', ok ? 'warn' : 'error');
       });
@@ -1755,7 +1750,8 @@
     } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
-      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "pubbias-tests", textarea: "#src", format: "est-se-label" });
+      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "pubbias-tests",
+        getStudies: function () { return window.__almPubbiasBusStudies(); } });
     }
   });
 })();
