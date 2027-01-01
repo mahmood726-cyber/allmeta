@@ -30,9 +30,11 @@ test('hsroc: whole counts, zero cells and a quoted-comma label still load', () =
   assert.equal(r.studies.length, 3); assert.equal(r.warnings.filter((w) => /whole numbers|thousands|blocked/.test(w)).length, 0);
 });
 test('hsroc: "A,1,234,5,6,7" is not read as label "A, 1" with TP 234', () => {
-  const r = hsroc().parseStudies('study,TP,FP,FN,TN\nA,1,234,5,6,7\nB,20,5,6,70\nC,30,4,8,80');
-  assert.equal(r.studies.length, 0);
-  assert.ok(r.warnings.some((w) => /thousands separator/.test(w)), JSON.stringify(r.warnings));
+  for (const head of ['study,TP,FP,FN,TN\n', '']) {   // with a heading the shared reader refuses it; without one the page does
+    const r = hsroc().parseStudies(head + 'A,1,234,5,6,7\nB,20,5,6,70\nC,30,4,8,80');
+    assert.equal(r.studies.length, 0);
+    assert.ok(r.warnings.some((w) => /thousands separator|extra number/.test(w)), JSON.stringify(r.warnings));
+  }
 });
 test('hsroc: a year in a label ("Smith, 2020") is not taken for a thousands group', () => {
   const r = hsroc().parseStudies('study,TP,FP,FN,TN\nSmith, 2020,20,5,6,70\nB,20,5,6,70\nC,30,4,8,80');
@@ -72,4 +74,18 @@ test('dta-glmm: the page kit refuses digits after a closing quote and names the 
 test('dta-glmm: quoted numbers and labels still load', () => {
   const t = kit().parseTable('study,TP,FN,FP,TN\n"Smith, 2020","4",6,5,7\nB,20,5,6,70', SPEC);
   assert.equal(t.rows.length, 2); assert.equal(t.issues.length, 0, JSON.stringify(t.issues));
+});
+
+// shared/dta-columns.js: an extra numeric cell under a heading row is a misplaced count, not part of the label.
+import { createRequire } from 'node:module';
+const dtaCols = createRequire(import.meta.url)('../../../../shared/dta-columns.js');
+test('dta-columns: "A,80,20,5,95,999" under a five-column heading is refused, naming the line', () => {
+  const r = dtaCols.normalise('study,TP,FN,FP,TN\nA,80,20,5,95,999\nB,60,10,4,90');
+  assert.ok(r.problems.some((p) => /Line 2/.test(p) && /999|80/.test(p)), JSON.stringify(r.problems));
+});
+test('dta-columns: a label with a comma or a year is still folded; the rest load', () => {
+  for (const row of ['Smith, 2020,80,20,5,95', 'Smith, J,80,20,5,95', 'Smith; Jones, 2019,80,20,5,95']) {
+    const r = dtaCols.normalise('study,TP,FN,FP,TN\n' + row + '\nB,60,10,4,90');
+    assert.equal(r.problems.length, 0, row + ' ' + JSON.stringify(r.problems));
+  }
 });
