@@ -5060,7 +5060,7 @@ function calculateNNT(e, t, n = "OR") {
   const s = t * a,
     i = t - s;
   if (Math.abs(i) < 1e-10) return {
-    NNT: 1 / 0,
+    NNT: 1 / 0, NNT_exact: Infinity,
     type: "None",
     ARR: 0,
     baseline_risk: t,
@@ -13815,8 +13815,10 @@ function calculateNMB(e, t, n) {
 
 function calculateICER(e, t, n = {}) {
   if (Array.isArray(e) && Array.isArray(t)) return calculateICERInterventions(e, t, n);
-  const a = e.baselineRisk * t * e.qalyLoss,
-    s = e.intervention.cost - e.comparator.cost;
+  const discountFactor = calculateDiscountFactor(e.horizon, e.discountRate),
+    eventsAvoided = e.baselineRisk * t * discountFactor,
+    a = eventsAvoided * e.qalyLoss,
+    s = e.intervention.cost - e.comparator.cost - eventsAvoided * e.costEvent;
   if (a <= 0 && s <= 0) return {
     value: null,
     incrementalCost: s,
@@ -21584,20 +21586,20 @@ function thresholdNNT(or, baselineRisk, threshold = null) {
     return {
       baselineRisk: risk,
       absoluteRiskReduction: arrAtRisk,
-      nnt: arrAtRisk !== 0 ? Math.ceil(1 / Math.abs(arrAtRisk)) : Infinity,
+      nnt: arrAtRisk !== 0 ? Math.ceil((1 - 16 * Number.EPSILON) / Math.abs(arrAtRisk)) : Infinity,
       interpretation: arrAtRisk > 0 ? 'NNT (benefit)' : 'NNH (harm)'
     };
   });
 
   // Threshold analysis
   let thresholdResult = null;
-  if (threshold) {
+  if (threshold && arr > 0) {
     // Find baseline risk where NNT equals threshold
     for (let risk = 0.001; risk <= 0.999; risk += 0.001) {
       const rrAtRisk = or / (1 - risk + risk * or);
       const arrAtRisk = risk - risk * rrAtRisk;
       const nntAtRisk = Math.abs(1 / arrAtRisk);
-      if (nntAtRisk <= threshold) {
+      if (arrAtRisk > 0 && nntAtRisk <= threshold) {
         thresholdResult = {
           thresholdNNT: threshold,
           minimumBaselineRisk: risk,
@@ -21614,11 +21616,14 @@ function thresholdNNT(or, baselineRisk, threshold = null) {
     baselineRisk,
     riskRatio: rr,
     absoluteRiskReduction: arr,
-    nnt: Math.ceil(nnt),
+    nnt: Math.ceil((1 - 16 * Number.EPSILON) * nnt),
     nntByBaselineRisk: nntByRisk,
     thresholdAnalysis: thresholdResult,
-    clinicalInterpretation: nnt < 10
-      ? 'Very effective - treat ~' + Math.ceil(nnt) + ' patients to benefit one'
+    clinicalInterpretation: arr < 0
+      ? 'NNH: ' + Math.ceil((1 - 16 * Number.EPSILON) * nnt) + ' patients treated per additional harm; not recommended'
+      : arr === 0 ? 'No benefit; not recommended'
+      : nnt < 10
+      ? 'Very effective - treat ~' + Math.ceil((1 - 16 * Number.EPSILON) * nnt) + ' patients to benefit one'
       : nnt < 50
         ? 'Moderately effective'
         : 'Limited clinical benefit'
@@ -23349,7 +23354,9 @@ function effectToQALY(effectSize, options = {}) {
     qalyGain = lifeYearsGained * baselineQoL;
   }
 
-  const discountedQALY = qalyGain * (1 - Math.exp(-discountRate * timeHorizon)) / discountRate;
+  // qalyGain already includes the horizon; integrate its annual gain only once.
+  const discountYears = discountRate === 0 ? timeHorizon : -Math.expm1(-discountRate * timeHorizon) / discountRate;
+  const discountedQALY = timeHorizon === 0 ? 0 : (qalyGain / timeHorizon) * discountYears;
   return { method: 'Effect to QALY Conversion', effectSize, effectType, qalyGain, discountedQALY, reference: 'Ara & Brazier (2010)' };
 }
 

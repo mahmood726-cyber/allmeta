@@ -4851,7 +4851,9 @@ Study3,Placebo,0,0,0.09`
       const effect = parseFloat(document.getElementById('nntEffect').value);
       const effectType = document.getElementById('nntEffectType').value;
 
-      if (isNaN(cer) || isNaN(effect) || cer <= 0 || cer >= 1) {
+      document.getElementById('nntResults').style.display = 'none';
+      if (!Number.isFinite(cer) || !Number.isFinite(effect) || cer <= 0 || cer >= 1 ||
+          ((effectType === 'rr' || effectType === 'or') && effect < 0)) {
         showNotification('Please enter valid CER (0-1) and effect size', 'error');
         return;
       }
@@ -4868,7 +4870,10 @@ Study3,Placebo,0,0,0.09`
         ter = cer + effect;
       }
 
-      ter = Math.max(0, Math.min(1, ter)); // Clamp to [0,1]
+      if (!Number.isFinite(ter) || ter < 0 || ter > 1) {
+        showNotification('Effect implies a treatment risk outside 0-100%; check the baseline risk and effect.', 'error');
+        return;
+      }
       arr = cer - ter;
 
       if (arr > 0) {

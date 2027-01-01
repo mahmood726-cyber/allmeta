@@ -8795,7 +8795,7 @@
       const ARR = baseline_risk - treatment_risk;
       
       if (Math.abs(ARR) < 1e-10) {
-        return { NNT: Infinity, type: 'None', ARR: 0, baseline_risk, treatment_risk };
+        return { NNT: Infinity, NNT_exact: Infinity, type: 'None', ARR: 0, baseline_risk, treatment_risk };
       }
       
       const NNT = Math.abs(1 / ARR);
@@ -22700,8 +22700,9 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
      */
     function calculateICER(config, rrr) {
       const eventsAvoided = config.baselineRisk * rrr;
-      const incrementalQALY = eventsAvoided * config.qalyLoss;
-      const incrementalCost = config.intervention.cost - config.comparator.cost;
+      const discountFactor = calculateDiscountFactor(config.horizon, config.discountRate);
+      const incrementalQALY = eventsAvoided * config.qalyLoss * discountFactor;
+      const incrementalCost = config.intervention.cost - config.comparator.cost - eventsAvoided * config.costEvent * discountFactor;
 
       // Handle edge cases properly
       if (incrementalQALY <= 0 && incrementalCost <= 0) {

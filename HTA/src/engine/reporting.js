@@ -628,7 +628,7 @@ class ReportingStandards {
                     },
                     {
                         heading: 'Probabilistic Sensitivity Analysis',
-                        content: this.describePSAResults(results.psa),
+                        content: this.describePSAResults(results.psa, project.settings),
                         figures: ['CE plane', 'CEAC']
                     }
                 ]
@@ -686,9 +686,7 @@ class ReportingStandards {
         }
 
         if (results.psa) {
-            const probCE = results.psa.probability_ce_30k || 0;
-            summary += `At a willingness-to-pay threshold of £30,000/QALY, ` +
-                      `the probability of cost-effectiveness was ${(probCE * 100).toFixed(0)}%. `;
+            summary += this.describePSAResults(results.psa, project.settings);
         }
 
         return summary;
@@ -772,16 +770,20 @@ class ReportingStandards {
     /**
      * Describe PSA results
      */
-    describePSAResults(psa) {
+    describePSAResults(psa, settings = {}) {
         if (!psa) return 'Probabilistic analysis results not available.';
 
-        const probCE = (psa.probability_ce_30k || 0) * 100;
+        const summary = psa.summary || {};
+        const wtp = psa.primary_wtp ?? summary.primary_wtp;
+        const currency = psa.settings_snapshot?.currency ?? settings.currency;
+        const money = value => Number.isFinite(value)
+            ? `${currency ? currency + ' ' : ''}${value.toLocaleString('en-GB')}` : 'unavailable';
+        const probCE = summary.prob_ce?.[wtp];
+        const probability = Number.isFinite(probCE) ? `${(probCE * 100).toFixed(1)}%` : 'unavailable';
         return `Across ${psa.iterations?.toLocaleString() || 'all'} probabilistic iterations, ` +
-               `the intervention was cost-effective at a £30,000/QALY threshold in ` +
-               `${probCE.toFixed(1)}% of simulations. ` +
-               `The 95% credible interval for the ICER was ` +
-               `£${psa.icer_ci_lower?.toLocaleString() || 'NA'} to ` +
-               `£${psa.icer_ci_upper?.toLocaleString() || 'NA'}.`;
+               `the probability of cost-effectiveness at a ${money(wtp)}/QALY threshold was ${probability}. ` +
+               `The 2.5th and 97.5th percentiles of per-draw ICERs were ` +
+               `${money(summary.ci_lower_icer)} and ${money(summary.ci_upper_icer)}.`;
     }
 
     /**
