@@ -1,3 +1,9 @@
+## Directory of this script (Rscript --file=, or source()d); fixtures are read/written here, not at a fixed checkout path.
+.fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  f <- if (length(a)) sub("^--file=", "", a[1]) else tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+  if (is.null(f)) getwd() else dirname(normalizePath(f, winslash = "/"))
+})
 ## powerma-oracle.R — authoritative reference for the PowerMA/RIS app.
 ## Documented formulas evaluated with R's EXACT qnorm:
 ##   continuous: nPerArm = (z_{1-a/2}+z_{1-b})^2 * (1 + 1/ratio) / (MD/SD)^2
@@ -35,5 +41,5 @@ cases <- list(
 
 out <- lapply(cases, function(c) c(list(id=c$id, params=c), ss(c)))
 writeLines(toJSON(out, auto_unbox=TRUE, digits=12, na="null"),
-  "C:/Projects/allmeta/powerma/tests/fixtures/powerma-oracle.json")
+  file.path(.fixture_dir, "powerma-oracle.json"))
 cat("wrote powerma-oracle.json\n"); print(out[[1]]); print(out[[3]])
