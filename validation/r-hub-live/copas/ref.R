@@ -18,7 +18,7 @@ for (cs in cases) for (mt in c("REML", "DL")) {
     for (i in seq_along(v)) o[[paste0(nn, "_", i - 1)]] <- if (is.finite(v[i])) v[i] else NULL
   }
   for (nm in c("TE.adjust", "seTE.adjust", "lower.adjust", "upper.adjust", "pval.adjust", "tau.adjust", "pval.rsb.adj", "N.unpubl.adj"))
-    o[[sub(".", "_", nm, fixed = TRUE)]] <- fin(cp[[nm]])
+    o[[gsub(".", "_", nm, fixed = TRUE)]] <- fin(cp[[nm]])
   out[[paste0(cs$name, "|", mt)]] <- o
 }
 cat(toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
