@@ -146,6 +146,13 @@
         return;
       }
       var denom = Math.max(ident, incl + miss);
+      // No studies counted: a 0.0% linkage rate and 0.0% missing are not results (they do not even add to 100%).
+      if (!(denom > 0)) {
+        document.getElementById("denom-out").innerHTML = "<div class='metric'><span class='bench'>Not computed: enter the number of studies identified or included.</span></div>";
+        window.__denom = null;
+        renderSuggest();
+        return;
+      }
       var linkage = denom > 0 ? incl / denom : 0;
       var missingFrac = denom > 0 ? 1 - linkage : 0;
       // higher missing fraction => higher concern; benchmark linkage ~0.636
