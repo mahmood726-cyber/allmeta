@@ -23,7 +23,7 @@ PAGES = {
               ('evalue/tests/selection-advantage.R', [], 'evalue/tests/fixtures/selection-advantage.json', False)] +
              [('evalue/tests/multi-oracle.R', [g], 'evalue/tests/fixtures/multi-%s.json' % g, False)
               for g in ['ci', 'confounding', 'general', 'hr', 'or', 'rr', 'selected', 'true']],
-        'tests': [['node', '--test', 'evalue/tests/parity-b1.test.cjs', '--test-name-pattern=advantage|optional UI runs|all oracle cases']],  # the 4th test there compares markup with a git baseline, not R
+        'tests': [['node', '--test', '--test-name-pattern=advantage|optional UI runs|all oracle cases', 'evalue/tests/parity-b1.test.cjs']],  # the 4th test there compares markup with a git baseline, not R
     },
     'reverse-bayes': {
         'r': [('reverse-bayes/validate/replicationsuccess-source-check.R', [], 'reverse-bayes/validate/replicationsuccess-source-check.json', True)],
@@ -48,7 +48,7 @@ PAGES = {
     },
 }
 # Keys that record only the R / package build; differences are printed, not gated.
-BUILD_KEYS = {'r_version', 'version', 'reference', 'generated_by', 'R', 'r', 'rversion', 'packages', 'package_versions', 'sessionInfo'}
+BUILD_KEYS = {'r_version', 'version', 'reference', 'generated_by', 'R', 'r', 'rversion', 'packages', 'package_versions', 'sessionInfo', 'ReplicationSuccess'}  # ReplicationSuccess: how the package was loaded ('1.3.3 (R sources)' vs installed '1.3.3')
 
 
 def walk(a, b, path, diffs, info):

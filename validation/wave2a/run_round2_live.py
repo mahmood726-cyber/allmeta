@@ -70,6 +70,31 @@ def decide(p, x, ref):
     return decision, fields, fd, maxabs, exposed, rr, ff
 
 
+def explained(p, case, decision, led, x, ref, out, rscript):
+    """Changes against the committed ledger that are understood, each verified here rather than assumed. Returns a reason or None."""
+    rr = (ref or {}).get('raw', {}).get('result', {}) or {}
+    pn = x['normalized']
+    if p == 'multivariate-outcomes' and case == 'tiny' and decision == 'oracle unavailable' and led['decision'] == 'agreement':
+        # rma.mv's optimiser tolerance is absolute, so at variances ~1e-10 it stops short; REML is scale-equivariant, so re-fit at scale 1e-5.
+        dest = out / 'mv-tiny-scaled.json'
+        code, so, se_ = sh([rscript, '--vanilla', ROOT / 'validation' / 'wave2a' / 'mv_scaled.R', out / (p + '-page.json'), case, '1e-5', dest], 120)
+        if code or not dest.exists():
+            return None
+        sc = json.loads(dest.read_text(encoding='utf-8'))
+        ok = all(close(pn[f], sc[f]) for f in ('mu', 'se'))
+        print('   scale-equivariant R re-fit (metafor %s): mu %.12g se %.12g; page mu %.12g se %.12g; plain R se %.12g -> %s' % (
+            sc['metafor'], sc['mu'], sc['se'], pn['mu'], pn['se'], rr.get('se', float('nan')), 'page agrees at 1e-6 relative' if ok else 'PAGE DIFFERS'))
+        return 'R stops short at variances ~1e-10; the scale-equivariant R fit agrees with the page at 1e-6 relative' if ok else None
+    if p == 'multivariate-outcomes' and case == 'large1000' and decision == 'agreement' and led['decision'] == 'oracle unavailable':
+        return 'the committed ledger recorded an R timeout; R now finishes and agrees with the page'
+    if p == 'dta-glmm' and case in ('all_zero', 'all_one') and decision == 'documented choice' and led['decision'] == 'oracle unavailable':
+        msg = str(x.get('error') or '')
+        r_bad = bool(rr.get('error')) or any(finite(v) and abs(v) >= 20 for v in rr.values())
+        if msg.startswith('Complete separation') and r_bad:
+            return 'page refuses complete separation since #2484 (no finite MLE); R errors or diverges (|logit| >= 20) on the same data'
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', nargs='+', required=True)
@@ -114,7 +139,7 @@ def main():
             counts[p][decision] += 1
             notes = []
             if fields:
-                notes.append('raw-diff:' + ','.join(fields))
+                notes.append('raw-diff:' + ','.join('%s(page %r, R %r)' % (f, x['normalized'][f], rr[f]) for f in fields))
             if fd:
                 notes.append('formula-diff:' + ','.join(fd))
             if x.get('error'):
@@ -122,7 +147,14 @@ def main():
             if rr.get('error'):
                 notes.append('R:' + str(rr['error'])[:60])
             bad = None
-            if decision == 'page defect':
+            why = None
+            if led is not None and led['decision'] != decision and decision != 'page defect':
+                why = explained(p, x['case'], decision, led, x, refs.get(x['case']), a.out, a.rscript)
+            if why:
+                notes.append('EXPLAINED: ' + why)
+            if why:
+                pass
+            elif decision == 'page defect':
                 bad = 'page defect'
             elif led is None:
                 bad = 'no ledger row'
