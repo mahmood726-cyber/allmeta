@@ -33,7 +33,8 @@ test('methods-panel buttons are at least 24 px high', async ({ page }) => {
   for (const id of ids) {
     const b = await page.locator('#' + id).boundingBox();
     expect(b, id).not.toBeNull();
-    expect(b.height, id).toBeGreaterThanOrEqual(24);
+    // layout rounding can give 23.99994 for a 24 px box
+    expect(b.height, id).toBeGreaterThanOrEqual(23.99);
   }
 });
 
@@ -41,6 +42,6 @@ for (const pg of ['bucher', 'copas', 'forest-plot']) {
   test(`${pg}: csv-upload file picker is at least 24 px high`, async ({ page }) => {
     await page.goto(`${BASE}/${pg}/index.html`);
     const b = await page.locator('.alm-csv input[type=file]').first().boundingBox();
-    expect(b.height).toBeGreaterThanOrEqual(24);
+    expect(b.height).toBeGreaterThanOrEqual(23.99);
   });
 }
