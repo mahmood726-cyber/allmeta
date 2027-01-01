@@ -625,7 +625,7 @@ test('status line and saved session: picking an example does not mark results st
   // an edit that breaks the data clears every result instead of leaving the previous run on screen
   await enter(page, (await page.locator('#f-data').inputValue()).replace('0.', 'x.'));
   for (const h of HOSTS) await expect(page.locator(h)).toBeEmpty();
-  await expect(page.locator('#analysis-status')).toBeHidden();
+  await expect(page.locator('#analysis-status')).toHaveText('No network analysis computed; check the input notes.');
 });
 
 test('keyboard only: from the data box to Run, the options and the downloads', async ({ page }) => {
