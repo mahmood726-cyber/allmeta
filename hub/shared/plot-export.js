@@ -229,6 +229,12 @@
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(widthMm / 25.4 * dpi);
     canvas.height = Math.max(1, Math.round(canvas.width * h / w));
+    // Browsers cap canvas size (~32767 px a side, ~1e8 px in all); past that the canvas is blank
+    // and EPS/TIFF would write a solid black image while reporting success. Refuse instead.
+    if (canvas.width > 32767 || canvas.height > 32767 || canvas.width * canvas.height > 100000000) {
+      throw new Error('this figure is too large to rasterize at ' + dpi + ' dpi and ' + widthMm + ' mm (' +
+        canvas.width + ' x ' + canvas.height + ' px); export SVG, or choose a lower resolution or width');
+    }
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas unavailable');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
