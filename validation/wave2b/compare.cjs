@@ -105,6 +105,27 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     cmp('bma-tau-priors', ref, c.id, 'BMA mean', r.muHat, c.muBMA, TOL); cmp('bma-tau-priors', ref, c.id, 'BMA sd', r.sePost, c.seBMA, TOL);
   }
 }
+// ---- multiplicative-nma vs netmeta common-effect fit, Q and PM tau2; poth vs the poth package ----
+{
+  const M = sh('multiplicative-nma.js'), P = sh('poth.js'), TOL = 1e-6, ref = 'netmeta ' + J.versions.netmeta + ' (common effect, Q, PM tau2)';
+  if (J.mnma_error) console.log('netmeta section not run:', J.mnma_error);
+  for (const c of A(J.mnma)) {
+    const t1 = A(c.rows.t1), t2 = A(c.rows.t2), y = A(c.rows.y), se = A(c.rows.se), trts = A(c.treatments);
+    const f = M.fit(t1.map((_, i) => ({ trtA: t2[i], trtB: t1[i], yi: y[i], sei: se[i] })), trts, {});
+    if (!f.ok) { cmp('multiplicative-nma', ref, c.id, 'fit ok', NaN, 0, TOL, f.error); continue; }
+    cmp('multiplicative-nma', ref, c.id, 'Q', f.Q, c.Q, TOL); cmp('multiplicative-nma', ref, c.id, 'df', f.df, c.df, 0); cmp('multiplicative-nma', ref, c.id, 'tau2 (PM)', f.additive.tau2, c.tau2_PM, TOL);
+    if (f.df > 0) cmp('multiplicative-nma', ref, c.id, 'phi', f.phi, c.phi, TOL);
+    trts.forEach((t, k) => { if (!k) return; cmp('multiplicative-nma', ref, c.id, 'effect ' + t + ' vs A', f.effects[t].estimate, A(c.effect)[k], TOL);
+      cmp('multiplicative-nma', ref, c.id, 'FE se ' + t, f.effects[t].seFE, A(c.se_fe)[k], TOL);
+      if (f.df > 0) cmp('multiplicative-nma', ref, c.id, 'multiplicative se ' + t, f.effects[t].se, A(c.se_fe)[k] * Math.sqrt(c.phi), TOL); });
+  }
+  for (const c of A(J.poth)) {
+    const r = P.poth(A(c.pscores)); if (!r) continue;
+    cmp('poth', 'base-R closed form of poth::poth (uncentred)', c.id, 'POTH', r.poth, c.poth_formula, 1e-9);
+    if (c.poth_pkg != null) cmp('poth', 'poth ' + J.versions.poth + ' poth::poth()', c.id, 'POTH', r.poth, c.poth_pkg, 1e-9);
+    else skip('poth', 'poth ' + J.versions.poth + ' poth::poth()', 1e-9, 'package return shape not read');
+  }
+}
 console.log('R versions:', JSON.stringify(J.versions), ' seed', J.seed);
 console.log('\n| panel | R reference | tolerance | pass | fail | not compared | max abs diff |\n|---|---|---|---|---|---|---|');
 let bad = 0;

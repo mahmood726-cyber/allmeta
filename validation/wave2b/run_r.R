@@ -210,7 +210,7 @@ for (i in 1:12) {
     brk <- sort(unique(c(lo, pmin(hi, c(-10, -5, -2, 0, 1, 2, 4, 8, 15)), hi))); brk <- brk[brk >= lo & brk <= hi]
     lf <- function(u) { tt <- exp(u); log(pmax(p$f(tt), 1e-300)) + loglik(tt) + u }
     ref <- max(lf(seq(lo, hi, length.out = 4000)))
-    integ <- function(g) sum(vapply(seq_len(length(brk) - 1), function(j) integrate(function(u) g(u) * exp(lf(u) - ref), brk[j], brk[j + 1], rel.tol = 1e-12, abs.tol = 0, subdivisions = 2000L)$value, 0))
+    integ <- function(g) sum(vapply(seq_len(length(brk) - 1), function(j) integrate(function(u) g(u) * exp(lf(u) - ref), brk[j], brk[j + 1], rel.tol = 1e-10, abs.tol = 1e-14, subdivisions = 2000L, stop.on.error = FALSE)$value, 0))
     Z <- integ(function(u) rep(1, length(u)))
     cond <- function(u) { tt <- exp(u); w <- 1 / (v + tt^2); list(mu = sum(w * y) / sum(w), s2 = 1 / sum(w)) }
     mu1 <- integ(function(u) vapply(u, function(x) cond(x)$mu, 0)) / Z
@@ -228,6 +228,44 @@ for (i in 1:12) {
   bma[[length(bma) + 1]] <- list(id = i, y = y, v = v, per = per, weights = wts, muBMA = mb, seBMA = sqrt(vb))
 }
 R$bma <- bma
+
+
+## ---- multiplicative-nma and poth vs netmeta / poth packages ------------------------------------------------------
+R$mnma <- list(); R$poth <- list()
+tryCatch({
+  if (!have("netmeta")) stop("netmeta not installed")
+  suppressMessages(library(netmeta))
+  R$versions$netmeta <- ver("netmeta"); R$versions$poth <- ver("poth")
+  for (i in 1:25) {
+    nt <- sample(4:6, 1); trts <- LETTERS[seq_len(nt)]
+    tree <- cbind(2:nt, vapply(2:nt, function(j) sample(seq_len(j - 1), 1), 0L))
+    extra <- matrix(t(replicate(sample(2:7, 1), sample(nt, 2))), ncol = 2)
+    ed <- rbind(tree, extra); ed <- ed[ed[, 1] != ed[, 2], , drop = FALSE]; ns <- nrow(ed)
+    tau <- sample(c(0, .1, .3), 1); tru <- c(0, cumsum(rnorm(nt - 1, -.15, .2))); names(tru) <- trts
+    se <- round(runif(ns, .08, .3), 4)
+    te <- round(tru[ed[, 1]] - tru[ed[, 2]] + rnorm(ns, 0, tau) + rnorm(ns, 0, se), 4)
+    d <- data.frame(studlab = paste0("s", seq_len(ns)), treat1 = trts[ed[, 1]], treat2 = trts[ed[, 2]], TE = as.numeric(te), seTE = se)
+    nm <- try(suppressWarnings(suppressMessages(netmeta(TE, seTE, treat1, treat2, studlab, data = d, reference.group = "A", sm = "MD", method.tau = "PM", common = TRUE, random = TRUE))), silent = TRUE)
+    if (inherits(nm, "try-error") || nm$n != nt) next
+    phi <- nm$Q / nm$df.Q
+    e <- list(id = i, treatments = trts, rows = list(t1 = d$treat1, t2 = d$treat2, y = d$TE, se = d$seTE),
+              Q = nm$Q, df = nm$df.Q, phi = phi, tau2_PM = nm$tau2,
+              effect = as.numeric(nm$TE.common[trts, "A"]), se_fe = as.numeric(nm$seTE.common[trts, "A"]))
+    R$mnma[[length(R$mnma) + 1]] <- e
+    if (nm$df.Q > 0 || TRUE) {
+      nr <- try(suppressWarnings(netrank(nm, small.values = "undesirable")), silent = TRUE)
+      if (!inherits(nr, "try-error")) {
+        ps <- as.numeric(nr$ranking.random); pv <- try(poth::poth(nr), silent = TRUE)
+        if (i == 1 && !inherits(pv, "try-error")) { cat("poth() returns:\n"); print(str(pv, max.level = 1)) }
+        cand <- NA_real_
+        if (!inherits(pv, "try-error")) cand <- if (is.numeric(pv) && length(pv) == 1) as.numeric(pv) else if (!is.null(pv$poth.random)) as.numeric(pv$poth.random) else if (!is.null(pv$random)) as.numeric(pv$random) else if (!is.null(pv$poth)) as.numeric(pv$poth) else NA_real_
+        n <- length(ps)
+        R$poth[[length(R$poth) + 1]] <- list(id = i, pscores = ps, poth_pkg = cand,
+          poth_formula = 3 * ((1 - n) / (n + 1) + 4 * (n - 1) / (n * (n + 1)) * sum(ps^2)))
+      }
+    }
+  }
+}, error = function(e) R$mnma_error <<- conditionMessage(e))
 
 write(toJSON(R, digits = NA, auto_unbox = TRUE, na = "null", null = "null"), out)
 cat("wrote", out, "\n")

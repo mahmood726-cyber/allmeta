@@ -27,7 +27,7 @@ jobs:
       - name: System libraries
         run: sudo apt-get update -q && sudo apt-get install -y -q libglpk-dev libicu-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev libpng-dev libjpeg-dev libtiff-dev
       - name: Install R packages
-        run: Rscript -e 'install.packages(c("jsonlite", "metafor", "gsDesign", "rpact", "bayesmeta", "rappdirs")); for (p in c("jsonlite","metafor","gsDesign","rpact","bayesmeta")) stopifnot(requireNamespace(p))'
+        run: Rscript -e 'install.packages(c("jsonlite", "metafor", "gsDesign", "rpact", "bayesmeta", "rappdirs", "netmeta", "poth")); for (p in c("jsonlite","metafor","gsDesign","rpact","bayesmeta","netmeta","poth")) stopifnot(requireNamespace(p))'
       - name: R side (generates the seeded inputs and R results)
         run: mkdir -p "$RUNNER_TEMP/w2b" && Rscript validation/wave2b/run_r.R "$RUNNER_TEMP/w2b/r.json"
       - name: Page side and comparison
