@@ -1,0 +1,14 @@
+R version 4.6.0 (2026-04-24 ucrt) 
+stats 4.6.0 ; jsonlite 2.0.0 
+PASS: stats::quantile(type=7), means, signs, strict exceedance and peak ties: all 16 cases
+PASS: negative control (one total median +100) returned FAIL as required
+PASS: Beta(mean=0.15,se=0.015) n=1000000 mean error=0.432 MC sigmas; variance error=1.051 MC sigmas
+PASS: Beta(mean=0.85,se=0.025) n=1000000 mean error=0.050 MC sigmas; variance error=1.198 MC sigmas
+PASS: Beta(mean=0.2,se=0.05) n=1000000 mean error=0.684 MC sigmas; variance error=0.579 MC sigmas
+PASS: Beta(mean=0.8,se=0.05) n=1000000 mean error=0.704 MC sigmas; variance error=0.033 MC sigmas
+PASS: Gamma(mean=6000,se=900) n=1000000 mean error=0.029 MC sigmas; variance error=0.866 MC sigmas
+PASS: Gamma(mean=450,se=200) n=1000000 mean error=0.234 MC sigmas; variance error=0.365 MC sigmas
+PASS: Gamma(mean=1000,se=100) n=1000000 mean error=0.425 MC sigmas; variance error=0.890 MC sigmas
+PASS: chi-square(df=5) n=1000000 mean error=0.590 MC sigmas; variance error=0.256 MC sigmas
+SKIP: dampack/BCEA/voi/hesim as full budget-impact oracles; no equivalent cohort/allocation contract asserted
+PASS: overall package checks (including expected negative-control FAIL)
