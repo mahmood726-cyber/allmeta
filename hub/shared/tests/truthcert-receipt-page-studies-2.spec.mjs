@@ -77,8 +77,14 @@ test.describe('gosh-metareg: receipt and bus carry effect, SE, moderator, label 
 
   test('a row the page refuses is not signed, and an input the page refuses gives no receipt', async ({ page }) => {
     await open(page, 'gosh-metareg');
-    await runWith(page, INPUT + '\n0.30, abc, 6, Bad row', done);
+    // A row that is not three plain numbers used to be dropped silently and the other five analysed; the page now refuses the whole run and
+    // names the line (input sweep r6), so the bad row is still never signed and there is nothing to sign for that input.
+    await runWith(page, INPUT, done);
     expect(rows(await receipt(page))).toEqual(WANT);
+    await page.fill('#src', INPUT + '\n0.30, abc, 6, Bad row');
+    await page.locator('#btn-run').click();
+    await page.waitForFunction(() => /Not run: line 6/.test(document.getElementById('m-n').textContent), null, { timeout: 30_000 });
+    await noReceipt(page);
     // Refused RUN (k < 3), not just an un-run edit (lane fix556, agy finding on PR #556).
     await page.fill('#src', '0.22, 0.11, 1, Smith\n-0.31, 0.14, 2, Jones');
     await page.locator('#btn-run').click();

@@ -322,7 +322,7 @@ class PartitionedSurvivalEngine {
             // Approaches exponential when shape → 0
             return Math.exp(-rate * hr * t);
         }
-        const baseSurvival = Math.exp(-(rate / shape) * (Math.exp(shape * t) - 1));
+        const baseSurvival = Math.exp(-rate * (Math.expm1(shape * t) / shape));
         return Math.pow(baseSurvival, hr);
     }
 
@@ -569,13 +569,12 @@ class PartitionedSurvivalEngine {
         const sum = new KahanSum();
         const steps = Math.ceil(maxTime / cycleLength);
 
-        for (let i = 0; i <= steps; i++) {
-            const t = i * cycleLength;
-            const s = survFn(t);
+        for (let i = 0; i < steps; i++) {
+            const start = i * cycleLength;
+            const end = Math.min((i + 1) * cycleLength, maxTime);
 
-            // Trapezoidal integration
-            const weight = (i === 0 || i === steps) ? 0.5 : 1;
-            sum.add(s * cycleLength * weight);
+            // Integrate only the portion of each interval within the horizon.
+            sum.add((survFn(start) + survFn(end)) * (end - start) / 2);
         }
 
         return sum.total();

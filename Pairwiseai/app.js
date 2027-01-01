@@ -1,4 +1,58 @@
-﻿"use strict";
+"use strict";
+function parsePairwiseImport(text) {
+  const delimiter = text.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',';
+  const records = []; let row = [], field = '', quoted = false;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = i === text.length ? '\n' : text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (ch === delimiter || ch === '\n' || ch === '\r')) {
+      row.push(field); field = '';
+      if (ch !== delimiter) {
+        if (row.some(v => v.trim())) records.push(row);
+        row = [];
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+      }
+    } else field += ch;
+  }
+  if (quoted) throw new Error('Unterminated quoted field; no rows imported.');
+  if (records.length < 2) throw new Error('CSV must have header row and at least one data row');
+  const header = records[0].map(v => v.trim().toLowerCase());
+  const aliases = [['study', 'name', 'author', 'trial'], ['events_t', 'ai'], ['n_t', 'n1'], ['events_c', 'bi'], ['n_c', 'n2']];
+  const legacyNames = [
+    v => v.includes('study') || v.includes('name') || v.includes('author'),
+    v => v.includes('event') && v.includes('t'),
+    v => v.includes('n') && v.includes('t'),
+    v => v.includes('event') && v.includes('c'),
+    v => v.includes('n') && v.includes('c')
+  ];
+  const columns = aliases.map((names, i) => {
+    let at = header.findIndex(v => names.includes(v));
+    if (at < 0) at = header.findIndex(legacyNames[i]);
+    return at < 0 ? i : at;
+  });
+  const rows = [], rejected = [];
+  records.slice(1).forEach((cells, i) => {
+    try {
+      if (cells.length !== header.length) throw new Error('field count differs from header');
+      const counts = columns.slice(1).map(at => {
+        const token = String(cells[at] ?? '').trim().replace(/\u2212/g, '-');
+        if (token.includes(',')) throw new Error(header[at] + ': ambiguous comma in count');
+        if (token.includes('%')) throw new Error(header[at] + ': percent is not a count');
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) || !Number.isSafeInteger(Number(token)) || Number(token) < 0)
+          throw new Error(header[at] + ': missing or invalid count; use a non-negative integer');
+        return Number(token);
+      });
+      const [events_t, n_t, events_c, n_c] = counts;
+      if (n_t <= 0 || n_c <= 0 || events_t > n_t || events_c > n_c) throw new Error('counts require positive totals and events no larger than totals');
+      rows.push({name: cells[columns[0]], events_t, n_t, events_c, n_c});
+    } catch (e) { rejected.push(`Row ${i + 2}: ${e.message}`); }
+  });
+  return {rows, note: rejected.length ? `. Rejected ${rejected.length} row(s): ${rejected.join('; ')}` : ''};
+}
+// End import parser
+
 const DEBUG_MODE = !1,
   log = {
     info: () => {},
@@ -949,6 +1003,7 @@ function addStudyRow(e = null, t = !0) {
     canUseUndoManager() && UndoManager.saveState("Remove study row"), r.remove(), renumberRows(), updateDataSummary()
   }), r.querySelectorAll("input").forEach(e => {
     const t = () => {
+      delete e.dataset.importedName;
       validateStudyRow(r, s), updateDataSummary()
     };
     e.dataset.prevValue = e.value, e.addEventListener("focus", () => {
@@ -956,7 +1011,10 @@ function addStudyRow(e = null, t = !0) {
     }), e.addEventListener("change", () => {
       canUseUndoManager() && e.dataset.prevValue !== e.value && UndoManager.saveState("Edit study row"), e.dataset.prevValue = e.value, t()
     }), e.addEventListener("input", t)
-  })
+  });
+  // A text input removes line breaks; retain the imported label until it is edited.
+  const nameInput = r.querySelector('input[data-key="name"]');
+  if (nameInput && e && typeof e.name === 'string') nameInput.dataset.importedName = e.name;
 }
 
 function validateStudyRow(e, t) {
@@ -1024,6 +1082,11 @@ function _updateDataSummary() {
     a.className = "alert alert--success";
     const s = "generic" === t || "hr" === t ? "hr" === t ? "total events" : "studies" : "total participants";
     a.innerHTML = `\n          <span class="alert__icon">✓</span>\n          <div class="alert__content">\n            <div class="alert__text">${e.length} valid studies${n>0?", "+n.toLocaleString()+" "+s:""}. Ready for analysis.</div>\n          </div>\n        `
+  }
+  const invalid = getStudyData().filter(row => !row.valid && !row.empty); // untouched rows are not studies
+  if (invalid.length) {
+    a.className = "alert alert--warning";
+    a.textContent = `Analysis blocked: incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows.`;
   }
   AppState.studies = e
 }
@@ -1094,35 +1157,11 @@ document.addEventListener("DOMContentLoaded", function() {
       const n = new FileReader;
       n.onload = e => {
         try {
-          const n = e.target.result,
-            a = n.split("\n").filter(e => e.trim());
-          if (a.length < 2) return void alert("CSV must have header row and at least one data row");
-          const s = n.includes("\t") ? "\t" : ",";
+          const imported = parsePairwiseImport(String(e.target.result));
           document.getElementById("studyTableBody").innerHTML = "";
-          const i = a[0].split(s).map(e => e.trim().toLowerCase().replace(/"/g, "")),
-            r = i.findIndex(e => e.includes("study") || e.includes("name") || e.includes("author")),
-            o = i.findIndex(e => e.includes("event") && e.includes("t") || "events_t" === e || "ai" === e),
-            l = i.findIndex(e => e.includes("n") && e.includes("t") || "n_t" === e || "n1" === e),
-            d = i.findIndex(e => e.includes("event") && e.includes("c") || "events_c" === e || "bi" === e),
-            c = i.findIndex(e => e.includes("n") && e.includes("c") || "n_c" === e || "n2" === e);
-          let u = 0;
-          a.slice(1).forEach(e => {
-            const t = e.split(s).map(e => e.trim().replace(/"/g, ""));
-            if (t.length >= 5) {
-              const e = r >= 0 ? t[r] : t[0],
-                n = parseInt(o >= 0 ? t[o] : t[1]) || 0,
-                a = parseInt(l >= 0 ? t[l] : t[2]) || 0,
-                s = parseInt(d >= 0 ? t[d] : t[3]) || 0,
-                i = parseInt(c >= 0 ? t[c] : t[4]) || 0;
-              (a > 0 || i > 0) && (addStudyRow({
-                name: e,
-                events_t: n,
-                n_t: a,
-                events_c: s,
-                n_c: i
-              }), u++)
-            }
-          }), updateDataSummary(), alert(`Imported ${u} studies from ${t.name}`)
+          imported.rows.forEach(row => addStudyRow(row));
+          updateDataSummary();
+          alert(`Imported ${imported.rows.length} studies from ${t.name}` + imported.note)
         } catch (e) {
           log.error("CSV import failed:", e), alert("Failed to parse CSV: " + e.message)
         }
@@ -1150,14 +1189,15 @@ function getStudyData() {
   return Array.from(e.children).forEach((e, s) => {
     const i = e.querySelectorAll("input"),
       r = {
-        index: s + 1
+        index: s + 1,
+        empty: Array.from(i).every(x => String(x.value).trim() === "")
       };
     switch (a.forEach((e, t) => {
         const n = i[t];
-        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = "any" === e.step ? parseFloat(n.value) : parseInt(n.value), isNaN(r[e.key]) && (r[e.key] = e.key.includes("mean") || "yi" === e.key ? NaN : 0)))
+        n && ("text" === e.type ? r[e.key] = (n.dataset?.importedName ?? n.value) || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = n.value.trim() === "" ? NaN : Number(n.value), (!Number.isFinite(r[e.key]) || ("any" !== e.step && !Number.isInteger(r[e.key]))) && (r[e.key] = NaN)))
       }), n) {
       case "binary":
-        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
+        r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t >= 0 && r.events_c >= 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
         break;
       case "continuous":
         r.valid = r.n_t > 0 && r.n_c > 0 && r.sd_t > 0 && r.sd_c > 0 && !isNaN(r.mean_t) && !isNaN(r.mean_c);
@@ -1493,16 +1533,35 @@ function convertToEffectSizes(e, t = "OR") {
   }).filter(e => null !== e.yi)
 }
 
+// DL C = sum(w) - sum(w^2)/sum(w). Sum positive cross terms when subtraction
+// loses precision (as in shared/ma-core.js); use the same C for typical variance.
+function pairwiseDLCoefficient(vi) {
+  const w = vi.map(v => 1 / v), W = sum(w), W2 = sum(w.map(v => v * v));
+  let C = W - W2 / W;
+  if (!(C > 1e-8 * W) || !(W2 > 1e-280) || !Number.isFinite(W2)) {
+    C = 0;
+    for (let i = 0; i < w.length; i++) {
+      let other = 0;
+      for (let j = 0; j < w.length; j++) if (j !== i) other += w[j];
+      C += w[i] * (other / W);
+    }
+  }
+  return C;
+}
+
 function estimateTau2_DL(e, t) {
+  // A cumulative first-study prefix is just that study; heterogeneity is not estimable.
+  if (e.length === 1 && t.length === 1 && Number.isFinite(e[0]) && Number.isFinite(t[0]) && t[0] > 0)
+    return { tau2: 0, Q: 0, df: 0, C: 0, method: "DL", converged: true, note: "One study: heterogeneity not estimable" };
   const n = e.length,
     a = t.map(e => 1 / e),
     s = sum(a),
-    i = sum(a.map(e => e * e)),
     r = sum(e.map((e, t) => a[t] * e)) / s,
     o = sum(e.map((e, t) => a[t] * Math.pow(e - r, 2))),
-    l = s - i / s;
+    l = pairwiseDLCoefficient(t);
+  if (!(l > 0) || !Number.isFinite(l) || !Number.isFinite(o)) throw new RangeError("DL fit is not numerically resolvable");
   return {
-    tau2: Math.max(0, (o - (n - 1)) / l),
+    tau2: Math.max(0, ((a).length < 2 || !(l > 0) ? 0 : (o - (n - 1)) / l)),
     Q: o,
     df: n - 1,
     C: l,
@@ -1703,8 +1762,8 @@ function estimateTau2_PM(e, t, n = 100, a = 1e-8) {
       iterations: n + 1,
       method: "PM"
     };
-    const c = o - sum(r.map(e => e * e)) / o;
-    i = Math.max(0, i + (d - (s - 1)) / c)
+    const c = /* dl-scale:e3074752f1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(r, o);
+    i = Math.max(0, i + ((r).length < 2 || !(c > 0) ? 0 : (d - (s - 1)) / c))
   }
   let d = 0;
   const c = e.map(e => Math.pow(e - l, 2)),
@@ -1878,7 +1937,7 @@ function computeInterceptProjectionStats(e, t, n) {
     r = i / s,
     o = sum(e.map((e, t) => n[t] * Math.pow(e - r, 2))),
     l = sum(n.map(e => e * e)),
-    d = s - l / s,
+    d = /* dl-scale:7b5db83cd4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(n, s),
     c = sum(n.map((e, n) => e * t[n])),
     u = sum(n.map((e, n) => e * e * t[n])),
     p = c - u / s;
@@ -2056,9 +2115,13 @@ function estimateTau2_EB(e, t, maxIter = 100, tol = 1e-8) {
   let tau2_lo = 0;
   let tau2_hi = 10;
 
-  while (Q_tau(tau2_hi) > k - p && tau2_hi < 1000) {
+  // No absolute cap: the bracket must contain the root on the supplied scale.
+  let expansions = 0;
+  while (Q_tau(tau2_hi) > k - p) {
     tau2_hi *= 2;
+    if (++expansions > 1100 || !Number.isFinite(tau2_hi)) throw new RangeError("EB tau2 could not be bracketed");
   }
+  if (k < 2 || !Number.isFinite(Q_tau(0)) || !Number.isFinite(Q_tau(tau2_hi))) throw new RangeError("EB fit is not numerically resolvable");
 
   if (Q_tau(0) <= k - p) {
     return { tau2: 0, converged: true, iterations: 0, method: "EB" };
@@ -2194,8 +2257,8 @@ function estimateTau2_DL2(e, t) {
     r = sum(s.map(e => e * e)),
     o = sum(e.map((e, t) => s[t] * e)) / i,
     l = sum(e.map((e, t) => s[t] * Math.pow(e - o, 2))),
-    d = i - r / i,
-    c = Math.max(0, (l - (n - 1)) / d);
+    d = /* dl-scale:04bba8b42f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(s, i),
+    c = Math.max(0, ((s).length < 2 || !(d > 0) ? 0 : (l - (n - 1)) / d));
   return {
     tau2: c,
     tau2_step1: a,
@@ -2275,8 +2338,8 @@ function estimateTau2_QG(e, t) {
     c = sum(l.map(e => e * e)),
     u = sum(e.map((e, t) => l[t] * e)) / d,
     p = sum(e.map((e, t) => l[t] * Math.pow(e - u, 2))),
-    m = d - c / d,
-    h = Math.max(0, (p - (n - 1)) / m);
+    m = /* dl-scale:0b5b985a19 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d),
+    h = Math.max(0, ((l).length < 2 || !(m > 0) ? 0 : (p - (n - 1)) / m));
   return {
     tau2: h,
     median: s,
@@ -2620,8 +2683,8 @@ function calculatePooledEstimate(e, t, n = 0, a = null, s = null) {
   let i = n,
     r = a,
     o = s;
-  "object" == typeof n && null !== n && (i = isFinite(n.tau2) ? Number(n.tau2) : 0, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
-  isFinite(i) && i >= 0 || (i = 0);
+  "object" == typeof n && null !== n && (i = n.tau2, r = r || n.method || null, Array.isArray(n.weights) && (o = n.weights));
+  if (!Number.isFinite(i) || i < 0 || (n && n.converged === false)) throw new RangeError("Cannot pool an invalid or unconverged tau2 fit");
   const l = resolveGenQWeights(t, r, o);
   let d, c, u, p;
   if (l) {
@@ -4311,11 +4374,9 @@ function calculateI2Metafor(e, t, n = null) {
   if (!isFinite(e) || e <= 0 || a < 2 || !Array.isArray(t) || 0 === t.length) return 0;
   const s = t.map(e => 1 / e).filter(e => isFinite(e) && e > 0);
   if (0 === s.length) return 0;
-  const i = sum(s),
-    r = sum(s.map(e => e * e)),
-    o = i * i - r;
-  if (!(o > 0)) return 0;
-  const l = (a - 1) * i / o;
+  const C = pairwiseDLCoefficient(t);
+  if (!(C > 0) || !Number.isFinite(C)) throw new RangeError("I2 typical variance is not numerically resolvable");
+  const l = (a - 1) / C;
   if (!isFinite(l) || l <= 0) return 0;
   const d = 100 * e / (e + l);
   return Math.max(0, Math.min(100, d))
@@ -7935,7 +7996,7 @@ function rma_mv_multivariate(e, t, n, a, s = {}) {
           l = i.map(e => 1 / (e + b[n])),
           d = l.reduce((e, t) => e + t, 0),
           c = o.reduce((e, t, n) => e + l[n] * t * t, 0),
-          u = d - l.reduce((e, t) => e + t * t, 0) / d;
+          u = /* dl-scale:d7dc12f138 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d);
         u > 0 && (b[n] = Math.max(0, (c - (r.length - 1)) / u))
       }
     }
@@ -8111,7 +8172,9 @@ function correlationSensitivity(e, t, n, a) {
     var S1 = 0, Sy = 0, Syy = 0, logdetD = 0, i;
     for (i = 0; i < grp.length; i++) { var D = s2w + grp[i].v; if (D <= 0) D = 1e-12; var d = 1 / D; S1 += d; Sy += grp[i].y * d; Syy += grp[i].y * grp[i].y * d; logdetD += Math.log(D); }
     var denom = 1 + s2b * S1;
-    return { S1: S1, Sy: Sy, Syy: Syy, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
+    var mean = Sy / S1, scatter = 0;
+    for (i = 0; i < grp.length; i++) { var residual = grp[i].y - mean; scatter += residual * residual / (s2w + grp[i].v); }
+    return { S1: S1, Sy: Sy, Syy: Syy, mean: mean, scatter: scatter, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
   }
 
   // GLS μ across clusters given (σ²₂, σ²₃).
@@ -8121,12 +8184,11 @@ function correlationSensitivity(e, t, n, a) {
     return { mu: num / den, infoMu: den }; // 1'V⁻¹1 summed = den
   }
 
-  // (y−μ)'Σ_c⁻¹(y−μ) for one block, μ scalar. Using Σ⁻¹ = diag(1/D) − σ²₃ d dᵀ/denom:
-  //   q = Σ(y−μ)²/D − σ²₃·[Σ(y−μ)/D]² / denom.  Expand with S1,Sy,Syy.
+  // Split the residual into nonnegative within-block scatter and block-mean offset.
+  // Avoid cancellation in the expanded Sherman-Morrison quadratic.
   function _quad(b, mu, s2b) {
-    var r1 = b.Sy - mu * b.S1;            // Σ(y−μ)/D
-    var rss = b.Syy - 2 * mu * b.Sy + mu * mu * b.S1; // Σ(y−μ)²/D
-    return rss - s2b * r1 * r1 / b.denom;
+    var delta = b.mean - mu;
+    return b.scatter + delta * delta * (b.S1 / b.denom);
   }
 
   function _nelderMead(f, x0, step, maxit) {
@@ -9872,7 +9934,9 @@ function runAnalysis() {
     t = e.innerHTML;
   e.classList.add("btn--loading"), e.innerHTML = '<span class="btn-spinner">⟳</span> Running...', setTimeout(() => {
     try {
-      const a = getStudyData().filter(e => e.valid);
+      const rows = getStudyData(), invalid = rows.filter(row => !row.valid && !row.empty);
+      if (invalid.length) throw new Error(`Incomplete or invalid data in row(s) ${invalid.map(row => row.index).join(", ")}. Correct or remove these rows before analysis.`);
+      const a = rows.filter(row => row.valid);
       if (a.length < 2) return alert("At least 2 valid studies are required for meta-analysis."), e.classList.remove("btn--loading"), void(e.innerHTML = t);
       const s = AppState.settings.effectMeasure,
         i = convertToEffectSizes(a, s),
@@ -9884,10 +9948,7 @@ function runAnalysis() {
         u = estimateTau2(r, o, AppState.settings.tau2Method),
         p = u.tau2;
       let m;
-      !1 === u.converged && setTimeout(() => {
-        const e = document.getElementById("dataStatusAlert");
-        e && (e.className = "alert alert--warning", e.innerHTML = `\n                <span class="alert__icon">⚠️</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    <strong>${AppState.settings.tau2Method} convergence issue:</strong> \n                    ${u.note||"Fell back to DL estimate"}. Results may vary.\n                  </div>\n                </div>\n              `)
-      }, 100);
+      if (u.converged === false || !Number.isFinite(p) || p < 0) throw new Error(`${AppState.settings.tau2Method} fit is invalid or did not converge. No pooled result reported.`);
       try {
         m = calculateTau2_CI_QProfile(r, o, p)
       } catch (e) {
@@ -10300,6 +10361,13 @@ function runAnalysis() {
       }
       renderResults(), document.querySelector('[data-tab="analysis"]').click(), e.classList.remove("btn--loading"), e.innerHTML = t
     } catch (n) {
+      AppState.results = null;
+      const status = document.getElementById("dataStatusAlert");
+      if (status) { status.className = "alert alert--warning"; status.textContent = "Analysis blocked: " + n.message; }
+      for (const id of ["panel-analysis", "panel-heterogeneity", "panel-bias"]) {
+        const panel = document.getElementById(id);
+        if (panel) panel.textContent = "No result: " + n.message;
+      }
       log.error("Analysis failed:", n), alert("Analysis failed: " + n.message + "\n\nCheck console for details."), e.classList.remove("btn--loading"), e.innerHTML = t
     }
   }, 50)
@@ -14263,8 +14331,8 @@ function goshAnalysis(e, t, n, a = 4096) {
       l = r.reduce((e, t) => e + t, 0),
       d = r.reduce((e, t, n) => e + t * a[n], 0) / l,
       c = r.reduce((e, t, n) => e + t * Math.pow(a[n] - d, 2), 0),
-      u = l - r.reduce((e, t) => e + t * t, 0) / l,
-      p = Math.max(0, (c - (i - 1)) / u),
+      u = /* dl-scale:637df082bd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(r, l),
+      p = Math.max(0, ((r).length < 2 || !(u > 0) ? 0 : (c - (i - 1)) / u)),
       m = s.map(e => 1 / (e + p)),
       h = m.reduce((e, t) => e + t, 0),
       v = m.reduce((e, t, n) => e + t * a[n], 0) / h,
@@ -15094,7 +15162,7 @@ function runGOSHAnalysis() {
   t && (t.disabled = !0, t.innerHTML = '<span class="btn-spinner">⟳</span> Running...'), showToast("Running GOSH analysis (this may take a moment)...", "info");
   const n = e.studies.map(e => e.yi),
     a = e.studies.map(e => e.vi),
-    s = (e.studies.map(e => e.name), new Blob(["\n        function goshWorker(yi, vi, maxSubsets) {\n          const k = yi.length;\n          const totalSubsets = Math.pow(2, k) - 1;\n          let subsets = [];\n\n          if (totalSubsets <= maxSubsets) {\n            for (let mask = 1; mask <= totalSubsets; mask++) {\n              const indices = [];\n              for (let i = 0; i < k; i++) {\n                if (mask & (1 << i)) indices.push(i);\n              }\n              if (indices.length >= 2) subsets.push(indices);\n            }\n          } else {\n            const seen = new Set();\n            while (subsets.length < maxSubsets) {\n              const size = Math.floor(Math.random() * (k - 1)) + 2;\n              const indices = [];\n              const available = [...Array(k).keys()];\n              for (let i = 0; i < size; i++) {\n                const idx = Math.floor(Math.random() * available.length);\n                indices.push(available.splice(idx, 1)[0]);\n              }\n              indices.sort((a, b) => a - b);\n              const key = indices.join(',');\n              if (!seen.has(key)) {\n                seen.add(key);\n                subsets.push(indices);\n              }\n            }\n          }\n\n          // Progress update\n          self.postMessage({ type: 'progress', pct: 10 });\n\n          const results = [];\n          const progressInterval = Math.floor(subsets.length / 10);\n\n          for (let s = 0; s < subsets.length; s++) {\n            const indices = subsets[s];\n            const yi_sub = indices.map(i => yi[i]);\n            const vi_sub = indices.map(i => vi[i]);\n            const k_sub = yi_sub.length;\n\n            const wi = vi_sub.map(v => 1 / v);\n            const sumW = wi.reduce((a, b) => a + b, 0);\n            const theta_fe = wi.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW;\n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\n            const C = sumW - wi.reduce((sum, w) => sum + w * w, 0) / sumW;\n            const tau2 = Math.max(0, (Q - (k_sub - 1)) / C);\n\n            const wi_re = vi_sub.map(v => 1 / (v + tau2));\n            const sumW_re = wi_re.reduce((a, b) => a + b, 0);\n            const theta_re = wi_re.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW_re;\n            const I2 = k_sub > 1 ? Math.max(0, (Q - (k_sub - 1)) / Q) * 100 : 0;\n\n            results.push({ k: k_sub, theta: theta_re, tau2, I2, Q, indices });\n\n            if (s % progressInterval === 0) {\n              self.postMessage({ type: 'progress', pct: 10 + Math.floor(s / subsets.length * 80) });\n            }\n          }\n\n          self.postMessage({ type: 'progress', pct: 95 });\n\n          // K-means clustering\n          const data = results.map(r => [r.theta, r.I2 / 100]);\n          const nClusters = 3;\n          let centers = [];\n          for (let i = 0; i < nClusters; i++) {\n            centers.push(data[Math.floor(Math.random() * data.length)].slice());\n          }\n          let labels = new Array(data.length).fill(0);\n\n          for (let iter = 0; iter < 20; iter++) {\n            for (let i = 0; i < data.length; i++) {\n              let minDist = Infinity;\n              for (let c = 0; c < nClusters; c++) {\n                const dist = Math.pow(data[i][0] - centers[c][0], 2) + Math.pow(data[i][1] - centers[c][1], 2);\n                if (dist < minDist) { minDist = dist; labels[i] = c; }\n              }\n            }\n            for (let c = 0; c < nClusters; c++) {\n              const pts = data.filter((_, i) => labels[i] === c);\n              if (pts.length > 0) {\n                centers[c] = [\n                  pts.reduce((s, p) => s + p[0], 0) / pts.length,\n                  pts.reduce((s, p) => s + p[1], 0) / pts.length\n                ];\n              }\n            }\n          }\n\n          return {\n            results, clusters: { labels, centers }, k, nSubsets: results.length,\n            fullEnumeration: totalSubsets <= maxSubsets\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi, maxSubsets } = e.data;\n          try {\n            const result = goshWorker(yi, vi, maxSubsets);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
+    s = (e.studies.map(e => e.name), new Blob(["\n        function goshWorker(yi, vi, maxSubsets) {\n          const k = yi.length;\n          const totalSubsets = Math.pow(2, k) - 1;\n          let subsets = [];\n\n          if (totalSubsets <= maxSubsets) {\n            for (let mask = 1; mask <= totalSubsets; mask++) {\n              const indices = [];\n              for (let i = 0; i < k; i++) {\n                if (mask & (1 << i)) indices.push(i);\n              }\n              if (indices.length >= 2) subsets.push(indices);\n            }\n          } else {\n            const seen = new Set();\n            while (subsets.length < maxSubsets) {\n              const size = Math.floor(Math.random() * (k - 1)) + 2;\n              const indices = [];\n              const available = [...Array(k).keys()];\n              for (let i = 0; i < size; i++) {\n                const idx = Math.floor(Math.random() * available.length);\n                indices.push(available.splice(idx, 1)[0]);\n              }\n              indices.sort((a, b) => a - b);\n              const key = indices.join(',');\n              if (!seen.has(key)) {\n                seen.add(key);\n                subsets.push(indices);\n              }\n            }\n          }\n\n          // Progress update\n          self.postMessage({ type: 'progress', pct: 10 });\n\n          const results = [];\n          const progressInterval = Math.floor(subsets.length / 10);\n\n          for (let s = 0; s < subsets.length; s++) {\n            const indices = subsets[s];\n            const yi_sub = indices.map(i => yi[i]);\n            const vi_sub = indices.map(i => vi[i]);\n            const k_sub = yi_sub.length;\n\n            const wi = vi_sub.map(v => 1 / v);\n            const sumW = wi.reduce((a, b) => a + b, 0);\n            const theta_fe = wi.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW;\n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\n            const C = /* dl-scale:478988465d */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);\n            const tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (k_sub - 1)) / C));\n\n            const wi_re = vi_sub.map(v => 1 / (v + tau2));\n            const sumW_re = wi_re.reduce((a, b) => a + b, 0);\n            const theta_re = wi_re.reduce((sum, w, i) => sum + w * yi_sub[i], 0) / sumW_re;\n            const I2 = k_sub > 1 ? Math.max(0, (Q - (k_sub - 1)) / Q) * 100 : 0;\n\n            results.push({ k: k_sub, theta: theta_re, tau2, I2, Q, indices });\n\n            if (s % progressInterval === 0) {\n              self.postMessage({ type: 'progress', pct: 10 + Math.floor(s / subsets.length * 80) });\n            }\n          }\n\n          self.postMessage({ type: 'progress', pct: 95 });\n\n          // K-means clustering\n          const data = results.map(r => [r.theta, r.I2 / 100]);\n          const nClusters = 3;\n          let centers = [];\n          for (let i = 0; i < nClusters; i++) {\n            centers.push(data[Math.floor(Math.random() * data.length)].slice());\n          }\n          let labels = new Array(data.length).fill(0);\n\n          for (let iter = 0; iter < 20; iter++) {\n            for (let i = 0; i < data.length; i++) {\n              let minDist = Infinity;\n              for (let c = 0; c < nClusters; c++) {\n                const dist = Math.pow(data[i][0] - centers[c][0], 2) + Math.pow(data[i][1] - centers[c][1], 2);\n                if (dist < minDist) { minDist = dist; labels[i] = c; }\n              }\n            }\n            for (let c = 0; c < nClusters; c++) {\n              const pts = data.filter((_, i) => labels[i] === c);\n              if (pts.length > 0) {\n                centers[c] = [\n                  pts.reduce((s, p) => s + p[0], 0) / pts.length,\n                  pts.reduce((s, p) => s + p[1], 0) / pts.length\n                ];\n              }\n            }\n          }\n\n          return {\n            results, clusters: { labels, centers }, k, nSubsets: results.length,\n            fullEnumeration: totalSubsets <= maxSubsets\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi, maxSubsets } = e.data;\n          try {\n            const result = goshWorker(yi, vi, maxSubsets);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
       type: "application/javascript"
     })),
     i = URL.createObjectURL(s),
@@ -16526,7 +16594,7 @@ function runRoBMA() {
   t && (t.disabled = !0, t.innerHTML = '<span class="btn-spinner">...</span> Running...'), n && (n.style.display = "block");
   const i = e.studies.map(e => e.yi),
     r = e.studies.map(e => e.vi),
-    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        /* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */\n        function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:\"Null, heterogeneous (no effect)\",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;\n          const tau2 = Math.max(0, (Q - (n - 1)) / C);\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false },\n            nullHetModelRoBMA(yi, vi)\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.filter(m => !m.hasEffect).reduce((s, m) => s + m.weight, 0) || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (0.5 / 0.5);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
+    o = new Blob(["\n        // Statistical functions needed by RoBMA\n        function pnorm(x) {\n          const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;\n          const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;\n          const sign = x < 0 ? -1 : 1;\n          x = Math.abs(x) / Math.sqrt(2);\n          const t = 1.0 / (1.0 + p * x);\n          const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);\n          return 0.5 * (1.0 + sign * y);\n        }\n\n        function qnorm(p) {\n          if (p <= 0) return -Infinity;\n          if (p >= 1) return Infinity;\n          if (p === 0.5) return 0;\n          const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];\n          const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];\n          const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];\n          const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];\n          const pLow = 0.02425, pHigh = 1 - pLow;\n          let q, r;\n          if (p < pLow) {\n            q = Math.sqrt(-2 * Math.log(p));\n            return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          } else if (p <= pHigh) {\n            q = p - 0.5; r = q * q;\n            return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);\n          } else {\n            q = Math.sqrt(-2 * Math.log(1 - p));\n            return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);\n          }\n        }\n\n        function lgamma(x) {\n          const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];\n          let y = x, tmp = x + 5.5;\n          tmp -= (x + 0.5) * Math.log(tmp);\n          let ser = 1.000000000190015;\n          for (let j = 0; j < 6; j++) ser += c[j] / ++y;\n          return -tmp + Math.log(2.5066282746310005 * ser / x);\n        }\n\n        /* no effect, heterogeneous: mean 0, tau2 by maximum likelihood (one parameter); without it heterogeneity alone counted as evidence for an effect */\n        function nullHetModelRoBMA(y,v){const f=t=>{let s=0;for(let i=0;i<y.length;i++){const V=v[i]+t;s+=-.5*(Math.log(2*Math.PI*V)+y[i]*y[i]/V)}return s};let hi=0,lo=1/0;for(let i=0;i<y.length;i++){hi=Math.max(hi,y[i]*y[i],v[i]);lo=Math.min(lo,v[i])}let t=0;if(hi>0&&isFinite(lo)&&lo>0){const a0=Math.log(lo*1e-6),b0=Math.log(4*hi),n=200;let bu=a0,bf=-1/0;for(let j=0;j<=n;j++){const u=a0+(b0-a0)*j/n,q=f(Math.exp(u));if(q>bf){bf=q;bu=u}}let a=bu-(b0-a0)/n,b=bu+(b0-a0)/n;for(let it=0;it<80;it++){const c=a+(b-a)/3,d=b-(b-a)/3;if(f(Math.exp(c))<f(Math.exp(d)))a=c;else b=d}const tt=Math.exp((a+b)/2);if(f(tt)>f(0))t=tt}const ll=f(t);return{name:\"Null, heterogeneous (no effect)\",theta:0,se:.001,tau2:t,ll:ll,bic:-2*ll+Math.log(y.length),hasBias:!1,hasEffect:!1}}\n\n        // Simplified RoBMA for worker\n        function robustBayesianMAWorker(yi, vi) {\n          const n = yi.length;\n          const sei = vi.map(v => Math.sqrt(v));\n\n          self.postMessage({ type: 'progress', current: 1, total: 6, status: 'Fitting RE model...' });\n\n          // Model 1: Random Effects\n          const wi = vi.map(v => 1 / v);\n          const sumW = wi.reduce((a, b) => a + b, 0);\n          const thetaFE = wi.reduce((s, w, i) => s + w * yi[i], 0) / sumW;\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const C = /* dl-scale:c9599c3867 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);\n          const tau2 = Math.max(0, ((wi).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));\n\n          const wiRE = vi.map(v => 1 / (v + tau2));\n          const sumWRE = wiRE.reduce((a, b) => a + b, 0);\n          const thetaRE = wiRE.reduce((s, w, i) => s + w * yi[i], 0) / sumWRE;\n          const seRE = Math.sqrt(1 / sumWRE);\n\n          const llRE = -0.5 * wiRE.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaRE, 2), 0);\n          const bicRE = -2 * llRE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 2, total: 6, status: 'Fitting FE model...' });\n\n          // Model 2: Fixed Effect\n          const seFE = Math.sqrt(1 / sumW);\n          const llFE = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * Math.pow(yi[i] - thetaFE, 2), 0);\n          const bicFE = -2 * llFE + 1 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 3, total: 6, status: 'Fitting PET model...' });\n\n          // Model 3: PET\n          const meanSE = sei.reduce((a, b) => a + b, 0) / n;\n          const meanY = thetaFE;\n          let ssXY = 0, ssXX = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY += wi[i] * (sei[i] - meanSE) * (yi[i] - meanY);\n            ssXX += wi[i] * Math.pow(sei[i] - meanSE, 2);\n          }\n          const petSlope = ssXX > 0 ? ssXY / ssXX : 0;\n          const petIntercept = meanY - petSlope * meanSE;\n          const petResiduals = yi.map((y, i) => y - petIntercept - petSlope * sei[i]);\n          const petRSS = petResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPET = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * petRSS;\n          const bicPET = -2 * llPET + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 4, total: 6, status: 'Fitting PEESE model...' });\n\n          // Model 4: PEESE\n          const se2 = sei.map(s => s * s);\n          const meanSE2 = se2.reduce((a, b) => a + b, 0) / n;\n          let ssXY2 = 0, ssXX2 = 0;\n          for (let i = 0; i < n; i++) {\n            ssXY2 += wi[i] * (se2[i] - meanSE2) * (yi[i] - meanY);\n            ssXX2 += wi[i] * Math.pow(se2[i] - meanSE2, 2);\n          }\n          const peeseSlope = ssXX2 > 0 ? ssXY2 / ssXX2 : 0;\n          const peeseIntercept = meanY - peeseSlope * meanSE2;\n          const peeseResiduals = yi.map((y, i) => y - peeseIntercept - peeseSlope * se2[i]);\n          const peeseRSS = peeseResiduals.reduce((s, r, i) => s + wi[i] * r * r, 0);\n          const llPEESE = -0.5 * n * Math.log(2 * Math.PI) - 0.5 * vi.reduce((s, v) => s + Math.log(v), 0) - 0.5 * peeseRSS;\n          const bicPEESE = -2 * llPEESE + 2 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 5, total: 6, status: 'Fitting selection model...' });\n\n          // Model 5: Selection (simplified - use adjusted estimate)\n          const zScores = yi.map((y, i) => y / sei[i]);\n          const significant = zScores.filter(z => Math.abs(z) > 1.96).length;\n          const selectionBias = significant / n > 0.7;  // If >70% significant, likely bias\n          const selTheta = selectionBias ? thetaRE * 0.7 : thetaRE;  // Shrink if bias suspected\n          const llSel = llRE - (selectionBias ? 5 : 0);  // Penalty for complexity\n          const bicSel = -2 * llSel + 3 * Math.log(n);\n\n          self.postMessage({ type: 'progress', current: 6, total: 6, status: 'Computing model weights...' });\n\n          // Model 6: Null\n          const llNull = -0.5 * wi.reduce((s, w, i) => s + Math.log(2 * Math.PI / w) + w * yi[i] * yi[i], 0);\n          const bicNull = -2 * llNull;\n\n          // Collect models\n          const models = [\n            { name: 'RE (no bias)', theta: thetaRE, se: seRE, bic: bicRE, hasBias: false, hasEffect: true },\n            { name: 'FE (no bias)', theta: thetaFE, se: seFE, bic: bicFE, hasBias: false, hasEffect: true },\n            { name: 'PET', theta: petIntercept, se: seFE, bic: bicPET, hasBias: true, hasEffect: true },\n            { name: 'PEESE', theta: peeseIntercept, se: seFE, bic: bicPEESE, hasBias: true, hasEffect: true },\n            { name: 'Selection', theta: selTheta, se: seRE, bic: bicSel, hasBias: true, hasEffect: true },\n            { name: 'Null', theta: 0, se: 0.001, bic: bicNull, hasBias: false, hasEffect: false },\n            nullHetModelRoBMA(yi, vi)\n          ];\n\n          // BIC weights\n          const bics = models.map(m => m.bic);\n          const minBIC = Math.min(...bics);\n          const deltaBIC = bics.map(b => b - minBIC);\n          const rawWeights = deltaBIC.map(d => Math.exp(-0.5 * d));\n          const sumWeights = rawWeights.reduce((a, b) => a + b, 0);\n          const modelWeights = rawWeights.map(w => w / sumWeights);\n\n          models.forEach((m, i) => {\n            m.weight = modelWeights[i];\n            m.deltaBIC = deltaBIC[i];\n          });\n\n          // Model-averaged estimate\n          const thetaMA = models.reduce((s, m) => s + m.weight * m.theta, 0);\n          const varWithin = models.reduce((s, m) => s + m.weight * m.se * m.se, 0);\n          const varBetween = models.reduce((s, m) => s + m.weight * Math.pow(m.theta - thetaMA, 2), 0);\n          const seMA = Math.sqrt(varWithin + varBetween);\n\n          const pEffect = models.filter(m => m.hasEffect).reduce((s, m) => s + m.weight, 0);\n          const pBias = models.filter(m => m.hasBias).reduce((s, m) => s + m.weight, 0);\n\n          const nullWeight = models.filter(m => !m.hasEffect).reduce((s, m) => s + m.weight, 0) || 0.001;\n          const effectWeight = 1 - nullWeight;\n          const bf10 = (effectWeight / nullWeight) / (0.5 / 0.5);\n\n          let interpretation = pEffect > 0.95 ? 'Strong evidence for effect' :\n                              pEffect > 0.75 ? 'Moderate evidence for effect' :\n                              pEffect > 0.25 ? 'Inconclusive evidence' : 'Evidence favors null';\n          if (pBias > 0.75) interpretation += ' (likely publication bias)';\n\n          return {\n            ok: true,\n            theta: thetaMA,\n            se: seMA,\n            ciLower: thetaMA - 1.96 * seMA,\n            ciUpper: thetaMA + 1.96 * seMA,\n            pEffect: pEffect,\n            pBias: pBias,\n            bf10: bf10,\n            models: models.sort((a, b) => b.weight - a.weight),\n            interpretation: interpretation,\n            method: 'RoBMA (BIC approximation)'\n          };\n        }\n\n        self.onmessage = function(e) {\n          const { yi, vi } = e.data;\n          try {\n            const result = robustBayesianMAWorker(yi, vi);\n            self.postMessage({ type: 'result', data: result });\n          } catch (err) {\n            self.postMessage({ type: 'error', message: err.message });\n          }\n        };\n      "], {
       type: "application/javascript"
     }),
     l = URL.createObjectURL(o),
@@ -20360,8 +20428,8 @@ function robmaModelAveraging(yi, vi, options = {}) {
 
       if (model.hasHet) {
         const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-        const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-        tau2 = Math.max(0, (Q - (k - 1)) / c);
+        const c = /* dl-scale:76d4c2da38 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+        tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
         nParams += 1;
       }
     }
@@ -20576,8 +20644,8 @@ function multiverseMetaAnalysis(yi, vi, names = null, maxSubsets = 1000) {
     const sumW = w.reduce((a, b) => a + b, 0);
     const theta_fe = subYi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const Q = subYi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-    const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-    const tau2 = Math.max(0, (Q - (indices.length - 1)) / c);
+    const c = /* dl-scale:1771bfd966 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+    const tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (indices.length - 1)) / c));
 
     const w_re = subVi.map(v => 1 / (v + tau2));
     const sumW_re = w_re.reduce((a, b) => a + b, 0);
@@ -20759,7 +20827,7 @@ function improvedPredictionInterval(yi, vi, tau2 = null, alpha = 0.05) {
 
   // Improved method (Noma) - accounts for tau2 estimation uncertainty
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
+  const c = /* dl-scale:b7381a76ac */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
   // Variance of tau2 estimate
   const varTau2 = 2 / (c * c) * (k - 1 + 2 * (Q - (k - 1)) * c / sumW);
@@ -20829,8 +20897,8 @@ function calibratedPredictionInterval(yi, vi, tau2 = null, targetCoverage = 0.95
     const sumW = w.reduce((a, b) => a + b, 0);
     const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-    const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-    tau2 = Math.max(0, (Q - (k - 1)) / c);
+    const c = /* dl-scale:6e7bfa120b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+    tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
   }
 
   const w = vi.map(v => 1 / (v + tau2));
@@ -21077,8 +21145,8 @@ function metaRegressionR2(yi, vi, moderator) {
   const sumW0 = w0.reduce((a, b) => a + b, 0);
   const theta0 = yi.reduce((s, y, i) => s + w0[i] * y, 0) / sumW0;
   const Q0 = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - theta0, 2), 0);
-  const c0 = sumW0 - w0.reduce((a, b) => a + b * b, 0) / sumW0;
-  const tau2_0 = Math.max(0, (Q0 - (k - 1)) / c0);
+  const c0 = /* dl-scale:75a123999c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+  const tau2_0 = Math.max(0, ((w0).length < 2 || !(c0 > 0) ? 0 : (Q0 - (k - 1)) / c0));
 
   // Meta-regression with moderator (DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")).
   // The moderator is centred at its inverse-variance WEIGHTED mean, and y at its weighted mean: only then is
@@ -21189,8 +21257,8 @@ function robustTau2(yi, vi, method = 'winsorized') {
 
   // Standard DL tau²
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-  const tau2_dl = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:3d24753a49 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+  const tau2_dl = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   // Standardized residuals
   const residuals = yi.map((y, i) => (y - theta) / Math.sqrt(vi[i] + tau2_dl));
@@ -21212,7 +21280,7 @@ function robustTau2(yi, vi, method = 'winsorized') {
 
     const thetaW = winsorized.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
     const QW = winsorized.reduce((s, y, i) => s + w[i] * Math.pow(y - thetaW, 2), 0);
-    tau2_robust = Math.max(0, (QW - (k - 1)) / c);
+    tau2_robust = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (QW - (k - 1)) / c));
   } else if (method === 'trimmed') {
     // Trim 10% from each end
     const sorted = yi.map((y, i) => ({ y, v: vi[i], w: w[i] }))
@@ -21223,8 +21291,8 @@ function robustTau2(yi, vi, method = 'winsorized') {
     const trimSumW = trimmed.reduce((s, d) => s + d.w, 0);
     const thetaT = trimmed.reduce((s, d) => s + d.w * d.y, 0) / trimSumW;
     const QT = trimmed.reduce((s, d) => s + d.w * Math.pow(d.y - thetaT, 2), 0);
-    const cT = trimSumW - trimmed.reduce((s, d) => s + d.w * d.w, 0) / trimSumW;
-    tau2_robust = Math.max(0, (QT - (trimmed.length - 1)) / cT);
+    const cT = /* dl-scale:80fcadc597 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(trimmed.map(function (d) { return d.w; }), trimSumW);
+    tau2_robust = Math.max(0, ((trimmed.map(function (d) { return d.w; })).length < 2 || !(cT > 0) ? 0 : (QT - (trimmed.length - 1)) / cT));
   }
 
   return {
@@ -22421,8 +22489,8 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
 
   // REML estimate of tau²
   const Q = yi.reduce((s, y, i) => s + w_fe[i] * Math.pow(y - theta_fe, 2), 0);
-  const c = sumW_fe - w_fe.reduce((s, w) => s + w * w, 0) / sumW_fe;
-  const tau2_reml = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:3b9bb7b727 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w_fe, sumW_fe);
+  const tau2_reml = Math.max(0, ((w_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   // Define range for profiling
   let profileRange;
@@ -22547,8 +22615,8 @@ function likelihoodRatioTest(yi, vi) {
 
   // Alternative model (random effects)
   const Q = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - theta0, 2), 0);
-  const c = sumW0 - w0.reduce((s, w) => s + w * w, 0) / sumW0;
-  const tau2 = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:6332698ba1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
+  const tau2 = Math.max(0, ((w0).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
   const w1 = vi.map(v => 1 / (v + tau2));
   const sumW1 = w1.reduce((a, b) => a + b, 0);
@@ -22731,8 +22799,8 @@ function metaAnalysisDL_boot(yi, vi) {
   const sumW = w.reduce((a, b) => a + b, 0);
   const theta_fe = yi.reduce((s, y, i) => s + w[i] * y, 0) / sumW;
   const Q = yi.reduce((s, y, i) => s + w[i] * Math.pow(y - theta_fe, 2), 0);
-  const c = sumW - w.reduce((a, b) => a + b * b, 0) / sumW;
-  const tau2 = Math.max(0, (Q - (k - 1)) / c);
+  const c = /* dl-scale:1ba5f5a208 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+  const tau2 = Math.max(0, ((w).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
   const w_re = vi.map(v => 1 / (v + tau2));
   const sumW_re = w_re.reduce((a, b) => a + b, 0);
   const theta = yi.reduce((s, y, i) => s + w_re[i] * y, 0) / sumW_re;

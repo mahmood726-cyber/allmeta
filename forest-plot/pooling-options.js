@@ -130,8 +130,8 @@
     });
     var k = y.length, df = k - 1;
     // Common effect (inverse variance, z).
-    var sw0 = 0, sw0y = 0, sw0sq = 0;
-    for (i = 0; i < k; i++) { var w0 = 1 / v[i]; sw0 += w0; sw0y += w0 * y[i]; sw0sq += w0 * w0; }
+    var sw0 = 0, sw0y = 0, sw0sq = 0, cross = 0;
+    for (i = 0; i < k; i++) { var w0 = 1 / v[i]; cross += w0 * sw0; sw0 += w0; sw0y += w0 * y[i]; sw0sq += w0 * w0; }
     if (!(finite(sw0 * sw0) && finite(sw0sq))) throw new RangeError("Inverse-variance weights exceed the supported numerical range.");
     var mu0 = sw0y / sw0, se0 = Math.sqrt(1 / sw0), Q = 0;
     for (i = 0; i < k; i++) Q += (y[i] - mu0) * (y[i] - mu0) / v[i];
@@ -171,7 +171,7 @@
       if (pdf >= 1) { var tp = pdf === df ? tq : qt975(pdf); predict.lo = mu - tp * sp; predict.hi = mu + tp * sp; }
     }
     // Heterogeneity.
-    var h = calcH(Q, k), s2 = df * sw0 / (sw0 * sw0 - sw0sq), qp = null;
+    var h = calcH(Q, k), s2 = df / (2 * (cross / sw0)), qp = null;
     if (global.AlmHetCI) qp = global.AlmHetCI.qProfileCI(y.map(function (e, j) { return { est: e, v: v[j] }; }));
     var het = { tau2: t2, tau: Math.sqrt(t2), tau2_lo: qp ? qp.tau2Lo : null, tau2_hi: qp ? qp.tau2Hi : null,
       tau_lo: qp ? Math.sqrt(qp.tau2Lo) : null, tau_hi: qp ? Math.sqrt(qp.tau2Hi) : null,

@@ -70,6 +70,8 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -158,6 +160,7 @@
 
       <div class="actions">
         <div id="alm-plot-mount"></div>
+        <div id="alm-plot-mount-more" data-alm-noautosave></div>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
@@ -209,7 +212,7 @@
     }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
@@ -266,8 +269,13 @@
         // Only the documented header may be skipped, before any data record.
         const isHeader = firstRecord && parts.length === 4 &&
           parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
+        // Other column names in the first line (study, yi, sei, year) are named in the Notes and do not block; a missing-value
+        // word or a number in any of the three places means a study, not a heading.
+        const otherHeader = firstRecord && !isHeader && !split.unbalanced && !split.badQuote && parts.length === 4 &&
+          parts.slice(1).every(t => /^[a-z]/i.test(t) && !/^(na|n\/a|nan|nr|null|none|nil|missing|inf|infinity)$/i.test(t));
         firstRecord = false;
         if (isHeader) continue;
+        if (otherHeader) { notes.push("Line "+(i+1)+" was read as column names, not as a study"); continue; }
         if (split.unbalanced) { warnings.push("Line "+(i+1)+": unbalanced double quote"); continue; }
         if (split.badQuote) { warnings.push("Line "+(i+1)+": text after a closing double quote (e.g. \"0.1\"2); put the whole field inside the quotes"); continue; }
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
@@ -295,7 +303,14 @@
         const label = parts.slice(0, parts.length-3).join(split.semi ? "; " : ", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, x, v: se*se });
       }
-      return { studies, warnings };
+      return { studies, warnings, notes };
+    }
+    // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+    // reduced set of studies reads as the user's data. The rows are listed so they can be fixed or removed.
+    function readStudies(text) {
+      const p = parseStudies(text);
+      if (!p.warnings.length) return { studies: p.studies, warnings: p.notes };
+      return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(p.warnings, p.notes) };
     }
 
     function fit(studies, tau2) {
@@ -492,14 +507,25 @@
     window._almTQuantile975 = function (df) { return tQuantile975(df); };
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Magnitude of the entered data, set by render(): a value below 1e-12 of it is numerical residue.
+    var _dataMag = 1;
+    // Fixed decimals, except: residue prints as an unsigned zero, and a genuinely non-zero value that
+    // would round to zero prints with 2 significant figures (never "-0.0000" for a real -2.9e-7).
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      if (Math.abs(x) >= 1e12) return x.toExponential(3); /* toFixed would print 3.781316793397812e+32 in full */
+      d = d == null ? 3 : d;
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      return (x === 0 || Math.abs(x) < 1e-12 * _dataMag) ? (0).toFixed(d) : x.toPrecision(2);
+    }
     // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
     // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
     // SE and its interval are printed with 4 significant digits; everything else is unchanged.
     function fmtEst(x, d, se) {
       var a = Math.abs(se);
       if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
-      if (x === 0) return "0";
+      if (x === 0 || Math.abs(x) < 1e-12 * _dataMag) return "0";
       var m = Math.abs(x);
       return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
     }
@@ -661,7 +687,7 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastSkipped = 0, _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
@@ -687,17 +713,19 @@
       if (!isFinite(x0)) return say("Enter a number, or leave the box empty for the mean of the studies.");
       try { _newStudy = window.AlmMetaregPrediction.interval(studies.map(s => s.est), studies.map(s => s.v), x, x0); } catch (e) { return say("No prediction interval: " + e.message + "."); }
       say("In a new study with moderator value " + (t === "" ? fmt(x0, 2) + " (the mean of the studies)" : t) + ", the true effect is expected in the range " + fmt(_newStudy.lo, 3) + " to " + fmt(_newStudy.hi, 3) + " (95%). " +
-        "This carries the uncertainty in τ², which the card “95% PI” above and metafor's predict() take as known, so it is usually wider." +
+        "This carries the uncertainty in τ² and uses the normal distribution; the card “95% PI” above, like metafor's predict(), takes τ² as known and uses a t distribution, so the two can differ in either direction (with few studies this one is often the narrower)." +
         (_newStudy.outside ? " This value is outside the range of the studies (" + Math.min.apply(null, x) + " to " + Math.max.apply(null, x) + "), so the prediction extends the line beyond the data." : ""));
     }
 
     function render() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
+      _dataMag = parsed.studies.reduce(function (m, q) { return Math.max(m, Math.abs(q.est), Math.abs(q.se || 0)); }, 0) || 1;
       const fitted = fitPM(parsed.studies);
 
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
       _lastStudies = parsed.studies;
+      _lastSkipped = parsed.warnings.length;
       _lastFitted  = fitted;
 
       const extras = [];
@@ -804,6 +832,28 @@
           window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch(e) {}
+      if (window.__almMethodsPanel) window.__almMethodsPanel.refresh();
+    }
+
+    // Methods and results text (shared/methods-panel.js): describes only the single-moderator PM + HKSJ fit shown above.
+    function methodsSpec() {
+      const f = _lastFitted, hk = _lastHK, k = _lastStudies.length;
+      if (!f || !hk) return null;
+      const b = f.fit, tc = tQuantile975(hk.df), se1 = Math.sqrt(hk.varB1), t = _lastSlopeTest;
+      const pStr = (p) => (isFinite(p) && p < 0.001 ? "p < 0.001" : "p = " + pTxt(p));
+      const num = (x, d) => isFinite(x) ? fmt(x, d) : "NA";
+      let r = "In the random-effects meta-regression of " + k + " studies, the slope per one-unit increase in the moderator was " + num(b.b1, 4) +
+        " (95% CI " + num(b.b1 - tc * se1, 4) + " to " + num(b.b1 + tc * se1, 4) + "; t(" + hk.df + ") = " + num(t.t, 2) + ", " + pStr(t.p) + "), on the scale of the entered effects" +
+        "; residual tau-squared " + num(f.tau2, 4) + (_lastR2 !== null && _lastR2 !== undefined ? ", R-squared " + num(100 * _lastR2, 1) + "%" : "") +
+        (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pStr(_lastQE.pQE) + ")" : "") + ".";
+      return { assumption: "rows are effect, standard error and moderator on the analysis scale; " + (_lastSkipped ? _lastSkipped + " input warning(s) (see Notes above, usually lines that could not be read) were raised, so check that every study you intended is in the " + k + "." : "no input lines were skipped."), k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
+        extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
+          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with inverse sampling variance weights (tau-squared fixed at 0) on k-2 degrees of freedom."] };
+    }
+    if (window.AlmMethodsPanel) {
+      const host = document.createElement("section"); host.id = "methods-panel"; host.className = "panel"; host.setAttribute("data-alm-noautosave", "");
+      const pv = document.querySelector(".preview-wrap"); (pv && pv.parentNode ? pv.parentNode : document.body).appendChild(host);
+      window.__almMethodsPanel = AlmMethodsPanel.mount({ container: host, page: "Meta-regression", filename: "meta-regression-methods-and-results", title: "Meta-regression: methods and results", getSpec: methodsSpec });
     }
 
     function rScript(studies, state) {
@@ -860,7 +910,7 @@
     function slugify(t,f) { const s=String(t||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); return s||f; }
     function currentSvg() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (parsed.studies.length < 3) return null;
       const fitted = fitPM(parsed.studies);
       return { state, studies: parsed.studies, fitted: fitted, svg: buildSvg(state, parsed.studies, fitted, window.__almAxis) };
@@ -910,7 +960,7 @@
     }
     function onExportR() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies to export.", "warn");
       downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "metareg-validate.R");
     }
@@ -973,7 +1023,7 @@
     // writes), so the validator always opens with the analysis on screen and never
     // with whatever an earlier dataset or another app left on the bus.
     function busStudies() {
-      return parseStudies(document.getElementById("f-data").value).studies.map(s => ({
+      return readStudies(document.getElementById("f-data").value).studies.map(s => ({
         label: s.label, est: s.est, se: s.se,
         moderator: s.x == null ? null : s.x, group: null, year: null
       }));
@@ -984,12 +1034,12 @@
     // no tau2). Pure: no page state changes. [] -> the validator is not opened.
     window.__almValidatorStudies = function () {
       try {
-        const parsed = parseStudies(document.getElementById("f-data").value);
+        const parsed = readStudies(document.getElementById("f-data").value);
         return fitPM(parsed.studies) ? busStudies() : [];
       } catch (_) { return []; }
     };
     function onBusSave() {
-      const parsed = parseStudies(document.getElementById("f-data").value);
+      const parsed = readStudies(document.getElementById("f-data").value);
       if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
       const ok = MaStudies.write(busStudies());
@@ -999,6 +1049,12 @@
 
     function attach() {
       document.getElementById("btn-run").addEventListener("click", render);
+      window.alm.plotExport({
+        target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "meta-regression",
+        plots: [
+        { id: "ml-bubble", name: "ML bubble plot with confidence band", getSvg: function () { return (function () { var e = document.querySelector("#plus-plot svg"); return e && e.getClientRects().length ? e : null; })(); } }
+        ]
+      });
       window.alm.plotExport({
         target: "#alm-plot-mount", basename: "meta-regression",
         plots: [
@@ -1155,11 +1211,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       return {
         data:        ta ? ta.value : '',
         title:       ti ? ti.value : '',
         modlabel:    ml ? ml.value : '',
-        effectlabel: el ? el.value : 'Effect (logOR)'
+        effectlabel: el ? el.value : 'Effect (logOR)',
+        newx:        nx ? nx.value : '',
+        scale:       sc ? sc.checked : false
       };
     };
 
@@ -1171,10 +1231,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       if (ta) ta.value = isEmpty ? '' : (snap.data        != null ? snap.data        : '');
       if (ti) ti.value = isEmpty ? '' : (snap.title       != null ? snap.title       : '');
       if (ml) ml.value = isEmpty ? '' : (snap.modlabel    != null ? snap.modlabel    : '');
       if (el) el.value = isEmpty ? 'Effect (logOR)' : (snap.effectlabel != null ? snap.effectlabel : 'Effect (logOR)');
+      // Links and drafts saved before these two keys existed omit them: new-study empty, location-scale off.
+      if (nx) nx.value = isEmpty ? '' : (snap.newx != null ? String(snap.newx) : '');
+      if (sc) sc.checked = !isEmpty && snap.scale === true;
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -1225,6 +1290,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1329,7 +1396,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

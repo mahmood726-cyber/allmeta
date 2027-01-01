@@ -275,3 +275,13 @@ describe('ThresholdAnalysisEngine', () => {
         });
     });
 });
+
+
+test.each([0, 1])('breakeven includes endpoint %s', endpoint => {
+    const wtp = 100;
+    const cost = endpoint * wtp;
+    const model = p => ({ cost, qaly: p.x });
+    // NMB = wtp*x - cost = 0 gives x = cost/wtp.
+    const expected = cost / wtp;
+    expect(new ThresholdAnalysisEngine().findBreakeven(model, 'x', [0, 1], wtp)).toBe(expected);
+});

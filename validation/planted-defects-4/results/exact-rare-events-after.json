@@ -1,0 +1,695 @@
+{
+  "id": "exact-rare-events",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "0c969512a1f816cd14b44ab29f156eb8f8b7f59e43e420b97faf7e0836a5e274",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+    "hub/shared/tests/unit/exact-optimal.test.mjs"
+  ],
+  "testNamePatterns": {},
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs": "73506e098e2352ad292c00867ef12a11440cf578def971d686f32b9914012527",
+    "hub/shared/tests/unit/exact-optimal.test.mjs": "9b8ddabb40b497be18043eeee676ea84fad5bf20f8542301d6a1dd0c4e89f10a"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 11,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "92c792a624501c1cd348b0d6997c6e30c833958289bce4c59443aecf5e808555"
+      },
+      {
+        "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 8,
+        "skipped": 0,
+        "tapSha256": "47fd3376165ea9e6c0cb20494843632940e20a327574c893bf7248a0b71c9d51"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 3,
+    "skipped": 0,
+    "tapSha256": "36a2da886d6254416913b21bf2eefc306e7caf9f13e4e3be722ee46059c4421a"
+  },
+  "planted": 20,
+  "killed": 19,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 21,
+      "context": "  const isCount = v => Number.isSafeInteger(v) && v >= 0;",
+      "from": "v >= 0",
+      "to": "v > 0",
+      "review": "Reject valid zero-event counts.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+        "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+            "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "e542656c273f62b4df211f5e1ea603488544c744377b25bb46ead47abee59931"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 29,
+      "context": "      const t = d.x + d.y, lo = measure === 'OR' ? Math.max(0, t - d.m) : 0, hi = measure === 'OR' ? Math.min(d.n, t) : t;",
+      "from": "Math.max(0, t - d.m)",
+      "to": "Math.max(0, t - d.n)",
+      "review": "Use the wrong arm in the lower conditional support.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "c3d342a5b974419cc84a40520f7c063186d6642e05a589c006c17469816726a5"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "21b160ed964d4fa2430d1fa1acfb7da4f8e0c3aa7feda88c012a384092594bec"
+      }
+    },
+    {
+      "id": "M03",
+      "line": 29,
+      "context": "      const t = d.x + d.y, lo = measure === 'OR' ? Math.max(0, t - d.m) : 0, hi = measure === 'OR' ? Math.min(d.n, t) : t;",
+      "from": "Math.min(d.n, t)",
+      "to": "Math.min(d.m, t)",
+      "review": "Use control size for the upper treatment support.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "129fc2714e252218a69b89fd1862f5d8914b52de3973631615b252112c7fa48f"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "7b2e60723ee937a7f4a12a12749574fde87f2e6774898a1aa8d89a3e3fc52c13"
+      }
+    },
+    {
+      "id": "M04",
+      "line": 32,
+      "context": "      for (let x = lo; x <= hi; x++) l.push(measure === 'OR' ? lchoose(d.n, x) + lchoose(d.m, t - x) : lchoose(t, x) + x * Math.log(d.n / d.m));",
+      "from": "x <= hi",
+      "to": "x < hi",
+      "review": "Drop the upper support count.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+        "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign",
+        "not ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+            "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign",
+            "not ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "add8086ad3122a8ea036b8600fd8d4b3e6525c88174e9a08ceff661630030cf0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 32,
+      "context": "      for (let x = lo; x <= hi; x++) l.push(measure === 'OR' ? lchoose(d.n, x) + lchoose(d.m, t - x) : lchoose(t, x) + x * Math.log(d.n / d.m));",
+      "from": "Math.log(d.n / d.m)",
+      "to": "Math.log(d.m / d.n)",
+      "review": "Reverse the RR exposure offset.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ebc45c38110e4fbb5a8e4f586d6804050fb7cd013ef5f82eb472de4f21eaf658"
+        },
+        {
+          "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+            "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "f81cb0d7a1498202a5efefcbb89d2209e23e7e9bdf8265bd4fc7169f678e6692"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 33,
+      "context": "      parts.push({ lo, l }); s += d.x; min += lo; max += hi;",
+      "from": "s += d.x",
+      "to": "s += d.y",
+      "review": "Use control events as the sufficient statistic.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+        "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values",
+            "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "3611066a817e9b2eefa2fccb552b17daa0c81033521bd17e32169d950526cb41"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 47,
+      "context": "        const tot = w.reduce((a, b) => a + b, 0), r = new Array(p.length + w.length - 1).fill(0);",
+      "from": "p.length + w.length - 1",
+      "to": "p.length + w.length",
+      "review": "Allocate an extra zero in the convolution output; review whether it can affect returned laws.",
+      "killed": false,
+      "failures": [],
+      "tests": 11,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "d1a98e3fdd46680f9b5662fa63d30987b9d64ccb3b029b1596a263e8730f67f1"
+        },
+        {
+          "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "ed37d137e1193915c64a50cc0b0672be458923064bff3ccf541d8acb586c3272"
+        }
+      ],
+      "proof": {
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "da1043e546a3c9cc8763a0df5db658b59f5a5f404a5af67d70b00dd9b0a91f9b"
+      }
+    },
+    {
+      "id": "M08",
+      "line": 48,
+      "context": "        for (let i = 0; i < p.length; i++) if (p[i] > 0) for (let j = 0; j < w.length; j++) r[i + j] += p[i] * w[j] / tot;",
+      "from": "p[i] * w[j] / tot",
+      "to": "p[i] * w[j]",
+      "review": "Omit normalization of each study convolution.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "027ea8ee377c9e590fbba916fa5e6b0c681162235653b47d3f4f48cf4a6bf8a7"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "30f129f6bc6cb77547128f59f5b83f45fca47baac30a33c6e1a21c26c22e6cb0"
+      }
+    },
+    {
+      "id": "M09",
+      "line": 54,
+      "context": "    const d = theta - c.theta, w = d === 0 ? c.p : c.p.map((q, i) => (q > 0 ? q * Math.exp((i - c.m) * d) : 0));       // 0 * Infinity would be NaN",
+      "from": "theta - c.theta",
+      "to": "theta + c.theta",
+      "review": "Retilt the cache with a sum instead of the difference.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "9499e63347df95d9f4de438f4952728912ad3d963d9f25b726130aaf7e198eb0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 55,
+      "context": "    let below = 0, above = 0, mean = 0; const at = F.s - F.min;",
+      "from": "F.s - F.min",
+      "to": "F.s",
+      "review": "Lose the support origin when locating observed counts.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "02a86af7fe978b3920cc7b6f4ab11101ce0b5daac131d9c49d87619d2e4d5c00"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "7f747d88eeabe09f3bafd97c096b52fb284ffbde725469cb66eaaf770356b79b"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 59,
+      "context": "    return { below: below / tot, at: w[at] / tot, above: above / tot, mean: F.min + mean / tot };",
+      "from": "mean: F.min + mean / tot",
+      "to": "mean: mean / tot",
+      "review": "Lose the support origin in the conditional mean.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "970dc1d7418bc6ffa7bcbea7bc9071f1c6adab52905bd61f32c948d20e16a10d"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "bdd813a0ab3d1c2d9a107ee95380fa839055f55e5de4c3badd15776e8d0127fc"
+      }
+    },
+    {
+      "id": "M12",
+      "line": 72,
+      "context": "    const F = prepare(studies, o.measure), a = (1 - o.level) / 2, atMin = F.s === F.min, atMax = F.s === F.max;",
+      "from": "(1 - o.level) / 2",
+      "to": "1 - o.level",
+      "review": "Use one-sided tail mass for two-sided intervals.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "3f68ac5c13502620f60a64e938d7b9e6e47e99c823a5cb1754bd7be358cbb694"
+        },
+        {
+          "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+            "not ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it",
+            "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "1366ca41646818f4de2484a1b1ea9085a56aeb24c847773d68d393733b42d848"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 73,
+      "context": "    const z = law(F, 0), tail = Math.min(z.above, z.below);        // the smaller tail, so that a tiny p-value is not lost to rounding",
+      "from": "Math.min(z.above, z.below)",
+      "to": "Math.max(z.above, z.below)",
+      "review": "Use the larger tail for the exact p-value.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "22dd55f1ba909a44da292d4f0786eb842f7ea70263dee0fe95414512e709e729"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 75,
+      "context": "    const mle = atMin ? -Infinity : atMax ? Infinity : root(th => law(F, th).mean - F.s, 0, 0.5), from = Number.isFinite(mle) ? mle : 0;",
+      "from": "atMin ? -Infinity",
+      "to": "atMin ? Infinity",
+      "review": "Reverse the separated lower MLE boundary.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "e7e6f67356bf1f7dab12ace9a68c2b997017da72569ecb4a8f91dda9c5d91eb9"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "e9d353ebc0d3c336d48b7313cf8ff17d3c787521e54c159b16bf8938139fc2ff"
+      }
+    },
+    {
+      "id": "M15",
+      "line": 80,
+      "context": "      median: atMin ? -Infinity : atMax ? Infinity : root(th => up(0.5)(th) - 0.5, from, step),",
+      "from": "up(0.5)(th) - 0.5",
+      "to": "up(1)(th) - 0.5",
+      "review": "Use strict rather than mid-p median inversion.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 4 - equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "0ba62b937232e36e3c03da5eb951d0d3c4f9f7594f88fedadb39c360f7472995"
+        },
+        {
+          "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+            "not ok 4 - equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "4f8cdeb8e2d8efb13be387066eec3cd9393e365c61cd4f5dd7b5f829120779e4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 81,
+      "context": "      ci: [lower(0.5), upper(0.5)], p: Math.min(1, 2 * tail + z.at),",
+      "from": "lower(0.5)",
+      "to": "lower(1)",
+      "review": "Use a strict lower bound in the mid-p interval.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+        "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "52336eda65e29acbb360637c354fcc9753e88d17535bc70d9607eeb5c5f1d432"
+        },
+        {
+          "file": "hub/shared/tests/unit/exact-optimal.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - median, mid-p interval and strict interval equal the separate R computation",
+            "not ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1"
+          ],
+          "tests": 8,
+          "skipped": 0,
+          "tapSha256": "b5c31a54c60d861fd9a225e090ab07052d1ddb034eacf9f91ba2dd070277d6ad"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 81,
+      "context": "      ci: [lower(0.5), upper(0.5)], p: Math.min(1, 2 * tail + z.at),",
+      "from": "2 * tail + z.at",
+      "to": "tail + z.at",
+      "review": "Drop the two-sided p-value factor.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "2b8f46a5c09a1ab38753eb778ee74027e4927b2d47fcd9ccd9f6acbb50305e23"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "f195054e49303e8fdcc7fef6e94d8f40926ca43a1555ec453b57e7a9f351e163"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 82,
+      "context": "      strict: { ci: [lower(1), upper(1)], p: Math.min(1, 2 * (tail + z.at)) }",
+      "from": "2 * (tail + z.at)",
+      "to": "2 * tail + z.at",
+      "review": "Use mid-p mass in the strict p-value.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "417585d4928844bc3b54d268acf38250dc6f87335c78dfe861bcdaa7b40d67c1"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "f42039713aefeb7b0ea26fe687bb43f4fb56640b76af2c6f9a6eea4dccd43a34"
+      }
+    },
+    {
+      "id": "M19",
+      "line": 86,
+      "context": "  function cdf(studies, theta, measure) { const w = law(prepare(studies, measure || 'OR'), theta); return w.above + w.at / 2; }",
+      "from": "w.above + w.at / 2",
+      "to": "w.below + w.at / 2",
+      "review": "Return the complementary confidence distribution.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "7e0a0a6e62e3e674adb63ca7b1a0938d2e77202d8a01cbabb74f5ae77ef63d30"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "08b22de967ded2897c867a622b1f8a29bc2857fb8387914af8dc01078b61b498"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 79,
+      "context": "      measure: o.measure, level: o.level, used: F.used, dropped: studies.length - F.used, s: F.s, min: F.min, max: F.max, mle,",
+      "from": "used: F.used",
+      "to": "used: studies.length",
+      "review": "Count noninformative tables as used studies.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "625605162197d6391c3b00b7444bebda0cbf5c5ad821a2b51636eef11bb976f0"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "1253a02b621bc4830564a38c7c09490d455c6cc40cbc17409444730dc2b14299"
+      }
+    }
+  ]
+}

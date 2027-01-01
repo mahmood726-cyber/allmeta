@@ -69,6 +69,10 @@
   <script src="copula-panel.js"></script>
   <script src="copas-t.js"></script>
   <script src="copas-t-panel.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -84,7 +88,7 @@
     <select id="f-example">
       <option value="">Choose an example…</option>
       <option value="AuditC">AUDIT-C for unhealthy alcohol use, 14 studies</option>
-      <option value="kearon1998">Ultrasonography for deep vein thrombosis, 34 studies (Kearon 1998)</option>
+      <option value="kearon1998">Ultrasonography for deep vein thrombosis, 32 studies with counts; two without counts excluded (Kearon 1998)</option>
       <option value="skin_tests">Skin tests, 10 studies (mada skin_tests)</option>
       <option value="CD64">Neutrophil CD64 for bacterial infection, 27 studies (Hu 2026, Table 2)</option>
       <option value="sparse">Sparse test data with zero cells, 9 studies</option>
@@ -185,6 +189,8 @@
     }
 
     function runOnce() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       document.dispatchEvent(new Event("dta-glmm-analysis"));
       var inp = readInputs();
       $("input-issues").innerHTML = "";
@@ -227,6 +233,8 @@
         S.map(function (d, j) { return [d.label, d.tp, d.fn, d.fp, d.tn, w(fit.studies[j].sens), w(fit.studies[j].spec)]; }), { id: "tbl-studies" });
       last = { studies: S, opts: inp.opts, fit: fit, rawInput: $("f-data").value };
       window.__almDtaGlmm = last;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(last);
+
       ["btn-csv", "btn-r", "btn-json"].forEach(function (id) { $(id).disabled = false; });
       return true;
     }
@@ -259,12 +267,13 @@
         "  true = c(rbind(dat$TP, dat$TN)), n = c(rbind(dat$TP + dat$FN, dat$FP + dat$TN)))",
         "long <- long[long$n > 0, ]",
         (oneGroup ? "# Some studies report one group only. lme4 then stops (\"number of observations < number of random effects\")\n# unless this check is switched off; the model is still identified.\n" : "") +
-        "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + (oneGroup ? ",\n  control = glmerControl(check.nobs.vs.nRE = \"ignore\"))" : ")"),
+        "# tolPwrss tightens lme4's inner (PIRLS) tolerance from its default 1e-7; at the default glmer stops slightly short of the\n# Laplace optimum (the page's log-likelihood is the higher one, and lme4's own objective agrees once tolPwrss is 1e-10 or smaller).\n" +
+        "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + ",\n  control = glmerControl(" + (oneGroup ? "check.nobs.vs.nRE = \"ignore\", " : "") + "tolPwrss = 1e-10))",
         "summary(fit)", "plogis(fixef(fit))                       # summary sensitivity and specificity",
         "plogis(confint(fit, parm = \"beta_\", method = \"Wald\", level = " + f.level + "))", "VarCorr(fit)", "",
         "# Page result (logit scale): sensitivity " + f.logitSens.estimate + " (SE " + f.logitSens.se + "), specificity " + f.logitSpec.estimate + " (SE " + f.logitSpec.se + ")",
         "# Between-study variances " + f.between.varSens + " and " + f.between.varSpec + ", correlation " + f.between.corr + "; log-likelihood " + f.logLik];
-      if (f.nAGQ === 1) L.push("# glmer stops a little before the optimum that the page reaches; expect agreement to about 1e-4 on the", "# logit estimates and 1e-3 on the variances (more when the covariance matrix is on its boundary).");
+      if (f.nAGQ === 1) L.push("# With tolPwrss = 1e-10 glmer reaches the page's optimum; expect agreement to about 1e-5 on the logit estimates", "# (less when the covariance matrix is on its boundary).");
       else L.push("# The page used " + f.nAGQ + " x " + f.nAGQ + " quadrature points. glmer can only use the Laplace approximation (nAGQ = 1) for", "# this model, so its numbers differ slightly; Stata metandi and SAS NLMIXED use quadrature.");
       return L.join("\n") + "\n";
     }
@@ -281,5 +290,6 @@
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

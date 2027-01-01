@@ -87,7 +87,7 @@
   // arithmetic done in exact doubles), the same Box-Muller normals, the same Gibbs updates for
   // theta and mu and the same adaptive log-scale Metropolis step for tau, started from the seed the
   // page used. So R reproduces the page's draws, and every summary is recomputed from them
-  // (quantiles: linear interpolation = R type 7; R-hat: split chains; ESS: Geyer pairs, max lag 400).
+  // (quantiles: linear interpolation = R type 7; R-hat: equal split chains; ESS: full Geyer monotone pairs).
   // mulberry32's state advances by the constant 0x6D2B79F5 per draw, so the n-th uniform depends
   // only on (seed, n) and all uniforms are computed vectorised up front.
   var SAMPLER_R = [
@@ -127,14 +127,15 @@
     "  }",
     "  list(mu = muT, tau = tauT, acceptance = accepted / total) }",
     "summ <- function(x) { q <- quantile(x, c(0.025, 0.975), type = 7, names = FALSE); c(mean = mean(x), sd = sd(x), lo = q[1], hi = q[2]) }",
-    "rhat <- function(chs) { sp <- unlist(lapply(chs, function(c) { h <- trunc(length(c) / 2); list(c[seq_len(h)], c[(h + 1):length(c)]) }), recursive = FALSE)",
+    "rhat <- function(chs) { sp <- unlist(lapply(chs, function(c) { h <- trunc(length(c) / 2); list(head(c, h), tail(c, h)) }), recursive = FALSE)",
     "  m <- length(sp); n <- length(sp[[1]]); mn <- sapply(sp, mean); om <- sum(mn) / m",
     "  B <- n * sum((mn - om)^2) / (m - 1); W <- sum(sapply(seq_along(sp), function(i) sum((sp[[i]] - mn[i])^2) / (length(sp[[i]]) - 1))) / m",
     "  sqrt(((n - 1) * W / n + B / n) / W) }",
     "ess <- function(x) { n <- length(x); m <- sum(x) / n; v0 <- sum((x - m)^2) / n; if (v0 == 0) return(n)",
-    "  d <- x - m; rho <- function(l) sum(d[1:(n - l)] * d[(1 + l):n]) / (n * v0)",
-    "  s <- 0; lag <- 1; while (lag + 1 < min(n / 2, 400)) { p <- rho(lag) + rho(lag + 1); if (p <= 0) break; s <- s + p; lag <- lag + 2 }",
-    "  n / (1 + 2 * s) }",
+    "  size <- 2^ceiling(log2(2*n)); d <- c(x-m, rep(0, size-n))",
+    "  rho <- Re(fft(Mod(fft(d))^2, inverse=TRUE)) / (size*n*v0)",
+    "  s <- 0; prev <- Inf; lag <- 0; while (lag + 1 < n) { p <- rho[lag+1] + rho[lag+2]; if (p <= 0) break; prev <- min(prev,p); s <- s+prev; lag <- lag+2 }",
+    "  tau <- -1+2*s; if (tau > 64*.Machine$double.eps*n) n/tau else NA_real_ }",
     ""
   ].join("\n");
 

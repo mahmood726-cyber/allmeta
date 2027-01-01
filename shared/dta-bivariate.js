@@ -273,7 +273,8 @@
   // fit(rows, opts) — rows: [{tp, fp, fn, tn}]; opts: { method: "reml" (default) | "ml" | "fixed" |
   //   "mm" | "vc", correction: 0.5, correctionControl: "all" (default) | "single" | "none",
   //   X: [[1, x1, ...], ...] (optional design, one row per study, intercept first: bivariate
-  //   meta-regression), covariateNames: ["(Intercept)", ...] }. Needs k >= 4 studies.
+  //   meta-regression), highestStart: false (true: report the best of 28 starts when startCheck() finds a higher REML/ML value; not mada's single start),
+  //   covariateNames: ["(Intercept)", ...] }. Needs k >= 4 studies.
   function fit(rows, opts) {
     opts = opts || {};
     var method = String(opts.method || "reml").toLowerCase();
@@ -286,7 +287,7 @@
     if (k <= p + 1) throw new DTAError("too few studies for this many covariates");
     var ctx = { m: k, P: 2 * p, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
       X: Xd.map(function (x) { var z = new Array(p).fill(0); return [x.concat(z), z.concat(x)]; }) };
-    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null;
+    var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null, out_note = null;
     if (method === "fixed") {
       Psi = mz(2, 2); g = glsfit(ctx, Psi); ll = loglik(ctx, Psi, false);
     } else if (method === "reml" || method === "ml") {
@@ -296,6 +297,12 @@
       var opt = vmmin(function (q) { return -loglik(ctx, parToPsi(q), reml); },
         function (q) { return llGrad(ctx, q, reml).map(function (v) { return -v; }); }, [U0[0][0], U0[0][1], U0[1][1]], 100, SQRT_EPS);
       Psi = parToPsi(opt.x); g = glsfit(ctx, Psi); ll = -opt.f; converged = opt.fail === 0; niter = opt.iter;
+      // opts.highestStart (default false, which is mada's single start): when the 27 extra starts of startCheck() reach a higher
+      // likelihood (by more than 0.001), report that fit. Without covariates only. See fit()'s header and startCheck().
+      if (opts.highestStart && !opts.X) {
+        var more = startCheck(rows, Object.assign({}, opts, { highestStart: false }));
+        if (more && more.higher) { Psi = more.Psi; g = glsfit(ctx, Psi); ll = more.logLik - st.reduce(function (a, s) { return a + s.logJac; }, 0); out_note = "highest of 28 starts (mada's single start was " + more.fitLogLik.toFixed(6) + ")"; }
+      }
     } else if (method === "mm") {
       var mm = mmPsi(ctx); Psi = mm.M; negeigen = mm.negeigen; g = glsfit(ctx, Psi);
     } else {
@@ -316,6 +323,7 @@
       }),
       rawFpr: st.map(function (s) { return s.rawFpr; }),
     };
+    if (out_note) out.startNote = out_note;
     if (p === 1) {
       var mu = [coef[0], coef[1]], covMu = vcov;
       var Se = _expit(mu[0]), FPR = _expit(mu[1]), Sp = 1 - FPR;

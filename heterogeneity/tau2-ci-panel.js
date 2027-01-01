@@ -242,9 +242,9 @@
     return { yi: yi, vi: vi, se: se, k: yi.length };
   }
   function typicalVar(vi) { // metafor x$vt (Higgins-Thompson s^2)
-    var sw = 0, sw2 = 0, k = vi.length;
-    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; sw += w; sw2 += w * w; }
-    return (k - 1) * sw / (sw * sw - sw2);
+    var sw = 0, cross = 0, k = vi.length;
+    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; cross += w * sw; sw += w; }
+    return (k - 1) / (2 * (cross / sw));
   }
   function genQ(yi, vi, t2) {
     var sw = 0, swy = 0, k = yi.length, i;

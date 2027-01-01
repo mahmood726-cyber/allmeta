@@ -74,6 +74,10 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -550,6 +554,8 @@
     window._almLastRows    = function () { return _lastRows; };
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       document.getElementById("analysis-stale").hidden = true;
       const text = document.getElementById("src").value;
       const tfEst = document.getElementById("tf-est").value;
@@ -590,6 +596,11 @@
       if (rows.length < 3) {
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Need at least 3 studies.</td></tr>`;
         _lastPET = null; _lastPEESE = null; _lastFE = null; _lastRest = null; _validatorStudies = null;
+        // Too few studies leaves no earlier funnel behind, and the address must not keep the rows that were cleared.
+        document.getElementById("funnel").innerHTML = "";
+        if (window.alm && window.alm.urlState && window.__almSnapshot) {
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
+        }
         return;
       }
       const fe = fePool(rows);
@@ -606,8 +617,13 @@
       // export which already used t). One-sided p = two-sided pt2/2 in the effect direction.
       const petIntP = (direction * petZ > 0) ? (pt2(petZ, pet.n - 2) / 2) : 0.5;
       const NOT_ID = "not identified: all standard errors equal";
+      // The PET test is undefined when the intercept SE is 0 or not finite (e.g. all effects identical): then 0.5 above is
+      // only a placeholder, so no conditional choice may be made from it.
+      const petTestOk = pet.identified && Number.isFinite(petZ) && Number.isFinite(petIntP);
       const conditional = !pet.identified
         ? `not available (PET ${NOT_ID}: the SE regressor is constant, so the slope cannot be estimated - lm drops it)`
+        : !petTestOk
+        ? `not available (the PET intercept test is undefined: its standard error is zero or not finite, so there is no p-value to choose PET or PEESE from)`
         : petIntP < alpha
         ? `PEESE (PET intercept one-sided p < ${alpha})`
         : `PET (PET intercept one-sided p ≥ ${alpha})`;
@@ -618,7 +634,7 @@
         pet_ci: [pet.b0 - tq * pet.seB0, pet.b0 + tq * pet.seB0],
         peese_ci: [peese.b0 - tq * peese.seB0, peese.b0 + tq * peese.seB0],
         // petIntP holds 0.5 as a stand-in when the intercept points away from the pooled effect; export the real p.
-        pet_onesided_p: direction * petZ > 0 ? petIntP : 1 - pt2(petZ, pet.n - 2) / 2, alpha, conditional: !pet.identified ? null : (petIntP < alpha ? "PEESE" : "PET"),
+        pet_onesided_p: direction * petZ > 0 ? petIntP : 1 - pt2(petZ, pet.n - 2) / 2, alpha, conditional: !petTestOk ? null : (petIntP < alpha ? "PEESE" : "PET"),
         tfEst, tf
       };
 
@@ -644,6 +660,8 @@
       warnSlot.innerHTML += `<div class="note" role="note"><strong>Conditional estimator:</strong> ${conditional}.</div>`;
       drawFunnel(rows, pet, peese, tf);
       body.innerHTML = __bodyParts.join("");
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastRest, undefined, {fe:fe, pet:pet, peese:peese, k:rows.length, decimals:_effectDp});
+
 
       // Notify url-state of new snapshot after every run
       if (window.alm && window.alm.urlState && window.__almSnapshot) {
@@ -912,6 +930,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

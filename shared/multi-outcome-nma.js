@@ -210,18 +210,14 @@
         if (rows[i].iA > 0) Xk[i][rows[i].iA - 1] = -1;
         if (rows[i].iB > 0) Xk[i][rows[i].iB - 1] = +1;
       }
-      // X'WX, X'Wy, X'W²X and tr(W).
+      // X'WX and X'Wy.
       var XtWX = zeros(nBasic, nBasic);
-      var XtW2X = zeros(nBasic, nBasic);
       var XtWy = new Array(nBasic).fill(0);
-      var trW = 0;
       for (var i2 = 0; i2 < rows.length; i2++) {
-        trW += w[i2];
         for (var a = 0; a < nBasic; a++) {
           XtWy[a] += Xk[i2][a] * w[i2] * rows[i2].yi;
           for (var b = 0; b < nBasic; b++) {
             XtWX[a][b] += Xk[i2][a] * w[i2] * Xk[i2][b];
-            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];
           }
         }
       }
@@ -243,13 +239,25 @@
         var e = rows[i3].yi - fitv;
         Q += w[i3] * e * e;
       }
-      // Denominator: tr(W) − tr((X'WX)⁻¹ X'W²X).
-      var trTerm = 0;
-      for (var a3 = 0; a3 < nBasic; a3++)
-        for (var b3 = 0; b3 < nBasic; b3++) trTerm += XtWXinv[a3][b3] * XtW2X[b3][a3];
-      var denom = trW - trTerm;
-      // relative, not absolute: "denom > 1e-12" set tau to 0 whenever the variances were large (weights below 1e-12)
-      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));
+      // With R = I - X(X'WX)^-1 X'W, R'WR = W - WX(X'WX)^-1 X'W.
+      // Its trace is sum_ij w_i R_ij^2: positive terms, avoiding subtraction
+      // of nearly equal traces and an arbitrary cutoff relative to tr(W).
+      var Xi = zeros(rows.length, nBasic), denom = 0;
+      for (var i4 = 0; i4 < rows.length; i4++)
+        for (var a3 = 0; a3 < nBasic; a3++)
+          for (var b3 = 0; b3 < nBasic; b3++) Xi[i4][a3] += Xk[i4][b3] * XtWXinv[b3][a3];
+      for (var i5 = 0; i5 < rows.length; i5++) {
+        for (var j = 0; j < rows.length; j++) {
+          var h = 0;
+          for (var c2 = 0; c2 < nBasic; c2++) h += Xi[i5][c2] * Xk[j][c2];
+          var residual = (i5 === j ? 1 : 0) - h * w[j];
+          denom += w[i5] * residual * residual;
+        }
+      }
+      if (!(denom > 0) || !isFinite(denom) || !isFinite(Q)) {
+        throw new Error("Outcome " + (k + 1) + ": heterogeneity could not be calculated at this numerical scale.");
+      }
+      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));
     }
     return taus;
   }

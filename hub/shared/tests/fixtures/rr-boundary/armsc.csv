@@ -1,0 +1,27 @@
+study,treatment,events,n
+Abdelaziz 2024,Bulk Fill,30,30
+Abdelaziz 2024,Incremental,30,30
+Balkaya 2020,Incremental,37,37
+Balkaya 2020,Bulk Fill,37,37
+Berti 2020,Bulk Fill,60,60
+Berti 2020,Incremental,60,60
+Çolak 2017,Incremental,37,37
+Çolak 2017,Bulk Fill,37,37
+de Almeida 2021,Incremental,46,46
+de Almeida 2021,Bulk Fill,91,92
+Endo 2022,Incremental,48,51
+Endo 2022,Bulk Fill w NHO,46,50
+Endo 2022,Bulk Fill w MHO,48,52
+Hançer 2025,Incremental,84,84
+Hançer 2025,Bulk Fill,89,89
+Loguercio 2019,Bulk Fill Incremental,103,118
+Loguercio 2019,Bulk Fill,101,110
+Loguercio 2024,Bulk Fill ChC,51,53
+Loguercio 2024,Bulk Fill,24,26
+Moda 2021,Incremental,44,47
+Moda 2021,Bulk Fill w NHO,44,47
+Moda 2021,Bulk Fill w MHO,45,47
+Reda 2023,Bulk Fill Orm,18,20
+Reda 2023,Bulk Fill,19,20
+Salem 2022,Bulk Fill,18,18
+Salem 2022,Incremental,16,16

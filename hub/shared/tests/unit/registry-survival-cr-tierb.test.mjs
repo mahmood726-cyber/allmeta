@@ -25,7 +25,7 @@ function page() {
     document: { getElementById: node, createElement: () => node("new-a"), body: node("body") } };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(read("shared/vendor/registry-ipd/engine.js"), ctx);
+  vm.runInContext(read("shared/survival-reconstruction.js"), ctx);
   // Tier B bootstraps 200 Cox fits per run; 2 is enough to exercise the page path here.
   const rec = ctx.RIPD.reconstruct;
   ctx.RIPD.reconstruct = (t, o) => rec(t, Object.assign({}, o, { bootstrap: 2 }));
