@@ -27,8 +27,10 @@ for (d in inp$datasets) {
     }
     for (tfl in c(FALSE, TRUE)) {
       yy <- y[idx]; vv <- v[idx]
-      if (tfl) { tf <- suppressWarnings(trimfill(rma(yy, vv, method = est, control = ctl), estimator = "L0")); yy <- tf$yi; vv <- tf$vi }
-      f <- tryCatch(suppressWarnings(fit(yy, vv, est, knha)), error = function(e) NULL)
+      f <- tryCatch({
+        if (tfl) { tf <- suppressWarnings(trimfill(rma(yy, vv, method = est, control = ctl), estimator = "L0")); yy <- tf$yi; vv <- tf$vi }
+        suppressWarnings(fit(yy, vv, est, knha))
+      }, error = function(e) NULL)
       if (is.null(f)) { specs[[length(specs) + 1]] <- list(estimator = est, ci = if (knha) "HKSJ" else "z", outlier = rule, tf = tfl, failed = TRUE); next }
       kk <- length(yy); tq <- qt(0.975, kk - 1); sp <- sqrt(f$tau2 + f$se^2)
       specs[[length(specs) + 1]] <- list(estimator = est, ci = if (knha) "HKSJ" else "z", outlier = rule, tf = tfl, theta = as.numeric(f$beta), se = f$se, k = kk,

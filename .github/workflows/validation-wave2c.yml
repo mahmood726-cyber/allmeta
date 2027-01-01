@@ -30,7 +30,7 @@ jobs:
           # B: the versions the older references were written with (R 4.5.1, metafor 4.8-0, meta 8.3-0).
           - leg: A
             r: '4.6.0'
-            pkgs: "metafor@5.2-1\nany::meta"
+            pkgs: "metafor@5.2-1\nany::meta\nany::netmeta"
           - leg: B
             r: '4.5.1'
             pkgs: "metafor@4.8-0\nmeta@8.3-0"
@@ -60,7 +60,6 @@ jobs:
             any::EValue
             any::smaa
             any::boot
-            any::netmeta
             any::numDeriv
             any::digest
             any::survival
@@ -82,7 +81,7 @@ jobs:
       - name: Versions
         run: |
           R --version | head -1
-          Rscript -e 'for (p in c("metafor","meta","metadat","EValue","smaa","netmeta","boot","bayesmeta","survival")) cat(p, as.character(packageVersion(p)), "\n")'
+          Rscript -e 'for (p in c("metafor","meta","metadat","EValue","smaa","netmeta","boot","bayesmeta","survival")) cat(p, if (requireNamespace(p, quietly = TRUE)) as.character(packageVersion(p)) else "not installed", "\n")'
           node --version
       - name: Re-run the references and the page tests
         run: |

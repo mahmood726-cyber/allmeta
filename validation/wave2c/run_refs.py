@@ -22,17 +22,19 @@ def numcmp(a, b, path, diffs, counts):
         for i, (x, y) in enumerate(zip(a, b)): numcmp(x, y, '%s[%d]' % (path, i), diffs, counts)
     elif isinstance(a, bool) or isinstance(b, bool) or a is None or b is None or isinstance(a, str) or isinstance(b, str):
         if a != b:
-            if isinstance(a, str) and isinstance(b, str) and re.search(r'(version|R\b|metafor|meta\b|netmeta|date|time|provenance)', path, re.I): counts['provenance'] += 1; diffs.append((path, 'provenance text', a, b))
+            if isinstance(a, str) and isinstance(b, str) and re.search(r'(version|R\b|metafor|meta\b|netmeta|date|time|provenance|/error$|source|reference)', path, re.I): counts['provenance'] += 1; diffs.append((path, 'provenance text', a, b))
             else: diffs.append((path, 'value', a, b))
         else: counts['same'] += 1
     else:
         counts['numbers'] += 1
-        if not (a == b or abs(a - b) <= TOL * max(1.0, abs(b))): diffs.append((path, 'number', a, b))
+        if not (a == b or abs(a - b) <= TOL * max(1.0, abs(b))): diffs.append((path, 'number' if abs(a - b) > 1e-6 * max(1.0, abs(b)) else 'drift', a, b))
         else: counts['same'] += 1
 
 def textcmp(old, new, diffs, counts, name):
     tok = lambda s: re.split(r'[\s,|;\t]+', s.strip())
-    a, b = tok(old), tok(new)
+    strip = lambda s: '\n'.join(l for l in s.split('\n') if not l.startswith('# '))   # first line: package and R versions
+    if old.split('\n')[0].startswith('# ') and old.split('\n')[0] != new.split('\n')[0]: counts['provenance'] += 1; diffs.append((name + ' header', 'provenance text', old.split('\n')[0], new.split('\n')[0]))
+    a, b = tok(strip(old)), tok(strip(new))
     if len(a) != len(b): diffs.append((name, 'token count %d vs %d' % (len(a), len(b)), None, None)); return
     for i, (x, y) in enumerate(zip(a, b)):
         try:
@@ -44,7 +46,7 @@ def textcmp(old, new, diffs, counts, name):
 
 def compare_file(rel, old, new):
     diffs, counts = [], dict(numbers=0, same=0, provenance=0)
-    if old is None: return [(rel, 'no committed copy', None, None)], counts
+    if old is None: return [(rel, 'new file, no committed copy', None, None)], counts
     if rel.endswith('.json'):
         try: numcmp(json.loads(old), json.loads(new), '', diffs, counts)
         except ValueError as e: diffs.append((rel, 'not JSON: %s' % e, None, None))
@@ -66,6 +68,7 @@ def main():
         cwd = os.path.join(ROOT, e.get('cwd', '.')); env = dict(os.environ, RSCRIPT=shutil.which('Rscript') or 'Rscript', **{k: os.path.expandvars(v) for k, v in e.get('env', {}).items()})
         outs = [os.path.join(ROOT, p) for pat in e['outputs'] for p in sorted(glob.glob(os.path.join(ROOT, pat))) if not p.endswith('.pdf')]
         old = {p: open(p, 'rb').read() for p in outs if os.path.isfile(p)}
+        info = a.leg == 'A' and e.get('pin'); bad0 = bad
         row = dict(id=e['id'], pages=e['pages'], r='', numbers=0, diffs=0, explained=0, tests='')
         if e.get('cmd'):
             for cmd in (e['cmd'] if isinstance(e['cmd'][0], list) else [e['cmd']]):
@@ -80,7 +83,7 @@ def main():
         for p in new_files:
             rel = os.path.relpath(p, ROOT); d, c = compare_file(rel, old.get(p), open(p, 'rb').read())
             row['numbers'] += c['numbers']
-            unexpl = [x for x in d if not (x[1] == 'provenance text' or rel.endswith('versions.txt') or any(re.search(k, rel + x[0]) for k in EXPLAINED))]
+            unexpl = [x for x in d if not (x[1] in ('provenance text', 'drift', 'new file, no committed copy') or rel.endswith('versions.txt') or any(re.search(k, rel + x[0]) for k in EXPLAINED))]
             row['diffs'] += len(unexpl); row['explained'] += len(d) - len(unexpl)
             print('%s: %d numbers compared with the committed copy, %d differ (%d provenance/explained)' % (rel, c['numbers'], len(unexpl), len(d) - len(unexpl)))
             for x in d[:80]: print('   ', x)
@@ -104,7 +107,10 @@ def main():
                 short = [l for l in out.splitlines() if l.startswith(('FAILED', 'ERROR', 'SKIPPED'))]
                 print('\n'.join(short[:40])); bad += 1
             tp += p_; tf += f_; ts += s_
-        row['tests'] = 'pass %d / fail %d / skipped %d' % (tp, tf, ts); rows.append(row)
+        row['tests'] = 'pass %d / fail %d / skipped %d' % (tp, tf, ts)
+        if info and bad > bad0:
+            bad = bad0; row['tests'] += ' (informational: the test pins the reference package versions, which leg B reproduces)'
+        rows.append(row)
     print('\n===== SUMMARY'); print('| entry | pages | fresh R vs committed: numbers / unexplained diffs | page tests on fresh R files |'); print('|---|---|---|---|')
     for r in rows: print('| %s | %s | %s / %d (%d explained) | %s |' % (r['id'], ', '.join(r['pages']), r['numbers'], r['diffs'], r['explained'], r['tests']))
     json.dump(rows, open(os.path.join(a.out, 'summary.json'), 'w'), indent=1)

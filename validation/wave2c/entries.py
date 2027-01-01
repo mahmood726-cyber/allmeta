@@ -3,27 +3,27 @@ compared with the fresh ones. tests: the page's own tests, run after the files w
 A difference listed in EXPLAINED (regex on file path + field path) is counted as explained; add nothing here without the cause."""
 U = 'hub/shared/tests/unit'
 RS = ['Rscript', '--vanilla']
-def unit(id_, pages, script, tests, env=None, stdout=True, args=None, timeout=3000):
-    d = dict(id=id_, pages=pages, cwd=U, cmd=RS + [script + '.R'] + (args or []), outputs=[U + '/' + script + '.json'], tests=tests, timeout=timeout)
+def unit(id_, pages, script, tests, env=None, stdout=True, args=None, timeout=3000, pin=False):
+    d = dict(id=id_, pin=pin, pages=pages, cwd=U, cmd=RS + [script + '.R'] + (args or []), outputs=[U + '/' + script + '.json'], tests=tests, timeout=timeout)
     if stdout: d['stdout'] = script + '.json'
     if env: d['env'] = env
     return d
 ENTRIES = [
     unit('benford-screen', ['benford-screen'], 'benford-screen-r-validation', [['node', U + '/benford-screen-r-validation.test.mjs']]),
     unit('inspect-sr', ['inspect-sr'], 'inspect-sr-r-validation', [['node', U + '/inspect-sr-r-validation.test.mjs']]),
-    unit('living-meta', ['living-meta'], 'living-meta-r-validation', [['node', U + '/living-meta-r-validation.test.mjs']]),
-    unit('living-meta-corpus', ['living-meta'], 'living-meta-real-corpus-r-validation', [['node', U + '/living-meta-real-corpus.test.mjs']]),
+    unit('living-meta', pin=True, ['living-meta'], 'living-meta-r-validation', [['node', U + '/living-meta-r-validation.test.mjs']]),
+    unit('living-meta-corpus', pin=True, ['living-meta'], 'living-meta-real-corpus-r-validation', [['node', U + '/living-meta-real-corpus.test.mjs']]),
     unit('registry-pubbias', ['registry-pubbias'], 'registry-pubbias-r-validation', [['node', U + '/registry-pubbias-r-validation.test.mjs']]),
     unit('grade-sof', ['grade-sof'], 'grade-sof-r-validation', [['node', U + '/grade-sof-r-validation.test.mjs']]),
     unit('umbrella-overlap', ['umbrella-overlap'], 'umbrella-overlap-r-validation',
          [['node', U + '/umbrella-overlap-r-validation.test.mjs', 'umbrella-overlap/tests/r-full-matrix-and-top-order.test.cjs'], ['py', 'umbrella-overlap/tests/test_umbrella_r.py']]),
     unit('benefit-risk-smaa', ['benefit-risk'], 'benefit-risk-smaa-r-validation',
          [['node', U + '/benefit-risk-smaa-r-validation.test.mjs'], ['py', 'benefit-risk/tests/test_r_verify.py']]),
-    unit('truthcert1-engine', ['Truthcert1'], 'truthcert1-r-validation', [['node', U + '/truthcert1-r-validation.test.mjs']]),
+    unit('truthcert1-engine', pin=True, ['Truthcert1'], 'truthcert1-r-validation', [['node', U + '/truthcert1-r-validation.test.mjs']]),
     unit('truthcert1-panels', ['Truthcert1'], 'truthcert1-panels-r-validation', [['node', U + '/truthcert1-panels-r-validation.test.mjs']]),
-    unit('truthcert1-bootstrap', ['Truthcert1'], 'truthcert1-bootstrap-r-validation', []),
-    unit('analyse-my-data', ['analyse-my-data', 'review-dashboard'], 'analyse-my-data-r-validation', [['node', U + '/analyse-my-data-r-validation.test.mjs']]),
-    unit('analyse-moderators', ['analyse-my-data'], 'analyse-moderators-r-validation', [], stdout=False, args=['analyse-moderators-r-validation.json']),
+    unit('truthcert1-bootstrap', pin=True, ['Truthcert1'], 'truthcert1-bootstrap-r-validation', []),
+    unit('analyse-my-data', pin=True, ['analyse-my-data', 'review-dashboard'], 'analyse-my-data-r-validation', [['node', U + '/analyse-my-data-r-validation.test.mjs']]),
+    unit('analyse-moderators', pin=True, ['analyse-my-data'], 'analyse-moderators-r-validation', [], stdout=False, args=['analyse-moderators-r-validation.json']),
     dict(id='voe-unit', pages=['vibration-of-effects'], cwd='.', cmd=RS + [U + '/vibration-of-effects-r-validation.R'], stdout=U + '/vibration-of-effects-r-validation.json',
          outputs=[U + '/vibration-of-effects-r-validation.json'], tests=[['node', U + '/vibration-of-effects-r-validation.test.mjs']], timeout=5400),
     dict(id='voe-oracle', pages=['vibration-of-effects'], cwd='vibration-of-effects/tests', cmd=RS + ['oracle.R', 'fixtures/oracle.json'],
@@ -36,7 +36,7 @@ ENTRIES = [
                  'spec-collapse/tests/parity-b2-tau.test.cjs', 'spec-collapse/tests/parity-b2-variance.test.cjs', 'spec-collapse/tests/parity-b3.test.cjs',
                  'spec-collapse/tests/forest.test.cjs', 'spec-collapse/tests/funnel.test.cjs', 'spec-collapse/tests/leave-one-out.test.cjs', 'spec-collapse/tests/cumulative.test.cjs',
                  'spec-collapse/tests/R1.test.cjs', 'spec-collapse/tests/L21.test.cjs'], ['py', 'spec-collapse/tests/test_r_verify.py']]),
-    dict(id='cinema', pages=['cinema'], cwd='cinema/validate', cmd=RS + ['cinema-reference.R'], outputs=['cinema/validate/cinema-reference.tsv', 'cinema/validate/cinema-input.tsv'],
+    dict(id='cinema', pages=['cinema'], legs=['A'], cwd='cinema/validate', cmd=RS + ['cinema-reference.R'], outputs=['cinema/validate/cinema-reference.tsv', 'cinema/validate/cinema-input.tsv'],
          tests=[['node', U + '/b10-cinema-data-r.test.mjs']]),
     dict(id='personalised-te', pages=['personalised-te'], legs=['A'], cwd='.', cmd=RS + ['personalised-te/tests/fixtures/b2_pi_reference.R'],
          outputs=['personalised-te/tests/fixtures/b2_pi_reference.json'], tests=[['node', U + '/b2-personalised-te.test.mjs', U + '/b2-personalised-te-inputs.test.mjs']]),
