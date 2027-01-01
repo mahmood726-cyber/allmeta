@@ -7994,7 +7994,7 @@
       const ARR = baseline_risk - treatment_risk;
       
       if (Math.abs(ARR) < 1e-10) {
-        return { NNT: Infinity, type: 'None', ARR: 0, baseline_risk, treatment_risk };
+        return { NNT: Infinity, NNT_exact: Infinity, type: 'None', ARR: 0, baseline_risk, treatment_risk };
       }
       
       const NNT = Math.abs(1 / ARR);

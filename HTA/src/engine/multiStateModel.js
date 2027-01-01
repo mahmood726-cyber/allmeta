@@ -318,6 +318,13 @@ class MultiStateModelEngine {
             warnings.push('No absorbing states defined. Model may not converge.');
         }
 
+        for (const state of config.states) {
+            const initial = state.initial ?? 0;
+            if (!Number.isFinite(initial) || initial < 0 || initial > 1) {
+                errors.push(`Initial probability for ${state.name} must be in [0, 1]`);
+            }
+        }
+
         // Check initial probabilities sum to ~1
         const initSum = config.states.reduce((s, st) => s + (st.initial ?? 0), 0);
         if (Math.abs(initSum - 1.0) > 1e-6) {
@@ -485,6 +492,8 @@ class MultiStateModelEngine {
         let totalQalyAccum = 0;
 
         for (let c = 0; c < numCycles; c++) {
+            const duration = Math.min(cycleLength, timeHorizon - c * cycleLength);
+            const cycleP = duration === cycleLength ? P : this.computeTransitionProbabilities(Q, duration);
             // Occupancy at start of cycle
             const occStart = Array.from(occupancy);
 
@@ -493,7 +502,7 @@ class MultiStateModelEngine {
             for (let j = 0; j < n; j++) {
                 let s = 0;
                 for (let i = 0; i < n; i++) {
-                    s += occupancy[i] * P[i][j];
+                    s += occupancy[i] * cycleP[i][j];
                 }
                 newOcc[j] = s;
             }
@@ -503,7 +512,7 @@ class MultiStateModelEngine {
             const occEnd = Array.from(occupancy);
 
             // Compute rewards for this cycle
-            const time = (c + 1) * cycleLength;
+            const time = Math.min((c + 1) * cycleLength, timeHorizon);
             const discountFactorCosts = 1.0 / Math.pow(1 + discountCosts, time);
             const discountFactorOutcomes = 1.0 / Math.pow(1 + discountOutcomes, time);
 
@@ -519,8 +528,8 @@ class MultiStateModelEngine {
                     ? (occStart[i] + occEnd[i]) / 2.0
                     : occEnd[i];
 
-                cycleCost += occ * (reward.cost ?? 0) * cycleLength;
-                cycleQaly += occ * (reward.qaly ?? 0) * cycleLength;
+                cycleCost += occ * (reward.cost ?? 0) * duration;
+                cycleQaly += occ * (reward.qaly ?? 0) * duration;
             }
 
             // Apply discounting

@@ -5550,7 +5550,8 @@ class PartitionedSurvival {
 
         for (let t = 0; t < nCycles; t++) {
             const time = t * cycleLength;
-            const timeNext = (t + 1) * cycleLength;
+            const timeNext = Math.min((t + 1) * cycleLength, timeHorizon);
+            const duration = timeNext - time;
 
             // State occupancy from survival curves
             // Half-cycle correction = the trapezoid rule: state membership over a cycle is
@@ -5570,8 +5571,8 @@ class PartitionedSurvival {
             const discountFactor = 1 / Math.pow(1 + discountRate, time);
 
             // LYs and QALYs
-            const lyPreProg = preProg * cycleLength * discountFactor;
-            const lyPostProg = postProg * cycleLength * discountFactor;
+            const lyPreProg = preProg * duration * discountFactor;
+            const lyPostProg = postProg * duration * discountFactor;
 
             results.push({
                 cycle: t,
@@ -5583,8 +5584,8 @@ class PartitionedSurvival {
                 lyPostProg,
                 qalyPreProg: lyPreProg * utilities.preProg,
                 qalyPostProg: lyPostProg * utilities.postProg,
-                costPreProg: preProg * costs.preProg * cycleLength * discountFactor,
-                costPostProg: postProg * costs.postProg * cycleLength * discountFactor,
+                costPreProg: preProg * costs.preProg * duration * discountFactor,
+                costPostProg: postProg * costs.postProg * duration * discountFactor,
                 discountFactor
             });
         }

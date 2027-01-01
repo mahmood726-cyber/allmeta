@@ -263,10 +263,16 @@ class HeadroomAnalysisEngine {
             const params = Object.assign({}, baseParams, { [priceParam]: price });
             const result = modelFn(params);
             const icer = this._computeICER(result);
+            const nmb = this._computeNMB(result, wtp);
+            const incCost = (result.cost ?? 0) - (result.comparatorCost ?? 0);
+            const incQaly = (result.qaly ?? 0) - (result.comparatorQaly ?? 0);
             results.push({
                 price,
                 icer,
-                costEffective: isFinite(icer) ? icer <= wtp : false
+                nmb,
+                dominant: incCost <= 0 && incQaly >= 0 && (incCost < 0 || incQaly > 0),
+                dominated: incCost >= 0 && incQaly <= 0 && (incCost > 0 || incQaly < 0),
+                costEffective: Number.isFinite(nmb) && nmb >= 0
             });
         }
 

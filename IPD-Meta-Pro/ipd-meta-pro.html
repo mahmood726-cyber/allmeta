@@ -16744,6 +16744,9 @@ function convertEffectSizes(effect, seEffect, fromType, toType, baseline) {
 
 
 function calculateNNT(effect, effectType, baselineRisk) {
+ if (!Number.isFinite(effect) || !Number.isFinite(baselineRisk) || baselineRisk < 0 || baselineRisk > 1) {
+ return { error: "NNT requires a finite effect and baseline risk in [0, 1]" };
+ }
 
  var RD;
 
@@ -16772,6 +16775,10 @@ function calculateNNT(effect, effectType, baselineRisk) {
  }
 
 
+
+ if (!Number.isFinite(RD) || baselineRisk + RD < 0 || baselineRisk + RD > 1) {
+ return { error: "Effect implies a treatment risk outside [0, 1]" };
+ }
 
  var NNT = 1 / Math.abs(RD);
 
