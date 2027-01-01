@@ -720,6 +720,14 @@
       var badse = [];
       each(function (r, i) { if (m.se !== undefined) { if (!(g(r, "se") > 0)) badse.push(i + 1); } else if (m.vi !== undefined) { if (!(g(r, "vi") > 0)) badse.push(i + 1); } });
       if (badse.length) add("error", "SE_NOT_POSITIVE", "A standard error (or variance) of zero, negative or missing in row" + (badse.length > 1 ? "s " : " ") + badse.join(", ") + ".", badse);
+      // A variance under an SE heading cannot be told from a small SE by value. A variance is the square of the SE, so with typical effects (0.1 to 1)
+      // and SEs (0.1 to 0.5) reading it as an SE makes every study look very precise: the median |effect| / "SE" is far above what independent
+      // studies give. A notice only (the analysis is unchanged, nothing is refused): on 15 published datasets and 5 stored paper tables it never fired
+      // on a table as given, and fired on 4 of the 15 when their SE column was replaced by its square, so it is a partial check, not a test.
+      if (m.se !== undefined && !badse.length) {
+        var zs = []; each(function (r) { var e = g(r, "est"), se = g(r, "se"); if (isFinite(e) && se > 0) zs.push(Math.abs(e) / se); });
+        if (zs.length >= 5) { var zm = median(zs); if (zm > 6) add("warn", "SE_MAY_BE_VARIANCE", "The typical effect is " + zm.toFixed(1) + " times its standard error (median over " + zs.length + " studies). That is unusually precise for independent studies. If column '" + table.headers[m.se] + "' holds variances, not standard errors (SE = square root of the variance), the weights and the summary are wrong. Nothing was changed."); }
+      }
     }
     if (type === "effect-ci") {
       var badci = [];
