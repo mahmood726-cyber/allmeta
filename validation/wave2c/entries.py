@@ -46,4 +46,15 @@ ENTRIES = [
     dict(id='ipd-p60', pages=['IPD-Meta-Pro'], cwd='.', cmd=None, outputs=[], tests=[['script', 'node', 'IPD-Meta-Pro/dev/tests/p60_webr_reference_scenarios.test.cjs']]),
     dict(id='ipd-fxc', pages=['IPD-Meta-Pro'], cwd='.', cmd=RS + [U + '/fxc-ipd-reference.R'], outputs=[U + '/fxc-ipd-reference.json'], tests=[['node', U + '/fxc-ipd-regressions.test.mjs']]),
 ]
+ENTRIES += [
+    dict(id='dosehtml', pages=['dosehtml'], cwd='dosehtml/tests',
+         cmd=[['>pi_in.json', 'node', 'pi_harness.cjs'], RS + ['--no-environ', 'pi_reference.R', 'pi_in.json', 'pi_r460.json'],
+              ['>hk_in.json', 'node', 'hksj_harness.cjs'], RS + ['--no-environ', 'hksj_reference.R', 'hk_in.json', 'hksj_r460.json'],
+              ['>q_in.json', 'node', 'q_standard_harness.cjs'], RS + ['--no-environ', 'q_standard_reference.R', 'q_in.json', 'q_standard_r460.json'],
+              RS + ['--no-environ', 'upper_tail_reference.R']],
+         outputs=['dosehtml/tests/pi_r460.json', 'dosehtml/tests/hksj_r460.json', 'dosehtml/tests/q_standard_r460.json', 'dosehtml/tests/upper_tail_r460.json'],
+         tests=[['py', 'dosehtml/tests/test_hksj.py', 'dosehtml/tests/test_prediction_interval.py', 'dosehtml/tests/test_q_standard.py', 'dosehtml/tests/test_upper_tail.py', 'dosehtml/tests/test_dosefix.py']]),
+    dict(id='evidenceos', pages=['evidenceos'], cwd='.', cmd=RS + ['evidenceos/tests/r-validation.R'], stdout='evidenceos/tests/r-validation.json',
+         outputs=['evidenceos/tests/r-validation.json'], tests=[['py', 'evidenceos/tests/test_r_validation.py']]),
+]
 EXPLAINED = []

@@ -69,6 +69,7 @@ def main():
         if e.get('cmd'):
             for cmd in (e['cmd'] if isinstance(e['cmd'][0], list) else [e['cmd']]):
                 stdout_f = e.get('stdout')
+                if cmd[0].startswith('>'): stdout_f, cmd = cmd[0][1:], cmd[1:]
                 r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, timeout=e.get('timeout', 3000))
                 if r.returncode: print('R FAILED', cmd, r.stderr.decode('utf8', 'replace')[-3000:]); bad += 1; row['r'] = 'R script failed'; break
                 if stdout_f: open(os.path.join(cwd, stdout_f), 'wb').write(r.stdout)
