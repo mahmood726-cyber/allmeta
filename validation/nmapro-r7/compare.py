@@ -55,9 +55,9 @@ panel = 'Survival RMST'
 for fam in ('weibull', 'gompertz', 'lognormal', 'loglogistic'):
     r = R['surv']['rmst'][fam]
     rec(panel + ' (R trapezoid, same 200 points)', fam, P['surv']['rmst'][fam], r['trapezoid200'], 1e-9)
-    # page trapezoid minus exact integral should equal the Euler-Maclaurin leading term h^2/12 (S'(T)-S'(0))
-    rec(panel + ' (discretisation error vs exact integral)', fam, P['surv']['rmst'][fam] - r['exact'], r['predicted_trap_error'], DET,
-        f'exact {r["exact"]:.9f} page {P["surv"]["rmst"][fam]:.9f}')
+    rec(panel + ' (page at 200000 points vs R integrate())', fam, P['surv']['rmst'][fam + '_200000'], r['exact'], DET)
+    e = P['surv']['rmst'][fam] - r['exact']   # the page's default 200-point trapezoid error, reported not gated
+    rows.append((panel + ' (page default 200 points minus exact integral)', fam, P['surv']['rmst'][fam], r['exact'], None, None, f'info: discretisation error {e:.2e}'))
 rec(panel + ' (R trapezoid, 2000 points)', 'weibull', P['surv']['rmst']['weibull_2000'], R['surv']['rmst']['weibull_2000']['trapezoid2000'], 1e-9)
 # ---------------------------------------------------------------- threshold
 for key, pt in P['threshold'].items():
@@ -75,6 +75,7 @@ for key, pt in P['threshold'].items():
 for key, pm in P['mlnmr'].items():
     panel = 'ML-NMR (aggregate treatment x covariate model)'; rm = R['mlnmr'][key]
     if 'error' in pm: fails.append((panel, key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
+    rows.append((panel, key + ' metafor QE vs by-hand Q', rm['Q'], rm['Q_by_hand'], None, None, f'info; trP {rm["trP"]:.6g} tau2 by hand {rm["tau2_by_hand"]:.8g}'))
     rec(panel, key + ' tau2', pm['tau2'], rm['tau2'], DET); rec(panel, key + ' Q', pm['Q'], rm['Q'], DET); rec(panel, key + ' df', pm['df'], rm['df'], DET)
     for t, e in pm['effects'].items():
         rec(panel, f'{key} effect {t}', e['est'], rm['effects'][t]['est'], DET); rec(panel, f'{key} se {t}', e['se'], rm['effects'][t]['se'], DET)

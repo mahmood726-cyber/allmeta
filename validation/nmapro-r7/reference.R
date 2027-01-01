@@ -133,8 +133,8 @@ fit_net <- function(d, ref, est, ci = "classic") suppressWarnings(netmeta(TE = d
 res$surv <- list(hrToLog = list(logHR = log(SU$hr), se = SU$se), fits = list())
 for (est in c("DL", "REML")) {
   n0 <- fit_net(SU, "S", est); res$surv$fits[[paste0(est, "_none")]] <- list(tau2 = n0$tau^2, Q = n0$Q, df = n0$df.Q, effects = vsref(n0, "S"))
-  n1 <- tryCatch(fit_net(SU, "S", est, "HK"), error = function(e) NULL)
-  res$surv$fits[[paste0(est, "_hksj_page_default")]] <- if (is.null(n1)) list(error = "netmeta HK not available") else
+  n1 <- tryCatch(fit_net(SU, "S", est, "HK"), error = function(e) conditionMessage(e))
+  res$surv$fits[[paste0(est, "_hksj_page_default")]] <- if (is.character(n1)) list(error = paste("netmeta method.random.ci = HK:", n1)) else
     list(tau2 = n1$tau^2, Q = n1$Q, df = n1$df.Q, effects = vsref(n1, "S"))
 }
 ts <- c(0.5, 1, 2, 5, 10, 24, 60)
@@ -153,10 +153,7 @@ dfun <- list(weibull = function(t) dweibull(t, 1.3, 20), gompertz = function(t) 
 res$surv$rmst <- list(tMax = 60, nPoints = 200)
 for (k in names(Sfun)) {
   ex <- integrate(Sfun[[k]], 0, 60, rel.tol = 1e-12, abs.tol = 0)$value
-  h <- 60 / 200
-  # Euler-Maclaurin leading term of the trapezoid error: h^2/12 (S'(T) - S'(0)) = -h^2/12 (f(T) - f(0))
-  f0 <- if (k == "lognormal") 0 else dfun[[k]](1e-12)
-  res$surv$rmst[[k]] <- list(trapezoid200 = trap(Sfun[[k]], 60, 200), exact = ex, predicted_trap_error = -h^2 / 12 * (dfun[[k]](60) - f0))
+  res$surv$rmst[[k]] <- list(trapezoid200 = trap(Sfun[[k]], 60, 200), exact = ex)
 }
 res$surv$rmst$weibull_2000 <- list(trapezoid2000 = trap(Sfun$weibull, 60, 2000))
 
@@ -195,7 +192,10 @@ ml_fit <- function(d, target, ref = "A") {
   cc <- d$age - target; Z <- cbind(X, X * cc); colnames(Z) <- c(paste0("d_", trts), paste0("x_", trts))
   f <- rma(yi = d$yi, vi = d$se^2, mods = Z, intercept = FALSE, method = "DL", test = "z")
   co <- coef(f); se <- f$se
-  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p,
+  # hand calculation of the same model: weighted least squares with 1/vi, Q = weighted residual SS, DL tau2 = (Q - df) / tr(P)
+  W <- diag(1 / d$se^2); A <- crossprod(Z, W %*% Z); Pm <- W - W %*% Z %*% solve(A) %*% t(Z) %*% W
+  bfe <- solve(A, crossprod(Z, W %*% d$yi)); rr <- d$yi - Z %*% bfe; Qm <- sum(rr^2 / d$se^2); dfm <- nrow(Z) - ncol(Z)
+  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_by_hand = Qm, tau2_by_hand = max(0, (Qm - dfm) / sum(diag(Pm))), trP = sum(diag(Pm)),
        effects = setNames(lapply(seq_along(trts), function(j) list(est = unname(co[j]), se = unname(se[j]))), trts),
        interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = unname(co[length(trts) + j]), se = unname(se[length(trts) + j]))))
 }

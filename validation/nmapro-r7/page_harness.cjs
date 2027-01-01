@@ -116,7 +116,9 @@ page.surv.curves = {
 page.surv.rmst = { tMax: 60, nPoints: 200,
   weibull: SV.computeRMST(sf.weibull, 1.3, 20, 60, 200), gompertz: SV.computeRMST(sf.gompertz, 0.05, 0.02, 60, 200),
   lognormal: SV.computeRMST(sf.lognormal, 3, 0.8, 60, 200), loglogistic: SV.computeRMST(sf.loglogistic, 2, 15, 60, 200),
-  weibull_2000: SV.computeRMST(sf.weibull, 1.3, 20, 60, 2000) };
+  weibull_2000: SV.computeRMST(sf.weibull, 1.3, 20, 60, 2000),
+  weibull_200000: SV.computeRMST(sf.weibull, 1.3, 20, 60, 200000), gompertz_200000: SV.computeRMST(sf.gompertz, 0.05, 0.02, 60, 200000),
+  lognormal_200000: SV.computeRMST(sf.lognormal, 3, 0.8, 60, 200000), loglogistic_200000: SV.computeRMST(sf.loglogistic, 2, 15, 60, 200000) };
 
 // ---------------------------------------------------------------- threshold / robustness panel (on the frequentist fit)
 page.threshold = {};
