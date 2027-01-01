@@ -35,6 +35,11 @@
       var cls = (o.classes && o.classes[0]) || {};
       var cat = (cls.categories && cls.categories[0]) || {};
       var meas = cat.measurements || [];
+      // Only the first class and the first category are read. Further classes are strata (e.g. age bands) and further categories are
+      // levels (e.g. response grades): each has its own numbers. The values returned are unchanged; the omission is stated.
+      var warnings = [], nCls = (o.classes || []).length, nCat = (cls.categories || []).length;
+      if (nCls > 1) warnings.push("This outcome has " + nCls + " classes" + (cls.title ? " (read: \"" + cls.title + "\")" : "") + "; only the first is shown. The others are separate strata with their own values.");
+      if (nCat > 1) warnings.push("This outcome has " + nCat + " categories" + (cat.title ? " (read: \"" + cat.title + "\")" : "") + "; only the first is shown. The others are separate levels with their own values.");
       var groups = meas.map(function (m, i) {
         return {
           group: titleById[m.groupId] || m.groupId || ("group " + (i + 1)),
@@ -49,7 +54,8 @@
         paramType: o.paramType || "",
         unit: o.unitOfMeasure || "",
         timeFrame: o.timeFrame || "",
-        groups: groups
+        groups: groups,
+        warnings: warnings
       };
     });
     return { nctId: nctId, outcomes: outcomes };

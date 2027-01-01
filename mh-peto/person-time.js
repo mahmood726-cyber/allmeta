@@ -212,6 +212,7 @@
       (opts.dropDoubleZero ? 'dat <- subset(dat, !(e1 == 0 & e2 == 0))  # leave out studies with no events in either group\n' : '') +
       'm <- metainc(e1, t1, e2, t2, studlab = study, data = dat, sm = "' + sm + '", method = "' + method + '",\n' +
       '  method.tau = "' + tau + '", method.random.ci = "' + ci + '", prediction = TRUE' +
+      (sm === 'IRD' && opts.scale && opts.scale !== 1 ? ', irscale = ' + opts.scale : '') +
       (tau === 'DL' ? '' : ',\n  control = list(threshold = 1e-12, tol = 1e-12, maxiter = 10000)') + ')\n' +
       'summary(m)\n' +
       (sm === 'IRR' || sm === 'IRD' ? '# Mantel-Haenszel estimate' + (sm === 'IRR' ? ' and test' : '') + ' again with metafor:\n' +
@@ -272,6 +273,7 @@
       var opts = { sm: $('mhpt-sm').value, method: $('mhpt-method').value, tau: $('mhpt-tau').value, ci: $('mhpt-ci').value, dropDoubleZero: $('mhpt-drop00').checked }, r;
       try { r = fit(parsed.rows, opts); } catch (e) { $('mhpt-status').textContent = 'Not calculated: ' + e.message; return; }
       var scale = Number($('mhpt-scale').value) || 1, ratio = r.sm === 'IRR';
+      opts.scale = scale;
       var sc = function (x) { return ratio ? Math.exp(x) : (r.sm === 'IRD' ? x * scale : x); };
       var unit = ratio ? '' : (r.sm === 'IRD' ? (scale === 1 ? ' per unit of person-time' : ' per ' + scale + ' units of person-time') : ' (square-root scale)');
       var ciTxt = function (o) { return fmt(sc(o.lower)) + ' to ' + fmt(sc(o.upper)); };

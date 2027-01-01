@@ -154,8 +154,10 @@
       var raw = src[ln];
       if (/^\s*$/.test(raw) || /^\s*#/.test(raw)) continue;
       var lineNo = ln + 1;
-      var sp = splitFields(raw, NCOL[mode]);
       var refuse = function (why) { rows.push({ line: lineNo, state: 'refused', reason: why, TE: NaN, seTE: NaN, label: '' }); };
+      // A tab-separated row whose cells hold decimal commas ("1,5") was split at the comma too, shifting every cell after it.
+      if (/\t/.test(raw) && raw.split('\t').some(function (c) { return /^\s*[-+]?\d*,\d+\s*$/.test(c); })) { refuse('uses decimal commas (1,5): write decimals with a point'); continue; }
+      var sp = splitFields(raw, NCOL[mode]);
       if (!sp) { refuse('too few fields (need ' + NCOL[mode] + ')'); continue; }
       var x = [], bad = -1;
       for (var j = 0; j < sp.fields.length; j++) {
