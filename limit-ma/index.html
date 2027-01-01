@@ -75,6 +75,10 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
 <script src="../shared/ma-core.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -217,6 +221,8 @@
       <div id="plus-details"></div>
       <p id="plus-interpretation"></p>
       <h3>Validate sensitivity comparisons</h3>
+<!-- below the extras panel, so that the frozen #plus pixel references do not move -->
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <div id="alm-plus-validate" aria-label="Independent sensitivity R validation"></div>
     </section>
   </main>
@@ -454,6 +460,7 @@
     }
 
     function refuse(message) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       _lastPi = null;
       document.getElementById('re-pi').textContent = '';
@@ -468,6 +475,7 @@
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src");
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
       if (!_validationRun && window.AlmLimitPlusUI) window.AlmLimitPlusUI.sync();
       if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
@@ -553,6 +561,7 @@
         : '';
 
       drawFunnel(rows, re, lim);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp});
     }
 
     function drawFunnel(rows, re, lim) {
@@ -728,7 +737,7 @@
           var y = axis === 'x' ? padT + plotH : scale(tick.value);
           var text = tickText(tick.value, tick.step);
           point(x, y);
-          __svgParts.push('<path data-limit-axis="' + axis + '" d="M ' + x + ' ' + y + ' l ' + (axis === 'x' ? '0 5' : '-5 0') + '" stroke="currentColor" fill="none"><title>' + tick.value + '</title></path>');
+          __svgParts.push('<path data-limit-axis="' + axis + '" d="M ' + x + ' ' + y + ' l ' + (axis === 'x' ? '0 5' : '-5 0') + '" stroke="currentColor" fill="none"><title>' + text + '</title></path>');
           __svgParts.push('<text data-limit-tick-label="' + axis + '" x="' + x + '" y="' + y + '" dx="' + (axis === 'x' ? 0 : -7) + '" dy="' + (axis === 'x' ? 17 : 4) + '" font-size="10" fill="currentColor" text-anchor="' + (axis === 'x' && x <= W - 30 ? 'middle' : 'end') + '"' + (text.length > 8 ? ' textLength="48" lengthAdjust="spacingAndGlyphs"' : '') + '>' + text + '</text>');
         });
       }
@@ -759,7 +768,9 @@
 
     function restore(snap) {
       if (!snap) return;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src !== undefined) document.getElementById('src').value = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       run();
     }
 
@@ -799,11 +810,21 @@
 
     // Validation uses the page engine and preserves pending input separately from rendered results.
     window.__almLimitValidationSnapshot = function () {
-      return structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
-        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
+      return Object.assign(structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
+        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])}),
+        {methodsResult:_lastResults,methodsDecimals:_effectDp});
     };
     window.__almLimitValidationRestore = function (s) {
-      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      document.getElementById('src').value=s.src;
+      var result=structuredClone(s.result);
+      // Replays mutate attached analyses; restore their fields while retaining the reporting snapshot's identity.
+      if (s.methodsResult && result) {
+        Object.keys(s.methodsResult).forEach(function (key) { delete s.methodsResult[key]; });
+        _lastResults=Object.assign(s.methodsResult,result);
+      } else _lastResults=result;
+      _lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
+      if (s.methodsDecimals !== undefined) _effectDp=s.methodsDecimals;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       s.dom.forEach(([id,html])=>{document.getElementById(id).innerHTML=html;});
       if (window.AlmLimitLoo) window.AlmLimitLoo.restore(_lastResults);
     };
@@ -912,6 +933,15 @@
       },
     });
 
+    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: '#alm-plot-mount-more', title: 'More plots', idKey: 'more', basename: 'limit-ma-funnel',
+      plots: [
+      { id: 'loo', name: 'Leave-one-out limit estimates', getSvg: function () { return almDrawn('loo-plot'); } },
+      { id: 'plus-forest', name: 'Comparison forest plot', getSvg: function () { return almDrawn('plus-forest'); } },
+      { id: 'plus-funnel', name: 'Combined sensitivity funnel', getSvg: function () { return almDrawn('plus-funnel'); } }
+      ]
+    });
     window.alm.plotExport({
       target: '#alm-plot-mount',
       basename: 'limit-ma-funnel',
@@ -1066,7 +1096,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'limit-ma' });
+      // The module's default fields, minus the second download panel: the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'limit-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

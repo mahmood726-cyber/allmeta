@@ -152,3 +152,17 @@ test("a zipped ISO-8859-1 review keeps its accents", async ({ page }) => {
   }, latin1);
   expect(title).toBe("Müller examples");
 });
+
+
+test("subgroup identity metadata preserves importer arm rows and bus values", async ({page}) => {
+  const groups = dich.map((d, i) => `<DICH_SUBGROUP NO="${i + 1}"><NAME>Adults</NAME><DICH_DATA STUDY_ID="STD-${d[0]}" EVENTS_1="${d[1]}" TOTAL_1="${d[2]}" EVENTS_2="${d[3]}" TOTAL_2="${d[4]}"/></DICH_SUBGROUP>`).join('');
+  const source = rm5().replace(/<DICH_SUBGROUP[\s\S]*?<\/DICH_SUBGROUP>/, groups);
+  await load(page, Buffer.from(source));
+  await expect(page.locator('#preview-host tbody tr')).toHaveCount(2);
+  const identities = await page.evaluate(text => RevmanReader._parseXmlString(text).comparisons[0].outcomes[0].studies.map(s => s.subgroupId), source);
+  expect(new Set(identities).size).toBe(2);
+  await page.click('#btn-push');
+  const env = await bus(page);
+  expect(env.effectMeasure).toBe('OR');
+  expect(env.studies.map(s => s.arms.flatMap(a => [a.events, a.n]))).toEqual(dich.map(d => d.slice(1)));
+});

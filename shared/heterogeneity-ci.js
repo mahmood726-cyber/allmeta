@@ -75,20 +75,23 @@
     var k = studies.length, df = k - 1;
     if (df < 1) return null;
     var w0 = studies.map(function (s) { return 1 / _v(s); });
-    var sw0 = 0, cross = 0;
-    w0.forEach(function (w) { cross += w * sw0; sw0 += w; });
-    var s2 = (k - 1) / (2 * (cross / sw0)); // Higgins-Thompson typical within-study variance
+    var sw0 = w0.reduce(function (s, w) { return s + w; }, 0), prefix = 0, cross = 0;
+    w0.forEach(function (w) { cross += w * (prefix / sw0); prefix += w; });
+    var s2 = (k - 1) / (2 * cross); // Higgins-Thompson typical within-study variance
     var Q0 = _genQ(studies, 0);
     var qLo = chiSqQuantile(alpha / 2, df);       // small target → large τ² (upper bound)
     var qHi = chiSqQuantile(1 - alpha / 2, df);   // large target → small τ² (lower bound)
     function solve(target) {
       if (Q0 <= target) return 0;
-      var lo = 0, hi = 1, guard = 0;
-      while (_genQ(studies, hi) > target && guard++ < 200) hi *= 2;
+      // Start in variance units, including tiny units. Cover the finite double range;
+      // a fixed start at 1 with 200 doublings/bisections cannot do either extreme.
+      var lo = 0, hi = studies.reduce(function (v, s) { return Math.max(v, _v(s)); }, 0), guard = 0;
+      while (_genQ(studies, hi) > target && hi < Number.MAX_VALUE && guard++ < 2048)
+        hi = Math.min(Number.MAX_VALUE, hi * 2);
       // A search endpoint is a confidence bound only after the target is bracketed.
       if (!(_genQ(studies, hi) <= target)) throw new RangeError("Q-profile search could not bracket the confidence bound");
-      for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_genQ(studies, m) > target) lo = m; else hi = m; }
-      return (lo + hi) / 2;
+      for (var i = 0; i < 200; i++) { var m = lo + (hi - lo) / 2; if (_genQ(studies, m) > target) lo = m; else hi = m; }
+      return lo + (hi - lo) / 2;
     }
     var tau2Hi = solve(qLo), tau2Lo = solve(qHi);
     var i2 = function (t) { return (t + s2) > 0 ? 100 * t / (t + s2) : 0; };

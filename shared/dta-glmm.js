@@ -392,6 +392,13 @@
       if (s.tp + s.fn > 0) nd++; if (s.fp + s.tn > 0) nh++;
     });
     if (nd < 2 || nh < 2) fail("At least two studies with diseased participants and two with non-diseased participants are needed.");
+    // complete separation: a modelled outcome with no successes or no failures in every study has no finite estimate (glmer refuses: "Response is constant")
+    var sTP = 0, sFN = 0, sTN = 0, sFP = 0;
+    studies.forEach(function (s) { sTP += s.tp; sFN += s.fn; sTN += s.tn; sFP += s.fp; });
+    var sepSens = sTP === 0 || sFN === 0, sepSpec = sTN === 0 || sFP === 0;
+    if (sepSens || sepSpec) {
+      fail("Complete separation: " + (sepSens ? "sensitivity (" + (sTP === 0 ? "no true positives in any study" : "no false negatives in any study") + ")" : "") + (sepSens && sepSpec ? " and " : "") + (sepSpec ? "specificity (" + (sTN === 0 ? "no true negatives in any study" : "no false positives in any study") + ")" : "") + ". The summary has no finite maximum-likelihood estimate, so no model is fitted (R glmer also refuses).");
+    }
   }
 
   function totalLogLik(studies, par, nq) {

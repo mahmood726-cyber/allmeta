@@ -90,6 +90,10 @@
   <script src="../shared/cluster-loo-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -401,9 +405,12 @@
       $("rho-slider").disabled = live; $("btn-rho-tip").disabled = live;
     }
     var keepTip = false, lastTip = null;
+    // Every model input except rho: the tipping curves are valid across rho only while these are unchanged.
+    function modelSig() { return JSON.stringify([$("src").value, $("f-model").value, $("f-names").value, $("f-centre").checked]); }
     var clusterLoo = window.AlmClusterLooUI && window.AlmClusterLooUI.mount({target:'cluster-loo',basename:'rve-meta',watch:['src','f-model','f-rho','f-names','f-centre']});
 
     function clearResults() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       if (clusterLoo) clusterLoo.reset();
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
@@ -503,6 +510,7 @@
         for (var d = 3; d <= 8 && Number(shown) === 4; d++) shown = s.df.toFixed(d);
         return coefNames[j] + " (df " + shown + ")";
       }).filter(Boolean);
+      var inputNotes = warnings.length; // notes on how the box was read: for the reader of the page, not for the methods text
       if (lowDf.length) warnings.push("df < 4 for " + lowDf.join(", ") + ": inference may be unreliable (Tipton 2015).");
       // A coefficient that one cluster alone determines (e.g. a predictor that is non-zero in one study only).
       var levOne = (fit.leverage_one || []).map(function (l) {
@@ -543,12 +551,13 @@
       }
       $("coef-body").innerHTML = rowsHtml;
 
-      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model };
+      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model, sig: modelSig() };
       lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, model: model, centred: centred, means: means, fit: fit, summary: summary,
         kappa: kappa, warnings: warnings, parseInfo: parsed, buildInfo: window.AlmBuildInfo });
       if (clusterLoo) clusterLoo.set({rows:fitRows,model:model,rho:rho,names:coefNames,fit:fit,summary:summary});
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(frozen, undefined, {format:fmtEst, notes:warnings.slice(inputNotes).map(function (w) { return w.replace(" Centring the predictors usually fixes this.", ""); })});
       setExportsEnabled(true);
       if (window.AlmRveCwbUI) AlmRveCwbUI.invalidate();
       if (model === "CORR") { $("rho-slider").value = String(rho); $("rho-slider-out").textContent = rho.toFixed(2); }
@@ -585,7 +594,7 @@
       $("rho-slider-out").textContent = v.toFixed(2); $("f-rho").value = String(v);
       var line = document.getElementById("rho-now-line");
       if (line && lastTip) { var x = lastTip.x0 + v * lastTip.w; line.setAttribute("x1", x); line.setAttribute("x2", x); }
-      whenEigenReady(function () { keepTip = true; try { run(); } finally { keepTip = false; } });
+      whenEigenReady(function () { keepTip = !!lastTip && lastTip.sig === modelSig(); try { run(); } finally { keepTip = false; } });
     }
     $("rho-slider").addEventListener("input", tipRefit);
     function tipSvg(series, ci, tips, name) {
@@ -607,7 +616,7 @@
     $("btn-rho-tip").addEventListener("click", function () {
       if (!lastState || lastState.model !== "CORR") return;
       var t = E.rhoTipping(lastState.fitRows), cn = lastState.coefNames, h = "";
-      lastTip = { x0: 46, w: 520 - 46 - 12 };
+      lastTip = { x0: 46, w: 520 - 46 - 12, sig: lastState.sig };
       if (t.refused.length === t.steps + 1) { $("rho-tip").innerHTML = '<p class="note">The model could not be fitted at any ρ, so there is nothing to scan.</p>'; $("rho-tip").hidden = false; return; }
       if (!t.tipping.length) h += '<p class="note info" id="rho-tip-flag">No coefficient changes sign or crosses p = 0.05 anywhere in ρ = 0 to 1 (checked at 0.01 steps' + (t.refused.length ? "; " + t.refused.length + " ρ value(s) refused and skipped" : "") + ").</p>";
       else h += '<p class="note" id="rho-tip-flag"><strong>Conclusion depends on ρ.</strong> Tipping points:</p><ul id="rho-tip-list">' + t.tipping.map(function (z) {
@@ -703,5 +712,6 @@
   });
 })();
 </script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

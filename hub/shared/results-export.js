@@ -51,7 +51,8 @@
   function _toMD(obj) {
     const rows = _flatKVs(obj);
     const keyW = Math.max(3, ...rows.map(r => String(r[0]).length));
-    const valW = Math.max(5, ...rows.map(r => String(r[1]).length));
+    // Cap the padded column width: one long cell (a per-study JSON array) must not pad every scalar row to its length.
+    const valW = Math.min(80, Math.max(5, ...rows.map(r => String(r[1]).length)));
     const pad = (s, n) => String(s).padEnd(n);
     const lines = [
       '| ' + pad('key', keyW) + ' | ' + pad('value', valW) + ' |',

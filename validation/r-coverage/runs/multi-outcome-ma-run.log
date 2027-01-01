@@ -1,0 +1,12 @@
+multi-outcome-ma ordinary REML false recorded
+multi-outcome-ma one REML false recorded
+multi-outcome-ma two REML false recorded
+multi-outcome-ma tiny REML false recorded
+multi-outcome-ma huge10 REML false recorded
+multi-outcome-ma huge150 REML false recorded
+multi-outcome-ma identical REML false recorded
+multi-outcome-ma large1000 REML false recorded
+multi-outcome-ma missing_effect REML false recorded
+multi-outcome-ma missing_variance REML false REML needs finite effects and strictly positive finite variances
+multi-outcome-ma dominant REML false recorded
+

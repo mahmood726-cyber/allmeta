@@ -4,15 +4,17 @@
 
 Generated: 2026-05-14T12:03:35Z · scanner v0.1.0 · 69 apps
 
+> Reading note (30 Dec 2026): this tier means an app has tests, or an override recorded as an exemption (for example "R-parity not applicable"). It does not mean the app agrees with R. How each page is checked against R is in `validation/r-coverage/page-triage-2026-12-29.csv`. This file was generated on 14 May 2026 and has not been regenerated.
+
 ## Summary
 
-- Tier 1 — Validated: 69
+- Tier 1 — Has tests or a documented exemption (not an R check): 69
 - Tier 2 — Working: 0
 - Tier 3 — Polish needed: 0
 - Tier 4 — Hardening priority: 0
 - Tier 5 — Active rebuild: 0
 
-## Tier 1 — Validated (69)
+## Tier 1 — Has tests or a documented exemption (not an R check) (69)
 
 - **amstar-2** — test_count=3 · last_touched 0d ago
 - **annualised-plot** — test_count=3 · last_touched 0d ago · override applied: R-Shinylive app — runs the original R Shiny UI in-browser via WebR. R-parity not applicable: the app IS R. · **override**
