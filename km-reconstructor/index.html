@@ -231,6 +231,9 @@
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
       const raw = parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      // A click just left of the axis is normal in a digitised curve (IPDfromKM's own example starts at -0.512 of 60); only a clearly negative time is refused.
+      const last = Math.max(...raw.map(p => p.t)), neg = raw.find(p => p.t < 0 && !(-p.t <= 0.05 * last));
+      if (neg) throw new Error("the curve has a negative time (" + neg.t + "). Follow-up time starts at 0; a negative time is dropped by the reconstruction, so the counts would be wrong. Remove it or shift the time axis");
       if (columnsSwapped(raw)) throw new Error("the curve looks like \"survival, time\": the first column runs from 1 downwards while the second starts at 0 and rises. Write each line as \"time, survival\"");
       return raw;
     }
