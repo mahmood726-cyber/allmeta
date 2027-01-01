@@ -9,7 +9,7 @@ sets <- list(
   linear_pos = list(effect = 0.05 + 0.10 * th1, cost = rep(1500, n)),
   linear_neg = list(effect = 0.02 + 0.05 * th1, cost = rep(3000, n)),
   # noise not explained by the parameter of interest (th3 is unobserved for the partial EVPPI of th1)
-  noisy = list(effect = 0.05 + 0.10 * th1 + 0.02 * th3, cost = 1800 + 0.8 * th2 + 100 * th3))
+  noisy = list(effect = 0.05 + 0.10 * th1 + 0.02 * th3, cost = 800 + 0.8 * th2 + 100 * th3))
 out <- list()
 for (nm in names(sets)) {
   s <- sets[[nm]]; nmb <- lambda * s$effect - s$cost

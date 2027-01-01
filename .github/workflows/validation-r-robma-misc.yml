@@ -55,7 +55,10 @@ jobs:
       - name: System libraries
         run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev libfontconfig1-dev libfreetype-dev libpng-dev
       - name: Install R packages
-        run: Rscript -e 'install.packages(c("EValue","voi","fragility","metafor","jsonlite"))'
+        run: |
+          Rscript -e 'install.packages(c("EValue","voi","metafor","jsonlite","remotes"))'
+          # fragility 2.0 needs the Bioconductor package BigDataStatMeth; use the last release without that dependency
+          Rscript -e 'for (v in c("1.0", "1.1", "1.2")) { if (!requireNamespace("fragility", quietly = TRUE)) try(remotes::install_version("fragility", v, upgrade = "never", quiet = TRUE)) }; library(fragility); print(packageVersion("fragility"))'
       - name: R and package versions
         run: Rscript -e 'for (p in c("EValue","voi","fragility","metafor")) cat(p, as.character(packageVersion(p)), "\n")'
       - name: E-value (Pairwiseai bundle vs EValue)
