@@ -31,3 +31,4 @@ test('an ordinary curve is unchanged: log-linear area to 1e-9 of the closed form
   const { auc } = await area(fit, 35), exact = 0.35 * ((35 + 2.5) * Math.log((35 + 2.5) / 2.5) - 35);
   assert.ok(Math.abs(auc - exact) < 1e-9 * Math.abs(exact), `auc ${auc} vs ${exact}`);
 });
+// Checked against the closed form (Emax) and a fine integral (Hill); see hard-checks round four, 1 Jan 2027.
