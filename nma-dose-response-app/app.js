@@ -21553,6 +21553,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    document.getElementById('quickstart-close').focus();
     document.getElementById('quickstart-close').onclick = () => overlay.remove();
     document.getElementById('quickstart-dismiss').onclick = () => {
       localStorage.setItem('nma-quickstart-dismissed', 'true');

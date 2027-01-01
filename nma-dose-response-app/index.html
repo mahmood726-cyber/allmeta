@@ -1189,13 +1189,16 @@
       background: var(--panel);
       border-left: 1px solid var(--border);
       z-index: 9000;
-      transition: right 0.3s ease;
+      transition: right 0.3s ease, visibility 0s linear 0.3s;
+      visibility: hidden; /* closed drawer: off-screen controls must not take Tab stops */
       display: flex;
       flex-direction: column;
       box-shadow: -10px 0 40px rgba(0, 0, 0, 0.3);
     }
     .results-panel.open {
       right: 0;
+      visibility: visible;
+      transition-delay: 0s;
     }
     .results-header {
       padding: 20px;
@@ -1454,13 +1457,16 @@
       background: var(--panel);
       border-right: 1px solid var(--border);
       z-index: 9000;
-      transition: left 0.3s ease;
+      transition: left 0.3s ease, visibility 0s linear 0.3s;
+      visibility: hidden; /* closed drawer: off-screen controls must not take Tab stops */
       display: flex;
       flex-direction: column;
       box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
     }
     .examples-panel.open {
       left: 0;
+      visibility: visible;
+      transition-delay: 0s;
     }
     .examples-header {
       padding: 20px;
@@ -4157,6 +4163,7 @@
       document.getElementById('wizardOverlay').classList.add('active');
       wizardStep = 1;
       updateWizardStep();
+      document.querySelector('#wizardOverlay .wizard-step.active .wizard-option')?.focus();
     }
 
     function closeWizard() {
@@ -4651,6 +4658,7 @@
       if (e.key === 'Escape') {
         closeShortcuts();
         closeWizard();
+        document.getElementById('quickstart-overlay')?.remove();
         endTutorial();
         document.getElementById('examplesPanel').classList.remove('open');
         document.getElementById('resultsPanel').classList.remove('open');
@@ -4684,6 +4692,32 @@
       if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
         e.preventDefault();
         document.getElementById('loadSample')?.click();
+      }
+    });
+
+    // Quick Start choices and worked-example cards are clickable <div>s: make them real keyboard controls.
+    document.querySelectorAll('.wizard-option, .example-card[onclick]').forEach(function(el) {
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+    });
+    document.addEventListener('keydown', function(e) {
+      const el = e.target;
+      if ((e.key === 'Enter' || e.key === ' ') && el && el.matches && el.matches('.wizard-option, .example-card[onclick]')) {
+        e.preventDefault();
+        el.click();
+      }
+      // Tab stays inside whichever dialog is open (startup guide first, then the Quick Start wizard)
+      if (e.key === 'Tab') {
+        const wz = document.getElementById('wizardOverlay');
+        const modal = document.getElementById('quickstart-overlay') || (wz && wz.classList.contains('active') ? wz : null);
+        if (!modal) return;
+        const items = Array.from(modal.querySelectorAll('button, [tabindex="0"], a[href], input, select, textarea'))
+          .filter(function(n) { return n.offsetParent !== null && !n.disabled; });
+        if (!items.length) return;
+        const i = items.indexOf(document.activeElement);
+        if (i === -1) { e.preventDefault(); items[0].focus(); }
+        else if (e.shiftKey && i === 0) { e.preventDefault(); items[items.length - 1].focus(); }
+        else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
       }
     });
 
