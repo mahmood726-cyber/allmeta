@@ -95,6 +95,38 @@ def explained(p, case, decision, led, x, ref, out, rscript):
     return None
 
 
+def extra_checks(p, page, out, rscript):
+    """Resolve the numeric raw differences the committed ledger left as 'oracle unavailable'. Returns problems (strings)."""
+    problems = []
+    if p == 'multivariate-outcomes':  # scale-equivariant re-fit for the extreme-scale cases
+        for case, scale in (('tiny', '1e-5'), ('huge10', '1e5'), ('huge150', '1e75')):
+            x = next(c for c in page['results'] if c['case'] == case)
+            dest = out / ('mv-scaled-%s.json' % case)
+            code, so, se_ = sh([rscript, '--vanilla', ROOT / 'validation' / 'wave2a' / 'mv_scaled.R', out / (p + '-page.json'), case, scale, dest], 120)
+            if code or not dest.exists():
+                problems.append('%s/%s: scaled R re-fit failed: %s' % (p, case, (se_ or so)[-200:])); continue
+            sc = json.loads(dest.read_text(encoding='utf-8'))
+            ok = all(close(x['normalized'][f], sc[f]) for f in ('mu', 'se'))
+            print('   [resolve] %s/%s scale %s: page mu %.10g se %.10g | R at scale 1 then rescaled mu %.10g se %.10g -> %s' % (
+                p, case, scale, x['normalized']['mu'], x['normalized']['se'], sc['mu'], sc['se'], 'AGREE 1e-6' if ok else 'DIFFER'))
+            if not ok:
+                problems.append('%s/%s: page differs from the scale-equivariant R re-fit' % (p, case))
+    if p == 'dta-glmm':  # lme4 with a much tighter optimiser tolerance
+        for case in ('ordinary', 'two', 'zero_cell'):
+            x = next(c for c in page['results'] if c['case'] == case)
+            dest = out / ('dta-glmm-tight-%s.json' % case)
+            code, so, se_ = sh([rscript, '--vanilla', ROOT / 'validation' / 'wave2a' / 'dta_glmm_tight.R', out / (p + '-page.json'), case, dest], 300)
+            if code or not dest.exists():
+                problems.append('%s/%s: tight glmer failed: %s' % (p, case, (se_ or so)[-300:])); continue
+            t = json.loads(dest.read_text(encoding='utf-8'))
+            ok = close(x['normalized']['mu'], t['mu']) and close(x['normalized']['mu2'], t['mu2'])
+            print('   [resolve] %s/%s: page mu %.10g mu2 %.10g | glmer tight (lme4 %s) mu %.10g mu2 %.10g -> %s' % (
+                p, case, x['normalized']['mu'], x['normalized']['mu2'], t['lme4'], t['mu'], t['mu2'], 'AGREE 1e-6' if ok else 'DIFFER'))
+            if not ok:
+                problems.append('%s/%s: page differs from glmer run to a tight tolerance' % (p, case))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--pages', nargs='+', required=True)
@@ -129,6 +161,7 @@ def main():
             else:
                 done.append({'page': p, 'case': c['case'], 'raw': {'result': {'error': 'R process failed: ' + (err or '')[-300:]}}})
         refs = {r['case']: r for r in done}
+        problems += extra_checks(p, page, a.out, a.rscript)
         print('\n== %s  (oracle: %s)' % (p, next((r.get('oracle') for r in done if r.get('oracle')), '?')))
         print('%-16s %-18s %-22s %-14s %s' % ('case', 'R decision', 'ledger decision', 'max|diff|', 'notes'))
         for x in page['results']:
