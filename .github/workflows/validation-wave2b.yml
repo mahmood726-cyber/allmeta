@@ -28,6 +28,8 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q libglpk-dev libicu-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev libpng-dev libjpeg-dev libtiff-dev
       - name: Install R packages
         run: |
+          # netmeta (through poth) depends on BigDataStatMeth, which needs the Bioconductor package Rhdf5lib
+          Rscript -e 'install.packages("BiocManager"); BiocManager::install("Rhdf5lib", ask = FALSE, update = FALSE)'
           Rscript -e 'install.packages(c("jsonlite", "metafor", "gsDesign", "rpact", "bayesmeta", "rappdirs", "netmeta")); for (p in c("jsonlite","metafor","gsDesign","rpact","bayesmeta","netmeta")) stopifnot(requireNamespace(p))'
           # the poth package is optional: if it cannot be installed the page is compared with the closed form only, and the run says so
           Rscript -e 'try(install.packages("poth", dependencies = c("Depends", "Imports"))); cat("poth installed:", requireNamespace("poth", quietly = TRUE), "\n")'
