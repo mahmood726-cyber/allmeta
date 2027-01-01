@@ -3,13 +3,16 @@
 // closed off-screen drawers still took Tab stops.
 import { test, expect } from '@playwright/test';
 
-const open = async (page) => { await page.goto('/nma-dose-response-app/index.html'); await page.waitForTimeout(1300); };
+const open = async (page) => {
+  await page.goto('/nma-dose-response-app/index.html');
+  // both startup dialogs appear on timers; wait for them so a slow machine cannot reorder the steps
+  await expect(page.locator('#quickstart-overlay')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#wizardOverlay.active')).toBeVisible({ timeout: 15_000 });
+};
 const dismiss = async (page) => { await page.keyboard.press('Escape'); await page.waitForTimeout(100); };
 
 test('startup guide takes focus, keeps Tab inside, and Escape closes it as well as the wizard', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#quickstart-overlay')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#wizardOverlay.active')).toBeVisible({ timeout: 15_000 });
   expect(await page.evaluate(() => document.getElementById('quickstart-overlay')?.contains(document.activeElement)), 'focus in guide').toBe(true);
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab');

@@ -1189,16 +1189,13 @@
       background: var(--panel);
       border-left: 1px solid var(--border);
       z-index: 9000;
-      transition: right 0.3s ease, visibility 0s linear 0.3s;
-      visibility: hidden; /* closed drawer: off-screen controls must not take Tab stops */
+      transition: right 0.3s ease;
       display: flex;
       flex-direction: column;
       box-shadow: -10px 0 40px rgba(0, 0, 0, 0.3);
     }
     .results-panel.open {
       right: 0;
-      visibility: visible;
-      transition-delay: 0s;
     }
     .results-header {
       padding: 20px;
@@ -1457,16 +1454,13 @@
       background: var(--panel);
       border-right: 1px solid var(--border);
       z-index: 9000;
-      transition: left 0.3s ease, visibility 0s linear 0.3s;
-      visibility: hidden; /* closed drawer: off-screen controls must not take Tab stops */
+      transition: left 0.3s ease;
       display: flex;
       flex-direction: column;
       box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
     }
     .examples-panel.open {
       left: 0;
-      visibility: visible;
-      transition-delay: 0s;
     }
     .examples-header {
       padding: 20px;
@@ -4163,7 +4157,8 @@
       document.getElementById('wizardOverlay').classList.add('active');
       wizardStep = 1;
       updateWizardStep();
-      document.querySelector('#wizardOverlay .wizard-step.active .wizard-option')?.focus();
+      // the startup guide sits above the wizard and keeps the focus while it is open
+      if (!document.getElementById('quickstart-overlay')) document.querySelector('#wizardOverlay .wizard-step.active .wizard-option')?.focus();
     }
 
     function closeWizard() {
@@ -4699,6 +4694,14 @@
     document.querySelectorAll('.wizard-option, .example-card[onclick]').forEach(function(el) {
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
+    });
+    // A closed drawer is parked off-screen: keep its controls out of the Tab order until it is opened.
+    ['examplesPanel', 'resultsPanel'].forEach(function(id) {
+      const drawer = document.getElementById(id);
+      if (!drawer) return;
+      const sync = function() { drawer.inert = !drawer.classList.contains('open'); };
+      sync();
+      new MutationObserver(sync).observe(drawer, { attributes: true, attributeFilter: ['class'] });
     });
     document.addEventListener('keydown', function(e) {
       const el = e.target;
