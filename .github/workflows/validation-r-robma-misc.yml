@@ -50,23 +50,29 @@ jobs:
       - name: RoBMA 5.0.0 per-model marginal likelihoods (bridge sampling)
         working-directory: validation/r-misc
         run: Rscript robma_r.R ${{ matrix.dataset }} robma_r.json 2>&1 | tee robma_r.log
-      - name: Compare with the page (shared/robma-psma.js)
-        if: always()
+      - name: Stage 1 result and models outside 3 x MCSE
+        id: flag
         working-directory: validation/r-misc
-        run: node robma_compare.cjs robma_r.json
-      - name: Diagnose the models that differ (more draws, more refits)
-        if: always() && matrix.dataset == 'B'
+        run: |
+          node robma_compare.cjs robma_r.json || true
+          echo "only=$(node robma_compare.cjs robma_r.json --flag | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Stage 2, refit only those models with 10 fits of 20000 draws (the stage-1 MCSE rests on 5 fits)
+        if: steps.flag.outputs.only != ''
         working-directory: validation/r-misc
         env:
           REPS: '10'
           SAMPLE: '20000'
-          ONLY: '0,0,3;0,0,6;1,1,PEESE'
-        run: Rscript robma_r.R B robma_diag.json 2>&1 | tee robma_diag.log
+          ONLY: ${{ steps.flag.outputs.only }}
+        run: Rscript robma_r.R ${{ matrix.dataset }} robma_refit.json 2>&1 | tee robma_refit.log
+      - name: Final comparison with the page (shared/robma-psma.js)
+        working-directory: validation/r-misc
+        run: node robma_compare.cjs robma_r.json robma_refit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: robma-${{ matrix.dataset }}-${{ github.sha }}
           path: validation/r-misc/robma_r.*
+            validation/r-misc/robma_refit.*
 
   misc:
     runs-on: ubuntu-latest
