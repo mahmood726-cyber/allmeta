@@ -32,8 +32,8 @@
     return {n,rho,p:global.AlmTail.p2t(t,n-2),method:'t approximation, two-sided, df='+ (n-2)};
   }
   function describe(r) {
-    const p=r.p===null ? 'unavailable' : r.p<.0001 ? r.p.toExponential(3) : r.p.toFixed(4);
-    return 'Spearman rho = '+(r.rho===null?'undefined':r.rho.toFixed(3))+', n = '+r.n+', p = '+p+
+    const p=r.p===null ? '= unavailable' : r.p<1e-6 ? '< 1e-6' : '= '+(r.p<.0001 ? r.p.toExponential(3) : r.p.toFixed(4));
+    return 'Spearman rho = '+(r.rho===null?'undefined':r.rho.toFixed(3))+', n = '+r.n+', p '+p+
       ' ('+r.method+'). '+(r.rho>0 && r.p!==null && r.p<.05 ? 'The association is consistent with a threshold effect. ' : 'This screen does not establish a threshold effect. ')+
       'This is a low-powered screen, not a test of the threshold.';
   }

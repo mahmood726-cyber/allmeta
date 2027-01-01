@@ -86,9 +86,9 @@
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
       // pi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2); null for k < 2 (Cochrane Handbook v6.5).
-      var p = global.AlmMaCore.pool(yi, vi, { method: "PM", knha: true, pi: true });
+      var p = global.AlmMaCore.pool(yi, vi, { method: "PM", knha: true, knhaFloor: true, pi: true });
       // HKSJ changes the univariate CI, not the model covariance used by the
-      // profile Wald test. Keep its inverse-precision SE (also when HKSJ SE=0).
+      // profile Wald test. Keep its inverse-precision SE independent of HKSJ.
       var waldSe = Math.sqrt(1 / vi.reduce((s, v) => s + 1 / (v + p.tau2), 0));
       return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length,
         waldSe: waldSe,

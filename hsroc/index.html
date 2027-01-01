@@ -283,6 +283,9 @@
           warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
+        if (tp + fn === 0 || fp + tn === 0) {
+          warnings.push("Line " + (i+1) + ": TP+FN and FP+TN must both be positive before continuity correction"); continue;
+        }
         // Continuity correction: +0.5 only if ANY cell is zero (advanced-stats.md)
         var zero = tp === 0 || fp === 0 || fn === 0 || tn === 0;
         var cc = zero ? 0.5 : 0;

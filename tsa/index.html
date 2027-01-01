@@ -285,13 +285,14 @@
       return { D: D, error: null };
     }
     function computeRIS(state) {
+      const alpha = Number(state.alpha);
+      if (!(alpha > 0 && alpha < 0.5)) return null;
       const manual = parseFloat(state.risManual);
       const D = readDiversity(state).D;
       if (!Number.isFinite(D)) return null;
       if (state.risMode === "manual") {
         return isFinite(manual) && manual > 0 ? manual * D : null;
       }
-      const alpha = parseFloat(state.alpha);
       const power = parseFloat(state.power);
       const delta = parseFloat(state.delta);
       if (!(alpha > 0 && alpha < 0.5) || !(power >= 0.5 && power < 1) || !(delta > 0)) return null;
@@ -361,7 +362,6 @@
       let bLooks;
       try { bLooks = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
       catch (e) { bLooks = series.map(() => NaN); }   // reported by render(); plot the data without a boundary
-      for (let i = 1; i < bLooks.length; i++) if (!isFinite(bLooks[i])) bLooks[i] = bLooks[i - 1];   // t >= 1: final boundary
 
       const parts = [];
       parts.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -381,7 +381,7 @@
 
       // Lan-DeMets O'Brien-Fleming-type boundaries, defined at each look (trial); capped for display
       const boundPts = [];
-      series.forEach((s, i) => { if (!(bLooks[i] > 0)) return; const zb = Math.min(bLooks[i], zMax + 1); boundPts.push({info: s.cumInfo, zUp: zb, zLo: -zb}); });
+      series.forEach((s, i) => { if (!(bLooks[i] > 0) || !isFinite(bLooks[i])) return; const zb = Math.min(bLooks[i], zMax + 1); boundPts.push({info: s.cumInfo, zUp: zb, zLo: -zb}); });
       if (boundPts.length) {
         const pUp = boundPts.map(p => x(p.info)+","+y(p.zUp)).join(" ");
         const pLo = boundPts.map(p => x(p.info)+","+y(p.zLo)).join(" ");
@@ -448,11 +448,11 @@
       const model = modelOf(state);
       const series = cumulative(parsed.studies, model);
       const ris = analysisRIS(state, series);
-      const alpha = parseFloat(state.alpha) || 0.05;
+      const alpha = Number(state.alpha);
 
       // Stats
       const parts = [];
-      let boundaryError = null, boundaryShown = false;
+      let boundaryError = null;
       parts.push(statCard("k", String(parsed.studies.length)));
       if (ris != null) {
         parts.push(statCard(model === "DL" ? "DARIS = RIS/(1−D²)" : "RIS", fmt(ris, 1)));
@@ -476,21 +476,20 @@
 
           rState.model = model;
           if (model === "DL") Object.assign(rState.page, { tau2: cur.tau2, D2: cur.D2 });
-          // Boundary at the current look; once the information has passed the RIS (t >= 1) all alpha is spent, and
-          // later looks are compared with the final boundary (the boundary of the first look with t >= 1).
+          // The first look at t >= 1 spends all alpha; subsequent looks have no monitoring boundary.
           let bAll = null;
           try { bAll = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
           catch (e) { boundaryError = "Monitoring boundary not computed: " + e.message + "."; }
           if (bAll) {
-          let bnd = bAll[bAll.length - 1];
-          for (let i = bAll.length - 1; !isFinite(bnd) && i > 0; i--) bnd = bAll[i - 1];
-          parts.push(statCard("OF boundary (now)", "±" + fmt(bnd, 2)));
-          const crossed = Math.abs(cur.z) > bnd ? "Yes" : "No";
-          parts.push(statCard("Crossed?", crossed));
+          const exhausted = series.slice(0, -1).some(s => s.cumInfo >= ris);
+          const bnd = exhausted ? Infinity : bAll[bAll.length - 1];
+          if (exhausted) boundaryError = "Monitoring alpha is exhausted: the first look at or beyond the RIS ended monitoring; later looks are not evaluated for a new crossing.";
+          parts.push(statCard("OF boundary (now)", isFinite(bnd) ? "±" + fmt(bnd, 2) : "Not available"));
+          const crossed = !isFinite(bnd) ? "Not evaluated" : Math.abs(cur.z) > bnd ? "Yes" : "No";
+          parts.push(statCard("Crossed?", crossed + "<br><small>" + crossingCaution(parsed.studies, model) + "</small>"));
           // TSA-adjusted confidence interval (TSA program; RTSA inference()): estimate +/- the monitoring
           // boundary at the current look times the SE, on the analysis scale like the naive interval above.
           if (isFinite(bnd)) parts.push(statCard("TSA-adjusted CI", "[" + fmt(cur.cumMu - bnd * cur.cumSE, 3) + ", " + fmt(cur.cumMu + bnd * cur.cumSE, 3) + "]"));
-          boundaryShown = true;
           if (isFinite(bnd)) Object.assign(rState.page, { bnd: bnd, crossed: Math.abs(cur.z) > bnd,
             tlo: cur.cumMu - bnd * cur.cumSE, thi: cur.cumMu + bnd * cur.cumSE });
           }
@@ -500,8 +499,8 @@
 
       // Warnings
       const extras = [];
-      if (boundaryShown) { const c = crossingCaution(parsed.studies, model); extras.push(c.charAt(0).toUpperCase() + c.slice(1)); }
       const dError = model === "FE" ? readDiversity(state).error : null;
+      if (!(alpha > 0 && alpha < 0.5)) extras.push("Invalid alpha: enter a number greater than 0 and less than 0.5.");
       if (dError) extras.push(dError);
       else if (ris == null && state.risMode !== "manual" && parseFloat(state.delta) <= 0)
         extras.push("Target effect δ must be above 0: it is the size of the effect, and the test is two-sided. For a benefit such as a log odds ratio of -0.29 enter 0.29.");
@@ -560,7 +559,7 @@
       const series = cumulative(parsed.studies, modelOf(state));
       const ris = analysisRIS(state, series);
       if (!parsed.studies.length || ris == null) return null;
-      const alpha = parseFloat(state.alpha) || 0.05;
+      const alpha = Number(state.alpha);
       return { state, svg: buildSvg(state, parsed.studies, series, ris, alpha) };
     }
     function onDownloadSvg() {
