@@ -452,7 +452,7 @@
 
       // Stats
       const parts = [];
-      let boundaryError = null;
+      let boundaryError = null, boundaryShown = false;
       parts.push(statCard("k", String(parsed.studies.length)));
       if (ris != null) {
         parts.push(statCard(model === "DL" ? "DARIS = RIS/(1−D²)" : "RIS", fmt(ris, 1)));
@@ -486,10 +486,11 @@
           for (let i = bAll.length - 1; !isFinite(bnd) && i > 0; i--) bnd = bAll[i - 1];
           parts.push(statCard("OF boundary (now)", "±" + fmt(bnd, 2)));
           const crossed = Math.abs(cur.z) > bnd ? "Yes" : "No";
-          parts.push(statCard("Crossed?", crossed + "<br><small>" + crossingCaution(parsed.studies, model) + "</small>"));
+          parts.push(statCard("Crossed?", crossed));
           // TSA-adjusted confidence interval (TSA program; RTSA inference()): estimate +/- the monitoring
           // boundary at the current look times the SE, on the analysis scale like the naive interval above.
           if (isFinite(bnd)) parts.push(statCard("TSA-adjusted CI", "[" + fmt(cur.cumMu - bnd * cur.cumSE, 3) + ", " + fmt(cur.cumMu + bnd * cur.cumSE, 3) + "]"));
+          boundaryShown = true;
           if (isFinite(bnd)) Object.assign(rState.page, { bnd: bnd, crossed: Math.abs(cur.z) > bnd,
             tlo: cur.cumMu - bnd * cur.cumSE, thi: cur.cumMu + bnd * cur.cumSE });
           }
@@ -499,6 +500,7 @@
 
       // Warnings
       const extras = [];
+      if (boundaryShown) { const c = crossingCaution(parsed.studies, model); extras.push(c.charAt(0).toUpperCase() + c.slice(1)); }
       const dError = model === "FE" ? readDiversity(state).error : null;
       if (dError) extras.push(dError);
       else if (ris == null && state.risMode !== "manual" && parseFloat(state.delta) <= 0)

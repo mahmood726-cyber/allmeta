@@ -510,7 +510,7 @@
       }
       if (tf && studies.length < 10) parts.push(statCard("Trim-and-fill caution", "Unreliable with fewer than 10 studies; imputed studies do not establish or remove publication bias."));
       if (lfk && studies.length >= 5 && studies.length < 10) parts.push(statCard("LFK caution", "Interpret cautiously with fewer than 10 studies."));
-      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + (studies.length < 5 ? "verdict withheld: k&lt;5" : lfk.interpretation) + ")"
+      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + (studies.length < 5 ? "verdict withheld: k<5" : lfk.interpretation) + ")"
         + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
       // Tied effects with different SEs: the trim-and-fill result can depend on the order of those rows (as in

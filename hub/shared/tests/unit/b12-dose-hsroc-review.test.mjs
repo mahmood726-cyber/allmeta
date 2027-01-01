@@ -155,7 +155,7 @@ test('dose-response-ma: a typed covariate value (0 included) is used and named; 
 // ---------------------------------------------------------------- hsroc
 const ZERO = 'A,20,0,5,60\nB,30,4,6,80\nC,45,9,5,90\nD,18,3,9,50\nE,60,12,8,120';
 function hsroc(data) {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js', 'shared/upper-tail.js', 'shared/threshold-screen.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data, title: 't' });
   return { r: p.ctx.__almResults(), table: text(p.el('per-study-wrap').innerHTML) };
 }
@@ -183,7 +183,7 @@ test('hsroc: without a zero cell nothing is corrected; the k = 3 fallback still 
 });
 
 test('hsroc: SROC study points use the same correction as the table (every study once any cell is zero)', () => {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js', 'shared/upper-tail.js', 'shared/threshold-screen.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data: ZERO, title: 't' });
   const tips = [...p.el('sroc-host').innerHTML.matchAll(/<title>([^<]*): Se=([\d.]+)%, Sp=([\d.]+)%<\/title>/g)].map(m => [m[1], +m[2], +m[3]]).filter(t => !t[0].startsWith("Summary"));
   assert.equal(tips.length, 5);
