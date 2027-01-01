@@ -23,3 +23,19 @@ test('a decimal comma with three decimals is a decimal in a semicolon file, and 
 test('blanks around a study name do not split the study in two', () => {
   assert.deepEqual(Array.from(c.parseDelimited('study,y\nA ,1\nA,2').data, r => r.study), ['A', 'A']);
 });
+test('a fraction typed into the percent baseline-risk box gets a scale note; a percent does not', () => {
+  const c3 = vm.createContext({});
+  const i = text.indexOf('function ipdRiskReadPercent(');
+  vm.runInContext(text.slice(i, text.indexOf('function runRiskPrediction(', i)), c3);
+  assert.match(c3.ipdRiskScaleNote('0.45'), /read as 0\.45%.*type 45\./);
+  assert.equal(c3.ipdRiskScaleNote('45'), '');
+  assert.equal(c3.ipdRiskScaleNote('1'), '');
+  assert.equal(c3.ipdRiskScaleNote(''), '');
+});
+test('the CSV exports keep ten significant digits of Effect and SE', () => {
+  assert.equal((text.match(/FixedOrBlank\(s\.(effect|se), 'full'\)/gi) || []).length, 4);
+  assert.equal((text.match(/digits === 'full' \? String\(Number\(num\.toPrecision\(10\)\)\)/g) || []).length, 2);
+  const f = (d, n) => (d === 'full' ? String(Number(n.toPrecision(10))) : n.toFixed(d));
+  assert.equal(f('full', 0.00123456789), '0.00123456789');
+  assert.equal(f('full', -0.6931471805599453), '-0.6931471806');
+});
