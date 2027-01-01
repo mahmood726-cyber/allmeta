@@ -1,9 +1,11 @@
 # E-value reference: EValue package on synthetic inputs. Writes evalue_r.json (inputs and R results).
 suppressPackageStartupMessages({library(EValue); library(jsonlite)})
 cat("R", as.character(getRversion()), "EValue", as.character(packageVersion("EValue")), "\n")
-unwrap <- function(m) { if (!is.matrix(m)) { cat("non-matrix result, class", class(m), "names", names(m), "\n"); m <- if (!is.null(m$results_matrix)) m$results_matrix else m[[1]] }; m }
-pt <- function(m) as.numeric(unwrap(m)["E-values", "point"])
-ci <- function(m) { m <- unwrap(m); v <- as.numeric(m["E-values", c("lower", "upper")]); v <- v[!is.na(v)]; if (length(v)) v[1] else NA_real_ }
+pt <- function(m) if (is.matrix(m)) as.numeric(m["E-values", "point"]) else as.numeric(m$est.Evalue)
+ci <- function(m) {
+  v <- if (is.matrix(m)) as.numeric(m["E-values", c("lower", "upper")]) else as.numeric(c(if (!is.null(m$lower.Evalue)) m$lower.Evalue else NA, if (!is.null(m$upper.Evalue)) m$upper.Evalue else NA))
+  v <- v[!is.na(v)]; if (length(v)) v[1] else NA_real_
+}
 cases <- list()
 add <- function(...) cases[[length(cases) + 1]] <<- list(...)
 for (a in list(c(2, 1.5, 2.7), c(0.6, 0.4, 0.9), c(1.3, 0.9, 1.9), c(3.9, 1.8, 8.7), c(0.25, 0.1, 0.55), c(1.02, 0.98, 1.06))) {
