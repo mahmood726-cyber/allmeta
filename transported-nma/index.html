@@ -310,7 +310,7 @@
         var dc = s.delta > 0.005 ? "up" : (s.delta < -0.005 ? "down" : "");
         rh += "<tr><td>" + esc(s.treatment) + "</td><td>" + fmt(s.source) + "</td><td>" + fmt(s.target) + '</td><td class="' + dc + '">' + (fmt(s.delta) === "-0.000" || s.delta >= 0 ? "+" + fmt(Math.abs(s.delta)) : fmt(s.delta)) + "</td></tr>";
       });
-      rh += "</tbody></table><p class=\"hint\">P-score 1 = best, 0 = worst, for the chosen direction. Δ = target − source; a large Δ means the ranking is population-sensitive.</p>";
+      rh += "</tbody></table><p class=\"hint\">P-score 1 = best, 0 = worst, with " + ($("f-higher").checked ? "higher effects better" : "lower effects better") + " (the \u201chigher effect = better\u201d box). Δ = target − source; a large Δ means the ranking is population-sensitive.</p>";
       $("ranks").innerHTML = rh; $("rank-panel").hidden = false;
 
       // transported league vs reference
