@@ -4,8 +4,11 @@
 // different answer when every effect changes sign. The page's card is two-sided, so the
 // mirrored data must give the mirrored result. Class P1 (units) on ordinary scales
 // (c = 1e-3 .. 1e6); smaller units are the subject of draft PR #1773.
-// Reference: exact mathematics (sign and scale symmetry); c = 1 values read from the
-// page in Chromium (unadjusted 0.194741, adjusted 0.169407, change 13.0088%).
+// Reference: exact mathematics (sign and scale symmetry). Round 3 (2027-01-01): the step
+// card was a heuristic (0.169407 here); it is now the fixed-weight maximum likelihood fit,
+// so the c = 1 value is pinned to R: metafor 4.8-0 selmodel(rma(Y, V, method="ML"),
+// type="stepfun", alternative="two.sided", steps=c(.05,.10,1), delta=c(1,.75,.6))
+// gives mu 0.172418603101027, se 0.0397644748012473 (unadjusted ML 0.194740680343012).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,7 +58,9 @@ test('P6: mirrored effects give the mirrored step and beta results', () => {
 
 test('P1: step card is the same for units 1e-3 to 1e6', () => {
   const ref = P.selectionModel(Y, V, 'step');
-  close(ref.adjusted.theta, 0.169407, 5e-6, 'page value');
+  close(ref.adjusted.theta, 0.172418603101027, 5e-6, 'metafor selmodel value');
+  close(ref.adjusted.se, 0.0397644748012473, 5e-5, 'metafor selmodel se');
+  close(ref.unadjusted.theta, 0.194740680343012, 1e-9, 'metafor ML value');
   for (const c of [1e-3, 0.1, 10, 1e3, 1e6]) {
     const s = P.selectionModel(Y.map((y) => y * c), V.map((v) => v * c * c), 'step');
     close(s.adjusted.theta / c, ref.adjusted.theta, 1e-9, `adjusted/c at c=${c}`);
