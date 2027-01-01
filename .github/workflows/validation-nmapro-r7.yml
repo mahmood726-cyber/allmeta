@@ -20,7 +20,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jags libglpk-dev libcurl4-openssl-dev libssl-dev libxml2-dev libgmp-dev
       - name: R packages
         run: |
-          Rscript -e 'install.packages(c("jsonlite", "netmeta", "metafor", "coda", "flexsurv", "remotes"))'
+          Rscript -e 'install.packages(c("jsonlite", "metafor", "coda", "flexsurv", "remotes", "meta"))'
+          # current netmeta imports BigDataStatMeth (Bioconductor Rhdf5lib, not installable here); 3.7-0 is the version the repo's other R checks use
+          Rscript -e 'remotes::install_version("netmeta", version = "3.7-0", upgrade = "never")'
           # the runner's apt JAGS is 4.3.x; rjags >= 4-17 needs JAGS 5, so use the last rjags that builds against 4.3
           Rscript -e 'remotes::install_version("rjags", version = "4-16", upgrade = "never")'
           Rscript -e 'install.packages("gemtc")'
