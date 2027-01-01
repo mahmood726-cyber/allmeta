@@ -56,8 +56,11 @@ def _vals(cfg, method):
 
 
 @pytest.mark.parametrize("cid", sorted(RTSA))
-def test_pooled_variance_option_equals_rtsa_ris(cid):
+def test_pooled_variance_option_uses_rtsa_formula_with_whole_arms(cid):
     cfg, (nf, nri2, nrd2) = RTSA[cid]
+    # Preserve the RTSA reference; round its total to two equal whole arms.
+    nf = 2 * math.ceil(nf / 2)
+    nri2, nrd2 = math.ceil(nf / (1 - cfg[4])), math.ceil(nf / (1 - cfg[5]))
     totals, last = _totals(_vals(cfg, "pooled"))
     assert totals == [nf, nri2, nrd2], (cid, totals)
     assert last["ris_total_n"] == nrd2
@@ -71,7 +74,7 @@ def test_default_is_still_the_documented_arcsine_formula(cid):
     za = 1.959963984540054 if alpha == 0.05 else None
     zb = {0.8: 0.8416212335729143, 0.9: 1.2815515655446004}[power]
     h = abs(2 * math.asin(math.sqrt(p0 * (1 - rrr))) - 2 * math.asin(math.sqrt(p0)))
-    total = math.ceil((za + zb) ** 2 / h ** 2 * 2 * 2)
+    total = 2 * math.ceil((za + zb) ** 2 / h ** 2 * 2)
     want = [total, math.ceil(total / (1 - i2)), math.ceil(total / (1 - d2))]
     for method in (None, "arcsine"):
         totals, last = _totals(_vals(cfg, method))

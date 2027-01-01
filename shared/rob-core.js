@@ -13,7 +13,7 @@
  * (Higgins & Green; Sterne 2019 for RoB 2) — NOT fitted to any benchmark
  * labels. This makes the benchmark a held-out, zero-shot evaluation.
  *
- * No dependencies. ASCII only. Deterministic (no Date/Math.random).
+ * Uses rob2-check.js for the D1 decision algorithm. Deterministic (no Date/Math.random).
  */
 (function (root) {
   "use strict";
@@ -293,13 +293,10 @@
         "1.3": "Did baseline differences suggest a problem with randomization?",
       },
       judge: function (a) {
-        var yy = function (v) { return v === "Y" || v === "PY"; }, nn = function (v) { return v === "N" || v === "PN"; };
-        // Sterne 2019 D1 algorithm: adequate sequence + concealment, with no
-        // evidence of a baseline problem (N/PN/NI on 1.3), -> Low. Only a
-        // positive baseline-imbalance signal (Y/PY on 1.3) blocks Low.
-        if (yy(a["1.1"]) && yy(a["1.2"]) && !yy(a["1.3"])) return "low";
-        if (nn(a["1.1"]) || nn(a["1.2"]) || yy(a["1.3"])) return "high";
-        return "some";
+        var check = root.AlmRoB2Check;
+        if (!check && typeof module !== "undefined" && module.exports) check = require("./rob2-check.js");
+        if (!check) throw new Error("RoB 2 decision algorithm is not loaded.");
+        return check.derive("D1", a).judgement;
       } },
     { id: "D2", name: "Deviations from intended interventions", q: ["2.1", "2.2", "2.6"],
       questions: {

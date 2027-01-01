@@ -309,11 +309,47 @@
     var XtViX = matmul(XtVi, X);              // K×K
     var inv = invert(XtViX);
     if (!inv) return null;
-    var yCol = y.map(function (v) { return [v]; });
+    // Centre on a spanning tree of observed contrasts before multiplying by
+    // precision weights. An exact fit then has a zero right-hand side even
+    // when effects are much larger than their SEs. X is an incidence matrix.
+    var offset = new Array(X[0].length).fill(null), remaining = offset.length;
+    while (remaining) {
+      var progress = false;
+      for (var i = 0; i < X.length; i++) {
+        var unknown = -1, count = 0, value = y[i];
+        for (var j = 0; j < offset.length; j++) if (X[i][j]) {
+          if (offset[j] === null) { unknown = j; count++; }
+          else value -= X[i][j] * offset[j];
+        }
+        if (count === 1) {
+          offset[unknown] = finite(value / X[i][unknown], "GLS centring");
+          remaining--; progress = true;
+        }
+      }
+      // Other callers use general design matrices. Any offset is valid;
+      // leave coordinates not determined by these rows uncentred.
+      if (!progress) { offset = offset.map(function (v) { return v === null ? 0 : v; }); break; }
+    }
+    var yCol = y.map(function (v, i) {
+      var fitted = 0;
+      for (var j = 0; j < offset.length; j++) fitted += X[i][j] * offset[j];
+      return [finite(v - fitted, "centred GLS effect")];
+    });
     var XtViy = matmul(XtVi, yCol);           // K×1
     var dCol = matmul(inv, XtViy);            // K×1
-    var d = dCol.map(function (r) { return r[0]; });
-    return { d: d, cov: inv, Vinv: Vinv, XtViX: XtViX };
+    var d = dCol.map(function (r, j) {
+      var value = finite(offset[j] + r[0], "GLS effect");
+      // Do not silently round away a correction material relative to its SE.
+      if (Math.abs((value - offset[j]) - r[0]) > 1e-6 * Math.sqrt(inv[j][j]))
+        throw numericalRange("numerically unresolved contrast; insufficient precision after centring");
+      return value;
+    });
+    var residual = yCol.map(function (r, i) {
+      var v = r[0];
+      for (var j = 0; j < dCol.length; j++) v -= X[i][j] * dCol[j][0];
+      return finite(v, "GLS residual");
+    });
+    return { d: d, residual: residual, cov: inv, Vinv: Vinv, XtViX: XtViX };
   }
 
   // Generalised DerSimonian-Laird τ² for a variance component with a known
@@ -332,11 +368,7 @@
     var W = feFit.Vinv;                        // N×N
     var N = X.length, K = X[0].length, i, j;
     // residual
-    var resid = new Array(N);
-    for (i = 0; i < N; i++) {
-      var yhat = 0; for (var k = 0; k < K; k++) yhat += X[i][k] * feFit.d[k];
-      resid[i] = finite(y[i] - yhat, "GLS residual");
-    }
+    var resid = feFit.residual;
     // Q = residᵀ W resid
     var Q = extraQ == null ? 0 : finite(extraQ, "multi-arm residual Q");
     for (var a = 0; a < N; a++) { var wr = 0; for (var b = 0; b < N; b++) wr += W[a][b] * resid[b]; Q = finite(Q + resid[a] * wr, "residual Q"); }
