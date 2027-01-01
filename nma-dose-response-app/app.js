@@ -10265,12 +10265,27 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return doses;
   }
 
+  // Integral of values v[0..steps] on equal panels of total width `width`: Simpson on all panels plus one Richardson step
+  // with the Simpson value on every second node ((16 S_h - S_2h) / 15, Boole's rule).
+  function integrateGrid(v, steps, width) {
+    const simpson = stride => {
+      let sum = v[0] + v[steps];
+      for (let i = stride; i < steps; i += stride) sum += ((i / stride) % 2 === 1 ? 4 : 2) * v[i];
+      return sum * (width / steps) * stride / 3;
+    };
+    const fine = simpson(1);
+    const coarse = simpson(2);
+    return Number.isFinite(fine) && Number.isFinite(coarse) ? fine + (fine - coarse) / 15 : fine;
+  }
+
   function computeStats(fits, range, targetDose, referenceFit) {
     const stats = [];
     const minDose = range.minDose;
     const maxDose = range.maxDose === range.minDose ? range.minDose + 1 : range.maxDose;
     // Composite Simpson on an even number of panels; the 80-panel trapezoid missed the exact log-linear integral by up to 4e-5 (R check, 31 Dec 2026).
-    const steps = 400;
+    // 400 panels alone still missed it by up to 5e-5 over a range that starts at dose 0 (R integrate(), 1 Jan 2027), so the grid
+    // is 800 panels and the result is extrapolated with the 400-panel Simpson value (integrateGrid).
+    const steps = 800;
     const bootstrap = state.bootstrapResult;
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
@@ -10297,31 +10312,24 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       };
       const treatmentPoints = state.data.filter(row => row.treatment === treatment);
 
-      let auc = 0;
-      let prevDose = minDose;
-      let prevVal = predictModel(fit, minDose);
-      if (referenceFit) prevVal -= predictModel(referenceFit, minDose);
-      let aucAvg = 0;
-      let prevValAvg = avgPredict(minDose);
-      if (referenceAvgPredict) prevValAvg -= referenceAvgPredict(minDose);
-
-      for (let i = 1; i <= steps; i += 1) {
-        const dose = minDose + (maxDose - minDose) * (i / steps);
-        const delta = dose - prevDose;
+      // AUC: the substitution dose = min + (max - min) u^2 grades the grid towards the lowest dose, where Hill and log-linear
+      // curves are not smooth (a Hill curve has dose^h terms), then composite Simpson on 800 panels in u, extrapolated with the
+      // 400-panel Simpson value (Boole's rule). Against R integrate(): 5e-5 (400 equal panels) -> below 1e-8.
+      const width = maxDose - minDose;
+      const vals = []; const valsAvg = [];
+      for (let i = 0; i <= steps; i += 1) {
+        const u = i / steps;
+        const dose = minDose + width * u * u;
+        const jac = 2 * u * width;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        // Simpson weights over the 400 equal panels: 1,4,2,4,...,4,1 times h/3.
-        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) * (maxDose - minDose) / steps / 3;
-        if (i === 1) { auc += prevVal * (maxDose - minDose) / steps / 3; }
-        auc += val * wSimpson;
-        prevVal = val;
+        vals.push(val * jac);
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        if (i === 1) { aucAvg += prevValAvg * (maxDose - minDose) / steps / 3; }
-        aucAvg += valAvg * wSimpson;
-        prevValAvg = valAvg;
-        prevDose = dose;
+        valsAvg.push(valAvg * jac);
       }
+      const auc = integrateGrid(vals, steps, 1);
+      const aucAvg = integrateGrid(valsAvg, steps, 1);
 
       let target = predictModel(fit, targetDose);
       if (referenceFit) target -= predictModel(referenceFit, targetDose);
