@@ -77,9 +77,10 @@ test('Q5 banner: Q = 6.6 on 1 df is yellow, p=0.010 (R 0.0102; Wilson-Hilferty 0
   const b = banner(6.6, 2);
   assert.ok(/\byellow\b/.test(b.cls) && b.html.includes('p=0.010'), b.cls + ' | ' + b.html);
 });
-test('Q6 control: one study (0 df) keeps the earlier p = 1 and the banner never reads NaN', () => {
+test('Q6 control: one study cannot establish consistency or support borrowing', () => {
   const b = banner(0, 1);
-  assert.ok(b.html.includes('Cochran Q p=1.000') && !/NaN/.test(b.html), b.html);
+  assert.ok(b.html.includes('Only one historical study.') && b.html.includes('cannot support borrowing'), b.html);
+  assert.ok(!/NaN|Cochran Q p=/.test(b.html), b.html);
 });
 console.log(passed + '/' + total + ' passed');
 process.exitCode = passed === total ? 0 : 1;
