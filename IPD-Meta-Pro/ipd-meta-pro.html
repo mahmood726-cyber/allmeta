@@ -2433,7 +2433,7 @@ cat("This static copy does not compare anything with the page's results.
                         <ul style="color: var(--text-secondary); padding-left: 1.5rem; margin: 0; font-size: 0.85rem;">
                             <li><strong>REML:</strong> Fisher scoring algorithm (Viechtbauer 2005)</li>
                             <li><strong>HKSJ:</strong> t-distribution with k-1 df (Hartung &amp; Knapp 2001); the adjusted SE is never smaller than the unadjusted one (scale factor max(1, q)), which is metafor <code>test = "adhoc"</code>, not <code>test = "knha"</code></li>
-                            <li><strong>Prediction interval of the main analysis:</strong> t-distribution with k-1 df (Cochrane Handbook, version 6.5); Riley et al. (2011) used k-2 df</li>
+                            <li><strong>Prediction interval of the main analysis:</strong> t-distribution with k-1 df (Cochrane Handbook, version 6.5). The Enhanced prediction-interval panel uses t with max(1, k-2) df; the HKSJ prediction interval in the advanced-methods module uses t with k-2 df (Riley et al. 2011).</li>
                         </ul>
                     </div>
                     <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
@@ -69310,9 +69310,9 @@ const MATHEMATICAL_FORMULAE = {
 
         title: "Prediction Interval",
 
-        formula: "\\hat{\\theta} \\pm t_{k-2, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
+        formula: "\\hat{\\theta} \\pm t_{k-1, 1-\\alpha/2} \\sqrt{\\hat{\\tau}^2 + SE(\\hat{\\theta})^2}",
 
-        where: "t = critical value from t-distribution with k-2 df",
+        where: "t = critical value from t-distribution with k-1 df (main analysis; the Enhanced panel uses max(1, k-2) df and the advanced-methods HKSJ prediction interval uses k-2 df, Riley et al. 2011)",
 
         citation: "Riley RD, Higgins JPT, Deeks JJ. Interpretation of random effects meta-analyses. BMJ. 2011;342:d549."
 
