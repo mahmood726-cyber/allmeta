@@ -6,7 +6,7 @@ const OB = require(path.resolve(__dirname, '../../../copas/copas-orbbound.js'));
 const out = {};
 for (const c of require('./cases.json')) for (const mt of ['REML', 'DL']) {
   const sv = OB.pools(c.TE, c.seTE, mt);
-  const fit = CC.copas({ TE: c.TE, seTE: c.seTE, TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau, ngrid: 10, sign_rsb: 0.5, level_ma: 0.95 });
+  const fit = CC.copas({ TE: c.TE, seTE: c.seTE, TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau, ngrid: 10, sign_rsb: 0.1, level_ma: 0.95 });
   const o = { TE_random: sv.TE_random, seTE_random: sv.seTE_random, tau: sv.tau };
   if (fit.refused) { o.refused = true; out[c.name + '|' + mt] = o; continue; }
   fit.gamma0.forEach((v, i) => { o['gamma0_' + i] = v; });
