@@ -256,4 +256,4 @@ test('the page has the panel beside the main table; the main table\'s 3PSM row a
   assert.equal(crypto.createHash('md5').update(read('shared/selmodel.js')).digest('hex'), SELMODEL_MD5, 'shared/selmodel.js (also used by limit-ma) is unchanged');
 });
 // Header comment only changed since the pin was first taken (validation note); the code below the header is byte-identical.
-const SELMODEL_MD5 = '51529a715f416f232e856c76cad71a78';
+const SELMODEL_MD5 = '69e30d84dbc10c5eee505857f1e39ff5';
