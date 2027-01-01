@@ -310,7 +310,7 @@
       var share = S.analyse(c.y, c.se, { c: inp.cut.c, level: o.level, tail: inp.cut.tail });
       $("share").innerHTML = sharePanel(share, inp.cut, o);
       var w = c.se.map(function (s) { return 1 / (s * s); }), sw = w.reduce(function (a, b) { return a + b; }, 0), z = 1.959963984540054;
-      $("studies").innerHTML = K.table("Studies as entered (fixed-effect weights)", ["Study", "Effect", "Standard error", "95% interval", "Weight"],
+      $("studies").innerHTML = K.table(o.exp ? "Studies (effects and intervals exponentiated; fixed-effect weights)" : "Studies as entered (fixed-effect weights)", ["Study", "Effect", o.exp ? "Standard error (analysis scale)" : "Standard error", "95% interval", "Weight"],
         inp.studies.map(function (s, i) { return [s.label, K.fmt(f(s.y), 4), K.fmt(s.se, 4), interval(f, s.y - z * s.se, s.y + z * s.se), (100 * w[i] / sw).toFixed(1) + "%"]; }), { id: "tbl-studies" });
       last = { studies: inp.studies, opts: o, results: c.res, errors: c.errs, convergence: c.conv, convergenceDiffers: differ, share: share };
       window.__almPima = last;
