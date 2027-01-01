@@ -10,6 +10,7 @@ res <- list()
 for (cs in inp$cases) {
   if (is.null(cs$bayes) || !is.null(cs$error)) next
   st <- settings[[cs$name]]; set.seed(st$seed)
+  res[[cs$name]] <- tryCatch({
   d <- read.csv(text = cs$csv, stringsAsFactors = FALSE)
   pg <- cs$page
   scale <- rep(1, nrow(d))
@@ -18,7 +19,7 @@ for (cs in inp$cases) {
   }
   df <- data.frame(studyID = d$study, agent = d$treatment, dose = d$dose / scale, y = d$effect, se = d$se)
   net <- mbnma.network(df)
-  fun <- switch(cs$bayes, loglin = dloglin(), emax = demax(emax = "rel", ed50 = "rel"), hill = dhill(emax = "rel", ed50 = "rel", hill = "rel"))
+  fun <- switch(cs$bayes, loglin = dloglin(), emax = demax(emax = "rel", ed50 = "rel"), hill = demax(emax = "rel", ed50 = "rel", hill = "rel"))
   t0 <- Sys.time()
   fit <- mbnma.run(net, fun = fun, method = "common", n.iter = st$iter, n.burnin = st$iter %/% 2, n.thin = 2, n.chains = N_CHAIN)
   cat(sprintf("== %s: MBNMAdose %s, R %s, JAGS chains=%d iter=%d burnin=%d thin=2 seed(set.seed)=%d, %.0fs\n", cs$name, as.character(packageVersion("MBNMAdose")), R.version.string, N_CHAIN, st$iter, st$iter %/% 2, st$seed, as.numeric(difftime(Sys.time(), t0, units = "secs"))))
@@ -48,6 +49,7 @@ for (cs in inp$cases) {
   A <- setdiff(agents, "Placebo"); M <- sapply(A, function(ag) as.vector(draws_eff[[ag]])); ranks <- t(apply(-M, 1, base::rank))
   rp <- sapply(seq_along(A), function(j) tabulate(ranks[, j], length(A)) / nrow(M)); colnames(rp) <- A
   sucra <- colSums((length(A) - row(rp)) * rp) / (length(A) - 1)
-  res[[cs$name]] <- list(rows = rows, chains = N_CHAIN, iter = st$iter, seed = st$seed, rankProb = as.data.frame(rp), sucra = as.list(sucra), package = as.character(packageVersion("MBNMAdose")))
+  list(rows = rows, chains = N_CHAIN, iter = st$iter, seed = st$seed, rankProb = as.data.frame(rp), sucra = as.list(sucra), package = as.character(packageVersion("MBNMAdose")))
+  }, error = function(e) { cat("ERROR", cs$name, conditionMessage(e), "\n"); list(error = conditionMessage(e)) })
 }
 write_json(res, a[2], auto_unbox = TRUE, digits = NA, na = "string")

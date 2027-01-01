@@ -75,7 +75,7 @@ for c in (cases['cases'] if MODE == 'det' else []):
 
 # page vs MBNMAdose
 for nm, b in bayes.items():
-    worst = 0; n = 0
+    if 'error' in b: rec('bayes/' + nm, f'bayes/{nm}/run', False, f'MBNMAdose run failed: {b["error"]}'); continue
     for r in b['rows']:
         tol = 3 * r['mcse']; d = abs(r['post_mean'] - r['page'])
         rec('bayes/' + nm, f'bayes/{nm}/{r["agent"]}@{r["dose"]:g}', d <= tol,

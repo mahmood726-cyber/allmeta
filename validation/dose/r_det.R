@@ -13,6 +13,8 @@ for (cs in inp$cases) {
     d2 <- data.frame(id = d$study, dose = d$dose, y = ifelse(d$dose == 0, 0, d$effect - ref), sd = d$se * 10, n = 100)
     d2$lg <- log1p(d2$dose / sh)
     m <- dosresmeta(formula = y ~ lg, id = id, sd = sd, n = n, covariance = "md", method = "fixed", data = d2)
+    cat("dosresmeta object components:", paste(names(m), collapse = " "), "\n"); cat("first study data:\n"); print(d2[d2$id == d2$id[1], ]); cat("first study covariance matrix used by dosresmeta:\n"); print(tryCatch(m$Slist[[1]], error = function(e) "n/a"))
+    cat("mine (y-variance + shared reference variance):\n"); print({ k <- sum(d2$id == d2$id[1]) - 1; diag(d2$sd[d2$id == d2$id[1]][-1]^2 / 100, k) + (d2$sd[d2$id == d2$id[1]][1]^2 / 100) })
     list(version = as.character(packageVersion("dosresmeta")), coef = as.numeric(coef(m))[1], vcov = as.numeric(vcov(m))[1], call = "dosresmeta(y ~ lg, id, sd, n, covariance = 'md', method = 'fixed'), y relative to each study's dose-0 arm")
   }, error = function(e) list(error = conditionMessage(e)))
   cat(sprintf("%-28s %6.1fs %s\n", cs$name, as.numeric(difftime(Sys.time(), t0, units = "secs")), if (!is.null(res[[cs$name]]$error)) paste("ERROR", res[[cs$name]]$error) else sprintf("rss_fe=%.10g df=%d tau2=%s", res[[cs$name]]$rss_fe, res[[cs$name]]$df_fe, format(res[[cs$name]]$tau2))))
