@@ -148,3 +148,25 @@ test('an outcome whose ratio type is not chosen is not worked out as a risk rati
   const x={outcome:'X',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'100',kind:'harm'};
   assert.match(E.outcomeLine({...x,effectType:''}),/not computed/); assert.match(E.outcomeLine(x),/not computed/);
 });
+test('NICE check: discount rate 3.5 passes, 1.5 and others are flagged, fraction accepted, missing is not recorded',()=>{
+  const ok=E.niceCheck({discount_rate:3.5,horizon_years:40,model_type:'markov',prob_ce_20k:.6,nmb_at_20k:1},'NHS and PSS'); assert.deepEqual(ok,[]);
+  assert.equal(E.niceCheck({discount_rate:0.035,horizon_years:40,model_type:'m',prob_ce_20k:.6,nmb_at_20k:1}).length,0);
+  assert.ok(E.niceCheck({discount_rate:1.5}).some(c=>/1.5% discounting is allowed only/.test(c.text)));
+  assert.ok(E.niceCheck({discount_rate:5}).some(c=>c.level==='warn'&&/not 3.5%/.test(c.text)));
+  assert.ok(E.niceCheck({icer_per_qaly:1}).some(c=>/discount rate is not recorded/.test(c.text)));
+  assert.deepEqual(E.niceCheck({}),[]); assert.deepEqual(E.niceCheck(null),[]);
+  assert.ok(E.niceCheck({discount_rate:3.5},'societal').some(c=>/NHS and personal social services/.test(c.text)));
+});
+test('GRADE prompts: resources certainty, missing cost numbers, thresholds',()=>{
+  let s=st({costeff:'pfi'}); assert.ok(E.gradePrompts(s).some(c=>/certainty of the evidence on resources is not judged/.test(c.text)));
+  assert.ok(E.gradePrompts(s).some(c=>/no numbers are recorded/.test(c.text)));
+  s=st({desirable:'moderate'}); assert.ok(E.gradePrompts(s).some(c=>/Guidance 42/.test(c.text)));
+  s.thresholds='Calculated from utilities'; assert.ok(!E.gradePrompts(s).some(c=>/Guidance 42/.test(c.text)));
+  assert.deepEqual(E.gradePrompts(E.blank()),[]);
+});
+test('check() carries the NICE and GRADE prompts even before a recommendation is chosen; appraisal prompt and export',()=>{
+  const s=st({costeff:'fi'}); s.hta={icer_per_qaly:1000};
+  const ck=E.check(s); assert.ok(ck.some(c=>/No recommendation chosen/.test(c.text))); assert.ok(ck.some(c=>/NICE reference case/.test(c.text)));
+  s.appraisal={scope:'yes',stake:'partly',indep:'no'}; assert.ok(E.check(s).some(c=>/Guideline self-check, to improve: .*Stakeholder involvement \(partly\).*Editorial independence \(no\)/.test(c.text)));
+  s.thresholds='<b>x</b>'; assert.doesNotMatch(E.toHtml(s),/<b>x/); assert.match(E.toMarkdown(s),/no score/); assert.match(E.toMarkdown(s),/&lt;b&gt;x/);
+});

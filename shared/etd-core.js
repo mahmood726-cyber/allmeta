@@ -44,7 +44,7 @@
   function blank() {
     var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
     return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
-      outcomes: [], members: [], threshold: 0.7, criteria: cr, votes: {},
+      outcomes: [], hta: {}, thresholds: "", appraisal: {}, members: [], threshold: 0.7, criteria: cr, votes: {},
       rec: { type: "", rationale: "", paradigmatic: "", conditions: "", implementation: "", monitoring: "", research: "" } };
   }
   function judgement(state, id) { var c = state && state.criteria && state.criteria[id]; return c ? str(c.judgement) : ""; }
@@ -91,7 +91,7 @@
   }
 
   // Prompts, each {level:"warn"|"note", text}. They never stop an export.
-  function check(state) {
+  function checkCore(state) {
     var out = [], r = (state && state.rec) || {}, rt = recOf(r.type), unset = [], dk = [];
     CRITERIA.forEach(function (c) { var j = judgement(state, c.id); if (!j) unset.push(c.label); else if (j === NA) dk.push(c.label); });
     if (unset.length) out.push({ level: "note", text: unset.length + " of 12 criteria have no judgement yet: " + unset.join(", ") + "." });
@@ -111,6 +111,57 @@
         out.push({ level: "note", text: "Recommending for the intervention while " + CRITERIA.filter(function (c) { return c.id === id; })[0].label.toLowerCase() + " is judged '" + optOf(id, judgement(state, id)).label.toLowerCase() + "': say why in the rationale." }); });
     }
     if (!rt.strong && rt.dir !== 0 && !str(r.conditions).trim()) out.push({ level: "note", text: "A conditional recommendation should say under what conditions it applies." });
+    return out;
+  }
+
+
+  function check(state) { return checkCore(state).concat(niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
+  // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
+  // NICE reference case (health technology evaluations manual, economic evaluation): NHS and PSS costs, QALYs, 3.5% a year on costs and
+  // health effects (1.5% only in narrow circumstances), horizon long enough for all important differences, PSA with CEAC and the
+  // probability of cost-effectiveness at 20,000 and 30,000 per QALY, a justified model structure.
+  function niceCheck(h, perspective) {
+    var out = [], g = function (k) { var v = num(h && h[k]); return isFinite(v) ? v : null; };
+    if (!h || typeof h !== "object" || !Object.keys(h).length) return out;
+    var d = g("discount_rate");
+    if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
+    else { var pct = d > 0 && d < 1 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
+      if (pct === 1.5) out.push({ level: "note", text: "NICE reference case: 1.5% discounting is allowed only in narrow circumstances (a severe or fatal condition, restoration to near-full health, benefits sustained over a long time). Say which applies." });
+      else if (pct !== 3.5) out.push({ level: "warn", text: "NICE reference case: the discount rate is " + pct + "%, not 3.5% a year. Say why, or show 3.5% as well." }); }
+    if (g("horizon_years") === null) out.push({ level: "note", text: "NICE reference case: the time horizon is not recorded (long enough to capture all important differences, usually lifetime when survival or lasting benefits differ)." });
+    if (!str(h.model_type).trim()) out.push({ level: "note", text: "NICE reference case: the model type is not recorded; its structure should be justified for this decision problem." });
+    if (g("prob_ce_20k") === null && g("prob_ce_30k") === null) out.push({ level: "note", text: "NICE reference case: no probabilistic result is recorded (probability of cost-effectiveness at 20,000 and 30,000 per QALY, acceptability curve, plane)." });
+    if (g("nmb_at_20k") === null && g("nmb_at_30k") === null) out.push({ level: "note", text: "NICE reference case: net health or monetary benefit at 20,000 and 30,000 per QALY is not recorded." });
+    var pv = str(perspective).trim();
+    if (pv && !/nhs|pss|personal social|health system|health service|payer/i.test(pv)) out.push({ level: "note", text: "NICE reference case counts NHS and personal social services costs; the perspective here is '" + pv + "'. Wider costs belong in a separate analysis." });
+    return out;
+  }
+  // GRADE Guidance 23 (certainty of cost and cost-effectiveness evidence) and 42 (decision thresholds for effect sizes).
+  function gradePrompts(state) {
+    var out = [], ce = judgement(state, "costeff"), rs = judgement(state, "resources"), rc = judgement(state, "rescert");
+    var ceEv = str(state.criteria && state.criteria.costeff && state.criteria.costeff.evidence).trim();
+    if ((ce && ce !== "noneval") || (rs && rs !== NA)) {
+      if (!rc) out.push({ level: "note", text: "The certainty of the evidence on resources is not judged. GRADE Guidance 23 rates cost evidence with directness, risk of bias, heterogeneity in incremental cost per QALY and publication bias, and summarises it in an economic evidence profile." });
+      if (ce && ce !== "noneval" && ce !== NA && !ceEv) out.push({ level: "note", text: "Cost-effectiveness is judged but no numbers are recorded in its evidence column (incremental cost and QALYs, ICER, what drove the uncertainty)." });
+    }
+    var effJudged = judgement(state, "desirable") || judgement(state, "undesirable");
+    if (effJudged && !str(state.thresholds).trim()) out.push({ level: "note", text: "The size of the effects is judged but no decision thresholds are stated. GRADE Guidance 42 asks for outcome-specific thresholds for trivial, small, moderate and large effects (calculated from the outcome's value or surveyed from decision makers)." });
+    return out;
+  }
+  // The six AGREE II domains, as short self-check prompts in this page's own words. This is not the AGREE II instrument and gives no score.
+  var APPRAISAL = [
+    { id: "scope", label: "Scope and purpose", q: "Are the objective, the health question and the population stated?" },
+    { id: "stake", label: "Stakeholder involvement", q: "Were the relevant professions, patients and users involved, and their views sought?" },
+    { id: "rigour", label: "Rigour of development", q: "Were the evidence search, the selection of evidence, the link from evidence to recommendation, review and updating described?" },
+    { id: "clarity", label: "Clarity of presentation", q: "Are the recommendations specific, unambiguous and easy to find, with the options laid out?" },
+    { id: "apply", label: "Applicability", q: "Are barriers, resources, monitoring and tools for use discussed?" },
+    { id: "indep", label: "Editorial independence", q: "Are funding and every panel member's competing interests recorded and handled?" }
+  ];
+  var APPRAISAL_OPTS = [["", "Not assessed"], ["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
+  function appraisalCheck(state) {
+    var a = state.appraisal || {}, out = [], un = [], no = [];
+    APPRAISAL.forEach(function (d) { var v = a[d.id]; if (!v) un.push(d.label); else if (v === "no" || v === "partly") no.push(d.label + " (" + v + ")"); });
+    if (un.length < APPRAISAL.length && no.length) out.push({ level: "note", text: "Guideline self-check, to improve: " + no.join(", ") + "." });
     return out;
   }
 
@@ -225,6 +276,8 @@
     CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
       if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
       L.push("| " + c.label + " | " + label(c.id, cc.judgement) + " | " + vs + " | " + md(cc.evidence) + " | " + md(cc.considerations) + " |"); });
+    if (str(state.thresholds).trim()) L.push("", "**Decision thresholds used.** " + md(str(state.thresholds).trim()));
+    var ap = state.appraisal || {}; if (APPRAISAL.some(function (d) { return ap[d.id]; })) { L.push("", "## Guideline self-check (after the AGREE II domains; no score)", ""); APPRAISAL.forEach(function (d) { L.push("- " + d.label + ": " + ({ yes: "yes", partly: "partly", no: "no" }[ap[d.id]] || "not assessed")); }); }
     L.push("", "## Recommendation (draft)", "");
     if (rt) { L.push("**" + rt.label + "**", "", md(wording(state)), ""); } else L.push("Not yet chosen by the panel.", "");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) L.push("**" + p[0] + ".** " + md(str(p[1]).trim()), ""); });
@@ -241,7 +294,10 @@
     CRITERIA.forEach(function (c) { var cc = state.criteria[c.id] || {}, t = tally(state.votes, c.id, state.threshold), vs = "";
       if (t.n) vs = Object.keys(t.counts).map(function (k) { return label(c.id, k) + " " + t.counts[k]; }).join(", ") + " (" + (t.agreed ? "agreed" : "not agreed") + ")";
       h.push("<tr><td>" + esc(c.label) + "</td><td>" + esc(label(c.id, cc.judgement)) + "</td><td>" + esc(vs) + "</td><td>" + esc(cc.evidence) + "</td><td>" + esc(cc.considerations) + "</td></tr>"); });
-    h.push("</table><h2>Recommendation (draft)</h2>");
+    h.push("</table>");
+    if (str(state.thresholds).trim()) h.push("<p><strong>Decision thresholds used.</strong> " + esc(str(state.thresholds).trim()) + "</p>");
+    var ap = state.appraisal || {}; if (APPRAISAL.some(function (d) { return ap[d.id]; })) h.push("<h2>Guideline self-check (after the AGREE II domains; no score)</h2><ul>" + APPRAISAL.map(function (d) { return "<li>" + esc(d.label) + ": " + ({ yes: "yes", partly: "partly", no: "no" }[ap[d.id]] || "not assessed") + "</li>"; }).join("") + "</ul>");
+    h.push("<h2>Recommendation (draft)</h2>");
     if (rt) h.push("<p><strong>" + esc(rt.label) + "</strong></p><p>" + esc(wording(state)) + "</p>"); else h.push("<p>Not yet chosen by the panel.</p>");
     [["Rationale", r.rationale], ["Reason for a strong recommendation despite low certainty", r.paradigmatic], ["Conditions", r.conditions], ["Implementation considerations", r.implementation], ["Monitoring and evaluation", r.monitoring], ["Research priorities", r.research]].forEach(function (p) { if (str(p[1]).trim()) h.push("<p><strong>" + p[0] + ".</strong> " + esc(str(p[1]).trim()) + "</p>"); });
     var ck = check(state); if (ck.length) h.push("<h2>Open points</h2><ul>" + ck.map(function (c) { return "<li>" + esc(c.text) + "</li>"; }).join("") + "</ul>");
@@ -249,6 +305,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);

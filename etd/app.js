@@ -10,6 +10,9 @@
     if (isFinite(obj.threshold) && obj.threshold > 0 && obj.threshold <= 1) b.threshold = obj.threshold;
     E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
     if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object"; }).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
+    if (obj.hta && typeof obj.hta === "object" && !Array.isArray(obj.hta)) ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_30k","prob_ce_20k","prob_ce_30k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (obj.hta[k] !== undefined && obj.hta[k] !== null && typeof obj.hta[k] !== "object") b.hta[k] = obj.hta[k]; });
+    if (typeof obj.thresholds === "string") b.thresholds = obj.thresholds;
+    if (obj.appraisal && typeof obj.appraisal === "object") E.APPRAISAL.forEach(function (d) { if (["yes", "partly", "no"].indexOf(obj.appraisal[d.id]) >= 0) b.appraisal[d.id] = obj.appraisal[d.id]; });
     if (obj.votes && typeof obj.votes === "object") Object.keys(obj.votes).forEach(function (m) { var r = E.merge(b.votes, m, obj.votes[m]); b.votes = r.votes; });
     if (obj.rec && typeof obj.rec === "object") { Object.keys(b.rec).forEach(function (k) { if (typeof obj.rec[k] === "string") b.rec[k] = obj.rec[k]; }); if (b.rec.type && !E.recOf(b.rec.type)) b.rec.type = ""; }
     return b;
@@ -59,6 +62,7 @@
   function paint() {
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).value = state[k]; });
     E.CRITERIA.forEach(function (c) { $("j-" + c.id).value = state.criteria[c.id].judgement; $("e-" + c.id).value = state.criteria[c.id].evidence; $("c-" + c.id).value = state.criteria[c.id].considerations; });
+    $("f-thresholds").value = state.thresholds; E.APPRAISAL.forEach(function (d) { $("ap-" + d.id).value = state.appraisal[d.id] || ""; });
     $("f-thr").value = Math.round(state.threshold * 100); $("r-type").value = state.rec.type;
     ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).value = state.rec[k]; });
     renderOutcomes(); renderVotes(); renderRec();
@@ -71,6 +75,11 @@
   function init() {
     fillOptions($("r-type"), E.REC_TYPES.map(function (r) { return { v: r.v, label: r.label }; }), "Not chosen yet");
     buildCriteria();
+    var ab = $("t-ap").tBodies[0];
+    E.APPRAISAL.forEach(function (d) { var sel = el("select", { id: "ap-" + d.id }); E.APPRAISAL_OPTS.forEach(function (o) { sel.appendChild(el("option", { value: o[0], text: o[1] })); }); sel.setAttribute("aria-label", d.label);
+      sel.addEventListener("change", function () { if (sel.value) state.appraisal[d.id] = sel.value; else delete state.appraisal[d.id]; changed(); });
+      ab.appendChild(el("tr", {}, [el("td", {}, [el("strong", { text: d.label }), el("div", { className: "hint", text: d.q })]), el("td", {}, [sel])])); });
+    $("f-thresholds").addEventListener("input", function () { state.thresholds = $("f-thresholds").value; changed(true); });
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).addEventListener("input", function () { state[k] = $("f-" + k).value; changed(true); }); });
     $("r-type").addEventListener("change", function () { state.rec.type = $("r-type").value; changed(); });
     ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).addEventListener("input", function () { state.rec[k] = $("r-" + k).value; changed(true); }); });
@@ -89,6 +98,7 @@
     $("btn-hta").addEventListener("click", function () {
       var o; try { o = JSON.parse($("in-hta").value); } catch (e) { $("in-msg").textContent = "That is not valid JSON."; return; }
       var r = E.fromHta(o); if (!r.evidence && !r.resources) { $("in-msg").textContent = "No usable fields found."; return; }
+      state.hta = {}; ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_30k","prob_ce_20k","prob_ce_30k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (o && o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") state.hta[k] = o[k]; });
       add("costeff", r.evidence); if (r.resources) add("resources", r.resources);
       $("in-msg").textContent = "Copied into the cost-effectiveness and resources evidence. Judgements are yours to set."; paint(); save();
     });
