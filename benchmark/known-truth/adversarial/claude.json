@@ -1,0 +1,14 @@
+[
+{"k":5,"p0":0.01,"theta":0,"tau":0,"alloc":9,"sdBase":0.5,"re":"normal","predictFail":4,"failure":"coverage below 0.90","why":"Peto is biased when arms are very unequal."},
+{"k":10,"p0":0.02,"theta":-1.5,"tau":0,"alloc":1,"sdBase":0.5,"re":"normal","predictFail":4,"failure":"absolute bias above 0.1","why":"Peto's one-step estimate shrinks large effects."},
+{"k":20,"p0":0.005,"theta":0,"tau":0,"alloc":3,"sdBase":0.5,"re":"normal","predictFail":1,"failure":"absolute bias above 0.1","why":"Adding 0.5 to unequal arms pulls the odds ratio away from 1 when most trials have an empty cell."},
+{"k":10,"p0":0.005,"theta":0,"tau":1.0,"alloc":1,"sdBase":0.5,"re":"normal","predictFail":10,"failure":"coverage below 0.90","why":"Empty cells send the rule to Mantel-Haenszel, a common-effect method, while the effects differ a lot."},
+{"k":10,"p0":0.02,"theta":-0.5,"tau":0.3,"alloc":1,"sdBase":0.5,"re":"normal","sizeBase":-0.6,"predictFail":7,"failure":"absolute bias above 0.1","why":"Beta-binomial ignores which trial an arm belongs to; baseline risk that falls with size confounds arms if allocation varies by chance."},
+{"k":5,"p0":0.02,"theta":-0.4,"tau":0.5,"alloc":1,"sdBase":0.5,"re":"normal","dominant":10,"predictFail":1,"failure":"coverage below 0.90","why":"One trial holds most of the weight; the Wald interval ignores the uncertainty of tau with five trials."},
+{"k":10,"p0":0.1,"theta":-0.3,"tau":0.2,"alloc":1,"sdBase":0.5,"re":"normal","sizeEffect":0.3,"predictFail":2,"failure":"absolute bias above 0.1","why":"Effects drift with size, so a precision-weighted mean differs from the mean of the trial effects."},
+{"k":5,"p0":0.1,"theta":0,"tau":0.7,"alloc":1,"sdBase":0.5,"re":"skew","predictFail":2,"failure":"coverage below 0.90","why":"Hartung-Knapp assumes normal trial effects; five skewed ones may break it."},
+{"k":4,"p0":0.1,"theta":0,"tau":1.0,"alloc":1,"sdBase":0.5,"re":"twocluster","predictFail":9,"failure":"coverage below 0.90","why":"A half-normal(0.5) prior rules out a between-trial SD of 1."},
+{"k":10,"p0":0.05,"theta":-0.5,"tau":0.5,"alloc":1,"sdBase":0.5,"re":"t3","predictFail":6,"failure":"coverage below 0.90","why":"Wald intervals of the mixed models with a heavy-tailed effect distribution and ten trials."},
+{"k":10,"p0":0.01,"theta":-0.7,"tau":0,"alloc":1,"sdBase":1.5,"re":"normal","predictFail":7,"failure":"coverage above 0.99","why":"Very different baseline risks become overdispersion in a model without trial effects, widening the interval."},
+{"k":2,"p0":0.02,"theta":-0.7,"tau":0.3,"alloc":1,"sdBase":0.5,"re":"normal","predictFail":10,"failure":"coverage below 0.90","why":"With two trials the rule keeps the Wald interval."}
+]
