@@ -1,0 +1,76 @@
+name: Validation class 4 (live R vs page, eight hub pages)
+
+# Synthetic, seeded inputs only. Never put Cochrane data, keys or private files in this workflow.
+# Each job: seeded inputs -> R (live, fresh install) -> the page's own engine in Node -> validation/class4/compare.py.
+# Every difference is printed; the job fails on any unexplained one. Tolerances: validation/class4/tols/<panel>.json (default 1e-6).
+'on':
+  pull_request:
+    paths:
+      - 'validation/class4/**'
+      - '.github/workflows/validation-class4.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-class4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { panel: pima, page: pima, inputs: pima, pkgs: "pimeta" }
+          - { panel: multilevel, page: multilevel, inputs: multilevel, pkgs: "metafor clubSandwich Matrix" }
+          - { panel: multi-outcome, page: multi-outcome, inputs: multi-outcome, pkgs: "metafor Matrix" }
+          - { panel: gosh, page: gosh, inputs: gosh, pkgs: "metafor" }
+          - { panel: rare-events, page: rare-events, inputs: rare-events, pkgs: "metafor lme4 BiasedUrn" }
+          - { panel: nma, page: nma, inputs: nma, pkgs: "netmeta metafor meta MASS" }
+          - { panel: dose-response, page: dose-response, inputs: dose-response, pkgs: "dosresmeta rms mixmeta" }
+          - { panel: hta, page: hta, inputs: hta, pkgs: "metafor" }
+    name: ${{ matrix.panel }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev
+      - name: Install R packages
+        env:
+          PKGS: ${{ matrix.pkgs }}
+        run: |
+          Rscript -e 'pk <- c("jsonlite", strsplit(Sys.getenv("PKGS"), " ")[[1]]); install.packages(pk, Ncpus = 4); miss <- pk[!vapply(pk, requireNamespace, TRUE, quietly = TRUE)]; if (length(miss)) stop("not installed: ", paste(miss, collapse = ", ")); for (p in pk) cat(p, as.character(packageVersion(p)), "\n"); cat(R.version.string, "\n")'
+      - name: Inputs, R, page, compare
+        env:
+          PANEL: ${{ matrix.panel }}
+        run: |
+          set -uo pipefail
+          D=validation/class4; W=$RUNNER_TEMP/class4; mkdir -p $W
+          node $D/inputs.mjs ${{ matrix.inputs }} $W/inputs.json 20270101
+          Rscript --vanilla $D/panels/${{ matrix.panel }}.R $W/inputs.json $W/r.json; rc_r=$?
+          node $D/panels/${{ matrix.page }}.mjs $W/inputs.json $W/page.json; rc_p=$?
+          echo "R exit $rc_r, page exit $rc_p"
+          [ $rc_r -eq 0 ] && [ $rc_p -eq 0 ] || exit 2
+          args=(--tol 1e-6)
+          [ -f $D/tols/${{ matrix.panel }}.json ] && args+=(--tols $D/tols/${{ matrix.panel }}.json)
+          [ -f $D/expected/${{ matrix.panel }}.json ] && args+=(--expected $D/expected/${{ matrix.panel }}.json)
+          [ "${{ matrix.panel }}" = dose-response ] && args+=(--allow-missing)
+          python3 $D/compare.py ${{ matrix.panel }} $W/page.json $W/r.json "${args[@]}"
+      - name: Upload raw outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: class4-${{ matrix.panel }}-${{ github.sha }}
+          path: ${{ runner.temp }}/class4
