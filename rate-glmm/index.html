@@ -296,7 +296,7 @@
         'res <- rma.glmm(measure = "IRR", x1i = x1, t1i = t1, x2i = x2, t2i = t2, data = dat, slab = study,', '  model = "' + f.model + '", nAGQ = ' + f.nAGQ + ", level = " + lv + ', test = "' + f.test + '")');
       else L.push("  events = " + col("x") + ",", "  time = " + col("t") + ",", "  stringsAsFactors = FALSE)", "",
         'res <- rma.glmm(measure = "IRLN", xi = events, ti = time, data = dat, slab = study, nAGQ = ' + f.nAGQ + ", level = " + lv + ', test = "' + f.test + '")');
-      L.push("print(res)", "predict(res, transf = exp)", "",
+      L.push("print(res)", isRatio ? "predict(res, transf = exp)" : "predict(res, transf = function(x) exp(x) * " + last.unit + ")", "",
         "# Page result (log scale): estimate " + f.estimate + ", SE " + f.se + ", tau2 " + f.tau2,
         "# The page iterates to a gradient below 1e-9; lme4 stops earlier, so expect agreement to about",
         "# 1e-5 with quadrature and 1e-3 with nAGQ = 1. The page's log-likelihood (" + f.logLik + ") is the",
@@ -304,7 +304,7 @@
       if (isRatio && f.nAGQ > 1 && f.model === "UM.RS") L.push("# Note: metafor resets nAGQ to 1 for UM.RS (lme4 cannot do more); the page used " + f.nAGQ + ".", "");
       L.push("# The same model through meta:", "library(meta)");
       if (isRatio) L.push('m <- metainc(x1, t1, x2, t2, data = dat, studlab = study, method = "GLMM", model.glmm = "' + f.model + '", level.ma = ' + f.level + ")");
-      else L.push('m <- metarate(events, time, data = dat, studlab = study, method = "GLMM", level.ma = ' + f.level + ")");
+      else L.push('m <- metarate(events, time, data = dat, studlab = study, method = "GLMM", irscale = ' + last.unit + ', level.ma = ' + f.level + ")");
       L.push("print(m)");
       return L.join("\n") + "\n";
     }
