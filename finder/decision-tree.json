@@ -32,7 +32,7 @@
             { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }
         ] },
         { "label": "Dose-response data (continuous exposure)", "recommend": [
-            { "app": "dosehtml",              "why": "Generalised least-squares dose-response with quadratic / restricted-cubic-spline models (Orsini & Greenland)." },
+            { "app": "dose-response-ma",      "why": "Dose-response meta-analysis reproducing R dosresmeta: Greenland-Longnecker or Hamling covariance, linear, quadratic and restricted cubic spline curves, two-stage or one-stage." },
             { "app": "nma-dose-response-app", "why": "Dose-response within a network of comparators; Emax / cubic spline." }
         ] },
         { "label": "Individual-participant data (IPD)", "recommend": [
@@ -158,13 +158,11 @@
       "question": "Frequentist or Bayesian?",
       "options": [
         { "label": "Frequentist (faster, no MCMC)", "recommend": [
-            { "app": "nma-pro-v2", "why": "Full NMA Pro suite — frequentist netmeta pipeline with ranking, league tables, inconsistency, GRADE." },
-            { "app": "nma",        "why": "Lightweight frequentist NMA with forest + league + rankogram." },
+            { "app": "nma",        "why": "Frequentist network meta-analysis reproducing R netmeta: common and random effects, league table, prediction intervals, design-based decomposition of Q, P-scores." },
             { "app": "bucher",     "why": "Bucher indirect comparison — A vs B when no trial compares them directly but both were compared with the same C. Not for a disconnected network: it needs that common comparator." }
         ] },
         { "label": "Bayesian (proper UQ, ranking probabilities)", "recommend": [
-            { "app": "bayesian-nma", "why": "Hierarchical Bayesian NMA with Gemtc-style priors, SUCRA, pairwise probabilities." },
-            { "app": "nma-pro-v2",   "why": "Has a Bayesian tab — fits Stan-style models in-browser with prior sensitivity panel." }
+            { "app": "bayesian-nma", "why": "Hierarchical Bayesian NMA with Gemtc-style priors, SUCRA, pairwise probabilities." }
         ] }
       ]
     }
