@@ -9494,17 +9494,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ptrEff = allocator.writeF64Array(effects);
       const ptrW = allocator.writeF64Array(weights);
 
-      // Use Nelder-Mead optimization with grid search initialization
+      // Wide box so the cap never decides the fit: the old [-2, 3] x effect-range cap on emax and 5 x max dose on ED50 excluded the exact
+      // two-point solution (emax 1.21, ED50 4.64 against a cap of 0.59; R check, 31 Dec 2026).
+      const emaxCap = 50 * Math.max(effRange, Math.abs(minEffect), Math.abs(maxEffect));
       const bounds = options.freeBaseline
         ? [
             { min: minEffect - effRange, max: maxEffect + effRange }, // e0
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ]
         : [
             { min: 0, max: 0 }, // e0 fixed
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ];
 
       const objective = (params) => {
@@ -10267,7 +10269,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const stats = [];
     const minDose = range.minDose;
     const maxDose = range.maxDose === range.minDose ? range.minDose + 1 : range.maxDose;
-    const steps = 80;
+    // Composite Simpson on an even number of panels; the 80-panel trapezoid missed the exact log-linear integral by up to 4e-5 (R check, 31 Dec 2026).
+    const steps = 400;
     const bootstrap = state.bootstrapResult;
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
@@ -10307,11 +10310,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const delta = dose - prevDose;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        auc += (prevVal + val) * 0.5 * delta;
+        // Simpson weights over the 400 equal panels: 1,4,2,4,...,4,1 times h/3.
+        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) * (maxDose - minDose) / steps / 3;
+        if (i === 1) { auc += prevVal * (maxDose - minDose) / steps / 3; }
+        auc += val * wSimpson;
         prevVal = val;
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        aucAvg += (prevValAvg + valAvg) * 0.5 * delta;
+        if (i === 1) { aucAvg += prevValAvg * (maxDose - minDose) / steps / 3; }
+        aucAvg += valAvg * wSimpson;
         prevValAvg = valAvg;
         prevDose = dose;
       }

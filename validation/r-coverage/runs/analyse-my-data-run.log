@@ -1,0 +1,57 @@
+analyse-my-data ordinary DL false recorded
+analyse-my-data ordinary DL true recorded
+analyse-my-data ordinary PM false recorded
+analyse-my-data ordinary REML false recorded
+analyse-my-data one DL false Need at least 2 usable studies; got 1.
+analyse-my-data one DL true Need at least 2 usable studies; got 1.
+analyse-my-data one PM false Need at least 2 usable studies; got 1.
+analyse-my-data one REML false Need at least 2 usable studies; got 1.
+analyse-my-data two DL false recorded
+analyse-my-data two DL true recorded
+analyse-my-data two PM false recorded
+analyse-my-data two REML false recorded
+analyse-my-data tiny DL false recorded
+analyse-my-data tiny DL true recorded
+analyse-my-data tiny PM false recorded
+analyse-my-data tiny REML false recorded
+analyse-my-data huge10 DL false recorded
+analyse-my-data huge10 DL true recorded
+analyse-my-data huge10 PM false recorded
+analyse-my-data huge10 REML false recorded
+analyse-my-data huge150 DL false recorded
+analyse-my-data huge150 DL true recorded
+analyse-my-data huge150 PM false recorded
+analyse-my-data huge150 REML false recorded
+analyse-my-data identical DL false recorded
+analyse-my-data identical DL true recorded
+analyse-my-data identical PM false recorded
+analyse-my-data identical REML false recorded
+analyse-my-data large1000 DL false recorded
+analyse-my-data large1000 DL true recorded
+analyse-my-data large1000 PM false recorded
+analyse-my-data large1000 REML false recorded
+analyse-my-data missing_effect DL false recorded
+analyse-my-data missing_effect DL true recorded
+analyse-my-data missing_effect PM false recorded
+analyse-my-data missing_effect REML false recorded
+analyse-my-data missing_variance DL false recorded
+analyse-my-data missing_variance DL true recorded
+analyse-my-data missing_variance PM false recorded
+analyse-my-data missing_variance REML false recorded
+analyse-my-data dominant DL false recorded
+analyse-my-data dominant DL true recorded
+analyse-my-data dominant PM false recorded
+analyse-my-data dominant REML false recorded
+analyse-my-data zero_cell DL false recorded
+analyse-my-data zero_cell DL true recorded
+analyse-my-data zero_cell PM false recorded
+analyse-my-data zero_cell REML false recorded
+analyse-my-data all_zero DL false recorded
+analyse-my-data all_zero DL true recorded
+analyse-my-data all_zero PM false recorded
+analyse-my-data all_zero REML false recorded
+analyse-my-data all_one DL false recorded
+analyse-my-data all_one DL true recorded
+analyse-my-data all_one PM false recorded
+analyse-my-data all_one REML false recorded
+

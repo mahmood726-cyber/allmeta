@@ -74,6 +74,12 @@
     for (var d = 0; d <= 20; d++) { var s = v.toFixed(d); if (Number(s) === v) return s; }
     return String(v);
   }
+  // Tooltip number: 6 significant figures, trailing zeros trimmed; numerical residue (the diagnostics are
+  // unit-free, so |v| < 1e-12) prints as an unsigned 0 rather than -2.48e-16.
+  function tipNum(v) {
+    if (!Number.isFinite(v)) return String(v);
+    return Math.abs(v) < 1e-12 ? '0' : String(Number(v.toPrecision(6)));
+  }
   function position(v, lo, hi, p0, p1, log) {
     if (log) { v = Math.log(v); lo = Math.log(lo); hi = Math.log(hi); }
     return p0 + (v - lo) / (hi - lo) * (p1 - p0);
@@ -109,7 +115,7 @@
     var run = [];
     function flush() { if (run.length >= 2) s += '<path class="par-conn"' + attrs({ d: run.map(function (d, i) { return (i ? 'L ' : 'M ') + xp(d.i) + ' ' + yp(d.value); }).join(' '), fill: 'none', stroke: 'var(--accent)' }) + '/>'; run = []; }
     m.marks.forEach(function (d) { if (run.length && d.i !== run[run.length - 1].i + 1) flush(); run.push(d); }); flush();
-    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-value': d.value, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.i) + ' ' + yp(d.value) + ')' }) + '><title>' + esc(d.name + ': ' + d.value) + '</title>' + shape(d.influential) + '</g>'; });
+    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-value': d.value, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.i) + ' ' + yp(d.value) + ')' }) + '><title>' + esc(d.name + ': ' + tipNum(d.value)) + '</title>' + shape(d.influential) + '</g>'; });
     s += note(m.missing, height - 5);
     return { viewBox: '0 0 ' + width + ' ' + height, width: width, height: height, inner: s };
   }
@@ -130,7 +136,7 @@
       ticks(m.xlim[0], m.xlim[1], false).forEach(function (v) { s += line({ class: 'par-grid', x1: xp(v), x2: xp(v), y1: 30, y2: 260, stroke: 'currentColor', opacity: 0.2 }); });
       ticks(m.ylim[0], m.ylim[1], false).forEach(function (v) { s += line({ class: 'par-grid', x1: 70, x2: 580, y1: yp(v), y2: yp(v), stroke: 'currentColor', opacity: 0.2 }); });
     }
-    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-x': d.x, 'data-y': d.y, 'data-value': d.y, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.x) + ' ' + yp(d.y) + ')' }) + '><title>' + esc(d.name + ': ' + d.x + ', ' + d.y) + '</title>' + (m.symbol === 'point' ? shape(false) : text(short(d.label), { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central' })) + '</g>'; });
+    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-x': d.x, 'data-y': d.y, 'data-value': d.y, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.x) + ' ' + yp(d.y) + ')' }) + '><title>' + esc(d.name + ': ' + tipNum(d.x) + ', ' + tipNum(d.y)) + '</title>' + (m.symbol === 'point' ? shape(false) : text(short(d.label), { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central' })) + '</g>'; });
     return { viewBox: '0 0 600 320', width: 600, height: 320, inner: s + '</g>' + note(m.missing, 317) };
   }
   function parseDigits(s) { s = String(s).trim(); if (!/^\d+$/.test(s) || Number(s) > 12) throw new Error('digits must be an integer from 0 to 12'); return Number(s); }

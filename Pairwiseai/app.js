@@ -1,4 +1,58 @@
-﻿"use strict";
+"use strict";
+function parsePairwiseImport(text) {
+  const delimiter = text.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',';
+  const records = []; let row = [], field = '', quoted = false;
+  for (let i = 0; i <= text.length; i++) {
+    const ch = i === text.length ? '\n' : text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+      else quoted = !quoted;
+    } else if (!quoted && (ch === delimiter || ch === '\n' || ch === '\r')) {
+      row.push(field); field = '';
+      if (ch !== delimiter) {
+        if (row.some(v => v.trim())) records.push(row);
+        row = [];
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+      }
+    } else field += ch;
+  }
+  if (quoted) throw new Error('Unterminated quoted field; no rows imported.');
+  if (records.length < 2) throw new Error('CSV must have header row and at least one data row');
+  const header = records[0].map(v => v.trim().toLowerCase());
+  const aliases = [['study', 'name', 'author', 'trial'], ['events_t', 'ai'], ['n_t', 'n1'], ['events_c', 'bi'], ['n_c', 'n2']];
+  const legacyNames = [
+    v => v.includes('study') || v.includes('name') || v.includes('author'),
+    v => v.includes('event') && v.includes('t'),
+    v => v.includes('n') && v.includes('t'),
+    v => v.includes('event') && v.includes('c'),
+    v => v.includes('n') && v.includes('c')
+  ];
+  const columns = aliases.map((names, i) => {
+    let at = header.findIndex(v => names.includes(v));
+    if (at < 0) at = header.findIndex(legacyNames[i]);
+    return at < 0 ? i : at;
+  });
+  const rows = [], rejected = [];
+  records.slice(1).forEach((cells, i) => {
+    try {
+      if (cells.length !== header.length) throw new Error('field count differs from header');
+      const counts = columns.slice(1).map(at => {
+        const token = String(cells[at] ?? '').trim().replace(/\u2212/g, '-');
+        if (token.includes(',')) throw new Error(header[at] + ': ambiguous comma in count');
+        if (token.includes('%')) throw new Error(header[at] + ': percent is not a count');
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) || !Number.isSafeInteger(Number(token)) || Number(token) < 0)
+          throw new Error(header[at] + ': missing or invalid count; use a non-negative integer');
+        return Number(token);
+      });
+      const [events_t, n_t, events_c, n_c] = counts;
+      if (n_t <= 0 || n_c <= 0 || events_t > n_t || events_c > n_c) throw new Error('counts require positive totals and events no larger than totals');
+      rows.push({name: cells[columns[0]], events_t, n_t, events_c, n_c});
+    } catch (e) { rejected.push(`Row ${i + 2}: ${e.message}`); }
+  });
+  return {rows, note: rejected.length ? `. Rejected ${rejected.length} row(s): ${rejected.join('; ')}` : ''};
+}
+// End import parser
+
 const DEBUG_MODE = !1,
   log = {
     info: () => {},
@@ -949,6 +1003,7 @@ function addStudyRow(e = null, t = !0) {
     canUseUndoManager() && UndoManager.saveState("Remove study row"), r.remove(), renumberRows(), updateDataSummary()
   }), r.querySelectorAll("input").forEach(e => {
     const t = () => {
+      delete e.dataset.importedName;
       validateStudyRow(r, s), updateDataSummary()
     };
     e.dataset.prevValue = e.value, e.addEventListener("focus", () => {
@@ -956,7 +1011,10 @@ function addStudyRow(e = null, t = !0) {
     }), e.addEventListener("change", () => {
       canUseUndoManager() && e.dataset.prevValue !== e.value && UndoManager.saveState("Edit study row"), e.dataset.prevValue = e.value, t()
     }), e.addEventListener("input", t)
-  })
+  });
+  // A text input removes line breaks; retain the imported label until it is edited.
+  const nameInput = r.querySelector('input[data-key="name"]');
+  if (nameInput && e && typeof e.name === 'string') nameInput.dataset.importedName = e.name;
 }
 
 function validateStudyRow(e, t) {
@@ -1099,35 +1157,11 @@ document.addEventListener("DOMContentLoaded", function() {
       const n = new FileReader;
       n.onload = e => {
         try {
-          const n = e.target.result,
-            a = n.split("\n").filter(e => e.trim());
-          if (a.length < 2) return void alert("CSV must have header row and at least one data row");
-          const s = n.includes("\t") ? "\t" : ",";
+          const imported = parsePairwiseImport(String(e.target.result));
           document.getElementById("studyTableBody").innerHTML = "";
-          const i = a[0].split(s).map(e => e.trim().toLowerCase().replace(/"/g, "")),
-            r = i.findIndex(e => e.includes("study") || e.includes("name") || e.includes("author")),
-            o = i.findIndex(e => e.includes("event") && e.includes("t") || "events_t" === e || "ai" === e),
-            l = i.findIndex(e => e.includes("n") && e.includes("t") || "n_t" === e || "n1" === e),
-            d = i.findIndex(e => e.includes("event") && e.includes("c") || "events_c" === e || "bi" === e),
-            c = i.findIndex(e => e.includes("n") && e.includes("c") || "n_c" === e || "n2" === e);
-          let u = 0;
-          a.slice(1).forEach(e => {
-            const t = e.split(s).map(e => e.trim().replace(/"/g, ""));
-            if (t.length >= 5) {
-              const e = r >= 0 ? t[r] : t[0],
-                n = parseInt(o >= 0 ? t[o] : t[1]) || 0,
-                a = parseInt(l >= 0 ? t[l] : t[2]) || 0,
-                s = parseInt(d >= 0 ? t[d] : t[3]) || 0,
-                i = parseInt(c >= 0 ? t[c] : t[4]) || 0;
-              (a > 0 || i > 0) && (addStudyRow({
-                name: e,
-                events_t: n,
-                n_t: a,
-                events_c: s,
-                n_c: i
-              }), u++)
-            }
-          }), updateDataSummary(), alert(`Imported ${u} studies from ${t.name}`)
+          imported.rows.forEach(row => addStudyRow(row));
+          updateDataSummary();
+          alert(`Imported ${imported.rows.length} studies from ${t.name}` + imported.note)
         } catch (e) {
           log.error("CSV import failed:", e), alert("Failed to parse CSV: " + e.message)
         }
@@ -1160,7 +1194,7 @@ function getStudyData() {
       };
     switch (a.forEach((e, t) => {
         const n = i[t];
-        n && ("text" === e.type ? r[e.key] = n.value.trim() || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = n.value.trim() === "" ? NaN : Number(n.value), (!Number.isFinite(r[e.key]) || ("any" !== e.step && !Number.isInteger(r[e.key]))) && (r[e.key] = NaN)))
+        n && ("text" === e.type ? r[e.key] = (n.dataset?.importedName ?? n.value) || ("name" === e.key ? `Study ${s+1}` : "") : (r[e.key] = n.value.trim() === "" ? NaN : Number(n.value), (!Number.isFinite(r[e.key]) || ("any" !== e.step && !Number.isInteger(r[e.key]))) && (r[e.key] = NaN)))
       }), n) {
       case "binary":
         r.valid = r.n_t > 0 && r.n_c > 0 && r.events_t >= 0 && r.events_c >= 0 && r.events_t <= r.n_t && r.events_c <= r.n_c;
@@ -8138,7 +8172,9 @@ function correlationSensitivity(e, t, n, a) {
     var S1 = 0, Sy = 0, Syy = 0, logdetD = 0, i;
     for (i = 0; i < grp.length; i++) { var D = s2w + grp[i].v; if (D <= 0) D = 1e-12; var d = 1 / D; S1 += d; Sy += grp[i].y * d; Syy += grp[i].y * grp[i].y * d; logdetD += Math.log(D); }
     var denom = 1 + s2b * S1;
-    return { S1: S1, Sy: Sy, Syy: Syy, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
+    var mean = Sy / S1, scatter = 0;
+    for (i = 0; i < grp.length; i++) { var residual = grp[i].y - mean; scatter += residual * residual / (s2w + grp[i].v); }
+    return { S1: S1, Sy: Sy, Syy: Syy, mean: mean, scatter: scatter, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
   }
 
   // GLS μ across clusters given (σ²₂, σ²₃).
@@ -8148,12 +8184,11 @@ function correlationSensitivity(e, t, n, a) {
     return { mu: num / den, infoMu: den }; // 1'V⁻¹1 summed = den
   }
 
-  // (y−μ)'Σ_c⁻¹(y−μ) for one block, μ scalar. Using Σ⁻¹ = diag(1/D) − σ²₃ d dᵀ/denom:
-  //   q = Σ(y−μ)²/D − σ²₃·[Σ(y−μ)/D]² / denom.  Expand with S1,Sy,Syy.
+  // Split the residual into nonnegative within-block scatter and block-mean offset.
+  // Avoid cancellation in the expanded Sherman-Morrison quadratic.
   function _quad(b, mu, s2b) {
-    var r1 = b.Sy - mu * b.S1;            // Σ(y−μ)/D
-    var rss = b.Syy - 2 * mu * b.Sy + mu * mu * b.S1; // Σ(y−μ)²/D
-    return rss - s2b * r1 * r1 / b.denom;
+    var delta = b.mean - mu;
+    return b.scatter + delta * delta * (b.S1 / b.denom);
   }
 
   function _nelderMead(f, x0, step, maxit) {

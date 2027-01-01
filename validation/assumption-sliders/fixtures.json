@@ -1,0 +1,10 @@
+{
+  "provenance": "Artificial deterministic software fixtures, not clinical findings or source study records.",
+  "effects": "study,yi,sei,rob\nArtificial A,.5,.1,high\nArtificial B,.3,.2,some\nArtificial C,-.1,.15,low\nArtificial D,.1,.2,low",
+  "binary": "study,events1,n1,events0,n0,me,mc,rob\nArtificial A,0,40,5,40,10,5,high\nArtificial B,3,50,9,50,10,5,low\nArtificial C,4,45,8,45,10,5,some",
+  "cluster": "study,yi,vi,cluster\nArtificial 1,-.223,.0191,c0\nArtificial 2,-.082,.0209,c0\nArtificial 3,.046,.0446,c1\nArtificial 4,-.125,.0303,c2\nArtificial 5,-.264,.0374,c2\nArtificial 6,-.076,.0593,c2\nArtificial 7,-.007,.04,c3\nArtificial 8,.075,.0534,c3\nArtificial 9,.201,.0112,c3\nArtificial 10,.117,.0409,c3\nArtificial 11,.273,.0262,c4\nArtificial 12,.334,.0151,c4\nArtificial 13,.34,.0115,c4\nArtificial 14,.115,.0522,c4\nArtificial 15,-.231,.043,c5\nArtificial 16,.113,.0104,c6\nArtificial 17,-.204,.0519,c7\nArtificial 18,-.097,.0344,c7\nArtificial 19,-.18,.0109,c7\nArtificial 20,-.267,.0588,c7",
+  "threshold": 0.217,
+  "hkEffectOffset": 0.1,
+  "thresholds": {"rob": 0.2, "influence": 0.2, "correction": -1.1, "imorE": -1.1, "imorC": -1.1, "events": -1.1},
+  "clusterProvenance": "Artificial sign-crossing fixture reused verbatim from hub/shared/tests/unit/rve-rho-tipping.test.mjs, with unique display labels."
+}

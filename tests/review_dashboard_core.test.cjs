@@ -36,7 +36,7 @@ test("cumulative orders by year and starts at 2", () => {
   assert.ok(c.byYear); assert.strictEqual(c.steps.length, 12); assert.strictEqual(c.steps[0].label, "S2");
 });
 test("state round-trips and rejects junk", () => {
-  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, plan: {} };
+  const st = { text: "study,yi,sei\nÄ,1,2", method: "DL", knha: false, exclude: [1, 2], outcome: 0, excludeAll: { 0: [1, 2] }, baselines: { 0: 200 }, thresholds: {}, plan: {} };
   assert.deepStrictEqual(D.decodeState(D.encodeState(st)), st);
   assert.strictEqual(D.decodeState("%%%"), null);
   assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "x", method: "evil", exclude: ["a", -1, 1] })).exclude, [1]);
@@ -135,4 +135,67 @@ test("trim and fill uses the chosen random-effects method (metafor 4.8: BCG tria
   const s = a.map((x, i) => ({ label: "s" + i, yi: Math.log(x * (m[i] - c[i]) / (n[i] - x) / c[i]), vi: 1 / x + 1 / c[i] + 1 / (n[i] - x) + 1 / (m[i] - c[i]) }));
   const r = D.runAnalysis("trimfill", s, { method: "REML", knha: true, exclude: [] });
   assert.equal(r.extra.k0, 0); assert.ok(Math.abs(Math.exp(r.rows[1].mu) - 0.4746499) < 1e-5);
+});
+
+test("Hartung-Knapp factor q is reported, and the floored interval is never narrower than the usual one", () => {
+  const s = [0.10, 0.12, 0.09, 0.11, 0.10].map((y, i) => ({ label: "h" + i, yi: y, vi: 0.01 }));
+  const r = D.fit(s, { method: "REML", knha: true });
+  assert.ok(r.hk && r.hk.q < 1, "q " + (r.hk && r.hk.q));
+  assert.ok(r.hk.lo <= r.hk.waldLo + 1e-9 && r.hk.hi >= r.hk.waldHi - 1e-9);
+  assert.ok(r.lo > r.hk.lo && r.hi < r.hk.hi);
+  assert.equal(D.fit(s, { method: "FE", knha: true }).hk, null);
+});
+
+test("Hartung-Knapp caution: says narrower only when it is, and stays away when q is 1 but for rounding", () => {
+  const mk = (y, v) => y.map((x, i) => ({ label: "h" + i, yi: x, vi: v[i] }));
+  const w = D.fit(mk([0.1, 0.3, 0.45], [0.04, 0.04, 0.04]), { method: "REML", knha: true }); // q = 0.77, t(2) = 4.30
+  assert.ok(w.hk.low && !w.hk.narrower && w.hi - w.lo > w.hk.waldHi - w.hk.waldLo);
+  const n = D.fit(mk([0.10, 0.12, 0.09], [0.04, 0.04, 0.04]), { method: "REML", knha: true });
+  assert.ok(n.hk.low && n.hk.narrower);
+  const pm = D.fit(mk([-0.9, 0.1, 0.8, 0.4], [0.02, 0.03, 0.05, 0.02]), { method: "PM", knha: true });
+  assert.ok(pm.tau2 > 0 && Math.abs(pm.hk.q - 1) < 1e-6 && !pm.hk.low);
+});
+
+test("Absolute risk per 1,000: OR and RR translate at a baseline risk, NNT only when the interval keeps one sign", () => {
+  // OR 0.5 at 10% baseline: 0.5*0.1/(0.9+0.05)=0.05263 -> -47.4 per 1,000
+  const a = D.absoluteRisk("OR", { mu: Math.log(0.5), lo: Math.log(0.4), hi: Math.log(0.625) }, 0.1);
+  assert.ok(Math.abs(a.diff - (-47.368)) < 0.01 && a.diff < 0 && a.nntSigned === "benefit" && a.nntLo < a.nnt && a.nnt < a.nntHi);
+  const r = D.absoluteRisk("RR", { mu: Math.log(0.8), lo: Math.log(0.6), hi: Math.log(1.1) }, 0.2);
+  assert.ok(Math.abs(r.diff - (-40)) < 1e-9 && r.nntSigned === null && r.nntLo === null);
+  assert.equal(D.absoluteRisk("HR", { mu: 0, lo: 0, hi: 0 }, 0.1), null);
+  assert.equal(D.absoluteRisk("OR", { mu: 0, lo: 0, hi: 0 }, 0), null);
+  const cr = D.controlRisk([{ c0: 0.1 }, { c0: 0.3 }, { c0: 0.2 }, { yi: 0 }], [1]);
+  assert.ok(Math.abs(cr.median - 0.15) < 1e-12 && cr.n === 2);
+  assert.equal(D.controlRisk([{ yi: 0 }], []), null);
+});
+
+test("typed baseline risks survive a link by outcome; damaged ones are dropped", () => {
+  const D = require("../shared/review-dashboard-core.js");
+  const back = D.decodeState(D.encodeState({ text: "a", baselines: { 0: 200, 1: 0.5, 2: 1000, 3: "9", x: 5, 4: null } }));
+  assert.deepStrictEqual(back.baselines, { 0: 200, 1: 0.5 }); assert.deepStrictEqual(D.decodeState(D.encodeState({ text: "a" })).baselines, {});
+});
+
+test("Smallest effect that matters: where the interval sits against the band, cleaned for links", () => {
+  const f = (lo, hi) => ({ lo: Math.log(lo), hi: Math.log(hi) });
+  assert.equal(D.importance(f(0.5, 0.7), 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(1.4, 2), 1 / 0.85, "log").kind, "beyond");
+  assert.equal(D.importance(f(0.9, 0.98), 0.85, "log").kind, "small");
+  assert.equal(D.importance(f(0.9, 1.05), 0.85, "log").kind, "trivial");
+  assert.equal(D.importance(f(0.6, 1.0), 0.85, "log").kind, "straddle");
+  assert.equal(D.importance({ lo: 0.1, hi: 0.5 }, -0.3, "identity").kind, "straddle");
+  assert.equal(D.importance(f(0.5, 0.7), 1, "log"), null);
+  assert.equal(D.importance({ lo: 0, hi: 1 }, 0.5, "logit"), null);
+  assert.deepEqual(D.cleanThresholds({ 0: 0.85, 1: 0, 2: "x", 99999: 1, a: 3 }), { 0: 0.85 });
+  assert.equal(D.decodeState(D.encodeState({ text: "a,b\n1,2", method: "REML", knha: true, exclude: [], outcome: 0, excludeAll: {}, thresholds: { 0: 0.85, 1: 0 } })).thresholds[0], 0.85);
+});
+test("Smallest effect that matters: correlations are compared as correlations; the band shows the threshold as typed", () => {
+  const z = (lo, hi) => ({ lo: Math.atanh(lo), hi: Math.atanh(hi) });
+  assert.equal(D.importance(z(0.48, 0.6), 0.5, "fisher").kind, "straddle"); // 0.48 is z = 0.523, above 0.5 only on the z scale
+  assert.equal(D.importance(z(0.51, 0.6), 0.5, "fisher").kind, "beyond");
+  assert.deepEqual(D.importance(z(0.1, 0.2), 0.5, "fisher").text, ["-0.50", "0.50"]);
+  assert.equal(D.importance(z(0.1, 0.2), 1, "fisher"), null); assert.equal(D.validThreshold(-1.2, "fisher"), false);
+  const r = { lo: Math.log(0.5), hi: Math.log(0.7) };
+  assert.deepEqual(D.importance(r, 0.85, "log").text, ["0.85", "1.18"]); assert.deepEqual(D.importance(r, 0.875, "log").text, ["0.875", "1.143"]);
+  assert.deepEqual(D.importance(r, 0.995, "log").text, ["0.9950", "1.0050"]); assert.deepEqual(D.importance(r, 0.001, "identity").text, ["-0.0010", "0.0010"]);
+  assert.equal(D.importance(r, 0.85, "log").side, "below"); assert.equal(D.importance({ lo: 0.4, hi: 0.7 }, 0.85, "log").side, "above");
 });

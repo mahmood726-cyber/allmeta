@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Paste a published review's study table and the pooled result it reports. The page says whether the reported numbers follow from its own table, follow with a different method, or do not, and why. It never calls a review faulty.">
+  <meta name="color-scheme" content="light dark">
+  <title>Published-review checker</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6; --ok:#0b6b22; --ok-soft:#dff3e0; --off:#9aa1ad; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba; --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474; --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --off:#6b7380; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.2rem clamp(1rem,3vw,3rem) .7rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.45rem} header p{margin:0;color:var(--muted);font-size:.92rem;max-width:80ch}
+    .layout{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0} @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem;overflow-x:clip}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .hint{color:var(--muted);font-size:.82rem}
+    textarea{width:100%;min-height:10rem;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+    select{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}
+    .msg{padding:.5rem .8rem;border-radius:6px;font-size:.88rem;margin:.35rem 0;overflow-wrap:anywhere;border-left:3px solid var(--accent);background:var(--accent-soft)}
+    .msg.warn{background:var(--warn-soft);border-left-color:var(--warn)} .msg.ok{background:var(--ok-soft);border-left-color:var(--ok)}
+    .kicker{font-size:.66rem;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-weight:800}
+    .hook{border-left:3px solid var(--accent);padding:.4rem .9rem;margin:.2rem 0 .8rem}
+    .hook .big{font-size:1.3rem;font-weight:700;margin:.1rem 0}
+    svg{max-width:100%;height:auto} svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .fr{cursor:pointer} .fr:hover rect.hit{fill:var(--accent-soft)} .fr.off text,.fr.off .ci{opacity:.45} .fr.off .ci{stroke:var(--off)!important}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:1rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%} th,td{padding:.25rem .5rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} th:first-child,td:first-child{text-align:left}
+    .tablewrap{overflow-x:auto} td.flip{color:var(--warn);font-weight:700}
+      [hidden]{display:none!important}
+    .verdict{font-size:1.25rem;font-weight:700;margin:.2rem 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
+    label{font-size:.84rem;display:block}
+    input{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);width:100%}
+    #out td:first-child{white-space:normal;min-width:9rem}
+    tr.hit td{background:var(--ok-soft)}
+  </style>
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/analyse-my-data.js"></script>
+  <script src="../shared/as-published.js"></script>
+  <script src="../shared/review-checker.js"></script>
+  <script src="../analyse-my-data/examples.js"></script>
+</head>
+<body>
+<header>
+  <h1>Published-review checker</h1>
+  <p>Does a published meta-analysis's pooled result follow from its own study table? Paste the table and the numbers the paper reports. The answer is whether they match, by which method, or do not match, with the reason. It says what reproduces and what does not; it never calls a review faulty, because a table copied from a paper can hold a copying slip.</p>
+</header>
+<main class="layout">
+  <div>
+    <section class="panel"><h2>1. The paper's study table</h2>
+      <p class="hint">Header row then one row per study, in any form Analyse my data reads (event counts, means and SDs, effect with standard error or confidence interval, correlations).</p>
+      <textarea id="data" aria-label="Study table" spellcheck="false"></textarea>
+      <div class="row"><label>Effect measure for counts or means <select id="measure"><option value="">Automatic</option><option>OR</option><option>RR</option><option>RD</option><option>SMD</option><option>MD</option></select></label><button type="button" id="ex">Load an example</button><label>Scale of effects with standard errors <select id="tscale"><option value="">As read from the column name</option><option value="identity">Plain (not transformed)</option><option value="log">Log (log odds, log risk or log hazard ratios)</option><option value="logit">Logit (proportions)</option><option value="fisher">Fisher z (correlations)</option></select></label></div>
+    </section>
+    <section class="panel"><h2>2. What the paper reports</h2>
+      <div class="grid">
+        <label>Pooled estimate<input id="r-est" inputmode="decimal" autocomplete="off"></label>
+        <label>Lower limit<input id="r-lo" inputmode="decimal" autocomplete="off"></label>
+        <label>Upper limit<input id="r-hi" inputmode="decimal" autocomplete="off"></label>
+        <label>Studies (k), optional<input id="r-k" inputmode="numeric" autocomplete="off"></label>
+        <label>I-squared %, optional<input id="r-i2" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <p class="hint">Type the numbers exactly as printed (0.49, not 0.4894): the number of printed decimals sets how closely they must agree. Ratios as ratios, not logs.</p>
+      <div class="row"><label>Method the paper states, if any <select id="r-est-m"><option value="">Not stated</option><option>REML</option><option>DL</option><option>PM</option><option>ML</option><option>HE</option><option>HS</option><option>SJ</option><option>FE</option></select></label>
+      <label>Interval <select id="r-ci"><option value="">Not stated</option><option value="z">Usual z interval</option><option value="hk">Hartung-Knapp</option><option value="hkf">Hartung-Knapp, factor at least 1</option></select></label></div>
+      <div class="row"><button class="primary" type="button" id="go">Check</button></div>
+    </section>
+  </div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

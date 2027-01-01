@@ -1,0 +1,15 @@
+{
+  "note": "Older Python tests in the repository, outside the recorded Node lists, run on every initial survivor of grade-sof, gsdesign, tsa and living-meta on 29 December 2026. No Python test loads the benefit-risk engine or the Copas worst-case engine. All these files pass on the unchanged source.",
+  "files": {
+    "grade-sof": ["grade-sof/tests/test_integrity_panel.py", "grade-sof/tests/test_structure.py", "tests/test_evalue.py"],
+    "gsdesign": ["tests/test_gsdesign.py"],
+    "tsa": ["tests/test_sequential_ma.py", "tests/test_sequential_ma_exact.py", "tests/test_real_data_calibration.py"],
+    "living-meta": ["tests/test_tau2_audit_remlB.py"]
+  },
+  "kills": {
+    "grade-sof/M03": "grade-sof/tests/test_integrity_panel.py::test_false_robust_is_flagged_on_the_atlas_example",
+    "grade-sof/M05": "grade-sof/tests/test_integrity_panel.py::test_false_robust_is_flagged_on_the_atlas_example",
+    "grade-sof/M12": "tests/test_evalue.py::test_a4_integrity_panel_reports_missing_ci_limit_not_null_crossing",
+    "grade-sof/M18": "grade-sof/tests/test_integrity_panel.py::test_runs_all_three_engines_on_a_clean_pool"
+  }
+}

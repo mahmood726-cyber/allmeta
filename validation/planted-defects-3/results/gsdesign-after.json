@@ -1,0 +1,946 @@
+{
+  "id": "gsdesign",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "a7ea03271778ff73242f27bebe66cf0ce135d3b329f49286705e8775dd502b44",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+    "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+    "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+    "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+    "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+    "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs": "6d47783c0ea8b20ce92e2331202b6e0c19005a63592e3eda996a7f72fe16034c",
+    "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs": "2755fdc9001ffc1de1f3742e6b527e390c4a135a3aacb51f30a3fc8c084a39a6",
+    "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs": "816031366d12f15f0cacd2b37d0f4590db558b17d366ee34e537c998f6f47fac",
+    "hub/shared/tests/unit/rbug-td-design-classes.test.mjs": "94a90da918144f2bf6b5e563a1009996ca81a21b9af4b70069c82e552cf02cf0",
+    "hub/shared/tests/unit/gsdesign-r-validation.test.mjs": "f5d51d32f3d3fad2b45636deb94c9594c7089a0dd35c0eb3da2d6d1c78afe716",
+    "hub/shared/tests/unit/gsdesign-close-looks.test.mjs": "51483a958db441f9eb791196cf9be647b9dd5c78b6ffab4c9ee5179c16746366",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs": "fe7ba32369ed7240b620ede018add23e00f40537a08c8e1467c91514173afd03"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 44,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "442cde2a28433fd58caeb4708faaa3ca7237c4af486ab47f2bb5a3318b5150c5"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "9dfb9fcbffb7e00bb5ea03b10f91f507d6b5f0f0d3bda6380ce94ebff0ebff5e"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "ecaa9c438fa335f7f8f6e522c5f26f4c59112ddf8e442b0c0542d09ed1285ff2"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "46d666bc3992f0cacf647b1c7b2a44b96af0daa6ea9335dbdd6112aeb89477fa"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 11,
+        "skipped": 0,
+        "tapSha256": "50adaab0a84fae54a7d10276ca124173047c9a85163c2f6418404e5397cdc1f3"
+      },
+      {
+        "file": "hub/shared/tests/unit/gsdesign-close-looks.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 8,
+        "skipped": 0,
+        "tapSha256": "36f64b75bc3a80102876d555fbd870482b42f3541d3f8ce2d5a4970711fa6d33"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "1bee41953365002844d9f0f1bcf200bcf9b21f0389d7d227047c2bc476734e54"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 2,
+    "skipped": 0,
+    "tapSha256": "1e8159744fb2236762d0cec4632fd8d22d17b446f4f8294f9072519c30f6ee6a"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 111,
+      "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+      "from": "alpha / 2",
+      "to": "alpha",
+      "review": "Use one-sided quantile in OBF spending.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - OBF-type spending, one-sided: early first looks give the fixed design, not an error",
+        "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+        "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)",
+        "not ok 5 - two early looks close together give the fixed design too"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "89dbff926b84a8a3a9884dc8b811179b6066ec353fb45493311c2e9d48ea20ab"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - OBF-type spending, one-sided: early first looks give the fixed design, not an error",
+            "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+            "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)",
+            "not ok 5 - two early looks close together give the fixed design too"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5c5c513f9711afdc1a63133ed5e4926ada906a4c717e1c188bc87d35574d3ffe"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 111,
+      "context": "    return 2 * pnormUpper(-qnormLower(alpha / 2) / Math.pow(t, rho / 2));",
+      "from": "rho / 2",
+      "to": "rho",
+      "review": "Wrong information exponent in OBF spending.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6547e4f1b5be904df8c32bdacf7a43759b6f3902aa955e2794e75a680ce8c4ae"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f1f091f95d60cd26ba38ebeaf0592052564cd68b1ea8572f6ac889cbc0ea7de6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 116,
+      "context": "    return alpha * Math.log(1 + (Math.E - 1) * t);",
+      "from": "Math.E - 1",
+      "to": "Math.E + 1",
+      "review": "Wrong Pocock spending normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - G7 (sfXG2 / sfXG3 return NaN for negative t): spending is 0 at t <= 0, alpha at t >= 1, and bad fractions are refused",
+        "not ok 7 - standard designs spend the stated alpha and reach the stated power (exact), design types 1 to 4, K = 2 to 10"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a45b1c8da2ff40094321be3e16631ee69dabf88fc78de05066ad8e3a3b609677"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "8ac80b9e7b8dae935b26c1d73aff92536376b5da797df09961757f9b07c0bd40"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "97a1779c3b25be79f29a879d92d8c55642b310afcdb041ecae2013a1ac7122cf"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - G7 (sfXG2 / sfXG3 return NaN for negative t): spending is 0 at t <= 0, alpha at t >= 1, and bad fractions are refused",
+            "not ok 7 - standard designs spend the stated alpha and reach the stated power (exact), design types 1 to 4, K = 2 to 10"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "955ffb4ee47add07fd46303253d9ba28daa9da9b152807772848a3d9bbce5ece"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 121,
+      "context": "    return alpha * Math.pow(t, rho);",
+      "from": "Math.pow(t, rho)",
+      "to": "Math.pow(t, 1 / rho)",
+      "review": "Invert power spending parameter.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "4e90716df5bac2d821e1a9d1fbe8c832b65697d77b5692f0987968b446fe3b4c"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "2eb147c753b1492cb8c54b6790e965c74809aae1cdfc759e61c62a95cec678c0"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "038037e65d9291c22faf087ad020110d30bd6713e1d3c5830d0abc86976ca9e1"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "394634b018d79628c077ffe167da61ff358211b77ee1b5c7f278d7c0a51e3dbd"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "05da5b7f9a20e72347327b44158a5afec508e2bf307f31751960fb3d9ab6de32"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 126,
+      "context": "    if (gamma === 0) return t * alpha;",
+      "from": "t * alpha",
+      "to": "alpha",
+      "review": "Spend all alpha at every HSD zero-gamma look.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+        "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "644f02e16c3c6e0d7b0c55ed5c4faefa7515c6468f11faff32e686775f0d23b0"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "73a86230dad3fb53b856312234d2a2fc49021b87f5dade8f3da8301852addf8b"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "4f5c83aa062ad69e569c36db61c939100c43ea6b10b033dcc3795a05d3a7227e"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "1cb3beda1880d469e611e97c8f33c0e6a2bc8491e42e9d91bcc5173feb34d9f1"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals",
+            "not ok 8 - page wrapper boundaries(): displayed columns follow the exact design"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "a3e865a77afa84bc0b308fc52dcd0471728cfae854d09ebd9ccf0ff3450acc34"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 127,
+      "context": "    return alpha * (1 - Math.exp(-t * gamma)) / (1 - Math.exp(-gamma));",
+      "from": "-t * gamma",
+      "to": "t * gamma",
+      "review": "Wrong HSD exponent sign.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "fd52af5ba5a6e554df1d71ad64375c79743cefbdddff3f9633572b2322de16c4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 149,
+      "context": "  function diffs(cum) { return cum.map(function (v, i) { return i === 0 ? v : v - cum[i - 1]; }); }",
+      "from": "v - cum[i - 1]",
+      "to": "v + cum[i - 1]",
+      "review": "Use cumulative sum instead of incremental spend.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+        "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "18a798bc7fc7644c2e93ff743aeba041367f7f5eeb30c7c709dc44aa93347ed8"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+            "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d57ab9e497748eda4cfb519dc53b874d7b26891540dbd93cb50fb3088288dcb5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 218,
+      "context": "      plo[0] = pnormUpper(mu - a[0]);",
+      "from": "mu - a[0]",
+      "to": "mu + a[0]",
+      "review": "Wrong lower-tail boundary sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+        "not ok 5 - two early looks close together give the fixed design too"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "8dc58db0d2c769c8704aab5f04f4fc65807c09bffcca8b295ac900043159d86a"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+            "not ok 5 - two early looks close together give the fixed design too"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5bd126d7f45cf71853a7911fa69477705fdf7c99549b2ac253b94b7cb7dd220a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 219,
+      "context": "      phi[0] = pnormUpper(b[0] - mu);",
+      "from": "b[0] - mu",
+      "to": "b[0] + mu",
+      "review": "Wrong upper-tail drift sign.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - OBF-type spending, one-sided: early first looks give the fixed design, not an error",
+        "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+        "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "4ce7a22cf59f58e74cec21aea6ddd7c1a6086371625ba610e05f23d503bc6edb"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - OBF-type spending, one-sided: early first looks give the fixed design, not an error",
+            "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+            "not ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "4036d69dd64f95aa19455038c77c7ad800d1fe6f1b0447a0f9d8c56d7cef42ee"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 235,
+      "context": "      e += I[K - 1] * (1 - sp - sf);",
+      "from": "1 - sp - sf",
+      "to": "1 - sp + sf",
+      "review": "Double-count futility mass in expected information.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+        "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "2018487f1e908082d9e560f12588b3432756a02ca5c7ca4681066c3ccc491cc8"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "a5961ce2a11f3f8a65ba44a90c5911478252c1d381de68ec26eb9b226711934a"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "af39081e31126014023a849bdc09a1cd1d682fa6fbdc835b1effaf64979d7747"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "c1921f4ceec8ca49e0e71910ab732770216c057879e60aa1f0025926f31d63e9"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design",
+            "not ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "37156d6bccf8615293de2295fbf7062faf49a1f4bb993da5239e737053f8763a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 583,
+      "context": "    out.timing = timing.slice(); out.nFix = nfix; out.inflation = out.nI[K - 1] / nfix;",
+      "from": "out.nI[K - 1] / nfix",
+      "to": "out.nI[K - 1] * nfix",
+      "review": "Wrong information inflation scale.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "54a4ae9605758ddc69fed072194c701fb0105b14903d60720e3e8399a717da31"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size"
+        ],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "8156140efeafe19f8a4c535f6174fa92a8395bf36ec9f23da7765c0c5b84774b"
+      }
+    },
+    {
+      "id": "M12",
+      "line": 602,
+      "context": "      testType: tt, alpha: twoSided ? alpha / 2 : alpha, beta: opts.beta != null ? opts.beta : 0.1,",
+      "from": "alpha / 2",
+      "to": "alpha",
+      "review": "Fail to split two-sided alpha.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+        "not ok 5 - two early looks close together give the fixed design too"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "258e5884ed04c91cb59ad417fb114b9ea52f9bb487c79f42ea87614d316f72e0"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error",
+            "not ok 5 - two early looks close together give the fixed design too"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d38e719bf878d6f4b46e51f19558ae581ddecb06c9359a36f9d5fe02564d3ffa"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 637,
+      "context": "    var th = (theta == null) ? zObs / Math.sqrt(tm) : theta;",
+      "from": "zObs / Math.sqrt(tm)",
+      "to": "zObs * Math.sqrt(tm)",
+      "review": "Wrong observed-trend conditional-power drift.",
+      "killed": true,
+      "failures": [
+        "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a4ba2f123a60fac4799eb0f4bb273753b0bb199af68482ba973ef741a632c457"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "31225e20da740a4981a988e744adf3c111a3c850b1a5d5977ac88e4450adcf88"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "8fd17c6e4425229cbac85fd6564a776d29ca37de7a61fbbc76a09177bd90a758"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "991e1da1d7172deb8dc139bd4e3670014dc166b78ba150eb70503b3a18370ce4"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "4010b27433a925ab4cfc36d7b8be356ab886f3b9ddfab13531005dfa1d6e516b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 638,
+      "context": "    var num = zK - zObs * Math.sqrt(tm) - th * (1 - tm);",
+      "from": "- th * (1 - tm)",
+      "to": "+ th * (1 - tm)",
+      "review": "Reverse future drift in conditional power.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - R7 (conditional rejection probability slightly below 0): conditional power stays inside [0, 1] for extreme interim z"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "4d51ddca1b5b1e14cf40ad2dc7c2fc3506e5ddf55691e132f8b98885e70cbee7"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "45b42bfeff3a5fd2a286ab5f7b0f93370c697879fee31f00a88a31dcbff4b7be"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "022ea28d3d9c3603d5a5490f13e3ceba3a6ac3fa0b186dfbf5066d25ff12c26c"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - R7 (conditional rejection probability slightly below 0): conditional power stays inside [0, 1] for extreme interim z"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "d9c58658b3e6580d0a7e4c167bde075d8b845cebba0e66a2d78ef208a1496aa5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 639,
+      "context": "    return pnormUpper(num / Math.sqrt(1 - tm));",
+      "from": "1 - tm",
+      "to": "tm",
+      "review": "Wrong remaining information variance.",
+      "killed": true,
+      "failures": [
+        "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a16169430ddc4d483e266cd5dd2fcad3666d26b8e338736d16e4cc1e413368c1"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "6d3c170ede94f42104ffe4fd0d3d787023f343e97bb0aac203d18b8207fa1b5e"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f75f463d08594c3672f870099b4cad5802a38b484015495656a77d43d8ed27ad"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "99a2c83fa5463dec12b810e5d944119a1d32a9a43e397c110bcc5c4ca4b5c387"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 9 - conditional power equals the B-value closed form in R (360 inputs)"
+          ],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "530365203e1da5e1e07ff911e1e390586b3e154f8fa1adfa9378aa4dad730a11"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 699,
+      "context": "    var overall = sw / Math.sqrt(sn), value;",
+      "from": "sw / Math.sqrt(sn)",
+      "to": "sw / sn",
+      "review": "Wrong pooled Z normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "57ddbdb6d26ffbd77afd9a4c01913d9d66341775a8fa6606165478b6882ccf4c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 704,
+      "context": "      for (i = 1; i < k; i++) acc += Math.sqrt(S.ir[i] - S.ir[i - 1]) * z[i];",
+      "from": "S.ir[i] - S.ir[i - 1]",
+      "to": "S.ir[i] + S.ir[i - 1]",
+      "review": "Use cumulative sum instead of stage information increment.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - G13 (ssrCP does no re-estimation for one-sided designs without a lower bound): re-estimation runs for test.type 1"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "c294966236ec84a94bbf7c664d3a57ba1d4df8bc0d863c9f2a9f1e9bb41ca321"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-early-first-look.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "ed1e8d30620d5e41d8dbcf85c53c4c15d1a9306b2843706b9b3721e0f54c0b43"
+        },
+        {
+          "file": "hub/shared/tests/unit/gsdesign-settled-grid.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "0cdb12a072a3b03793c366b5689c8f94fcf5c3bdae7cd42e8341fbbcd4f02f9f"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-design-classes.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - G13 (ssrCP does no re-estimation for one-sided designs without a lower bound): re-estimation runs for test.type 1"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "b73a12e802a2d3778ccf9988e196b7782b3e5c7f64ef562f4938b631bd7e38de"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 719,
+      "context": "    if (isNA(S.cp)) n = S.planned[k - 1] - S.planned[k - 2];",
+      "from": "S.planned[k - 1] - S.planned[k - 2]",
+      "to": "S.planned[k - 1]",
+      "review": "Use cumulative subjects as additional subjects.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "69100cb8225ff0f5cde1f4e50a5cd597b3e7f011802df66dc6e2f63a27233cb4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 741,
+      "context": "      var rej = ts.value >= S.cv[k - 1], fut = false;",
+      "from": ">=",
+      "to": ">",
+      "review": "Miss exact efficacy boundary equality.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3f8011a55fc11a979653da70da88a82f18b7a3137ce621add7b0cf2c37a46265"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+        ],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "275099182688beb7801e26ed6e2209aac66b5dc87a427f9ad6415e08940bcb39"
+      }
+    },
+    {
+      "id": "M20",
+      "line": 777,
+      "context": "    out.expectedNumberOfSubjects = A.totalN / N;",
+      "from": "A.totalN / N",
+      "to": "Math.round(A.totalN / N)",
+      "review": "Round expected sample size prematurely.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a0273c00679660775074e130dcad373fd9d182550df80deb2e4f0454f1faee0a"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}
