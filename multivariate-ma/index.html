@@ -43,6 +43,7 @@
     footer{padding:1rem clamp(1rem,3vw,3rem) 2rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);max-width:92ch}
     @media (max-width:1000px){ .panel{overflow-x:auto} select,input,textarea{max-width:100%} }
   </style>
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/multivariate-ma.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="inference.js"></script>
@@ -255,7 +256,12 @@ Trial 5, 1988</textarea>
     var _last = null, _parsed = null, _fit = null;
     window._almLastMultivariate = function () { return _last; };
 
-    var parse = window.AlmMvInput.parse;
+    // Refuse a heading row the fixed-position reader would misread (shared/input-guard.js).
+    var parse = function (text, mode, rhoW) {
+      var bad = window.AlmInputGuard ? window.AlmInputGuard.checkMv(text, mode) : [];
+      if (bad.length) return { mode: mode, rhoW: mode === "rhoW" ? rhoW : null, rows: [], omitted: bad };
+      return window.AlmMvInput.parse(text, mode, rhoW);
+    };
     // The mode is kept in a variable updated by the select's change event (select.value is
     // unreliable in some non-browser DOMs used for validation replays).
     var currentMode = "cov";

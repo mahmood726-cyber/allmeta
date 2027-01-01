@@ -351,7 +351,7 @@ class MarkovEngine {
 
             // Update state distribution (except last cycle)
             if (cycle < cycles) {
-                const transMatrix = this.buildTransitionMatrix(transitions, stateIds, context);
+                const transMatrix = this.buildTransitionMatrix(transitions, stateIds, context, states);
                 distribution = this.applyTransitions(distribution, transMatrix, stateIds);
             }
         }
@@ -580,11 +580,11 @@ class MarkovEngine {
                 }
             }
 
-            // Get utility for this state: 1 when none is given, but 0 for an absorbing dead state (it gave the dead
-            // a full QALY a year while their life-years were rightly 0)
+            // Absorbing states default to zero utility regardless of their display label.
+            // Explicit numeric or expression utilities still take precedence.
             const label = String(state.label || stateId).toLowerCase();
             const appearsDead = /dead|death|\bdied\b|deceased/.test(label);
-            let utility = state.type === 'absorbing' && appearsDead ? 0 : 1;
+            let utility = state.type === 'absorbing' ? 0 : 1;
             if (typeof state.utility === 'number') {
                 utility = state.utility;
             } else if (typeof state.utility === 'string') {
@@ -593,6 +593,10 @@ class MarkovEngine {
                 } catch (e) {
                     this.warnOnce(`state_utility.${stateId}`, `Failed to evaluate utility for ${stateId}: ${e.message}`);
                 }
+            } else if (state.type === 'absorbing') {
+                if (!appearsDead) this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for absorbing state ${stateId}. It is counted as death: utility 0 and no life-years. Give it a utility if patients in it are alive.`);
+            } else {
+                this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for ${stateId}. Defaulting to 1.`);
             }
 
             // Within-cycle correction. Rewards are evaluated at time points t = 0..N (N = totalCycles); each method
@@ -637,7 +641,7 @@ class MarkovEngine {
      * Build transition probability matrix
      * Validates row sums and handles complement transitions
      */
-    buildTransitionMatrix(transitions, stateIds, context) {
+    buildTransitionMatrix(transitions, stateIds, context, states = {}) {
         const parser = this.getExpressionParser();
         const matrix = {};
 
@@ -717,6 +721,16 @@ class MarkovEngine {
                         }
                     }
                     matrix[trans.from][trans.to] = Math.max(0, 1 - rowSum);
+                }
+            }
+        }
+
+        // Validate evaluated probabilities, including complements and cycle-dependent expressions.
+        for (const fromId of stateIds) {
+            if (states[fromId]?.type !== 'absorbing') continue;
+            for (const toId of stateIds) {
+                if (toId !== fromId && matrix[fromId][toId] > 0) {
+                    throw new Error(`Invalid transition from absorbing state "${fromId}" to "${toId}": probability must be 0`);
                 }
             }
         }
@@ -858,7 +872,7 @@ class MarkovEngine {
                 icer = 'Dominant';
             }
         } else {
-            if (incCosts > 0) {
+            if (incCosts >= 0) {
                 dominance = 'dominated';
                 icer = 'Dominated';
             } else {
@@ -960,7 +974,7 @@ class MarkovEngine {
                     }
                 } else {
                     // Southeast or Southwest quadrant
-                    if (incCosts > 0) {
+                    if (incCosts >= 0) {
                         dominance = 'dominated';
                     } else {
                         icer = incCosts / incQalys;

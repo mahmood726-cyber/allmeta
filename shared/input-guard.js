@@ -20,20 +20,25 @@
     ["effect", /^(est|estimate|effect|effect\s*size|yi|te|y|d|g|smd|md|rd|logor|logrr|loghr|ln\s*(or|rr|hr)|log\s*(or|rr|hr)|log\s*(odds|risk|hazard|rate)\s*ratio|fisher'?s?\s*z|z)$/i]
   ];
   function roleOf(h) { var s = String(h).trim(); for (var i = 0; i < ROLE.length; i++) if (ROLE[i][1].test(s)) return ROLE[i][0]; return null; }
+  var SEMI = false; // set by check() for pages whose own reader accepts semicolons between fields
   function split(line) {
+    if (SEMI && line.indexOf(";") >= 0 && line.indexOf(",") < 0) return line.split(/\s*;\s*/);
     var t = line.split(/\s*\t\s*/); if (t.length >= 3) return t;
     return line.split(/\s*,\s*/);
   }
   function check(text, opts) {
-    var o = opts || {}, expect = o.columns || 3, problems = [], header = null;
+    var o = opts || {}, expect = o.columns || 3, problems = [], header = null, lastIsVar = o.last === "variance";
+    SEMI = !!o.allowSemicolon;
     var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r?\n/);
     var rows = [];
     lines.forEach(function (raw, i) { var l = raw.trim(); if (l && l.charAt(0) !== "#") rows.push({ n: i + 1, l: l }); });
     if (!rows.length) return { problems: problems, header: header };
-    var semi = rows.filter(function (r) { return r.l.indexOf(";") >= 0 && r.l.indexOf(",") < 0 && r.l.indexOf("\t") < 0; });
+    var semi = SEMI ? [] : rows.filter(function (r) { return r.l.indexOf(";") >= 0 && r.l.indexOf(",") < 0 && r.l.indexOf("\t") < 0; });
     if (semi.length) problems.push("Line " + semi[0].n + ": the fields are separated by semicolons. Use commas or tabs between the columns, and a decimal point (not a comma) inside a number.");
     var first = split(rows[0].l);
-    var isHeader = first.length >= 2 && !first.slice(1).some(function (c) { return NUM.test(c.trim()); });
+    // A first row is a heading only if its cells are words. A cell that starts with a digit or a sign and a digit ("1-Mar", "1 000", "\u22120.2") is a value
+    // that is not a plain number, not a heading: read as a heading it was skipped unread, and the page then took a numeric prefix of it (found by the 1 Jan 2027 sweep).
+    var isHeader = first.length >= 2 && !first.slice(1).some(function (c) { c = c.trim(); return NUM.test(c) || /^[+\-\u2212\u2013]?\s*[.]?\d/.test(c); });
     var body = rows;
     if (isHeader) {
       header = first.map(function (c) { return c.trim(); });
@@ -45,7 +50,8 @@
         if (iSE >= 0 && iEff >= 0 && iSE < iEff) problems.push("Line " + rows[0].n + ": the headings put the SE (\"" + header[iSE] + "\") before the estimate (\"" + header[iEff] + "\"). This page reads the last two columns as estimate, then SE, so they would be swapped. Reorder the columns.");
         if (roles[expect - 1] === "sd") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n)). This page needs the standard error.");
         if (roles[expect - 2] === "variance" || roles[expect - 2] === "sd" || roles[expect - 2] === "se") problems.push("Line " + rows[0].n + ": the estimate column (\"" + header[expect - 2] + "\") is named as a " + (roles[expect - 2] === "se" ? "standard error" : roles[expect - 2] === "sd" ? "standard deviation" : "variance") + ", not an effect estimate.");
-        if (roles[expect - 1] === "variance") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a variance. This page needs the standard error (the square root of the variance).");
+        if (!lastIsVar && roles[expect - 1] === "variance") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a variance. This page needs the standard error (the square root of the variance).");
+        if (lastIsVar && roles[expect - 1] === "se") problems.push("Line " + rows[0].n + ": the last column (\"" + header[expect - 1] + "\") is a standard error, but this page reads variances there. Square it (variance = SE squared) or choose the standard-error option, then paste again.");
         if (roles[expect - 2] === "ratio") problems.push("Line " + rows[0].n + ": the estimate column (\"" + header[expect - 2] + "\") is a ratio on its natural scale. This page pools on the log scale: give the log of the ratio and the SE of that log.");
         if (roles.indexOf("limit") >= 0) problems.push("Line " + rows[0].n + ": a column (\"" + header[roles.indexOf("limit")] + "\") holds confidence limits. This page needs an estimate and its standard error, not limits; the SE is not worked out from limits here.");
       }
@@ -65,7 +71,36 @@
     });
     return { problems: problems.slice(0, 8), header: header };
   }
-  var api = { check: check, roleOf: roleOf };
+
+  /* checkMv(text, mode) - the bivariate table label, y1, v1, y2, v2 [, cov | r]. Returns [{line, reason}].
+   * The page reads these by position and recognises a heading only when it is exactly y1,v1,y2,v2[,cov|r]. */
+  function checkMv(text, mode) {
+    var out = [], want = ["y1", "v1", "y2", "v2"].concat(mode === "rhoW" ? [] : [mode === "r" ? "r" : "cov"]);
+    var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r?\n/), seen = 0;
+    lines.forEach(function (raw, i) {
+      var t = raw.trim(); if (!t || t.charAt(0) === "#") return;
+      var f = t.split(/\s*,\s*/); seen++;
+      var tail = f.slice(Math.max(1, f.length - want.length));
+      var isHead = seen === 1 && tail.length && tail.some(function (c) { return c !== ""; }) && !tail.some(function (c) { return NUM.test(c); }); // a first row whose value cells are all empty is a study with nothing read, not a heading
+      if (isHead) {
+        var low = tail.map(function (c) { return c.toLowerCase(); });
+        if (low.join() === want.join()) return;
+        var roles = tail.map(roleOf), why;
+        if (roles.indexOf("se") >= 0) why = "a heading (\"" + tail[roles.indexOf("se")] + "\") names a standard error; this page reads variances (SE squared)";
+        else if (roles.indexOf("ratio") >= 0) why = "a heading (\"" + tail[roles.indexOf("ratio")] + "\") is a ratio on its natural scale; give log ratios";
+        else if (roles.indexOf("limit") >= 0) why = "a heading names confidence limits; give estimates and variances";
+        else if (low.slice().sort().join() === want.slice().sort().join()) why = "the headings are in the order " + tail.join(", ") + " but the page reads " + want.join(", ") + " by position, so the columns would be swapped";
+        else why = "the headings (" + tail.join(", ") + ") are not the columns this page reads (" + want.join(", ") + ")";
+        out.push({ line: i + 1, label: f[0].slice(0, 40), reason: "Nothing was read: " + why + "." });
+        return;
+      }
+      tail.forEach(function (c) {
+        if (c !== "" && !NUM.test(c)) { if (/%/.test(c) || /\d\s*(to|\u2013|\u2014|-)\s*\d/.test(c)) out.push({ line: i + 1, label: f[0].slice(0, 40), reason: "the cell \"" + c + "\" is not a plain number" }); }
+      });
+    });
+    return out;
+  }
+  var api = { check: check, checkMv: checkMv, roleOf: roleOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmInputGuard = api;
 })(typeof window !== "undefined" ? window : globalThis);

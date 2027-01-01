@@ -12,6 +12,25 @@ const bare = (plan) => JSON.stringify([plan.primary, plan.primaryWhy, plan.items
 const run = (x) => P.run(x.plan, x.table, x.det);
 const words = (x) => P.protocolText(x.plan, x.table, x.det).join("\n");
 
+test('all-zero counts cannot produce relative-effect plan estimates or agreement claims',()=>{
+  // Direct uncorrected OR = (a*d)/(b*c) = 0/0 in every study: no relative information.
+  assert.ok(Number.isNaN((0*100)/(100*0)));
+  for(const measure of ['OR','RR','RD']) {
+    const x=read('study,e1,n1,e0,n0\nA,0,100,0,100\nB,0,200,0,200');
+    P.setOption(x.plan,'main','measure',measure);
+    x.plan.items.forEach(i=>P.setOn(x.plan,i.id,true));
+    const out=run(x);
+    if(measure!=='RD') {
+      for(const r of out.results) { assert.match(r.error||'',/no pooled relative effect/i,r.id); assert.deepEqual(r.nums,{}); }
+      assert.deepEqual(out.overview.rows,[]);
+    } else {
+      assert.ok(!out.results.find(r=>r.id==='main').error,'absolute effects remain available');
+      assert.match(out.results.find(r=>r.id==='measures').error||'',/no pooled relative effect/i,'changing measures must guard OR/RR too');
+    }
+    assert.doesNotMatch(JSON.stringify(out.results),/All measures lead to the same conclusion/);
+  }
+});
+
 test("every number agrees with R, on published data sets and edge cases, under the suggested and other settings", () => {
   let n = 0, seen = new Set();
   for (const k of CASES) {
