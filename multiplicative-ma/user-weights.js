@@ -340,18 +340,19 @@
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  // One rectangular table, so read.csv / pandas / Excel read it without a ragged-row warning: the first rows are the
+  // pooled results (columns 2-13), the study rows that follow fill the last six columns and leave 2-13 empty.
   function csv(rows, res) {
-    var L = [];
-    L.push(["row", "estimate", "se", "ci_lower", "ci_upper", "statistic", "p", "tau2", "I2", "Q", "Q_p", "pi_lower", "pi_upper"].join(","));
-    L.push(["chosen weights (" + res.scheme + ")", res.mu, res.se, res.ciLo, res.ciHi, res.stat, res.p, res.tau2, res.I2, res.Q, res.Qp, res.piLo, res.piHi].map(csvCell).join(","));
-    L.push(["inverse variance with tau2", res.iv.mu, res.iv.se, res.iv.ciLo, res.iv.ciHi, res.iv.stat, res.iv.p, res.tau2, "", "", "", "", ""].map(csvCell).join(","));
-    if (res.robust) L.push(["sandwich (robust)", res.mu, res.robust.se, res.robust.ciLo, res.robust.ciHi, res.robust.stat, res.robust.p, "", "", "", "", "", ""].map(csvCell).join(","));
-    L.push(["common effect", res.fe.mu, res.fe.se, res.fe.ciLo, res.fe.ciHi, "", "", 0, "", "", "", "", ""].map(csvCell).join(","));
-    L.push("");
-    L.push(["study", "yi", "vi", "weight", "weight_percent", "inverse_variance_tau2_percent", "common_effect_percent"].join(","));
+    var L = [], pad12 = ["", "", "", "", "", "", "", "", "", "", "", ""], pad6 = ["", "", "", "", "", ""];
+    L.push(["row", "estimate", "se", "ci_lower", "ci_upper", "statistic", "p", "tau2", "I2", "Q", "Q_p", "pi_lower", "pi_upper",
+      "study_yi", "study_vi", "study_weight", "study_weight_percent", "study_inverse_variance_tau2_percent", "study_common_effect_percent"].join(","));
+    L.push(["chosen weights (" + res.scheme + ")", res.mu, res.se, res.ciLo, res.ciHi, res.stat, res.p, res.tau2, res.I2, res.Q, res.Qp, res.piLo, res.piHi].concat(pad6).map(csvCell).join(","));
+    L.push(["inverse variance with tau2", res.iv.mu, res.iv.se, res.iv.ciLo, res.iv.ciHi, res.iv.stat, res.iv.p, res.tau2, "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
+    if (res.robust) L.push(["sandwich (robust)", res.mu, res.robust.se, res.robust.ciLo, res.robust.ciHi, res.robust.stat, res.robust.p, "", "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
+    L.push(["common effect", res.fe.mu, res.fe.se, res.fe.ciLo, res.fe.ciHi, "", "", 0, "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
     for (var i = 0; i < res.studies.length; i++) {
       var s = res.studies[i];
-      L.push([rows[i] ? rows[i].label : "Study " + (i + 1), s.yi, s.vi, s.a, s.weight, s.weightIV, s.weightFE].map(csvCell).join(","));
+      L.push([rows[i] ? rows[i].label : "Study " + (i + 1)].concat(pad12, [s.yi, s.vi, s.a, s.weight, s.weightIV, s.weightFE]).map(csvCell).join(","));
     }
     return L.join("\n") + "\n";
   }

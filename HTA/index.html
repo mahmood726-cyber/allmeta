@@ -1382,6 +1382,10 @@
                         <span class="nav-icon">💎</span>
                         EVPPI
                     </a>
+                    <a href="#" class="nav-item" data-section="pooled-model">
+                        <span class="nav-icon">🔗</span>
+                        Evidence to model
+                    </a>
                 </div>
 
                 <div class="nav-section">
@@ -2357,6 +2361,163 @@
                 </section>
 
                 <!-- EVPPI Section -->
+
+                <section id="section-pooled-model" class="content-section" style="display:none;">
+                    <div class="content-header">
+                        <h2>Evidence to model: pooled effect into a cost-effectiveness model</h2>
+                        <button class="btn btn-primary" id="pm-run">Run model</button>
+                    </div>
+                    <div class="content-body">
+                        <p id="pm-source" role="status" aria-live="polite" style="margin:0 0 12px;color:var(--text-muted);font-size:13px;">No review loaded. Type a pooled result below, or open this page from Analyse my data.</p>
+                        <div class="card" style="margin-bottom:16px;">
+                            <h4>1. Pooled effect (from your meta-analysis)</h4>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                <div class="info-item"><label for="pm-measure">Effect measure</label>
+                                    <select id="pm-measure" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="HR">Hazard ratio</option><option value="RR">Risk ratio</option><option value="OR">Odds ratio</option></select></div>
+                                <div class="info-item"><label for="pm-direction">What does the ratio count?</label>
+                                    <select id="pm-direction" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="">Choose</option><option value="bad">An event to avoid (progression, relapse, death)</option><option value="good">A good outcome (response, remission, survival)</option></select></div>
+                                <div class="info-item"><label for="pm-ci">Interval type</label>
+                                    <select id="pm-ci" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="z">Wald (normal) 95% interval</option><option value="hk">Hartung-Knapp (t) 95% interval</option></select></div>
+                                <div class="info-item"><label for="pm-ratio">Pooled ratio</label><input type="number" id="pm-ratio" value="0.7" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-lo">95% interval, lower</label><input type="number" id="pm-lo" value="0.57" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-hi">95% interval, upper</label><input type="number" id="pm-hi" value="0.86" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-k">Number of studies</label><input type="number" id="pm-k" value="6" step="any" min="1" step="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-tau2">Between-study variance &tau;&sup2; (log scale; for the prediction option)</label><input type="number" id="pm-tau2" value="0" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-psa-effect">Uncertainty in the effect for the probabilistic run</label>
+                                    <select id="pm-psa-effect" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="mean">Confidence interval of the pooled effect</option><option value="prediction">Prediction interval (adds &tau;&sup2;)</option></select></div>
+                            </div>
+                            <p id="pm-se-note" style="margin:12px 0 0;font-size:13px;color:var(--text-muted);"></p>
+                        </div>
+                        <div class="card" style="margin-bottom:16px;">
+                            <h4>Model type</h4>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                <div class="info-item"><label for="pm-model-type">Which model should the pooled effect drive?</label>
+                                    <select id="pm-model-type" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="markov">Markov cohort model (long horizon; Well, Progressed, Dead)</option><option value="tree">Decision tree (short horizon; one event)</option><option value="psm">Partitioned survival (progression-free and overall survival curves; long horizon)</option></select></div>
+                            </div>
+                        </div>
+                        <div class="card" id="pm-markov-card" style="margin-bottom:16px;">
+                            <h4>2. The model (annual cycles; Well, Progressed, Dead)</h4>
+                            <p id="pm-placeholder" style="margin:8px 0;padding:8px;border-left:4px solid #b45309;background:rgba(180,83,9,.08);font-size:13px;">These baseline risks, costs and utilities are placeholders, not data. Replace every one with your own before you use a result. The pooled effect is applied only to the Well &rarr; Progressed step.</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;" id="pm-model-inputs">
+                                <div class="info-item"><label for="pm-p0">Comparator risk of progression per year</label><input type="number" id="pm-p0" value="0.15" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-dbg">Death per year when Well</label><input type="number" id="pm-dbg" value="0.02" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-dprog">Death per year when Progressed</label><input type="number" id="pm-dprog" value="0.2" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-horizon">Horizon (years)</label><input type="number" id="pm-horizon" value="20" step="any" min="1" step="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-c-int">New treatment cost per year (while Well)</label><input type="number" id="pm-c-int" value="6000" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-c-comp">Comparator cost per year (while Well)</label><input type="number" id="pm-c-comp" value="500" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-c-well">Other cost per year, Well</label><input type="number" id="pm-c-well" value="800" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-c-prog">Cost per year, Progressed</label><input type="number" id="pm-c-prog" value="4000" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-u-well">Utility, Well</label><input type="number" id="pm-u-well" value="0.85" step="any" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-u-prog">Utility, Progressed</label><input type="number" id="pm-u-prog" value="0.6" step="any" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-dc">Discount rate, costs</label><input type="number" id="pm-dc" value="0.035" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-dq">Discount rate, QALYs</label><input type="number" id="pm-dq" value="0.035" step="any"  style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-counting">State counting</label>
+                                    <select id="pm-counting" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="life-table">Half-cycle (life-table)</option><option value="beginning">Start of cycle</option><option value="end">End of cycle</option></select></div>
+                            </div>
+                            <details style="margin-top:12px;"><summary>Standard errors of the other inputs (for the probabilistic run; 0 keeps an input fixed)</summary>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                    <div class="info-item"><label for="pm-se-p0">SE, baseline progression</label><input type="number" id="pm-se-p0" value="0.02" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-dbg">SE, death when Well</label><input type="number" id="pm-se-dbg" value="0.005" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-dprog">SE, death when Progressed</label><input type="number" id="pm-se-dprog" value="0.03" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-uw">SE, utility Well</label><input type="number" id="pm-se-uw" value="0.03" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-up">SE, utility Progressed</label><input type="number" id="pm-se-up" value="0.05" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cint">SE, new treatment cost</label><input type="number" id="pm-se-cint" value="600" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-ccomp">SE, comparator cost</label><input type="number" id="pm-se-ccomp" value="50" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cwell">SE, other cost Well</label><input type="number" id="pm-se-cwell" value="100" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cprog">SE, cost Progressed</label><input type="number" id="pm-se-cprog" value="600" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                </div></details>
+                        </div>
+                                                <div class="card" id="pm-tree-card" style="margin-bottom:16px;display:none;">
+                            <h4>2. The model (decision tree: new treatment against comparator, one chance node for the event)</h4>
+                            <p id="pm-t-placeholder" style="margin:8px 0;padding:8px;border-left:4px solid #b45309;background:rgba(180,83,9,.08);font-size:13px;">These risks, costs and utilities are placeholders, not data. Replace every one with your own before you use a result. The pooled ratio is applied to the event risk over the whole time frame. The tree is not discounted, so keep the time frame short (a year or so).</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;" id="pm-tree-inputs">
+                                <div class="info-item"><label for="pm-t-p0">Comparator risk of the event over the time frame</label><input type="number" id="pm-t-p0" value="0.2" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-frame">Time frame (years, at most 5)</label><input type="number" id="pm-t-frame" value="1" step="any" min="0" max="5" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-u">Utility while event-free (per year)</label><input type="number" id="pm-t-u" value="0.8" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-loss">QALYs lost through the event</label><input type="number" id="pm-t-loss" value="0.3" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-c-int">New treatment cost per patient</label><input type="number" id="pm-t-c-int" value="1500" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-c-comp">Comparator cost per patient</label><input type="number" id="pm-t-c-comp" value="200" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-c-event">Cost of the event</label><input type="number" id="pm-t-c-event" value="8000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-t-c-none">Cost when no event (follow-up)</label><input type="number" id="pm-t-c-none" value="100" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                            </div>
+                            <details style="margin-top:12px;"><summary>Standard errors of the other inputs (for the probabilistic run; 0 keeps an input fixed)</summary>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                    <div class="info-item"><label for="pm-t-se-p0">SE, comparator risk</label><input type="number" id="pm-t-se-p0" value="0.03" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-u">SE, utility</label><input type="number" id="pm-t-se-u" value="0.05" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-loss">SE, QALY loss</label><input type="number" id="pm-t-se-loss" value="0.05" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-cint">SE, new treatment cost</label><input type="number" id="pm-t-se-cint" value="150" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-ccomp">SE, comparator cost</label><input type="number" id="pm-t-se-ccomp" value="20" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-cevent">SE, cost of the event</label><input type="number" id="pm-t-se-cevent" value="1500" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-t-se-cnone">SE, cost when no event</label><input type="number" id="pm-t-se-cnone" value="20" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                </div></details>
+                        </div>
+                        <div class="card" id="pm-psm-card" style="margin-bottom:16px;display:none;">
+                            <h4>2. The model (partitioned survival: progression-free survival, overall survival, dead)</h4>
+                            <p id="pm-s-placeholder" style="margin:8px 0;padding:8px;border-left:4px solid #b45309;background:rgba(180,83,9,.08);font-size:13px;">These curves, costs and utilities are placeholders, not data. Replace every one with your own before you use a result. Only a hazard ratio fits this model. Time is in YEARS everywhere here: rates are per year, a Weibull scale is in years, costs and utilities are per year. The curves are those of the COMPARATOR; the pooled hazard ratio shifts the hazard of the one curve you choose, for the new treatment. The curves themselves are typed as fixed: their uncertainty is not in the probabilistic run.</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;" id="pm-psm-inputs">
+                                <div class="info-item"><label for="pm-s-target">The hazard ratio acts on</label><select id="pm-s-target" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="pfs">Progression-free survival</option><option value="os">Overall survival</option></select></div>
+                                <div class="info-item"><label for="pm-s-pfs-dist">Progression-free survival, comparator</label><select id="pm-s-pfs-dist" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="weibull">Weibull</option><option value="exponential">Exponential</option></select></div>
+                                <div class="info-item"><label for="pm-s-pfs-rate">PFS exponential rate (per year)</label><input type="number" id="pm-s-pfs-rate" value="0.5" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-pfs-scale">PFS Weibull scale (years)</label><input type="number" id="pm-s-pfs-scale" value="1.5" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-pfs-shape">PFS Weibull shape</label><input type="number" id="pm-s-pfs-shape" value="1.2" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-os-dist">Overall survival, comparator</label><select id="pm-s-os-dist" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="weibull">Weibull</option><option value="exponential">Exponential</option></select></div>
+                                <div class="info-item"><label for="pm-s-os-rate">OS exponential rate (per year)</label><input type="number" id="pm-s-os-rate" value="0.2" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-os-scale">OS Weibull scale (years)</label><input type="number" id="pm-s-os-scale" value="4" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-os-shape">OS Weibull shape</label><input type="number" id="pm-s-os-shape" value="1.1" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-c-int">Drug cost per year, new treatment (while progression-free)</label><input type="number" id="pm-s-c-int" value="60000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-c-comp">Drug cost per year, comparator (while progression-free)</label><input type="number" id="pm-s-c-comp" value="8000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-c-pfs">Other cost per year, progression-free</label><input type="number" id="pm-s-c-pfs" value="6000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-c-prog">Cost per year, progressed</label><input type="number" id="pm-s-c-prog" value="12000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-c-death">One-off cost of death</label><input type="number" id="pm-s-c-death" value="4000" step="any" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-u-pfs">Utility, progression-free</label><input type="number" id="pm-s-u-pfs" value="0.78" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-u-prog">Utility, progressed</label><input type="number" id="pm-s-u-prog" value="0.55" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-horizon">Horizon (whole years, 1 to 50)</label><input type="number" id="pm-s-horizon" value="10" step="1" min="1" max="50" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-cycle">Cycle length</label><select id="pm-s-cycle" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="m">One month</option><option value="q">Three months</option><option value="y">One year</option></select></div>
+                                <div class="info-item"><label for="pm-s-counting">State counting</label><select id="pm-s-counting" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="life-table">Half-cycle (life-table)</option><option value="beginning">Start of cycle</option><option value="end">End of cycle</option></select></div>
+                                <div class="info-item"><label for="pm-s-dc">Discount rate, costs</label><input type="number" id="pm-s-dc" value="0.035" step="any" min="0" max="0.99" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-s-dq">Discount rate, QALYs</label><input type="number" id="pm-s-dq" value="0.035" step="any" min="0" max="0.99" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                            </div>
+                            <details style="margin-top:12px;"><summary>Standard errors of the costs and utilities (for the probabilistic run; 0 keeps an input fixed)</summary>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                    <div class="info-item"><label for="pm-s-se-cint">SE, new treatment drug cost</label><input type="number" id="pm-s-se-cint" value="6000" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-s-se-ccomp">SE, comparator drug cost</label><input type="number" id="pm-s-se-ccomp" value="800" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-s-se-cpfs">SE, other cost progression-free</label><input type="number" id="pm-s-se-cpfs" value="600" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-s-se-cprog">SE, cost progressed</label><input type="number" id="pm-s-se-cprog" value="1200" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-s-se-upfs">SE, utility progression-free</label><input type="number" id="pm-s-se-upfs" value="0.04" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                    <div class="info-item"><label for="pm-s-se-uprog">SE, utility progressed</label><input type="number" id="pm-s-se-uprog" value="0.05" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                </div></details>
+                        </div>
+                        <div class="card" style="margin-bottom:16px;">
+                            <h4>3. Run settings</h4>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                <div class="info-item"><label for="pm-iter">Probabilistic draws</label><input type="number" id="pm-iter" value="2000" min="100" max="20000" step="100" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-perspective">Cost perspective</label>
+                                    <select id="pm-perspective" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="nhs_pss">NHS and Personal Social Services</option><option value="societal">Societal</option><option value="payer_other">Other payer</option></select></div>
+                                <div class="info-item"><label for="pm-utility-source">Source of the utilities</label>
+                                    <select id="pm-utility-source" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="not_stated">Not stated</option><option value="eq5d_5l_uk">EQ-5D-5L, UK value set (2026)</option><option value="eq5d_3l_uk">EQ-5D-3L, UK tariff</option><option value="other_tariff">EQ-5D, values of another country</option><option value="mapped">Mapped from another measure</option><option value="other_measure">Another measure, or published values</option></select></div>
+                                <div class="info-item"><label for="pm-pop">Eligible patients (for budget impact, optional; a whole number)</label><input type="number" id="pm-pop" value="" step="any" min="0" step="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                            </div>
+                        </div>
+                        <div class="card" id="pm-bia-card" style="margin-bottom:16px;">
+                            <h4>4. Budget impact (Markov model only, optional)</h4>
+                            <p style="font-size:13px;color:var(--text-muted);margin:8px 0;">Leave the uptake empty to skip it. The model gives the yearly cost per patient of each arm for each year since starting treatment (undiscounted). A patient who starts in budget year 2 is in the model's year 1 in budget year 2, so each year's budget adds up the people who started in each earlier year at their own model year. Uptake is the share of the people STARTING treatment in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Nothing here is a default: the uptake is yours.</p>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
+                                <div class="info-item"><label for="pm-bia-mode">What "eligible patients" means</label><select id="pm-bia-mode" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="new">NEW patients starting treatment in each year</option><option value="one">ONE group, all starting in year 1, followed</option></select></div>
+                                <div class="info-item"><label for="pm-bia-years">Budget years</label><input type="number" id="pm-bia-years" value="5" step="1" min="1" max="10" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-uptake">Uptake, % of those starting that year who start on the new treatment (one value per year, separated by commas)</label><input type="text" id="pm-bia-uptake" value="" placeholder="for example 20, 40, 60, 70, 80" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-dr">Discount rate for the budget (0 = none, the usual for budget impact)</label><input type="number" id="pm-bia-dr" value="0" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                            </div>
+                        </div>
+                        <p id="pm-message" role="alert" style="min-height:1.2em;color:#b91c1c;font-weight:600;"></p>
+                        <div id="pm-results" style="display:none;">
+                            <div class="card" style="margin-bottom:16px;"><h4>Result</h4>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th></th><th>Cost</th><th>QALYs</th></tr></thead><tbody id="pm-arms"></tbody></table></div>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:16px;" id="pm-headline"></div>
+                                <p id="pm-bridge" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" id="pm-bia-box" style="margin-bottom:16px;display:none;"><h4>Budget impact</h4>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Budget year</th><th>Patients started on the new treatment so far</th><th>Budget without the new treatment</th><th>Budget with it</th><th>Difference</th></tr></thead><tbody id="pm-bia-rows"></tbody></table></div>
+                                <p id="pm-bia-note" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" id="pm-psm-box" style="margin-bottom:16px;display:none;"><h4>Survival states</h4>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Arm</th><th>Share progression-free, alive and progressed, dead at time 0</th><th>The same at the horizon</th><th>Years progression-free / progressed: half-cycle</th><th>Start of cycle</th><th>End of cycle</th></tr></thead><tbody id="pm-psm-rows"></tbody></table></div>
+                                <p id="pm-psm-note" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" style="margin-bottom:16px;"><h4>Cost-effectiveness acceptability curve and value of information</h4>
+                                <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Probability cost-effective</th><th>Mean net monetary benefit</th><th>EVPI per patient</th></tr></thead><tbody id="pm-ceac-rows"></tbody></table></div>
+                                <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
+                                <ul id="pm-refcase" style="margin:8px 0 0 18px;"></ul></div>
+                            <div class="card"><h4>Hand-off to Evidence to Decision</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">One JSON object. Copy it and paste it into the Evidence to Decision page.</p>
+                                <textarea id="pm-handoff" rows="10" readonly style="width:100%;font-family:monospace;" aria-label="Hand-off JSON"></textarea>
+                                <p id="pm-handoff-budget" style="font-size:13px;color:var(--text-muted);"></p>
+                                <p><button class="btn btn-secondary" id="pm-copy">Copy</button> <button class="btn btn-secondary" id="pm-download">Download JSON</button> <button class="btn btn-secondary" id="pm-rscript">Download R check script</button> <span id="pm-copied" role="status" aria-live="polite"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <section id="section-evppi" class="content-section" style="display:none;">
                     <div class="content-header">
                         <h2>Expected Value of Partial Perfect Information</h2>
@@ -4620,6 +4781,11 @@
     <!-- Advanced Engines (v0.2) -->
     <script src="src/engine/microsimulation.js"></script>
     <script src="src/engine/evppi.js"></script>
+    <script src="src/engine/pooledModel.js"></script>
+    <script src="src/engine/pooledTree.js"></script>
+    <script src="src/engine/pooledBudget.js"></script>
+    <script src="src/engine/pooledSurvival.js"></script>
+    <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>
     <script src="src/engine/survival.js"></script>
     <script src="src/engine/des.js"></script>
@@ -7533,7 +7699,9 @@
             }
         })();
     </script>
+<script src="src/ui/pooledModelUI.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
+<script src="../shared/review-path.js" data-page="HTA"></script>
 </body>
 </html>

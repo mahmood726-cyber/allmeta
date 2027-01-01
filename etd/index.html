@@ -12,7 +12,7 @@
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#9a4a10; --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
     @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; } button:not(.sec) { color:#0b1a26; } }
     * { box-sizing:border-box; } body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
+    header { padding:3.2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
     h1 { margin:0 0 .25rem; font-size:1.5rem; } header p { margin:0; color:var(--muted); max-width:72ch; }
     main { padding:1rem clamp(1rem,3vw,3rem) 3rem; display:grid; gap:1.25rem; }
     section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; min-width:0; }
@@ -49,16 +49,20 @@
   </section>
 
   <section aria-labelledby="h-in"><h2 id="h-in">2. Bring in results</h2>
-    <p class="hint">Summary of Findings: load the JSON exported from the GRADE SoF page. HTA: paste the result object from the HTA page (fields: icer_per_qaly, incremental_cost, incremental_qaly, nmb_at_20k, nmb_at_30k, prob_ce_20k, prob_ce_30k, budget_impact_year1, model_type, discount_rate, horizon_years). Missing fields are ignored. Facts are copied into the evidence column; no judgement is set. The certainty rating of the outcome you pick is copied as evidence; the overall certainty is the panel's to judge, usually the lowest among the critical outcomes.</p>
+    <p class="hint">Summary of Findings: load the JSON exported from the GRADE SoF page. HTA: paste the result object from the HTA page (fields: icer_per_qaly, incremental_cost, incremental_qaly, nmb_at_ and prob_ce_ at 20k, 25k, 30k or 35k per QALY, budget_impact_year1, model_type, discount_rate, horizon_years). Missing fields are ignored. Facts are copied into the evidence column; no judgement is set. The certainty rating of the outcome you pick is copied as evidence; the overall certainty is the panel's to judge, usually the lowest among the critical outcomes.</p>
+    <div class="row noprint"><button id="btn-load-pooled" type="button" class="sec">Load pooled results from Analyse my data or another page</button><button id="btn-hta-load" type="button" class="sec">Load the latest result from the HTA pooled-model page</button></div>
+    <div class="row noprint"><label>MAGICapp guideline (full published JSON)<input id="in-magic" type="file" accept="application/json,.json"></label>
+      <label>PICO<select id="magic-pico"><option value="0">Load a file first</option></select></label><button id="btn-magic" type="button" class="sec">Import this PICO</button></div>
     <div class="row noprint"><label>SoF JSON file<input id="in-sof" type="file" accept="application/json,.json"></label>
       <label>Outcome<select id="sof-outcome"><option value="0">First outcome</option></select></label><button id="btn-sof" type="button" class="sec">Use this outcome</button></div>
     <label>HTA result (JSON)<textarea id="in-hta" rows="3" spellcheck="false"></textarea></label>
+    <div class="row noprint"><label>EvidenceOS report (evidence watch, JSON)<input id="in-eos" type="file" accept="application/json,.json"></label><button id="btn-eos-clear" type="button" class="sec">Clear evidence watch</button></div>
     <div class="row noprint"><button id="btn-hta" type="button" class="sec">Copy into evidence</button><span id="in-msg" class="hint" role="status"></span></div>
   </section>
 
   <section aria-labelledby="h-abs"><h2 id="h-abs">3. Absolute effects per 1,000</h2>
     <p class="hint">Computed from the ratio and a baseline risk by the usual GRADE formulas: RR times risk; OR through the odds; HR as 1 minus (1 minus risk) to the power HR. Say whether the event is good or bad (death is bad), so that fewer events is read the right way round. Write decimals with a point.</p>
-    <div class="wrap"><table id="t-out"><thead><tr><th>Outcome</th><th>Event is</th><th>Ratio</th><th>Effect</th><th>CI low</th><th>CI high</th><th>Baseline per 1,000</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="wrap"><table id="t-out"><thead><tr><th>Outcome</th><th>Event is</th><th>Ratio</th><th>Effect</th><th>CI low</th><th>CI high</th><th>Baseline per 1,000</th><th>Importance (1 to 9)</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="row noprint"><button id="btn-addout" type="button" class="sec">Add outcome</button></div>
   </section>
 
@@ -76,11 +80,41 @@
     <p id="v-members" class="hint" role="status"></p>
   </section>
 
+  <section aria-labelledby="h-ad"><h2 id="h-ad">Where the recommendation comes from</h2>
+    <p class="hint">For a recommendation taken or changed from another guideline (adopt, adapt or new). Use your own words for the source recommendation; do not paste another guideline&#39;s text.</p>
+    <label>Route<select id="ad-mode"></select></label>
+    <label>Source guideline (who, year, which recommendation)<input id="ad-source" type="text" maxlength="2000"></label>
+    <label>Source recommendation, paraphrased by the panel<textarea id="ad-sourceRec" maxlength="2000"></textarea></label>
+    <fieldset><legend>What differs from the source</legend><div id="ad-items"></div></fieldset>
+    <label>What was changed<textarea id="ad-changes" maxlength="2000"></textarea></label>
+    <label>Why<textarea id="ad-reasons" maxlength="2000"></textarea></label>
+  </section>
+
+  <section aria-labelledby="h-ref"><h2 id="h-ref">References</h2>
+    <p class="hint">One reference per line. Cite as [R1], [R2] in the evidence, considerations or recommendation text; the checks flag a citation with no entry and an entry never cited.</p>
+    <label>Add references<textarea id="in-refs" rows="3"></textarea></label><div class="row noprint"><button id="btn-refs" type="button" class="sec">Add to list</button></div>
+    <div class="wrap"><table id="t-refs"><thead><tr><th>No.</th><th>Reference</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-pl"><h2 id="h-pl">In plain words</h2>
+    <p class="hint">Generated from the absolute effects above, for readers who do not read tables. It shows only outcomes whose numbers can be computed.</p><ul id="plain"></ul>
+  </section>
+
   <section aria-labelledby="h-chk"><h2 id="h-chk">Checks against published methods</h2>
     <p class="hint">Prompts only; a missing field is shown as not recorded, never as an error. NICE reference case, GRADE Guidance 23 (cost evidence) and 42 (decision thresholds) prompts appear under Open points in section 6.</p>
     <label>Decision thresholds used to call effects trivial, small, moderate or large (calculated or surveyed)<textarea id="f-thresholds"></textarea></label>
     <h2 style="margin-top:1rem">Guideline self-check (after the AGREE II domains; not the AGREE II instrument, no score)</h2>
     <div class="wrap"><table id="t-ap"><thead><tr><th>Domain</th><th>Assessment</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-pan"><h2 id="h-pan">Panel record</h2>
+    <p class="hint">Competing interests, one row per member (members who have voted are prompted if they have no row), and a dated comment log. Both are exported.</p>
+    <div class="row"><label>Member<input id="coi-name" type="text" maxlength="80" autocomplete="off"></label><button id="btn-coi" type="button" class="sec">Add declaration row</button></div>
+    <div class="wrap"><table id="t-coi"><thead><tr><th>Member</th><th>Declaration</th><th>Interests</th><th>How managed</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="row"><label>Who<input id="log-who" type="text" maxlength="80"></label><label>About<select id="log-about"></select></label></div>
+    <label>Comment or decision note<textarea id="log-text" maxlength="2000"></textarea></label>
+    <div class="row"><button id="btn-log" type="button" class="sec">Add to log</button></div>
+    <div class="wrap"><table id="t-log"><thead><tr><th>Date</th><th>Who</th><th>About</th><th>Comment</th><th></th></tr></thead><tbody></tbody></table></div>
   </section>
 
   <section aria-labelledby="h-rec"><h2 id="h-rec">6. Draft recommendation</h2>
@@ -104,7 +138,9 @@
     <p class="hint">The criteria and answer options follow the GRADE Evidence to Decision framework; the questions are worded here in short form. The JSON uses this page&#39;s own format (etd-v1), not a GRADEpro or MAGICapp format.</p>
   </section>
 </main>
+<script src="../shared/ma-pooled-v1.js"></script>
 <script src="../shared/etd-core.js"></script>
 <script src="app.js"></script>
+<script src="../shared/review-path.js" data-page="etd"></script>
 </body>
 </html>

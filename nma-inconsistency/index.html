@@ -876,7 +876,7 @@ A, D, -0.48, 0.14</textarea>
       return result;
     }
 
-    function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    function fmt(x, d = 3) { return Number.isFinite(x) ? (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d) : "—"; }   // rounding residue of an exact zero is not written "-0.000"; a real small negative keeps its sign
 
     function nodeSplit(rows, refTrt, tau2) {
       if (hasMultiArm(rows)) return nodeSplitMultiArm(rows, refTrt, tau2);

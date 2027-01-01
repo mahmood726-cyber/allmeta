@@ -122,7 +122,57 @@ cat(sprintf("  E[NMB_A]: %.2f\n", e_nmb_a))
 cat(sprintf("  E[NMB_B]: %.2f\n", e_nmb_b))
 cat(sprintf("  EVPI: %.2f\n", evpi))
 cat(sprintf("  Best treatment: %s\n", ifelse(e_nmb_a > e_nmb_b, "A", "B")))
-cat("  Status: REFERENCE VALUES COMPUTED\n\n")
+
+# Assertions: the same EVPI from the real BCEA package and from the page's own engines (psa.js EVPICalculator and
+# expectedLoss.js ExpectedLossEngine, run by node on these exact draws) must agree to a relative 1e-8, or the script stops.
+evpi_tol <- 1e-8
+rel_diff <- function(x, y) abs(x - y) / max(abs(x), abs(y), 1e-300)
+evpi_assert <- function(label, got, want) {
+  d <- rel_diff(got, want)
+  if (!is.finite(d) || d > evpi_tol) stop(sprintf("EVPI %s: %.10f vs %.10f, relative difference %.3g > %g", label, got, want, d, evpi_tol), call. = FALSE)
+  cat(sprintf("  PASS  EVPI %-34s %.6f  (relative difference %.2g)\n", label, got, d))
+}
+if (!requireNamespace("BCEA", quietly = TRUE)) stop("Test 5 needs the BCEA package (install.packages('BCEA')); it is not a skip", call. = FALSE)
+if (!requireNamespace("jsonlite", quietly = TRUE)) stop("Test 5 needs the jsonlite package", call. = FALSE)
+node <- Sys.which("node")
+if (!nzchar(node)) stop("Test 5 needs node on the PATH to run the page's JavaScript engines", call. = FALSE)
+script_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))), error = function(e) NA_character_)
+if (is.na(script_dir)) script_dir <- file.path(getwd(), "HTA", "tests")
+js_ref <- file.path(script_dir, "evpi_js_reference.mjs")
+if (!file.exists(js_ref)) stop("missing ", js_ref, call. = FALSE)
+cat(sprintf("  BCEA %s; node %s\n", as.character(utils::packageVersion("BCEA")), trimws(system2(node, "--version", stdout = TRUE))))
+
+# BCEA: reference treatment B (ref = 2), comparator A; evi on its grid of thresholds, taken at the test's threshold
+bc <- suppressMessages(suppressWarnings(BCEA::bcea(eff = cbind(qaly_a, qaly_b), cost = cbind(cost_a, cost_b), ref = 2,
+        interventions = c("A", "B"), Kmax = 2 * wtp)))
+k_at <- which(bc$k == wtp)
+if (length(k_at) != 1L) stop("BCEA grid has no threshold ", wtp, call. = FALSE)
+evpi_bcea <- bc$evi[k_at]
+# the same draws through the page's engines
+run_js <- function(a, b, qa, qb, w) {
+  f <- tempfile(fileext = ".json"); on.exit(unlink(f))
+  jsonlite::write_json(list(wtp = w, cost_a = a, qaly_a = qa, cost_b = b, qaly_b = qb), f, digits = NA, auto_unbox = TRUE)
+  out <- system2(node, c(shQuote(js_ref), shQuote(f)), stdout = TRUE, stderr = TRUE)
+  st <- attr(out, "status"); if (!is.null(st) && st != 0) stop("node failed: ", paste(out, collapse = " "), call. = FALSE)
+  jsonlite::fromJSON(paste(out, collapse = ""))
+}
+js <- run_js(cost_a, cost_b, qaly_a, qaly_b, wtp)
+if (js$n != n_sim) stop("the JavaScript engines saw ", js$n, " draws, not ", n_sim, call. = FALSE)
+evpi_assert("BCEA vs psa.js EVPICalculator", evpi_bcea, js$evpi_psa)
+evpi_assert("BCEA vs expectedLoss.js", evpi_bcea, js$evpi_expected_loss)
+evpi_assert("this script's own formula vs BCEA", evpi, evpi_bcea)
+# a check that cannot fail proves nothing: the assertion must stop on a wrong value, and on draws that differ in one place
+neg <- tryCatch({ evpi_assert("(control) BCEA vs a 0.1% error", evpi_bcea, evpi_bcea * 1.001); "not stopped" }, error = function(e) "stopped")
+if (neg != "stopped") stop("negative control: a 0.1% EVPI difference did not stop the script", call. = FALSE)
+# one draw changed in the JavaScript copy only: a draw where B wins is made to lose by 1e6, which moves EVPI by 1e6 / n_sim = 100
+# (a draw that is moved further in the direction it already wins leaves EVPI unchanged, so the draw is chosen, not the first one)
+win <- which(((qaly_b - qaly_a) * wtp - (cost_b - cost_a)) > 0)[1]
+cost_b_bad <- cost_b; cost_b_bad[win] <- cost_b_bad[win] + 1e6
+js_bad <- run_js(cost_a, cost_b_bad, qaly_a, qaly_b, wtp)
+neg2 <- tryCatch({ evpi_assert("(control) BCEA vs one changed draw", evpi_bcea, js_bad$evpi_psa); "not stopped" }, error = function(e) "stopped")
+if (neg2 != "stopped") stop("negative control: a changed draw in the JavaScript copy did not stop the script", call. = FALSE)
+cat("  PASS  negative controls: a 0.1% difference and a single changed draw both stop the script\n")
+cat("  Status: EVPI VERIFIED AGAINST BCEA AND THE PAGE ENGINES\n\n")
 
 # --- Test 6: Mendelian Randomization (IVW) ---
 cat("--- Test 6: Mendelian Randomization (IVW) ---\n")
