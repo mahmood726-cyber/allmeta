@@ -34,3 +34,10 @@ test('csv-upload: distinct headings and repeated blank headings still load as be
   assert.equal(parse('label,yi,sei\nA,0.2,0.1\nB,0.4,0.2', cols).rows.length, 2);
   assert.equal(parse('label,yi,sei,notes\nA,0.2,0.1,x\nB,0.4,0.2,y', cols).rows.length, 2);
 });
+test('csv-upload: the heading named as unread is the one that is not read, also when the exact name comes second', () => {
+  const r = parse('label,yi,SE_I,sei\nA,0.2,0.9,0.1\nB,0.4,0.8,0.2', cols);
+  assert.equal(r.rows[0].sei, 0.1); assert.match(r.warnings.join(' '), /"SE_I" is NOT read/);
+});
+test('csv-upload: "n" and "n (%)", "D+" and "D-" are different headings', () => {
+  for (const h of ['n,n (%)', 'D+,D-']) assert.doesNotMatch(parse('label,yi,sei,' + h + '\nA,0.2,0.1,10,5\nB,0.4,0.2,12,6', cols).warnings.join(' '), /spelt differently/);
+});
