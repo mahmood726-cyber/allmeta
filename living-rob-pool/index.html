@@ -158,8 +158,10 @@
         var parts = line.split(/\s*,\s*/);
         var study = "study " + (rows.length + 1);
         if (parts.length !== 4) throw new Error(study + ": expected 4 comma-separated fields (yi, vi, published_date, rob_history)");
-        var yi = parseFloat(parts[0]);
-        var vi = parseFloat(parts[1]);
+        // The whole cell must be a number: parseFloat read "0.2%" as 0.2 and "0.01-0.04" as 0.01.
+        var NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+        var yi = NUMX.test(parts[0]) ? Number(parts[0]) : NaN;
+        var vi = NUMX.test(parts[1]) ? Number(parts[1]) : NaN;
         var pub = parts[2];
         var hist = parts[3] === "" ? [] : parts[3].split(/\s*;\s*/).map(function (h, j) {
           var bits = h.split(/\s*\|\s*/);

@@ -32,7 +32,12 @@ function exportKeysOk(ex, want, warnings) {
 function field(x, k) { if (!x || !Object.hasOwn(x, k)) throw Error('Missing field ' + k); return x[k]; }
 
 // ---- the page's own formatting and plotting rules (cumulative-subgroup/index.html) ----
-function fmt(x, d) { if (!isFinite(x)) return '--'; return x.toFixed(d == null ? 3 : d); }
+function fmt(x, d) { // mirrors the page's fmt(): no minus sign on a value that rounds to zero; a nonzero effect that rounds to zero (default decimals) keeps two significant digits
+  if (!isFinite(x)) return '--';
+  const s = x.toFixed(d == null ? 3 : d);
+  if (/^-?0(\.0*)?$/.test(s)) { if (d == null && Math.abs(x) >= 1e-9) return x.toPrecision(2); return s.replace('-', ''); }
+  return s;
+}
 function tickLabel(t, i, ticks) { const step = ticks && ticks.length > 1 ? ticks[1] - ticks[0] : 1, s = fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2); return Number(s) === 0 ? s.replace('-', '') : s; } // page tickLabel: a tick never prints as "-0.00"
 function niceTicks(lo, hi, n) {
   if (!(hi > lo)) return [lo];

@@ -1379,7 +1379,12 @@
         if (!Number.isFinite(te) || !Number.isFinite(sei) || sei <= 0) { refused++; return; }
         lines.push(te.toString() + ', ' + sei.toString());
       });
-      if (lines.length < 1) return;
+      if (lines.length < 1) {
+        // Nothing usable: say so, and leave the previous input and results labelled as they are (they are not this upload's).
+        var wn = document.getElementById('k-warn');
+        if (wn) { wn.textContent = 'The upload was not loaded: none of its ' + rows.length + ' row(s) has a finite effect and a SE above 0, so the data and results above are unchanged.'; wn.setAttribute('role', 'status'); wn.style.display = ''; }
+        return;
+      }
       document.getElementById('src').value = lines.join('\n');
       _refusedOnLoad = refused;
       runDeferred();
