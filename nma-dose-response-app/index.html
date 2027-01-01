@@ -443,6 +443,19 @@
       display: none;
     }
 
+    /* On a phone the floating window would sit on top of the title, tabs and Data Intake form: let it flow below the page instead. */
+    @media (max-width: 768px) {
+      .charts-floating {
+        position: static;
+        width: auto;
+        max-width: none;
+        height: auto;
+        max-height: none;
+        margin: 12px;
+        resize: none;
+      }
+    }
+
     /* Main Navigation Tabs */
     .main-nav {
       max-width: 900px;
