@@ -230,8 +230,8 @@ the best available automated *allocation-concealment* call (RR still wins that o
 75 vs 60) — though for RoB overall allmeta's `/rob/` ties RobotReviewer on the same RoBBR
 records (56.9 vs 55.4 Macro-F1); and **RevMan** when institutional/Cochrane
 familiarity and the established GRADE/SoF forest-plot standard matter more than method
-breadth. In short: **allmeta wins on cost, privacy, reproducibility, breadth, integration
-and now automated-RoB overall; ties ASReview on active-learning screening (measured, on the
+breadth. In short: **allmeta wins on cost, privacy, reproducibility, breadth, integration;
+ties ASReview on active-learning screening (measured, on the
 same 19 datasets); and the incumbents still win on neural recall, allocation-concealment
 detection, large-team workflow, regulatory support, and the deepest peer-reviewed
 active-learning validation cohort.**
