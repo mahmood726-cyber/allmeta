@@ -40,25 +40,17 @@ As of 2025-01-15, **20 of 40** novel statistical methods have been successfully 
 
 ### II. Prediction Interval Methods (6-10)
 
-#### #6: Comprehensive Prediction Interval Evaluation ✅
+#### #6: Standard Prediction Interval Evaluation
 - **File:** `src/meta-analysis/prediction-intervals.js`
-- **Reference:** Mátrai et al. (2024) - Research Synthesis Methods
-- **DOI:** 10.1177/25152459231209330
-- **arXiv:** 2408.08080
-- **Description:** Simulation study of ALL frequentist PI methods
-- **Methods Implemented:**
-  1. Higgins-Thompson-Sweeting (HTS) - standard
-  2. Partlett-Riley - small-sample improvement
-  3. Nagashima-Furukawa-Collins - bias-corrected
-  4. Jackson-Kenward - exact likelihood
-  5. Makowski-Tian - bootstrap-based
-  6. Full Predictive Distribution
-- **Status:** Production ready
+- **API:** `ComprehensivePIEvaluation` is retained as a legacy export name.
+- **Supported method:** Higgins-Thompson-Spiegelhalter (HTS), using DerSimonian-Laird heterogeneity, a random-effects mean and t(k - 2) limits.
+- **Scope:** At least three studies. This is not a comprehensive comparison or an empirical coverage simulation.
+- **Removed entries:** The previous Partlett-Riley, Nagashima-Furukawa-Collins, Jackson-Kenward and Makowski-Tian formulas did not implement the named methods. No Nagashima bootstrap is supplied by this module. The legacy `bootstrapReplicates` option is ignored.
+- **Status:** Optional API; no page button calls it.
 
-#### #7: Predictive Distribution Reporting ✅
-- **Included in:** Comprehensive PI Evaluation
-- **Reference:** Siemens et al. (2025)
-- **Description:** Full predictive distribution beyond intervals
+#### #7: Approximate Predictive Distribution Reporting
+- **Included in:** Standard PI Evaluation
+- **Description:** Quantiles of the same scaled t distribution used for the HTS interval. Reports location, scale and degrees of freedom; the scale is not a standard deviation. This is not a separate published method or a validated coverage assessment.
 
 #### #8: Edgington's Permutation Method ✅
 - **File:** `src/meta-analysis/edgington-method.js`
