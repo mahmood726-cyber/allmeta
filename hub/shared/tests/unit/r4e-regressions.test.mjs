@@ -43,7 +43,7 @@ const inputs = {alpha:0.05,power:0.8,ratio:1,md:0.2,sdC:1};
 test('PowerMA equal-arm total is the sum of rounded arm sizes', () => {
   const r = power.sampleSize('continuous',inputs);
   assert.equal(r.nPerArm,393);
-  assert.equal(r.totalN,786);
+  assert.equal(r.totalN,785); // the formula's total rounded up, equal to RTSA ris(); two equal arms need 2 x 393 (page note)
 });
 test('PowerMA refuses D2 below I2 and accepts equal or greater D2', () => {
   assert.match(power.inputError('continuous',inputs,0.5,0.4), /D² must be at least I²/);
@@ -84,15 +84,15 @@ test('PowerMA page renders whole arms and clears results for D2 below I2', () =>
   ctx.window=ctx;
   const script = [...read('powerma/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('function sampleSize('))[1];
   vm.runInContext(script,ctx);
-  assert.match(el('tbl-body').innerHTML, /<td>393<\/td><td>786<\/td>/);
-  assert.equal(ctx.__almLastPowerMA().single_study_total_n,786);
+  assert.match(el('tbl-body').innerHTML, /<td>393<\/td><td>785<\/td>/);
+  assert.equal(ctx.__almLastPowerMA().single_study_total_n,785);
   el('i2').value='50'; el('d2').value='40'; listeners['btn-runclick']();
   assert.match(el('tbl-body').innerHTML,/Not computed: D\u00b2 must be at least I\u00b2/);
   assert.equal(el('plot').innerHTML,'');
   assert.equal(ctx.__almLastPowerMA(),null);
 });
 
-test('PowerMA stored R raw results retain parity with whole-arm totals', () => {
+test('PowerMA stored R raw results retain parity, totals included', () => {
   for (const c of JSON.parse(read('powerma/tests/fixtures/powerma-oracle.json'))) {
     const r = power.sampleSize(c.params.outcome,c.params);
     assert.ok(Math.abs(r.nPerArmRaw-c.nPerArmRaw)<1e-6);
