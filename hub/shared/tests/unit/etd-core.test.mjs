@@ -355,3 +355,29 @@ test('plain words: a capped risk says so', () => {
   const s=E.blank(); s.outcomes=[{outcome:'x',kind:'harm',effectType:'RR',effect:'2',ciLo:'1.5',ciHi:'3',baseline:'800'}];
   assert.match(E.plainSummary(s)[0],/stop at 1,000; check the baseline/);
 });
+
+// A rare event: 5 per 100,000 (0.05 per 1,000) halved. One decimal per 1,000 printed "0 fewer or more (0 to 0)" and "no change".
+test('a rare event keeps enough decimals to show its absolute effect',()=>{
+  const a=E.absolute('RR','0.5','0.3','0.8','0.05');
+  near(a.diff,-0.025); near(a.diffLo,-0.035); near(a.diffHi,-0.01);
+  const o={outcome:'Anaphylaxis',kind:'harm',effectType:'RR',effect:'0.5',ciLo:'0.3',ciHi:'0.8',baseline:'0.05'};
+  const line=E.outcomeLine(o);
+  assert.match(line,/0\.025 fewer per 1,000 \(95% CI 0\.035 fewer to 0\.01 fewer/);
+  assert.doesNotMatch(line,/0 fewer or more/);
+  const pl=E.plainSummary(Object.assign(E.blank(),{outcomes:[o]}))[0];
+  assert.match(pl,/about 0\.025 would \(0\.025 fewer; it could be 0\.015 to 0\.04\)/); assert.doesNotMatch(pl,/no change/);
+  // the same rare baseline as a MAGICapp file gives it (5 per 100,000)
+  const g={sections:[{picos:[{population:'P',intervention:'I',comparator:'C',outcomes:{dichotomousOutcomes:[{outcome:'Anaphylaxis',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'LOW',relativeEffectType:'RR',relativeEffect:0.5,relativeEffectConfidenceLow:0.3,relativeEffectConfidenceHigh:0.8,comparatorEffect:5,comparatorEffectType:'HUNDRED_THOUSAND'}]}}]}]};
+  const r=E.fromMagicapp(g).picos[0].rows[0]; assert.equal(r.baseline,'0.05');
+  near(E.absolute(r.effectType,r.effect,r.ciLo,r.ciHi,r.baseline).diff,-0.025);
+  // 1 per 10,000 at RR 0.4 is 0.06 fewer, not 0.1 fewer with nobody left; an interval that leaves out no effect must not end at 0
+  const c=E.absolute('RR','0.4','0.1','0.9','0.1'); near(c.diff,-0.06); near(c.diffLo,-0.09); near(c.diffHi,-0.01);
+  assert.match(E.plainSummary(Object.assign(E.blank(),{outcomes:[{outcome:'x',kind:'harm',effectType:'RR',effect:'0.4',ciLo:'0.1',ciHi:'0.9',baseline:'0.1'}]}))[0],/about 0\.04 would \(0\.06 fewer; it could be 0\.01 to 0\.09\)/);
+  // no effect at a rare baseline: the risk stays at the baseline and the interval is still shown
+  const n={outcome:'x',kind:'harm',effectType:'RR',effect:'1',ciLo:'0.5',ciHi:'2',baseline:'0.05'};
+  assert.match(E.outcomeLine(n),/0 fewer or more per 1,000 \(95% CI 0\.025 fewer to 0\.05 more/);
+  assert.match(E.plainSummary(Object.assign(E.blank(),{outcomes:[n]}))[0],/about 0\.05 would \(no change; it could be 0\.025 to 0\.1,/);
+  // ordinary sizes are unchanged: one decimal
+  const b=E.absolute('RR','0.80','0.70','0.90','100'); assert.equal(b.diff,-20); assert.equal(b.diffLo,-30); assert.equal(b.dp,1);
+  assert.equal(E.absolute('OR','0.9','0.8','0.99','7.5').diff,-0.7);
+});

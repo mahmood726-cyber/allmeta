@@ -373,9 +373,16 @@
   function absolute(type, est, lo, hi, baselinePer1000) {
     var per = typed(baselinePer1000), b = per / 1000, e = typed(est), l = typed(lo), h = typed(hi);
     if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > e || e > h) return null;   // an estimate outside its own interval is a typing slip
-    var f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
+    // One decimal per 1,000, as before. A rare event (a baseline of 0.05 per 1,000, as in a guideline that counts per 100,000) would
+    // then show a halving as "0 (0 to 0)": when the estimate's difference is not zero but rounds to it, enough decimals are kept
+    // to show two digits of it (at most six).
+    var raw = function (x) { return (riskFrom(type, x, b) - b) * 1000; }, de = Math.abs(raw(e)), dp = 1;
+    if (de > 0 && de < 0.05) dp = Math.min(6, 1 + Math.ceil(-Math.log(de) / Math.LN10));
+    // Below 1 per 1,000 the decimals also follow the baseline itself: 0.1 per 1,000 at RR 0.4 is 0.06 fewer, not "0.1 fewer, so 0 would".
+    if (per < 1) dp = Math.max(dp, Math.min(6, 1 + Math.ceil(-Math.log(per) / Math.LN10 - 1e-9)));
+    var q = Math.pow(10, dp), f = function (x) { return Math.round(raw(x) * q) / q; };
     var crosses = l <= 1 && h >= 1;
-    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
+    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), dp: dp, crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
   }
   // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
   // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
@@ -420,7 +427,7 @@
   // "In plain words": one sentence per outcome for readers who do not read tables. Says nothing when the absolute effect cannot be computed.
   function plainLine(o, state) {
     var a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline); if (!a) return "";
-    var r1 = function (x) { return Math.round(Math.max(0, Math.min(1000, x)) * 10) / 10; };
+    var r1 = function (x) { var q = Math.pow(10, a.dp || 1); return Math.round(Math.max(0, Math.min(1000, x)) * q) / q; };
     var name = str(o.outcome).trim() || "this outcome", iv = str(state && state.intervention).trim() || "the intervention", cmp = str(state && state.comparator).trim() || "the comparison";
     var s = "Out of 1,000 people, about " + a.baseline + " would have " + name + " with " + cmp + ". With " + iv + ", about " + r1(a.baseline + a.diff) + " would (" + (a.diff === 0 ? "no change" : Math.abs(a.diff) + (a.diff < 0 ? " fewer" : " more")) + "; it could be " + r1(a.baseline + a.diffLo) + " to " + r1(a.baseline + a.diffHi) + (a.crosses ? ", which includes no difference" : "") + ")." + (a.capped ? " The risk ratio would take the risk above 1,000 per 1,000 at this baseline, so the numbers stop at 1,000; check the baseline." : "");
     return s;
@@ -497,7 +504,7 @@
   function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
   // Markdown: user text may not carry raw HTML or break a table cell.
-  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
+  function md(x) { return str(x).replace(/\\/g, "\\\\").replace(/!\[/g, "!\\[").replace(/\]\(/g, "]\\(").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
   function toMarkdown(state) {
     var L = [], r = state.rec || {}, rt = recOf(r.type);
     L.push("# " + (md(state.title) || "Evidence to Decision"), "");
