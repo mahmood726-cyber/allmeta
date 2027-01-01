@@ -68,6 +68,7 @@
     <h1>PowerMA / Required Information Size</h1>
     <p>Plan a meta-analysis: given a target effect size, α, β, and anticipated heterogeneity, what total information (N) is needed to detect that effect? Includes RIS calculation per Trial Sequential Analysis (TSA) conventions.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite"></p>
   <main>
     <section class="panel">
       <h2>Inputs</h2>
@@ -241,6 +242,7 @@
     }
 
     function run() {
+      try {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const outcome = document.getElementById("outcome").value;
       const alpha = parseFloat(document.getElementById("alpha").value);
@@ -281,6 +283,12 @@
         ris_total_n: isFinite(d2Adj) ? Math.ceil(base.totalN * d2Adj) : null };
       if (inputs.binaryMethod === "pooled") _lastPowerMA.binary_method = "pooled";
       if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastPowerMA, undefined, {inputs: inputs});
+      } finally {
+        const result = document.getElementById("tbl-body");
+        const row = result.querySelector("tr");
+        const summary = row ? Array.from(row.querySelectorAll("th, td"), cell => cell.textContent.trim()).join(": ") : result.textContent.trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary + "." : "No result computed.";
+      }
     }
     var _lastPowerMA = null;
     window.__almLastPowerMA = function () { return _lastPowerMA; };

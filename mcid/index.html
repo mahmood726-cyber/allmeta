@@ -64,6 +64,7 @@
     <h1>MCID &amp; Non-inferiority margin</h1>
     <p>Estimate the minimum clinically important difference (MCID) via distribution- and anchor-based methods, then derive a non-inferiority margin as a fraction of the MCID or of the active-comparator effect.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite"></p>
   <main>
     <section class="panel">
       <h2>Inputs</h2>
@@ -126,6 +127,7 @@
     function kept(v) { return Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Number(v.toPrecision(5)); }
 
     function run() {
+      try {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const sd = num("d-sd");
       const sem = num("d-sem");
@@ -177,6 +179,12 @@
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
         thresholds: rows.map(r => ({ method: r.m, value: kept(r.v) })) };
       if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastMcid, undefined, {rows:rows.map(r => ({method:r.m,value:r.v,display:show(r.v)}))});
+      } finally {
+        const result = document.getElementById("tbody");
+        const row = result.querySelector("tr");
+        const summary = row ? Array.from(row.querySelectorAll("th, td"), cell => cell.textContent.trim()).join(": ") : result.textContent.trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary + "." : "No result computed.";
+      }
     }
     var _lastMcid = null;
     window.__almLastMcid = function () { return _lastMcid; };

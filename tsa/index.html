@@ -364,7 +364,7 @@
 
       const parts = [];
       parts.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      parts.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
+      parts.push("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"" + escapeXml("Trial sequential analysis: " + studies.length + " studies; cumulative estimate " + (series.length ? fmt(series[series.length - 1].cumMu, 3) + ", unadjusted 95% CI " + fmt(series[series.length - 1].cumMu - Z975 * series[series.length - 1].cumSE, 3) + " to " + fmt(series[series.length - 1].cumMu + Z975 * series[series.length - 1].cumSE, 3) : "not estimable") + ".") + "\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       parts.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) {
         parts.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
@@ -517,7 +517,7 @@
       // Plot
       const svg = (parsed.studies.length && ris != null)
         ? buildSvg(state, parsed.studies, series, ris, alpha)
-        : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter studies and a valid RIS setup.</text></svg>";
+        : "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"No trial sequential plot: enter studies and a valid information size.\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Enter studies and a valid RIS setup.</text></svg>";
       svgHost.innerHTML = svg;
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
     }

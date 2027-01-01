@@ -396,7 +396,7 @@
 
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" font-family=\"system-ui, sans-serif\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"" + escapeXml("Funnel plot: " + studies.length + " studies; fixed-effect estimate " + (fe ? fmt(fe.mu) + ", 95% CI " + fmt(fe.lo) + " to " + fmt(fe.hi) : "not estimable") + ".") + "\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"#fff\"/>");
 
       if (state.title) {
@@ -535,13 +535,13 @@
       }
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
-    function buildDoiSvg(lfk) {
+    function buildDoiSvg(lfk, fe, k) {
       const pts = lfk.points, W = 420, H = 220, L = 50, R = 20, T = 24, B = 36, pw = W - L - R, ph = H - T - B;
       const xs = pts.map(p => p.te), maxA = Math.max.apply(null, pts.map(p => p.absz)) || 1;
       let xlo = Math.min.apply(null, xs), xhi = Math.max.apply(null, xs); if (xhi === xlo) { xhi += 1; xlo -= 1; }
       const x = v => L + (v - xlo) / (xhi - xlo) * pw, y = a => T + a / maxA * ph;
       const dark = matchMedia('(prefers-color-scheme:dark)').matches;
-      const p = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
+      const p = ["<svg xmlns='http://www.w3.org/2000/svg' role='img' aria-label='" + escapeXml("Doi plot: " + k + " studies; fixed-effect estimate " + (fe ? fmt(fe.mu) + ", 95% CI " + fmt(fe.lo) + " to " + fmt(fe.hi) : "not estimable") + ".") + "' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
       p.push("<rect width='" + W + "' height='" + H + "' fill='" + (dark ? '#1c1f23' : '#fff') + "'/>");
       // two arms (split at the apex study = min |z|), as connected segments
       const sorted = pts.slice();
@@ -605,9 +605,9 @@
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)
-        : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Paste at least 3 study rows to render.</text></svg>";
+        : "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"No funnel plot: enter valid study rows.\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Paste at least 3 study rows to render.</text></svg>";
       svgHost.innerHTML = svg;
-      document.getElementById("doi-host").innerHTML = lfk ? buildDoiSvg(lfk) : "";
+      document.getElementById("doi-host").innerHTML = lfk ? buildDoiSvg(lfk, fe, parsed.studies.length) : "";
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
       // url-state write (after each render so the link is always shareable)
       try {

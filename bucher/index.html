@@ -82,6 +82,7 @@
     <p>Compare treatments A and B indirectly through a named common comparator C. Supply independently pooled A–C and B–C effects on the same analysis scale; the A–B estimate is d(A,C) − d(B,C), with variance equal to the sum of the two variances.</p>
     <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Assumes transitivity.</strong> The indirect A-vs-B estimate is valid only if the A-vs-C and B-vs-C trials are similar in effect modifiers (population, dose, follow-up, risk of bias). If those trial sets differ, the estimate is biased — check transitivity before interpreting.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite"></p>
   <main id="main">
     <section class="panel">
       <h2>Input</h2>
@@ -193,6 +194,7 @@
     var _nStudies = null, _importMeta = null, _requiresCompute = false;
 
     function run(confirmed) {
+      try {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
 
       if (_requiresCompute && confirmed !== true) return false;
@@ -271,6 +273,12 @@
       draw(rows, scale);
       if (window.alm && window.alm.urlState) window.alm.urlState.write(snapshot());
       return true;
+      } finally {
+        const result = document.getElementById("body");
+        const row = result.querySelector("tr");
+        const summary = row ? Array.from(row.querySelectorAll("th, td"), cell => cell.textContent.trim()).join(": ") : result.textContent.trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary + "." : "No result computed.";
+      }
     }
 
     function draw(rows, scale) {

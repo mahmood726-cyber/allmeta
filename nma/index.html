@@ -115,7 +115,7 @@
             <span class="lbl">CSV: <code>study, treatment1, treatment2, estimate, SE</code></span>
             <textarea id="f-data" spellcheck="false" aria-label="Contrasts"></textarea></label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
-      <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
+      <div id="analysis-status" data-live-summary role="status" aria-live="polite"></div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
             <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). The node-splitting page (/nma-inconsistency/) reads the opposite, A minus B, so swap the two treatments in rows you copy to it. A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
@@ -395,6 +395,7 @@
     }
 
     function clearResults() {
+      document.getElementById("analysis-status").textContent = "No network analysis computed; check the input notes.";
       _lastAnalysis = null;
       for (const host of [statsWrap, svgHost, sucraHost, leagueHost, hetHost, refHost]) host.innerHTML = "";
     }
@@ -626,7 +627,7 @@
 
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"" + escapeXml("Network graph: " + treatments.length + " treatments in " + new Set(rows.map(row => row.study)).size + " studies; edges show direct comparisons. Estimates and confidence intervals are in the results tables.") + "\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
@@ -792,6 +793,7 @@
         ? buildNetworkSvg(Object.assign({}, state, { ref: refTreat }), treatments, rows, null)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Paste contrasts to render network.</text></svg>";
       svgHost.innerHTML = svg;
+      document.getElementById("analysis-status").textContent = _lastAnalysis ? "Network results for " + treatments.length + " treatments; estimates, heterogeneity and rankings updated." : "No fitted network analysis; check the input notes.";
 
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
     }
@@ -952,7 +954,7 @@
         clearResults();
         warnEl.innerHTML = "";
         warnEl.classList.remove("is-visible");
-        document.getElementById("analysis-status").hidden = true;
+        document.getElementById("analysis-status").textContent = "Inputs changed; run the analysis to update results.";
         document.getElementById("analysis-stale").hidden = true;
       } else notice.classList.remove("is-visible");
     }

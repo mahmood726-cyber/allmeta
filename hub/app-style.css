@@ -251,7 +251,8 @@ button.primary:hover:not(:disabled), button.btn-primary:hover:not(:disabled) {
   box-shadow: var(--shadow-glow), 0 0 0 3px rgba(58, 106, 164, 0.2);
 }
 button:focus-visible {
-  outline: none;
+  outline: 2px solid #1a4f8b;
+  outline-offset: 2px;
   box-shadow: 0 0 0 3px rgba(230, 169, 25, 0.4);
 }
 
@@ -563,6 +564,19 @@ main > .panel:last-child {
 
   .q .opts label {
     min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Compact controls keep a usable target on narrow screens. */
+@media (max-width: 720px) {
+  #alm-mp-copy, #alm-mp-txt, #alm-mp-md, #mp-run, #mp-csv, #parity-run {
+    min-height: 24px;
+  }
+  label:has(input[type="checkbox"]), label:has(input[type="radio"]) {
+    min-height: 24px;
+    min-width: 24px;
     display: inline-flex;
     align-items: center;
   }

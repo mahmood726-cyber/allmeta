@@ -399,7 +399,7 @@
           <label>Upload CSV: <input type="file" accept=".csv,text/csv"></label>
           <span>or paste below:</span>
         </div>
-        <textarea placeholder="Paste CSV here (with header row)"></textarea>
+        <textarea aria-label="Paste CSV" placeholder="Paste CSV here (with header row)"></textarea>
         <div class="alm-csv-row">
           <button type="button" data-action="parse-paste">Parse pasted text</button>
         </div>

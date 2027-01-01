@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-function setup(){
- const updated={hidden:true},stale={hidden:true},input={id:'data',value:'valid',matches:s=>s==='#data'};
+function setup(persistent=false){
+ const updated={hidden:true,textContent:'',hasAttribute:name=>persistent && name==='data-live-summary'},stale={hidden:true},input={id:'data',value:'valid',matches:s=>s==='#data'};
  const events={};const window={};
  const document={getElementById:id=>id==='analysis-status'?updated:stale,querySelectorAll:()=>[input],addEventListener:(type,fn,capture)=>{assert.equal(capture,true);events[type]=fn;}};
  runInNewContext(readFileSync(new URL('../analysis-lifecycle.js',import.meta.url),'utf8'),{window,document});
@@ -27,4 +27,13 @@ test('training state changes invalidate until retrained; refusals hide both noti
  run();label='exclude';run.refresh();assert.equal(x.updated.hidden,true);assert.equal(x.stale.hidden,false);
  run();run.refresh();assert.equal(x.updated.hidden,false);assert.equal(x.stale.hidden,true);
  ok=false;run();run.refresh();assert.equal(x.updated.hidden,true);assert.equal(x.stale.hidden,true);
+});
+
+test('persistent summaries stay exposed through runs, refusals, edits and replay',()=>{
+ const x=setup(true); const run=x.wrap(()=>{x.updated.textContent=x.input.value==='valid'?'Results for 3 studies.':'No fit available.';return x.input.value==='valid';},r=>r,'#data');
+ run(); assert.equal(x.updated.hidden,false); assert.equal(x.updated.textContent,'Results for 3 studies.');
+ const saved=run.snapshot(); x.input.value='invalid';x.event('input');
+ assert.equal(x.updated.hidden,false); assert.equal(x.updated.textContent,'');
+ run();assert.equal(x.updated.hidden,false);assert.equal(x.updated.textContent,'No fit available.');
+ run.restore(saved);assert.equal(x.updated.textContent,'Results for 3 studies.');
 });
