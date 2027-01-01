@@ -21,6 +21,9 @@ Reconstructs individual participant data from published Kaplan-Meier curves usin
   reconstruction does not reach, a large final fall discarded by the clean-up of digitised points, and unevenly spaced
   at-risk times with the curve running past the last one (`tests/rbug_surv_cautions.test.cjs`).
 
+- **Reading-tolerance bound for RMST** (optional, `km-envelope.js`): give how closely you read the curve (time and survival) and the RMST panel shows the range the difference in area under the *plotted* curves can take for that reading error, from the highest and lowest non-increasing curves that fit. Not a confidence interval and not the RMST of the reconstructed patients; it does not use the at-risk table, and it refuses a horizon past the last digitised point or points that cannot lie on one falling curve. Idea and reference numbers from the km-rmst-uncertainty protocol (v0.1, one data set so far): the engine equals that packet's bounds on all 12 arm bounds of the veteran example (checked outside the repository, which keeps no patient rows). `tests/km_envelope.test.cjs`.
+- **A flat end dropped by the clean-up** is stated next to the result (caution M2): reconstructed times then stop before your last curve point.
+
 Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/km-reconstructor/
