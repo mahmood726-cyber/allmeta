@@ -1264,7 +1264,7 @@
       basename: 'cumsub-plot',
       getSvg: function () {
         const el = document.querySelector('#svg-host svg');
-        return el && !el.hasAttribute('data-axis-refusal') ? el : null;
+        return _lastResults && el && !el.hasAttribute('data-axis-refusal') ? el : null;
       },
       getReceiptInput: function () {
         if (!_lastResults) return null;
