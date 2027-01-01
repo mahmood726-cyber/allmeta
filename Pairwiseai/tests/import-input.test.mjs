@@ -47,3 +47,15 @@ test('analysis retains an imported label after single-line input sanitization', 
   vm.runInContext(source.slice(start, source.indexOf('\nfunction ', start + 1)), c);
   assert.equal(c.getStudyData()[0].name, label);
 });
+test('the KM import labels the landmark in the unit the file states', async () => {
+  const fs2 = await import('node:fs'), vm2 = await import('node:vm');
+  const src = fs2.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const i = src.indexOf('function importFromKMExtractor('); let d = 0, j = src.indexOf('{', i), end;
+  for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) { end = k + 1; break; } }
+  const ctx = vm2.createContext({}); vm2.runInContext(src.slice(i, end) + ';this.f=importFromKMExtractor;', ctx);
+  const doc = (u) => ({ meta: u ? { time_unit: u } : {}, landmark: 12, studies: [{ name: 'T', events_t: 10, n_t: 100, events_c: 20, n_c: 100 }] });
+  assert.equal(ctx.f(doc('years')).studies[0].name, 'T (12 years)');
+  assert.equal(ctx.f(doc('days')).studies[0].name, 'T (12 days)');
+  assert.equal(ctx.f(doc('months')).studies[0].name, 'T (12mo)');
+  assert.equal(ctx.f(doc('')).studies[0].name, 'T (12mo)');
+});
