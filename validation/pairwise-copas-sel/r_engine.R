@@ -48,7 +48,7 @@ for (d in inp$datasets) {
   o$unadj <- list(theta = unname(coef(re)), se = re$se, ci_lower = re$ci.lb, ci_upper = re$ci.ub)
   o$step_formula <- page_step(y, v, re$tau2, "step"); o$beta_formula <- page_step(y, v, re$tau2, "beta")
   ml <- rma(y, v, method = "ML", control = list(threshold = 1e-12, maxiter = 1000))
-  sm <- function(...) q({ f <- selmodel(ml, alternative = "two.sided", ..., control = list(rel.tol = 1e-14, iter.max = 5000, eval.max = 10000)); list(theta = unname(coef(f)[1]), se = f$se[1], tau2 = f$tau2) })
+  sm <- function(...) q({ f <- selmodel(ml, alternative = "two.sided", ..., control = list(rel.tol = 1e-14, iter.max = 5000, eval.max = 10000)); list(theta = unname(coef(f)[1]), se = f$se[1], tau2 = f$tau2, ll = as.numeric(logLik(f))) })
   o$step_selmodel <- sm(type = "stepfun", steps = up, delta = wt)
   o$beta_selmodel <- sm(type = "stepfun", steps = c(.05, 1), delta = c(1, .5))   # the page's 'beta' model is a one-step function
   o$beta_true_selmodel <- q({ f <- selmodel(ml, type = "beta", alternative = "two.sided"); list(theta = unname(coef(f)[1]), se = f$se[1], tau2 = f$tau2, delta = f$delta) })

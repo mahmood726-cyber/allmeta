@@ -19,7 +19,7 @@ for (const d of inp.datasets) {
   const STEP = [[.025, .05, .1, .5, 1], [1, .9, .7, .5, .4]], BETA = [[.05, 1], [1, .5]];
   const lik = (spec, rs) => tryit(() => { if (!R || !rs || rs.error || one(rs.theta) == null || one(rs.tau2) == null) return null;
     const best = fw(y, v, spec[0], spec[1]), atR = fw(y, v, spec[0], spec[1], [one(rs.theta), one(rs.tau2)]);
-    return { page: best.negLogLik, atR: atR.negLogLik, tau2: best.tau2 }; });
+    return { page: best.negLogLik, atR: atR.negLogLik, tau2: best.tau2, llR: one(rs.ll) }; });
   o.stepLik = lik(STEP, R && R[d.id].step_selmodel); o.betaLik = lik(BETA, R && R[d.id].beta_selmodel);
   o.beta = tryit(() => { const r = sel(y, v, 'beta'); return { theta: r.adjusted.theta, se: r.adjusted.se }; });
   o.copasBounds = tryit(() => { const r = bounds(y, v); return { contour: r.sensitivityContour, lower: r.bounds.lower, upper: r.bounds.upper }; });

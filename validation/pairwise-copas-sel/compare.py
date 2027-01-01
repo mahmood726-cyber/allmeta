@@ -21,11 +21,11 @@ def add(kind, ds, what, a, b, tol=TOL, lik=None):
     diff = abs(a - b); ok = diff <= tol * max(1.0, abs(b))
     res = 'info' if kind == 'ESTIMAND' else ('pass' if ok else 'FAIL')
     if res == 'FAIL' and lik and lik.get('atR') is not None:
-        # R's nlminb stops early on a flat likelihood ridge: explained only if R's solution has the same likelihood as the page's
-        # optimum (R not better by more than 1e-9, page not better by more than 1e-6 in log-likelihood units)
-        gap = lik['atR'] - lik['page']
-        if -1e-9 <= gap <= 1e-6: res = 'ridge(dLL=%.1e)' % gap
-        else: what += '  [nll at R solution - nll at page optimum = %.3e; page tau2 %.3g]' % (gap, lik.get('tau2', float('nan')))
+        # R's nlminb can stop short of the optimum on a flat likelihood. Explained only if (1) the page objective at R's solution
+        # equals R's own logLik (same function) and (2) the page's optimum is at least as good as R's (R not better by > 1e-9).
+        gap = lik['atR'] - lik['page']; same_fn = lik.get('llR') is not None and abs(-lik['atR'] - lik['llR']) <= 1e-6 * max(1, abs(lik['llR']))
+        if same_fn and gap >= -1e-9: res = 'R-stopped-short(dLL=%.1e)' % gap
+        else: what += '  [nll at R solution - nll at page optimum = %.3e; objective equal to R logLik: %s]' % (gap, same_fn)
     rows.append((kind, ds, what, a, b, diff, res))
 for ds, P in pg.items():
     R = rr[ds]
@@ -35,6 +35,9 @@ for ds, P in pg.items():
     add('SAME', ds, 'step fixed-weight se vs selmodel', P['step']['se'], R['step_selmodel'].get('se'), TOL_SEL, P.get('stepLik'))
     add('SAME', ds, 'beta (one-step 0.5) theta vs selmodel(stepfun .05, delta .5)', P['beta']['theta'], R['beta_selmodel'].get('theta'), TOL_SEL, P.get('betaLik'))
     add('SAME', ds, 'beta (one-step 0.5) se vs selmodel', P['beta']['se'], R['beta_selmodel'].get('se'), TOL_SEL, P.get('betaLik'))
+    for nm_, key_ in (('step', 'stepLik'), ('beta', 'betaLik')):
+        L_ = P.get(key_)
+        if isinstance(L_, dict) and L_.get('llR') is not None: add('SAME', ds, 'selection model %s: page log-likelihood at the R solution vs R logLik' % nm_, -L_['atR'], L_['llR'])
     # copas grid
     pc, rc = P['copasBounds']['contour'], R['copas_bounds']
     if not isinstance(rc, list): rc = [rc]
@@ -66,7 +69,7 @@ for ds, P in pg.items():
         if isinstance(r3, dict) and 'se' in r3:
             for f in ('theta', 'se', 'df', 'p'): add('SAME', ds, 'CR2 weights != 1/v, %s vs clubSandwich (%s)' % (f, nm), c3.get(f) if isinstance(c3, dict) else None, r3[f])
         else: rows.append(('SAME', ds, 'clubSandwich (weighted) failed (%s): %s' % (nm, r3), None, None, None, 'R-REFUSED'))
-ok_res = lambda x: x in ('pass', 'info', 'both-refused') or x.startswith('ridge') or x.startswith('n/a')
+ok_res = lambda x: x in ('pass', 'info', 'both-refused') or x.startswith('R-stopped') or x.startswith('n/a')
 if len(sys.argv) > 4:
     hub = json.load(open(sys.argv[4]))
     for ds, H in hub.items():
@@ -90,7 +93,7 @@ for r in bad: print(' ', r[0], r[1], r[2], 'page', r[3], 'R', r[4], 'diff', r[5]
 from collections import Counter
 print('\nSUMMARY (tolerance %g, relative to max(1,|R|); ML/REML tau2 solved to 1e-12 on the R side)' % TOL)
 groups = Counter()
-for r in rows: groups[(r[0], r[6] if not ok_res(r[6]) else ('explained' if r[6].startswith('ridge') else r[6]))] += 1
+for r in rows: groups[(r[0], r[6] if not ok_res(r[6]) else ('explained(R stopped short)' if r[6].startswith('R-stopped') else r[6]))] += 1
 for k in sorted(groups): print(k[0], k[1], groups[k])
 print('total rows', len(rows), 'not passing', len(bad))
 json.dump([list(r) for r in rows], open('compare_rows.json', 'w'))
