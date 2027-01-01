@@ -17,7 +17,7 @@ test('long theme and code names are cut to their boxes, with the full name on ho
     return [...svg.querySelectorAll('text')].filter(t => /social barriers|very long/i.test(t.textContent)).map(t => {
       const b = t.getBBox();
       const box = rects.find(q => b.x + b.width / 2 >= q.x && b.x <= q.x + q.width && Math.abs(b.y + b.height / 2 - (q.y + q.height / 2)) < 14);
-      return { text: t.textContent, title: (t.querySelector('title') || {}).textContent, l: b.x, r: b.x + b.width, boxL: box && box.x, boxR: box && box.x + box.width };
+      return { text: t.textContent, title: ((t.parentNode.querySelector(':scope > title')) || {}).textContent, l: b.x, r: b.x + b.width, boxL: box && box.x, boxR: box && box.x + box.width };
     });
   });
   expect(r.length).toBe(2);
