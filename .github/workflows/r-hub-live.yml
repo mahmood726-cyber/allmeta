@@ -42,6 +42,10 @@ jobs:
           - { page: bayesian-mcmc,         pw: true,  pkgs: "jsonlite bayesmeta coda posterior" }
           - { page: bayesian-nma,          pw: true,  pkgs: "jsonlite netmeta@3.5.0" }
           - { page: bayesian-nma-mcmc,     pw: false, jags: true, pkgs: "jsonlite coda rjags gemtc" }
+          - { page: component-nma,         pw: true,  pkgs: "jsonlite netmeta@3.5.0" }
+          - { page: nma-global-inconsistency, pw: true, pkgs: "jsonlite netmeta@3.5.0" }
+          - { page: workbench,             pw: true,  pkgs: "jsonlite metafor" }
+          - { page: km-reconstructor,      pw: false, pkgs: "jsonlite IPDfromKM survival" }
           - { page: powerma,               pw: true,  pkgs: "jsonlite metafor metapower pwr" }
     steps:
       - uses: actions/checkout@v4
