@@ -895,13 +895,16 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     // Width of a study name in the plot's 12px type (an upper estimate for short names, and where there is no canvas).
     let labelCtx;
-    function labelWidth(t) {
-      if (String(t).length <= 18) return 12 * String(t).length; // fits the ordinary column in any script
+    function labelWidth(t, size, bold) {
+      size = size > 0 ? size : 12;
+      if (String(t).length <= 18) return size * String(t).length * (bold ? 1.08 : 1); // fits the ordinary column in any script
       if (labelCtx === undefined) {
-        try { labelCtx = document.createElement("canvas").getContext("2d"); labelCtx.font = "12px system-ui, sans-serif"; } catch (e) { labelCtx = null; }
+        try { labelCtx = document.createElement("canvas").getContext("2d"); } catch (e) { labelCtx = null; }
       }
+      // measure in the font the plot is drawn in, so the estimate holds on a machine whose default font is wider
+      if (labelCtx) { const o = window.AlmForestOpts && window.AlmForestOpts.get && window.AlmForestOpts.get(); labelCtx.font = (bold ? "bold " : "") + size + "px " + ((o && o.fontFamily) || "system-ui, sans-serif"); }
       const w = labelCtx ? labelCtx.measureText(String(t)).width : NaN;
-      return Number.isFinite(w) ? w : 7 * String(t).length;
+      return Number.isFinite(w) ? w : 7 * String(t).length * size / 12 * (bold ? 1.08 : 1);
     }
 
     // lab (optional; the pooling-options panel's separate plot): { re, ci, pi } labels for the RE diamond, its CI
@@ -950,8 +953,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // names longer still are shortened, with the full text as a tooltip).
       const groupNames = lab.re || O.subgroupShow === false ? [] : studies.map(s => s.group || "");
       // the study labels' own size and weight (labelWidth measures 12px regular), so a larger or bold label is not clipped
-      const labScale = (Number(labSize) > 0 ? Number(labSize) / 12 : 1) * (O.labelBold ? 1.08 : 1);
-      const labW = t => labelWidth(t) * labScale;
+      const labW = t => labelWidth(t, Number(labSize), !!O.labelBold);
       const longest = Math.max(0, ...studies.map((s, i) => labW(nameOf(s, i))), ...groupNames.map(g => (g.length > 18 ? 1.1 : 0) * labelWidth(g)));
       // text shortened to a width in px (font size fs), the full text kept as a tooltip
       const fitText = (t, w, fs) => {
