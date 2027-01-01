@@ -834,8 +834,15 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     function fmt(x, digits) {
       if (!isFinite(x)) return "--";
-      return x.toFixed(digits == null ? _effectDp : digits);
+      // A floating-point residue (-3.6e-19 from effects that cancel) is a zero, not "-0.00".
+      if (x !== 0 && Math.abs(x) < 1e-12 * _effectScale) x = 0;
+      const out = x.toFixed(digits == null ? _effectDp : digits);
+      // A real nonzero value that the default decimals would print as 0.00 keeps two significant figures
+      // (an upper limit of -0.0044 is not "-0.00"). Decimals the user chose are respected.
+      if (digits == null && x !== 0 && Number(out) === 0) return Math.abs(x) < 1e-6 ? x.toExponential(1) : x.toPrecision(2);
+      return out;
     }
+    var _effectScale = 1;   // magnitude of the data, so a residue is judged relative to it
 
     // Decimals for effects and their limits: 2, more only when a standard error is below 0.005. Effects per small
     // unit (0.0012, SE 0.0004) read "0.00 [0.00, 0.00]" with two decimals, for every study and the pooled rows.
@@ -1373,6 +1380,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
       _effectDp = effectDecimals(parsed.studies);
+      _effectScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const mixed = mixedMeasures(state.data);
       if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
       renderWarnings(parsed.warnings.concat(parsed.studies.length ? (parsed.notices || []) : []));
