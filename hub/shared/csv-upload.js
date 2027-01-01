@@ -279,8 +279,13 @@
 
     // Repeated raw headers reuse a descriptor; reject any repeated destination
     // before row assignment can silently overwrite an earlier cell.
-    var destinations = new Set();
+    var destinations = new Set(), seenNorm = Object.create(null);
     for (hi = 0; hi < rawHeaders.length; hi++) {
+      // "Std err" and " STD  ERR " are the same heading spelt twice: only the first is read and the second was dropped with no word. Said, not refused: the
+      // pages that own their duplicate-column message (mh-peto) refuse it themselves.
+      var nh = String(rawHeaders[hi]).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (nh && seenNorm[nh] !== undefined && rawHeaders[seenNorm[nh]] !== rawHeaders[hi]) warnings.push('Headings "' + rawHeaders[seenNorm[nh]] + '" and "' + rawHeaders[hi] + '" are the same heading spelt differently. The second column is NOT read; check which one holds the numbers you mean.');
+      if (nh && seenNorm[nh] === undefined) seenNorm[nh] = hi;
       var destination = headerMap[rawHeaders[hi]].name;
       if (destinations.has(destination)) {
         warnings.push('CSV rejected: duplicate or ambiguous header "' + rawHeaders[hi] +
