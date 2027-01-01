@@ -72,6 +72,6 @@ test('extras panel: a robust p-value that underflows is printed as a bound; othe
   assert.equal(P.display(r.robust.p, 'robust.p'), '< 1e-300');
   assert.equal(P.display(0, 'profile.0.estimate'), '0');         // a variance on the boundary is 0
   assert.equal(P.display(0, 'profile.1.lower'), '0');
-  assert.equal(P.display(7.084848332111993e-7, 'robust.p'), '7.084848332111993e-7');
+  assert.equal(P.display(7.084848332111993e-7, 'robust.p'), '7.084848332e-7');  // 10 significant digits in the table; the export keeps the stored number
   assert.equal(P.display(null, 'profile.0.upper'), P.notEstimable);
 });
