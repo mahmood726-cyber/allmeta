@@ -1,0 +1,83 @@
+name: Live R re-run of archived references (wave 2c panels)
+
+# Synthetic or public inputs only. Never put Cochrane data, keys or private files in this workflow.
+# Re-runs the committed R scripts of 22 panels in fresh R, prints every difference from the committed copies, and runs
+# each page's own tests on the fresh files. Runs on pull_request for its own paths (dispatch needs the file on main).
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'validation/wave2c/**'
+      - '.github/workflows/validation-wave2c.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-wave2c-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python test tools
+        run: python -m pip install pytest numpy scipy
+      - name: System libraries for the R packages
+        run: sudo apt-get update && sudo apt-get install -y libglpk-dev libgmp-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # The committed oracles stop unless metafor is 5.2.1. Keep comments out of the packages block: each word is read as a package.
+          packages: |
+            metafor@5.2-1
+            any::meta
+            any::metadat
+            any::jsonlite
+            any::EValue
+            any::smaa
+            any::boot
+            any::netmeta
+            any::numDeriv
+            any::digest
+            any::survival
+            any::bayesmeta
+          dependencies: '"hard"'
+          cache-version: wave2c-v1
+      - name: Package sources the scripts source directly, and ccaR (GitHub only)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/src" && cd "$RUNNER_TEMP/src"
+          Rscript -e 'download.packages(c("EValue","bayesmeta"), ".", repos="https://cloud.r-project.org", type="source")'
+          for f in EValue_*.tar.gz bayesmeta_*.tar.gz; do tar xzf "$f"; done
+          git clone --depth 1 https://github.com/thdiakon/ccaR.git ccaR
+          echo "EVALUE_SRC=$RUNNER_TEMP/src/EValue/R" >> "$GITHUB_ENV"
+          echo "BAYESMETA_SRC=$RUNNER_TEMP/src/bayesmeta/R" >> "$GITHUB_ENV"
+          echo "CCAR_SRC=$RUNNER_TEMP/src/ccaR" >> "$GITHUB_ENV"
+          echo "SMAA_RLIB=$(Rscript -e 'cat(.libPaths()[1])')" >> "$GITHUB_ENV"
+      - name: Versions
+        run: |
+          R --version | head -1
+          Rscript -e 'for (p in c("metafor","meta","metadat","EValue","smaa","netmeta","boot","bayesmeta","survival")) cat(p, as.character(packageVersion(p)), "\n")'
+          node --version
+      - name: Re-run the references and the page tests
+        run: python validation/wave2c/run_refs.py --out "$RUNNER_TEMP/wave2c" | tee "$RUNNER_TEMP/wave2c.log"
+      - name: Job summary
+        if: always()
+        run: sed -n '/===== SUMMARY/,$p' "$RUNNER_TEMP/wave2c.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave2c-log
+          path: ${{ runner.temp }}/wave2c.log
