@@ -197,7 +197,7 @@
       if (!g.adjustedAvailable) h += '<p class="msg warn" id="adj-note">The adjusted version is not available because one arm has no events in any study (the conditional estimate of the odds ratio is ' + (g.orHat === 0 ? "0" : g.orHat === Infinity ? "infinite" : "undefined") + "), as in R.</p>";
       h += "<p class=\"hint\">Empirical-Bayes estimate of the common odds ratio (the weights' fit): " + K.fmt(g.orHat, 4) + ".</p>";
       $("result").innerHTML = h;
-      $("studies").innerHTML = K.table("Studies: exact interval of each study and weight in the combination", ["Study", "Events (treatment)", "Events (control)", "Median odds ratio", pct + " interval", "Weight"],
+      $("studies").innerHTML = K.table("Studies: exact interval of each study and weight in the combination", ["Study", "Events (treatment)", "Events (control)", (o.exp ? "Median odds ratio" : "Median log odds ratio"), pct + " interval", "Weight"],
         S.map(function (s, i) { return [s.label, s.x + " / " + s.n, s.y + " / " + s.m, K.fmt(fn(g.indiv[i].median), 4), iv(fn, g.indiv[i].ci[0], g.indiv[i].ci[1]), K.fmt(g.weight[i], 4)]; }), { id: "tbl-studies" });
       last = { studies: S, opts: o, result: g }; window.__almExact = last;
       if (window.AlmPageMethods) window.AlmPageMethods.capture(last, undefined, {fullPrecision:G.toleranceGap(g)>0.01});
