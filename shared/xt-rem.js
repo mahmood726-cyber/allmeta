@@ -9,7 +9,10 @@
  * NOT from the paper (added here, stated so): Wald intervals (REM part conditional on tau2; GPD part from a numeric Hessian, delta method for quantiles),
  *   a lower bound xi >= xiMin (default -0.5) because the GPD likelihood is unbounded for xi < -1, and a common-scale log-likelihood.
  * The paper's reported lnL/AIC adds a density on the logit scale (bulk) to a density on the proportion scale (tail) and compares that with an all-study
- *   logit-scale REM. Those are densities of different variables; logLikCommonScale adds the Jacobian p(1-p) to the tail terms so the comparison is like for like.
+ *   logit-scale REM. Those are densities of different variables; logLikCommonScale adds the Jacobian p(1-p) to the tail terms. That is still NOT like for like:
+ *   the sum takes as known which studies lie above u, and lets the bulk normal spread over the whole line. On made-up pure random-effects data with u at the 85%
+ *   point both of these AICs chose XT-REM in every one of 900 data sets. logLikNormalised is the log of a proper density of all studies: the bulk normal is cut off at u,
+ *   and the share zeta = nTail/k above u is one more parameter. Only aicNormalised may be set beside the all-study REM's AIC (added here, not in the paper).
  * With few exceedances (the paper's own example has two) the GPD part has 2 parameters for 2 numbers: treat tail output as exploratory.
  */
 (function (global) {
@@ -117,7 +120,7 @@
     const muLo = rem.mu - z * rem.se, muHi = rem.mu + z * rem.se;
     out.rem = { mu: rem.mu, tau2: rem.tau2, seMu: rem.se, logLik: rem.logLik, aggregate: invlogit(rem.mu), aggregateCI: [invlogit(muLo), invlogit(muHi)], ciNote: 'Wald on logit(mu), conditional on tau2 (not from the paper)' };
     if (rem.note) out.rem.note = rem.note;
-    let tailLL = 0, jac = 0;
+    let tailLL = 0, jac = 0, norm = null;
     if (tail.length >= 1) {
       const g = gpdFit(y, o.gpd);
       out.gpd = { n: tail.length, xi: g.xi, beta: g.beta, logLik: g.logLik };
@@ -138,6 +141,13 @@
     out.aic = 2 * out.k - 2 * out.logLik;
     out.logLikCommonScale = out.logLik + jac;       // tail densities converted to the logit scale (Jacobian p(1-p)); not in the paper
     out.aicCommonScale = 2 * out.k - 2 * out.logLikCommonScale;
+    if (Number.isFinite(out.gpd && out.gpd.xi)) {
+      // proper density of all studies: (1 - zeta) * normal / P(theta <= logit u) below u, zeta * GPD * p(1-p) above it
+      const lu = logit(u), K = rows.length, zeta = tail.length / K;
+      const cut = sum(bulk.map((x) => Math.log(0.5 * (1 + erf((lu - rem.mu) / Math.sqrt(2 * (rem.tau2 + x.s2)))))));
+      norm = out.logLikCommonScale - cut + bulk.length * Math.log(1 - zeta) + tail.length * Math.log(zeta);
+    }
+    out.logLikNormalised = norm; out.aicNormalised = norm === null ? null : 2 * (out.k + 1) - 2 * norm;
     return out;
   }
   function xtRem(studies, opts) {
@@ -159,11 +169,11 @@
         if (key === prevKey) { conv = true; break; } if (seen.has(key)) break; seen.add(key); prevKey = key;
         fit = fitAtThreshold(rows, u, o); u = invlogit(fit.rem.mu + zz * Math.sqrt(fit.rem.tau2));
       }
-      if (!fit || !conv) fit = fitAtThreshold(rows, u, o);
+      fit = fitAtThreshold(rows, u, o);   // also after convergence: the partition is settled, but the excesses p - u must be taken from the final u, not the one before
       dyn = { q: o.threshold.dynamic, converged: conv, iterations: it, note: 'eq 15 is circular (u depends on the REM fit, the REM fit on u); solved by iterating the partition; a cycle is reported as converged:false' };
     } else throw new RangeError('xtRem: threshold must be a number in (0,1) or {dynamic: q}');
     return Object.assign(fit, { remAll, dynamic: dyn, cc: o.cc, level: o.level,
-      note: 'Separable likelihood as in paper eq 11-14. Tail intervals and the common-scale log-likelihood are additions, not printed in the paper. Do not read the lnL/AIC gain as proof of better estimation.' });
+      note: 'Separable likelihood as in paper eq 11-14. Tail intervals and the common-scale log-likelihood are additions, not printed in the paper. The paper\'s AIC (and the common-scale one) prefers this model even on data without an extreme tail; compare aicNormalised with remAll.aic instead.' });
   }
 
   const api = { xtRem, remML, gpdFit, gpdLogLik, gpdQuantile, studyLogit, logit, invlogit };

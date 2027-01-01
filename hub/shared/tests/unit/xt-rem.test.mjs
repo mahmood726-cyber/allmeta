@@ -98,3 +98,24 @@ test('study-level data for Table 4 are not printed in the paper: reproduction sk
   const st=JSON.parse(require('node:fs').readFileSync(p,'utf8')),r=m.xtRem(st,{threshold:0.09});
   console.log('aggregate',r.rem.aggregate,'q99',r.gpd&&r.gpd.quantiles[0.99].est);
 });
+// Pure random-effects data, no extreme tail: the AIC used to choose between the models must not always choose XT-REM.
+function pureREM(rand,k){const N=()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand()),a=[];for(let i=0;i<k;i++){const n=100+Math.floor(rand()*900),p=1/(1+Math.exp(3.5-0.7*N()));let r=0;for(let j=0;j<n;j++)if(rand()<p)r++;a.push({r,n});}return a;}
+test('pure random-effects data: the paper AIC always prefers XT-REM, the normalised one does not',()=>{
+  const g=rng(77);let paper=0,norm=0,n=0;
+  for(let i=0;i<60;i++){const st=pureREM(g,40),P=st.map(s=>s.r/s.n).sort((a,b)=>a-b),u=(P[33]+P[34])/2;if(!(P[34]>P[33]))continue;const r=m.xtRem(st,{threshold:u});n++;
+    if(r.aicCommonScale<r.remAll.aic)paper++;if(r.aicNormalised<r.remAll.aic)norm++;}
+  assert.ok(n>40);assert.equal(paper,n,'common-scale AIC');assert.ok(norm<=0.3*n,'normalised AIC chose XT-REM in '+norm+' of '+n);
+});
+test('normalised log-likelihood is the sum of study densities that each integrate to 1',()=>{
+  const st=madeUp(3,30,6),r=m.xtRem(st,{threshold:0.09}),lu=m.logit(0.09),zeta=r.nTail/(r.nTail+r.nBulk);
+  const phi=(x,v)=>Math.exp(-((x-r.rem.mu)**2)/(2*v))/Math.sqrt(2*Math.PI*v);
+  const below=(v)=>{let a=0;const h=1e-3;for(let x=lu-h/2;x>-20;x-=h)a+=phi(x,v)*h;return a;}; // P(theta <= logit u), by adding up
+  const dens=(x,v,c)=>{if(x<=lu)return (1-zeta)*phi(x,v)/c;const p=m.invlogit(x);return zeta*Math.exp(m.gpdLogLik([p-0.09],r.gpd.xi,r.gpd.beta))*p*(1-p);};
+  const v0=r.rem.tau2+0.05,c0=below(v0);let total=0;for(let x=-20+5e-4;x<12;x+=1e-3)total+=dens(x,v0,c0)*1e-3;near(total,1,3e-3,'total');
+  let ll=0;for(const q of st){const z=m.studyLogit(q.r,q.n,0.5),v=r.rem.tau2+z.s2;ll+=Math.log(dens(z.theta,v,below(v)));}
+  near(r.logLikNormalised,ll,1e-3,'sum');near(r.aicNormalised,10-2*r.logLikNormalised,1e-9,'AIC with five parameters');
+});
+test('dynamic threshold: the tail is fitted at the threshold that the final random-effects fit implies',()=>{
+  const r=m.xtRem(madeUp(21,25,3),{threshold:{dynamic:0.9}});assert.ok(r.dynamic.converged);
+  near(r.u,m.invlogit(r.rem.mu+1.2815515655446004*Math.sqrt(r.rem.tau2)),1e-9,'u');
+});
