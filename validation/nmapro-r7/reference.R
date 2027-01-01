@@ -202,7 +202,14 @@ ml_fit <- function(d, target, ref = "A") {
   bfe <- solve(A, crossprod(Z, W %*% d$yi)); rr <- d$yi - Z %*% bfe; Qm <- sum(rr^2 / d$se^2); dfm <- nrow(Z) - ncol(Z)
   fe <- rma(yi = d$yi, vi = d$se^2, mods = Z, intercept = FALSE, method = "FE")
   lmf <- lm(d$yi ~ 0 + Z, weights = 1 / d$se^2); Qlm <- sum(weights(lmf) * residuals(lmf)^2)
-  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_metafor_FE = fe$QE, Q_lm = Qlm, Q_by_hand = Qm, tau2_by_hand = max(0, (Qm - dfm) / sum(diag(Pm))), trP = sum(diag(Pm)),
+  dgn <- list(max_abs_yi = max(abs(as.numeric(f$yi) - d$yi)), max_abs_vi = max(abs(as.numeric(f$vi) - d$se^2)), k = f$k, p = f$p,
+              rankZ = qr(Z)$rank, metafor_FE_beta_max_abs_diff_from_lm = max(abs(coef(fe) - coef(lmf))),
+              Q_from_metafor_residuals = sum((residuals(fe))^2 / d$se^2), metafor_version = as.character(packageVersion("metafor")))
+  # RE refit by hand at the by-hand DL tau2 (the page's model): GLS with weights 1/(vi + tau2)
+  t2h <- max(0, (Qm - dfm) / sum(diag(Pm))); Wr <- diag(1 / (d$se^2 + t2h)); Ar <- solve(crossprod(Z, Wr %*% Z)); br <- Ar %*% crossprod(Z, Wr %*% d$yi)
+  hand <- list(tau2 = t2h, Q = Qm, df = dfm, effects = setNames(lapply(seq_along(trts), function(j) list(est = br[j], se = sqrt(Ar[j, j]))), trts),
+               interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = br[length(trts) + j], se = sqrt(Ar[length(trts) + j, length(trts) + j]))))
+  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_metafor_FE = fe$QE, Q_lm = Qlm, Q_by_hand = Qm, tau2_by_hand = t2h, trP = sum(diag(Pm)), diagnostics = dgn, hand = hand,
        effects = setNames(lapply(seq_along(trts), function(j) list(est = unname(co[j]), se = unname(se[j]))), trts),
        interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = unname(co[length(trts) + j]), se = unname(se[length(trts) + j]))))
 }

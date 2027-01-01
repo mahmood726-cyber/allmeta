@@ -73,14 +73,15 @@ for key, pt in P['threshold'].items():
         rec(panel, n + ' robustness label', 0.0 if c['robustness'] == r['robustness'] else 1.0, 0.0, 0, f'{c["robustness"]} vs {r["robustness"]}')
 # ---------------------------------------------------------------- ML-NMR
 for key, pm in P['mlnmr'].items():
-    panel = 'ML-NMR (aggregate treatment x covariate model)'; rm = R['mlnmr'][key]
+    panel = 'ML-NMR vs hand-written GLS + DL in R'; rm = R['mlnmr'][key]; rh = rm['hand']
     if 'error' in pm: fails.append((panel, key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
-    rows.append((panel, key + ' metafor QE vs by-hand Q', rm['Q'], rm['Q_by_hand'], None, None, f'info; trP {rm["trP"]:.6g} tau2 by hand {rm["tau2_by_hand"]:.8g} metafor FE QE {rm["Q_metafor_FE"]:.8g} weighted lm Q {rm["Q_lm"]:.8g}'))
-    rec(panel, key + ' tau2', pm['tau2'], rm['tau2'], DET); rec(panel, key + ' Q', pm['Q'], rm['Q'], DET); rec(panel, key + ' df', pm['df'], rm['df'], DET)
-    for t, e in pm['effects'].items():
-        rec(panel, f'{key} effect {t}', e['est'], rm['effects'][t]['est'], DET); rec(panel, f'{key} se {t}', e['se'], rm['effects'][t]['se'], DET)
-    for a, b in zip(pm['interactions'], rm['interactions']):
-        rec(panel, f'{key} slope {a["treatment"]}', a['slope'], b['slope'], DET); rec(panel, f'{key} slope se {a["treatment"]}', a['se'], b['se'], DET)
+    print(f'ML-NMR {key}: metafor QE={rm["Q"]:.8g} (FE fit QE {rm["Q_metafor_FE"]:.8g}), weighted lm Q={rm["Q_lm"]:.8g}, diagnostics={rm["diagnostics"]}')
+    for pn, ref_ in (('ML-NMR vs hand-written GLS + DL in R', rh), ('ML-NMR vs metafor::rma(DL, mods)', rm)):
+        rec(pn, key + ' tau2', pm['tau2'], ref_['tau2'], DET); rec(pn, key + ' Q', pm['Q'], ref_['Q'], DET); rec(pn, key + ' df', pm['df'], ref_['df'], DET)
+        for t, e in pm['effects'].items():
+            rec(pn, f'{key} effect {t}', e['est'], ref_['effects'][t]['est'], DET); rec(pn, f'{key} se {t}', e['se'], ref_['effects'][t]['se'], DET)
+        for a, b in zip(pm['interactions'], ref_['interactions']):
+            rec(pn, f'{key} slope {a["treatment"]}', a['slope'], b['slope'], DET); rec(pn, f'{key} slope se {a["treatment"]}', a['se'], b['se'], DET)
 # ---------------------------------------------------------------- report
 print(f'{"panel":58s} {"quantity":44s} {"page":>14s} {"R":>14s} {"tol":>10s} {"diff":>10s} ok')
 for panel, name, a, b, tol, ok, note in rows:
