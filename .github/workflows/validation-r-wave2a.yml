@@ -6,6 +6,13 @@ name: Validation R wave 2a (hub pages vs live R)
   pull_request:
     paths:
       - 'validation/wave2a/**'
+      - 'evalue/tests/**'
+      - 'shared/evalue.js'
+      - 'mapriors/tests/**'
+      - 'bma-tau-priors/validate/**'
+      - 'reverse-bayes/validate/**'
+      - 'hub/shared/tests/unit/mapriors-r-validation*'
+      - 'hub/shared/tests/unit/mapriors-tail*'
       - 'validation/r-coverage/runs/round2-*'
       - 'validation/r-coverage/runs/reference.R'
       - 'validation/r-coverage/runs/fixtures.cjs'
@@ -65,3 +72,109 @@ jobs:
         with:
           name: wave2a-round2-${{ github.sha }}
           path: ${{ runner.temp }}/wave2a
+
+  evalue-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: Install EValue 4.1.4 (the version the committed references name)
+        run: |
+          Rscript -e 'options(repos=c(CRAN="https://packagemanager.posit.co/cran/__linux__/noble/latest")); install.packages(c("remotes","jsonlite")); remotes::install_version("EValue", version="4.1.4", upgrade="never"); cat("EValue", as.character(packageVersion("EValue")), "\n")'
+      - name: evalue page vs live EValue (RR/OR/HR/OLS/MD/RD, selection, misclassification, multi-bias)
+        run: python validation/wave2a/regen_oracles.py evalue --out "$RUNNER_TEMP/evalue"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave2a-evalue-${{ github.sha }}
+          path: ${{ runner.temp }}/evalue
+
+  bayes-pages-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::jsonlite
+            any::metafor
+            any::metadat
+            any::ReplicationSuccess
+          cache-version: wave2a-v1
+      - name: Versions
+        run: Rscript -e 'for (p in c("metafor","metadat","ReplicationSuccess","jsonlite")) cat(p, as.character(packageVersion(p)), "\n")'
+      - name: bma-tau-priors vs independent R quadrature
+        run: python validation/wave2a/regen_oracles.py bma-tau-priors --out "$RUNNER_TEMP/bma"
+      - name: reverse-bayes vs ReplicationSuccess
+        if: always()
+        run: python validation/wave2a/regen_oracles.py reverse-bayes --out "$RUNNER_TEMP/rb"
+      - name: mapriors (pchisq, strict cells, tail quadrature)
+        if: always()
+        run: python validation/wave2a/regen_oracles.py mapriors-light --out "$RUNNER_TEMP/mapl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave2a-bayes-${{ github.sha }}
+          path: ${{ runner.temp }}
+
+  mapriors-rbest-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::jsonlite
+            any::metafor
+            any::mvtnorm
+            any::numDeriv
+            any::bayesmeta
+          cache-version: wave2a-v1
+      - name: RBesT CRAN source (pure-R mixture code; no Stan needed)
+        run: |
+          Rscript -e 'd <- file.path(Sys.getenv("RUNNER_TEMP"), "rbest"); dir.create(d); f <- download.packages("RBesT", d, repos="https://cloud.r-project.org", type="source")[1,2]; untar(f, exdir=d); cat("RBesT source", f, "\n"); for (p in c("bayesmeta","metafor","mvtnorm","numDeriv")) cat(p, as.character(packageVersion(p)), "\n")'
+      - name: mapriors engine vs RBesT mixture code, MAP quadrature, bayesmeta, mixfit
+        env:
+          MAPRIORS_DRAWS: ${{ github.workspace }}/hub/shared/tests/unit/mapriors-r-validation-draws.R
+        run: |
+          export RBEST_SRC="$RUNNER_TEMP/rbest/RBesT/R"
+          python validation/wave2a/regen_oracles.py mapriors-rbest --out "$RUNNER_TEMP/mapr"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave2a-mapriors-${{ github.sha }}
+          path: ${{ runner.temp }}/mapr
