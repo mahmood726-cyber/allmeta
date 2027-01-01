@@ -38,7 +38,7 @@ test('the built-in example is the saved R data set (AUDIT-C) and equals glmer', 
   expect(errors).toEqual([]);
 });
 
-test('34 studies (Kearon 1998) and the sparse set with zero cells equal glmer', async ({ page }) => {
+test('32 studies with counts (Kearon 1998) and the sparse set with zero cells equal glmer', async ({ page }) => {
   await open(page);
   for (const id of ['kearon1998', 'sparse']) {
     await example(page, id);
