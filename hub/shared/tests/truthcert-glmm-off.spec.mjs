@@ -24,7 +24,10 @@ test('GLMM card shows no estimate, points to the checked page, and its R script 
   await page.waitForFunction(() => AppState.results && AppState.results.k > 2, null, { timeout: 40_000 });
   const button = page.locator('#glmmAdvancedCard button', { hasText: 'Run GLMM' });
   await expect(button).toHaveCount(1, { timeout: 20_000 });
-  await button.evaluate((b) => b.click());
+  // The card itself is switched off; a call from anywhere else gives the same answer.
+  await expect(button).toBeDisabled();
+  await expect(page.locator('#glmmAdvancedCard')).toContainText('Not fitted on this page');
+  await page.evaluate(() => window.runGLMMAdvanced());
 
   const out = page.locator('#glmmAdvancedResults');
   await expect(out).toContainText('did not match R');
