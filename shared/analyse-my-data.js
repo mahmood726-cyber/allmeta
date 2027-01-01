@@ -285,6 +285,10 @@
   }
   // The measure a cell names, or "" for any other text: a column headed "type" can hold "surgical" and "medical".
   var MEASURE_NAMES = { oddsratio: "or", or: "or", riskratio: "rr", relativerisk: "rr", rr: "rr", hazardratio: "hr", hr: "hr", rateratio: "irr", irr: "irr", ratio: "ratio", riskdifference: "rd", rd: "rd", ard: "rd", meandifference: "md", md: "md", standardizedmeandifference: "smd", standardisedmeandifference: "smd", smd: "smd" };
+  // A Measure cell that says the estimate is ALREADY a log ratio ("log OR", "ln HR"), as the IPD-Meta-Pro export writes it: the value is on the log scale,
+  // so it is not logged again and the result is shown back on the ratio scale.
+  var LOGGED_NAMES = { logor: "OR", lnor: "OR", logrr: "RR", lnrr: "RR", loghr: "HR", lnhr: "HR", logirr: "IRR", lnirr: "IRR" };
+  function loggedInCell(x) { var n = norm(x === undefined || x === null ? "" : x); return Object.prototype.hasOwnProperty.call(LOGGED_NAMES, n) ? LOGGED_NAMES[n] : ""; }
   function measureInCell(x) { var n = norm(x === undefined || x === null ? "" : x); return Object.prototype.hasOwnProperty.call(MEASURE_NAMES, n) ? MEASURE_NAMES[n] : ""; }
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim(); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
@@ -735,7 +739,12 @@
     }
     if (type === "effect-se" || type === "effect-ci") {
       var sc = sideCols(table, m), kinds = Object.create(null);
-      if (sc.measure >= 0) each(function (r) { var v = measureInCell(r[sc.measure]); if (v) kinds[v] = 1; });
+      if (sc.measure >= 0) each(function (r) { var lg = loggedInCell(r[sc.measure]), v = lg ? "log " + lg.toLowerCase() : measureInCell(r[sc.measure]); if (v) kinds[v] = 1; });
+      // A column headed exactly "Measure" (the IPD-Meta-Pro export writes one) that holds a value this reader does not know is named, not guessed at.
+      if (sc.measure >= 0 && norm(table.headers[sc.measure]) === "measure") {
+        var unk = []; each(function (r, i) { var c = String(r[sc.measure] === undefined || r[sc.measure] === null ? "" : r[sc.measure]).trim(); if (c && !loggedInCell(c) && !measureInCell(c) && unk.indexOf(c) < 0) unk.push(c); });
+        if (unk.length) add("error", "MEASURE_NOT_RECOGNISED", "The Measure column holds a value this page does not know (" + unk.slice(0, 5).join(", ") + "). It reads OR, RR, HR, MD, SMD, RD and, for an estimate already on the log scale, log OR, log RR, log HR. Nothing was guessed.");
+      }
       var kl = Object.keys(kinds);
       if (kl.length > 1) add("error", "MIXED_MEASURES", "The column \u2018" + table.headers[sc.measure] + "\u2019 holds more than one measure (" + kl.join(", ").toUpperCase() + "). Their estimates are not on one scale and cannot be pooled together. Keep the rows of one measure.");
     }
@@ -799,11 +808,12 @@
       } else if (type === "effect-se" || type === "effect-ci") {
         var est = g(r, "est"), hdr = norm(det.effectIs || table.headers[m.est]);
         var ratio = RATIO_NAME.test(hdr);
-        var isLog = /^(log|ln)/.test(hdr);
+        var isLog = /^(log|ln)/.test(hdr), loggedName = "";
+        if (!ratio && !isLog && !det.effectIs && side.measure >= 0 && loggedInCell(r[side.measure]) && !/^(yi|te|smd|md|rd|b|beta|coef|coefficient|difference|meandifference|riskdifference)$/.test(hdr)) { isLog = true; loggedName = loggedInCell(r[side.measure]); }
         // The measure column decides only where the heading and the user leave the scale open: a heading such as logHR, yi (metafor: already a log) or a
         // scale the user chose wins, or a log ratio would be logged twice.
         if (!ratio && !isLog && !det.effectIs && !/^(yi|te|smd|md|rd|b|beta|coef|coefficient|difference|meandifference|riskdifference)$/.test(hdr) && side.measure >= 0 && RATIO_VALUE.test(measureInCell(r[side.measure]))) ratio = true;
-        measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
+        measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || loggedName || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if(det.derivedMeasure) measure=det.derivedMeasure;
         if (type === "effect-se") {
           var se = m.se !== undefined ? g(r, "se") : Math.sqrt(g(r, "vi"));

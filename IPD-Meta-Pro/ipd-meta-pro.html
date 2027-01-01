@@ -64256,6 +64256,13 @@ function ipdRiskReadPercent(v) {
     return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
+// The scale the Effect and SE columns of an export are on, named for a re-import (ratio measures are analysed on the log scale, so the estimates are log ratios).
+function ipdExportMeasure() {
+    let m = '';
+    try { m = String((typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults().effectMeasure : (APP.config || {}).effectMeasure) || ''); } catch (e) { m = String((APP.config || {}).effectMeasure || ''); }
+    return ({ HR: 'log HR', OR: 'log OR', RR: 'log RR', RD: 'RD', MD: 'MD', SMD: 'SMD' })[m] || '';
+}
+
 // The box is in percent. A value below 1 (0.45) is usually a fraction typed into a percent box, and it predicts for a 0.45% baseline risk.
 function ipdRiskScaleNote(v) {
     const p = ipdRiskReadPercent(v);
@@ -98726,7 +98733,7 @@ function exportAllFormats() {
 
  var NL = String.fromCharCode(10);
 
- var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value' + NL;
+ var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure' + NL;
 
  (APP.results.studies || []).forEach(function(s) {
 
@@ -98748,7 +98755,9 @@ function exportAllFormats() {
 
  fixedOrBlank(s.weight, 4),
 
- fixedOrBlank(s.p, 6)
+ fixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]) + NL;
 
@@ -98772,7 +98781,9 @@ function exportAllFormats() {
 
  '1',
 
- fixedOrBlank(pooledP, 6)
+ fixedOrBlank(pooledP, 6),
+
+ ''
 
  ]);
 
@@ -98991,7 +99002,7 @@ function exportResults(format) {
 
  };
 
- const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value'];
+ const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure'];
 
  rows.push(...APP.results.studies.map(function(s) {
 
@@ -99013,7 +99024,9 @@ function exportResults(format) {
 
  toFixedOrBlank(s.weight, 4),
 
- toFixedOrBlank(s.p, 6)
+ toFixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]);
 
@@ -99022,7 +99035,7 @@ function exportResults(format) {
  if ((APP.results.excludedStudies || []).length) {
   rows[0] += ',Status,Reason';
   for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
-  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', 'Excluded', s.reason])));
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', '', 'Excluded', s.reason])));
  }
 
  const csv = rows.join(NL);
