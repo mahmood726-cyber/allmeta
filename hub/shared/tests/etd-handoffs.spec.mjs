@@ -44,3 +44,15 @@ test('evidence watch and panel record: loaded, kept after a reload, cleared; not
   await page.click('#btn-eos-clear'); await expect(checks).not.toContainText('Evidence watch');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); expect(errs).toEqual([]);
 });
+
+test('MAGICapp guideline: a large file is read, one PICO comes in, another PICO is not put under its question unasked', async ({ page }) => {
+  const errs = await open(page), msg = page.locator('#in-msg'), rows = page.locator('#t-out tbody tr');
+  const d = (e) => ({ outcome: 'Death', importanceLevel: 'LEVEL_9', qualityOfEvidenceLevel: 'LOW', relativeEffectType: 'RR', relativeEffect: e, relativeEffectConfidenceLow: 0.5, relativeEffectConfidenceHigh: 0.95, comparatorEffect: 10, comparatorEffectType: 'HUNDRED' });
+  const pico = (i, e) => ({ population: 'Adults', intervention: i, comparator: 'Placebo', outcomes: { dichotomousOutcomes: e.map(d) } });
+  const g = { pad: 'x'.repeat(2500000), sections: [{ picos: [pico('Drug A', [0.8, 0.7]), pico('Drug B', [0.6])] }] };
+  await page.setInputFiles('#in-magic', { name: 'g.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(g)) }); await expect(msg).toContainText('Found 2 PICO(s)');
+  await page.click('#btn-magic'); await expect(msg).toContainText('Imported 2 new outcome row(s)'); await expect(rows).toHaveCount(2); await expect(page.locator('#f-intervention')).toHaveValue('Drug A');
+  await page.selectOption('#magic-pico', '1'); await page.click('#btn-magic'); await expect(msg).toContainText('Nothing imported yet: the intervention'); await expect(rows.first().getByLabel('Effect')).toHaveValue('0.8');
+  await page.click('#btn-magic'); await expect(msg).toContainText('updated 1'); await expect(page.locator('#f-intervention')).toHaveValue('Drug A');
+  await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); expect(errs).toEqual([]);
+});

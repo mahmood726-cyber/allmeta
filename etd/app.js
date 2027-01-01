@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
+  var magicPicos = [], magicAsked = -1, activeMember = "", E = window.AlmEtd, KEY = "alm-etd-v1", state = E.blank(), sofSnap = null;
   function $(id) { return document.getElementById(id); }
   function el(tag, props, kids) { var n = document.createElement(tag); Object.keys(props || {}).forEach(function (k) { if (k === "text") n.textContent = props[k]; else n[k] = props[k]; }); (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -92,7 +92,7 @@
   // adds a line below what is there already; never replaces text the panel wrote
   function add(id, text) { var c = state.criteria[id]; if (text && c.evidence.split("\n").indexOf(text) < 0) c.evidence = (c.evidence.trim() ? c.evidence.replace(/\s+$/, "") + "\n" : "") + text; }
   function slug() { return (state.title || "etd").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "etd"; }
-  function readFile(inp, cb) { var f = inp.files && inp.files[0]; if (!f) return; if (f.size > 2e6) { $("in-msg").textContent = "That file is over 2 MB; not read."; return; } var r = new FileReader(); r.onload = function () { try { cb(JSON.parse(r.result)); } catch (e) { $("in-msg").textContent = "That file is not valid JSON."; } inp.value = ""; }; r.readAsText(f); }
+  function readFile(inp, cb, max) { var f = inp.files && inp.files[0]; if (!f) return; if (f.size > (max || 2e6)) { $("in-msg").textContent = "That file is over " + (max || 2e6) / 1e6 + " MB; not read."; inp.value = ""; return; } var r = new FileReader(); r.onload = function () { try { cb(JSON.parse(r.result)); } catch (e) { $("in-msg").textContent = "That file is not valid JSON."; } inp.value = ""; }; r.readAsText(f); }
   function init() {
     fillOptions($("r-type"), E.REC_TYPES.map(function (r) { return { v: r.v, label: r.label }; }), "Not chosen yet");
     buildCriteria();
@@ -128,6 +128,23 @@
       r.texts.forEach(function (t) { add("desirable", t); });
       try { window.MaPooled.clear(); } catch (e) {}
       $("in-msg").textContent = "Loaded " + r.added + " new outcome row(s)" + (r.updated ? ", updated " + r.updated + " with new numbers" : "") + (r.texts.length ? " and wrote " + r.texts.length + " result(s) into the Desirable effects evidence; move any that is a harm to Undesirable effects" : "") + "." + (r.left ? " " + r.left + " could not be loaded (no usable numbers, or more than 50 outcomes)." : "") + " Say whether each event is good or bad, and enter a baseline risk. Judgements are yours."; paint(); save();
+    });
+    $("in-magic").addEventListener("change", function () { readFile($("in-magic"), function (o) {
+      var r = E.fromMagicapp(o); if (!r || !r.picos.length) { $("in-msg").textContent = "No PICOs found. Load the full published guideline JSON of a MAGICapp guideline (sections with picos)."; magicPicos = []; return; }
+      magicPicos = r.picos; magicAsked = -1; var s = $("magic-pico"); s.textContent = ""; r.picos.forEach(function (p, i) { s.appendChild(el("option", { value: String(i), text: (i + 1) + ". " + (p.label || "PICO") })); });
+      $("in-msg").textContent = "Found " + r.picos.length + " PICO(s). Pick one and press Import this PICO. Check the guideline's own licence before reusing its text."; }, 5e7); });
+    $("btn-magic").addEventListener("click", function () {
+      var pi = parseInt($("magic-pico").value, 10), p = magicPicos[pi]; if (!p) { $("in-msg").textContent = "Load a MAGICapp file first."; return; }
+      // numbers of one PICO under the question of another would be read as the wrong comparison
+      var other = E.otherQuestion(state, p);
+      if (other.length && magicAsked !== pi) { magicAsked = pi; $("in-msg").textContent = "Nothing imported yet: the " + other.join(", ") + " on this page is worded differently from this PICO (" + p.label + "). If it is the same question, press Import this PICO again. If not, use Clear everything, or empty those boxes and remove the outcomes first."; return; }
+      magicAsked = -1;
+      var filled = [];
+      [["population", "population"], ["intervention", "intervention"], ["comparator", "comparator"], ["setting", "setting"]].forEach(function (k) { if (!state[k[0]].trim() && p[k[1]]) { state[k[0]] = p[k[1]]; filled.push(k[0]); } });
+      var m = E.mergeMagic(state.outcomes, p.rows); state.outcomes = m.outcomes;
+      p.rows.forEach(function (r) { add("desirable", r.note + " (MAGICapp)."); }); p.texts.forEach(function (t) { add("desirable", t + " (MAGICapp)."); });
+      if (p.lowestCritical) add("certainty", "Lowest certainty among the critical outcomes of this MAGICapp PICO: " + p.lowestCritical + (p.criticalUnrated ? " (" + p.criticalUnrated + " critical outcome(s) have no rating in the file)" : "") + ". A prompt only: the overall judgement is the panel's.");
+      $("in-msg").textContent = "Imported " + m.added + " new outcome row(s)" + (m.updated ? ", updated " + m.updated : "") + (m.left ? ", left out " + m.left + " (more than 50 outcomes)" : "") + (p.rows.length || p.texts.length ? "; certainty ratings are in the Desirable effects evidence, move those of harms to Undesirable effects" : "") + (filled.length ? "; filled " + filled.join(", ") + " (only empty boxes are filled)" : "") + ". Whether each event is good or bad, and any baseline risk not given, is for you to set. Recommendations are not imported."; paint(); save();
     });
     $("btn-hta-load").addEventListener("click", function () {
       var raw = null; try { raw = JSON.parse(localStorage.getItem("hta-handoff-v1")); } catch (e) {}

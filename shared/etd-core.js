@@ -203,6 +203,77 @@
     return out;
   }
 
+
+  // ---- MAGICapp published guideline (the full published JSON, "jsonPath" of a public guideline) ----
+  // Field names are those seen in one real published file (31 outcomes, 3 PICOs). Only what was seen is read; anything else is left out.
+  // Nothing of the guideline's own text beyond the PICO question and outcome names is carried over, and recommendations are never imported.
+  var PER1000 = { HUNDRED: 10, THOUSAND: 1, TEN_THOUSAND: 0.1, HUNDRED_THOUSAND: 0.01 };
+  var QUALITY = { HIGH: "high", MODERATE: "moderate", LOW: "low", VERY_LOW: "very low" };
+  var QRANK = { VERY_LOW: 1, LOW: 2, MODERATE: 3, HIGH: 4 };
+  function nnum(x) { var v = typeof x === "number" ? x : typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x.trim()) ? parseFloat(x) : NaN; return isFinite(v) ? v : NaN; }
+  // Text fields can hold formatting tags; "<65 years" is not one.
+  function own(t, k) { return Object.prototype.hasOwnProperty.call(t, k) ? t[k] : undefined; }
+  // Input is cut first so a long run of "<a<a<a" cannot make the tag pattern slow.
+  function plain(x, max) { return str(x).slice(0, Math.max(4000, max * 4)).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, max); }
+  function importance(l) { var m = /^LEVEL_(\d)$/.exec(str(l)); return m ? +m[1] : NaN; }
+  function walkSections(secs, out, depth) {
+    if (!Array.isArray(secs) || depth > 12) return;
+    secs.forEach(function (sec) { if (!sec || typeof sec !== "object" || Array.isArray(sec)) return;
+      (Array.isArray(sec.picos) ? sec.picos : []).forEach(function (p) { if (p && typeof p === "object" && !Array.isArray(p) && out.length < 100) out.push(p); });
+      walkSections(sec.subSections, out, depth + 1); });
+  }
+  function fromMagicapp(g) {
+    if (!g || typeof g !== "object" || Array.isArray(g) || !Array.isArray(g.sections)) return null;
+    var raw = []; walkSections(g.sections, raw, 0); var picos = [];
+    raw.forEach(function (p, i) {
+      var oc = p.outcomes && typeof p.outcomes === "object" ? p.outcomes : {}, rows = [], texts = [], worstCrit = 9, unrated = 0;
+      var rate = function (o, crit) { if (!crit) return; var k = own(QRANK, str(o.qualityOfEvidenceLevel)); if (!k) unrated++; else if (k < worstCrit) worstCrit = k; };
+      // The certainty summary looks at every outcome (up to 5,000 per list); only the rows and text lines shown are capped at 200.
+      ["dichotomousOutcomes", "continuousOutcomes", "nonPoolableOutcomes"].forEach(function (k) { (Array.isArray(oc[k]) ? oc[k] : []).slice(0, 5000).forEach(function (o) { if (o && typeof o === "object") rate(o, importance(o.importanceLevel) >= 7); }); });
+      (Array.isArray(oc.dichotomousOutcomes) ? oc.dichotomousOutcomes : []).slice(0, 200).forEach(function (o) {
+        if (!o || typeof o !== "object") return;
+        var name = plain(o.outcome, 200), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
+        var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel), crit = imp >= 7;
+        var f = PER1000[str(o.comparatorEffectType)], ce = nnum(o.comparatorEffect), base = f && ce >= 0 && ce * f <= 1000 ? Math.round(ce * f * 1000) / 1000 : "";
+        var say = (name || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (crit ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "");
+        if (["RR", "OR", "HR"].indexOf(ty) >= 0 && isFinite(e) && isFinite(lo) && isFinite(hi) && lo > 0 && lo < hi && lo <= e && e <= hi)
+          rows.push({ outcome: name, kind: "", effectType: ty, effect: String(e), ciLo: String(lo), ciHi: String(hi), baseline: base === "" ? "" : String(base), note: say });
+        else texts.push(say + "; no usable ratio estimate with an interval, so no numbers were imported");
+      });
+      [["continuousOutcomes", "continuous outcome, no per-1,000 figure"], ["nonPoolableOutcomes", "not pooled in the guideline, no numbers imported"]].forEach(function (kind) {
+        (Array.isArray(oc[kind[0]]) ? oc[kind[0]] : []).slice(0, 200).forEach(function (o) {
+          if (!o || typeof o !== "object") return; var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel);
+          texts.push((plain(o.outcome, 200) || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (imp >= 7 ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "") + "; " + kind[1]);
+        });
+      });
+      var wc = worstCrit < 9 ? Object.keys(QRANK).filter(function (k) { return QRANK[k] === worstCrit; })[0] : "";
+      picos.push({ index: i, label: [p.population, p.intervention, p.comparator].map(function (x) { return plain(x, 80); }).join(" | "), population: plain(p.population, 300), intervention: plain(p.intervention, 300), comparator: plain(p.comparator, 300), setting: plain(p.setting, 300),
+        rows: rows, texts: texts, lowestCritical: wc ? own(QUALITY, wc) : "", criticalUnrated: unrated });
+    });
+    return { picos: picos };
+  }
+
+  // The boxes of the page's own question that hold another text than the PICO about to be imported.
+  function otherQuestion(state, p) {
+    var n = function (x) { return str(x).toLowerCase().replace(/\s+/g, " ").trim(); };
+    return ["population", "intervention", "comparator"].filter(function (k) { return n(state[k]) && n(p[k]) && n(state[k]) !== n(p[k]); });
+  }
+  // Put the rows of one imported MAGICapp PICO into the outcome list: same name and ratio type updates the numbers and keeps the
+  // reader's good/bad choice and baseline risk (the imported baseline fills an empty one only). A guideline can list one outcome name
+  // twice (two follow-up times), so each row is matched once: first with first, second with second.
+  function mergeMagic(outcomes, rows) {
+    var out = (outcomes || []).slice(), used = [], added = 0, updated = 0, left = 0;
+    (rows || []).forEach(function (r) {
+      var at = -1; out.forEach(function (x, i) { if (at < 0 && !used[i] && r.outcome && x.outcome === r.outcome && x.effectType === r.effectType) at = i; });
+      used[at >= 0 ? at : out.length] = true;
+      var v = { effect: r.effect, ciLo: r.ciLo, ciHi: r.ciHi };
+      if (at >= 0) { out[at] = Object.assign({}, out[at], v, { baseline: str(out[at].baseline).trim() ? out[at].baseline : r.baseline }); updated++; }
+      else if (out.length >= 50) left++;
+      else { out.push({ outcome: r.outcome, kind: "", effectType: r.effectType, effect: r.effect, ciLo: r.ciLo, ciHi: r.ciHi, baseline: r.baseline }); added++; }
+    });
+    return { outcomes: out, added: added, updated: updated, left: left };
+  }
+
   function wording(state) {
     var r = (state && state.rec) || {}, rt = recOf(r.type); if (!rt) return "";
     var iv = str(state.intervention).trim() || "[intervention]", cp = str(state.comparator).trim(), pop = str(state.population).trim() || "[population]";
@@ -245,10 +316,15 @@
   // An outcome loaded again under the same name and ratio type gets the new numbers and keeps the panel's own entries.
   function fromPooled(list, outcomes) {
     var rows = (outcomes || []).slice(), texts = [], added = 0, updated = 0, left = 0;
-    var r4 = function (x) { return String(+(+x).toPrecision(4)); }, fin = function (x) { return typeof x === "number" && isFinite(x); };
+    var r4 = function (x) { return String(+(+x).toPrecision(4)); },
+      // Four significant digits unless rounding would move an end of the interval across 1 or onto the estimate; then more digits are kept.
+      trio = function (e, lo, hi) { var sg = function (z) { return z < 1 ? -1 : z > 1 ? 1 : 0; };
+        for (var p = 4; p <= 12; p++) { var f = function (z) { return +(+z).toPrecision(p); }, E2 = f(e), L = f(lo), H = f(hi);
+          if (sg(E2) === sg(e) && sg(L) === sg(lo) && sg(H) === sg(hi) && (L < H) === (lo < hi) && (L < E2) === (lo < e) && (E2 < H) === (e < hi)) return [String(E2), String(L), String(H)]; }
+        return [String(e), String(lo), String(hi)]; }, fin = function (x) { return typeof x === "number" && isFinite(x); };
     (Array.isArray(list) ? list : []).forEach(function (r) {
       if (!r || !fin(r.pointEstimate) || !fin(r.ciLo) || !fin(r.ciHi)) { left++; return; }
-      var m = str(r.measure), nm = str(r.label).slice(0, 120), v = { effect: r4(r.pointEstimate), ciLo: r4(r.ciLo), ciHi: r4(r.ciHi) };
+      var m = str(r.measure), nm = str(r.label).slice(0, 120), tr = trio(r.pointEstimate, r.ciLo, r.ciHi), v = { effect: tr[0], ciLo: tr[1], ciHi: tr[2] };
       if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) {
         var at = -1; rows.forEach(function (x, i) { if (nm && x.outcome === nm && x.effectType === m) at = i; });
         if (at >= 0) { rows[at] = Object.assign({}, rows[at], v); updated++; }
@@ -375,6 +451,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, fromMagicapp: fromMagicapp, mergeMagic: mergeMagic, otherQuestion: otherQuestion, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);

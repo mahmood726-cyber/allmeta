@@ -240,6 +240,45 @@ test('pooled results: ratios become rows, other scales and an unnamed ratio beco
   assert.equal(b.updated,1); assert.equal(b.added,1); assert.equal(b.outcomes.length,2); assert.equal(b.outcomes[0].effect,'0.8'); assert.equal(b.outcomes[0].kind,'harm'); assert.equal(b.outcomes[0].baseline,'100');
   const many=E.fromPooled(Array.from({length:52},(_,i)=>P({label:'o'+i})),[]); assert.equal(many.outcomes.length,50); assert.equal(many.left,2);
 });
+// Synthetic fixture shaped like a published MAGICapp guideline (field names seen in one real public file); no real guideline text.
+const MAGIC={name:'x',sections:[{sectionId:1,picos:[],recommendations:[],subSections:[{sectionId:2,subSections:[],recommendations:[],picos:[{picoId:9,population:'Adults A',intervention:'Drug D',comparator:'Placebo',setting:'',outcomes:{
+  dichotomousOutcomes:[
+   {outcome:'Death',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'LOW',relativeEffectType:'RR',relativeEffect:0.8,relativeEffectConfidenceLow:0.7,relativeEffectConfidenceHigh:0.9,comparatorEffect:82,comparatorEffectType:'TEN_THOUSAND'},
+   {outcome:'Rash',importanceLevel:'LEVEL_4',qualityOfEvidenceLevel:'HIGH',relativeEffectType:'HR',relativeEffect:1,relativeEffectConfidenceLow:1,relativeEffectConfidenceHigh:1,comparatorEffect:5,comparatorEffectType:'HUNDRED'},
+   {outcome:'Odd',importanceLevel:'LEVEL_7',qualityOfEvidenceLevel:'VERY_LOW',relativeEffectType:'RR',relativeEffect:3,relativeEffectConfidenceLow:1,relativeEffectConfidenceHigh:2}],
+  continuousOutcomes:[{outcome:'BP',importanceLevel:'LEVEL_8',qualityOfEvidenceLevel:'MODERATE'}],nonPoolableOutcomes:[]}}]}]}]};
+test('MAGICapp import: PICO text, ratio rows with per-1,000 baseline, other outcomes as text, lowest critical certainty',()=>{
+  const r=E.fromMagicapp(MAGIC); assert.equal(r.picos.length,1); const p=r.picos[0];
+  assert.equal(p.population,'Adults A'); assert.equal(p.intervention,'Drug D');
+  assert.equal(p.rows.length,1); assert.deepEqual(p.rows[0],{outcome:'Death',kind:'',effectType:'RR',effect:'0.8',ciLo:'0.7',ciHi:'0.9',baseline:'8.2',note:p.rows[0].note});
+  assert.ok(p.texts.some(t=>/Rash.*no usable ratio/.test(t)),'an interval without width is not an interval'); assert.match(p.rows[0].note,/importance 9\/9, critical.*certainty low/);
+  assert.equal(p.texts.length,3); assert.ok(p.texts.some(t=>/Odd.*no usable ratio/.test(t))); assert.ok(p.texts.some(t=>/BP.*continuous/.test(t)));
+  assert.equal(p.lowestCritical,'very low');
+});
+test('MAGICapp import: refuses other JSON, ignores bad rows, never imports recommendations',()=>{
+  assert.equal(E.fromMagicapp({}),null); assert.equal(E.fromMagicapp(null),null); assert.equal(E.fromMagicapp({sections:{}}),null);
+  assert.deepEqual(E.fromMagicapp({sections:[null,[],{picos:[null,5,{outcomes:{dichotomousOutcomes:[null,7,{outcome:{toString:null}}]}}]}]}).picos.length,1);
+  assert.doesNotMatch(JSON.stringify(E.fromMagicapp({sections:[{picos:[{population:'p'}],recommendations:[{text:'SECRET REC'}]}]})),/SECRET/);
+});
+const one=(o,extra={})=>E.fromMagicapp({sections:[{picos:[{population:'<p>Adults &lt;65 years</p>',intervention:'D',comparator:'P',outcomes:{dichotomousOutcomes:o,...extra}}]}]}).picos[0];
+const D=(o)=>({outcome:'Death',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'HIGH',relativeEffectType:'RR',relativeEffect:0.8,relativeEffectConfidenceLow:0.7,relativeEffectConfidenceHigh:0.9,comparatorEffect:10,comparatorEffectType:'HUNDRED',...o});
+test('MAGICapp import: outcomes not pooled count for the lowest certainty, missing ratings are counted, tags go, impossible rates are left out',()=>{
+  const p=one([D(),D({outcome:'Stroke',qualityOfEvidenceLevel:null}),D({outcome:'R',comparatorEffect:120})],{nonPoolableOutcomes:[{outcome:'Pain',importanceLevel:'LEVEL_7',qualityOfEvidenceLevel:'VERY_LOW'}]});
+  assert.equal(p.lowestCritical,'very low'); assert.equal(p.criticalUnrated,1); assert.ok(p.texts.some(t=>/^Pain.*very low; not pooled/.test(t))); assert.equal(p.population,'Adults <65 years');
+  assert.deepEqual(p.rows.map(r=>r.baseline),['100','100','']);
+});
+test('MAGICapp merge: one outcome name listed twice stays two rows, and a second import updates each with its own numbers',()=>{
+  const p=one([D(),D({relativeEffect:0.85})]); let m=E.mergeMagic([],p.rows); assert.deepEqual(m.outcomes.map(x=>x.effect),['0.8','0.85']);
+  m.outcomes[1].kind='harm'; m=E.mergeMagic(m.outcomes,p.rows); assert.equal(m.updated,2); assert.deepEqual(m.outcomes.map(x=>[x.effect,x.kind]),[['0.8',''],['0.85','harm']]);
+  const s=E.blank(); assert.deepEqual(E.otherQuestion(s,p),[]); s.population='adults  <65 Years'; s.intervention='Other'; assert.deepEqual(E.otherQuestion(s,p),['intervention']);
+});
+test('MAGICapp merge: same outcome and type updates numbers, keeps good/bad and baseline',()=>{
+  const rows=E.fromMagicapp(MAGIC).picos[0].rows;
+  let m=E.mergeMagic([],rows); assert.equal(m.added,1); assert.equal(m.updated,0);
+  const own=m.outcomes.map(x=>({...x})); own[0].kind='harm'; own[0].baseline='9'; own[0].effect='0.5';
+  m=E.mergeMagic(own,rows); assert.equal(m.added,0); assert.equal(m.updated,1); assert.equal(m.outcomes[0].kind,'harm'); assert.equal(m.outcomes[0].baseline,'9'); assert.equal(m.outcomes[0].effect,'0.8');
+  const noBase=[{...own[0],baseline:''}]; assert.equal(E.mergeMagic(noBase,rows).outcomes[0].baseline,'8.2');
+});
 
 test('HTA hand-off: a null discount rate over a one-year frame is "not applicable", over a longer frame it is missing, and 0 stays 0', () => {
   const t=(o)=>E.niceCheck(E.keepHta(o),'NHS').map(c=>c.text).join('|');
@@ -248,4 +287,13 @@ test('HTA hand-off: a null discount rate over a one-year frame is "not applicabl
   assert.equal(E.keepHta({discount_rate:null}).discount_na,undefined);
   const saved=E.keepHta(JSON.parse(JSON.stringify(E.keepHta({discount_rate:null,horizon_years:1})))); assert.equal(saved.discount_na,true,'the note stays the same after a reload'); assert.equal(E.keepHta({discount_rate:0.05,horizon_years:1,discount_na:true}).discount_na,undefined);
   assert.equal(E.keepHta({discount_rate:null,horizon_years:1,nice_reference_case_flags:['reference_case_discount_not_checked']}).discount_na,undefined,'the HTA page could not tell: not called expected');
+});
+
+test('Codex round 3 (import): hostile tag run is fast, inherited names are not ratings, late very-low critical outcome counts, near-null pooled interval keeps its width', () => {
+  const t0=Date.now(); const big='<a'.repeat(200000);
+  const p=E.fromMagicapp({sections:[{picos:[{population:big,outcomes:{dichotomousOutcomes:[{outcome:big,importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'constructor'}]}}]}]}).picos[0];
+  assert.ok(Date.now()-t0<1500,'slow'); assert.equal(p.criticalUnrated,1); assert.equal(p.lowestCritical,'');
+  const many=Array.from({length:250},()=>({outcome:'o',importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'HIGH'})).concat([{outcome:'late',importanceLevel:'LEVEL_8',qualityOfEvidenceLevel:'VERY_LOW'}]);
+  assert.equal(E.fromMagicapp({sections:[{picos:[{outcomes:{dichotomousOutcomes:many}}]}]}).picos[0].lowestCritical,'very low');
+  const r=E.fromPooled([{scale:'ratio',measure:'RR',label:'x',pointEstimate:1.00004,ciLo:1.00001,ciHi:1.00007}],[]).outcomes[0]; assert.ok(+r.ciLo<+r.effect&&+r.effect<+r.ciHi&&+r.ciLo>1);
 });
