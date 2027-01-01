@@ -81,8 +81,8 @@
         if (arms.length < 2) return;               // need >=2 arms in the interval
         if (!(ivEvents[iv] > 0)) return;           // no events anywhere in this interval: not identifiable
         // A study with no event in any of its arms in this interval says nothing about the hazard ratio either: with the
-        // correction its "effect" would be the ratio of the person-times alone. meta::metainc(sm = "IRR") gives such a
-        // study no weight; it yields no contrasts here.
+        // correction its "effect" would be the ratio of the person-times alone. meta::metainc (Mantel-Haenszel, its default) gives such a
+        // study no weight; it yields no contrasts here. meta::pairwise would keep it with the correction added.
         if (!arms.some(function (x) { return +x.events > 0; })) return;
         var ccS = only0 && !arms.some(function (x) { return +x.events === 0; }) ? 0 : cc;
         // Every pairwise comparison (i < j): a multi-arm study must supply all m(m-1)/2 of them
@@ -128,7 +128,7 @@
     groups.forEach(function (arms) {
       if (arms.length > 1 && !arms.some(function (x) { return +x.events > 0; })) {
         var iv0 = String(arms[0].interval);
-        omissions.push("study " + arms[0].study + ", interval " + iv0 + ": no events in any of its arms, omitted (no information on the hazard ratio; as meta::metainc)");
+        omissions.push("study " + arms[0].study + ", interval " + iv0 + ": no events in any of its arms, omitted (no information on the hazard ratio; meta::metainc's default Mantel-Haenszel method also gives it no weight)");
         if (!perInterval[iv0]) perInterval[iv0] = [];
         return;
       }
