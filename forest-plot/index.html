@@ -623,6 +623,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const guard = window.AlmInputGuard.check(text, { cellsHandled: true }).problems;
         if (guard.length) return { studies: [], warnings: ["Analysis blocked: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       }
+      let betweenCount = 0, notBetween = 0;
       let firstRecord = true;
       let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
@@ -677,11 +678,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
+        const beforeNum = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(before) ? Number(before) : NaN;
         studies.push({ label: label, est: est, se: se, v: v });
+        if (Number.isFinite(beforeNum) && beforeNum > est && beforeNum < se) betweenCount++; else notBetween++;
+      }
+      // A table of "label, estimate, lower, upper" has no heading to tell it apart from "label, x, estimate, SE": the last two numbers are read
+      // as estimate and SE. When EVERY row has a number before them that lies strictly between them, that is the shape of an estimate with its
+      // limits, which a real (estimate, SE) pair would rarely show on every row. A notice only: it does not block, and no result changes.
+      const notices = [];
+      if (!ext && studies.length >= 3 && betweenCount === studies.length && notBetween === 0) {
+        notices.push("Every row has a number between the last two (for example " + studies[0].label + ": the number before " + studies[0].est + " and " + studies[0].se + " lies between them). If the columns are estimate, lower limit, upper limit, this page has read the limits as estimate and SE and the pooled result is wrong. This page reads the last two numbers as estimate and SE; give a heading (label, estimate, se) and an SE column, or compute SE = (upper - lower) / 3.92 first.");
       }
       // No silently selected subset. Correct every malformed study before pooling/exporting.
       if (warnings.length) warnings.unshift("Analysis blocked: correct all invalid study rows; no partial dataset has been pooled.");
-      return { studies: warnings.length ? [] : studies, warnings: warnings };
+      return { studies: warnings.length ? [] : studies, warnings: warnings, notices: notices };
     }
 
     // Two-sided 95% t-quantile for df 1..30 (4 d.p., enough for forest-plot CI).
@@ -1365,7 +1375,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       _effectDp = effectDecimals(parsed.studies);
       const mixed = mixedMeasures(state.data);
       if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
-      renderWarnings(parsed.warnings);
+      renderWarnings(parsed.warnings.concat(parsed.studies.length ? (parsed.notices || []) : []));
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
       // helpers like AlmReport.exportBundle and AlmWebR.attachLiveButton
@@ -1723,7 +1733,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       document.getElementById("f-data").addEventListener("input", function () {
         if (_measureFor !== null && document.getElementById("f-data").value !== _measureFor) { document.getElementById("f-measure").value = ""; _measureFor = null; }
       });
-      document.getElementById("f-measure").addEventListener("change", function () { _measureFor = null; });
+      document.getElementById("f-measure").addEventListener("change", function () {
+        _measureFor = null;
+        // The default axis label names the measure; a label the user typed is left alone.
+        const DEF = { "": "Effect (log scale)", OR: "Effect (log scale)", RR: "Effect (log scale)", HR: "Effect (log scale)", MD: "Mean difference", SMD: "Standardised mean difference", RD: "Risk difference" };
+        const ef = document.getElementById("f-effect"), m = document.getElementById("f-measure").value;
+        if (ef && Object.keys(DEF).some(k => DEF[k] === ef.value) && DEF[m] !== undefined && ef.value !== DEF[m]) { ef.value = DEF[m]; render(); }
+      });
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
       document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
@@ -1995,6 +2011,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

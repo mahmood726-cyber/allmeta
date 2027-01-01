@@ -319,14 +319,22 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
-    function fmt(x, d) { if (!Number.isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
+    // A floating-point residue (-3.6e-19) is a zero, not "-0.00". A real nonzero value that the fixed decimals would
+    // print as zero (effects per small unit: -0.0000201) keeps two significant figures. raw = tick text, plain decimals.
+    var _fmtScale = 1;
+    function fmt(x, d, raw) {
+      if (!Number.isFinite(x)) return "--";
+      if (!raw && x !== 0 && Math.abs(x) < 1e-12 * (d == null ? _fmtScale : 1)) x = 0;
+      const out = x.toFixed(d == null ? 3 : d);
+      return !raw && x !== 0 && Number(out) === 0 ? x.toPrecision(2) : out;
+    }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
     // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
     function tickText(t, ticks) {
       const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
       if (Math.abs(t) < step * 1e-6) t = 0;
-      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2);
+      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2, true);
     }
     function niceTicks(lo, hi, n) {
       if (!(hi > lo)) return [lo];
@@ -572,6 +580,7 @@
 
       const state = readState();
       const parsed = parseStudies(state.data);
+      _fmtScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
       // Trim-and-fill (Duval-Tweedie L0, FE) — sensitivity analysis for funnel asymmetry.
@@ -944,6 +953,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

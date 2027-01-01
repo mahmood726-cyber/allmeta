@@ -3905,7 +3905,15 @@ function estimateTau2_REML_local(e, t, n = 100, a = 1e-8) {
   }
 }
 
-function estimateTau2_ProfileLikelihood(e, t, n = null, a = 50) {
+function estimateTau2_ProfileLikelihood(e, t, n = null, a = 200) {
+  // One study: tau2 is not identifiable. Say so with the conventional 0 (metafor's REML gives 0) instead of an arbitrary optimizer value.
+  if (e.length < 2) return {
+    tau2: 0,
+    converged: !0,
+    method: "Profile Likelihood",
+    loglik: NaN,
+    note: "Single study: tau2 is not identifiable; set to 0."
+  };
   e.length;
 
   function s(n) {
@@ -3927,7 +3935,7 @@ function estimateTau2_ProfileLikelihood(e, t, n = null, a = 50) {
   let d = Math.max(0, o - r / 50),
     c = o + r / 50;
   const u = (1 + Math.sqrt(5)) / 2;
-  for (let e = 0; e < a && !(c - d < 1e-8); e++) {
+  for (let e = 0; e < a && !(c - d < 1e-13); e++) {
     const e = c - (c - d) / u,
       t = d + (c - d) / u;
     s(e) > s(t) ? c = t : d = e
@@ -4253,6 +4261,56 @@ function generalizedQUpperTailMC(e, t, n, a, s) {
   return i / a
 }
 
+/* P(sum_j lambda_j * chi2_1 >= x) for positive lambda_j, deterministic. Same two methods as shared/tau2-extra.js:
+   Laplace inversion on Talbot's contour (Abate and Valko 2004) for up to 20 terms, Imhof's integral beyond that.
+   The Ruben/Farebrother series first used here stopped early when its leading coefficient was tiny (variances spread over
+   several orders of magnitude: 60 studies gave tau2 0.0223 where metafor GENQM gives 0.1423) and needed tens of thousands
+   of terms, each O(k), when one study was much more precise than the rest (8.9 s for 8 studies, and 2e-4 off). */
+function generalizedQUpperTail(x, lambdas) {
+  let lam = lambdas.filter(v => v > 0);
+  if (!lam.length) return x > 0 ? 0 : 1;
+  if (!(x > 0)) return 1;
+  const tot = lam.reduce((a, b) => a + b, 0);
+  lam = lam.filter(v => v > 1e-10 * tot);
+  const m = lam.length;
+  let cdf;
+  if (m <= 20) {
+    const M = 24, r = 2 * M / 5;
+    let acc = 0;
+    for (let n = 0; n < M; n++) {
+      const th = n * Math.PI / M;
+      let zr, zi, sig;
+      if (n === 0) { zr = r; zi = 0; sig = 0 } else { const ct = Math.cos(th) / Math.sin(th); zr = r * th * ct; zi = r * th; sig = th + (th * ct - 1) * ct }
+      let lr = 0, ar = 0;
+      for (let i = 0; i < m; i++) { const c = 2 * lam[i] / x, p = 1 + c * zr, q = c * zi; lr -= 0.25 * Math.log(p * p + q * q); ar -= 0.5 * Math.atan2(q, p) }
+      lr -= 0.5 * Math.log(zr * zr + zi * zi); ar -= Math.atan2(zi, zr);
+      const e = Math.exp(zr + lr), a2 = zi + ar;
+      acc += (n === 0 ? 0.5 : 1) * e * (Math.cos(a2) - sig * Math.sin(a2))
+    }
+    cdf = acc * r / M
+  } else {
+    let lmax = 0;
+    for (const v of lam) if (v > lmax) lmax = v;
+    const f = u => {
+      if (u === 0) return 0.5 * tot - 0.5 * x;
+      let th = -0.5 * x * u, lr = 0;
+      for (let i = 0; i < m; i++) { th += 0.5 * Math.atan(lam[i] * u); lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u) }
+      return Math.sin(th) / (u * Math.exp(lr))
+    };
+    const tail = u => { let lr = 0; for (let i = 0; i < m; i++) lr += 0.25 * Math.log(1 + lam[i] * lam[i] * u * u); return Math.exp(-lr) / (m / 2) / Math.PI };
+    let U = 1 / lmax, guard = 0;
+    while (tail(U) > 1e-13 && guard++ < 80) U *= 2;
+    let h = Math.min(0.05 / Math.max(0.5 * x + 0.5 * tot, 1e-12), 0.05 / lmax), n = Math.ceil(U / h);
+    if (n % 2) n++;
+    if (n > 4e6) n = 4e6;
+    h = U / n;
+    let s = f(0) + f(U);
+    for (let i = 1; i < n; i++) s += f(i * h) * (i % 2 ? 4 : 2);
+    cdf = 1 - (0.5 + s * h / 3 / Math.PI)
+  }
+  return Math.min(1, Math.max(0, 1 - cdf));
+}
+
 function medianAbsoluteDeviation(e) {
   if (!Array.isArray(e) || 0 === e.length) return 0;
   const t = [...e].sort((e, t) => e - t),
@@ -4408,7 +4466,7 @@ function estimateTau2_GENQM(e, t) {
       const n = buildSPSSMatrix(t, a, s.sumW, e),
         d = jacobiEigenvaluesSymmetric(n).sort((e, t) => t - e).slice(0, i).map(e => Math.max(0, e));
       if (!d.length || d.every(e => 0 === e)) return 1;
-      const c = generalizedQUpperTailMC(l, d, o, r, i);
+      const c = generalizedQUpperTail(l, d);
       return 1 - c
     };
   let c = 0,
@@ -4440,10 +4498,10 @@ function estimateTau2_GENQM(e, t) {
   let v = c,
     g = p,
     f = v;
-  for (let e = 0; e < 40; e++) {
+  for (let e = 0; e < 100; e++) {
     const t = .5 * (v + g),
       n = d(t);
-    if (f = t, !isFinite(n) || Math.abs(n - .5) < 5e-4 || Math.abs(g - v) < 1e-7) break;
+    if (f = t, !isFinite(n) || Math.abs(n - .5) < 1e-13 || Math.abs(g - v) < 1e-12) break;
     n > .5 ? v = t : g = t
   }
   return {
@@ -8029,6 +8087,12 @@ function bcaBootstrapCI(e, t, n = .05, a = 2e3) {
   }
 }
 
+// One reading of the fragility contract {available, fragility_index, reason}: the Fragility Index as a number,
+// or null when it is unavailable or not applicable (so nothing downstream scores it).
+function pwFragilityValue(f) {
+  return f && f.available && "number" == typeof f.fragility_index && isFinite(f.fragility_index) ? f.fragility_index : null
+}
+
 function fragilityIndex(e, t) {
   if ("binary" !== AppState.settings.dataType) return {
     available: !1,
@@ -8040,8 +8104,8 @@ function fragilityIndex(e, t) {
     reason: "Requires at least 2 studies with binary outcomes"
   };
   if (!(t && t.p_value < .05)) return {
-    available: !0,
-    fragility_index: 0,
+    available: !1,
+    reason: "Result is not statistically significant; Fragility Index not applicable",
     interpretation: "Result is not statistically significant; Fragility Index not applicable",
     reverse_fragility: null
   };
@@ -16117,12 +16181,12 @@ function buildThreatLedger(e, t) {
       good: 3,
       moderate: 1
     },
-    g = h.fi;
+    g = pwFragilityValue(h);
   n.push({
     name: "Fragility Index",
-    status: ">50" === g || g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
-    detail: void 0 !== g ? `FI = ${g}` : "N/A (non-binary)",
-    weight: void 0 !== g && ">50" !== g && g < v.good ? 1 : 0
+    status: null === g ? "na" : g >= v.good ? "green" : g >= v.moderate ? "amber" : "red",
+    detail: null !== g ? `FI = ${g}` : "N/A (" + sanitizeHTML(String(h.reason || "not available")) + ")",
+    weight: null !== g && g < v.good ? 1 : 0
   });
   const f = e.predictionInterval || {};
   n.push({
@@ -16184,8 +16248,8 @@ function determineSeverity(e, t) {
   const d = s.breakdown?.good || .3;
   o("Low breakdown point", a.lowBreakdown || 1, (e.breakdownPoint?.fractionNull || 0) < d);
   const c = s.fragility?.good || 3,
-    u = e.fragilityIndex?.fi;
-  o("Low fragility", a.lowFragility || 1, ">50" !== u && (u || 0) < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
+    u = pwFragilityValue(e.fragilityIndex);
+  o("Low fragility", a.lowFragility || 1, null !== u && u < c), o("PI crosses null", a.piCrossesNull || 1, e.predictionInterval?.crossesNull), o("Permutation conflict", a.permDifferent || 1, e.permutationCI?.materiallyDifferent), o("OIS not met", a.oisNotMet || 1, !e.ois?.notComputed && !e.ois?.metOIS), o("RoB sensitivity", a.robSensitive || 1, e.robSensitivity?.triggered);
   const p = s.influence?.maxFlagged || 2;
   return o("Multiple influential", a.highInfluence || 1, (e.influence?.nFlagged || 0) >= p), {
     total: r,
@@ -19778,7 +19842,7 @@ function runTruthCertAnalysis() {
       }),
       o = i(() => trimAndFill(a, s, "auto", "L0", 100, AppState.settings.tau2Method), {}),
       l = i(() => breakdownPoint(n, t, C), {}),
-      d = i(() => fragilityIndex(n, C), {}),
+      d = i(() => fragilityIndex(n, t), {}),
       c = i(() => permutationCI(n, C), {}),
       u = i(() => rhoSweep(n, void 0, C), []),
       p = i(() => calcOIS(n, C), {}),
@@ -19906,7 +19970,7 @@ function renderVerdictPanel() {
     name: "Verdict Safe",
     pass: "NOT ASSESSED" === e.verdict.verdict ? null : "UNCERTAIN" !== e.verdict.verdict
   }];
-  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: needs an MCID)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${Math.round(e.results.ois.effectiveN).toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = e.results.fragilityIndex.ok ? `<p><strong>FI = ${e.results.fragilityIndex.fi}</strong></p>` : `<p>${e.results.fragilityIndex.reason}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
+  document.getElementById("gatesGrid").innerHTML = s.map(e => `<div class="gate-item">\n          <div class="gate-status ${null===e.pass?"na":e.pass?"pass":"fail"}">${null===e.pass?"–":e.pass?"✓":"✗"}</div>\n          <span>${e.name}${null===e.pass?" (not assessed: needs an MCID)":""}</span>\n        </div>`).join(""), document.getElementById("gradeContainer").style.display = "block", document.getElementById("gradeCertainty").innerHTML = `\n        <div style="font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-4);">\n          Certainty: <span style="color: var(--color-accent-400)">${e.grade.certainty}</span>\n        </div>\n      `, document.getElementById("gradeDomainsGrid").innerHTML = Object.entries(e.grade.domains).map(([e, t]) => `<div class="grade-domain">\n          <div class="grade-domain-title">${e.replace(/([A-Z])/g," $1").trim()}</div>\n          <div class="grade-domain-value ${t.rating.toLowerCase()}">${t.rating}</div>\n          <div style="font-size: var(--text-xs); color: var(--text-secondary)">${t.reason||"No concerns"}</div>\n        </div>`).join(""), document.getElementById("sensitivitySummaryContainer").style.display = "block", document.getElementById("oisResults").innerHTML = e.results.ois.notComputed ? `<p>${e.results.ois.reason}</p>` : `\n        <p><strong>${e.results.ois.percentOIS}%</strong> of required</p>\n        <p>${Math.round(e.results.ois.effectiveN).toLocaleString()} / ${e.results.ois.oisRequired.toLocaleString()}</p>\n      `, document.getElementById("fragilityResults").innerHTML = null !== pwFragilityValue(e.results.fragilityIndex) ? `<p><strong>FI = ${pwFragilityValue(e.results.fragilityIndex)}</strong></p>` : `<p>${sanitizeHTML(String(e.results.fragilityIndex.reason || "Fragility Index not available"))}</p>`, document.getElementById("breakdownResults").innerHTML = e.results.breakdownPoint.ok ? `<p><strong>${(100*e.results.breakdownPoint.fractionNull).toFixed(0)}%</strong> to flip</p>` : "<p>N/A</p>", document.getElementById("rhoSweepResults").innerHTML = e.results.rhoSweep.ok ? `<p>Spread: <strong>${e.results.rhoSweep.spread.toFixed(4)}</strong></p>\n         <p>${null===e.results.rhoSweep.robust?"Robustness not assessed (needs an MCID)":e.results.rhoSweep.robust?"Robust":"Sensitive"}</p>` : "<p>N/A</p>", document.getElementById("decisionLogContainer").style.display = "block", document.getElementById("decisionLogContent").innerHTML = decisionLog.slice(-50).map(e => `<div class="decision-log-item ${e.type}">[${e.type.toUpperCase()}] ${e.msg}</div>`).join(""), document.getElementById("verdictExportContainer").style.display = "block", renderTruthCertTrimFill(e)
 }
 
 function populateHTADropdowns() {
@@ -24721,7 +24785,7 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
   };
   const measure = options.measure || "OR",
     method = options.method || "ML",
-    nQuad = Math.max(7, Math.min(41, options.nQuad || 13)),
+    nQuad = Math.max(7, Math.min(61, options.nQuad || 15)),
     continuity = options.continuity || .5,
     n1 = ai.map((e, t) => e + bi[t]),
     n2 = ci.map((e, t) => e + di[t]),
@@ -24784,11 +24848,86 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
     return logBinomial(ai[e], n1[e], a) + logBinomial(ci[e], n2[e], n)
   }
 
+  const alphaStart = ci.map((e, t) => {
+      const a = (e + continuity) / (n2[t] + 2 * continuity);
+      return Math.log(a / (1 - a))
+    }),
+    logExpit = x => x >= 0 ? -Math.log1p(Math.exp(-x)) : x - Math.log1p(Math.exp(x)),
+    lgChoose = (n, x) => lgamma(n + 1) - lgamma(x + 1) - lgamma(n - x + 1);
+
+  /* log of the integral over theta ~ N(mu, tau^2) of Bin(a | n1, expit(alpha + theta/2)) * Bin(c | n2, expit(alpha - theta/2)),
+     maximized over alpha (Newton on the score, warm-started from the previous alpha of the same study). The Gauss-Hermite nodes are
+     ADAPTIVE: centred on the mode of the integrand in theta and scaled by its curvature, as metafor/lme4 do with nAGQ. Plain nodes
+     centred on mu are far off for a peaked study (ll error 1e-3 at 41 nodes, and it swung with the node count). */
+  function umfsStudy(i, mu, tau) {
+    const nodes = ghNodes.nodes, lw = ghNodes.weights.map(w => Math.log(Math.max(w, 1e-300))), nn = nodes.length,
+      t2 = tau * tau, lognorm = 0.5 * Math.log(2) - Math.log(tau) - 0.5 * Math.log(2 * Math.PI);
+    const prep = al => {
+      let th = mu;
+      for (let it = 0; it < 40; it++) {
+        const p1 = 1 / (1 + Math.exp(-(al + th / 2))), p2 = 1 / (1 + Math.exp(-(al - th / 2)));
+        const g1 = -(th - mu) / t2 + 0.5 * (ai[i] - n1[i] * p1) - 0.5 * (ci[i] - n2[i] * p2),
+          g2 = -1 / t2 - 0.25 * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2));
+        const d = g1 / g2;
+        th -= Math.max(-5 * tau - 5, Math.min(5 * tau + 5, d));
+        if (Math.abs(d) < 1e-12 * (1 + Math.abs(th))) break
+      }
+      const p1 = 1 / (1 + Math.exp(-(al + th / 2))), p2 = 1 / (1 + Math.exp(-(al - th / 2)));
+      const curv = 1 / t2 + 0.25 * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2));
+      return { th, sd: 1 / Math.sqrt(curv) }
+    };
+    const evalAt = al => {
+      const { th: m0, sd } = prep(al), thj = new Array(nn), ker = new Array(nn);
+      let mx = -Infinity;
+      for (let j = 0; j < nn; j++) {
+        const t = m0 + Math.SQRT2 * sd * nodes[j];
+        thj[j] = t;
+        const x = al + t / 2, y = al - t / 2,
+          h = -0.5 * (t - mu) * (t - mu) / t2 + ai[i] * logExpit(x) + bi[i] * logExpit(-x) + ci[i] * logExpit(y) + di[i] * logExpit(-y);
+        ker[j] = lw[j] + nodes[j] * nodes[j] + h + Math.log(sd) + lognorm;
+        if (ker[j] > mx) mx = ker[j]
+      }
+      let sum = 0;
+      for (let j = 0; j < nn; j++) sum += Math.exp(ker[j] - mx);
+      return { g: mx + Math.log(sum), ker, mx, sum, thj }
+    };
+    let al = Math.max(-20, Math.min(20, alphaStarts[i]));
+    let cur = evalAt(al);
+    for (let it = 0; it < 80; it++) {
+      let score = 0, info = 0;
+      for (let j = 0; j < nn; j++) {
+        const w = Math.exp(cur.ker[j] - cur.mx) / cur.sum, p1 = 1 / (1 + Math.exp(-(al + cur.thj[j] / 2))), p2 = 1 / (1 + Math.exp(-(al - cur.thj[j] / 2)));
+        score += w * (ai[i] - n1[i] * p1 + ci[i] - n2[i] * p2);
+        info += w * (n1[i] * p1 * (1 - p1) + n2[i] * p2 * (1 - p2))
+      }
+      if (!isFinite(score) || !(info > 1e-12)) break;
+      let step = Math.max(-2, Math.min(2, score / info)), moved = false;
+      for (let h = 0; h < 30; h++) {
+        const cand = Math.max(-20, Math.min(20, al + step)), ev = evalAt(cand);
+        if (ev.g >= cur.g - 1e-15) { al = cand; cur = ev; moved = true; break }
+        step /= 2
+      }
+      if (!moved || Math.abs(step) < 1e-11) break
+    }
+    alphaStarts[i] = al;
+    return cur.g + lgChoose(n1[i], ai[i]) + lgChoose(n2[i], ci[i])
+  }
+  const alphaStarts = alphaStart.slice();
+
   function logLikelihood(e, t) {
     if (!isFinite(e) || !isFinite(t) || t < 0) return -1 / 0;
     const n = Math.max(t, 1e-8);
     let a = 0;
     for (let t = 0; t < k; t++) {
+      if ("OR" === measure) {
+        // metafor UM.FS: logit(treated) = alpha_i + theta_i / 2, logit(control) = alpha_i - theta_i / 2, theta_i ~ N(mu, tau^2), alpha_i a fixed study intercept.
+        // alpha_i is maximized OUTSIDE the quadrature over theta_i (profile), not solved inside it; the old page solved a
+        // conditional baseline at every quadrature node, which is a different likelihood (R check, 31 Dec 2026).
+        const v = umfsStudy(t, e, n);
+        if (!isFinite(v)) return -1 / 0;
+        a += v;
+        continue
+      }
       const s = [];
       for (let i = 0; i < ghNodes.nodes.length; i++) {
         const r = e + Math.sqrt(2) * n * ghNodes.nodes[i],
@@ -24853,14 +24992,41 @@ function glmmMetaAnalysis(ai, bi, ci, di, options = {}) {
       [muInit, .8]
     ],
     candidates = starts.map(e => localOptimize(e[0], e[1])),
-    best = candidates.reduce((e, t) => !e || t.ll > e.ll ? t : e, null),
-    h = 1e-3,
-    ll0 = best.ll,
-    llP = logLikelihood(best.mu + h, best.tau),
-    llM = logLikelihood(best.mu - h, best.tau),
-    d2ll = (llP - 2 * ll0 + llM) / (h * h),
-    fallbackInfo = vi.reduce((e, t) => e + 1 / (t + best.tau * best.tau), 0),
-    seMu = d2ll < -1e-10 ? Math.sqrt(-1 / d2ll) : Math.sqrt(1 / Math.max(fallbackInfo, 1e-8)),
+    best0 = candidates.reduce((e, t) => !e || t.ll > e.ll ? t : e, null),
+    best = (function (b0) {
+      // Nested golden-section polish to 1e-10: the coordinate search above stops at 1e-4 and zigzags along the mu-tau ridge.
+      const gold = (f, lo, hi, iters) => {
+        const g = (Math.sqrt(5) - 1) / 2;
+        let a = lo, b = hi, x1 = b - g * (b - a), x2 = a + g * (b - a), f1 = f(x1), f2 = f(x2);
+        for (let q = 0; q < iters && b - a > 1e-11; q++) {
+          if (f1 > f2) { b = x2; x2 = x1; f2 = f1; x1 = b - g * (b - a); f1 = f(x1) } else { a = x1; x1 = x2; f1 = f2; x2 = a + g * (b - a); f2 = f(x2) }
+        }
+        return (a + b) / 2
+      };
+      const muFor = t => gold(m => logLikelihood(m, t), b0.mu - 0.75, b0.mu + 0.75, 70),
+        prof = t => logLikelihood(muFor(t), t);
+      const lo = b0.tau < 1e-3 ? 1e-8 : Math.max(1e-8, b0.tau / 3), hi = b0.tau < 1e-3 ? 0.15 : b0.tau * 3 + 0.05;
+      const tau = gold(prof, lo, hi, 70), mu = muFor(tau), ll = logLikelihood(mu, tau);
+      return ll >= b0.ll - 1e-9 ? { mu, tau, ll, iterations: b0.iterations } : b0
+    })(best0),
+    seMu = (function (b) {
+      // Wald SE of mu from the full 2 x 2 observed information over (mu, tau), with the study intercepts profiled
+      // (the old SE used only the mu curvature at fixed tau, which ignores their covariance).
+      const f = (m, t) => logLikelihood(m, t), hm = 0.02, ht = Math.min(0.02, b.tau / 3);
+      const fallback = (function () {
+        const h = 1e-3, d2 = (f(b.mu + h, b.tau) - 2 * b.ll + f(b.mu - h, b.tau)) / (h * h);
+        const fb = vi.reduce((e, t) => e + 1 / (t + b.tau * b.tau), 0);
+        return d2 < -1e-10 ? Math.sqrt(-1 / d2) : Math.sqrt(1 / Math.max(fb, 1e-8))
+      })();
+      if (!(b.tau > 3e-3)) return fallback;
+      const d2 = (fp2, fp1, f0, fm1, fm2, h) => (-fp2 + 16 * fp1 - 30 * f0 + 16 * fm1 - fm2) / (12 * h * h);
+      const Imm = -d2(f(b.mu + 2 * hm, b.tau), f(b.mu + hm, b.tau), b.ll, f(b.mu - hm, b.tau), f(b.mu - 2 * hm, b.tau), hm),
+        Itt = -d2(f(b.mu, b.tau + 2 * ht), f(b.mu, b.tau + ht), b.ll, f(b.mu, b.tau - ht), f(b.mu, b.tau - 2 * ht), ht),
+        mixed = (h1, h2) => (f(b.mu + h1, b.tau + h2) - f(b.mu + h1, b.tau - h2) - f(b.mu - h1, b.tau + h2) + f(b.mu - h1, b.tau - h2)) / (4 * h1 * h2),
+        Imt = -(4 * mixed(hm / 2, ht / 2) - mixed(hm, ht)) / 3,
+        det = Imm * Itt - Imt * Imt;
+      return Imm > 0 && Itt > 0 && det > 0 ? Math.sqrt(Itt / det) : fallback
+    })(best),
     tau2 = best.tau * best.tau,
     ciLowerLog = best.mu - 1.96 * seMu,
     ciUpperLog = best.mu + 1.96 * seMu,
@@ -24922,28 +25088,40 @@ function hermitePolyAndPrev(e, t) {
 function gaussHermiteNodes(n) {
   const e = Math.max(3, Math.floor(n || 13));
   if (GAUSS_HERMITE_CACHE[e]) return GAUSS_HERMITE_CACHE[e];
-  const t = new Array(e),
-    a = new Array(e),
-    s = Math.floor((e + 1) / 2),
-    i = 1e-14;
-  for (let n = 1; n <= s; n++) {
-    let s = Math.sqrt(2 * e + 1) * Math.cos(Math.PI * (4 * n - 1) / (4 * e + 2));
-    for (let t = 0; t < 60; t++) {
-      const n = hermitePolyAndPrev(e, s),
-        a = n.hn / (2 * e * n.hn1);
-      if (s -= a, Math.abs(a) < i) break
+  /* Gauss-Hermite nodes and weights for exp(-x^2) (Numerical Recipes gauher: Newton on the orthonormal Hermite recurrence with the
+     standard starting guesses). The previous generator returned repeated roots (5 distinct nodes for n = 7, 27 for n = 41), so the
+     quadrature was wrong by up to 1e-3 and changed non-monotonically with n. */
+  const nodes = new Array(e), weights = new Array(e), m = Math.floor((e + 1) / 2), PIM4 = Math.pow(Math.PI, -0.25);
+  let z = 0;
+  for (let i = 0; i < m; i++) {
+    if (i === 0) z = Math.sqrt(2 * e + 1) - 1.85575 * Math.pow(2 * e + 1, -1 / 6);
+    else if (i === 1) z -= 1.14 * Math.pow(e, 0.426) / z;
+    else if (i === 2) z = 1.86 * z - 0.86 * nodes[0];
+    else if (i === 3) z = 1.91 * z - 0.91 * nodes[1];
+    else z = 2 * z - nodes[i - 2];
+    let pp = 1;
+    for (let it = 0; it < 100; it++) {
+      let p1 = PIM4, p2 = 0;
+      for (let j = 0; j < e; j++) {
+        const p3 = p2;
+        p2 = p1;
+        p1 = z * Math.sqrt(2 / (j + 1)) * p2 - Math.sqrt(j / (j + 1)) * p3
+      }
+      pp = Math.sqrt(2 * e) * p2;
+      const dz = p1 / pp;
+      z -= dz;
+      if (Math.abs(dz) < 1e-14) break
     }
-    const r = hermitePolyAndPrev(e, s),
-      o = (e - 1) * Math.log(2) + lgamma(e + 1) + .5 * Math.log(Math.PI) - 2 * Math.log(e) - 2 * Math.log(Math.abs(r.hn1)),
-      l = Math.exp(o);
-    t[n - 1] = -s, t[e - n] = s, a[n - 1] = l, a[e - n] = l
+    nodes[i] = z;
+    nodes[e - 1 - i] = -z;
+    weights[i] = 2 / (pp * pp);
+    weights[e - 1 - i] = weights[i]
   }
-  const r = a.reduce((e, t) => e + t, 0),
-    o = Math.sqrt(Math.PI) / (r || 1);
-  for (let e = 0; e < a.length; e++) a[e] *= o;
+  // ascending order, as before
+  const order = nodes.map((x, i) => i).sort((p, q) => nodes[p] - nodes[q]);
   const l = {
-    nodes: t,
-    weights: a
+    nodes: order.map(i => nodes[i]),
+    weights: order.map(i => weights[i])
   };
   return GAUSS_HERMITE_CACHE[e] = l, l
 }
@@ -25174,6 +25352,23 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
   const c = /* dl-scale:02135a507c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w_fe, sumW_fe);
   const tau2_reml = Math.max(0, ((w_fe).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
 
+  // The REML estimate is the continuous maximum of the restricted likelihood (root of its score), not a grid point:
+  // the grid maximum was 0.1 where metafor REML gives 0.115 (R check, 31 Dec 2026).
+  const remlScore = function (t2) {
+    let sw = 0, swy = 0, sw2 = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sw += w; sw2 += w * w; swy += w * yi[i]; }
+    const th = swy / sw; let sc = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sc += w * w * Math.pow(yi[i] - th, 2) - w; }
+    return sc + sw2 / sw;
+  };
+  let tau2_hat = 0;
+  if (k >= 2 && remlScore(0) > 0) {
+    let lo = 0, hi = Math.max(1, Q);
+    while (remlScore(hi) > 0 && hi < 1e12) hi *= 2;
+    for (let it = 0; it < 200; it++) { const mid = 0.5 * (lo + hi); if (remlScore(mid) > 0) lo = mid; else hi = mid; }
+    tau2_hat = 0.5 * (lo + hi);
+  }
+
   // Define range for profiling
   let profileRange;
   if (range) {
@@ -25218,7 +25413,7 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
     if (parameter === 'tau2') {
       ll = restrictedLogLikelihood(paramValue);
     } else if (parameter === 'mu') {
-      ll = restrictedLogLikelihood(tau2_reml, paramValue);
+      ll = restrictedLogLikelihood(tau2_hat, paramValue);
     }
 
     profile.push({
@@ -25230,6 +25425,17 @@ function profileLikelihood(yi, vi, parameter = 'tau2', range = null, nPoints = 5
     if (ll > maxLL) {
       maxLL = ll;
       maxParam = paramValue;
+    }
+  }
+  // Replace the grid maximum by the continuous one (when it lies inside the profiled range).
+  {
+    const est = parameter === 'tau2' ? tau2_hat : (function () {
+      const w = vi.map(v => 1 / (v + tau2_hat)), sw = w.reduce((a, b) => a + b, 0);
+      return yi.reduce((s, y, i) => s + w[i] * y, 0) / sw;
+    })();
+    if (est >= Math.min(profileRange[0], profileRange[1]) && est <= Math.max(profileRange[0], profileRange[1])) {
+      const llEst = parameter === 'tau2' ? restrictedLogLikelihood(est) : restrictedLogLikelihood(tau2_hat, est);
+      if (llEst >= maxLL - 1e-9) { maxLL = Math.max(maxLL, llEst); maxParam = est; }
     }
   }
 
@@ -25298,7 +25504,22 @@ function likelihoodRatioTest(yi, vi) {
   // Alternative model (random effects)
   const Q = yi.reduce((s, y, i) => s + w0[i] * Math.pow(y - theta0, 2), 0);
   const c = /* dl-scale:5daa3547c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w0, sumW0);
-  const tau2 = Math.max(0, ((w0).length < 2 || !(c > 0) ? 0 : (Q - (k - 1)) / c));
+  // The alternative must be the maximum of the ordinary likelihood, so tau2 is the ML estimate (root of the score), not the DL moment estimate:
+  // with DL the statistic could be negative (R check, 31 Dec 2026: k=2 gave -0.41, metafor ML gives 0.047).
+  const mlScore = function (t2) {
+    let sw = 0, swy = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sw += w; swy += w * yi[i]; }
+    const th = swy / sw; let sc = 0;
+    for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); sc += w * w * Math.pow(yi[i] - th, 2) - w; }
+    return sc;
+  };
+  let tau2 = 0;
+  if (k >= 2 && mlScore(0) > 0) {
+    let lo = 0, hi = Math.max(1, Q);
+    while (mlScore(hi) > 0 && hi < 1e12) hi *= 2;
+    for (let it = 0; it < 200; it++) { const mid = 0.5 * (lo + hi); if (mlScore(mid) > 0) lo = mid; else hi = mid; }
+    tau2 = 0.5 * (lo + hi);
+  }
 
   const w1 = vi.map(v => 1 / (v + tau2));
   const sumW1 = w1.reduce((a, b) => a + b, 0);
