@@ -27,5 +27,7 @@ test('km-reconstructor: a negative curve time is refused', () => {
   const h = page('km-reconstructor'), ctx = vm.createContext({ document: { getElementById: () => null } });
   vm.runInContext([cut(h, 'parseNumLines'), cut(h, 'columnsSwapped'), cut(h, 'parsePairsRaw'), 'this.p=parsePairsRaw;'].join('\n'), ctx);
   assert.throws(() => ctx.p('-2,1\n-1,0.9\n0,0.8\n1,0.6\n2,0.4'), /negative time/);
+  // a click just left of the axis is normal in a digitised curve: IPDfromKM's own radiation example starts at -0.512 of 60
+  assert.doesNotThrow(() => ctx.p('-0.5,1\n0,0.99\n10,0.8\n30,0.6\n60,0.4'));
   assert.equal(ctx.p('0,1\n1,0.6\n2,0.4').length, 3);
 });
