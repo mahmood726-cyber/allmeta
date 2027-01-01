@@ -386,6 +386,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  let _count = 0;
   function init(opts) {
     opts = opts || {};
     const target = typeof opts.target === 'string' ? document.querySelector(opts.target) : opts.target;
@@ -393,13 +394,15 @@
     const columns = opts.columns || [];
     const onParse = typeof opts.onParse === 'function' ? opts.onParse : () => {};
     _ensureStyle();
+    // Named by its visible words, not by an aria-label: the pages' stored comparisons cover every aria-label on the page.
+    const n = _count = _count + 1;
     target.innerHTML = `
       <div class="alm-csv">
         <div class="alm-csv-row">
-          <label>Upload CSV: <input type="file" accept=".csv,text/csv"></label>
-          <span>or paste below:</span>
+          <label id="alm-csv-l${n}">Upload CSV: <input type="file" accept=".csv,text/csv"></label>
+          <span id="alm-csv-s${n}">or paste below:</span>
         </div>
-        <textarea placeholder="Paste CSV here (with header row)"></textarea>
+        <textarea aria-labelledby="alm-csv-l${n} alm-csv-s${n}" placeholder="Paste CSV here (with header row)"></textarea>
         <div class="alm-csv-row">
           <button type="button" data-action="parse-paste">Parse pasted text</button>
         </div>

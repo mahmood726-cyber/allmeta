@@ -67,6 +67,7 @@
                        padding: 0.35rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
     svg { width: 100%; height: auto; display: block; margin-top: 0.7rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    @media print { #tbl { table-layout: fixed; width: 100%; } #tbl td select, #tbl td input, #tbl td textarea { width: 100% !important; max-width: 100% !important; box-sizing: border-box; } #tbl td.final { min-width: 0 !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
 </head>

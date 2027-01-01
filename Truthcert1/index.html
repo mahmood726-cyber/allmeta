@@ -22,6 +22,7 @@ h1{font-size:1.8rem;margin-bottom:.5rem}
 .figs img{width:100%;border-radius:6px;border:1px solid #E5E0D6}
 .footer{font-family:system-ui,sans-serif;font-size:.7rem;color:#aaa;padding-top:1rem;border-top:1px solid #E5E0D6}
 .footer a{color:#2E6B8A}
+@media (prefers-color-scheme:dark){.badge{color:#e0b45a}h2{color:#e0b45a !important}.meta{color:#a6b3ad;border-bottom-color:#51615b}.summary{color:#d4ddd8}.summary a{color:#8fc4de}.footer{color:#a6b3ad;border-top-color:#51615b}.footer a{color:#8fc4de}}
 
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -31,7 +32,7 @@ h1{font-size:1.8rem;margin-bottom:.5rem}
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
-<div class="page" role="main">
+<div class="page" role="main" id="main" tabindex="-1">
   <div class="badge">E156 Project</div>
   <h1>TruthCert-MA: A Cross-Platform JavaScript Meta-Analysis Engine</h1>
   <div class="meta">Mahmood Ahmad &middot; Methods &middot; 2026-03-26</div>
