@@ -255,7 +255,7 @@ tryCatch({
     if (nm$df.Q > 0 || TRUE) {
       nr <- try(suppressWarnings(netrank(nm, small.values = "undesirable")), silent = TRUE)
       if (!inherits(nr, "try-error")) {
-        ps <- as.numeric(nr$ranking.random); pv <- try(poth::poth(nr), silent = TRUE)
+        ps <- as.numeric(nr$ranking.random); pv <- if (have("poth")) try(poth::poth(nr), silent = TRUE) else structure("no poth", class = "try-error")
         if (i == 1 && !inherits(pv, "try-error")) { cat("poth() returns:\n"); print(str(pv, max.level = 1)) }
         cand <- NA_real_
         if (!inherits(pv, "try-error")) cand <- if (is.numeric(pv) && length(pv) == 1) as.numeric(pv) else if (!is.null(pv$poth.random)) as.numeric(pv$poth.random) else if (!is.null(pv$random)) as.numeric(pv$random) else if (!is.null(pv$poth)) as.numeric(pv$poth) else NA_real_
