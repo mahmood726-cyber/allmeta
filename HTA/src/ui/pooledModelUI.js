@@ -220,7 +220,101 @@
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
         showPsm(psm ? spec : null, det);
-        last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia };
+        last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia, sa: null };
+        saBuild();
+    }
+
+    // ---- sensitivity analysis (Markov) ----------------------------------------------------------------------------------
+    var saDefaults = null;   // default ranges of the last run, to know whether the ranges in the table are still the placeholders
+    function saRangesFromTable() {
+        var out = [], errs = [];
+        PooledSensitivity.PARAMS.forEach(function (p) {
+            if (!$('sa-use-' + p.key) || !$('sa-use-' + p.key).checked) return;
+            var lo = num('sa-lo-' + p.key), hi = num('sa-hi-' + p.key);
+            if (!isFinite(lo) || !isFinite(hi)) { errs.push('Give a low and a high value for "' + p.label + '".'); return; }
+            out.push({ key: p.key, lo: lo, hi: hi });
+        });
+        return { ranges: out, errors: errs };
+    }
+    function saBuild() {
+        var box = $('pm-sa-card'), type = modelType(), off = type !== 'markov';
+        $('pm-sa-off').style.display = off ? '' : 'none'; $('pm-sa-body').style.display = off ? 'none' : '';
+        $('pm-sa-out').style.display = 'none'; put('pm-sa-msg', ''); put('pm-sa-msg2', '');
+        if (off || !last) return;
+        var lo = num('pm-lo'), hi = num('pm-hi'), defs = PooledSensitivity.defaultRanges(last.spec, lo > 0 && hi > lo ? [lo, hi] : null), tb = $('pm-sa-ranges'), sx = $('sa-x'), sy = $('sa-y');
+        saDefaults = {}; tb.textContent = ''; sx.textContent = ''; sy.textContent = '';
+        defs.forEach(function (d) {
+            saDefaults[d.key] = { lo: d.lo, hi: d.hi, varied: d.varied };
+            var tr = document.createElement('tr'), c1 = document.createElement('td'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'sa-use-' + d.key; cb.checked = d.varied; cb.setAttribute('aria-label', 'Vary ' + d.label); c1.appendChild(cb); tr.appendChild(c1);
+            var c2 = document.createElement('td'); c2.textContent = d.label; tr.appendChild(c2);
+            var c3 = document.createElement('td'); c3.textContent = fmt(d.base, 4); tr.appendChild(c3);
+            ['lo', 'hi'].forEach(function (w) { var c = document.createElement('td'), i = document.createElement('input'); i.type = 'number'; i.id = 'sa-' + w + '-' + d.key; i.value = String(Number(d[w].toPrecision(10))); i.step = 'any'; i.style.width = '110px'; i.setAttribute('aria-label', (w === 'lo' ? 'Low value of ' : 'High value of ') + d.label); c.appendChild(i); tr.appendChild(c); });
+            tb.appendChild(tr);
+            [sx, sy].forEach(function (s, k) { var o = document.createElement('option'); o.value = d.key; o.textContent = d.label; if ((k === 0 && d.key === 'ratio') || (k === 1 && d.key === 'drugInt')) o.selected = true; s.appendChild(o); });
+        });
+    }
+    function saPlaceholders(ranges) { return ranges.every(function (r) { var d = saDefaults && saDefaults[r.key]; return d && r.lo === Number(d.lo.toPrecision(10)) && r.hi === Number(d.hi.toPrecision(10)); }); }
+    function saSaveHandoff() {
+        if (!last || !last.sa || !last.sa.one) return;
+        var h = last.handoff; PooledSensitivity.applyToHandoff(h, last.sa.one, last.sa.two, { rangesArePlaceholders: last.sa.placeholders });
+        var fl = h.nice_reference_case_flags || (h.nice_reference_case_flags = []); ['sensitivity_ranges_placeholder_unchanged', 'sensitivity_ranges_typed_by_user'].forEach(function (f) { var i = fl.indexOf(f); if (i >= 0) fl.splice(i, 1); });
+        fl.push(last.sa.placeholders ? 'sensitivity_ranges_placeholder_unchanged' : 'sensitivity_ranges_typed_by_user');
+        $('pm-handoff').value = JSON.stringify(h, null, 2);
+        try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage off */ }
+    }
+    function cell(tr, text, cls) { var td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; }
+    function saClear() {
+        $('pm-sa-out').style.display = 'none';
+        if (!last) return; last.sa = null;
+        var h = last.handoff, fl = h.nice_reference_case_flags; delete h.sensitivity_deterministic;
+        if (fl) ['sensitivity_ranges_placeholder_unchanged', 'sensitivity_ranges_typed_by_user'].forEach(function (f) { var i = fl.indexOf(f); if (i >= 0) fl.splice(i, 1); });
+        $('pm-handoff').value = JSON.stringify(h, null, 2);
+        try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage off */ }
+    }
+    function saRunOne() {
+        put('pm-sa-msg', ''); put('pm-sa-msg2', '');
+        if (!last || last.type !== 'markov') { put('pm-sa-msg', 'Run the Markov model first.'); return; }
+        saClear();   // a refused run must not leave the previous analysis on the page, in the hand-off or in storage
+        var rr = saRangesFromTable(); if (rr.errors.length) { put('pm-sa-msg', rr.errors.join(' ')); return; }
+        var wtp = num('sa-wtp'), n = Math.floor(num('sa-n'));
+        var res = PooledSensitivity.owsa(last.spec, rr.ranges, wtp, n);
+        if (res.errors && res.errors.length) { put('pm-sa-msg', res.errors.join(' ')); $('pm-sa-out').style.display = 'none'; return; }
+        last.sa = { one: res, two: null, placeholders: saPlaceholders(rr.ranges), onePlaceholders: saPlaceholders(rr.ranges), ranges: rr.ranges };
+        var tb = $('pm-sa-tornado'), maxSwing = Math.max.apply(null, res.params.map(function (p) { return p.swing; })) || 1; tb.textContent = '';
+        res.tornado.forEach(function (key) {
+            var p = res.params.filter(function (q) { return q.key === key; })[0], tr = document.createElement('tr');
+            cell(tr, p.label); cell(tr, fmt(p.lo, 4) + ' to ' + fmt(p.hi, 4)); cell(tr, fmt(p.deltaLo, 0), p.deltaLo > 0 ? 'sa-adopt' : p.deltaLo < 0 ? 'sa-keep' : ''); cell(tr, fmt(p.deltaHi, 0), p.deltaHi > 0 ? 'sa-adopt' : p.deltaHi < 0 ? 'sa-keep' : '');
+            var s = cell(tr, fmt(p.swing, 0) + ' '), bar = document.createElement('span'); bar.style.cssText = 'display:inline-block;height:10px;background:#4f7cac;vertical-align:middle;width:' + Math.max(1, Math.round(120 * p.swing / maxSwing)) + 'px;'; bar.setAttribute('aria-hidden', 'true'); s.appendChild(bar);
+            cell(tr, p.flips ? 'Yes' : 'No'); tb.appendChild(tr);
+        });
+        var ul = $('pm-sa-thresholds'); ul.textContent = '';
+        res.tornado.forEach(function (key) {
+            var p = res.params.filter(function (q) { return q.key === key; })[0], li = document.createElement('li'), name = { adopt: 'adopt the new treatment', comparator: 'keep the comparator', tie: 'a tie' };
+            li.textContent = p.thresholds.length ? p.label + ': the decision changes at ' + p.thresholds.map(function (t) { return fmt(t.value, 4) + ' (from ' + name[t.from] + ' to ' + name[t.to] + ')'; }).join('; ') + '.' : p.label + ': no change of decision at any of the ' + PooledSensitivity.SCAN + ' values searched between ' + fmt(p.lo, 4) + ' and ' + fmt(p.hi, 4) + ' (' + (p.deltaLo > 0 ? 'adopt' : p.deltaLo < 0 ? 'keep the comparator' : 'a tie') + ' throughout).';
+            ul.appendChild(li);
+        });
+        put('pm-sa-note', 'Deterministic: each row changes that one input only and leaves every other at the typed value, so it shows no interaction (use the two-way table for that). The swing is a property of the range you chose: a wider range gives a larger swing. Thresholds are searched only inside the range (401 points, then bisection), at this willingness to pay.' + (saPlaceholders(rr.ranges) ? ' The ranges are still the placeholders.' : ' The ranges were set by you.') + (res.capped ? ' In ' + res.capped + ' cell(s) the new treatment\'s progression risk was held at the most that is possible after deaths, as in the probabilistic run.' : ''));
+        $('pm-sa-two-box').style.display = 'none'; $('pm-sa-out').style.display = 'block';
+        saSaveHandoff();
+    }
+    function saRunTwo() {
+        put('pm-sa-msg2', '');
+        if (!last || !last.sa || !last.sa.one) { put('pm-sa-msg2', 'Run the one-way analysis first.'); return; }
+        var kx = $('sa-x').value, ky = $('sa-y').value, cur = saRangesFromTable(), rx = cur.ranges.filter(function (r) { return r.key === kx; })[0], ry = cur.ranges.filter(function (r) { return r.key === ky; })[0];
+        if (cur.errors.length) { put('pm-sa-msg2', cur.errors.join(' ')); return; }
+        if (!rx || !ry) { put('pm-sa-msg2', 'Both inputs must be ticked in the table above, with their ranges.'); return; }
+        if (num('sa-wtp') !== last.sa.one.wtp) { put('pm-sa-msg2', 'The willingness to pay was changed after the one-way analysis: run the one-way analysis again first, so that both use the same value.'); return; }
+        var g = Math.floor(num('sa-g')), res = PooledSensitivity.twsa(last.spec, rx, ry, last.sa.one.wtp, g, g);
+        last.sa.placeholders = last.sa.onePlaceholders && saPlaceholders([rx, ry]);
+        if (res.errors && res.errors.length) { put('pm-sa-msg2', res.errors.join(' ')); $('pm-sa-two-box').style.display = 'none'; last.sa.two = null; last.sa.placeholders = last.sa.onePlaceholders; saSaveHandoff(); return; }
+        last.sa.two = res; var t = $('pm-sa-two'); t.textContent = '';
+        var cap = document.createElement('caption'); cap.style.cssText = 'text-align:left;font-size:13px;color:var(--text-muted);'; cap.textContent = 'Net monetary benefit difference (new treatment minus comparator). Rows: ' + res.a.label + '. Columns: ' + res.b.label + '. "Adopt" cells are positive.'; t.appendChild(cap);
+        var hr = document.createElement('tr'); cell(hr, ''); res.b.values.forEach(function (v) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = fmt(v, 4); hr.appendChild(th); }); var th0 = document.createElement('thead'); th0.appendChild(hr); t.appendChild(th0);
+        var body = document.createElement('tbody');
+        res.a.values.forEach(function (v, i) { var tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.textContent = fmt(v, 4); tr.appendChild(th); res.delta[i].forEach(function (d, j) { cell(tr, fmt(d, 0), d > 0 ? 'sa-adopt' : d < 0 ? 'sa-keep' : ''); }); body.appendChild(tr); });
+        t.appendChild(body); $('pm-sa-two-box').style.display = 'block';
+        put('pm-sa-msg2', Math.round(res.shareAdopt * 100) + '% of the ' + g + ' x ' + g + ' grid favours the new treatment.' + (res.capped ? ' ' + res.capped + ' of the ' + (g * g) + ' cells are combinations in which the new treatment\'s risk of progression is held at the most the model allows (the two risks cannot together exceed 1); read those cells with care.' : '')); $('pm-sa-msg2').style.color = 'var(--text-muted)';
+        saSaveHandoff();
     }
 
     function download(name, text, type) {
@@ -275,6 +369,7 @@
         placeholders = { markov: snapshot('markov'), tree: snapshot('tree'), psm: snapshot('psm') };
         showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
+        $('sa-run').addEventListener('click', saRunOne); $('sa-run2').addEventListener('click', saRunTwo);
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
         ['input', 'change'].forEach(function (ev) { $('section-pooled-model').addEventListener(ev, function (e) {
             if (!last || !/^pm-/.test(e.target.id || '') || e.target.id === 'pm-handoff') return;
