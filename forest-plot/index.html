@@ -614,8 +614,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       }
     }
 
-    const MAX_ROWS = 20000;
     function parseStudies(text) {
+      const MAX_ROWS = 20000;
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       // Above about 65,000 rows the plot code overflows the call stack (measured in Chromium); 20,000 keeps a wide margin and a plot that still draws in seconds.
