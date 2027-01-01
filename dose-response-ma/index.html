@@ -223,7 +223,11 @@
       lines.forEach(function (line, index) {
         var t = sep === "\t" ? line.replace(/^[ \r]+|[ \r]+$/g, "") : line.trim(); if (!t.trim() || t.trim().charAt(0) === "#") return;
         var row = index + 1, p = csvRow(t, row, sep);
-        if (sep === ";") p = p.map(function (cell, j) { return j === 0 ? cell : decimalComma(cell); });
+        if (sep === ";") p = p.map(function (cell, j) {
+          if (j !== 0 && j !== 6 && /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(cell))
+            inputError("Row " + row + ", column " + (j + 1), "ambiguous thousands-shaped comma number; use a decimal point and no thousands separators.");
+          return j === 0 ? cell : decimalComma(cell);
+        });
         if (/^study,dose,cases,n,logrr,se(?:,type(?:,covariate)?)?$/.test(p.join(",").toLowerCase())) return;
         var id = p[0], where = "Row " + row + (id ? " (study " + id + ")" : "");
         if (!id) inputError(where + ", study", "a study label is required.");

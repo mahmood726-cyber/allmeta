@@ -294,6 +294,9 @@
         if (parts.slice(1, -3).some(t => /^(|na|n\/a|nan|nr|null|none|nil|missing|\.|-|\?)$/i.test(t))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a missing value before the estimate; a study needs label, estimate, SE and moderator."); continue;
         }
+        if (split.semi && parts.slice(-3).some(v => /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(v))) {
+          warnings.push("Line "+(i+1)+": ambiguous thousands-shaped comma number; use a decimal point and no thousands separators."); continue;
+        }
         const values = parts.slice(-3).map(v => split.semi ? v.replace(",", ".") : v);
         const [est, se, x] = values.map(Number);
         if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {

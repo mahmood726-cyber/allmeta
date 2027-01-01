@@ -70,7 +70,9 @@
       if (parts.length !== need) { errors.push({ line: idx + 1, text: raw, message: 'needs ' + need + ' values (' + what + '), found ' + parts.length }); return; }
       var strict = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, bad = [];
       for (var j = 1; j < need; j++) if (!strict.test(parts[j])) bad.push(j);
-      if (bad.length === need - 1 && wasFirst) return; // header line
+      var headings = type === 'rate' ? [/^(study|label)$/i, /^events$/i, /^(time|person-time)$/i]
+        : [/^(study|label)$/i, /^n$/i, /^mean$/i, /^sd$/i];
+      if (wasFirst && parts.every(function (p, j) { return headings[j].test(p); })) return;
       if (bad.length) { errors.push({ line: idx + 1, text: raw, message: 'value ' + (bad[0] + 1) + ' ("' + parts[bad[0]] + '") is not a plain number' }); return; }
       var v = parts.slice(1).map(Number), label = parts[0] || 'Study ' + (rows.length + 1);
       if (type === 'rate') {
