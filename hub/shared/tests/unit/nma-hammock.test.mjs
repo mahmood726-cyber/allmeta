@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { performance } from 'node:perf_hooks';
+import { fixtures as reviewFixtures, verify as independentReview } from '../../../../validation/nma-hammock/review-oracle.mjs';
 
 const require = createRequire(import.meta.url);
 const H = require('../../../../shared/nma-hammock.js');
@@ -313,4 +314,47 @@ test('all 8! distinct hierarchies are counted without a hierarchy truncation',t=
   const start=performance.now(),a=H.analyse(samples);assert.equal(a.distinctHierarchies,40320);
   assert.ok(a.hierarchyFreq.every(h=>h.count===1)); close(sum(a.hierarchyLevels.map(h=>h.probability)),1);
   t.diagnostic(`all 40,320 permutations: ${(performance.now()-start).toFixed(1)} ms`);
+});
+
+for (const f of reviewFixtures) test(`adversarial independent oracle: ${f.id}`, t => {
+  const report = independentReview(H, f);
+  t.diagnostic(`${report.numbers} independently derived numerical comparisons`);
+});
+
+test('EV cancellation is row-order invariant, including subnormal residuals', () => {
+  for (const residual of [1, -1, 1e-200, -1e-200, Number.MIN_VALUE * 3]) {
+    const values = [Number.MAX_VALUE, residual, -Number.MAX_VALUE];
+    for (const ids of [[0,1,2], [0,2,1], [1,0,2], [1,2,0], [2,0,1], [2,1,0]]) {
+      const a = H.analyse(ids.map(i => [0, values[i]]), {treatments: ['Ref', 'Active']});
+      const actual = a.ev[a.treatments.indexOf('Active')];
+      assert.ok(Math.abs(actual - residual / 3) <= Math.max(Number.MIN_VALUE, Math.abs(residual / 3) * 1e-15));
+    }
+  }
+});
+
+test('finite dimension inputs fail closed when derived SVG geometry overflows', () => {
+  for (const opts of [{height: 1e308}, {axisSpacing: 1e308}, {gap: 1e308}]) {
+    assert.throws(() => H.render(make(), opts), {name: 'RangeError', message: /finite SVG geometry/});
+  }
+});
+
+test('long names expand axis spacing and canvas instead of fixed-width clipping', () => {
+  const f = reviewFixtures.find(f => f.id === 'twelve-lower');
+  for (const variant of ['rank', 'treatment']) {
+    const a = H.analyse(f.samples, {treatments: f.names});
+    const nodes = parseXML(H.render(a, {variant, highlight: 'frequency'}));
+    const axes = nodes.filter(n => n.attrs.class === 'axis');
+    const headers = axes.map(axis => nodes.find(n => n.parent === axis && n.tag === 'text'));
+    assert.ok(Number(headers[1].attrs.x) - Number(headers[0].attrs.x) > 500);
+    const width = Number(nodes[0].attrs.viewBox.split(' ')[2]);
+    assert.ok(width - Number(headers.at(-1).attrs.x) > 500);
+    // Actual font bounds/collision checks are in review-browser.py.
+    assert.ok(nodes.some(n => n.attrs.class === 'geometry-note'));
+  }
+});
+
+test('SVG describes detached ribbons and visibly warns against vertical-width reading', () => {
+  const svg = H.render(make(), {highlight: 'frequency'});
+  assert.match(svg, /<desc>[^<]*right angles[^<]*detached[^<]*not stacked bar partitions/);
+  assert.match(svg, /class="geometry-note"[^>]*>[^<]*perpendicular[^<]*not bar partitions/);
 });

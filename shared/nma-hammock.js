@@ -17,6 +17,50 @@
   function grid(n, m) { return zeros(n).map(function () { return zeros(m); }); }
   function cube(n, m) { return zeros(n).map(function () { return grid(m, m); }); }
   function indices(n) { return zeros(n).map(function (_, i) { return i; }); }
+  // Exact signed integer bins in units of the smallest binary64 value. Scaling
+  // all effects by the largest one loses small residuals after cancellation.
+  // Base 2^20 keeps each addition/carry exactly representable, without BigInt.
+  function effectSum() {
+    var bins = zeros(110), base = 1048576, quantum = Number.MIN_VALUE;
+    return {
+      add: function (value) {
+        if (!value) return;
+        var sign = value < 0 ? -1 : 1, v = Math.abs(value), shift = 0, mantissa, e, scale, at, part, carry;
+        if (v < Math.pow(2, -1022)) mantissa = v / quantum;
+        else {
+          e = Math.max(-1022, Math.min(1023, Math.floor(Math.log(v) / Math.LN2)));
+          scale = Math.pow(2, e);
+          if (v < scale) { e--; scale /= 2; }
+          else if (v / scale >= 2) { e++; scale *= 2; }
+          mantissa = v / scale * 4503599627370496; shift = e + 1022;
+        }
+        while (mantissa) {
+          at = Math.floor(shift / 20); part = sign * (mantissa % base) * Math.pow(2, shift % 20);
+          while (part) {
+            bins[at] += part;
+            carry = bins[at] < 0 ? Math.ceil(bins[at] / base) : Math.floor(bins[at] / base);
+            bins[at] -= carry * base; part = carry; at++;
+          }
+          mantissa = Math.floor(mantissa / base); shift += 20;
+        }
+      },
+      mean: function (n, bound) {
+        var i = bins.length - 1, sign, carry, value, exponent;
+        while (i > 0 && !bins[i]) i--;
+        if (!bins[i]) return 0;
+        sign = bins[i] < 0 ? -1 : 1;
+        for (i = 0; i < bins.length; i++) bins[i] *= sign;
+        for (i = 0; i < bins.length - 1; i++) {
+          carry = Math.floor(bins[i] / base); bins[i] -= carry * base; bins[i + 1] += carry;
+        }
+        i = bins.length - 1; while (i > 0 && !bins[i]) i--;
+        value = bins[i] + (bins[i - 1] || 0) / base + (bins[i - 2] || 0) / (base * base) + (bins[i - 3] || 0) / (base * base * base);
+        exponent = 20 * i - 1074; value /= n;
+        if (exponent > 1023) { value *= Math.pow(2, exponent - 1023); exponent = 1023; }
+        return sign * Math.min(bound, value * Math.pow(2, exponent));
+      }
+    };
+  }
   function dict() {
     if (typeof Map === 'function') return new Map();
     var d = Object.create(null);
@@ -145,7 +189,7 @@
     if (!Array.isArray(samples[0]) || samples[0].length < 2) fail('At least 2 treatments are required');
     var n = samples.length, t = samples[0].length, names = opts.treatments === undefined ? indices(t).map(function (i) { return 't' + (i + 1); }) : opts.treatments;
     if (!Array.isArray(names) || names.length !== t) fail('Treatment names must match the columns');
-    var seen = dict(), scales = zeros(t), sums = zeros(t), comp = zeros(t), counts = grid(t, t), map = dict(), tied = 0, rankRows = [], treatmentRows = [];
+    var seen = dict(), scales = zeros(t), sums = indices(t).map(effectSum), counts = grid(t, t), map = dict(), tied = 0, rankRows = [], treatmentRows = [];
     for (var ni = 0; ni < names.length; ni++) {
       var name = names[ni]; if (typeof name !== 'string' || seen.get(name)) fail('Treatment names must be unique strings'); seen.set(name, true);
     }
@@ -170,17 +214,14 @@
       ids.sort(function (i, j) { return (lower ? 1 : -1) * (row[i] - row[j]) || i - j; });
       ids.forEach(function (id, r) { ranks[id] = r + 1; counts[id][r]++; if (r && row[id] === row[ids[r - 1]]) hasTie = true; });
       if (hasTie) tied++;
-      row.forEach(function (v, j) {
-        var y = (scales[j] ? v / scales[j] / n : 0) - comp[j], next = sums[j] + y;
-        comp[j] = (next - sums[j]) - y; sums[j] = next;
-      });
+      row.forEach(function (v, j) { sums[j].add(v); });
       var key = ids.join('.'); map.set(key, (map.get(key) || 0) + 1);
       if (opts.returnMatrices) { rankRows.push(ranks); treatmentRows.push(ids.map(function (id) { return names[id]; })); }
     });
     var mean = counts.map(function (row) { return row.reduce(function (s, c, r) { return s + c * (r + 1); }, 0); });
     var order = indices(t).sort(function (i, j) { return mean[i] - mean[j] || i - j; });
     var out = summarize(order.map(function (i) { return names[i]; }), names, frequencies(map, names, n), n,
-      order.map(function (i) { return Math.max(-1, Math.min(1, sums[i])) * scales[i]; }), lower, metrics);
+      order.map(function (i) { return sums[i].mean(n, scales[i]); }), lower, metrics);
     out.reference = ref === undefined ? null : ref; out.topHierarchies = top; out.tiedSamples = tied;
     if (tied) out.warnings.push(tied + ' of ' + n + ' samples contain exact ties; broken by input treatment order.');
     if (opts.returnMatrices) {
@@ -223,6 +264,18 @@
     var spacing = opts.axisSpacing === undefined ? 230 : opts.axisSpacing;
     if (!finite(height) || height <= 0 || !finite(gap) || gap < 0 || !finite(spacing) || spacing < 100) fail('Invalid plot dimensions');
     var barWidth = 12, left = 35, topY = 65, positions = [], lengths = [], selected = [], layers = [], axis, c, j;
+    // Conservative sans-serif bounds without a DOM/font dependency. Preserve
+    // full names by growing the canvas and axis spacing instead of clipping.
+    function textWidth(s) {
+      var width = 0;
+      for (var i = 0; i < s.length; i++) width += /[MW@%\u0080-\uffff]/.test(s.charAt(i)) ? 12 : /[ilI.,' :;!|]/.test(s.charAt(i)) ? 5 : 8;
+      return width + 4;
+    }
+    var labelWidth = 0;
+    a.treatments.forEach(function (s) {
+      labelWidth = Math.max(labelWidth, textWidth(s + (variant === 'rank' ? ' (group) 100.0%' : '')));
+    });
+    spacing = Math.max(spacing, labelWidth + barWidth + 110);
     if (highlight === 'frequency') selected = a.hierarchyFreq.slice(0, a.topHierarchies).map(function (h, i) {
       return { hierarchy: h.hierarchy, categoryIds: h.categoryIds, count: h.count, probability: h.probability, label: 'H' + (i + 1), fullLabel: 'H' + (i + 1) + ': ' + h.hierarchy.join(' > ') };
     });
@@ -262,11 +315,12 @@
     var polygons = [], ports = [], texts = [], labelBoxes = [], minY = 0, maxY = topY + height + Math.max(cats, axes) * gap;
     // Conservative text bounds keep short direct path labels clear of bar labels.
     for (axis = 0; axis < axes; axis++) {
+      labelBoxes.push({ x: left + axis * spacing, y: 16, w: textWidth(variant === 'rank' ? 'Rank ' + (axis + 1) : a.treatments[axis]), h: 20 });
       for (c = 0; c < lengths[axis].length; c++) if (lengths[axis][c] > 0) {
         var barLabel = variant === 'rank' ? a.treatments[c] : 'Rank ' + (c + 1);
         if (a.kind === 'topK' && c === a.othersId) barLabel += ' (group)';
         barLabel += ' ' + (lengths[axis][c] / height * 100).toFixed(1) + '%';
-        labelBoxes.push({ x: left + axis * spacing + barWidth + 3, y: positions[axis][c] + lengths[axis][c] / 2 - 14, w: barLabel.length * 7 + 4, h: 20 });
+        labelBoxes.push({ x: left + axis * spacing + barWidth + 3, y: positions[axis][c] + lengths[axis][c] / 2 - 14, w: textWidth(barLabel), h: 20 });
       }
     }
     function overlaps(box) {
@@ -278,6 +332,7 @@
       // Vertical end extent is w / cos(theta), making perpendicular distance exactly w.
       var extent = piece.thick * Math.sqrt(dx * dx + dy * dy) / dx;
       var points = [[x1, y1 - extent / 2], [x2, y2 - extent / 2], [x2, y2 + extent / 2], [x1, y1 + extent / 2]];
+      if (!points.every(function (pt) { return finite(pt[0]) && finite(pt[1]); })) fail('Plot dimensions exceed finite SVG geometry');
       points.forEach(function (pt) { minY = Math.min(minY, pt[1] - 10); maxY = Math.max(maxY, pt[1] + 10); });
       polygons.push('<polygon class="connector' + (piece.selected ? ' highlighted' : '') + '" data-axis="' + piece.axis + '" data-from="' + piece.from + '" data-to="' + piece.to + '" data-probability="' + piece.p + '" data-label="' + escape(piece.label || 'Joint') + '" points="' + points.map(function (pt) { return pt.join(','); }).join(' ') + '" fill="' + piece.color + '" fill-opacity="' + (piece.selected ? '0.72' : '0.2') + '"><title>' + escape((piece.fullLabel || 'Adjacent joint') + ' (' + (piece.p * 100).toFixed(2) + '%)') + '</title></polygon>');
       [0, 1].forEach(function (end) {
@@ -290,9 +345,13 @@
           offset = step ? Math.ceil(step / 2) * 22 * (step % 2 ? -1 : 1) : 0;
           for (f = 0; f < fractions.length; f++) {
             lx = x1 + dx * fractions[f]; anchorY = y1 + dy * fractions[f]; ly = anchorY + offset;
-            box = { x: lx - textLabel.length * 3.5 - 2, y: ly - 14, w: textLabel.length * 7 + 4, h: 20 };
+            box = { x: lx - textWidth(textLabel) / 2, y: ly - 14, w: textWidth(textLabel), h: 20 };
             if (box.x >= 0 && !overlaps(box)) { found = true; break; }
           }
+        }
+        if (!found) {
+          lx = x1 + dx / 2; anchorY = (y1 + y2) / 2; ly = maxY + 25; offset = ly - anchorY;
+          box = { x: lx - textWidth(textLabel) / 2, y: ly - 14, w: textWidth(textLabel), h: 20 };
         }
         labelBoxes.push(box); minY = Math.min(minY, box.y - 5); maxY = Math.max(maxY, box.y + box.h + 5);
         if (offset) texts.push('<line class="label-leader" x1="' + lx + '" y1="' + anchorY + '" x2="' + lx + '" y2="' + ly + '" stroke="#333333" stroke-width="1"/>');
@@ -310,13 +369,22 @@
       }
       bars.push('</g>');
     }
-    var foot = [];
-    selected.forEach(function (h, i) { foot.push('<text class="hierarchy-label" x="' + left + '" y="' + (maxY + 25 + i * 20) + '">' + escape(h.fullLabel + ' (' + (h.probability * 100).toFixed(2) + '%)') + '</text>'); });
-    var warningsY = maxY + 25 + selected.length * 20;
-    (a.warnings || []).forEach(function (w, i) { foot.push('<text x="' + left + '" y="' + (warningsY + i * 20) + '">' + escape(w) + '</text>'); });
-    var width = left + (axes - 1) * spacing + 250, fullHeight = warningsY + (a.warnings || []).length * 20 + 25 - minY;
+    var foot = [], footWidth = 0;
+    selected.forEach(function (h, i) {
+      var text = h.fullLabel + ' (' + (h.probability * 100).toFixed(2) + '%)';
+      footWidth = Math.max(footWidth, textWidth(text));
+      foot.push('<text class="hierarchy-label" x="' + left + '" y="' + (maxY + 25 + i * 20) + '">' + escape(text) + '</text>');
+    });
+    var geometryNote = 'Ribbon width is measured perpendicular to its slope; vertical ends are not bar partitions.';
+    var noteY = maxY + 25 + selected.length * 20;
+    footWidth = Math.max(footWidth, textWidth(geometryNote));
+    foot.push('<text class="geometry-note" x="' + left + '" y="' + noteY + '">' + geometryNote + '</text>');
+    var warningsY = noteY + 20;
+    (a.warnings || []).forEach(function (w, i) { footWidth = Math.max(footWidth, textWidth(w)); foot.push('<text x="' + left + '" y="' + (warningsY + i * 20) + '">' + escape(w) + '</text>'); });
+    var width = Math.max(left + (axes - 1) * spacing + Math.max(250, labelWidth + 30), left + footWidth + 20), fullHeight = warningsY + (a.warnings || []).length * 20 + 25 - minY;
+    if (!finite(width) || !finite(fullHeight)) fail('Plot dimensions exceed finite SVG geometry');
     var title = opts.title === undefined ? 'Joint treatment ranking distribution' : opts.title;
-    var desc = 'Adjacent-axis joint probabilities. Bar heights and port partitions encode probability; inset ribbon perpendicular widths use the same scale. Sloped ribbons can overlap and extend beyond ports. ' + a.sampleCount + ' posterior samples. ' + variant + ' axes. Highlight: ' + highlight + '. Monte Carlo error and treatment-effect uncertainty are not displayed.';
+    var desc = 'Adjacent-axis joint probabilities. Bar heights and port partitions encode probability; inset ribbon perpendicular widths use the same scale. Measure ribbon width at right angles to its slope, not by its vertical end height. Ribbons are detached from the ports, are not stacked bar partitions, and can overlap or extend beyond ports. ' + a.sampleCount + ' posterior samples. ' + variant + ' axes. Highlight: ' + highlight + '. Monte Carlo error and treatment-effect uncertainty are not displayed.';
     return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + escape(title) + '" viewBox="0 ' + minY + ' ' + width + ' ' + fullHeight + '" data-plot-height="' + height + '" font-family="sans-serif" font-size="12"><title>' + escape(title) + '</title><desc>' + escape(desc) + '</desc>' + polygons.join('') + ports.join('') + bars.join('') + texts.join('') + foot.join('') + '</svg>';
   }
   function tableHTML(a) {
