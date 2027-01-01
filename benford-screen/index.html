@@ -142,7 +142,8 @@
         .replace(/\d+\/\d+\/\d+/g, skip)
         .replace(/\d+\.\d+\.[\d.]+/g, skip);
       var out = [];
-      (s.match(/-?\d[\d.eE+\-]*/g) || []).forEach(function (m) { var x = parseFloat(m); if (isFinite(x)) out.push(x); });
+      // A token must be a whole number: parseFloat read "1e", "2e+" and "3e-" as 1, 2 and 3. An incomplete one is named, not counted.
+      (s.match(/-?\d[\d.eE+\-]*/g) || []).forEach(function (m) { if (!/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(m)) { skipped.push(m); return; } var x = parseFloat(m); if (isFinite(x)) out.push(x); });
       return { values: out, skipped: skipped, error: null };
     }
     function fmtP(p) { return p < 1e-4 ? p.toExponential(1) : p.toFixed(4); }
