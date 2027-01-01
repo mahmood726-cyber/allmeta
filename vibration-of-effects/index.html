@@ -328,7 +328,7 @@
     show.forEach(function (s) {
       var bt = function (v) { return ratio ? Math.exp(v) : v; };
       h.push('<tr><td>' + s.index + '</td>' + names.map(function (n) { return '<td>' + esc(s.spec[n]) + '</td>'; }).join("") + '<td>' + s.k + '</td>' +
-        (s.status === "fit" ? '<td>' + f(bt(s.estimate)) + '</td><td>' + f(bt(s.ciLo)) + ' to ' + f(bt(s.ciHi)) + '</td><td>' + f(s.tau2, 4) + '</td><td>' + (s.p < 1e-4 ? s.p.toExponential(2) : s.p.toFixed(4)) + '</td><td>fitted</td>'
+        (s.status === "fit" ? '<td>' + f(bt(s.estimate)) + '</td><td>' + f(bt(s.ciLo)) + ' to ' + f(bt(s.ciHi)) + '</td><td>' + f(s.tau2, 4) + '</td><td>' + (s.p === 0 ? '< 0.0001' : s.p < 1e-4 ? s.p.toExponential(2) : s.p.toFixed(4)) + '</td><td>fitted</td>'
           : '<td colspan="4"></td><td>refused: ' + esc(s.reason) + '</td>') + '</tr>');
     });
     h.push('</tbody></table></div></details>');
