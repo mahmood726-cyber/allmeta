@@ -113,7 +113,7 @@
   }
   function heterogeneity(est, lower, upper, piLower, piUpper, d) {
     if (!(d > 0)) return { assessed: false, text: "Set the clinically important difference to assess heterogeneity." };
-    if (piLower === null || piUpper === null) return { assessed: false, text: "No prediction interval (common effect model, or fewer than 2 degrees of freedom for heterogeneity)." };
+    if (piLower === null || piUpper === null) return { assessed: false, text: "No prediction interval (common effect model, heterogeneity not estimable, or insufficient df for the selected prediction-interval rule)." };
     var cc = crossings(est, lower, upper, d), cp = crossings(est, piLower, piUpper, d), diff = Math.max(0, cp - cc);
     return { assessed: true, level: LEVEL[diff + 1], ciCrossings: cc, piCrossings: cp,
       text: "95% CI " + num(lower) + " to " + num(upper) + ", 95% prediction interval " + num(piLower) + " to " + num(piUpper) + "; clinically important difference " + num(d) + ". " +
@@ -155,16 +155,25 @@
 
   // ---- the network ----
   /* rows: parseRows(...).rows. opts: { model "random" (default) | "common", delta (analysis scale; null = not set),
-   *   robRule, indirectRule "majority" | "average" (default) | "highest", method "DL" | "REML" | "ML" } */
+   *   robRule, indirectRule "majority" | "average" (default) | "highest", method "DL" | "REML" | "ML",
+   *   piDfRule "residual" (default, unchanged netmeta intervals) | "k-2" | "k-1" | "z",
+   *   piDf: explicit finite number >= 1, overrides the rule. k counts studies, not comparison rows. } */
   function assess(rows, opts) {
     opts = opts || {};
     var X = deps(), E = X.E, D = X.D;
     var model = opts.model === "common" ? "common" : "random", d = opts.delta > 0 && isFinite(opts.delta) ? Number(opts.delta) : null;
     var robRule = opts.robRule || "average", indRule = opts.indirectRule || "average";
+    var piDfRule = opts.piDfRule == null ? "residual" : opts.piDfRule, overrideDf = opts.piDf != null;
+    if (["residual", "k-2", "k-1", "z"].indexOf(piDfRule) < 0) throw new RangeError("piDfRule must be residual, k-2, k-1 or z.");
+    if (overrideDf && !(typeof opts.piDf === "number" && isFinite(opts.piDf) && opts.piDf >= 1)) throw new RangeError("piDf must be a finite number at least 1.");
     // nma page convention: estimate = treatment B minus treatment A (t2 - t1)
     var a = E.analyse(rows, { method: opts.method || "DL" });
     if (!a.ok) return { ok: false, error: a.error || "The network could not be analysed." };
     var trts = a.treatments, n = trts.length, tau2 = model === "random" && a.tau2 !== null ? a.tau2 : 0, L = model === "random" ? a.random : a.common;
+    var defaultPi = piDfRule === "residual" && !overrideDf;
+    var piDf = overrideDf ? opts.piDf : piDfRule === "residual" ? a.df : piDfRule === "k-2" ? a.k - 2 : piDfRule === "k-1" ? a.k - 1 : Infinity;
+    var usePi = model === "random" && a.tau2 !== null && (defaultPi ? !!a.predict : piDf >= 1);
+    var tq = usePi ? (piDf === Infinity ? D.Z975 : E._dist.qtUpper(0.025, piDf)) : null;
     var obs = D.prepare(rows, trts, tau2), hat = D.hatMatrix(obs, trts), C = D.contribution(hat, "shortestpath");
     var colOf = Object.create(null); hat.direct.forEach(function (p, c) { colOf[p[0] + ":" + p[1]] = c; });
     // direct pooled estimates (netmeta TE.direct: inverse variance at the standard errors as entered, plus tau^2;
@@ -187,7 +196,9 @@
     var Z = D.Z975, pnorm2 = function (z) { return 2 * E._dist.pnormUpper(Math.abs(z)); };
     var comparisons = hat.all.map(function (pair, r) {
       var i = pair[0], j = pair[1], key = i + ":" + j, est = L.TE[i][j], se = L.seTE[i][j], lower = L.lower[i][j], upper = L.upper[i][j];
-      var usePi = model === "random" && a.predict, piLower = usePi ? a.predict.lower[i][j] : null, piUpper = usePi ? a.predict.upper[i][j] : null;
+      var halfPi = usePi ? tq * Math.sqrt(tau2 + se * se) : null;
+      var piLower = !usePi ? null : defaultPi ? a.predict.lower[i][j] : est - halfPi;
+      var piUpper = !usePi ? null : defaultPi ? a.predict.upper[i][j] : est + halfPi;
       // study contributions: the contribution of each direct comparison, split by the studies' weights in it
       var rowSum = C.w[r].reduce(function (s, x) { return s + x; }, 0), byStudy = Object.create(null);
       obs.forEach(function (o) { var c = colOf[o.i + ":" + o.j]; if (wcol[c] > 0 && rowSum > 0) byStudy[o.study] = (byStudy[o.study] || 0) + C.w[r][c] / rowSum * o.wSplit / wcol[c]; });
@@ -219,7 +230,7 @@
       return c;
     });
     return { ok: true, model: model, method: a.method, delta: d, robRule: robRule, indirectRule: indRule, treatments: trts, studies: studies, k: a.k, m: a.m,
-      tau2: a.tau2, Q: a.Q, df: a.df, global: glob, contribution: { method: "shortestpath", rows: C.rows, cols: C.cols, w: C.w }, comparisons: comparisons,
+      tau2: a.tau2, Q: a.Q, df: a.df, piDfRule: piDfRule, piDf: piDf, tq: tq, global: glob, contribution: { method: "shortestpath", rows: C.rows, cols: C.cols, w: C.w }, comparisons: comparisons,
       unratedRob: studies.filter(function (id) { return ratingOf[id].rob === null; }), unratedIndirect: studies.filter(function (id) { return ratingOf[id].indirect === null; }) };
   }
 
