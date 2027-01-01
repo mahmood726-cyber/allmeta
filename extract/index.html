@@ -870,7 +870,8 @@
       if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t);
       return parseCSV(t);
     }
-    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
+    function almDecodeText(buf){var b=new Uint8Array(buf);if(b.length>=2&&b[0]===255&&b[1]===254)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===254&&b[1]===255)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("windows-1252").decode(b);}}
+    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { var txt = almDecodeText(rd.result); if (restoreExport(txt)) return; var recs = detectAndParse(txt, file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsArrayBuffer(file); }
 
     // Our own "Export JSON" holds the extraction and the reviewer's edits: restore it, do not re-extract.
     function restoreExport(text) {

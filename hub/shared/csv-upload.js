@@ -183,7 +183,20 @@
         'Close the quote (or remove it) and load the file again. Nothing was loaded.');
       return { headers: [], rows: [], warnings: warnings };
     }
+    // A file that is not text at all (an image or a zip renamed .csv) decodes to control characters. Without this the
+    // pages reported a header problem and the Windows-1252 note, and never said the file is not a CSV.
+    if (/[\u0000-\u0008\u000E-\u001F]/.test(text.slice(0, 2000))) {
+      warnings.push('CSV rejected: this file is not a text CSV (it contains binary data; an image, zip or Excel workbook renamed .csv?). Save the data as "CSV (comma delimited)" and load that file. Nothing was loaded.');
+      return { headers: [], rows: [], warnings: warnings };
+    }
     var rawHeaders = matrix[0].map(function (h) { return h.trim(); });
+    // A header row that is ONE cell holding semicolons or tabs is a semicolon- or tab-separated file (Excel in many locales,
+    // or a .tsv). It was reported as an unknown header on some pages and not at all on others.
+    if (rawHeaders.length === 1 && /[;\t]/.test(rawHeaders[0])) {
+      warnings.push('CSV rejected: the header row is separated by ' + (rawHeaders[0].indexOf(';') >= 0 ? 'semicolons' : 'tabs') +
+        ', not commas. Save the data as "CSV (comma delimited)" (commas between fields, "." as the decimal point) and load it again. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
 
     // Build headerMap: raw header string -> column descriptor (possibly fuzzy).
     // Two passes so a fuzzy near-match can NEVER hijack a column that another
