@@ -474,7 +474,7 @@
     window.alm.chartDownload({
       target: '#alm-chart-mount',
       basename: 'bucher-forest',
-      getSvg: function () { return document.getElementById('plot'); },
+      getSvg: function () { var s = document.getElementById('plot'); return (_lastResults && s && s.children.length) ? s : null; },
     });
 
     window.alm.axisControls({
