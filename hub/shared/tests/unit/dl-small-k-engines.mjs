@@ -14,7 +14,12 @@ export const inputs = [
   { name: 'k=2 dominant weight', y: [0, 10], v: [1e-20, 1] },
 ];
 export function functions(root, file, initial = {}) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  // IPD-Meta-Pro/dev/modules is rebuilt from the shipped page, and a function is in whichever module the page's own script boundaries put it (the module
+  // names are historical), so a module file is read as all the modules together, in page order.
+  const source = /^IPD-Meta-Pro\/dev\/modules\/.+\.js$/.test(file) && fs.existsSync(path.join(root, 'IPD-Meta-Pro/dev/modules/manifest.json'))
+    ? JSON.parse(fs.readFileSync(path.join(root, 'IPD-Meta-Pro/dev/modules/manifest.json'), 'utf8')).order.filter(f => f.endsWith('.js'))
+      .map(f => fs.readFileSync(path.join(root, 'IPD-Meta-Pro/dev/modules', f), 'utf8')).join('\n')
+    : fs.readFileSync(path.join(root, file), 'utf8');
   const context = vm.createContext({ console, Math, Number, Array, Object, JSON,
     Float64Array, Infinity, NaN, isFinite, ...initial });
   const cached = new Map();
@@ -128,8 +133,15 @@ export function probes(root = repository) {
   for(const file of ['Pairwiseai/TruthCert-Fast.html','Pairwiseai/e156-submission/assets/TruthCert-Fast.html'])
     inline(file,'runMetaAnalysisSync',(f,i)=>f(rows(i)).tau2);
   inline('Pairwiseai/expert_upgrade_additions.js','tcTau2DL',(f,i)=>f(i.y,i.v));
-  inline('IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js','estimateTau2',(f,i)=>f(i.y,i.v,'DL'));
-  inline('IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js','_estimateTau2REML',(f,i)=>f(rows(i)));
+  // estimateTau2 (network-meta-analysis module) is not in the shipped page: the old module carried a function the page never had, so there is nothing shipped to probe.
+  // The shipped page keeps these in separate scripts, so the functions reach MetaAnalysis / AlmTail as globals; build them the way the page does.
+  const ipdGlobals=()=>{
+    const context=vm.createContext({Math,Number,Array,Object,console,window:{},AlmTail:module('shared/upper-tail.js')});
+    for(const source of ['IPD-Meta-Pro/dev/modules/02_06_stats.js','IPD-Meta-Pro/dev/modules/02_07_confidence-utils.js','IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js'])
+      vm.runInContext(fs.readFileSync(path.join(root,source),'utf8'),context);
+    return {MetaAnalysis:vm.runInContext('MetaAnalysis',context),AlmTail:module('shared/upper-tail.js')};
+  };
+  inline('IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js','_estimateTau2REML',(f,i,lib)=>{Object.assign(lib.context,ipdGlobals());return f(rows(i));});
   inline('mapriors/index.html','deriveMAPContinuous',(f,i,lib)=>{
     lib.context.studies=i.y.map((mean,j)=>({mean,sd:Math.sqrt(i.v[j]),n:1}));
     return f(.8,.95).tau2;
@@ -170,6 +182,7 @@ export function probes(root = repository) {
   });
   inline('IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js','aggregateFederatedResults',(f,i,lib)=>{
     lib.context.jStat={normal:{cdf:module('shared/copas-core.js').pnorm}};
+    Object.assign(lib.context,ipdGlobals());
     return f(i.y.map((effect,j)=>({effect,se:Math.sqrt(i.v[j])})),{}).heterogeneity.tau2;
   });
   {
