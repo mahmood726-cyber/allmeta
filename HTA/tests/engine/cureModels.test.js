@@ -440,3 +440,26 @@ describe('CureModelEngine', () => {
         expect(normalCDF(-1.96)).toBeCloseTo(0.025, 2);
     });
 });
+
+
+describe('background mortality hazard', () => {
+    test.each(['mixture', 'non-mixture'])('%s hazard equals minus log-survival derivative', kind => {
+        const engine = new CureModelEngine();
+        const model = {
+            distribution: 'weibull',
+            backgroundMortality: t => Math.exp(-0.2 * t),
+            ...(kind === 'mixture'
+                ? { cureFraction: 0.5, uncuredParams: { shape: 1, scale: 10 } }
+                : { theta: 0.7, baselineParams: { shape: 1, scale: 10 } })
+        };
+        const t = 1, epsilon = 1e-5;
+        const [left, center, right] = engine.predict(model, [t - epsilon, t, t + epsilon]);
+        // h(t) = -d log S(t)/dt, independently differencing returned survival.
+        const expected = -(Math.log(right.survival) - Math.log(left.survival)) / (2 * epsilon);
+        expect(center.hazard).toBeCloseTo(expected, 6);
+        const su = Math.exp(-t / 10);
+        const analytic = 0.2 + (kind === 'mixture'
+            ? (0.5 * su / 10) / (0.5 + 0.5 * su) : 0.7 * su / 10);
+        expect(center.hazard).toBeCloseTo(analytic, 6);
+    });
+});

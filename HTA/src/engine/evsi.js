@@ -134,7 +134,7 @@ class EVSIEngine {
         if (priorVar < 1e-20) {
             return {
                 evsi: 0,
-                evppi: psaResults.evpi ?? 0,
+                evppi: 0,
                 evpi: psaResults.evpi ?? 0,
                 proportionResolved: 0,
                 priorVariance: priorVar,
@@ -481,7 +481,7 @@ class EVSIEngine {
 
     /**
      * Conditional mean of net benefit given the parameter, estimated in
-     * equal-count bins of the sorted parameter values.
+     * approximately equal-count bins, keeping identical parameter values together.
      * @returns {{mean: number, bins: Array<{mean: number, weight: number}>}}
      */
     _conditionalMeans(psaResults, paramName) {
@@ -497,10 +497,10 @@ class EVSIEngine {
 
         const binSize = Math.ceil(n / nBins);
         const bins = [];
-        for (let b = 0; b < nBins; b++) {
-            const start = b * binSize;
-            const end = Math.min(start + binSize, n);
-            if (start >= n) break;
+        for (let start = 0; start < n;) {
+            let end = Math.min(start + binSize, n);
+            // Conditioning on one value must use every draw with that value.
+            while (end < n && indexed[end].v === indexed[end - 1].v) end++;
             let binSum = 0;
             let binCount = 0;
             for (let i = start; i < end; i++) {
@@ -508,6 +508,7 @@ class EVSIEngine {
                 binCount++;
             }
             bins.push({ mean: binSum / binCount, weight: binCount / n });
+            start = end;
         }
         return { mean: meanNMB, bins };
     }

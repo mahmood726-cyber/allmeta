@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Assemble a whole guideline from Evidence to Decision files: several recommendations per question, a published offline view, a vote form that needs no account, and a network table.">
+  <meta name="color-scheme" content="light dark">
+  <title>Guideline builder: recommendations, published view and panel vote</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#9a4a10; --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; } button:not(.sec) { color:#0b1a26; } }
+    * { box-sizing:border-box; } body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+    header { padding:3.2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
+    h1 { margin:0 0 .25rem; font-size:1.5rem; } header p { margin:0; color:var(--muted); max-width:72ch; }
+    main { padding:1rem clamp(1rem,3vw,3rem) 3rem; display:grid; gap:1.25rem; }
+    section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; min-width:0; }
+    h2 { margin:0 0 .6rem; font-size:.9rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+    label { display:block; font-size:.85rem; color:var(--muted); } input,select,textarea { width:100%; font:inherit; color:var(--ink); background:var(--input-bg); border:1px solid var(--border); border-radius:6px; padding:.35rem .5rem; }
+    textarea { min-height:3.2rem; resize:vertical; } .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); gap:.6rem; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; } th,td { border:1px solid var(--border); padding:.4rem; vertical-align:top; text-align:left; } th { background:var(--accent-soft); }
+    .wrap { overflow-x:auto; } button { font:inherit; padding:.35rem .8rem; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; } button.sec { background:transparent; color:var(--accent); }
+    .row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.5rem 0; } .hint { color:var(--muted); font-size:.85rem; } .note { background:var(--accent-soft); border-radius:6px; padding:.5rem .7rem; font-size:.9rem; }
+    .warn { background:var(--warn-soft); color:var(--ink); border-left:4px solid var(--warn); padding:.4rem .7rem; margin:.3rem 0; font-size:.9rem; } .ok { border-left:4px solid var(--accent); background:var(--accent-soft); padding:.4rem .7rem; margin:.3rem 0; font-size:.9rem; }
+    .sr { position:absolute; left:-9999px; } .banner { border:2px solid var(--warn); border-radius:8px; padding:.5rem .8rem; background:var(--warn-soft); font-size:.9rem; }
+    @media print { #hub-back, .noprint, .skip-link { display:none !important; } body { background:#fff; } }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">&#8592; Ahmadmeta</a>
+<header>
+  <h1>Guideline builder</h1>
+  <p>Put the questions from the Evidence to Decision page together into one guideline. Write recommendations that cover one or several questions, collect panel votes with a form that needs no account, and export a published view that works offline. Everything stays in this browser; nothing is uploaded.</p>
+</header>
+<main id="main">
+  <div class="banner" role="note">Draft tool. A recommendation stands only when the panel adopts it. The page flags gaps and never sets a type or text for you unless you press the draft button.</div>
+  <section aria-labelledby="h-g"><h2 id="h-g">1. The guideline</h2>
+    <div class="grid2"><label>Title<input id="g-title" type="text" maxlength="300"></label><label>Organisation<input id="g-organisation" type="text" maxlength="300"></label><label>Version<input id="g-version" type="text" maxlength="300"></label><label>Date<input id="g-date" type="text" maxlength="300" placeholder="e.g. 2027-01-31"></label></div>
+    <label>Scope<textarea id="g-scope" maxlength="2000"></textarea></label>
+  </section>
+  <section aria-labelledby="h-q"><h2 id="h-q">2. Questions</h2>
+    <p class="hint">Load a file saved with JSON on the Evidence to Decision page, one per question. Only text and numbers are kept.</p>
+    <div class="row noprint"><label>Evidence to Decision file<input id="q-file" type="file" accept="application/json,.json" multiple></label><span id="q-msg" class="hint" role="status"></span></div>
+    <div class="wrap"><table id="t-q"><thead><tr><th>No.</th><th>Question</th><th>Certainty</th><th>Panel choice there</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section aria-labelledby="h-r"><h2 id="h-r">3. Recommendations</h2>
+    <p class="hint">One recommendation can rest on several questions, and one question can have several recommendations. Good practice and ungraded statements are allowed.</p>
+    <div class="row noprint"><button id="r-add" type="button" class="sec">Add a recommendation</button></div><div id="recs"></div>
+  </section>
+  <section aria-labelledby="h-l"><h2 id="h-l">4. Evidence watch across questions</h2><div id="live" class="hint">Nothing loaded.</div></section>
+  <section aria-labelledby="h-v"><h2 id="h-v">5. Panel vote</h2>
+    <p class="hint">Download the vote form, send the file to each member, and load back the small file each member saves. The form works offline and sends nothing anywhere; there is no server, so no sign-in and no link tracking. A vote counts only for the wording and type it was given on: change a recommendation and its votes stop counting.</p>
+    <div class="row noprint"><button id="v-form" type="button">Download vote form</button><label>Load a member&#39;s vote file<input id="v-file" type="file" accept="application/json,.json"></label><label>Agreement level (%)<input id="v-thr" type="number" min="1" max="100" value="70"></label><span id="v-msg" class="hint" role="status"></span></div>
+    <div class="wrap"><table id="t-v"><thead><tr><th>Recommendation</th><th>Agree</th><th>Disagree</th><th>Abstain</th><th>Result</th><th>Comments</th></tr></thead><tbody></tbody></table></div><p id="v-members" class="hint"></p>
+  </section>
+  <section aria-labelledby="h-n"><h2 id="h-n">6. Network table (several treatments against one reference)</h2>
+    <p class="hint">Paste one line per treatment: name, effect, CI low, CI high, certainty (high, moderate, low, very low), optional rank. Separate with commas, or with semicolons or tabs when a name holds a comma. Decimals use a point. The page computes absolute effects from one baseline risk.</p>
+    <div class="grid2"><label>Outcome<input id="n-outcome" type="text" maxlength="200"></label><label>Reference treatment<input id="n-reference" type="text" maxlength="100"></label><label>Ratio type<select id="n-type"><option value="">Choose</option><option>RR</option><option>OR</option><option>HR</option></select></label><label>Baseline risk per 1,000 on the reference<input id="n-baseline" type="text" maxlength="30"></label></div>
+    <label>Lines<textarea id="n-text" rows="4" spellcheck="false"></textarea></label><div class="row noprint"><button id="n-read" type="button" class="sec">Read the lines</button><span id="n-msg" class="hint" role="status"></span></div>
+    <div class="wrap"><table id="t-n"><thead><tr><th>Treatment vs reference</th><th>Effect (95% CI)</th><th>Certainty</th><th>Rank</th><th>Absolute effect</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section aria-labelledby="h-ck"><h2 id="h-ck">Open points</h2><div id="checks" aria-live="polite"></div></section>
+  <section class="noprint" aria-labelledby="h-ex"><h2 id="h-ex">7. Export</h2>
+    <div class="row"><button id="x-pub" type="button">Published view (.html, works offline)</button><button id="x-md" type="button">Markdown</button><button id="x-doc" type="button">Word (.doc)</button><button id="x-feed" type="button">JSON feed</button><button id="x-json" type="button">Save guideline (JSON)</button>
+      <label>Load saved guideline<input id="x-load" type="file" accept="application/json,.json"></label><button id="x-clear" type="button" class="sec">Clear everything</button><span id="x-msg" class="hint" role="status"></span></div>
+    <div class="row"><label>Address where you will host the published view (https)<input id="x-url" type="text" placeholder="https://example.org/guideline.html"></label><button id="x-embed" type="button" class="sec">Make embed snippet</button></div><textarea id="x-snip" readonly rows="3" aria-label="Embed snippet"></textarea>
+    <p class="hint">No server is involved. To show the guideline inside another website, host the published file yourself and use the snippet. The JSON feed carries recommendations and question facts only, with no votes or comments. The saved JSON is this page&#39;s own format (guideline-v1), not a MAGICapp or GRADEpro format.</p>
+  </section>
+</main>
+<script src="../shared/etd-core.js"></script>
+<script src="../shared/guideline-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

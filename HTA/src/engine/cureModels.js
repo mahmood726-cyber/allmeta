@@ -472,11 +472,6 @@ class CureModelEngine {
                 survival = pi * Sbg + (1 - pi) * Su * Sbg;
                 const fMix = (1 - pi) * fu * Sbg;
                 hazard = survival > 0 ? fMix / survival : 0;
-                // Add background hazard if present
-                if (hasBgMort && Sbg > 0) {
-                    // Approximate background hazard from Sbg
-                    // h_bg(t) is implicit; the total hazard already includes it via fMix/S
-                }
 
                 // Posterior probability of being cured at time t (given survived to t)
                 curedProb = survival > 0 ? (pi * Sbg) / survival : 1;
@@ -489,12 +484,19 @@ class CureModelEngine {
                 // P1-10: Apply background mortality
                 survival = Math.exp(-theta * Ft) * Sbg;
                 hazard = theta * ft;
-                // Add background hazard contribution if present
-                if (hasBgMort && Sbg > 0) {
-                    // Background hazard is implicitly captured via Sbg multiplication
-                }
                 const rawCuredProb = survival > 0 ? (Math.exp(-theta) * Sbg) / survival : Math.exp(-theta);
                 curedProb = Math.min(1, Math.max(0, rawCuredProb));
+            }
+
+            // S_total = S_disease * S_bg, so hazards add. The callback
+            // supplies survival only; differentiate log S_bg numerically.
+            if (hasBgMort && Sbg > 0) {
+                const step = 1e-5 * Math.max(1, Math.abs(t));
+                const left = Math.max(0, t - step);
+                const right = t + step;
+                const sLeft = Math.max(0, Math.min(1, model.backgroundMortality(left)));
+                const sRight = Math.max(0, Math.min(1, model.backgroundMortality(right)));
+                hazard += (Math.log(sLeft) - Math.log(sRight)) / (right - left);
             }
 
             results.push({

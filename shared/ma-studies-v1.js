@@ -114,23 +114,38 @@
     }
   }
 
-  function read() {
-    if (!_hasStorage()) return [];
-    try {
-      var raw = global.localStorage.getItem(KEY);
-      if (!raw) return [];
-      var p = JSON.parse(raw);
-      if (p && p._schema === SCHEMA && Array.isArray(p.studies)) {
-        return p.studies;
-      }
-    } catch (_) {
-      /* swallow: malformed bus = empty */
-    }
-    return [];
+  function _busWarning(reason) {
+    if (global.console && typeof global.console.warn === "function") global.console.warn(reason);
+    if (global.Toast && typeof global.Toast.show === "function") global.Toast.show(reason, "warn");
   }
 
-  function write(studies) {
+  function _readState() {
+    if (!_hasStorage()) return { studies: [], error: "Storage unavailable" };
+    try {
+      var raw = global.localStorage.getItem(KEY);
+      if (!raw) return { studies: [] };
+      var p = JSON.parse(raw);
+      if (p && p._schema && p._schema !== SCHEMA) return { studies: [], error: "Unsupported study bus schema: " + p._schema };
+      if (p && p._schema === SCHEMA && Array.isArray(p.studies)) return { studies: p.studies };
+    } catch (_) { /* not JSON: nothing in it can be read by any page */ }
+    return { studies: [], error: "The saved shared studies are damaged and cannot be read; saving studies again replaces them.", damaged: true };
+  }
+
+  function read() {
+    var state = _readState();
+    if (state.error) _busWarning(state.error);
+    return state.studies;
+  }
+
+  // overwrite:true explicitly replaces an unreadable/unsupported envelope.
+  function write(studies, opts) {
     if (!_hasStorage()) return false;
+    var state = _readState();
+    if (state.error && !state.damaged && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
+    // Mixed measures are stored with a warning, not refused: Extract, Review project and Forest plot read them back and
+    // name the mix there, and a refused write would leave the previous studies on the bus for the next page to open.
+    var consistency = measureConsistency(studies || []);
+    if (!consistency.ok) _busWarning("These studies use different measures (" + consistency.measures.join(", ") + "). Do not pool them together.");
     var env = buildEnvelope(studies);
     try {
       global.localStorage.setItem(KEY, JSON.stringify(env));
@@ -140,10 +155,18 @@
     }
   }
 
-  function merge(studies) {
-    var existing = read();
-    var combined = existing.concat(studies || []);
-    write(combined);
+  function merge(studies, opts) {
+    var state = _readState();
+    if (state.error && !state.damaged && !(opts && opts.overwrite === true)) { _busWarning(state.error); return false; }
+    var seen = new Set();
+    var combined = state.studies.concat(studies || []).filter(function (s) {
+      if (!s) return true;
+      var key = JSON.stringify([s.label, s.est, s.se, s.measure || null]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (!write(combined, opts)) return false;
     return read().length;
   }
 
@@ -285,20 +308,24 @@
       if (!line || line.charAt(0) === "#") continue;
       var parts = _splitCSVLine(line);
       if (!parts || parts.length < 3) continue;
+      // A typographic minus (U+2212, en dash) in front of a number is a minus sign: read as one, not as text that drops the row.
+      parts[1] = parts[1].replace(/^(\s*)[\u2212\u2013]/, "$1-"); parts[2] = parts[2].replace(/^(\s*)[\u2212\u2013]/, "$1-");
       var firstRecord = !seenRecord; seenRecord = true;
       if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) {
         // A heading row (the first record) is skipped, but read first: a table whose headings say the columns are not label, est, se
         // would otherwise be pooled by position. Any later row that is not numeric is listed in rows.skipped, not dropped without a trace.
-        if (firstRecord) { var why = _headingProblem(parts); if (why) { var empty = []; empty.refused = why; return empty; } }
+        // A first record holding digits ("1-Mar", "NA" is not) is a value that failed to read, not a heading: listed, not skipped unread.
+        if (firstRecord && /\d/.test(parts[1] + parts[2])) (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line });
+        else if (firstRecord) { var why = _headingProblem(parts); if (why) { var empty = []; empty.refused = why; return empty; } }
         else (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line });
         continue;
       }
       var est = Number(parts[1]);
       var se = Number(parts[2]);
       if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) { (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line }); continue; }
-      var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
+      var year = parts.length > 3 && parts[3].length ? (numeric.test(parts[3].trim()) ? Number(parts[3]) : (((rows.badFields = rows.badFields || []).push({ line: i + 1, field: "year", text: parts[3] })), null)) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
-      var moderator = parts.length > 5 && parts[5].length ? parseFloat(parts[5]) : null;
+      var moderator = parts.length > 5 && parts[5].length ? (numeric.test(parts[5].trim()) ? Number(parts[5]) : (((rows.badFields = rows.badFields || []).push({ line: i + 1, field: "moderator", text: parts[5] })), null)) : null;
       rows.push({
         label: parts[0] || ("Study " + (rows.length + 1)),
         est: est,
@@ -340,52 +367,46 @@
    *   "label, est, se[, year[, group[, moderator]]]"   (format: "label-est-se")
    *   "est, se[, label]"                                (format: "est-se-label")
    *   "est, se, label[, moderator]"                     (format: "est-se-label-mod")
-   * Returns an array of {label, est, se, moderator?, group?, year?} rows,
-   * silently dropping rows with non-finite est/se or se <= 0.
+   * A seventh column carries measure. In estimate-first exports, columns
+   * four through six are moderator, year, group; legacy short rows still work.
+   * Invalid required numeric fields are reported in the returned array's skipped list.
    */
   function studiesFromTextarea(text, format) {
     if (typeof text !== "string") return [];
-    var lines = text.split(/\r?\n/);
-    var rows = [];
+    var lines = text.split(/\r?\n/), rows = [];
     var fmt = format || "label-est-se";
+    function number(v) {
+      var token = String(v == null ? "" : v).trim().replace(/\u2212/g, "-");
+      return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ? Number(token) : NaN;
+    }
+    function optional(v) { var n = number(v); return isFiniteNumber(n) ? n : null; }
     for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line || line.charAt(0) === "#") continue;
-      var parts = line.split(/\s*,\s*/);
-      if (parts.length < 2) continue;
-      var _strict = function (v) { return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(String(v).trim()) ? Number(v) : NaN; };
-      var label, est, se, mod = null, group = null, year = null;
-      if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
-        est = _strict(parts[0]);
-        se = _strict(parts[1]);
-        // The name is last, so a comma belongs to it ("Smith, 2010"). Not in "-mod", where a moderator follows.
-        label = fmt === "est-se-label" ? parts.slice(2).filter(Boolean).join(", ") : parts[2];
-        // A whole name in quotes (as influence writes it) is that name without the quotes.
-        var q = /^"((?:[^"]|"")*)"$/.exec(label || "");
-        if (q) label = q[1].replace(/""/g, '"');
-        if (!label) label = "Study " + (rows.length + 1);
-        if (fmt === "est-se-label-mod" && parts.length > 3) {
-          var m = parseFloat(parts[3]);
-          if (isFiniteNumber(m)) mod = m;
-        }
-      } else {
-        // "label-est-se" (default)
-        label = parts[0] || ("Study " + (rows.length + 1));
-        est = _strict(parts[1]);
-        se = _strict(parts[2]);
-        if (parts.length > 3 && parts[3].length) {
-          var y = parseFloat(parts[3]);
-          if (isFiniteNumber(y)) year = y;
-        }
-        if (parts.length > 4 && parts[4].length) group = parts[4];
-        if (parts.length > 5 && parts[5].length) {
-          var m2 = parseFloat(parts[5]);
-          if (isFiniteNumber(m2)) mod = m2;
-        }
+      var line = lines[i], start = i + 1;
+      if (!line.trim() || /^\s*#/.test(line)) continue;
+      var parts = _splitCSVLine(line);
+      while (!parts && i + 1 < lines.length) { line += "\n" + lines[++i]; parts = _splitCSVLine(line); }
+      if (!parts || parts.length < 2) {
+        (rows.skipped = rows.skipped || []).push({ line: start, text: line, reason: "Incomplete CSV record" });
+        continue;
       }
-      // A cell that is only partly a number ("12%", "0.2-0.8", "0.5 (0.2)") is not read by its prefix; the row is listed in rows.skipped, except a first-line heading.
-      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) { if (rows.length || i > 0 || /\d/.test(line)) (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line }); continue; }
-      rows.push({ label: label, est: est, se: se, moderator: mod, group: group, year: year });
+      var label, est, se, mod = null, group = null, year = null, measure = null;
+      if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
+        est = number(parts[0]); se = number(parts[1]);
+        // Seven-column exports carry optional metadata; older label-last input may contain unquoted commas.
+        label = fmt === "est-se-label" && parts.length !== 7 ? parts.slice(2).filter(Boolean).join(", ") : parts[2];
+        if (fmt === "est-se-label-mod" || parts.length === 7) mod = optional(parts[3]);
+        if (parts.length === 7) { year = optional(parts[4]); group = parts[5] || null; measure = parts[6] || null; }
+      } else {
+        label = parts[0]; est = number(parts[1]); se = number(parts[2]);
+        year = optional(parts[3]); group = parts[4] || null; mod = optional(parts[5]); measure = parts[6] || null;
+      }
+      if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) {
+        if (rows.length || start > 1 || /\d/.test(line)) (rows.skipped = rows.skipped || []).push({ line: start, text: line, reason: "Estimate and positive SE must be finite numeric tokens (no commas or percent signs)" });
+        continue;
+      }
+      var row = { label: label || ("Study " + (rows.length + 1)), est: est, se: se, moderator: mod, group: group, year: year };
+      if (measure) row.measure = measure;
+      rows.push(row);
     }
     return rows;
   }
@@ -404,25 +425,23 @@
   /** Inverse of studiesFromTextarea: serialise studies → textarea text. */
   function textareaFromStudies(studies, format) {
     var fmt = format || "label-est-se";
-    var lines = [];
-    var s = studies || [];
-    for (var i = 0; i < s.length; i++) {
-      var r = s[i];
-      if (fmt === "est-se-label" || fmt === "est-se-label-mod") {
-        var cols = [r.est, r.se, r.label];
-        if (fmt === "est-se-label-mod" && r.moderator != null) cols.push(r.moderator);
-        lines.push(cols.join(", "));
-      } else {
-        var cols2 = [r.label, r.est, r.se];
-        if (r.year != null) cols2.push(r.year);
-        else if (r.group || r.moderator != null) cols2.push("");
-        if (r.group) cols2.push(r.group);
-        else if (r.moderator != null) cols2.push("");
-        if (r.moderator != null) cols2.push(r.moderator);
-        lines.push(cols2.join(", "));
-      }
+    // Unlike the line-only CSV exporter, textarea records preserve embedded newlines.
+    function quote(v) {
+      if (v == null) return "";
+      var x = String(v);
+      return /[,"\r\n]|^\s*#|^\s|\s$/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
     }
-    return lines.join("\n");
+    return (studies || []).map(function (r) {
+      var cols = fmt === "est-se-label" || fmt === "est-se-label-mod"
+        ? [r.est, r.se, r.label, r.moderator, r.year, r.group, r.measure]
+        : [r.label, r.est, r.se, r.year, r.group, r.moderator, r.measure];
+      if ((fmt === "est-se-label" || fmt === "est-se-label-mod") && !r.measure) {
+        cols = [r.est, r.se, r.label];
+        if (fmt === "est-se-label-mod" && r.moderator != null) cols.push(r.moderator);
+      }
+      while (cols.length > 3 && cols[cols.length - 1] == null) cols.pop();
+      return cols.map(quote).join(", ");
+    }).join("\n");
   }
 
   // ----- TruthCert receipt -----------------------------------------------
@@ -654,9 +673,13 @@
       btnLoad.addEventListener("click", function () {
         var studies = read();
         if (!studies.length) { notify("No shared studies yet.", "warn"); return; }
-        ta.value = textareaFromStudies(opts.plainLabels
-          ? studies.map(function (s) { return Object.assign({}, s, { label: lineLabel(s.label, true) }); })
-          : studies, fmt);
+        // The page reads these lines with its own parser (effect, SE, label), so the measure column and CSV quoting of the
+        // lossless format stay out of them; a line break in a name becomes a space.
+        ta.value = studies.map(function (s) {
+          var name = opts.plainLabels ? lineLabel(s.label, true) : String(s.label == null ? "" : s.label).replace(/\s*[\r\n]+\s*/g, " ");
+          if (fmt === "est-se-label" || fmt === "est-se-label-mod") return [s.est, s.se, name].concat(fmt === "est-se-label-mod" && s.moderator != null ? [s.moderator] : []).join(", ");
+          return textareaFromStudies([Object.assign({}, s, { label: name, measure: null })], fmt);
+        }).join("\n");
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         if (typeof opts.onAfterLoad === "function") opts.onAfterLoad(studies);
       });
