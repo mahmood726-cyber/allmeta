@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Compare page.json (NMA Pro v8.0 engines) with r.json (R). Prints every row; exits 1 on any difference beyond the stated
+tolerance or any panel that could not be compared.
+  deterministic quantities: |page - R| <= 1e-6 (absolute)
+  Bayesian quantities:      |page - R| <= 3 * sqrt(mcse_page^2 + mcse_R^2)   (MCSE = spectral / initial-positive-sequence)
+usage: compare.py DIR"""
+import json, math, sys
+d = sys.argv[1]
+P = json.load(open(f'{d}/page.json')); R = json.load(open(f'{d}/r.json')); I = json.load(open(f'{d}/inputs.json'))
+rows, fails, counts = [], [], {}
+def rec(panel, name, page, ref, tol, note=''):
+    ok = isinstance(page, (int, float)) and isinstance(ref, (int, float)) and abs(page - ref) <= tol
+    c = counts.setdefault(panel, [0, 0]); c[0 if ok else 1] += 1
+    rows.append((panel, name, page, ref, tol, ok, note))
+    if not ok: fails.append(rows[-1])
+def num(x):
+    return float(x) if isinstance(x, (int, float, str)) and str(x).replace('.', '', 1).replace('-', '', 1).replace('e', '', 1).replace('+', '').replace('E', '').isdigit() else x
+DET = 1e-6
+# ---------------------------------------------------------------- Bayesian
+print('Bayesian settings (page):', json.dumps(I['bayes']))
+for ds in ('senn2', 'smoking', 'surv'):
+    pg = P['bayes'][ds]; print(f'page {ds}: chains={pg["settings"]["nChains"]} iter={pg["settings"]["nIter"]} burnin={pg["settings"]["burnin"]} thin={pg["settings"]["thin"]} seed={pg["settings"]["seed"]} rhat={pg["diagnostics"]["rhat"]}')
+    for tool in ('exact', 'gemtc', 'gemtc_binomial'):
+        if tool not in R['bayes'][ds]: continue
+        rr = R['bayes'][ds][tool]
+        if 'error' in rr:
+            panel = f'Bayes {ds} vs {tool}'; counts.setdefault(panel, [0, 0])[1] += 1
+            fails.append((panel, 'R run', None, None, None, False, rr['error'])); rows.append(fails[-1]); continue
+        if tool == 'gemtc' or tool == 'gemtc_binomial':
+            print(f'R {ds} {tool}:', json.dumps(rr.get('settings', {})))
+        panel = f'Bayes {ds} vs {tool}'
+        quants = [(f'd[{t}]', pg['effects'][t], rr['effects'][t]) for t in pg['effects']] + [('tau2', pg['tau2'], rr['tau2']), ('tau', pg['tau'], rr['tau'])]
+        for q, a, b in quants:
+            for k in ('mean', 'sd'):
+                tol = 3 * math.hypot(a['mcse_' + k], b['mcse_' + k])
+                if tool == 'gemtc_binomial':   # different likelihood: printed, not gated
+                    rows.append((panel, f'{q} {k}', a[k], b[k], tol, None, 'info: binomial likelihood vs normal approximation of the log ORs')); continue
+                rec(panel, f'{q} {k}', a[k], b[k], tol, f'mcse page {a["mcse_"+k]:.2e} R {b["mcse_"+k]:.2e}')
+# ---------------------------------------------------------------- survival / HR network
+panel = 'Survival: hrToLog'
+for i, (x, lr, sr) in enumerate(zip(P['surv']['hrToLog'], R['surv']['hrToLog']['logHR'], R['surv']['hrToLog']['se'])):
+    rec(panel, f'logHR[{i}]', x['logHR'], lr, DET); rec(panel, f'se[{i}]', x['se'], sr, DET)
+for key, pf in P['surv']['fits'].items():
+    panel = f'Survival HR network {key}'; rf = R['surv']['fits'][key]
+    if 'error' in rf: fails.append((panel, 'R', None, None, None, False, rf['error'])); rows.append(fails[-1]); continue
+    rec(panel, 'tau2', pf['tau2'], rf['tau2'], DET); rec(panel, 'Q', pf['Q'], rf['Q'], DET); rec(panel, 'df', pf['df'], rf['df'], DET)
+    for t, e in pf['effects'].items():
+        for k in ('TE', 'seTE', 'lo', 'hi'): rec(panel, f'{t} {k}', e[k], rf['effects'][t][k], DET)
+panel = 'Survival curves'
+for fam in ('weibull', 'gompertz', 'lognormal', 'loglogistic'):
+    for k in ('S', 'h'):
+        for t, a, b in zip(R['surv']['curves']['t'], P['surv']['curves'][fam][k], R['surv']['curves'][fam][k]):
+            rec(panel, f'{fam} {k}(t={t})', a, b, DET)
+panel = 'Survival RMST'
+for fam in ('weibull', 'gompertz', 'lognormal', 'loglogistic'):
+    r = R['surv']['rmst'][fam]
+    rec(panel + ' (R trapezoid, same 200 points)', fam, P['surv']['rmst'][fam], r['trapezoid200'], 1e-9)
+    # page trapezoid minus exact integral should equal the Euler-Maclaurin leading term h^2/12 (S'(T)-S'(0))
+    rec(panel + ' (discretisation error vs exact integral)', fam, P['surv']['rmst'][fam] - r['exact'], r['predicted_trap_error'], DET,
+        f'exact {r["exact"]:.9f} page {P["surv"]["rmst"][fam]:.9f}')
+rec(panel + ' (R trapezoid, 2000 points)', 'weibull', P['surv']['rmst']['weibull_2000'], R['surv']['rmst']['weibull_2000']['trapezoid2000'], 1e-9)
+# ---------------------------------------------------------------- threshold
+for key, pt in P['threshold'].items():
+    panel = 'Threshold/robustness'; rt = R['threshold'][key]
+    if isinstance(rt, dict): rt = [rt]
+    rmap = {c['treatment']: c for c in rt}
+    for c in pt['comparisons']:
+        r = rmap[c['treatment']]; n = f'{key} {c["treatment"]}'
+        rec(panel, n + ' estimate', c['estimate'], r['estimate'], DET); rec(panel, n + ' se', c['se'], r['se'], DET)
+        rec(panel, n + ' bias threshold (SE units, page shows 2 dp)', c['biasThresholdSE'], r['bias'], 0.005 + 1e-9)
+        rec(panel, n + ' CI lower (page shows 4 dp)', c['ci'][0], r['ci'][0], 0.5e-4 + 1e-9); rec(panel, n + ' CI upper (page shows 4 dp)', c['ci'][1], r['ci'][1], 0.5e-4 + 1e-9)
+        rec(panel, n + ' crosses threshold', float(c['crosses']), float(r['crosses']), 0)
+        rec(panel, n + ' robustness label', 0.0 if c['robustness'] == r['robustness'] else 1.0, 0.0, 0, f'{c["robustness"]} vs {r["robustness"]}')
+# ---------------------------------------------------------------- ML-NMR
+for key, pm in P['mlnmr'].items():
+    panel = 'ML-NMR (aggregate treatment x covariate model)'; rm = R['mlnmr'][key]
+    if 'error' in pm: fails.append((panel, key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
+    rec(panel, key + ' tau2', pm['tau2'], rm['tau2'], DET); rec(panel, key + ' Q', pm['Q'], rm['Q'], DET); rec(panel, key + ' df', pm['df'], rm['df'], DET)
+    for t, e in pm['effects'].items():
+        rec(panel, f'{key} effect {t}', e['est'], rm['effects'][t]['est'], DET); rec(panel, f'{key} se {t}', e['se'], rm['effects'][t]['se'], DET)
+    for a, b in zip(pm['interactions'], rm['interactions']):
+        rec(panel, f'{key} slope {a["treatment"]}', a['slope'], b['slope'], DET); rec(panel, f'{key} slope se {a["treatment"]}', a['se'], b['se'], DET)
+# ---------------------------------------------------------------- report
+print(f'{"panel":58s} {"quantity":44s} {"page":>14s} {"R":>14s} {"tol":>10s} {"diff":>10s} ok')
+for panel, name, a, b, tol, ok, note in rows:
+    diff = abs(a - b) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else float('nan')
+    print(f'{panel[:58]:58s} {name[:44]:44s} {a if a is None else format(a, ".6g"):>14} {b if b is None else format(b, ".6g"):>14} {tol if tol is None else format(tol, ".2e"):>10} {diff:10.2e} {"-" if ok is None else ("ok" if ok else "FAIL")} {note}')
+print('\nCOUNTS (pass, fail):'); [print(f'  {k}: {v[0]} pass, {v[1]} fail') for k, v in counts.items()]
+print('Versions (R):', R['versions'])
+if fails:
+    print(f'\n{len(fails)} UNEXPLAINED DIFFERENCE(S)'); [print('  ', f) for f in fails]; sys.exit(1)
+print('\nall compared rows within tolerance')
