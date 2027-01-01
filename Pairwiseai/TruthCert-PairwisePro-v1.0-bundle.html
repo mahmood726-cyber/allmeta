@@ -272,9 +272,8 @@
             🔬 Full
           </button>
           <button class="btn btn--ghost btn--sm" id="saveBtn" onclick="saveProject('TruthCert_Project_' + Date.now(), true)" title="Save project (Ctrl+S to quick save)">Save</button>
-          <label class="btn btn--ghost btn--sm" title="Load project file" style="cursor:pointer;">Load
-            <input type="file" accept=".json,.truthcert" onchange="loadProject(this.files[0])" style="display:none;" aria-label="Input">
-          </label>
+          <button type="button" class="btn btn--ghost btn--sm" title="Load project file" onclick="this.nextElementSibling.value='';this.nextElementSibling.click()">Load</button>
+          <input type="file" accept=".json,.truthcert" onchange="loadProject(this.files[0])" style="display:none;" aria-label="Load project file">
           <button class="btn btn--ghost btn--sm" id="undoBtn" onclick="UndoManager.undo()" title="Undo (Ctrl+Z)" disabled>Undo</button>
           <button class="btn btn--ghost btn--sm" id="redoBtn" onclick="UndoManager.redo()" title="Redo (Ctrl+Y)" disabled>Redo</button>
           <button class="btn btn--ghost theme-toggle" id="themeToggle" title="Toggle light/dark mode" aria-label="Toggle theme">
