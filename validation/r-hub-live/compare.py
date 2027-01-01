@@ -11,10 +11,13 @@ ap.add_argument('page'); ap.add_argument('ref')
 ap.add_argument('--tol', type=float, default=1e-6)
 ap.add_argument('--explained', default=None)
 ap.add_argument('--label', default='')
+ap.add_argument('--tols', default=None, help='JSON {key-regex: [abs, rel]}: per-key tolerances for iterative quantities (first match wins); the reason must be in the PR body')
 ap.add_argument('--rel', type=float, default=0.0, help='also accept |d| <= rel*max(1,|ref|) (only when R itself is coarser; state why in the PR)')
 a = ap.parse_args()
 page, ref = json.load(open(a.page)), json.load(open(a.ref))
 expl = json.load(open(a.explained)) if a.explained else {}
+import re
+tols = json.load(open(a.tols)) if a.tols else {}
 n_ok = n_diff = n_expl = 0
 maxd = 0.0
 def num(x): return isinstance(x, (int, float)) and not isinstance(x, bool)
@@ -26,7 +29,10 @@ for case in sorted(set(page) | set(ref)):
         pv, rv = p.get(k), r.get(k)
         tag = f'{case}::{k}'
         if num(pv) and num(rv):
-            d = abs(pv - rv); ok = d <= a.tol or d <= a.rel * max(1.0, abs(rv))
+            t_abs, t_rel = a.tol, a.rel
+            for pat, (ta, tr) in tols.items():
+                if re.search(pat, k): t_abs, t_rel = ta, tr; break
+            d = abs(pv - rv); ok = d <= t_abs or d <= t_rel * max(1.0, abs(rv))
             if ok: maxd = max(maxd, d)
             same = ok
             msg = f'page={pv!r} R={rv!r} |d|={d:.3g}'

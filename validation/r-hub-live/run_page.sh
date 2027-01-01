@@ -9,5 +9,6 @@ if [ -f "$D/ref.sh" ]; then bash "$D/ref.sh" > "$OUT/$P-ref.json"; else Rscript 
   || { echo "R side failed"; exit 2; }
 node "$D/page.cjs" > "$OUT/$P-page.json" || { echo "page side failed"; exit 2; }
 ARGS=(); [ -f "$D/explained.json" ] && ARGS+=(--explained "$D/explained.json")
+[ -f "$D/tols.json" ] && ARGS+=(--tols "$D/tols.json")
 [ -f "$D/tol" ] && ARGS+=($(cat "$D/tol"))
 python3 validation/r-hub-live/compare.py "$OUT/$P-page.json" "$OUT/$P-ref.json" --label "$P" "${ARGS[@]}"

@@ -1,0 +1,2 @@
+{"^(contour|TE_adjust|tau_adjust|pval_adjust|pval_rsb|N_unpubl|publprob|TE_slope|tau_slope|rho_slope|pval_rsb_adj|N_unpubl_adj)": [1e-6, 1e-4],
+ "^(seTE_slope|seTE_adjust|lower_adjust|upper_adjust)": [1e-6, 1e-3]}

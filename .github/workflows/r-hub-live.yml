@@ -26,13 +26,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { page: bucher,                pw: true,  pkgs: "jsonlite metafor netmeta" }
+          - { page: bucher,                pw: true,  pkgs: "jsonlite metafor netmeta@3.5.0" }
           - { page: effect-size-converter, pw: false, pkgs: "jsonlite metafor" }
           - { page: median-to-mean,        pw: false, pkgs: "jsonlite metafor" }
           - { page: mcid,                  pw: true,  pkgs: "jsonlite" }
           - { page: pet-peese,             pw: true,  pkgs: "jsonlite metafor" }
           - { page: funnel-plot,           pw: true,  pkgs: "jsonlite metafor" }
           - { page: meta-regression,       pw: true,  pkgs: "jsonlite metafor" }
+          - { page: copas,                 pw: false, pkgs: "jsonlite meta metasens" }
           - { page: powerma,               pw: true,  pkgs: "jsonlite metafor metapower pwr" }
     steps:
       - uses: actions/checkout@v4
@@ -51,9 +52,7 @@ jobs:
       - name: Install R packages
         env:
           PKGS: ${{ matrix.pkgs }}
-        run: |
-          Rscript -e 'p <- strsplit(Sys.getenv("PKGS"), " ")[[1]]; install.packages(p); miss <- p[!sapply(p, requireNamespace, quietly = TRUE)]; if (length(miss)) stop("not installed: ", paste(miss, collapse = ", "))'
-          Rscript -e 'for (p in strsplit(Sys.getenv("PKGS"), " ")[[1]]) cat(p, as.character(packageVersion(p)), "\n")'
+        run: Rscript validation/r-hub-live/install.R "$PKGS"
       - name: Page engine vs R (every difference printed)
         env:
           OUT: ${{ runner.temp }}/r-hub-live
