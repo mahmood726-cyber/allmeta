@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import L from '../location-scale.js';
-import singleStart from '../../shared/location-scale.js';
+import L from '../../shared/location-scale.js';
 import { simulatedCases } from './location-scale-simulated.mjs';
 import { loadApp } from './review-p08/harness.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const ref = JSON.parse(read('../../validation/location-scale-lrt/reference.json'));
+// What the single-start engine gave for the 120 seeded cases before the multi-start search.
+const singleStart = new Map(JSON.parse(read('./location-scale-single-start.json')).fits.map(f => [f.id, f]));
 const exact = JSON.parse(read('../validate/location-scale-exact.json'));
 const D = c => c.x.map(x => [1, x]);
 const fit = c => L.fit(c.y, c.v, D(c), D(c));
@@ -44,10 +45,10 @@ for (const c of exact.cases) test(`${c.id}: retains existing exact R coefficient
 test('120 seeded synthetic cases: never loses the original start and reports its own likelihood', () => {
   let escapedBoundary = 0;
   for (const c of simulatedCases()) {
-    const f = fit(c), old = singleStart.fit(c.y, c.v, D(c), D(c));
+    const f = fit(c), old = singleStart.get(c.id);
     assert.ok(f.logLik >= old.logLik - 1e-7, c.id);
     close(L.logLikAt(c.y, c.v, D(c), D(c), f.alpha), f.logLik);
-    if (Math.max(...old.tau2) < 1e-20 && f.logLik > old.logLik + 0.01) escapedBoundary++;
+    if (old.maxTau2 < 1e-20 && f.logLik > old.logLik + 0.01) escapedBoundary++;
   }
   assert.ok(escapedBoundary >= 8, `only ${escapedBoundary} boundary escapes`);
 });
@@ -68,20 +69,21 @@ test('near-identical boundary seeds do not crowd out a shallow positive-tau2 max
   assert.ok(Math.max(...f.tau2) > 1e-4);
 });
 
-test('intercept-only and no-intercept models retain the current shared-engine behaviour', () => {
+test('intercept-only and no-intercept models keep the log-likelihoods of the single-start engine', () => {
   const c = exact.cases[1];
-  for (const Z of [c.x.map(() => [1]), c.x.map(x => [x]), c.x.map(x => [x <= 0 ? 1 : 0, x > 0 ? 1 : 0])]) {
-    const f = L.fit(c.y, c.v, D(c), Z), old = singleStart.fit(c.y, c.v, D(c), Z);
-    close(f.logLik, old.logLik);
+  const before = [-11.317007077834496, -11.222977152858984, -9.768951605214436];
+  for (const [i, Z] of [c.x.map(() => [1]), c.x.map(x => [x]), c.x.map(x => [x <= 0 ? 1 : 0, x > 0 ? 1 : 0])].entries()) {
+    const f = L.fit(c.y, c.v, D(c), Z);
+    close(f.logLik, before[i]);
     close(L.logLikAt(c.y, c.v, D(c), Z, f.alpha), f.logLik);
   }
   const f = fit(c);
   assert.equal(L.scaleTest(c.y, c.v, D(c), D(c), { ...f, logLik: f.logLik - 5 }).LRT, null);
 });
 
-test('page loads the local engine and renders the improved fit and likelihood-ratio statistic', () => {
+test('page loads the shared engine and renders the improved fit and likelihood-ratio statistic', () => {
   const html = read('../index.html');
-  assert.match(html, /src="location-scale\.js"/);
+  assert.match(html, /src="\.\.\/shared\/location-scale\.js"/);
   const c = ref.cases.find(c => c.id === 'simulated 24');
   // Match the page's SE input round trip, which can change unidentified boundary alpha.
   const f = fit({ ...c, v: c.v.map(v => Math.sqrt(v) ** 2) });

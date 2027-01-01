@@ -1,7 +1,7 @@
 // Generate temporary input for location-scale-check.R, from this checkout's root:
 // node meta-regression/validate/location-scale-check.mjs meta-regression/validate/.location-scale-check.json
 import { readFileSync, writeFileSync } from 'node:fs';
-import L from '../location-scale.js';
+import L from '../../shared/location-scale.js';
 import { simulatedCases } from '../tests/location-scale-simulated.mjs';
 
 const ref = JSON.parse(readFileSync(new URL('../../validation/location-scale-lrt/reference.json', import.meta.url), 'utf8'));
