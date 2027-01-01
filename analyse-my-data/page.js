@@ -376,6 +376,17 @@
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
     p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
+    p4.id = "forest-step";
+    if (window.AlmPlanFigures) { // the forest plot: one square per study (size = weight), the pooled diamond last
+      try {
+        var sc0 = fx.scale, fw = function (v) { return sc0 === "log" ? Math.log(v) : sc0 === "fisher" ? Math.atanh(v) : sc0 === "logit" ? Math.log(v / (1 - v)) : v; };
+        var wt = fx.studies.map(function (s) { return 1 / (s.vi + an.tau2); }), wmax = Math.max.apply(null, wt), z0 = 1.959964;
+        var rows0 = fx.studies.map(function (s, i) { var e = Math.sqrt(s.vi); return { label: s.label, mu: s.yi, lo: s.yi - z0 * e, hi: s.yi + z0 * e, w: wt[i] / wmax, kind: "study" }; });
+        rows0.push({ label: "Pooled (random effects)", mu: an.mu, lo: an.lo, hi: an.hi, kind: "pool" });
+        var svg0 = window.AlmPlanFigures.forest(rows0, { scale: sc0, name: A.shortName(fx), head: "Study", label: "Forest plot of " + fx.studies.length + " studies and the pooled result" });
+        if (svg0) { var fd = el("div"); fd.id = "forest-figure"; fd.style.cssText = "max-width:100%;overflow-x:auto;margin:.5rem 0"; fd.innerHTML = svg0; p4.appendChild(fd); }
+      } catch (e) { /* the table below still shows every number */ }
+    }
     var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
     ["Study", "Effect", "95% CI", "Weight %"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);
     var body = el("tbody"), wsum = 0, w = fx.studies.map(function (s) { var t = 1 / (s.vi + an.tau2); wsum += t; return t; });
@@ -395,7 +406,7 @@
     out.appendChild(whatChangedPanel(text, measure));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
-    var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
+    p6.id = "methods-step"; var mnote = el("div", null, ""); mnote.id = "methods-notes"; p6.appendChild(mnote);
     renderMethods(fx, an, false, mt, mnote, A.columnsUsed(table, det), A.reportNotes(table, det));
     var cb = el("button", null, "Copy"); cb.type = "button"; cb.addEventListener("click", function () { copy(mt.textContent, cb); }); p6.appendChild(cb); out.appendChild(p6);
     // 7 R
@@ -405,7 +416,8 @@
     var bun = el("button", null, "Download reproducibility bundle (.zip)"); bun.id = "bundle-dl";
     [dl, cp, chk, bun].forEach(function (b) { b.type = "button"; row.appendChild(b); }); p7.appendChild(row);
     var st = el("div", "hint"); st.id = "rcheck-status"; st.setAttribute("role", "status"); var ro = el("pre"); ro.id = "rcheck-out"; ro.hidden = true; ro.tabIndex = 0; ro.setAttribute("aria-label", "R comparison output");
-    p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7); out.appendChild(V.next(kept));
+    p7.id = "r-step"; p7.appendChild(st); p7.appendChild(ro); out.appendChild(p7); out.appendChild(V.next(kept));
+    tourRefresh(text, measure, an, chk, st);
     if (window.AlmParityBadge) window.AlmParityBadge.attach();
     dl.addEventListener("click", function () { download(script, "analyse-my-data.R"); });
     // The bundle holds the data this result was computed from (text), not an edit made in the box since.
@@ -568,5 +580,44 @@
       shareMsg("info", "");
     });
   }
+
+  // Worked example (?example=binary-bcg&tour=1): the BCG vaccine trials, from pasted data to forest plot, methods paragraph and the R check.
+  // The reference numbers are metafor's published output for these 13 trials (risk ratio, REML), pinned in hub/shared/tests/unit/analyse-my-data.test.mjs.
+  var tourOn = false, tourObs = null, REF = { mu: -0.7145, tau2: 0.3132, I2: 92.2 };
+  function tourHide() { tourOn = false; if (tourObs) { tourObs.disconnect(); tourObs = null; } if ($("tour")) { $("tour").hidden = true; $("tour").textContent = ""; } }
+  function tourRefresh(text, measure, an, chk, st) {
+    var box = $("tour"); if (!box) return;
+    if (!tourOn || text.trim() !== EX["binary-bcg"].text.trim() || measure !== "RR" || !an) { box.hidden = true; box.textContent = ""; return; }
+    if (tourObs) { tourObs.disconnect(); tourObs = null; }
+    box.textContent = ""; box.hidden = false;
+    var p = panel("Worked example: 13 BCG vaccine trials, checked against R");
+    p.appendChild(el("p", null, "This is the standard example from the metafor package for R (13 trials of BCG vaccine against tuberculosis). The table on the left is what you would paste from a spreadsheet; follow the panels below."));
+    var ol = el("ol"); ol.style.cssText = "margin:.3rem 0 .6rem;padding-left:1.3rem";
+    [["", "The table of trials (one row each) was recognised as events and totals in two groups, and checked."], ["#forest-step", "Forest plot and table: one square per trial, the diamond is the pooled risk ratio."], ["#methods-step", "A methods paragraph for your report, written from what was actually run."], ["#r-step", "The R script, and a button that runs the same analysis in real R (metafor) inside your browser and compares every number."]].forEach(function (x, i) {
+      var li = el("li"); if (x[0]) { var a = el("a", null, x[1]); a.href = x[0]; li.appendChild(a); } else li.textContent = x[1]; ol.appendChild(li); });
+    p.appendChild(ol);
+    var tw = el("div", "tablewrap"), tb = el("table"), th = el("thead"), hr = el("tr");
+    ["Quantity (log risk ratio, REML)", "metafor in R (published)", "This page"].forEach(function (h) { hr.appendChild(el("th", null, h)); }); th.appendChild(hr); tb.appendChild(th);
+    var bd = el("tbody");
+    [["Pooled log risk ratio", REF.mu.toFixed(4), an.mu.toFixed(4)], ["Between-study variance (tau-squared)", REF.tau2.toFixed(4), an.tau2.toFixed(4)], ["I-squared (%)", REF.I2.toFixed(1), an.I2.toFixed(1)]].forEach(function (r) { var tr = el("tr"); r.forEach(function (c) { tr.appendChild(el("td", null, c)); }); bd.appendChild(tr); });
+    tb.appendChild(bd); tw.appendChild(tb); p.appendChild(tw);
+    p.appendChild(el("p", "hint", "The left column is metafor's printed result for these trials, kept in this repository's tests. To see it recomputed live, press the button: R is downloaded into your browser the first time (a few minutes) and nothing leaves your device."));
+    var row = el("div", "row"), go = el("button", "primary", "Check this in real R now"), verdict = el("span", "hint"); verdict.id = "tour-verdict"; verdict.setAttribute("role", "status");
+    go.type = "button"; go.addEventListener("click", function () { var t = $("r-step"); if (t && t.scrollIntoView) t.scrollIntoView({ block: "start" }); chk.click(); });
+    var own = el("a", "btn", "Use my own data"); own.href = "./"; row.appendChild(go); row.appendChild(own); row.appendChild(verdict); p.appendChild(row);
+    box.appendChild(p);
+    if (window.MutationObserver) { tourObs = new MutationObserver(function () { verdict.textContent = st.textContent || ""; }); tourObs.observe(st, { childList: true, characterData: true, subtree: true }); }
+  }
+  $("data").addEventListener("input", function () { if (tourOn && $("data").value.trim() !== EX["binary-bcg"].text.trim()) tourHide(); });
+  ["example", "mbin", "file", "sheet"].forEach(function (id) { $(id).addEventListener("change", tourHide); });
+  $("clear").addEventListener("click", tourHide);
+  (function startFromAddress() {
+    if (typeof URLSearchParams === "undefined" || !location.search) return;
+    var q = new URLSearchParams(location.search), k = q.get("example");
+    if (location.hash || !k || !Object.prototype.hasOwnProperty.call(EX, k)) return;
+    $("example").value = k; $("data").value = EX[k].text; V.fresh(true);
+    if (q.get("tour") === "1" && k === "binary-bcg") { tourOn = true; wanted = "RR"; }
+    run();
+  })();
   openShared(); window.addEventListener("hashchange", openShared);
 })();
