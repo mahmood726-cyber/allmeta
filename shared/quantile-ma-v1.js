@@ -8,7 +8,7 @@
  * across trials and tests whether the QTE PROFILE is flat (constant effect) via
  * a multivariate Wald test on adjacent-difference contrasts (χ²_{q−1}).
  *
- * Reuses the audited AlmMaCore.pool (DL random effects) per quantile. The Wald
+ * Reuses the audited AlmMaCore.pool (PM random effects, HKSJ t intervals) per quantile. The Wald
  * test uses a diagonal cross-quantile covariance (the aggregate tool doesn't
  * see the IPD cross-quantile correlation); since adjacent quantiles are usually
  * positively correlated, this OVER-states the contrast variance, so the test is
@@ -86,16 +86,20 @@
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
       // pi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2); null for k < 2 (Cochrane Handbook v6.5).
-      var p = global.AlmMaCore.pool(yi, vi, { method: "DL", pi: true });
+      var p = global.AlmMaCore.pool(yi, vi, { method: "PM", knha: true, pi: true });
+      // HKSJ changes the univariate CI, not the model covariance used by the
+      // profile Wald test. Keep its inverse-precision SE (also when HKSJ SE=0).
+      var waldSe = Math.sqrt(1 / vi.reduce((s, v) => s + 1 / (v + p.tau2), 0));
       return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length,
+        waldSe: waldSe,
         piLo: p.piLo != null ? p.piLo : null, piHi: p.piHi != null ? p.piHi : null };
     });
 
-    var usable = profile.filter(function (r) { return r.est != null && isFinite(r.se) && r.se > 0; });
+    var usable = profile.filter(function (r) { return r.est != null && isFinite(r.waldSe) && r.waldSe > 0; });
     var wald = null;
     if (usable.length >= 2) {
       var theta = usable.map(function (r) { return r.est; });
-      var V = usable.map(function (r) { return r.se * r.se; });
+      var V = usable.map(function (r) { return r.waldSe * r.waldSe; });
       var m = theta.length - 1;
       // For diagonal V, the adjacent-contrast Wald test equals weighted residual Q
       // about the common mean. Avoid inverting the ill-conditioned contrast matrix.
@@ -111,7 +115,7 @@
       }
       var center = sy / sw, W = 0;
       for (a = 0; a < theta.length; a++) {
-        var z = ((theta[a] - origin) - center) / usable[a].se;
+        var z = ((theta[a] - origin) - center) / usable[a].waldSe;
         W += z * z;
       }
       if (!isFinite(W)) return { ok: false, error: "Cannot compute the profile Wald test: numerical overflow." };
@@ -127,6 +131,7 @@
 
     // A study with a missing value at a quantile is left out of that quantile only; the list names it, so a smaller k is never a surprise.
     var warnings = excluded.length ? [excluded.length + " study value(s) were left out because the effect or SE was missing or not a number: " + excluded.slice(0, 6).map(function (x) { return (x.label === null ? "a study" : x.label) + " at quantile " + x.quantile; }).join("; ") + (excluded.length > 6 ? "; and " + (excluded.length - 6) + " more" : "") + "."] : [];
+    if (profile.some(r => r.k > 0 && r.k < 10)) warnings.push("k<10 at one or more quantiles: heterogeneity and intervals are uncertain; PM pooling uses HKSJ t intervals (k-1 df). Interpret with caution.");
     return { ok: true, profile: profile, wald: wald, hte: hte, verdict: verdict, excluded: excluded, warnings: warnings };
   }
 

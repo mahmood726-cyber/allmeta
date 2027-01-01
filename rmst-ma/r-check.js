@@ -50,7 +50,7 @@
       "# metafor stops its tau^2 iterations at an ABSOLUTE change (threshold 1e-5, tol 1e-7). For data in small",
       "# units (SE around 0.001) that stops far from the estimate, so the limits are set relative to the data.",
       "ctl <- list(threshold = 1e-10 * min(sei)^2, tol = 1e-10 * min(sei)^2, maxiter = 1000)",
-      "fit <- rma(yi = yi, sei = sei, method = method, control = ctl)",
+      "fit <- rma(yi = yi, sei = sei, method = method, test = " + str(state.test || "z") + ", control = ctl)",
       "k <- length(yi)",
       "print(fit)",
       "## ---- the numbers the page displays (full precision) ----",

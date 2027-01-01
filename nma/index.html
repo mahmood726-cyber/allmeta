@@ -726,6 +726,8 @@
           const pv = (p) => p === null || !isFinite(p) ? "--" : (p < 0.0001 ? "< 0.0001" : fmt(p, 4));
           if (model === "re") parts.push(statCard("τ²", a.tau2 === null ? "--" : fmtTau2(a.tau2, more)));
           parts.push(statCard("I²", a.I2 === null ? "--" : fmt(100 * a.I2, 1) + "%"));
+          if (model === "fe" && ((a.decomp && a.decomp.pval[1] != null && a.decomp.pval[1] < 0.10) || a.I2 > 0.5))
+            extras.push("Common effect selected: within-design heterogeneity or I² > 50% suggests the common-effect assumption may be unsuitable. We recommend random effects; the selected model has not been changed.");
           if (a.multiArmStudies && a.multiArmStudies.length) {
             extras.push("Multi-arm correction applied to " + a.multiArmStudies.length + " stud" + (a.multiArmStudies.length === 1 ? "y" : "ies") + " (" + a.multiArmStudies.join(", ") + "): correlated contrasts, as netmeta.");
           }
@@ -756,7 +758,7 @@
           const ps = model === "re" ? a.pscore.random : a.pscore.common, smaller = (state.dir || "desirable") === "desirable";
           const fit = fitNMA(rows, treatments, refTreat, model, state.tau), mc = fit.error ? null : mcSucra(fit, treatments, 10000, smaller);
           const ranked = treatments.map((t, i) => ({ t, ps: ps[a.treatments.indexOf(t)], pb: mc ? mc.pBest[i] : null })).sort((x, y) => y.ps - x.ps);
-          sucraHost.innerHTML = "<div class=\"sucra-row\" style=\"font-size:0.72rem;color:var(--muted)\"><div>Treatment</div><div></div><div class=\"sucra-val\">P-score</div><div class=\"sucra-val\">P(best)</div></div>" +
+          sucraHost.innerHTML = "<p>Ranking direction: " + (smaller ? "smaller is better" : "larger is better") + ".</p><div class=\"sucra-row\" style=\"font-size:0.72rem;color:var(--muted)\"><div>Treatment</div><div></div><div class=\"sucra-val\">P-score</div><div class=\"sucra-val\">P(best)</div></div>" +
             ranked.map(p => "<div class=\"sucra-row\"><div>" + escapeXml(p.t) + "</div><div class=\"sucra-bar\"><span style=\"width:" + (p.ps * 100).toFixed(1) + "%\"></span></div><div class=\"sucra-val\">" + (p.ps * 100).toFixed(1) + "%</div><div class=\"sucra-val\">" + (p.pb === null ? "--" : (p.pb * 100).toFixed(1) + "%") + "</div></div>").join("") +
             "<p style=\"color:var(--muted);font-size:0.75rem;margin-top:0.5rem\">P-score (netmeta <code>netrank</code>): the mean certainty that a treatment is better than each of the others, with " + (smaller ? "smaller" : "larger") + " estimates better. P(best): probability of ranking first in 10,000 draws from the estimates (fixed seed). Neither is an effect size — read them with the estimates and their intervals.</p>";
           // league table: row versus column
@@ -768,7 +770,7 @@
             for (const col of treatments) {
               if (row === col) { tbl.push("<td class=\"diag\">—</td>"); continue; }
               const e = relEffect(a, model, row, col);
-              const cls = e.est === 0 ? "" : ((smaller ? e.est < 0 : e.est > 0) ? "pos" : "neg"); // green = row treatment better than column, by the chosen direction
+              const cls = !(e.lo > 0 || e.hi < 0) ? "" : ((smaller ? e.est < 0 : e.est > 0) ? "pos" : "neg"); // green = row treatment better than column, by the chosen direction
               tbl.push("<td class=\"" + cls + "\">" + tv(e.est) + "<br><span style=\"color:var(--muted);font-size:0.72rem\">[" + tv(e.lo) + ", " + tv(e.hi) + "]</span></td>");
             }
             tbl.push("</tr>");

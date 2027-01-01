@@ -41,8 +41,8 @@
     L.push("## Inputs (as analysed by the page)");
     L.push("alpha <- " + num(state.alpha) + "        # two-sided");
     L.push("family <- " + str((state.result && state.result.family) || state.family) + "   # OBF | POCOCK | LINEAR (alpha spending; beta spending uses the same family)");
-    L.push("futility <- " + (state.futility ? "TRUE" : "FALSE") + "   # non-binding beta-spending futility (RTSA convention), beta = 0.20");
-    L.push("beta <- 0.20");
+    L.push("futility <- " + (state.futility ? "TRUE" : "FALSE") + "   # non-binding beta-spending futility (RTSA convention)");
+    L.push("beta <- " + (state.beta == null ? 0.20 : state.beta));
     if (tz) {
       L.push("# Looks given as information fraction t and cumulative Z");
       L.push("t_in <- " + vec(rows.map(function (x) { return x.t; })));

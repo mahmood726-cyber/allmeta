@@ -46,8 +46,14 @@
     return { rows: rows.map(r => ({ te: r.te, se: r.se })), binary: binary ? rows : null, note };
   }
 
-  function renderPP(full) {
+  function caution(parent, k, binary, span) {
+    const E = window.__almPubBiasEngine;
+    const text = "PET, PEESE, conditional PET-PEESE and trim-and-fill: exploratory sensitivity analyses" + E.smallK(k) + "." + (binary ? " " + E.binaryCaveat() : "");
+    node("td", node("tr", parent), text, { colspan: String(span) });
+  }
+  function renderPP(full, k, binary) {
     const body = el('plus-pp-body'); body.replaceChildren();
+    caution(body, k, binary, 8);
     for (const [key, label] of [['pet', 'PET (weighted lm, yi ~ SE)'], ['peese', 'PEESE (weighted lm, yi ~ variance)']]) {
       const r = full[key], tr = node('tr', body); node('th', tr, label, { scope: 'row' });
       if (r.status !== 'ok') { refusedCell(tr, 'full.' + key, r.reason, 7); continue; }
@@ -85,6 +91,7 @@
     const hr = node('tr', head); node('th', hr, 'Omitted', { scope: 'col' });
     for (const [, , label] of cols(binary)) node('th', hr, label, { scope: 'col' });
     node('th', hr, 'Flags', { scope: 'col' });
+    caution(body, loo.values.rows.length - 2, binary, cols(binary).length + 2);
     const counts = {};
     for (const row of loo.values.rows) {
       const tag = row.omit === null ? 'none' : 'omit' + row.omit, tr = node('tr', body);
@@ -161,7 +168,7 @@
 
   function render(result, binary, note) {
     state = { result, binary, key: el('format').value + '\n' + el('src').value };
-    renderPP(result.full); renderLOO(result.loo, !!binary); renderUnit(result.trimfillUnit);
+    renderPP(result.full, result.k, !!binary); renderLOO(result.loo, !!binary); renderUnit(result.trimfillUnit);
     el('plus-csv').disabled = result.loo.status !== 'ok';
     el('plus-k').textContent = 'k = ' + result.k + (binary ? ' (2x2 counts; Peters and Harbord included)' : ' (effect and SE)') + (note || '');
   }

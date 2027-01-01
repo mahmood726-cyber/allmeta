@@ -88,6 +88,8 @@
   <script src="../hub/shared/reset-undo.js"></script>
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/dta-columns.js"></script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="../shared/threshold-screen.js"></script>
   <script src="../shared/dta-bivariate.js"></script>
   <script src="example-datasets.js"></script>
   <script src="../shared/build-info.js"></script>
@@ -330,6 +332,7 @@
         alpha: a.moses ? +a.moses.A1.toFixed(8) : null,
         beta:  a.moses ? +a.moses.B1.toFixed(8) : null,
         spearman_rho: a.rho != null ? +a.rho.toFixed(8) : null,
+        spearman_screen: a.threshold || null,
         mean_se:  a.mean ? r6(a.mean.se) : null,
         mean_fpr: a.mean ? r6(a.mean.fpr) : null,
         bivariate: b ? {
@@ -484,6 +487,7 @@
         catch (e) { errors.push("Moses SROC unavailable: " + e.message); }
         try {
           out.rho = B.thresholdSpearman(rows, opts);
+          out.threshold = window.AlmThresholdScreen.compute(studies.map(s => s.se), studies.map(s => s.fpr));
           if (out.rho == null) errors.push("Spearman threshold correlation is undefined: sensitivity or false-positive rate has no rank variation.");
         } catch (e) { errors.push("Spearman threshold correlation unavailable: " + e.message); }
       }
@@ -673,7 +677,7 @@
         parts.push(statCard("Moses α (intercept)", fmt(a.moses.A1, 3)));
         parts.push(statCard("Moses β (slope)", fmt(a.moses.B1, 3)));
       }
-      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (a.rho > 0.6 ? " ⚠" : "")));
+      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3)));
       if (a.deeks) parts.push(statCard("Deeks' test p", fmt(a.deeks.p, 3) + (a.deeks.p < 0.10 ? " ⚠" : "")));
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
       window.__almMethodsDtaSroc = a;
@@ -695,8 +699,7 @@
 
       const extras = a.errors.slice();
       // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
-      if (a.rho != null && a.rho > 0.6) extras.push("Spearman ρ > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
-      if (a.rho != null && a.rho < -0.6) extras.push("Spearman ρ < −0.6 — not a threshold effect (Se and FPR would rise together). The studies differ in accuracy.");
+      if (a.threshold) extras.push(window.AlmThresholdScreen.describe(a.threshold));
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");

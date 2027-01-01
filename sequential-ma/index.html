@@ -78,7 +78,7 @@
       <label>
         <span>Required information size (RIS, patients) — for y_cum, se_cum, n_cum rows</span>
         <input id="f-ris" type="number" min="0" step="1" value="4011" aria-label="Required information size (RIS, patients)">
-        <small style="color:var(--muted)">Information fraction t = cumulative N / RIS (Wetterslev 2008). Example: control risk 10 %, RRR 25 %, α 5 %, power 80 % → 4011.</small>
+        <small style="color:var(--muted)">Information fraction t = n_cum/RIS in patients (Wetterslev 2008). This differs from the tsa page, which uses inverse-variance information (sum 1/SE^2). Example: control risk 10 %, RRR 25 %, α 5 %, power 80 % → 4011.</small>
       </label>
       <label>
         <span>Family</span>
@@ -88,13 +88,16 @@
           <option value="LINEAR">Linear (reference)</option>
         </select>
       </label>
+      <label>Power (%)
+        <input id="f-power" type="number" min="50.1" max="99.9" step="0.1" value="80" aria-label="Power (%)">
+      </label>
       <label>
         <span>α (two-sided)</span>
         <input id="f-alpha" type="number" step="0.001" value="0.05" aria-label="α (two-sided)">
       </label>
       <label>
         <span>Include β-spending futility?</span>
-        <select id="f-futility"><option value="0">No</option><option value="1">Yes (β=0.20)</option></select>
+        <select id="f-futility"><option value="0">No</option><option value="1">Yes (uses selected power)</option></select>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute boundaries</button>
       <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute boundaries</div>
@@ -239,13 +242,16 @@
         return;
       }
 
+      var power = Number(document.getElementById("f-power").value) / 100;
+      if (!(power > 0.5 && power < 1)) { document.getElementById("overall").textContent = "Nothing was calculated: power must be above 50% and below 100%."; return; }
+      var beta = 1 - power;
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
       var r;
-      try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 }); }
+      try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: beta }); }
       catch (e) { document.getElementById("overall").textContent = "Cannot compute boundaries: " + e.message; return; }
       // What the R user path re-checks: the rows this run analysed, its settings and the result it displays.
-      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, result: r };
+      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, beta: beta, power: power, family: family, futility: futility, result: r };
       var color = r.decision === "reject-H0" ? "var(--accent)" : r.decision === "futility" ? "var(--warn)" : "var(--ink)";
       document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
       var html = "";
@@ -273,12 +279,13 @@
       getState: function () { run(); return lastState; },
       current: function () { return lastState; } });
     // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
-    ["src", "f-ris", "f-family", "f-alpha", "f-futility"].forEach(function (id) {
+    ["src", "f-ris", "f-family", "f-alpha", "f-power", "f-futility"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
     });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
+    document.getElementById("f-power").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
     document.getElementById("f-ris").addEventListener("input", run);
     run();

@@ -78,8 +78,8 @@
           <span class="step-num" aria-hidden="true">4</span>
           <div class="step-body">
             <h2>Threshold-effect check</h2>
-            <p>Spearman correlation of logit(Se) and logit(1−Sp) across studies. r > 0.6 is a threshold effect — pooling Se and Sp separately becomes meaningless and the SROC curve is the right summary.</p>
-            <p class="rationale">If you skip this and pool Se/Sp anyway, your readers (and reviewers) catch you. Per advanced-stats.md.</p>
+            <p>Report Spearman correlation of logit(Se) and logit(1−Sp), the number of studies, and the two-sided p-value (exact permutation or labelled t approximation). A positive association with p &lt; 0.05 is consistent with a threshold effect. This is a low-powered screen, not a test of the threshold.</p>
+            <p class="rationale">Interpret sensitivity and specificity jointly and consider how thresholds differ across studies; the screen alone does not determine the pooling model.</p>
             <div class="tool-links">
               <a class="tool-link" href="../../dta-sroc/index.html">DTA SROC →</a>
             </div>

@@ -84,6 +84,7 @@
   <script src="../hub/shared/reset-undo.js"></script>
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
+  <script src="../shared/upper-tail.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -540,7 +541,7 @@
       }
       const df_bw = groups.length - 1;
       const I2_bw = df_bw > 0 ? Math.max(0, 100 * (Q_bw - df_bw) / Q_bw) : 0;
-      const pQ = df_bw > 0 ? 1 - chiSqCDF(Q_bw, df_bw) : NaN;
+      const pQ = df_bw > 0 ? window.AlmTail.pchisqUpper(Q_bw, df_bw) : NaN;
       return { groups, overall, M_bw, Q_bw, df_bw, I2_bw, pQ };
     }
     window.__almSubgroup = subgroup; // exposed for R-parity tests
@@ -869,7 +870,7 @@
             Q_bw: sub.Q_bw,
             df_bw: sub.df_bw,
             I2_bw: sub.I2_bw,
-            pQ: sub.pQ,
+            pQ: sub.pQ === 0 ? "<1e-300" : sub.pQ,
           };
         }
       } else {
