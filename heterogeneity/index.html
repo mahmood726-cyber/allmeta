@@ -209,6 +209,7 @@
       <!-- reml-profile-panel.js: REML profile likelihood of tau^2 and its local maxima (diagnostic; changes no number above) -->
       <div id="remlprofile-mount"></div>
 
+      <div id="rcheck-mount" data-alm-noautosave></div>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -1308,6 +1309,15 @@
 })();
 </script>
 <div id="alm-validate"></div>
+<script src="../shared/webr-runner.js"></script>
+<script src="page-rcheck.js"></script>
+<script src="r-check.js"></script>
+<script src="parity-badge.js"></script>
+<script>
+  AlmPageRCheck.attach({ mount: '#rcheck-mount', filename: 'heterogeneity-r-check.R',
+    getState: function () { var r = window.__almResults ? window.__almResults() : null; return r && r.k >= 2 && typeof r.mu === 'number' ? r : null; },
+    buildScript: AlmHetRCheck.buildScript });
+</script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 <script src="../shared/cd-edgington.js"></script>
