@@ -33,3 +33,10 @@ assert.ok(h.html.split("</script>").length === 4, "only our own script blocks cl
 // data as entered is embedded and hash stored
 assert.ok(r.html.includes("Aronson 1948,4,123,11,139") && /[0-9a-f]{64}/.test(r.html));
 console.log("editorial_report ok");
+// page-report document: offline, escaped, provenance present
+global.document = undefined;
+const Pg = require("../shared/editorial-report-page.js");
+const doc = Pg.buildDocument({ title: "<b>T</b>", sections: [{ heading: "H<", html: "<table><tbody><tr><td>1</td></tr></tbody></table>" }], data: "a,b</script><x>", script: "x <- 1", dataHash: "ab", buildInfo: bi, when: "2027-01-01" });
+assert.ok(/default-src 'none'/.test(doc) && !/(src|href)=["']https?:/i.test(doc));
+assert.ok(!doc.includes("<b>T</b>") && doc.includes("&lt;b&gt;T&lt;/b&gt;") && !doc.includes("a,b</script>"));
+console.log("editorial_report_page ok");

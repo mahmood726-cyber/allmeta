@@ -169,7 +169,7 @@
     o.push('<script>' + SCRIPT + '</script></main></body></html>');
     return o.join("\n");
   }
-  var api = { build: build, payload: payload };
+  var api = { build: build, payload: payload, CSS: CSS, esc: esc, jsonSafe: jsonSafe };
   global.AlmEditorialReport = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
