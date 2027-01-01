@@ -74,7 +74,7 @@
   var BODIES = ["mr-coef-body", "mr-psi-body", "mr-tests-body", "mr-fit-body"];
   function clear(msg) {
     BODIES.forEach(function (id) { el(id).innerHTML = ""; });
-    el("mr-warn").textContent = ""; state.result = null; state.data = null;
+    el("mr-warn").textContent = ""; state.result = null; state.data = null; el("mr-dl-r").disabled = true;
     if (msg != null) el("mr-status").textContent = msg;
   }
   function fitNow() {
@@ -94,7 +94,7 @@
     lvInput.removeAttribute("aria-invalid");
     var o = parsed.outcomes || ["Outcome 1", "Outcome 2"], lv = String(r.level);
     state.result = Object.assign({ outcomes: o, labels: parsed.rows.map(function (s) { return s.label; }), unusedModeratorRows: b.unused }, r);
-    state.data = b.data; state.outcomes = o;
+    state.data = b.data; state.outcomes = o; el("mr-dl-r").disabled = false;
     Array.prototype.forEach.call(document.querySelectorAll(".mr-lv"), function (s) { s.textContent = lv; });
     var mname = { REML: "REML", ML: "maximum likelihood", FIXED: "fixed effects (between-study covariance 0)" }[r.method];
     status.textContent = "k = " + r.k + " studies, " + r.n + " observations, " + r.p + " coefficients (" + (r.q - 1) + " moderator" + (r.q > 2 ? "s" : "") + " per outcome); " + mname + "; level " + lv + "%.";
