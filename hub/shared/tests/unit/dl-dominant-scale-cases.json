@@ -2171,16 +2171,6 @@
   },
   {
     "file": "Truthcert1/app.min.js",
-    "line": 1524,
-    "old": "o-sum(r.map(e=>e*e))/o",
-    "weights": "r",
-    "total": "o",
-    "id": "ce1a1296af",
-    "anchor": "l,2)));\nif(Math.abs(d-(s-1))<a)return{\ntau2:i,\nconverged:!0,\niterations:n+1,\nmethod:\"PM\"\n};\nconst c=",
-    "function": "estimateTau2_PM"
-  },
-  {
-    "file": "Truthcert1/app.min.js",
     "line": 6738,
     "old": "d-l.reduce((e,t)=>e+t*t,0)/d",
     "weights": "l",
