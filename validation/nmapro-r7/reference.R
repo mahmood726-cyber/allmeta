@@ -133,9 +133,14 @@ fit_net <- function(d, ref, est, ci = "classic") suppressWarnings(netmeta(TE = d
 res$surv <- list(hrToLog = list(logHR = log(SU$hr), se = SU$se), fits = list())
 for (est in c("DL", "REML")) {
   n0 <- fit_net(SU, "S", est); res$surv$fits[[paste0(est, "_none")]] <- list(tau2 = n0$tau^2, Q = n0$Q, df = n0$df.Q, effects = vsref(n0, "S"))
-  n1 <- tryCatch(fit_net(SU, "S", est, "HK"), error = function(e) conditionMessage(e))
-  res$surv$fits[[paste0(est, "_hksj_page_default")]] <- if (is.character(n1)) list(error = paste("netmeta method.random.ci = HK:", n1)) else
-    list(tau2 = n1$tau^2, Q = n1$Q, df = n1$df.Q, effects = vsref(n1, "S"))
+  # HKSJ as the page applies it (variance x max(1, Q_RE / df), t quantile with df): netmeta 3.7 only offers method.random.ci =
+  # "classic" or "t-dist" (no variance scaling), so this is a second implementation in R, not a netmeta run
+  D <- design(blocks_from_contrast(SU), trts_of(SU), "S"); v <- SU$se^2; w <- 1 / (v + n0$tau^2); Wm <- diag(w)
+  A <- solve(crossprod(D$X, Wm %*% D$X)); b <- A %*% crossprod(D$X, Wm %*% D$y); r <- D$y - D$X %*% b
+  Qre <- sum(w * r^2); dfq <- nrow(D$X) - ncol(D$X); fac <- max(1, Qre / dfq); tq <- qt(0.975, dfq)
+  eff <- list(); for (j in seq_along(b)) { sej <- sqrt(A[j, j] * fac); eff[[colnames(D$X)[j]]] <- list(TE = b[j], seTE = sej, lo = b[j] - tq * sej, hi = b[j] + tq * sej) }
+  res$surv$fits[[paste0(est, "_hksj_page_default")]] <- list(tau2 = n0$tau^2, Q = n0$Q, df = n0$df.Q, effects = eff, factor = fac,
+    note = "second implementation (netmeta 3.7 has no HKSJ variance scaling)")
 }
 ts <- c(0.5, 1, 2, 5, 10, 24, 60)
 library(flexsurv)
@@ -195,7 +200,9 @@ ml_fit <- function(d, target, ref = "A") {
   # hand calculation of the same model: weighted least squares with 1/vi, Q = weighted residual SS, DL tau2 = (Q - df) / tr(P)
   W <- diag(1 / d$se^2); A <- crossprod(Z, W %*% Z); Pm <- W - W %*% Z %*% solve(A) %*% t(Z) %*% W
   bfe <- solve(A, crossprod(Z, W %*% d$yi)); rr <- d$yi - Z %*% bfe; Qm <- sum(rr^2 / d$se^2); dfm <- nrow(Z) - ncol(Z)
-  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_by_hand = Qm, tau2_by_hand = max(0, (Qm - dfm) / sum(diag(Pm))), trP = sum(diag(Pm)),
+  fe <- rma(yi = d$yi, vi = d$se^2, mods = Z, intercept = FALSE, method = "FE")
+  lmf <- lm(d$yi ~ 0 + Z, weights = 1 / d$se^2); Qlm <- sum(weights(lmf) * residuals(lmf)^2)
+  list(tau2 = f$tau2, Q = f$QE, df = f$k - f$p, Q_metafor_FE = fe$QE, Q_lm = Qlm, Q_by_hand = Qm, tau2_by_hand = max(0, (Qm - dfm) / sum(diag(Pm))), trP = sum(diag(Pm)),
        effects = setNames(lapply(seq_along(trts), function(j) list(est = unname(co[j]), se = unname(se[j]))), trts),
        interactions = lapply(seq_along(trts), function(j) list(treatment = trts[j], slope = unname(co[length(trts) + j]), se = unname(se[length(trts) + j]))))
 }

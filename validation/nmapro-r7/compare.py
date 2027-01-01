@@ -75,7 +75,7 @@ for key, pt in P['threshold'].items():
 for key, pm in P['mlnmr'].items():
     panel = 'ML-NMR (aggregate treatment x covariate model)'; rm = R['mlnmr'][key]
     if 'error' in pm: fails.append((panel, key, None, None, None, False, pm['error'])); rows.append(fails[-1]); continue
-    rows.append((panel, key + ' metafor QE vs by-hand Q', rm['Q'], rm['Q_by_hand'], None, None, f'info; trP {rm["trP"]:.6g} tau2 by hand {rm["tau2_by_hand"]:.8g}'))
+    rows.append((panel, key + ' metafor QE vs by-hand Q', rm['Q'], rm['Q_by_hand'], None, None, f'info; trP {rm["trP"]:.6g} tau2 by hand {rm["tau2_by_hand"]:.8g} metafor FE QE {rm["Q_metafor_FE"]:.8g} weighted lm Q {rm["Q_lm"]:.8g}'))
     rec(panel, key + ' tau2', pm['tau2'], rm['tau2'], DET); rec(panel, key + ' Q', pm['Q'], rm['Q'], DET); rec(panel, key + ' df', pm['df'], rm['df'], DET)
     for t, e in pm['effects'].items():
         rec(panel, f'{key} effect {t}', e['est'], rm['effects'][t]['est'], DET); rec(panel, f'{key} se {t}', e['se'], rm['effects'][t]['se'], DET)
