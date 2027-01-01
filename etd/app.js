@@ -11,6 +11,8 @@
     E.CRITERIA.forEach(function (c) { var s = obj.criteria && obj.criteria[c.id]; if (s) { b.criteria[c.id] = { judgement: E.optOf(c.id, s.judgement) ? s.judgement : "", evidence: String(s.evidence || ""), considerations: String(s.considerations || "") }; } });
     if (Array.isArray(obj.outcomes)) b.outcomes = obj.outcomes.slice(0, 50).filter(function (x) { return x && typeof x === "object"; }).map(function (x) { return { outcome: String(x.outcome || ""), kind: x.kind === "harm" || x.kind === "benefit" ? x.kind : "", effectType: ["RR", "OR", "HR"].indexOf(x.effectType) >= 0 ? x.effectType : "", effect: String(x.effect || ""), ciLo: String(x.ciLo || ""), ciHi: String(x.ciHi || ""), baseline: String(x.baseline || "") }; });
     if (obj.hta && typeof obj.hta === "object" && !Array.isArray(obj.hta)) ["icer_per_qaly","incremental_cost","incremental_qaly","nmb_at_20k","nmb_at_30k","prob_ce_20k","prob_ce_30k","budget_impact_year1","discount_rate","horizon_years","model_type"].forEach(function (k) { if (obj.hta[k] !== undefined && obj.hta[k] !== null && typeof obj.hta[k] !== "object") b.hta[k] = obj.hta[k]; });
+    if (Array.isArray(obj.coi)) b.coi = obj.coi.slice(0, 100).filter(function (r) { return r && typeof r === "object" && !E.badName(r.member); }).map(function (r) { return { member: String(r.member).trim().slice(0, 80), status: ["none", "has"].indexOf(r.status) >= 0 ? r.status : "", detail: String(r.detail || "").slice(0, 2000), managed: String(r.managed || "").slice(0, 2000) }; });
+    if (Array.isArray(obj.comments)) b.comments = obj.comments.slice(0, 300).filter(function (c) { return c && typeof c === "object" && String(c.text || "").trim(); }).map(function (c) { return { who: String(c.who || "").slice(0, 80), about: String(c.about || "").slice(0, 80), text: String(c.text).slice(0, 2000), date: /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) ? c.date : "" }; });
     if (typeof obj.thresholds === "string") b.thresholds = obj.thresholds;
     if (obj.appraisal && typeof obj.appraisal === "object") E.APPRAISAL.forEach(function (d) { if (["yes", "partly", "no"].indexOf(obj.appraisal[d.id]) >= 0) b.appraisal[d.id] = obj.appraisal[d.id]; });
     if (obj.votes && typeof obj.votes === "object") Object.keys(obj.votes).forEach(function (m) { var r = E.merge(b.votes, m, obj.votes[m]); b.votes = r.votes; });
@@ -59,13 +61,29 @@
     list.forEach(function (c) { ck.appendChild(el("div", { className: c.level === "warn" ? "warn" : "ok", text: c.text })); });
   }
   function changed(typing) { save(); renderVotes(); renderRec(); }
+  function renderPanel() {
+    var cb = $("t-coi").tBodies[0]; cb.textContent = "";
+    state.coi.forEach(function (r, i) {
+      var st = el("select", {}); E.COI_STATUS.forEach(function (o) { st.appendChild(el("option", { value: o[0], text: o[1] })); }); st.value = r.status; st.setAttribute("aria-label", "Declaration for " + r.member);
+      st.addEventListener("change", function () { r.status = st.value; changed(); });
+      var dt = el("input", { type: "text", value: r.detail }); dt.setAttribute("aria-label", "Interests of " + r.member); dt.addEventListener("input", function () { r.detail = dt.value; changed(true); });
+      var mg = el("input", { type: "text", value: r.managed }); mg.setAttribute("aria-label", "How managed for " + r.member); mg.addEventListener("input", function () { r.managed = mg.value; changed(true); });
+      var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.coi.splice(i, 1); renderPanel(); changed(); });
+      cb.appendChild(el("tr", {}, [el("td", { text: r.member }), el("td", {}, [st]), el("td", {}, [dt]), el("td", {}, [mg]), el("td", {}, [rm])]));
+    });
+    var lb = $("t-log").tBodies[0]; lb.textContent = "";
+    state.comments.forEach(function (c, i) {
+      var rm = el("button", { type: "button", className: "sec", text: "Remove" }); rm.addEventListener("click", function () { state.comments.splice(i, 1); renderPanel(); changed(); });
+      lb.appendChild(el("tr", {}, [el("td", { text: c.date }), el("td", { text: c.who }), el("td", { text: c.about }), el("td", { text: c.text }), el("td", {}, [rm])]));
+    });
+  }
   function paint() {
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).value = state[k]; });
     E.CRITERIA.forEach(function (c) { $("j-" + c.id).value = state.criteria[c.id].judgement; $("e-" + c.id).value = state.criteria[c.id].evidence; $("c-" + c.id).value = state.criteria[c.id].considerations; });
     $("f-thresholds").value = state.thresholds; E.APPRAISAL.forEach(function (d) { $("ap-" + d.id).value = state.appraisal[d.id] || ""; });
     $("f-thr").value = Math.round(state.threshold * 100); $("r-type").value = state.rec.type;
     ["rationale", "paradigmatic", "conditions", "implementation", "monitoring", "research"].forEach(function (k) { $("r-" + k).value = state.rec[k]; });
-    renderOutcomes(); renderVotes(); renderRec();
+    renderOutcomes(); renderPanel(); renderVotes(); renderRec();
   }
   function download(name, mime, text) { var a = el("a", { href: URL.createObjectURL(new Blob([text], { type: mime })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
   // adds a line below what is there already; never replaces text the panel wrote
@@ -79,6 +97,9 @@
     E.APPRAISAL.forEach(function (d) { var sel = el("select", { id: "ap-" + d.id }); E.APPRAISAL_OPTS.forEach(function (o) { sel.appendChild(el("option", { value: o[0], text: o[1] })); }); sel.setAttribute("aria-label", d.label);
       sel.addEventListener("change", function () { if (sel.value) state.appraisal[d.id] = sel.value; else delete state.appraisal[d.id]; changed(); });
       ab.appendChild(el("tr", {}, [el("td", {}, [el("strong", { text: d.label }), el("div", { className: "hint", text: d.q })]), el("td", {}, [sel])])); });
+    $("btn-coi").addEventListener("click", function () { var n = $("coi-name").value.trim(); if (E.badName(n)) { $("in-msg").textContent = "That member name cannot be used; choose another."; return; } if (state.coi.some(function (r) { return r.member === n; })) { $("in-msg").textContent = n + " already has a row."; return; } if (state.coi.length >= 100) return; state.coi.push({ member: n, status: "", detail: "", managed: "" }); $("coi-name").value = ""; renderPanel(); changed(); });
+    var aboutSel = $("log-about"); aboutSel.appendChild(el("option", { value: "recommendation", text: "Recommendation" })); E.CRITERIA.forEach(function (c) { aboutSel.appendChild(el("option", { value: c.label, text: c.label })); });
+    $("btn-log").addEventListener("click", function () { var t = $("log-text").value.trim(); if (!t || state.comments.length >= 300) return; state.comments.push({ who: $("log-who").value.trim().slice(0, 80), about: aboutSel.value, text: t.slice(0, 2000), date: new Date().toISOString().slice(0, 10) }); $("log-text").value = ""; renderPanel(); changed(); });
     $("f-thresholds").addEventListener("input", function () { state.thresholds = $("f-thresholds").value; changed(true); });
     ["title", "population", "intervention", "comparator", "setting", "perspective"].forEach(function (k) { $("f-" + k).addEventListener("input", function () { state[k] = $("f-" + k).value; changed(true); }); });
     $("r-type").addEventListener("change", function () { state.rec.type = $("r-type").value; changed(); });

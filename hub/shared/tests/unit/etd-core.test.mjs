@@ -170,3 +170,14 @@ test('check() carries the NICE and GRADE prompts even before a recommendation is
   s.appraisal={scope:'yes',stake:'partly',indep:'no'}; assert.ok(E.check(s).some(c=>/Guideline self-check, to improve: .*Stakeholder involvement \(partly\).*Editorial independence \(no\)/.test(c.text)));
   s.thresholds='<b>x</b>'; assert.doesNotMatch(E.toHtml(s),/<b>x/); assert.match(E.toMarkdown(s),/no score/); assert.match(E.toMarkdown(s),/&lt;b&gt;x/);
 });
+test('panel check: voters without a declaration, declared interests without a management note',()=>{
+  const s=E.blank(); s.votes={Ann:{balance:'fi'},Bob:{balance:'fi'}}; s.coi=[{member:'Ann',status:'none'}];
+  assert.ok(E.panelCheck(s).some(c=>/No competing-interest declaration recorded for: Bob/.test(c.text)));
+  s.coi.push({member:'Bob',status:'has',detail:'Consulting for sponsor',managed:''});
+  assert.ok(E.panelCheck(s).some(c=>c.level==='warn'&&/Bob/.test(c.text))); s.coi[1].managed='Abstained on balance and cost-effectiveness';
+  assert.deepEqual(E.panelCheck(s),[]); assert.deepEqual(E.panelCheck(E.blank()),[]);
+});
+test('panel record is exported and escaped',()=>{
+  const s=E.blank(); s.coi=[{member:'<b>A</b>',status:'has',detail:'<i>x</i>|y',managed:'z'}]; s.comments=[{who:'W',about:'Equity',text:'<script>1</script>',date:'2026-12-31'}];
+  const h=E.toHtml(s); assert.doesNotMatch(h,/<b>A|<i>x|<script/); const m=E.toMarkdown(s); assert.doesNotMatch(m,/<b>|<script/); assert.match(m,/Comment log/); assert.match(m,/Competing interests/);
+});
