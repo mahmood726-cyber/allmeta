@@ -302,10 +302,13 @@
         "# 1e-5 with quadrature and 1e-3 with nAGQ = 1. The page's log-likelihood (" + f.logLik + ") is the",
         "# marginal one with constants; metafor's fit statistics use lme4's conditional deviance.", "");
       if (isRatio && f.nAGQ > 1 && f.model === "UM.RS") L.push("# Note: metafor resets nAGQ to 1 for UM.RS (lme4 cannot do more); the page used " + f.nAGQ + ".", "");
-      L.push("# The same model through meta:", "library(meta)");
-      if (isRatio) L.push('m <- metainc(x1, t1, x2, t2, data = dat, studlab = study, method = "GLMM", model.glmm = "' + f.model + '", level.ma = ' + f.level + ")");
-      else L.push('m <- metarate(events, time, data = dat, studlab = study, method = "GLMM", level.ma = ' + f.level + ")");
-      L.push("print(m)");
+      if (f.test === "t") L.push("# meta's GLMM functions (metarate / metainc) report z-based inference only, so the same-model comparison", "# is left out: it would contradict the t-based test selected on the page. rma.glmm above is the matching fit.");
+      else {
+          L.push("# The same model through meta:", "library(meta)");
+          if (isRatio) L.push('m <- metainc(x1, t1, x2, t2, data = dat, studlab = study, method = "GLMM", model.glmm = "' + f.model + '", level.ma = ' + f.level + ")");
+          else L.push('m <- metarate(events, time, data = dat, studlab = study, method = "GLMM", level.ma = ' + f.level + ")");
+          L.push("print(m)");
+      }
       return L.join("\n") + "\n";
     }
 
