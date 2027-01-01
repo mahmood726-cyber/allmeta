@@ -1,4 +1,5 @@
 source(file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])), "../lib.R"))
+library(metafor)
 library(pimeta)
 cat("pimeta", as.character(packageVersion("pimeta")), "\n")
 for (d in inp$datasets) {
