@@ -76,7 +76,8 @@ test('B17: Verify-in-R, the shared bus and the PET-PEESE/leave-one-out panel get
   await page.click('#plus-run');
   await expect(page.locator('#plus-k')).toContainText('k = ' + d.k_used);
   await expect(page.locator('#plus-status')).not.toContainText('Identity check FAILED');
-  await expect(page.locator('#plus-loo-body tr')).toHaveCount(d.k_used + 1);
+  // one row per study, the all-studies row and the caution row
+  await expect(page.locator('#plus-loo-body tr')).toHaveCount(d.k_used + 2);
 });
 
 test('B17: exclusion that leaves fewer than five studies refuses with the reason, never silently', async ({ page }) => {

@@ -15,8 +15,9 @@ test('one-click worked example: PET-PEESE, 13 omissions, identity with the main 
   await page.keyboard.press('Enter');
   await expect(page.locator('#plus-status')).toContainText('Leave-one-out complete: 13 omissions');
   await expect(page.locator('#format')).toHaveValue('binary');
-  await expect(page.locator('#plus-pp-body tr')).toHaveCount(3);
-  await expect(page.locator('#plus-loo-body tr')).toHaveCount(14);
+  // each table also has one row that says how to read it
+  await expect(page.locator('#plus-pp-body tr')).toHaveCount(4);
+  await expect(page.locator('#plus-loo-body tr')).toHaveCount(15);
   await expect(page.locator('#plus-loo-head th')).toHaveCount(18); // omitted + 16 quantities + flags
   await expect(page.locator('#plus-identity')).toHaveAttribute('data-plus-identity', 'match');
   await expect(page.locator('[data-plus-branch="full.conditional.branch"]')).toHaveCount(1);
@@ -35,7 +36,7 @@ test('one-click worked example: PET-PEESE, 13 omissions, identity with the main 
   const flagged = await page.locator('#plus-loo-body tr[data-flagged="true"]').count();
   expect(visible).toBe(flagged + 1);
   await page.keyboard.press('Space');
-  await expect(page.locator('#plus-loo-body tr:not([hidden])')).toHaveCount(14);
+  await expect(page.locator('#plus-loo-body tr:not([hidden])')).toHaveCount(15);
   const csv = await page.evaluate(() => AlmPubbiasPlusUI.csv());
   expect(csv.trim().split('\n')).toHaveLength(15);
   expect(csv.split('\n')[0]).toBe('omitted,egger_statistic,egger_p,egger_limit,peese_est,conditional_branch,begg_tau,begg_p,trimfill_k0,trimfill_side,trimfill_est,peters_statistic,peters_p,harbord_statistic,harbord_p,thompson_statistic,thompson_p,flags');
