@@ -192,6 +192,17 @@
 
   (function () {
     "use strict";
+    // A plot title is shortened (ellipsis; the full title stays as a <title> tooltip) so it fits the figure width.
+    let _ttlCtx;
+    function fitTitle(t, maxPx) {
+      t = String(t);
+      if (_ttlCtx === undefined) { try { _ttlCtx = document.createElement("canvas").getContext("2d"); } catch (e) { _ttlCtx = null; } }
+      const wid = q => { if (_ttlCtx) { _ttlCtx.font = "700 15px system-ui, sans-serif"; const w = _ttlCtx.measureText(q).width; if (isFinite(w)) return w; } return 9.5 * Array.from(q).length; };
+      if (wid(t) <= maxPx) return escapeXml(t);
+      const c = Array.from(t);
+      while (c.length > 1 && wid(c.join("") + "\u2026") > maxPx) c.pop();
+      return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
+    }
     const LS_KEY = "cumulative-subgroup-v1";
 
     const fields = { data:"f-data", view:"f-view", title:"f-title" };
@@ -692,7 +703,7 @@
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
       p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
-      if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
+      if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+fitTitle(state.title, W-24)+"</text>");
 
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
       const clip = userAxisSet();
@@ -769,7 +780,7 @@
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
       p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
-      if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
+      if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+fitTitle(state.title, W-24)+"</text>");
 
       const clip = userAxisSet();
       if (clip) { noteHidden(groups.concat(data.overall ? [data.overall] : []), xLo, xHi); p.push(clipDef(L, 0, plotW, H)); }
