@@ -123,6 +123,7 @@
         <span id="overall-sug" class="hint"></span>
       </div>
       <div style="margin-top:0.6rem"><button type="button" id="btn-json" class="primary">Download JSON</button>
+        <label>Import JSON <input type="file" id="file-import" accept=".json,application/json"></label>
         <button type="button" id="btn-example">Clear saved entries and show the example</button></div>
       <p class="hint" id="save-status" role="status" style="margin:0.4rem 0 0">Your entries are kept in this browser, on this device only.</p>
       <div class="note"><strong>Judgement, not a score.</strong> Low = result unlikely to be biased by missing evidence; High = likely biased; Some concerns = uncertainty precludes either. The suggestion here is a non-binding cue from the data panels and your responses; the reviewer decides per the ROB-ME guidance.</div>
@@ -294,6 +295,7 @@
 
     document.getElementById("btn-json").addEventListener("click", function () {
       var out = { _schema: "reporting-bias-v1", _savedAt: new Date().toISOString(),
+        fields: readFields(),
         denominator: window.__denom || null, outcomeSwitching: window.__outcomes || null,
         egger: window.__egger || null, signallingResponses: resp,
         suggestedOverall: suggestOverall(), overall: document.getElementById("overall").value || suggestOverall() };
@@ -308,22 +310,40 @@
     var KEY = "reporting-bias-v1";
     var FIELDS = ["n-ident", "n-incl", "n-miss", "o-proto", "o-pub", "eff", "overall"];
     var SAVED = "Your entries are kept in this browser, on this device only.";
+    function readFields() {
+      var fields = {};
+      FIELDS.forEach(function (id) { fields[id] = document.getElementById(id).value; });
+      return fields;
+    }
     function save() {
-      var rec = { fields: {}, resp: resp }, msg = SAVED;
-      FIELDS.forEach(function (id) { rec.fields[id] = document.getElementById(id).value; });
+      var rec = { fields: readFields(), resp: resp }, msg = SAVED;
       try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {
         msg = "Not saved: browser storage is unavailable or full. Use Download JSON to keep this work.";
       }
       document.getElementById("save-status").textContent = msg;
     }
     // Only known fields and answers are taken from the stored record.
-    function restore() {
-      var rec; try { rec = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; }
+    function restore(rec) {
+      if (!rec) { try { rec = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return; } }
       if (!rec || typeof rec !== "object") return;
-      var f = rec.fields || {}, a = rec.resp || {}, allowed = RESP.map(function (r) { return r[0]; });
+      var f = rec.fields || {}, a = rec.resp || rec.signallingResponses || {}, allowed = RESP.map(function (r) { return r[0]; });
+      resp = {};
       FIELDS.forEach(function (id) { if (typeof f[id] === "string") document.getElementById(id).value = f[id]; });
       ["w", "a"].forEach(function (p) { for (var i = 1; i <= 4; i++) if (allowed.indexOf(a[p + i]) >= 0) resp[p + i] = a[p + i]; });
     }
+    document.getElementById("file-import").addEventListener("change", function () {
+      var file = this.files[0]; if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var rec = JSON.parse(reader.result);
+          if (!rec || rec._schema !== KEY || !rec.fields || !FIELDS.every(function (id) { return typeof rec.fields[id] === "string"; })) throw new Error("Invalid format");
+          restore(rec); renderAll(); save();
+        } catch (e) { document.getElementById("save-status").textContent = "Could not import: this file does not contain the reporting-bias form fields."; }
+      };
+      reader.onerror = function () { document.getElementById("save-status").textContent = "Could not read this file."; };
+      reader.readAsText(file); this.value = "";
+    });
     document.querySelector("main").addEventListener("input", save);
     document.querySelector("main").addEventListener("change", save);
     document.getElementById("btn-example").addEventListener("click", function () {

@@ -6,22 +6,20 @@ Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/prospero-templater/
 
-<!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
-
 ## When to use
 
-- **Category:** PRISMA & Reporting
-- **Data shape:** standalone (no `ma-studies` bus integration).
-- **Purpose:** Fill the registration form.
+Fill the registration fields, update the preview, and copy or download a Markdown submission draft. This prepares text for registration; it does not submit it to PROSPERO.
 
-## Cite as
+## Saved work and exports
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
+The form keeps a draft in this browser's local storage and restores it on load. The page shows a message if storage is unavailable. Clear removes the entered fields. Markdown downloads include a local generation date and use a title-based, dated filename. This page does not write to a shared studies bus.
 
-## Reproducibility
+## Checks
 
-- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
-- For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
-- Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
+Offline Markdown export and file-workflow regression checks, from the repository root:
 
-<!-- ALM-AUTO-README-END -->
+```sh
+node --test hub/shared/tests/unit/r3d-file-workflows.test.mjs
+```
+
+These checks execute the page's JavaScript with a stub DOM; native clipboard and download behavior are not covered.

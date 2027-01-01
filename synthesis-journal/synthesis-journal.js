@@ -294,6 +294,17 @@
     document.getElementById("article").innerHTML = html;
   }
 
+  // A short content identifier, not a signature. Sort object keys so insertion order does not change it.
+  function contentId(data) {
+    function canonical(value) {
+      if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+      if (value && typeof value === 'object') return '{' + Object.keys(value).sort().filter(function (k) { return value[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ':' + canonical(value[k]); }).join(',') + '}';
+      return JSON.stringify(value);
+    }
+    var text = canonical(data), hash = 2166136261;
+    for (var i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
   function render() {
     var d = readBuses();
     if (!d.pooled) { renderUnpooled(d); return; }
@@ -314,7 +325,7 @@
 
     var html = "";
     html += '<div class="letterhead"><span class="wordmark">Synthēsis</span>'
-      + '<span class="issue-line">Living Evidence Synthesis<br>Article ID: ALM-' + (k ? ("k" + k) : "—") + ' · ' + (d.demo ? "DEMONSTRATION" : "Living dashboard") + '<br>DOI: not yet assigned</span></div>';
+      + '<span class="issue-line">Living Evidence Synthesis<br>Article ID: ALM-' + contentId(d) + ' · ' + (d.demo ? "DEMONSTRATION" : "Living dashboard") + '<br>DOI: not yet assigned</span></div>';
     html += '<p class="kicker">Systematic review &amp; meta-analysis</p>';
     html += '<h1 class="title">' + esc(d.title) + "</h1>";
     if (d.deck) html += '<p class="deck">' + esc(d.deck) + "</p>";
@@ -376,7 +387,7 @@
     if (d.demo) html += '<p class="integrity">Demonstration data — not a real synthesis. The “included studies” above are illustrative labels.</p>';
 
     // Open access + how to cite
-    var yearGuess = "2026";
+    var yearGuess = new Date().getFullYear();
     html += '<div class="howtocite"><h3>How to cite</h3><div class="cite">Ahmadmeta living evidence synthesis. <i>'
       + esc(d.title) + "</i>. Synthēsis (living dashboard), " + yearGuess + ". DOI: not yet assigned.</div></div>";
     html += '<div class="oa"><span>© ' + yearGuess + " · CC BY 4.0 (diamond open access). Figures and numbers traced to the synthesis data.</span>"
