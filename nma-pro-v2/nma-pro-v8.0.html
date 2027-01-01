@@ -2597,7 +2597,8 @@ designWeight(study,biasScale=0.35){
 const rob=String(study?.rob||'').trim().toLowerCase();
 const base=rob==='low'?0:rob==='some'?0.5:rob==='high'?1:0.35;
 const level=Math.max(0,Math.min(1,base));
-const scale=Math.max(0,Math.min(1,Number(biasScale)||0.35));
+const scale=typeof biasScale==='number'?biasScale:(typeof biasScale==='string'&&biasScale.trim()!==''?Number(biasScale):NaN);
+if(!Number.isFinite(scale)||scale<0||scale>1)throw new RangeError('Bias scale must be a finite number between 0 and 1');
 const penalty=scale*level;
 const precisionMultiplier=1+1.8*penalty;
 const shrink=1-0.35*penalty;
@@ -2659,7 +2660,7 @@ const meanAbsPScoreShift=rows.length?Stats.mean(rows.map(r=>Math.abs(r.pScoreShi
 const rho=this.spearman(baseMap,calMap);
 const counts=weightedStudies.reduce((acc,s)=>{const key=s.rob||'unknown';acc[key]=(acc[key]||0)+1;return acc},{});
 const agreementLevel=topChanged?'Low':meanAbsPScoreShift<0.04&&Number.isFinite(rho)&&rho>=0.95?'High':meanAbsPScoreShift<0.08?'Moderate':'Low';
-return{applicable:true,nStudies:weightedStudies.length,biasScale:Math.max(0,Math.min(1,Number(biasScale)||0.35)),tau2Base:Math.max(0,Number(baseline.tau2)||0),tau2Calibrated:Math.max(0,Number(calibrated.tau2)||0),topBase,topCalibrated,topChanged,spearmanRho:rho,meanAbsPScoreShift,agreementLevel,counts,rows,citation:'Heuristic risk-of-bias stress test (variance inflation 1 + 1.8 x penalty, shrinkage 1 - 0.35 x penalty; constants not from a published model, not crossnma bias adjustment)'}
+return{applicable:true,nStudies:weightedStudies.length,biasScale:Number(biasScale),tau2Base:Math.max(0,Number(baseline.tau2)||0),tau2Calibrated:Math.max(0,Number(calibrated.tau2)||0),topBase,topCalibrated,topChanged,spearmanRho:rho,meanAbsPScoreShift,agreementLevel,counts,rows,citation:'Heuristic risk-of-bias stress test (variance inflation 1 + 1.8 x penalty, shrinkage 1 - 0.35 x penalty; constants not from a published model, not crossnma bias adjustment)'}
 }
 };
 

@@ -501,6 +501,10 @@
   function pool(yi, vi, opts) {
     opts = opts || {};
     var method = opts.method || "PM";
+    var hasTau2 = Object.prototype.hasOwnProperty.call(opts, "tau2");
+    if (hasTau2 && (!Number.isFinite(opts.tau2) || opts.tau2 < 0)) {
+      throw new RangeError("tau2 override must be finite and non-negative");
+    }
     var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - level;
     // Q and I2 use fixed-effect weights even for a random-effects fit or a
     // tau2 override. Check their squared reductions before any estimator runs.
@@ -513,7 +517,7 @@
     }
     // 2026-11-05: FE fixes heterogeneity at zero even if the caller supplies a tau2 override.
     var t2 = method === "FE" ? 0
-           : (typeof opts.tau2 === "number" && opts.tau2 >= 0) ? opts.tau2
+           : hasTau2 ? opts.tau2
            : (_T[method] || tau2PM)(yi, vi);
     var ws = _wsums(yi, vi, t2), mu = ws.mu, sw = ws.sw;
     var se = Math.sqrt(1 / sw);
@@ -542,6 +546,10 @@
       ciLo: mu - crit * se, ciHi: mu + crit * se,
       Q: Q, I2: I2, method: method, knha: knha,
     };
+    if (k < 2 && (method !== "FE" || opts.knha)) {
+      out.note = "Fewer than two studies: " + (method !== "FE" && !hasTau2 ? method + " heterogeneity estimation not applied; tau2 set to zero. " : "") +
+        (opts.knha ? "HKSJ not applied. " : "") + "CI uses a normal approximation.";
+    }
     if (opts.pi && method !== "FE") {
       var pi = predictionInterval({ mu: mu, se: se, tau2: t2, k: k }, level);
       if (pi) { out.piLo = pi.lo; out.piHi = pi.hi; }
@@ -555,11 +563,12 @@
   // predict() default uses z which under-covers). Pass the model SE you report (plain RE
   // or HKSJ). Undefined for k < 2. Returns { lo, hi, t, sePred } or null.
   function predictionInterval(fit, level) {
+    if (!Number.isFinite(fit.tau2) || fit.tau2 < 0) throw new RangeError("Prediction interval tau2 must be finite and non-negative");
     // df defaults to k-1 (simple pool); pass fit.df = k-p for meta-regression residual df.
     var df = (typeof fit.df === "number") ? fit.df : (fit.k - 1);
     if (!(df >= 1)) return null;
     var alpha = 1 - (level || 0.95);
-    var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);
+    var sePred = Math.sqrt(fit.tau2 + fit.se * fit.se);
     var t = _qt(1 - alpha / 2, df);
     return { lo: fit.mu - t * sePred, hi: fit.mu + t * sePred, t: t, sePred: sePred };
   }
