@@ -1524,7 +1524,11 @@
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
       // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
-      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
+      else if (Object.keys(snap).length === 0) {
+        document.getElementById('src').value = '';
+        // run() returns before writing the address when fewer than 5 rows remain, so drop the cleared rows from it here.
+        if (window.alm && window.alm.urlState && window.alm.urlState.clear) window.alm.urlState.clear();
+      }
       // Undo / Clear all set #src programmatically (no event): tell its input listeners (the selection-model and
       // regtest panels) too.
       (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
