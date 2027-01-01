@@ -2504,6 +2504,9 @@
                                 <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Probability cost-effective</th><th>Mean net monetary benefit</th><th>EVPI per patient</th></tr></thead><tbody id="pm-ceac-rows"></tbody></table></div>
                                 <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
+                                <div id="pm-evppi-box" style="display:none;margin-top:12px;"><h5 style="margin:8px 0;">Value of information of the pooled effect alone (EVPPI)</h5>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>EVPI per patient</th><th>EVPPI of the pooled effect per patient</th><th>Share of the EVPI</th><th>Block estimator (cross-check)</th></tr></thead><tbody id="pm-evppi-rows"></tbody></table></div>
+                                    <p id="pm-evppi-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
@@ -4784,6 +4787,7 @@
     <script src="src/engine/pooledModel.js"></script>
     <script src="src/engine/pooledTree.js"></script>
     <script src="src/engine/pooledBudget.js"></script>
+    <script src="src/engine/pooledEvppi.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>

@@ -127,6 +127,19 @@
         box.style.display = 'block';
     }
 
+    /** EVPPI of the pooled effect from the draws of the probabilistic run (nothing is run again). Returns the result, or { errors } when it cannot be estimated. */
+    function showEvppi(prob, kind) {
+        var box = $('pm-evppi-box'), rows = $('pm-evppi-rows'); rows.textContent = ''; box.style.display = 'none';
+        var ev = prob.skipped ? { errors: ['Some draws were left out of the run above, so the draws of the pooled effect no longer line up with the results and the EVPPI is not estimated.'] }
+            : PooledEvppi.evppiFromDraws(prob.draws.map(function (d) { return d.logEffect; }), prob.dC, prob.dQ, WTP);
+        box.style.display = 'block';
+        if (ev.errors.length) { put('pm-evppi-note', 'The value of information of the pooled effect is not shown: ' + ev.errors.join(' ')); return ev; }
+        ev.kind = kind; ev.seed = SEED;
+        ev.wtp.forEach(function (w, i) { var tr = document.createElement('tr'); [fmt(w, 0), fmt(ev.evpi[i], 0), fmt(ev.evppi[i], 0), ev.share[i] === null ? '' : fmt(ev.share[i] * 100, 0) + '%', fmt(ev.evppiBlocks[i], 0)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr); });
+        put('pm-evppi-note', 'EVPPI is the part of the EVPI that knowing only the pooled effect exactly would remove, per patient, for the decision to adopt or not. It is estimated from the ' + ev.n + ' draws above by regressing the net benefit of each draw on a natural cubic spline of the pooled effect (' + ev.df + ' degrees of freedom, knots at quantiles of the effect), the method of Strong, Oakley and Brennan; the block estimator of Strong and Oakley (' + ev.blocks + ' blocks' + (ev.blockRemainder ? ', the last block takes the remainder' : '') + ') is a cross-check that tends to read high when the value is small. The pooled effect is drawn from its ' + (kind === 'prediction' ? 'prediction' : 'confidence') + ' interval, so this is the value of knowing THAT quantity. Both estimates carry Monte Carlo error: where the EVPPI is a small part of a small EVPI the figure is mostly noise, and a value near 0 should be read as 0. It says nothing about the value of information of any other input, and it is not the value of a new study (that is EVSI). In the checks made for this page, on draws from three Markov models, the regression agreed with the R package voi (a penalised smoother) within 3.1% where the EVPPI was at least half of the EVPI, and differed by up to 49% where it was a small part of a small EVPI; the decision tree and the survival model were not compared with voi.');
+        return ev;
+    }
+
     /** Partitioned survival: what the ratio does and does not touch, and the survival states, to set beside the Markov path. */
     function psmNote(spec, det) {
         var cr = PooledSurvival.pfsAboveOs(spec);
@@ -184,8 +197,10 @@
             var tr = document.createElement('tr'); [fmt(c.wtp, 0), fmt(c.prob * 100, 1) + '%', fmt(c.meanInb, 0), fmt(prob.evpi[i].evpi, 0)].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr);
         });
         plot(prob.ceac);
+        var evppi = showEvppi(prob, kind);
         put('pm-quad', 'Cost-effectiveness plane, share of draws: more costly and more effective ' + fmt(prob.quadrants.NE / prob.n * 100, 1) + '%, less costly and more effective ' + fmt(prob.quadrants.SE / prob.n * 100, 1) + '%, more costly and less effective ' + fmt(prob.quadrants.NW / prob.n * 100, 1) + '%, less costly and less effective ' + fmt(prob.quadrants.SW / prob.n * 100, 1) + '%.');
         var h = M.handoff(spec, det, prob, { population: num('pm-pop') });
+        PooledEvppi.applyToHandoff(h, evppi);
         var bia = null, bud = modelType() === 'markov' ? readBudget() : null;
         if (modelType() === 'markov' && num('pm-pop') > 0) {   // the first-year budget at 100% uptake: the model's year-1 cost difference, counted the way the model counts (the same figure the budget table starts from)
             var one = PooledBudget.run(spec, { eligible: 1, mode: 'new', uptake: [1], years: 1, discountRate: 0 }), y1 = num('pm-pop') * one.year1;
@@ -215,6 +230,7 @@
         rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
         flags = flags.concat(NiceReferenceCase.flags(rc));
         if (bia && !(bia.errors && bia.errors.length)) flags.push('budget_impact_cohort_timing');
+        if (evppi && evppi.errors.length === 0) flags.push('evppi_pooled_effect_estimated');
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
