@@ -8,7 +8,10 @@
       "equivalent": 0,
       "cosmetic": 0,
       "testsAdded": 7,
-      "gapsClosed": 12
+      "gapsClosed": 12,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 18,
+      "realGaps": 12
     },
     {
       "page": "multi-outcome-nma",
@@ -18,7 +21,10 @@
       "equivalent": 2,
       "cosmetic": 0,
       "testsAdded": 2,
-      "gapsClosed": 2
+      "gapsClosed": 2,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 26,
+      "realGaps": 2
     },
     {
       "page": "cross-network",
@@ -28,7 +34,10 @@
       "equivalent": 0,
       "cosmetic": 0,
       "testsAdded": 0,
-      "gapsClosed": 0
+      "gapsClosed": 0,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 30,
+      "realGaps": 0
     },
     {
       "page": "living-rob-pool",
@@ -38,7 +47,10 @@
       "equivalent": 0,
       "cosmetic": 0,
       "testsAdded": 0,
-      "gapsClosed": 0
+      "gapsClosed": 0,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 30,
+      "realGaps": 0
     },
     {
       "page": "everything-model",
@@ -48,7 +60,10 @@
       "equivalent": 2,
       "cosmetic": 5,
       "testsAdded": 0,
-      "gapsClosed": 0
+      "gapsClosed": 0,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 23,
+      "realGaps": 0
     },
     {
       "page": "cross-design",
@@ -58,7 +73,10 @@
       "equivalent": 0,
       "cosmetic": 0,
       "testsAdded": 1,
-      "gapsClosed": 1
+      "gapsClosed": 1,
+      "caughtByOlderPython": 0,
+      "killedBeforeCombined": 29,
+      "realGaps": 1
     }
   ],
   "totals": {
@@ -67,6 +85,10 @@
     "killedAfter": 171,
     "equivalent": 4,
     "cosmetic": 5,
-    "testsAdded": 10
+    "testsAdded": 10,
+    "gapsClosed": 15,
+    "caughtByOlderPython": 0,
+    "killedBeforeCombined": 156,
+    "realGaps": 15
   }
 }

@@ -72,6 +72,7 @@
     .file-input-hidden { display:none; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/input-guard.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -191,6 +192,7 @@
     const COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     const NUM_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies=[], warnings=[];
       const lines = String(text||"").split(/\r?\n/);
       const numLike = t => /^[+\-\u2212.]?\d/.test(t);
@@ -735,5 +737,6 @@
   });
 })();
 </script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

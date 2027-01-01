@@ -137,8 +137,10 @@ test('equal event counts and two studies in the HTA pooling engine', () => {
   const st = X.map((x, i) => ({ study: 'S' + i, effect: Math.log(N2[i] / N1[i]), se: Math.sqrt(2 / x) }));
   const r = new MetaAnalysisMethods().calculatePooledEffect(st, { method: 'DL' });
   near(r.heterogeneity.tauSquared, 1.48372375929967, 'tau2');
-  near(r.random.ci_lower, -1.29391278184943, 'lower');
-  near(r.random.ci_upper, 1.19712251591566, 'upper');
+  // Fewer than 10 studies: the engine now uses Hartung-Knapp with a variance factor of at least 1 (base R: factor
+  // 0.874 raised to 1, so estimate -/+ qt(.975, 3) / sqrt(sum(w))).
+  near(r.random.ci_lower, -2.07077568236361, 'lower');
+  near(r.random.ci_upper, 1.97398541642984, 'upper');
   const two = new MetaAnalysisMethods().calculatePooledEffect(st.slice(0, 2), { method: 'DL' });
   assert.equal(two.heterogeneity.predictionInterval, null, 'no prediction interval, rather than a point at the boundary');
 });

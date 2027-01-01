@@ -1,0 +1,6 @@
+{
+  "exact-rare-events/M07": {
+    "classification": "equivalent",
+    "reason": "The extra convolution cell is initialized to zero and lies beyond all reachable index sums. Subsequent convolutions skip zero input cells and only append further trailing zeros. Mean/variance sums gain zero terms; retilting explicitly leaves zero masses zero, including the 0-times-Infinity guard. F.min, F.max and the observed-count index are unchanged, and the zero tail cannot alter below/at/above mass or any returned fit/CDF field for finite valid inputs. Differential evidence checks every returned field exactly over 320 OR/RR fits (80 artificial sets, k=1..5, two confidence levels) and 1600 CDF evaluations, with zero differences. Allocation/time costs are outside the numerical contract; finite probes support rather than replace the source argument."
+  }
+}

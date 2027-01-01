@@ -34625,6 +34625,7 @@ function parseDelimited(text, delimiter) {
  if (dup.length) throw new Error('duplicate column name' + (dup.length > 1 ? 's ' : ' ') + dup.map(h => JSON.stringify(h)).join(', ') + ' in the header (line ' + hLine + '): a later column would overwrite the earlier one. Give each column its own name and load the file again.');
  const numRe = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
  const decComma = /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/;
+ const thousandsLike = /^[+-]?[1-9]\d{0,2},\d{3}$/;
  const commaCols = new Set();
  const data = [];
  const K = headers.length;
@@ -34647,17 +34648,20 @@ function parseDelimited(text, delimiter) {
    const h = headers[j];
    const val = rec[j].v.trim();
    const num = val.indexOf('−') >= 0 ? val.replace(/−/g, '-') : val;   // U+2212 MINUS SIGN is a minus
-   if (numRe.test(num)) row[h] = Number(num);
+   const identifier = /^(study|trial|patient|participant|subject|id|label|name)([ _-]?(id|label|name))?$/i.test(h);
+   if (identifier) row[h] = val;   // its spelling (3.10, 007) is kept; blanks around it are not part of the name
+   else if (numRe.test(num)) row[h] = Number(num);
    else if (decComma.test(num)) {
-    // Decimal comma: unambiguous when the comma is not the delimiter (semicolon/tab files); in a comma file
-    // "11,148881" could be a thousands separator, so it stays text and the user is told.
-    if (delimiter !== ',') row[h] = Number(num.replace(',', '.'));
+    // "1,234" is a decimal comma in a semicolon file (that is why the file uses semicolons), but may be a thousands separator in a
+    // tab file. There it stays text, unless another cell of the column can only be a decimal comma ("0,125", "12,5").
+    const ambiguous = delimiter === '\t' && thousandsLike.test(num) && !records.slice(1).some(o => o[j] && decComma.test(o[j].v.trim()) && !thousandsLike.test(o[j].v.trim()));
+    if (delimiter !== ',' && !ambiguous) row[h] = Number(num.replace(',', '.'));
     else { row[h] = val; commaCols.add(h); }
    } else row[h] = val;
   }
   data.push(row);
  }
- if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold values with a decimal comma in a comma-delimited file; they were kept as text, not read as numbers. Save the file with a semicolon delimiter, or with decimal points.');
+ if (commaCols.size) warnings.push('Column(s) ' + [...commaCols].join(', ') + ' hold ambiguous comma numbers (decimal comma or thousands separators); they were kept as text, not read as numbers. Use decimal points and remove thousands separators before loading again.');
  return { headers, data, delimiter, warnings };
 }
 
@@ -37154,6 +37158,8 @@ function ipdMainInputIssues(rows, cfg) {
   }
  });
  if (cfg.outcomeType === 'survival' && !cfg.timeVar) issues.push('choose the time column');
+ // This app reads 1 as the event. A column named like a censoring flag usually holds 1 for 'censored', which would reverse every event and censoring.
+ if (cfg.outcomeType === 'survival' && cfg.eventVar && /cens/i.test(String(cfg.eventVar)) && !/event|status|death|dead|fail/i.test(String(cfg.eventVar))) issues.push('the event column "' + cfg.eventVar + '" is named like a censoring flag. This app reads 1 as the event and 0 as censored; if 1 means censored here, recode the column (event = 1 - ' + cfg.eventVar + ') before importing');
  return issues.length > 8 ? issues.slice(0, 8).concat('and ' + (issues.length - 8) + ' more rows') : issues;
 }
 

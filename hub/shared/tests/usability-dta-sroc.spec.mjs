@@ -253,7 +253,10 @@ test('native headers, comments, blank lines, tab separators and quoted labels re
   await headlines(page);
   await page.locator('#f-data').fill(HEADER + GOOD.replaceAll(',', '\t'));
   result = await current(page);
-  expect(withoutTimestamp(result)).toEqual(withoutTimestamp(baseline));
+  // The numbers and rows are identical; only the note differs (a heading row names the columns, the example has none).
+  const sameNumbers = (r) => ({ ...withoutTimestamp(r), warnings: [] });
+  expect(sameNumbers(result)).toEqual(sameNumbers(baseline));
+  expect(result.warnings.join(' ')).toMatch(/Counts were read by heading/);
 });
 
 test('CSV preserves quoted labels and accepted integer-valued numeric notation', async ({ page }) => {

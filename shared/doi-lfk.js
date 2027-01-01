@@ -41,6 +41,7 @@
   // when there are too many orders to try them all), so a page can say so.
   function lfk(TE, seTE) {
     var res = _lfk(TE, seTE);
+    if (res.lfk === null) return res;
     var tied = false, seen = {};
     for (var q = 0; q < TE.length; q++) { var key = String(TE[q]); if (seen[key] !== undefined && seen[key] !== seTE[q]) tied = true; if (seen[key] === undefined) seen[key] = seTE[q]; }
     if (tied) {
@@ -79,6 +80,10 @@
 
   function _lfk(TE, seTE) {
     var K = TE.length;
+    var unavailable = { lfk: null, interpretation: "not estimable", points: [], TEj: null };
+    if (K < 3 || seTE.length !== K ||
+        TE.some(function (t) { return !Number.isFinite(t); }) ||
+        seTE.some(function (s) { return !Number.isFinite(s) || s <= 0; })) return unavailable;
     var ord = TE.map(function (_, i) { return i; }).sort(function (a, b) { return TE[a] - TE[b]; });
     var te = ord.map(function (i) { return TE[i]; }), se = ord.map(function (i) { return seTE[i]; });
     var varTE = se.map(function (s) { return s * s; });
@@ -108,6 +113,7 @@
     var slope = (zmax - zmin) / dteSpread;
     var s = 0; for (var k = 0; k < K; k++) s += z[k] + slope * (te[k] - TEj);
     var index = 5 / (2 * K) * s;
+    if (!Number.isFinite(index)) return unavailable;
     var ax = Math.abs(index);
     var interp = ax <= 1 ? "no asymmetry" : ax <= 2 ? "minor asymmetry" : "major asymmetry";
     var points = te.map(function (t, i) { return { te: t, z: z[i], absz: Math.abs(z[i]) }; });
