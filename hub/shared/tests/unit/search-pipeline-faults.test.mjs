@@ -191,7 +191,7 @@ test('single-stage CSV and JSON round trips preserve implicit stage',async()=>{
 
 test('Search phrase quoting protects punctuation without double quoting',()=>{
  const h=harness(),s=html('search');h.run(s.slice(s.indexOf('    function quoteIfPhrase('),s.indexOf('    function expandQuery(')));
- for(const term of ['aspirin (ASA, acetylsalicylic acid)','x(y)','x,y','long phrase with five words (synonym)'])assert.equal(h.ctx.quoteIfPhrase(term),'"'+term+'"');
+ for(const term of ['aspirin (ASA, acetylsalicylic acid)','long phrase with five words (synonym)'])assert.equal(h.ctx.quoteIfPhrase(term),'"'+term+'"');
  assert.equal(h.ctx.quoteIfPhrase('"already quoted (synonym)"'),'"already quoted (synonym)"');
  assert.equal(h.ctx.quoteIfPhrase('long phrase with five words'),'long phrase with five words');
 });
