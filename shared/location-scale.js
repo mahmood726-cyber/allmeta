@@ -239,8 +239,9 @@
     var zeroTau2 = 0; for (i = 0; i < k; i++) if (!(tau2[i] > 1e-10 * vi[i])) zeroTau2++;
     // A tiny tau2 alone is not the boundary: a steep but finite slope gives tau2 near 0 at large x with a proper maximum
     // (dat.raudenbush1985 on weeks: alpha -1.92, -1.68, SEs 1.46, 1.42, as metafor). It is the boundary only when alpha also
-    // has no usable standard error (not a number, or above 1000 on the log scale: the likelihood is flat in that direction).
-    var noSE = !alphaSE || alphaSE.some(function (s2) { return !(isFinite(s2) && s2 > 0 && s2 < 1000); });
+    // has no usable standard error (not a number, or above 1000: the likelihood is flat in that direction). Judged on the standardised
+    // moderators, so that the answer is the same whether x is typed in weeks, days or thousands.
+    var noSE = !HsInv || HsInv.some(function (row, jj) { return !(isFinite(row[jj]) && row[jj] > 0 && row[jj] < 1e6); });
     return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q,
       zeroTau2: zeroTau2, boundary: zeroTau2 > 0 && noSE };
   }

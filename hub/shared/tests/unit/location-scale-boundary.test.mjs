@@ -47,3 +47,11 @@ test('a steep but finite slope is not the boundary (dat.raudenbush1985 on weeks:
   const e = cs.find(x => x.id === 'simulated 21'), Xe = e.x.map(a => [1, a]);
   assert.equal(LS.fit(e.y, e.v, Xe, Xe).boundary, true);
 });
+
+test('the boundary verdict does not depend on the unit of the moderator', () => {
+  const ref = JSON.parse(readFileSync(path.join(root, 'validation/location-scale-lrt/reference.json'), 'utf8')).cases;
+  for (const [id, edge] of [['dat.raudenbush1985 weeks', false], ['simulated 21', true], ['varying_scale', false]]) {
+    const c = ref.find(x => x.id === id);
+    for (const m of [1e-4, 1e-3, 1, 1000]) { const Xm = c.x.map(a => [1, a * m]); assert.equal(LS.fit(c.y, c.v, Xm, Xm).boundary, edge, id + ' x ' + m); }
+  }
+});
