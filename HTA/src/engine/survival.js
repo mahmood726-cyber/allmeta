@@ -467,43 +467,63 @@ class SurvivalAnalysisEngine {
      * Apply hazard ratio to a fitted distribution
      */
     applyHazardRatio(fittedDist, hr, options = {}) {
-        const {
-            waning = null,  // {startTime, endTime, pattern: 'linear'|'exponential'}
-            maxTime = 100
-        } = options;
-
+        const { waning = null } = options; // {startTime, endTime, pattern: 'linear'|'exponential'}
+        if (waning && (!Number.isFinite(hr) || hr <= 0 ||
+            !Number.isFinite(waning.startTime) || waning.startTime < 0 ||
+            !Number.isFinite(waning.endTime) || waning.endTime <= waning.startTime ||
+            ![undefined, 'linear', 'exponential'].includes(waning.pattern))) {
+            throw new Error('Invalid waning schedule or hazard ratio');
+        }
+        const hrAt = (t) => {
+            if (!waning || t <= waning.startTime) return hr;
+            const p = Math.min(1, (t - waning.startTime) / (waning.endTime - waning.startTime));
+            return waning.pattern === 'exponential' ? 1 + (hr - 1) * Math.exp(-3 * p) : hr + (1 - hr) * p;
+        };
+        const baseH = (t) => {
+            const h = fittedDist.cumHazard ? fittedDist.cumHazard(t) : -Math.log(fittedDist.survival(t));
+            if (!Number.isFinite(h) || h < 0) throw new Error('Cannot evaluate baseline cumulative hazard for waning');
+            return h;
+        };
+        const cumHazard = (t) => {
+            if (t <= 0) return 0;
+            const ht = baseH(t);
+            if (!waning || t <= waning.startTime || hr === 1) return hr * ht;
+            const duration = waning.endTime - waning.startTime;
+            const end = Math.min(t, waning.endTime), width = end - waning.startTime;
+            // Integrate HR dH0 by parts, so even an infinite h0(0) is safe.
+            // Choose the equivalent form with nonnegative terms for either HR direction.
+            // u=start+width*x^2 also smooths the cumulative hazard at time zero.
+            const f = (x) => {
+                if (x === 0) return 0;
+                const u = waning.startTime + width * x * x;
+                const derivative = (1 - hr) / duration * (waning.pattern === 'exponential'
+                    ? 3 * Math.exp(-3 * (u - waning.startTime) / duration) : 1);
+                const hu = baseH(u);
+                if (hu > ht) throw new Error('Baseline cumulative hazard must not decrease');
+                return (hr < 1 ? derivative * (ht - hu) : -derivative * hu) * 2 * width * x;
+            };
+            const simpson = (a, b, fa, fm, fb) => (b - a) * (fa + 4 * fm + fb) / 6;
+            const integrate = (a, b, fa, fm, fb, whole, tol, depth) => {
+                const m = (a + b) / 2, fl = f((a + m) / 2), fr = f((m + b) / 2);
+                const left = simpson(a, m, fa, fl, fm), right = simpson(m, b, fm, fr, fb);
+                const delta = left + right - whole;
+                if (Math.abs(delta) <= 15 * tol) return left + right + delta / 15;
+                if (depth === 0) throw new Error('Waning cumulative hazard integration did not converge');
+                return integrate(a, m, fa, fl, fm, left, tol / 2, depth - 1) +
+                    integrate(m, b, fm, fr, fb, right, tol / 2, depth - 1);
+            };
+            const a = 0, b = 1;
+            const fa = f(a), fm = f((a + b) / 2), fb = f(b);
+            const integral = integrate(a, b, fa, fm, fb, simpson(a, b, fa, fm, fb), 1e-9, 30);
+            const h = (hr < 1 ? hr : hrAt(t)) * ht + integral;
+            if (!Number.isFinite(h) || h < 0) throw new Error('Cannot evaluate waning cumulative hazard');
+            return h;
+        };
         return {
-            survival: (t) => {
-                const baseS = fittedDist.survival(t);
-                let effectiveHR = hr;
-
-                if (waning && t > waning.startTime) {
-                    const waningProgress = Math.min(1, (t - waning.startTime) / (waning.endTime - waning.startTime));
-                    if (waning.pattern === 'exponential') {
-                        effectiveHR = 1 + (hr - 1) * Math.exp(-3 * waningProgress);
-                    } else {
-                        effectiveHR = hr + (1 - hr) * waningProgress;
-                    }
-                }
-
-                // S_treatment(t) = S_control(t)^HR
-                return Math.pow(baseS, effectiveHR);
-            },
-            hazard: (t) => {
-                const baseH = fittedDist.hazard(t);
-                let effectiveHR = hr;
-
-                if (waning && t > waning.startTime) {
-                    const waningProgress = Math.min(1, (t - waning.startTime) / (waning.endTime - waning.startTime));
-                    if (waning.pattern === 'exponential') {
-                        effectiveHR = 1 + (hr - 1) * Math.exp(-3 * waningProgress);
-                    } else {
-                        effectiveHR = hr + (1 - hr) * waningProgress;
-                    }
-                }
-
-                return baseH * effectiveHR;
-            },
+            survival: (t) => !waning || t <= waning.startTime || hr === 1
+                ? Math.pow(fittedDist.survival(t), hr) : Math.exp(-cumHazard(t)),
+            hazard: (t) => fittedDist.hazard(t) * hrAt(t),
+            cumHazard,
             hr,
             waning,
             baseDistribution: fittedDist
@@ -1052,7 +1072,7 @@ class GompertzDistribution {
 
     survival(t) {
         if (t <= 0) return 1;
-        return Math.exp(-(this.b / this.a) * (Math.exp(this.a * t) - 1));
+        return Math.exp(-this.cumHazard(t));
     }
 
     hazard(t) {
@@ -1060,7 +1080,7 @@ class GompertzDistribution {
     }
 
     cumHazard(t) {
-        return (this.b / this.a) * (Math.exp(this.a * t) - 1);
+        return this.a === 0 ? this.b * t : this.b * (Math.expm1(this.a * t) / this.a);
     }
 
     density(t) {
@@ -1099,7 +1119,8 @@ class GompertzDistribution {
             if (e.events > 0) {
                 ll += e.events * (Math.log(b) + a * e.time);
             }
-            ll -= (e.events + e.censored) * (b / a) * (Math.exp(a * e.time) - 1);
+            const H = a === 0 ? b * e.time : b * (Math.expm1(a * e.time) / a);
+            ll -= (e.events + e.censored) * H;
         }
         return ll;
     }

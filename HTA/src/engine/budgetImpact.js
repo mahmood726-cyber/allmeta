@@ -153,7 +153,11 @@ function validateConfig(config) {
         if (!tx || typeof tx !== 'object') {
             errors.push(`${txKey} must be provided as an object`);
         } else {
-            for (const costKey of ['drugCost', 'adminCost', 'monitoringCost', 'aeCost']) {
+            const costKeys = ['drugCost', 'adminCost', 'monitoringCost', 'aeCost'];
+            for (const key of Object.keys(tx)) {
+                if (!costKeys.includes(key)) errors.push(`Unknown cost key: ${txKey}.${key}`);
+            }
+            for (const costKey of costKeys) {
                 const val = tx[costKey];
                 if (val != null && (!Number.isFinite(val) || val < 0)) {
                     errors.push(`${txKey}.${costKey} must be a non-negative number`);
@@ -288,8 +292,8 @@ class BudgetImpactEngine {
                 throw new Error(`BIA numerical overflow in cumulative totals through year ${year}`);
             }
 
-            if (discountedIncremental > peakBudget) {
-                peakBudget = discountedIncremental;
+            if (incremental > peakBudget) {
+                peakBudget = incremental;
                 peakYear = year;
             }
         }

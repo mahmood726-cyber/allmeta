@@ -1,4 +1,4 @@
-// registry-survival: run the page (its vendored RIPD engine + its own inline summary code) on three trials, write the
+// registry-survival: run the page (its shared RIPD engine + its own inline summary code) on three trials, write the
 // reconstructed pseudo-IPD it produced and the numbers its "Survival summary" panel shows (median, RMST, RMST difference).
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..', '..'), out = path.join(__dirname, 'ou
 const { makePage } = require('./page_dom.cjs');
 const fx = JSON.parse(fs.readFileSync(path.join(root, 'km-reconstructor', 'tests', 'fixtures', 'b5-two-arm.json'), 'utf8')).pairs.find(p => p.id === 'radiation');
 // (1) the page's own Tier A example, (2) the engine test's Tier A trial, (3) the published radiotherapy curve of IPDfromKM, as registry-style anchors
-const base = makePage(root, 'registry-survival', /registry-ipd/);
+const base = makePage(root, 'registry-survival', /registry-ipd|survival-reconstruction/);
 const exA = base.ctx.RIPD_EXAMPLES.tierA.trial || base.ctx.RIPD_EXAMPLES.tierA;
 const testA = (0, eval)("(" + "{nct_id:'A',time_unit:'months',arms:[" +
   "{arm_id:'e',label:'Drug',role:'experimental',N:200,total_events:131,follow_up_max:24,km_points:[{t:0,S:1},{t:4,S:0.905},{t:8,S:0.81},{t:12,S:0.69},{t:16,S:0.59},{t:20,S:0.505}],number_at_risk:[{t:0,n:200},{t:8,n:150},{t:16,n:95},{t:24,n:40}]}," +
@@ -21,7 +21,7 @@ const rad = { nct_id: 'RADIATION-IPDfromKM', arms: [
 const cases = { page_example_tierA: exA, engine_test_tierA: testA, radiation_curve_as_anchors: rad };
 const res = {}, ipdRows = [];
 for (const [name, trial] of Object.entries(cases)) {
-  const pg = makePage(root, 'registry-survival', /registry-ipd|toast/);
+  const pg = makePage(root, 'registry-survival', /registry-ipd|survival-reconstruction|toast/);
   pg.els['f-trial'].value = JSON.stringify(trial);
   pg.els['btn-run'].fire('click');
   const shown = pg.els['surv-summary'].innerHTML;

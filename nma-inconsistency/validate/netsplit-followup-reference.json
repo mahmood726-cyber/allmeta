@@ -1,0 +1,184 @@
+{
+  "generated_date": "2026-12-29",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "netmeta": "3.6.1",
+    "meta": "8.5.0",
+    "jsonlite": "2.0.0"
+  },
+  "calls": ["netmeta::netmeta(TE=d$te, seTE=d$se, treat1=d$A, treat2=d$B, studlab=d$study, sm=\"MD\", common=TRUE, random=FALSE, reference.group=\"A\")", "netmeta::netsplit(fit, method=\"Back-calculation\", tol.direct=0, common=TRUE, random=FALSE)"],
+  "scope": "Four synthetic independent two-arm networks; FE node splits only; signed effects normalized to lexical A vs B order.",
+  "absolute_tolerance": 1e-06,
+  "inputs": [
+    {
+      "id": "consistent-triangle",
+      "csv": "A,B,0.2,0.2,s1\nB,C,0.3,0.3,s2\nA,C,0.5,0.25,s3"
+    },
+    {
+      "id": "reversed-replicates",
+      "csv": "B,A,-0.2,0.1,s1\nA,B,0.4,0.2,s2\nC,B,-0.3,0.15,s3\nB,C,0.1,0.25,s4\nC,A,-0.9,0.3,s5\nA,C,0.7,0.2,s6"
+    },
+    {
+      "id": "weak-indirect",
+      "csv": "A,B,0.2,0.1,s1\nB,C,0.3,20,s2\nA,C,0.8,20,s3"
+    },
+    {
+      "id": "bridge-not-split",
+      "csv": "A,B,0.2,0.2,s1\nB,C,-0.3,0.3,s2\nA,C,0.5,0.25,s3\nC,D,-0.4,0.2,s4"
+    }
+  ],
+  "cases": [
+    {
+      "id": "consistent-triangle",
+      "splits": [
+        {
+          "comparison": "A vs B",
+          "direct": 0.2,
+          "directSE": 0.2,
+          "indirect": 0.2,
+          "indirectSE": 0.390512483795333,
+          "difference": 1.38777878078145e-16,
+          "differenceSE": 0.438748219369606,
+          "z": 3.16304139712614e-16,
+          "p": 1
+        },
+        {
+          "comparison": "A vs C",
+          "direct": 0.5,
+          "directSE": 0.25,
+          "indirect": 0.499999999999999,
+          "indirectSE": 0.360555127546399,
+          "difference": 8.32667268468867e-16,
+          "differenceSE": 0.438748219369606,
+          "z": 1.89782483827569e-15,
+          "p": 0.999999999999998
+        },
+        {
+          "comparison": "B vs C",
+          "direct": 0.3,
+          "directSE": 0.3,
+          "indirect": 0.299999999999999,
+          "indirectSE": 0.320156211871643,
+          "difference": 6.10622663543836e-16,
+          "differenceSE": 0.438748219369606,
+          "z": 1.3917382147355e-15,
+          "p": 0.999999999999999
+        }
+      ]
+    },
+    {
+      "id": "reversed-replicates",
+      "splits": [
+        {
+          "comparison": "A vs B",
+          "direct": 0.24,
+          "directSE": 0.0894427190999916,
+          "indirect": 0.514479638009043,
+          "indirectSE": 0.210324571411346,
+          "difference": -0.274479638009043,
+          "differenceSE": 0.228552893964103,
+          "z": -1.20094579967188,
+          "p": 0.229772226653059
+        },
+        {
+          "comparison": "A vs C",
+          "direct": 0.761538461538461,
+          "directSE": 0.166410058867569,
+          "indirect": 0.487058823529407,
+          "indirectSE": 0.156665623692815,
+          "difference": 0.274479638009055,
+          "differenceSE": 0.228552893964103,
+          "z": 1.20094579967194,
+          "p": 0.229772226653039
+        },
+        {
+          "comparison": "B vs C",
+          "direct": 0.247058823529412,
+          "directSE": 0.128623938856882,
+          "indirect": 0.521538461538456,
+          "indirectSE": 0.188924079175492,
+          "difference": -0.274479638009045,
+          "differenceSE": 0.228552893964103,
+          "z": -1.20094579967189,
+          "p": 0.229772226653055
+        }
+      ]
+    },
+    {
+      "id": "weak-indirect",
+      "splits": [
+        {
+          "comparison": "A vs B",
+          "direct": 0.2,
+          "directSE": 0.1,
+          "indirect": 0.500000009812274,
+          "indirectSE": 28.2842712473313,
+          "difference": -0.300000009812274,
+          "differenceSE": 28.2844480234741,
+          "z": -0.010606535774122,
+          "p": 0.991537367534908
+        },
+        {
+          "comparison": "A vs C",
+          "direct": 0.8,
+          "directSE": 20,
+          "indirect": 0.499999999999997,
+          "indirectSE": 20.0002499984364,
+          "difference": 0.300000000000003,
+          "differenceSE": 28.284448023604,
+          "z": 0.0106065354271594,
+          "p": 0.991537367811729
+        },
+        {
+          "comparison": "B vs C",
+          "direct": 0.3,
+          "directSE": 20,
+          "indirect": 0.599999999999752,
+          "indirectSE": 20.0002499984364,
+          "difference": -0.299999999999752,
+          "differenceSE": 28.284448023604,
+          "z": -0.0106065354271505,
+          "p": 0.991537367811736
+        }
+      ]
+    },
+    {
+      "id": "bridge-not-split",
+      "splits": [
+        {
+          "comparison": "A vs B",
+          "direct": 0.2,
+          "directSE": 0.2,
+          "indirect": 0.799999999999998,
+          "indirectSE": 0.390512483795332,
+          "difference": -0.599999999999998,
+          "differenceSE": 0.438748219369605,
+          "z": -1.36752691751565,
+          "p": 0.171460206064328
+        },
+        {
+          "comparison": "A vs C",
+          "direct": 0.5,
+          "directSE": 0.25,
+          "indirect": -0.0999999999999955,
+          "indirectSE": 0.360555127546399,
+          "difference": 0.599999999999995,
+          "differenceSE": 0.438748219369606,
+          "z": 1.36752691751565,
+          "p": 0.17146020606433
+        },
+        {
+          "comparison": "B vs C",
+          "direct": -0.3,
+          "directSE": 0.3,
+          "indirect": 0.300000000000004,
+          "indirectSE": 0.320156211871643,
+          "difference": -0.600000000000004,
+          "differenceSE": 0.438748219369607,
+          "z": -1.36752691751566,
+          "p": 0.171460206064325
+        }
+      ]
+    }
+  ]
+}

@@ -198,15 +198,15 @@
       return ci;
     });
     // Fit statistics as metafor's fit.stats; parms = 1 coefficient + 2 variance components.
-    var parms = 3, kk = reml ? k - 1 : k, logv = 0, sw = 0, sw2 = 0, wmax = 0;
+    var parms = 3, kk = reml ? k - 1 : k, logv = 0, sw = 0, cross = 0, wmax = 0;
     data.g.forEach(function (a) { a.forEach(function (r) { logv += Math.log(r.v); wmax = Math.max(wmax, 1 / r.v); }); });
-    data.g.forEach(function (a) { a.forEach(function (r) { var x = 1 / r.v / wmax; sw += x; sw2 += x * x; }); });
+    data.g.forEach(function (a) { a.forEach(function (r) { var x = 1 / r.v / wmax; cross += x * sw; sw += x; }); });
     var llQE = -0.5 * k * LOG2PI - 0.5 * logv;
     var dev = reml ? -2 * ll : -2 * (ll - llQE);
     var m = Math.max(kk, parms + 2);
     var fitStats = { logLik: ll, deviance: dev, AIC: -2 * ll + 2 * parms, BIC: -2 * ll + parms * Math.log(kk), AICc: -2 * ll + 2 * parms * m / (m - parms - 1), parms: parms };
     // Cheung (2014) typical sampling variance (k - 1) sum(w) / (sum(w)^2 - sum(w^2)), w = 1/v.
-    var vTypical = (k - 1) * sw / ((sw * sw - sw2) * wmax), tot = opt.b + opt.w + vTypical;
+    var vTypical = (k - 1) / (2 * (cross / sw) * wmax), tot = opt.b + opt.w + vTypical;
     var reduced = comps.map(function (c) {
       return { logLik: c.llReduced, AIC: -2 * c.llReduced + 2 * (parms - 1), BIC: -2 * c.llReduced + (parms - 1) * Math.log(kk) };
     });

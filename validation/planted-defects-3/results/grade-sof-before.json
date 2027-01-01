@@ -1,0 +1,633 @@
+{
+  "id": "grade-sof",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "d3ae47be6e1204093578a27604c2bc75175408b4d106fccf76ec78eee5aa5161",
+  "tests": [
+    "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+    "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/grade-sof-r-validation.test.mjs": "185aaaacb9503cc3d08902e5e5882e8fa4233ff561e38017908c7b1b28092c03",
+    "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs": "f074368bd3d113c47c0d0dd5ebe5ced36caba0915cb7d37b04a0a9f0e1bc3bb2"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 13,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "fff68bad035ae4d7ddad214e11d1ef75789e46b5dbac23d84bc172323077bc4e"
+      },
+      {
+        "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "d0553568dd5a04eab649153680659d2ee9ee521f5dc41fed7f380610c96d8615"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 20,
+  "killed": 5,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 26,
+      "context": "    if (studies.length < 4)",
+      "from": "< 4",
+      "to": "< 5",
+      "review": "Reject exactly four studies from the multiverse grid.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "73b7a55ce1c4823740c5c1a1ec1dd4e8b6ea5109351a5b3d03b654d2348ce018"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "ffd0d7b6d11e433ce2879791bc48e1b8bcd576a009653e16564ca38c87a181a2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 29,
+      "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+      "from": "est: s.est",
+      "to": "est: -s.est",
+      "review": "Reverse the study effect passed to multiverse analysis.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4ad1e5ee453510209f2a169e0e2a58ecd882e8c0affa44956ce92dea89a70c62"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "1c7a83125a023376e6732c91e8330e620502f31ae2f468a90ac092cd29dc59c8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 29,
+      "context": "      var sc = global.AlmSpecCollapse.analyze(studies.map(function (s) { return { est: s.est, se: s.se }; }));",
+      "from": "se: s.se",
+      "to": "se: s.se * s.se",
+      "review": "Pass variance where SE is required.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "48f7fe78da148850e8d4a8b32b6ce423bd8084b8534f078d56fdfee28a338b22"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "dbfb281031d2e90769ec157b4618ba60f9fdd028faec13ecd9ca650582f46812"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 31,
+      "context": "      var falseRobust = naive.verdict === \"robust\" && wl.verdict === \"fragile\";",
+      "from": "&&",
+      "to": "||",
+      "review": "Flag either verdict instead of their false-robust conjunction.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "cbe359983d8294c8ef9ac7ebee0962463ca51ca4c03b43c39d58ac8ce57d98fd"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "0166ebe219f79ee9bb4feb6032320fb9a952162a27f306b881736b503d4df27b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 33,
+      "context": "        status: falseRobust ? \"flag\" : (naive.verdict === \"robust\" ? \"ok\" : \"warn\"),",
+      "from": "falseRobust ?",
+      "to": "!falseRobust ?",
+      "review": "Invert the multiverse flag decision.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f1c3161d9f2da10f44ab0b9a2b0269f35a621a36a108577c4a09ef3ffcd237bf"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "04831542deb554248fce2c9ab0a7cb7084d9b3f04c34b6bccb7cc7aee01bee91"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 46,
+      "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+      "from": "y: s.est",
+      "to": "y: -s.est",
+      "review": "Reverse Egger response direction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "38f0a983875f47a7a55ed839468ef7fab367439148cba5f8e27a16f119252a08"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 46,
+      "context": "    var eg = global.AlmEgger.eggerTest(studies.map(function (s) { return { y: s.est, se: s.se }; }));",
+      "from": "se: s.se",
+      "to": "se: s.se * s.se",
+      "review": "Pass variance to Egger as SE.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "d6ebdf9c7b5222b2751f138fa8168cbbebda9c765a3920bd4e9049de98948c65"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 48,
+      "context": "    var asym = eg.p < 0.10;",
+      "from": "< 0.10",
+      "to": "<= 0.10",
+      "review": "Include the exact p=0.10 boundary.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "88d63eafa1f529a366abe93beb0e97ec0509cdabae05000d2b11e0a58b6fc840"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "dc1c8c88aacb09a14c03852a69b5c83626af6cfdde8b25b269b5b1be0e6dc763"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 48,
+      "context": "    var asym = eg.p < 0.10;",
+      "from": "0.10",
+      "to": "0.05",
+      "review": "Use the wrong asymmetry significance threshold.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ae3ae34a0fdac687ed728e213bb4314f820f96e49a99c9386a2ea31de78a7cff"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 54,
+      "context": "        + (eg.k < 10 ? \" — low power (k<10), interpret cautiously\" : \"\")",
+      "from": "< 10",
+      "to": "<= 10",
+      "review": "Warn at ten studies instead of fewer than ten.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a70f1cdf910cde9abf623dd01191f6878f837e0497a85cdfb4fabaacfde6813f"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "18435f5ff02e0ba1959126ccf219958d3c5dc1667edbc1ff588b5a652eb9b915"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 66,
+      "context": "      var ev = global.AlmEValue.eValues(meas, pooled.pointEstimate, pooled.ciLo, pooled.ciHi, {});",
+      "from": "pooled.ciLo, pooled.ciHi",
+      "to": "pooled.ciHi, pooled.ciLo",
+      "review": "Swap confidence limits sent to E-value engine.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6e046867aa9ba19426c15d19a626e193a75785e7f1a07a70a7ee83c8f0860d2e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 67,
+      "context": "      if (ev.ci == null) // the CI limit nearest the null is missing: NA, not a null crossing",
+      "from": "ev.ci == null",
+      "to": "ev.ci === 0",
+      "review": "Confuse missing confidence limit with zero.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0d5f573db69a1fd401b48e759122d4177fc493e46ad98566bd1690ad9c03946d"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c7c730ad334ac246a081f5a32693579aef2c478b4a4532a83eecceb43fe75017"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 76,
+      "context": "        detail: ev.ci <= 1",
+      "from": "<= 1",
+      "to": "< 1",
+      "review": "Miss a CI exactly reaching the null.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c4ec96c8cbdeb3ed2b4a90cc3a0c6984d0228362521353afe334956f53e4a117"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "d18a1ce2e8775732885d3cc0c6ec763e1f05216b47d3e6af714999bcc84f8828"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 85,
+      "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+      "from": "s.se > 0",
+      "to": "s.se >= 0",
+      "review": "Accept zero precision denominator.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "500741d50da0b46e61c726e710b2dc75314d040aaedc2fefc2f87ded5cae2bbc"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "21da2db3277b4c228309ce4375b290f3d8e1d858916395f4f574aa1fb0ee6d9a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 85,
+      "context": "    var studies = (input.studies || []).filter(function (s) { return s && num(s.est) && num(s.se) && s.se > 0; });",
+      "from": "num(s.est)",
+      "to": "num(s.est) && s.est !== 0",
+      "review": "Discard valid null study effects.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "fc4f9f8449a1c51b5de7bd13ad33c5232f914a0e277193643c9fa2b1e7262560"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "2169d0f95f6a4505cb2c3f36774c550af56230d8149c6cd3f7f9e8443d1b3a18"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 96,
+      "context": "    var flags = checks.filter(function (c) { return c.status === \"flag\"; }).length;",
+      "from": "c.status === \"flag\"",
+      "to": "c.status === \"ok\"",
+      "review": "Count passing checks as flags.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "1da0b9efd349c603682481f888997f037583a2acd8041953df3b2ad11b535312"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "796fe33499934ffb6f87fd0b63e9f4b65426bd75758fbca4e5334bce57018745"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 97,
+      "context": "    var warns = checks.filter(function (c) { return c.status === \"warn\"; }).length;",
+      "from": "c.status === \"warn\"",
+      "to": "c.status === \"flag\"",
+      "review": "Count flags as warnings.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "521616dc6ab6120099c39551eed88387d9048e2d4f1bf176a465e1e14709135f"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "0e74478cc1d5e4a67fd4da382dd68eeef4afe0abe64d035abc1b85c0028b05e5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 98,
+      "context": "    var ran = checks.filter(function (c) { return c.status !== \"na\"; }).length;",
+      "from": "c.status !== \"na\"",
+      "to": "c.status === \"na\"",
+      "review": "Count unavailable checks as completed.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "8c2c290e4146bd1bb612e4f3fc57631d8ed2da41324ec960837bb80f09073ad3"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "6207ae9629556f3288286b74bbc2ac30320e7ebc1855e8e1306031cb277e3667"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 100,
+      "context": "      flags: flags, warns: warns, ran: ran, k: studies.length,",
+      "from": "k: studies.length",
+      "to": "k: studies.length + 1",
+      "review": "Off-by-one included study count.",
+      "killed": false,
+      "failures": [],
+      "tests": 13,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3d5844de0584fbf53985c0b5dbc205578750a20eccaa296b588ff454ba1616a3"
+        },
+        {
+          "file": "hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "f49cf416069757d48731052b9ca92914108551914a2186cf7fb8a328d5a9aeff"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 62,
+      "context": "    var meas = String(pooled.measure || \"\").toUpperCase();",
+      "from": ".toUpperCase()",
+      "to": ".toLowerCase()",
+      "review": "Break case-normalized measure dispatch.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/grade-sof-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "00c94693fb9d65a968f4ebce5819e79ac9ba9b819009c7efb8c43d3313d289c3"
+        }
+      ],
+      "proof": null
+    }
+  ]
+}

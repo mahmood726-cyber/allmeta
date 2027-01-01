@@ -131,6 +131,13 @@
 
     <section class="panel full" id="ss-mount" aria-label="Sample size"></section>
 
+    <!-- effect-scale-panel.js: hazard ratio / odds ratio / mean difference to drift and size (rpact, gsDesign checked) -->
+    <section class="panel full" id="es-mount" aria-label="Effect-scale sizing"></section>
+
+    <!-- ssr-panels.js: promising-zone re-estimation (exact) and a two-sided design with futility wedge -->
+    <section class="panel full" id="pz-mount" aria-label="Promising-zone re-estimation"></section>
+    <section class="panel full" id="ts-mount" aria-label="Two-sided design with futility wedge"></section>
+
     <section class="panel full" id="rcheck-panel" aria-label="Check in R">
       <h2>Check in R</h2>
       <p class="foot">Both controls use the design of the boundaries shown above. The R script refits it with <code>gsDesign::gsDesign</code> and prints every displayed boundary quantity next to the page's value with an honest MATCH/MISMATCH line (the Monte Carlo simulation is not checked: different random-number generators). gsDesign is not in this site's pinned WebR package repository, so nothing is checked in the browser (<em>Verify in R</em> reports NOT CHECKED); the downloaded R script checks it in R.</p>
@@ -455,6 +462,8 @@
         }
         clearSim(); clearR();
         if (window.AlmGSDSampleSizePanel) window.AlmGSDSampleSizePanel.withdraw();   // sample-size.js
+        if (window.AlmEffectScalePanel) window.AlmEffectScalePanel.withdraw();       // effect-scale-panel.js
+        if (window.AlmPzPanel) window.AlmPzPanel.withdraw();                         // ssr-panels.js
       }
       FIELDS.forEach(function (id) {
         var f = DESIGN_FIELDS.indexOf(id) >= 0 ? designEdited : clearSim;
@@ -478,6 +487,13 @@
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
   <script src="sample-size.js"></script>
+  <script src="../shared/panel-kit.js"></script>
+  <script src="../shared/effect-scale-design.js"></script>
+  <script src="../shared/ssr-promising.js"></script>
+  <script src="../shared/ssr-twosided.js"></script>
+  <script src="effect-scale-panel.js"></script>
+  <script src="ssr-panels.js"></script>
   <script src="dataset-plot.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

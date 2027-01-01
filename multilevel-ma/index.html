@@ -27,8 +27,10 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+    @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    main > * { min-width: 0; }
+    #summary, #cluster-loo { overflow-x: auto; max-width: 100%; }
+    .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     textarea { width: 100%; min-height: 11rem; padding: 0.5rem 0.65rem;
@@ -60,12 +62,18 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/multilevel-reml.js"></script>
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/cluster-loo.js"></script>
+  <script src="../shared/cluster-loo-ui.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/ma-pooled-v1.js"></script>
   <script src="../shared/grade-push.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -111,10 +119,10 @@
       <h2>Pooled estimate</h2>
       <div id="summary"></div>
       <h2 style="margin-top:0.6rem">Effect sizes</h2>
-      <table>
+      <div style="overflow-x:auto;max-width:100%"><table>
         <thead><tr><th>Study</th><th>Label</th><th>Effect</th><th>SE</th><th>Weight</th></tr></thead>
         <tbody id="body"></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:0.4rem">Forest (grouped by study)</h2>
       <p id="forest-axis-error" role="status" aria-live="polite" hidden></p>
       <svg id="forest" viewBox="0 0 600 400" role="img" aria-label="Forest plot with per-study grouping"></svg>
@@ -131,10 +139,11 @@
         <div id="alm-export-mount"></div>
       </div>
       <div id="alm-grade-push" class="actions" style="margin-top:0.5rem;"></div>
+      <section id="cluster-loo" style="margin-top:1.5rem;min-width:0"></section>
     </section>
   </main>
   <footer>
-    For moderators (including categories) or leave-one-study-out on a three-level model, use <a href="../crossed-ma/">crossed and multilevel random effects</a> with <code>study/esid</code> as the random effects. Head the table there <code>study, esid, yi, vi</code>, then any moderator columns; <code>esid</code> numbers the effect sizes (a column headed <code>effect</code> would be read as the effect size itself). Variance decomposition: var(&theta;_ij) = &sigma;&sup2;_ij (within-effect sampling) + <span data-gloss="tau2">&tau;&sup2;_within</span> (within-study heterogeneity across effect sizes) + &tau;&sup2;_study (between-study). Foundational 3-level MA: Konstantopoulos S. <em>Res Synth Methods</em> 2011;2:61&ndash;76. Two estimators are shown: an iterated method-of-moments per Cheung MWL. <em>Psychol Methods</em> 2014;19:211&ndash;229 (MoM), and an <strong>exact REML</strong> fit (<code>shared/multilevel-reml.js</code>) that matches <code>metafor::rma.mv(yi, vi, random=~1|study/effect)</code> to ~1e-7 on μ, SE, both variance components and the log-likelihood (verified &mdash; <code>multilevel-reml-parity.spec.mjs</code>). REML is the recommended result, and the forest-plot diamond, the pooled row and the exports use it. For robust inference with highly clustered data, RVE is the gold standard: Hedges LV, Tipton E, Johnson MC. <em>Res Synth Methods</em> 2010;1:39&ndash;65 &mdash; the REML CI uses the normal 0.975 quantile; the MoM block also shows a floored residual-scale t interval with cluster degrees of freedom, which is not cluster-robust inference, so small-cluster Type-I error is inflated; treat the report as descriptive when number-of-clusters &lt; 10.
+    For moderators (including categories) on a three-level model, use <a href="../crossed-ma/">crossed and multilevel random effects</a> with <code>study/esid</code> as the random effects. Head the table there <code>study, esid, yi, vi</code>, then any moderator columns; <code>esid</code> numbers the effect sizes (a column headed <code>effect</code> would be read as the effect size itself). Variance decomposition: var(&theta;_ij) = &sigma;&sup2;_ij (within-effect sampling) + <span data-gloss="tau2">&tau;&sup2;_within</span> (within-study heterogeneity across effect sizes) + &tau;&sup2;_study (between-study). Foundational 3-level MA: Konstantopoulos S. <em>Res Synth Methods</em> 2011;2:61&ndash;76. Two estimators are shown: an iterated method-of-moments per Cheung MWL. <em>Psychol Methods</em> 2014;19:211&ndash;229 (MoM), and an <strong>exact REML</strong> fit (<code>shared/multilevel-reml.js</code>) that matches <code>metafor::rma.mv(yi, vi, random=~1|study/effect)</code> to ~1e-7 on μ, SE, both variance components and the log-likelihood (verified &mdash; <code>multilevel-reml-parity.spec.mjs</code>). REML is the recommended result, and the forest-plot diamond, the pooled row and the exports use it. For robust inference with highly clustered data, RVE is the gold standard: Hedges LV, Tipton E, Johnson MC. <em>Res Synth Methods</em> 2010;1:39&ndash;65 &mdash; the REML CI uses the normal 0.975 quantile; the MoM block also shows a floored residual-scale t interval with cluster degrees of freedom, which is not cluster-robust inference, so small-cluster Type-I error is inflated; treat the report as descriptive when number-of-clusters &lt; 10.
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -289,7 +298,7 @@
       var Q0 = studyPools.reduce(function (acc, p, i) { return acc + ws[i] * (p.mean - mu0) * (p.mean - mu0); }, 0);
       var dfStudy = studies.length - 1;
       var sumW2 = ws.reduce(function (a, b) { return a + b * b; }, 0);
-      var tau2_study = dfStudy > 0 ? Math.max(0, (Q0 - dfStudy) / (sws - sumW2 / sws)) : 0;
+      var tau2_study = dfStudy > 0 ? Math.max(0, (function (dlScale) { return (ws).length < 2 || !(dlScale > 0) ? 0 : (Q0 - dfStudy) / dlScale; })(/* dl-scale:66a8cf58ae */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(ws, sws))) : 0;
 
       // Within-study tau2: per-study DL pooled
       var tau2_within = 0;
@@ -304,7 +313,7 @@
         var Q = grp.reduce(function (acc, r, i) { return acc + w[i] * (r.te - m) * (r.te - m); }, 0);
         var df = grp.length - 1;
         var sW2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-        var t2 = df > 0 ? Math.max(0, (Q - df) / (sw - sW2 / sw)) : 0;
+        var t2 = df > 0 ? Math.max(0, (function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:f3d814318b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw))) : 0;
         withinQs.push(t2);
       }
       if (withinQs.length) tau2_within = withinQs.reduce(function (a, b) { return a + b; }, 0) / withinQs.length;
@@ -328,7 +337,7 @@
         var Qs = studyMeans.reduce(function (acc, p, i) { return acc + wsNew[i] * (p.mean - muS) * (p.mean - muS); }, 0);
         var dfS = studies.length - 1;
         var sW2s = wsNew.reduce(function (a, b) { return a + b * b; }, 0);
-        var new_tau2_study = dfS > 0 ? Math.max(0, (Qs - dfS) / (swsNew - sW2s / swsNew)) : 0;
+        var new_tau2_study = dfS > 0 ? Math.max(0, (function (dlScale) { return (wsNew).length < 2 || !(dlScale > 0) ? 0 : (Qs - dfS) / dlScale; })(/* dl-scale:3fd73b1657 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wsNew, swsNew))) : 0;
 
         // Update tau2_within from within-study residual Q across all groups
         var Qw = 0, dfw = 0, sumW2w = 0, sumWw = 0;
@@ -344,7 +353,7 @@
           sumWw += swg;
           sumW2w += wg.reduce(function (a, b) { return a + b * b; }, 0);
         }
-        var new_tau2_within = dfw > 0 ? Math.max(0, (Qw - dfw) / (sumWw - sumW2w / sumWw)) : 0;
+        var new_tau2_within = dfw > 0 ? Math.max(0, (function (dlScale) { return (rows.filter(function (r) { return byStudy[r.study].length > 1; }).map(function (r) { return 1 / (r.se * r.se); })).length < 2 || !(dlScale > 0) ? 0 : (Qw - dfw) / dlScale; })(/* dl-scale:549fdf10d5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(rows.filter(function (r) { return byStudy[r.study].length > 1; }).map(function (r) { return 1 / (r.se * r.se); }), sumWw))) : 0;
 
         // Relative stopping rule: an absolute one (change < 1e-6) stopped after the first pass
         // whenever the outcome is in small units, leaving tau2_study computed from the
@@ -410,6 +419,7 @@
 
     // ---- results storage for export ----
     var _lastResults = null, _lastReml = null;
+    var clusterLoo = window.AlmClusterLooUI && window.AlmClusterLooUI.mount({target:'cluster-loo',model:'REML',basename:'multilevel-ma',watch:['src']});
     window.__almReml = function () { return _lastReml; };
 
     // Validation uses the same parser and render path as the Fit button.
@@ -428,6 +438,8 @@
     function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
     // The reason for a refusal is shown where the results were, so it cannot be missed.
     function clearOutputs(reason) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      if (clusterLoo) clusterLoo.reset();
       _lastResults = null; _lastReml = null;
       document.getElementById('summary').innerHTML = reason ? '<p class="refusal" role="alert">' + escHtml(reason) + '</p>' : '';
       document.getElementById('body').innerHTML = '';
@@ -519,6 +531,8 @@
     function fmtP(p) { return !Number.isFinite(p) ? '—' : p < 1e-4 ? '&lt; 0.0001' : p.toFixed(4); }
 
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+      if (clusterLoo) clusterLoo.reset();
       var parsed = parseDetailed(document.getElementById('src').value);
       var rows = parsed.rows;
       var notes = parsed.refused.map(function (r) { return 'line ' + r.line + ': ' + r.why; });
@@ -566,6 +580,7 @@
 
       // Exact REML fit (matches metafor::rma.mv ~1|study/effect): the headline result.
       _lastReml = reml;
+      if (clusterLoo) clusterLoo.set({rows:rows.map(function (r) { return {cluster:r.study,y:r.te,v:r.se*r.se}; }),fit:reml});
       {
         document.getElementById('summary').innerHTML +=
           '<table style="margin-top:.6rem"><caption style="text-align:left;font-weight:600;font-size:.85rem;padding:.2rem 0">REML (exact &mdash; matches <code>metafor::rma.mv</code>)</caption><tbody>' +
@@ -647,6 +662,8 @@
         mom_pi_lb: f.piLo,
         mom_pi_ub: f.piHi,
       };
+
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults, undefined, {decimals:_effectDp, excluded:notes});
 
       // Persist URL state
       if (window.alm && window.alm.urlState) {
@@ -896,7 +913,7 @@
       // The #alm-plus extras and the #alm-lik likelihood panel are kept out of the original autosave
       // so its keys and positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'multilevel-ma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-lik *):not(#alm-che *):not(#cluster-loo *)'; }) });
     }
   });
 })();

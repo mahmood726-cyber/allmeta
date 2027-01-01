@@ -1,0 +1,1026 @@
+{
+  "id": "tsa",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "d9ae3407ac0053134b303831ddba596fb0cea17b81445ba41e01d8bd06f4531d",
+  "tests": [
+    "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+    "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+    "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+    "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+    "hub/shared/tests/unit/referee-input-notes.test.mjs",
+    "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+    "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+    "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+    "hub/shared/tests/unit/tsa-r-validation.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs": "6455c0d1ca40e69dc72eda397d22d7862d49073b0d06c6d5aed8f84e446ef344",
+    "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs": "de10dc7e12ede3840d55bbcabb5240d14438cb6c32cead84c2084b0447bcc460",
+    "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs": "e14cb0d3a4e018f846d702ac2a65cce9bb87fe4da8df90d9c5a2c60293877f5b",
+    "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs": "2c679544b153b84b16e5a194aa47d256e637021246b9b0e883518c569da0e6e7",
+    "hub/shared/tests/unit/referee-input-notes.test.mjs": "d7a9b75346fead925d28fe13ed85f47ba8db09e7deff02a1dd2dba7fc0d7dd56",
+    "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs": "74f9678683ee7161fbfdf4698181fba54f42900f8674c9fc6a053c11f74d0994",
+    "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs": "678c1e2366b6de5cbee58ce2da1b88c0260290372140279003eb1ec31f21228b",
+    "hub/shared/tests/unit/rbug-td-close-looks.test.mjs": "fe7ba32369ed7240b620ede018add23e00f40537a08c8e1467c91514173afd03",
+    "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs": "fdfb4379bd9098594bac598d225c792d9aeade237397793d1e97d19de4db9ee6",
+    "hub/shared/tests/unit/tsa-r-validation.test.mjs": "285c262da00fbffbd6a0566f603c87fa94a3e0ebd97f488681c596f5b13eb533"
+  },
+  "extraSourceSha256": {},
+  "extraBaselines": {},
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 59,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "3230e2e9442c06baf00158f9e91a191890f75b45649678019bef2263ae54e726"
+      },
+      {
+        "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "c3bb6704cf39d8fa87d2d6f6e55854270d39a0abce65fa6b60130aa2543f2a8a"
+      },
+      {
+        "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 15,
+        "skipped": 0,
+        "tapSha256": "8edcc66b612d70585b4c185cd90e2f7c98e87dfafa89143b47130fc94c96fadf"
+      },
+      {
+        "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 11,
+        "skipped": 0,
+        "tapSha256": "ed4a2281bd831b2b3430e24f061b6c7b45ebd42dc41425ac364243daa5b2b249"
+      },
+      {
+        "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 9,
+        "skipped": 0,
+        "tapSha256": "d75caabef0db718ca43d59cb9481c8f5eaf6e6de66681c0fe82cb1bd4416f22c"
+      },
+      {
+        "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "fd8e868fe200c57be9837de820565e8492dd1608dc2eb4d470949ae4bfc40c14"
+      },
+      {
+        "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "72762be8aee8e43e59345120ef2fbebb18054581a9772750495d70bc6d45c43b"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "d0819336d22841504801cca548f03f2c710988fb0af3a2dc7148d01caadba0fd"
+      },
+      {
+        "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "70d2995eb16deea629e7ea9b664abaddf4e84162dabcf4d899b73ca45b50656e"
+      },
+      {
+        "file": "hub/shared/tests/unit/tsa-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 5,
+        "skipped": 0,
+        "tapSha256": "428f99cd76e8fa49e5adfa07307b29ae81ac501b678aea1b7be35f3bf0e825ee"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 3,
+    "skipped": 0,
+    "tapSha256": "d84fd778709d060277c39657b2a4cc987f9c4f4f0c423e9e7d9b2a454d10e306"
+  },
+  "planted": 20,
+  "killed": 20,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 98,
+      "context": "    if (family === \"OBF\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t));",
+      "from": "a / 2",
+      "to": "a",
+      "review": "Wrong OBF sidedness.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+        "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "6a0af3e59587401289c00a8fa0c0c5afa29550eb9ce27d7e0b287a9160d93469"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+            "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "d83a95f7dfb8b5f3cc18141be045da5bfcde7b6d9f4fda0c9b74d9a604af8d52"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 98,
+      "context": "    if (family === \"OBF\") return 2 * pnormUpper(qnorm(1 - a / 2) / Math.sqrt(t));",
+      "from": "Math.sqrt(t)",
+      "to": "t",
+      "review": "Wrong information scaling.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+        "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "c9adf16a57b9f16aba1733b0910c2bdd49bc12ae1fd3c7cd721221fba5cec9b0"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+            "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "cea0afb82ab00869f4db0ab126cafae6a5dcb96b09f85a9b9df76af72c6f7da0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 99,
+      "context": "    if (family === \"POCOCK\") return a * Math.log(1 + (Math.E - 1) * t);",
+      "from": "Math.E - 1",
+      "to": "Math.E + 1",
+      "review": "Wrong Pocock normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - POCOCK, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "e51382a246bdd4cc7f55f727396a063163dbf7a0edc767f9a2f3a6e01f976b11"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3b0fef9ad9f6c00cb76ac1b3c046a19d23f8ab0014186fe1078bebf5b4b35c86"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "ce018e6cceb343f7ee5b0f45d121e6b2b6ed52b34b06dfe69dd3b2a8aef0f223"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "6e04c34346bde8bac0fbf91bc48f934d94693ac206ac0090593dfee9c88cdb6b"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "c312935c5a333d7affab949b3bf5f2a3721ed07e2845a3502bbac3bbeda5e4c5"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "64db4ea5430d80e60254947a80fff3cd3d2f6eeea7ffe5bc7707a11f2128c9f9"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - POCOCK, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "0002638f5107a4e5f091c25478ec7267a5582d6d91173e9506cd20b6ba7232c0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 100,
+      "context": "    return a * t;",
+      "from": "a * t",
+      "to": "a * t * t",
+      "review": "Quadratic rather than linear spending.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "a78f811532440dbb3be1424e00026376174344a105b1cd9ea2deb9d4e7e81c2c"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "38baded7af8be7362ba3eb7b6c84b90575ecdfdff7d1e0844017d38f8fdfd36a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "42ad8abaa5118fdad69c7aeb0268976e41d0c7ffa340275179ba5c20a4c419e6"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "d7f44c1407336efd015137448e1921837daaa9da2873ccd70af0ce1b57a9df09"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "2b0e653a5a5a55b76bc05279944a6c48438c1f1741f8cd914c7486e92b1999ba"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "754c0905a372957c65bc7de13a1c7d53186cd5c9db91a7da249a2381bb78e45a"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "c37c5b3a605f1d0ea3bb2e91bfa6e234dd2a12b8f0415062ff72b703739edbb8"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1813ee71cd04d2f37c5698818c93b6756d2bb339bbaefa07d654a333434789fd"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "f63f3cade97dc78962fddb9026f1e2f9b44eb0334c9a39c729a906e3c4c117cc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 96,
+      "context": "    if (t >= 1) return a;",
+      "from": "return a",
+      "to": "return a / 2",
+      "review": "Spend only half alpha at full information.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "634d0ad7c8d09751cd8dc9a249c5d72474b6345577e779a42b77315358e7b88f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 107,
+      "context": "    return convention === \"per-side\" ? _f(family, alpha / 2, t) : _f(family, alpha, t) / 2;",
+      "from": "_f(family, alpha / 2, t)",
+      "to": "_f(family, alpha, t)",
+      "review": "Drop per-side alpha split.",
+      "killed": true,
+      "failures": [
+        "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "0a69f8df315888b3a0e1ba958d41863cd9e354c1d7ceb36f95280999d701e636"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "e1266ad96cf9ab33ab12e3ed58f2131c9b1d354695e34459e9ad3559fdce42a7"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording"
+          ],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "8ad769871f6e27687ad76bb176b53f817da92865459b9be346e5f164d70b1e29"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 107,
+      "context": "    return convention === \"per-side\" ? _f(family, alpha / 2, t) : _f(family, alpha, t) / 2;",
+      "from": "_f(family, alpha, t) / 2",
+      "to": "_f(family, alpha, t)",
+      "review": "Drop total spending split.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+        "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "61535601ad6b008751ffe9f3c3b96e360ee92a46e33ef4475f6f957e04b36edf"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+            "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a62c0d710bf700097ba412c433072cd2aaa6fda468504a9134f15132b08df329"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 348,
+      "context": "    var incSide = cumSide.map(function (c, i) { return Math.max(0, i ? c - cumSide[i - 1] : c); });",
+      "from": "c - cumSide[i - 1]",
+      "to": "c + cumSide[i - 1]",
+      "review": "Wrong incremental spending.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+        "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "5c09a5eb28b2ca89c759955e8738385240df6092840af5cd9532bfdc7b05ffab"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011",
+            "not ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000"
+          ],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "bde4155fdf62e0dbcde06e90ef8f3acaadaa5ab95d9c53534ac05fb149cf0aed"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 337,
+      "context": "    var sided = opts.sided === 1 ? 1 : 2;",
+      "from": "opts.sided === 1",
+      "to": "opts.sided === 2",
+      "review": "Swap one- and two-sided designs.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "f8f2c3636e60e55fbc9362b29501d68da87afc1cd5f0d5acdc6f4eb8211bf541"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 341,
+      "context": "    var drift = isFinite(opts.drift) ? opts.drift : qnorm(1 - alpha / sided) + qnorm(1 - beta);",
+      "from": "qnorm(1 - beta)",
+      "to": "qnorm(beta)",
+      "review": "Wrong power quantile sign.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - per-side convention equals RTSA 0.2.2 boundaries(): efficacy, non-binding futility and inflation root"
+      ],
+      "selectedFile": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+      "testNamePattern": "per-side convention equals RTSA",
+      "tests": 1,
+      "skipped": 0,
+      "tapSha256": "8d15c834b3a9755b088a5d24aa6d9d5d67dd296db58e9d66b816ff0647215333",
+      "proof": null,
+      "priorityBaseline": {
+        "killed": false,
+        "failures": [],
+        "selectedFile": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+        "testNamePattern": "per-side convention equals RTSA",
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "091f486b52cd7cb2cca48d58a55edf95da556f493d78834c732bbe2b62e9aa92"
+      }
+    },
+    {
+      "id": "M11",
+      "line": 381,
+      "context": "        var rej = sided === 2 ? Math.abs(z) >= b : z >= b;",
+      "from": "Math.abs(z) >= b",
+      "to": "z >= b",
+      "review": "Lose negative two-sided efficacy crossings.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - decisions follow the boundaries: first crossing wins, later looks are \"after-stop\""
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "cb9a2d556cf5b4af8c96e5f35b9a51dd4ac442392a10011e7f1399dfbd62051b"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "ecc892a5a73dc090d7136322920210beae40bd8aadecbcded397da1b153f9ddc"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "a141d7674d289b82d1e036f59035cd8a7c8bbf7e3656076e392a2ad3cc02d60e"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "59ad944bc9962dc225d3fd57d80c820b3207b6959c3ca59aae5ad7b63ec398b7"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "aa8f1c5f7346d7d0372dfc009f8a4bbdcd453598d3e9f9ded2e90ad95c394422"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "f73520e0568e0b24c9b233221049bdd2a822c2fa5f201a295fb8765dae66c800"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "d2970c07ea0b1653026f28eb1e2dfd9dcd33a0ade1d4d0dfe372aea318d7ae29"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "2b4921b2481efd92e8c52564379e46bd33921475a4b7a1bec5d0052b31657e01"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - decisions follow the boundaries: first crossing wins, later looks are \"after-stop\""
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "5773264bc5db01a208b4f022df337bd5e99f70d86b7c454f0aa1dbc0a53f5ba3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 381,
+      "context": "        var rej = sided === 2 ? Math.abs(z) >= b : z >= b;",
+      "from": "z >= b;",
+      "to": "z > b;",
+      "review": "Miss one-sided equality crossing.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "532f591b3e2dd0d31ebbe751ccd06b87788c4c7e24212ce7e6f9a53f4d656756"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "0b11adddb70e18723e1762f8c8c8656c8cabc172f1684f620cc8dac403404aa3"
+      }
+    },
+    {
+      "id": "M13",
+      "line": 382,
+      "context": "        var fu = l !== null && (sided === 2 ? Math.abs(z) < l : z < l);",
+      "from": "Math.abs(z) < l",
+      "to": "Math.abs(z) > l",
+      "review": "Invert two-sided futility comparison.",
+      "killed": true,
+      "failures": [
+        "not ok 5 - decisions follow the boundaries: first crossing wins, later looks are \"after-stop\""
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "e246d73289167b0fe4f9c6394895fc59c44a7fb8df6c12019ad232592b36860e"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "621495d3d919fb0bf6612b34afb39dbced4511347a3ec510089da76cc04a4763"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "df63f7a829f3e2af3dc86c6b43cf77e2d5e519ade62d9ddf53ee3dea9db8ebb0"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "aaa481dad335455c293a9deb71f9d531c27b02a739b84e6e03483d50e9e5a8c5"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "5a2a3ca3837a9a409fb75c50070ada1062e5ce4259eef0f874d00083548b7f5a"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "62f2b00ad85aad3635bfe530338f4efa2cf072fba536793273e498d6b80f9369"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "8047a5694335a3870635345a230965a036136ca0440120a83f3c0a9b0ca112d0"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "14428f37203194fe4212979529a89d0b4e8b2e4cc9d79ec8f1cd46d0860250fd"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 5 - decisions follow the boundaries: first crossing wins, later looks are \"after-stop\""
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "154fdaeb6340d5e1b7e5efc769e23e698da25953f9fbe72fee674ae0895f2ca8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 384,
+      "context": "        if (decision !== \"continue\") decisionTaken = decision;",
+      "from": "!==",
+      "to": "===",
+      "review": "Fail to retain first stopping decision.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "6db1433f5c896564a73c466c12f43a73c880e184783fe7134507b7996949d1dc"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 386,
+      "context": "      out.push({ t: t[k], z: z, spend_alpha: incSide[k] * sided, alpha_boundary: b, futility_boundary: l, decision: decision });",
+      "from": "incSide[k] * sided",
+      "to": "incSide[k]",
+      "review": "Report per-side alpha as total.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "9d21b1316849d6b61ea4f7b9e3a123ad6d7c20cdeac87a371a2e5dbc4aaca5de"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "8b36b781ab7e987168f1ead2ba922e8cc4b67208f147137630b0fb0c38323628"
+        },
+        {
+          "file": "hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 15,
+          "skipped": 0,
+          "tapSha256": "9cda3548badcd3d2d17278f7cd867222eb953123ed504eeeb25f96a22589cdfc"
+        },
+        {
+          "file": "hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 11,
+          "skipped": 0,
+          "tapSha256": "64593104881134557c29f1427c429ce24847606072799af8141dd56bac2cc153"
+        },
+        {
+          "file": "hub/shared/tests/unit/referee-input-notes.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 9,
+          "skipped": 0,
+          "tapSha256": "cf60b5d72b484897ea75f76646b3a0e89e5873ada12f509bbd708b7de3e6db72"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "d8404eea2b13f6c41aa7d8ef28dd5251bbd18e329f7b697a708919c6f31c4ec3"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "6b7a99298ec147fa23c67375f98414e9f8c06ae8e03764a99e7047b03e357206"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-td-close-looks.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "5186d9be06347e979085f1b406fba8ad707617451d102f71887ad866a4d03d54"
+        },
+        {
+          "file": "hub/shared/tests/unit/sequential-ma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions"
+          ],
+          "tests": 5,
+          "skipped": 0,
+          "tapSha256": "d5114361902554cb1f148623bde708badd953205e99c0e163af5b8120171e43d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 410,
+      "context": "      var info = fractionMode === \"weight_cum\" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;",
+      "from": "r.weight_cum ||",
+      "to": "0 ||",
+      "review": "Ignore supplied statistical information.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "490abe97b10ad3943ca4d76a88945db882707830f2f768fcd94af1d400803b99"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "29cd68395684a0c8a1638608e5f1dbb5a5ccd89d4100e6734ec87f958a0d4340"
+      }
+    },
+    {
+      "id": "M17",
+      "line": 410,
+      "context": "      var info = fractionMode === \"weight_cum\" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;",
+      "from": "r.se_cum * r.se_cum",
+      "to": "r.se_cum",
+      "review": "Treat inverse SE as information.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "3b71e8a8245d5e54247c69b5ac61216b5915221ee4cd1166ac727f1eeb448be0"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "1a685b2fc590ff99425ca2c23ea7d463de36ff0f4c065da7a4a1e229138828c4"
+      }
+    },
+    {
+      "id": "M18",
+      "line": 411,
+      "context": "      return { t: info / ris, z: r.y_cum / r.se_cum };",
+      "from": "info / ris",
+      "to": "info * ris",
+      "review": "Wrong required-information fraction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "c812faf6be4b04bcd31c8bfc705817d7d8637d0f8e2bae786d1f954395d9b1f2"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 411,
+      "context": "      return { t: info / ris, z: r.y_cum / r.se_cum };",
+      "from": "r.y_cum / r.se_cum",
+      "to": "r.y_cum * r.se_cum",
+      "review": "Wrong cumulative Z.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "8ef478863379b44f6d6bbcd6be096c7621f7161cd57cb4a5495840cf6abbb35c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 404,
+      "context": "    if (!Array.isArray(rows) || !rows.length) return [];",
+      "from": "return [];",
+      "to": "return [{t: 1, z: 0}];",
+      "review": "Invent a look for empty input.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - PD3 TSA: an empty cumulative series cannot invent a terminal look"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/planted-defects-3-tsa.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - PD3 TSA: an empty cumulative series cannot invent a terminal look"
+          ],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "2b0e13f2453fb7cffe0460e5358df5950074cd8242fe1f37d7a790e2e7e7e7c3"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 3 - PD3 TSA: an empty cumulative series cannot invent a terminal look"
+        ],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "7da7352530255dcba8c1a0027d0f4d6586efffc120fb321464e9b35127857756"
+      }
+    }
+  ]
+}

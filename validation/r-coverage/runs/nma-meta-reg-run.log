@@ -1,0 +1,23 @@
+nma-meta-reg ordinary FE false recorded
+nma-meta-reg ordinary REML false recorded
+nma-meta-reg one FE false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg one REML false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg two FE false recorded
+nma-meta-reg two REML false recorded
+nma-meta-reg tiny FE false recorded
+nma-meta-reg tiny REML false recorded
+nma-meta-reg huge10 FE false recorded
+nma-meta-reg huge10 REML false recorded
+nma-meta-reg huge150 FE false recorded
+nma-meta-reg huge150 REML false recorded
+nma-meta-reg identical FE false recorded
+nma-meta-reg identical REML false recorded
+nma-meta-reg large1000 FE false recorded
+nma-meta-reg large1000 REML false recorded
+nma-meta-reg missing_effect FE false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg missing_effect REML false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg missing_variance FE false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg missing_variance REML false Invalid reference treatment for interaction. Insufficient variation in observed covariate values for reference treatment.
+nma-meta-reg dominant FE false numerically unstable GLS covariance
+nma-meta-reg dominant REML false numerically unstable GLS covariance
+

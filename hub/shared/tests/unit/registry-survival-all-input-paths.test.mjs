@@ -18,7 +18,7 @@ function page() {
     document: { getElementById: node, createElement: () => node("a"), body: node("body") } };
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(read("shared/vendor/registry-ipd/engine.js"), ctx);
+  vm.runInContext(read("shared/survival-reconstruction.js"), ctx);
   const rec = ctx.RIPD.reconstruct;
   ctx.RIPD.reconstruct = (t, o) => rec(t, Object.assign({}, o, { bootstrap: 4 }));   // the envelope is not tested here
   vm.runInContext(read("registry-survival/index.html").match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
@@ -77,8 +77,8 @@ const CASES = [
   ["survival that rises", A, (t) => { t.arms[0].km_points[3].S = .9; }, "warn", /Arm e: survival not met at \d of \d points, most at time/],
   ["two survival values for one time", A, (t) => { t.arms[0].km_points.splice(4, 0, { t: 9, S: .3 }); }, "warn", /Arm e: survival not met at \d of \d points, most at time/],
   ["curve point before time 0", A, (t) => { t.arms[0].km_points.unshift({ t: -2, S: 1 }); }, "warn", /km_points before time 0/],
-  ["events not met", A, (t) => { t.arms[0].total_events = 150; t.arms[1].total_events = 128; }, "warn", /registry total is 150 events/],
-  ["events for every arm, so the at-risk table is not read", A, (t) => { t.arms[0].total_events = 86; t.arms[1].total_events = 128; }, "warn", /The number at risk was not used/],
+  ["events not met", A, (t) => { t.arms[0].total_events = 200; t.arms[1].total_events = 128; }, "warn", /registry total is 200 events/],
+  ["events for every arm, curve and table constraints checked first", A, (t) => { t.arms[0].total_events = 86; t.arms[1].total_events = 128; }, "warn", /Curve kept within.*number-at-risk table kept.*difference/],
   ["more events than patients", A, (t) => { t.arms[0].total_events = 201; }, "refuse", /201/],
   ["events that are not whole", A, (t) => { t.arms[0].total_events = 86.5; }, "refuse", /86\.5/],
   ["competing events", A, (t) => { t.arms.forEach((a) => { a.competing_events = 20; }); }, "warn", /times of the (\d+ )?competing events are not posted/],

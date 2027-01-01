@@ -426,7 +426,7 @@ print(summary(res))`,
       return text.trim().split(/\n/).map(l => {
         const p = l.split(/,/).map(s => s.trim());
         const te = num(p[0]), se = num(p[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
+        if (!Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) return null;
         return { te, se };
       }).filter(Boolean);
     }
@@ -434,7 +434,7 @@ print(summary(res))`,
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
         const te = num(p[0]), se = num(p[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se)) return null;
+        if (!Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) return null;
         return { te, se, label: rest(p, 2) || `Study ${i + 1}` };
       }).filter(Boolean);
     }
@@ -442,7 +442,7 @@ print(summary(res))`,
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
         const te = num(p[0]), se = num(p[1]), mod = num(p[2]);
-        if (![te, se, mod].every(Number.isFinite)) return null;
+        if (![te, se, mod].every(Number.isFinite) || !(se > 0)) return null;
         return { te, se, mod, label: rest(p, 3) || `Study ${i + 1}` };
       }).filter(Boolean);
     }
@@ -458,7 +458,7 @@ print(summary(res))`,
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
         const study = p[0], te = num(p[1]), se = num(p[2]);
-        if (!study || !Number.isFinite(te) || !Number.isFinite(se)) return null;
+        if (!study || !Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) return null;
         return { study, te, se, label: rest(p, 3) || "" };
       }).filter(Boolean);
     }
@@ -466,7 +466,7 @@ print(summary(res))`,
       return text.trim().split(/\n/).map((l, i) => {
         const p = l.split(/,/).map(s => s.trim());
         const te = num(p[2]), se = num(p[3]);
-        if (!p[0] || !p[1] || !Number.isFinite(te) || !Number.isFinite(se)) return null;
+        if (!p[0] || !p[1] || !Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) return null;
         return { A: p[0], B: p[1], te, se, study: rest(p, 4) || `S${i + 1}` };
       }).filter(Boolean);
     }
@@ -492,7 +492,7 @@ print(summary(res))`,
       });
       const list = a => a.slice(0, 5).join("; ") + (a.length > 5 ? "; and " + (a.length - 5) + " more" : "");
       return [
-        out.length ? "Not used, because a field is missing or is not a number: " + list(out) + "." : "",
+        out.length ? "Not used, because a field is missing, is not a number, or a standard error is not positive: " + list(out) + "." : "",
         commas.length ? "Looks like decimal commas, which are read as separate fields; use decimal points: " + list(commas) + "." : "",
       ].filter(Boolean).join(" ");
     }

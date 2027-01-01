@@ -1,0 +1,317 @@
+{
+ "id": "transitivity",
+ "file": "shared/transitivity-v1.js",
+ "sourceSha256": "6bb2a64709b777755967f8b9e5fb26ab2628e89665305a8b68ac310b862d41dd",
+ "candidateSites": 43,
+ "mutants": [
+  {
+   "line": 19,
+   "col": 75,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }"
+  },
+  {
+   "line": 19,
+   "col": 84,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }"
+  },
+  {
+   "line": 19,
+   "col": 86,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : NaN; }"
+  },
+  {
+   "line": 21,
+   "col": 17,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (a.length < 2) return 0;"
+  },
+  {
+   "line": 21,
+   "col": 20,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (a.length < 2) return 0;"
+  },
+  {
+   "line": 21,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (a.length < 2) return 0;"
+  },
+  {
+   "line": 23,
+   "col": 57,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+  },
+  {
+   "line": 23,
+   "col": 62,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));",
+   "caughtBy": "b4-missed-transitivity"
+  },
+  {
+   "line": 23,
+   "col": 67,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+  },
+  {
+   "line": 23,
+   "col": 82,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+  },
+  {
+   "line": 23,
+   "col": 84,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+  },
+  {
+   "line": 23,
+   "col": 99,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return Math.sqrt(a.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (a.length - 1));"
+  },
+  {
+   "line": 25,
+   "col": 59,
+   "change": "const 4 -> 5",
+   "status": "killed",
+   "text": "function _short(v) { return String(Number(v.toPrecision(4))); }",
+   "caughtBy": "b4-missed-transitivity"
+  },
+  {
+   "line": 36,
+   "col": 67,
+   "change": "const 0.15 -> 0.165",
+   "status": "killed",
+   "text": "var thr = input.flagThreshold != null ? input.flagThreshold : 0.15;"
+  },
+  {
+   "line": 50,
+   "col": 20,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (ms.length < 2) return { id: mod.id, name: mod.name, nodeMeans: nodeMeans, nNodes: ms.length, status: \"na\", note: \"<2 nodes with data\" };"
+  },
+  {
+   "line": 50,
+   "col": 23,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (ms.length < 2) return { id: mod.id, name: mod.name, nodeMeans: nodeMeans, nNodes: ms.length, status: \"na\", note: \"<2 nodes with data\" };"
+  },
+  {
+   "line": 56,
+   "col": 29,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "var positiveScale = mn > 0;"
+  },
+  {
+   "line": 56,
+   "col": 32,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var positiveScale = mn > 0;"
+  },
+  {
+   "line": 57,
+   "col": 38,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var cv = positiveScale ? spread / overall : null;"
+  },
+  {
+   "line": 60,
+   "col": 36,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "min: mn, max: mx, range: mx - mn, overallMean: overall, spread: spread, cv: cv,"
+  },
+  {
+   "line": 61,
+   "col": 36,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "status: positiveScale ? (cv > thr ? \"flag\" : \"ok\") : \"na\","
+  },
+  {
+   "line": 69,
+   "col": 85,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "var notScreened = rows.filter(function (r) { return r.status === \"na\" && r.range > 0; });"
+  },
+  {
+   "line": 69,
+   "col": 88,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var notScreened = rows.filter(function (r) { return r.status === \"na\" && r.range > 0; });",
+   "caughtBy": "b4-missed-transitivity"
+  },
+  {
+   "line": 72,
+   "col": 8,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "+ \". The coefficient of variation needs every node mean to be above 0.\""
+  },
+  {
+   "line": 77,
+   "col": 17,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" vary substantially across the network \u2014 transitivity is questionable; consider network"
+  },
+  {
+   "line": 77,
+   "col": 45,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" vary substantially across the network \u2014 transitivity is questionable; consider network"
+  },
+  {
+   "line": 90,
+   "col": 49,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "var z = input.flagZ != null ? input.flagZ : 0.5;"
+  },
+  {
+   "line": 91,
+   "col": 55,
+   "change": "const 0.15 -> 0.165",
+   "status": "survived",
+   "text": "var rel = input.flagRel != null ? input.flagRel : 0.15;"
+  },
+  {
+   "line": 95,
+   "col": 25,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var diff = tv.mean - gv.mean;"
+  },
+  {
+   "line": 96,
+   "col": 40,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);"
+  },
+  {
+   "line": 96,
+   "col": 43,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);"
+  },
+  {
+   "line": 96,
+   "col": 80,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var sdRef = isNum(gv.sd) && gv.sd > 0 ? gv.sd : (isNum(tv.sd) && tv.sd > 0 ? tv.sd : null);"
+  },
+  {
+   "line": 97,
+   "col": 33,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var stdDiff = sdRef ? diff / sdRef : null;"
+  },
+  {
+   "line": 98,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var relDiff = gv.mean !== 0 ? diff / Math.abs(gv.mean) : null;"
+  },
+  {
+   "line": 98,
+   "col": 41,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var relDiff = gv.mean !== 0 ? diff / Math.abs(gv.mean) : null;"
+  },
+  {
+   "line": 100,
+   "col": 52,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var big = stdDiff != null ? Math.abs(stdDiff) > z : (relDiff != null ? Math.abs(relDiff) > rel : false);"
+  },
+  {
+   "line": 103,
+   "col": 42,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var status = !scalable ? (diff !== 0 ? \"na\" : \"ok\") : (big ? \"flag\" : \"ok\");",
+   "caughtBy": "b4-missed-transitivity"
+  },
+  {
+   "line": 106,
+   "col": 60,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,"
+  },
+  {
+   "line": 106,
+   "col": 63,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "stdDiff: stdDiff, relDiff: relDiff, direction: diff > 0 ? \"over\" : \"under\", status: status,",
+   "caughtBy": "b4-missed-transitivity"
+  },
+  {
+   "line": 107,
+   "col": 38,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "note: (!scalable && diff !== 0) ? \"difference present but no SD/relative scale to assess\" : undefined"
+  },
+  {
+   "line": 115,
+   "col": 8,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "+ \". The target mean is 0 and no target SD was given, so the difference has no scale; add the SD.\""
+  },
+  {
+   "line": 120,
+   "col": 17,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" differ substantially from the target \u2014 the evidence may not be representative; effects"
+  },
+  {
+   "line": 120,
+   "col": 45,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "? (flags + \" modifier\" + (flags === 1 ? \"\" : \"s\") + \" differ substantially from the target \u2014 the evidence may not be representative; effects"
+  }
+ ],
+ "killed": 29,
+ "survived": 14,
+ "syntax": 0
+}

@@ -16,6 +16,7 @@
   var isNode = typeof module !== "undefined" && module.exports;
   var P = global.AlmPlan || require("./analysis-plan.js"), U = P.u, dep = U.dep, fmt = U.fmt, fmtP = U.fmtP, plural = U.plural;
   var E = function () { return dep("AlmNmaMultiarm", "nma-multiarm-v1.js"); }, T = function () { return dep("AlmTail", "upper-tail.js"); }, MA = function () { return dep("AlmMaCore", "ma-core.js"); };
+  var RR = function () { return dep("AlmRrCountPolicy", "rr-count-policy.js"); };
   var Z = 1.959963984540054, YES = [["yes", "Yes"], ["no", "No"]];
   var EST = [["REML", "REML"], ["DL", "DerSimonian-Laird"], ["ML", "Maximum likelihood"]];
   var NAME = { OR: "OR", RR: "RR", RD: "RD", MD: "MD", SMD: "SMD (Hedges' g)", HR: "HR", ratio: "ratio", effect: "effect" }, LONG = { HR: "hazard ratio", ratio: "ratio", effect: "effect", OR: "odds ratio", RR: "risk ratio", RD: "risk difference", MD: "mean difference", SMD: "standardised mean difference (Hedges' g)" };
@@ -99,19 +100,31 @@
     if (bad.length) notes.push("Row" + (bad.length > 1 ? "s " : " ") + list(bad, 12) + " left out: the numbers are missing or impossible.");
     if (blankRow.length) notes.push("Row" + (blankRow.length > 1 ? "s " : " ") + list(blankRow, 12) + " left out: no study or no treatment name.");
     if (other.length) notes.push("Read as the same treatment although written with other capital letters: " + list(other) + ".");
-    var twice = [], single = [], none = [], full = [], S = [];
+    var twice = [], single = [], none = [], full = [], rrBoundary = [], S = [];
     ids.forEach(function (id) {
       var A = by[id], seen = Object.create(null), dup = null, zero = false; A.forEach(function (a) { if (seen[a.t]) dup = a.t; seen[a.t] = true; if (counts && (a.e === 0 || a.e === a.n)) zero = true; });
       var nAll = counts ? A.filter(function (a) { return a.e === a.n; }).length : 0;
       if (dup) twice.push(id + " (" + dup + ")"); else if (A.length < 2) single.push(id);
       else if (counts && measure !== "RD" && A.every(function (a) { return a.e === 0; })) none.push(id);
-      else if ((measure === "OR" && nAll === A.length) || (measure === "RR" && nAll > 0 && (nAll > 1 || A.length > 2))) full.push(id); // such an arm has variance 0 on the risk-ratio scale; netmeta stops on it too
+      else if (measure === "RR" && RR().singleAllEvent(A)) rrBoundary.push(id);
+      else if (measure === "OR" && nAll === A.length) full.push(id); // meta::pairwise keeps all-event RR pairs (with a special sampling variance below).
       else S.push({ id: id, arms: A, zero: zero });
+    });
+    // The all-event pair correction can make a reconstructed arm variance negative
+    // even with two all-event arms. Keep the engine's netmeta validity check; omit
+    // the whole count-derived study here, before graph, fit and R export are built.
+    if (measure === "RR") S = S.filter(function (s) {
+      if (s.arms.length < 3) return true;
+      var problem = E().checkStudies(contrasts({ measure: measure, S: [s] })).filter(function (p) { return /negative variance/.test(p); })[0];
+      if (!problem) return true;
+      notes.push("RR " + problem + "; left out of the pooled fit. netmeta refuses these multi-arm standard errors; this page continues with the remaining studies.");
+      return false;
     });
     if (twice.length) notes.push(plural(twice.length, "study") + " left out because a treatment is listed twice: " + list(twice) + ". Add the rows together, or give them different names.");
     if (single.length) notes.push(plural(single.length, "study") + " left out with a single usable arm, so nothing to compare: " + list(single) + ".");
     if (none.length) notes.push(plural(none.length, "study") + " left out with no events in any arm, which says nothing about " + LONG[measure] + "s: " + list(none) + ".");
-    if (full.length) notes.push(plural(full.length, "study") + " left out because everyone had the event in " + (measure === "RR" ? "an arm, which leaves the risk ratio without a usable standard error" : "every arm") + ": " + list(full) + ".");
+    if (full.length) notes.push(plural(full.length, "study") + " left out because everyone had the event in every arm: " + list(full) + ".");
+    if (rrBoundary.length) notes.push(plural(rrBoundary.length, "study") + " left out: " + RR().reason + ": " + list(rrBoundary) + ". This compatibility limit does not apply to all-event pairs.");
     return { counts: counts, measure: measure, scale: measure === "OR" || measure === "RR" ? "log" : "identity", S: S, notes: notes, graph: graph(S) };
   }
   function graph(S) { // who is compared with whom; nothing here looks at an outcome
@@ -168,6 +181,9 @@
         return me === "MD" ? { t: a.t, y: a.m, v: a.s * a.s / a.n } : { t: a.t, y: J * a.m / sp, v: 1 / a.n };
       });
       A.forEach(function (a, i) { A.slice(i + 1).forEach(function (b, j) { var d = b.y - a.y, v = a.v + b.v + (me === "SMD" ? d * d / (2 * N) : 0), x = s.arms[i], z = s.arms[i + 1 + j];
+        // meta::metabin (RR.Cochrane=FALSE): when BOTH arms have only events, keep the original events in the variance.
+        // Applying the increment to events here would give variance zero; a single all-event arm keeps the usual formula.
+        if (me === "RR" && x.e === x.n && z.e === z.n) v = 1 / x.e - 1 / (x.n + c) + 1 / z.e - 1 / (z.n + c);
         if (!isFinite(d) || !(v > 0)) throw new Error("Study " + s.id + " has no usable effect or standard error for " + vs(b.t, a.t) + ".");
         rows.push({ study: s.id, t1: a.t, t2: b.t, est: d, se: Math.sqrt(v), x: x, z: z }); }); });
     });
@@ -233,6 +249,7 @@
       if (s.common) out.warn.push("A common-effect model assumes every study of a comparison estimates the same effect; the intervals leave out differences between studies.");
       if (plainDiffers(c)) out.warn.push("For a study with three or more arms, this page uses the correlation between its comparisons that the standard errors imply. R's netmeta, run with " + s.estimator + " on the same typed effects, treats those comparisons as independent, so its tau-squared and standard errors can differ, sometimes clearly. The R script prints both results.");
       var z = c.R.S.filter(function (x) { return x.zero; }).length; if (z) out.warn.push("0.5 was added to every arm of " + plural(z, "study") + " with an empty cell. If events are rare, the Mantel-Haenszel method on the network meta-analysis page needs no such addition.");
+      if (c.measure === "RR" && !s.common && c.R.S.some(function (x) { return x.arms.length > 2 && x.zero; })) out.warn.push("For multi-arm RR studies with an empty cell, this page estimates heterogeneity using covariance reconstructed from the contrast standard errors. R's netmeta uses n + 2 times the increment for its shared-arm covariance, so its default REML estimate can differ. The R script reproduces this page's covariance choice.");
       return out;
     },
     r: function (c, o) { var ref = c.settings().ref, ch = []; c.G.names.forEach(function (t) { if (t === ref) return; var n = vs(t, ref);

@@ -1,0 +1,1143 @@
+{
+  "id": "copas",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "38e024f2d44b264d0ffc558e9d7bd6fdd4b8aa9b8dcfc519559f36ed00adc109",
+  "tests": [
+    "copas/tests/copas-core-rbase.test.mjs",
+    "copas/tests/copas-core-start.test.mjs",
+    "copas/tests/copas-worstcase.test.mjs",
+    "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+    "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+    "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+    "copas/tests/copas-cases.test.mjs"
+  ],
+  "testNamePatterns": {
+    "copas/tests/copas-cases.test.mjs": "commonEffect matches metagen"
+  },
+  "testHashes": {
+    "copas/tests/copas-core-rbase.test.mjs": "cdacd9f9e3bd19615533eaac154a820bac399c59025a77b07f08c624e825bdbc",
+    "copas/tests/copas-core-start.test.mjs": "021e53511957e50e0e882256f84baa81d73f9ca5427f472ccb4c495e2a669cc6",
+    "copas/tests/copas-worstcase.test.mjs": "17bc0769d8ac4d1c981a0ea1e1242920ab5f390ed476e0f783e450188e935ae2",
+    "hub/shared/tests/unit/b3-copas-orbbound.test.mjs": "151b4d15715a649a5304a632716d1f42d97ee86f5fb191a7040273cadcf8cdc5",
+    "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs": "3f50d675a7349fa18f70eb8a5c5c63f49bbe1eac0b8fa5b9e70927b83744ef03",
+    "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs": "9a214c7f5b9088f099959c16a42b2262feda1c83f5dffed1b8f09e980140447d",
+    "copas/tests/copas-cases.test.mjs": "64306196e75d51b2ad811e03cb58872e485b7d99884eb6f1d3b000d26385497e"
+  },
+  "extraSourceSha256": {
+    "copas/copas-worstcase.js": "80ced8e3de392aa3e214a8786cd7146343f0a071b8ea96da9a00a555f70042ce"
+  },
+  "extraBaselines": {
+    "copas/copas-worstcase.js": {
+      "killed": false,
+      "failures": [],
+      "tests": 7,
+      "skipped": 0,
+      "tapSha256": "d1efb2bfe3c7884fa8f3a10e4a12604005872e56876623123d456c510c92b50c"
+    }
+  },
+  "recovery": null,
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 46,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "copas/tests/copas-core-rbase.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "32d811d53d602348e3ca06a63434bb964628ff4a06873ad68f02158d0bcb396d"
+      },
+      {
+        "file": "copas/tests/copas-core-start.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 16,
+        "skipped": 0,
+        "tapSha256": "a6fab99138276abd308316321517c3fa076fc32f7494c438dd1baa16556a1d3c"
+      },
+      {
+        "file": "copas/tests/copas-worstcase.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "c6ee5b463f30535de55c47d57515699da187b2a5155abf85216b49fa84a3c6a1"
+      },
+      {
+        "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 7,
+        "skipped": 0,
+        "tapSha256": "10f9866247662cd72c85d0cbac1546250f54f8150934fcdf9b6fa548172f63f4"
+      },
+      {
+        "file": "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "0144a13494fd06b6dba8c591e58ff8680acb3d8838bb1d8968ffb60cd2fc8303"
+      },
+      {
+        "file": "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "5bb3c0b81c6d4d2763fe1ab81b23d5cdd03451e8d618c6e320662afeead8cd31"
+      },
+      {
+        "file": "copas/tests/copas-cases.test.mjs",
+        "killed": false,
+        "failures": [],
+        "selectedFile": "copas/tests/copas-cases.test.mjs",
+        "testNamePattern": "commonEffect matches metagen",
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "56d81ebf9b62b0bc42243dcf383b82e71ce6757b7b5c65e217ef565cb6cbf1af"
+      }
+    ]
+  },
+  "addedBaseline": null,
+  "planted": 25,
+  "killed": 23,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 489,
+      "context": "      return 0.5 + temp;",
+      "from": "+ temp",
+      "to": "- temp",
+      "review": "Reverse central normal CDF direction.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - pnorm's rational branch matches R, to the accuracy it actually has",
+        "not ok 4 - pnorm and dnorm reproduce R's nmath to 2 ulp on every branch"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - pnorm's rational branch matches R, to the accuracy it actually has",
+            "not ok 4 - pnorm and dnorm reproduce R's nmath to 2 ulp on every branch"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "dee7b1fea2d77e5d3ce28297ca34604ad84539c2ed148e74fab410f84e6333e0"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 539,
+      "context": "    if (x < 5) return M_1_SQRT_2PI * mExp(-0.5 * x * x);",
+      "from": "-0.5 * x * x",
+      "to": "-x * x",
+      "review": "Wrong normal density exponent.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - pnorm and dnorm reproduce R's nmath to 2 ulp on every branch"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 4 - pnorm and dnorm reproduce R's nmath to 2 ulp on every branch"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "d33a2cf96e30587ba848e390bdddd836495425f7b88b5e1a6b503599218e771f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 659,
+      "context": "    var q = p - 0.5, r, val;",
+      "from": "p - 0.5",
+      "to": "0.5 - p",
+      "review": "Reverse quantile sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+        "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+        "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e232bd6f354bc352ceeedac9b336feb0453be19e9690c9485a51fb01cfeddd04"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "a6a9d924f1c8d86cbd440e6cd3393da20c785cb8fee010b88201639475778071"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "58bd75cece9917979cd77bbe43db3de9f61b7f851f35fdb1fa7f5b552e862df8"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+            "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+            "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6c07837026b41bb89f8418f4f3789c0efd8af7cfcb2a1e363a74a191108b98a5"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 703,
+      "context": "    return 2 * pnorm(-mSqrt(q));",
+      "from": "2 *",
+      "to": "1 *",
+      "review": "Use one tail for chi-square one-df survival.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - pnorm's rational branch matches R, to the accuracy it actually has"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - pnorm's rational branch matches R, to the accuracy it actually has"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "81265465594edc92a5f8da3af3b9aac7b36ba8410158767b025de0e0cdbf6bbd"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 708,
+      "context": "  function lambda(x) { return dnorm(x) / pnorm(x); }",
+      "from": "dnorm(x) / pnorm(x)",
+      "to": "dnorm(x) * pnorm(x)",
+      "review": "Wrong inverse Mills ratio.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - pnorm's far tail is cut off at 40, so lambda stays finite to R's limit"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - pnorm's far tail is cut off at 40, so lambda stays finite to R's limit"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "07ca7e0078e6f3c08dcaf67762391f70c361f492befb9bda8e08a954d43dbe7c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 1062,
+      "context": "    var slope = Sxy / Sxx, intercept = my - slope * mx;",
+      "from": "Sxy / Sxx",
+      "to": "Sxy / Syy",
+      "review": "Wrong regression slope denominator.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "4c27503e663b28ffeb089ce2327366db1524b3befa13fdcd0c0639560d9276a9"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 1062,
+      "context": "    var slope = Sxy / Sxx, intercept = my - slope * mx;",
+      "from": "my - slope * mx",
+      "to": "my + slope * mx",
+      "review": "Wrong regression intercept.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "05f725debcf02042e07854ba11ad61c33f1fb1e95cce6f7667825b4e7cc1ffe6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 1066,
+      "context": "    var rdf = n - 2;",
+      "from": "n - 2",
+      "to": "n - 1",
+      "review": "Wrong regression residual degrees of freedom.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side"
+          ],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "5776cf77ba951ab407c50f57a9694b68d49f4166d99a5ff9bebc6b8b73a4eff4"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 1081,
+      "context": "      var w = 1 / (se[i] * se[i]);",
+      "from": "se[i] * se[i]",
+      "to": "se[i]",
+      "review": "Use inverse-SE weighting.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - hackshaw: commonEffect matches metagen's TE.common (1e-6)",
+        "not ok 2 - small_k: commonEffect matches metagen's TE.common (1e-6)"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "2ac943f6774a00227c05cc3af78b490baa09ab0504d927454ba94c6dab98a491"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "f84f952ff232a2e15ef58c84b94e24896e48d12c3ec4be9524f3b25cda32dc46"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "b58a62522b84d9acc01cce8e39478a15490e1f8e4aba8582f81dd95b10912823"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "637138adbbdf67abf9a9acd9c8e801e7ad64fd58011dc41d430e3986b3e0195a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3c69afd005640408bbfd18203a9e0f5fa8eeae68054222aa3bf0f26b916afb24"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "17d485d67b45c5bc75f7ff4373b405538c184c9aa5e4e2e918bb599ddbc068a9"
+        },
+        {
+          "file": "copas/tests/copas-cases.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - hackshaw: commonEffect matches metagen's TE.common (1e-6)",
+            "not ok 2 - small_k: commonEffect matches metagen's TE.common (1e-6)"
+          ],
+          "selectedFile": "copas/tests/copas-cases.test.mjs",
+          "testNamePattern": "commonEffect matches metagen",
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a16b8c232751371027c82063cba274ccc2419ddd58799cf6e879916d91e70110"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 1084,
+      "context": "    return swy / sw;",
+      "from": "swy / sw",
+      "to": "Math.round(swy / sw)",
+      "review": "Round common-effect estimate.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - hackshaw: commonEffect matches metagen's TE.common (1e-6)",
+        "not ok 2 - small_k: commonEffect matches metagen's TE.common (1e-6)"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "b762c9f77da15b960052b8a0df4557179e9b4077429def84b29b6178c347d256"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "cd4a3d5261af7640ed04791747c40a74cd32c546d5a55a440ab9c3cfaeb2e71e"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "0873f503317084423c8e00a20c23eef5b5e7f62fd5b811fcdb058fc4afbad067"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "79cffc81a6120a9a63e9b39551c3c66d673eda5f40d79955f95a90e1f052ea5a"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2f39ace2e7675c1b85f683e149b0005acf30ed7e12bee2456db3910bf53efbce"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9270994755c53dd75121cf76735fd82c0e61071d0aaae21f3d5f0622b69d5657"
+        },
+        {
+          "file": "copas/tests/copas-cases.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - hackshaw: commonEffect matches metagen's TE.common (1e-6)",
+            "not ok 2 - small_k: commonEffect matches metagen's TE.common (1e-6)"
+          ],
+          "selectedFile": "copas/tests/copas-cases.test.mjs",
+          "testNamePattern": "commonEffect matches metagen",
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "3b53eb27ac6507435ca0b2ccf3a88bcfaa6f897452ebb565f15549d6fcb9178e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 1090,
+      "context": "    var zq = qnorm(1 - alpha / 2);",
+      "from": "alpha / 2",
+      "to": "alpha",
+      "review": "Wrong two-sided CI quantile.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+        "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+        "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "094d766c48f93bb6095713338c4a53e76b9818910d2a260ad64e0074cef4696c"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "ef8b2f3b1aff06df614177ce3e4b1a9c08c789e6e8d72f6fa851f14806111f5d"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "c1d5f02a3019d595e709c4ded8e36d7b521c1012f7c46468bdaffd9021d4747b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+            "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+            "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "636d0f3761e77bca566bd1bcefedc43c1a7a9adbe73cef1de51ec751baa5a33d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 1091,
+      "context": "    var statistic = TE / seTE;",
+      "from": "TE / seTE",
+      "to": "TE * seTE",
+      "review": "Wrong test statistic normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+        "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+        "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "75feab0df08291bef4644dca5db352c4497bd1b888b6d2412f8dd13e0948a3e1"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "6dc3b7aba534f9bd3787a6df9020cd288f151999f0788bc9a48970eda66b9432"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "d515ffb57bcd06f8e238671251e185404f34a94a46dc0b378ed56d21561598d9"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+            "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+            "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6b6028d963a35ca5c8fcb59dd05c7817e44bde97e9fe21851a079d12df7447cf"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 1093,
+      "context": "      lower: TE - zq * seTE, upper: TE + zq * seTE,",
+      "from": "TE - zq * seTE",
+      "to": "TE + zq * seTE",
+      "review": "Reverse lower CI sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+        "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+        "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "1b44717323466e177f32342c6455d95d04d1b675b4b53fc9823611d1bd8f0add"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "e008a8d25dc1f32613db03dd19c14d57f7cc3676e27ca3a0fa0cc3e73713d6a4"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "2d8f38ec82a0844a4b40870882d6bf1c09802f0da6b9c533ab972ac658cc7240"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+            "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+            "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "6c8be65b2f8cf216333841df3677a9073e9a1c09dc437d33c0aac1a9a5868b48"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 1093,
+      "context": "      lower: TE - zq * seTE, upper: TE + zq * seTE,",
+      "from": "TE + zq * seTE",
+      "to": "TE - zq * seTE",
+      "review": "Reverse upper CI sign.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+        "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+        "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e2aa79e76a32d9f4aae42099c640746ce7819e8e66f0929dadbb152ff2e7ea1c"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "3d8c8862cf24ccd28f21f133b3192c719d3663ddb9fca7a8d3e84775550c8e69"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "e70ab0419f498993ef34209f8b618cbcab47519d9eba22d88774830a510b9994"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)",
+            "not ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12",
+            "not ok 4 - end to end against tight REML: never further from it than R's own default metagen() is"
+          ],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "3dacdd0bb09dbfb8e90344b35318947109e614d6b8315763ebc99b4fd384585f"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 2556,
+      "context": "      w[i] = 1 / (seTE[i] * seTE[i] + tau2);",
+      "from": "+ tau2",
+      "to": "- tau2",
+      "review": "Subtract heterogeneity from pooling variance.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+        "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+        "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+        "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+        "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+        "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+        "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+        "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+        "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+        "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+        "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+        "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+        "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "33eaeb70caff22301ee8952152e23328b76a8458e92e9bed4cd87aa1c0eb1895"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+            "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+            "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+            "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+            "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+            "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+            "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+            "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+            "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+            "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+            "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+            "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+            "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+          ],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "bb2a306e826c400e574818d73cc3eccfad10690523d9ac90368c35e4d4c645b7"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 2560,
+      "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+      "from": "ldsum(xw) / sw",
+      "to": "ldsum(xw) * sw",
+      "review": "Wrong pooled estimate normalization.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+        "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+        "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+        "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+        "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+        "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+        "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+        "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+        "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+        "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+        "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+        "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+        "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "94a1db262670c6db1aa625a4a890b6246d74f2df5ae6031a160d6a60e9bc0544"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+            "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+            "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+            "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+            "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+            "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+            "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+            "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+            "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+            "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+            "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+            "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+            "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+          ],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "73c796fe76414b99b6e52edd9b5dcd3fe19303a17a6353275ec94f2967486a07"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 2560,
+      "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+      "from": "mSqrt(1 / sw)",
+      "to": "1 / sw",
+      "review": "Return variance instead of SE.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "137f49cd05988160f2f513f575154a2bbf65ab16394af948e9111492c50325a3"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)"
+          ],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "ed5b00359ce5e5b3824c35f40e0c4e105b2034d08d893a65082d87b426fe34e8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 2560,
+      "context": "    return { TE_random: ldsum(xw) / sw, seTE_random: mSqrt(1 / sw), tau: mSqrt(tau2) };",
+      "from": "tau: mSqrt(tau2)",
+      "to": "tau: tau2",
+      "review": "Return tau-squared as tau.",
+      "killed": true,
+      "failures": [
+        "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+        "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+        "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+        "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+        "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+        "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+        "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+        "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+        "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+        "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+        "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+        "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+        "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "ab5516e975d020dc1c2378059b12e9f96d64d7851166469dd7a1c9c000708f51"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+            "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+            "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+            "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+            "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+            "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+            "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+            "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+            "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+            "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+            "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+            "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+            "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+          ],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "64a255b8a004f31122683e884ecc0abc34c08b81020cb4f72197017fe765ead8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 2557,
+      "context": "      if (w[i] !== 0) xw.push(TE[i] * w[i]);",
+      "from": "TE[i] * w[i]",
+      "to": "-TE[i] * w[i]",
+      "review": "Reverse pooled effect direction.",
+      "killed": true,
+      "failures": [
+        "not ok 2 - metaforDL with one study is tau2 = 0, as rma.uni sets it for k = 1 (review)",
+        "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+        "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+        "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+        "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+        "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+        "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+        "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+        "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+        "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+        "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+        "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+        "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+        "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+      ],
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "e022dfc82c1a79bb03299b496ec42800ca2a206931a42d325d2058bfe985cf75"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - metaforDL with one study is tau2 = 0, as rma.uni sets it for k = 1 (review)",
+            "not ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)",
+            "not ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's",
+            "not ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's",
+            "not ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's",
+            "not ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's",
+            "not ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's",
+            "not ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's",
+            "not ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's",
+            "not ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's",
+            "not ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's",
+            "not ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's",
+            "not ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's",
+            "not ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's"
+          ],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "cf25892c3dc9dd2048911c12ed9991cc2dd3b38c6349eaafc1ce5cfa051e2056"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 2563,
+      "context": "    var vi = new Array(TE.length);",
+      "from": "new Array(TE.length)",
+      "to": "new Array(TE.length + 1)",
+      "review": "Spurious missing variance in exact starting estimator.",
+      "killed": false,
+      "failures": [],
+      "tests": 46,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "copas/tests/copas-core-rbase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "0ff1c181c25f89b3f8d48dc7c8c2281e310e80e4cac067a9ff24cacfb10ac647"
+        },
+        {
+          "file": "copas/tests/copas-core-start.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 16,
+          "skipped": 0,
+          "tapSha256": "ad36a88c060096a6f9af6fb5aefb23383215906e127715ba245872bcdd345f65"
+        },
+        {
+          "file": "copas/tests/copas-worstcase.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "a990050abe4f90d93acf5d41385b1c2ea6e02b383cd0ff6f3abab12983b79628"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 7,
+          "skipped": 0,
+          "tapSha256": "913177f0fc4be83796d9ad7c87bd9ac15ee1b7344e4854699f17b05d02a0a1de"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "ba280d6a0d1dccfdad8773d1d8277922a142d258d149433d5b39e5375bfb14ae"
+        },
+        {
+          "file": "hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "51aaf64813270ff6bd13d86bc0e56af3425d99f114e6c093ddb5cdb0907131eb"
+        },
+        {
+          "file": "copas/tests/copas-cases.test.mjs",
+          "killed": false,
+          "failures": [],
+          "selectedFile": "copas/tests/copas-cases.test.mjs",
+          "testNamePattern": "commonEffect matches metagen",
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "2069a08b4d4c95254081123b491f2eead3961810825391cf8be0d192971d5731"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "file": "copas/copas-worstcase.js",
+      "tests": 7,
+      "line": 126,
+      "context": "    var p = n / (n + missing), v = se.map(function (s) { return s * s; });",
+      "from": "n + missing",
+      "to": "n + missing + 1",
+      "review": "Off-by-one unpublished-study denominator, including the no-missing case.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - the first bound is the Copas-Jackson bound of the orbbound panel",
+        "not ok 4 - equal standard errors: any-selection equals Copas-Jackson; zero unpublished gives zero"
+      ],
+      "skipped": 0,
+      "tapSha256": "b1a05eee76c9754b3cbcacacfbdf7ffef5d213baa0ab34134e63cdc4fed97665",
+      "selectedTests": [
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "file": "copas/copas-worstcase.js",
+      "tests": 7,
+      "line": 127,
+      "context": "    var w = v.map(function (x) { return 1 / (x + tau2); }), sw = w.reduce(function (a, b) { return a + b; }, 0);",
+      "from": "x + tau2",
+      "to": "x - tau2",
+      "review": "Subtract between-study variance from inverse-variance weights in the bound.",
+      "killed": true,
+      "failures": [
+        "not ok 1 - the first bound is the Copas-Jackson bound of the orbbound panel",
+        "not ok 4 - equal standard errors: any-selection equals Copas-Jackson; zero unpublished gives zero"
+      ],
+      "skipped": 0,
+      "tapSha256": "a541319cfccf500f970554ddbd83d581bb4a8510e1e5607ff3585d71d351ac17",
+      "selectedTests": [
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "file": "copas/copas-worstcase.js",
+      "tests": 7,
+      "line": 129,
+      "context": "    var a0 = at(tau2), tSel = missing > 0 ? Math.max(tau2, tau2Selected(y, v, p)) : tau2;",
+      "from": "Math.max(tau2, tau2Selected(y, v, p))",
+      "to": "Math.min(tau2, tau2Selected(y, v, p))",
+      "review": "Use the smaller variance instead of the required selection-corrected variance floor.",
+      "killed": true,
+      "failures": [
+        "not ok 4 - equal standard errors: any-selection equals Copas-Jackson; zero unpublished gives zero"
+      ],
+      "skipped": 0,
+      "tapSha256": "dde540767bb0c8d1f2fedb6056277ed875616a87cd6c903d082c7b231a0908ec",
+      "selectedTests": [
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "file": "copas/copas-worstcase.js",
+      "tests": 7,
+      "line": 62,
+      "context": "    return 1 + c * l - l * l;",
+      "from": "+ c * l",
+      "to": "- c * l",
+      "review": "Reverse the truncation contribution to the retained variance.",
+      "killed": true,
+      "failures": [
+        "not ok 6 - the tipping number is the first M at which the interval reaches zero"
+      ],
+      "skipped": 0,
+      "tapSha256": "c1ad97d9950e0b63c610656c07e63027930bf6b0022682df3948ea4250e238ac",
+      "selectedTests": [
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "file": "copas/copas-worstcase.js",
+      "tests": 7,
+      "line": 138,
+      "context": "    function reached(M) { return Math.abs(est) - crit * estSe - bounds(y, se, tau2, M)[key] <= 0; }",
+      "from": "<= 0",
+      "to": "< 0",
+      "review": "Miss exact contact with the null when finding the first tipping number.",
+      "killed": false,
+      "failures": [],
+      "skipped": 0,
+      "tapSha256": "2107f3f099a042df4044710f0237973617633d11eeba6b67939497537681d18c",
+      "selectedTests": [
+        "copas/tests/copas-worstcase.test.mjs"
+      ],
+      "proof": null
+    }
+  ]
+}

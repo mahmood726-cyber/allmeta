@@ -113,7 +113,7 @@ export function computeDL(effects, ses) {
   const sumW2 = weights.reduce((a, b) => a + b * b, 0);
   const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
   const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-  const C = sumW - sumW2 / sumW;
+  const C = /* dl-scale:3efda3bb7b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
   const tau2 = C > 0 ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
   // Random effects weights

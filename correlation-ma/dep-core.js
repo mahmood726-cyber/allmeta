@@ -42,11 +42,11 @@
     var crit = test === "t" ? MC()._qt(0.975, df) : Z975;
     var p = test === "t" ? 2 * T.ptUpper(Math.abs(stat), df) : 2 * T.pnormUpper(Math.abs(stat));
     var sp = Math.sqrt(f.se * f.se + sb + sw);
-    var swt = 0, swt2 = 0, swy = 0;
-    rows.forEach(function (r) { var w = 1 / r.v; swt += w; swt2 += w * w; swy += w * r.y; });
+    var swt = 0, cross = 0, swy = 0;
+    rows.forEach(function (r) { var w = 1 / r.v; cross += w * swt; swt += w; swy += w * r.y; });
     var muFE = swy / swt, QE = 0;
     rows.forEach(function (r) { QE += (r.y - muFE) * (r.y - muFE) / r.v; });
-    var typical = df / (swt - swt2 / swt), tot = sb + sw + typical;
+    var typical = df / (2 * (cross / swt)), tot = sb + sw + typical;
     return {
       test: test, k: k, clusters: f.nClusters, mu: f.mu, se: f.se, stat: stat, p: p, df: test === "t" ? df : null,
       ci_lb: f.mu - crit * f.se, ci_ub: f.mu + crit * f.se, pi_lb: f.mu - crit * sp, pi_ub: f.mu + crit * sp,

@@ -151,7 +151,7 @@
     var tau2;
     if (typeof opts.tau2 === 'number') tau2 = opts.tau2;
     else if (k < 2) tau2 = NaN;
-    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:0750af8bb7 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else {
       var C = core(), f = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[tauM];
       tau2 = f(yi, vi);
@@ -212,6 +212,7 @@
       (opts.dropDoubleZero ? 'dat <- subset(dat, !(e1 == 0 & e2 == 0))  # leave out studies with no events in either group\n' : '') +
       'm <- metainc(e1, t1, e2, t2, studlab = study, data = dat, sm = "' + sm + '", method = "' + method + '",\n' +
       '  method.tau = "' + tau + '", method.random.ci = "' + ci + '", prediction = TRUE' +
+      (sm === 'IRD' && opts.scale && opts.scale !== 1 ? ', irscale = ' + opts.scale : '') +
       (tau === 'DL' ? '' : ',\n  control = list(threshold = 1e-12, tol = 1e-12, maxiter = 10000)') + ')\n' +
       'summary(m)\n' +
       (sm === 'IRR' || sm === 'IRD' ? '# Mantel-Haenszel estimate' + (sm === 'IRR' ? ' and test' : '') + ' again with metafor:\n' +
@@ -272,6 +273,7 @@
       var opts = { sm: $('mhpt-sm').value, method: $('mhpt-method').value, tau: $('mhpt-tau').value, ci: $('mhpt-ci').value, dropDoubleZero: $('mhpt-drop00').checked }, r;
       try { r = fit(parsed.rows, opts); } catch (e) { $('mhpt-status').textContent = 'Not calculated: ' + e.message; return; }
       var scale = Number($('mhpt-scale').value) || 1, ratio = r.sm === 'IRR';
+      opts.scale = scale;
       var sc = function (x) { return ratio ? Math.exp(x) : (r.sm === 'IRD' ? x * scale : x); };
       var unit = ratio ? '' : (r.sm === 'IRD' ? (scale === 1 ? ' per unit of person-time' : ' per ' + scale + ' units of person-time') : ' (square-root scale)');
       var ciTxt = function (o) { return fmt(sc(o.lower)) + ' to ' + fmt(sc(o.upper)); };
