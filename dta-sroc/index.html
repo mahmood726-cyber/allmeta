@@ -512,7 +512,16 @@
     }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Same rule as the other pages: numerical residue prints as an unsigned zero (the displayed quantities are
+    // on the logit scale, which is unit-free, so |x| < 1e-12); a genuinely non-zero value that would round to
+    // zero prints with 2 significant figures.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      d = d==null ? 3 : d;
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      return (x === 0 || Math.abs(x) < 1e-12) ? (0).toFixed(d) : x.toPrecision(2);
+    }
 
     function buildSvg(state, studies, fit, bivar) {
       const W=620, H=620, L=70, R=30, T=state.title?60:40, B=70;

@@ -244,6 +244,18 @@
       if (sel === "100") return 100;
       return raw.some(p => p.s > 1.5) ? 100 : 1;
     }
+    // The first line of each table may name a time unit ("time_months", "years"). The two tables must use the same one: a curve in months
+    // with an at-risk table in years reconstructs a different trial with no message.
+    function headingUnit(text) {
+      const first = String(text == null ? "" : text).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== "#")[0] || "";
+      if (/\d/.test(first.split(/[,;\t]/)[0] || "")) return "";
+      const m = /(day|week|month|year|\bmo\b|\byr)/i.exec(first.split(/[,;\t]/)[0] || "");
+      return m ? (/^mo$/i.test(m[1]) ? "month" : /^yr$/i.test(m[1]) ? "year" : m[1].toLowerCase()) : "";
+    }
+    function checkUnits(curveText, riskText) {
+      const a = headingUnit(curveText), b = headingUnit(riskText);
+      if (a && b && a !== b) throw new Error("the curve heading names " + a + "s but the at-risk heading names " + b + "s. Give both tables in the same time unit");
+    }
     function parseCurve(text) {
       const raw = parsePairsRaw(text), maxy = curveScale(raw);
       return raw.map(p => ({ t: p.t, s: maxy === 100 ? p.s / 100 : p.s })).sort((a, b) => a.t - b.t);
@@ -431,6 +443,7 @@
         // a line that cannot be read unambiguously is refused here, like any other unusable input
         eff = effectiveCurve();
         curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
+        checkUnits(document.getElementById("curve").value, document.getElementById("risk").value);
         risk = parseRisk(document.getElementById("risk").value);
         renderTier(eff.src, risk.length >= 2);
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
@@ -682,6 +695,7 @@
     // accuracy from reconstructed data).
     // method: "guyot" (default, the page's default) or "heuristic"
     window.__almKM = function (curveText, riskText, totEvents, method) {
+      checkUnits(curveText, riskText);
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
