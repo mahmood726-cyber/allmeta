@@ -5,7 +5,7 @@
  * the asymmetry of the resulting "doi" shape. |LFK| ≤ 1 = no asymmetry, 1–2 = minor, > 2 =
  * major. More sensitive than Egger's test when the number of studies is small.
  *
- * Algorithm (matches metasens::lfkindex exactly):
+ * Algorithm (metasens::lfkindex formula, with stable normal tails):
  *   sort by TE; Nᵢ = 100·max(var)/varᵢ; mid-ranks cumulate (N₁/2, then +(Nᵢ₋₁+Nᵢ)/2);
  *   percentileᵢ = (midRankᵢ − 0.5)/ΣN; zᵢ = Φ⁻¹(percentileᵢ); TE.j = TE at min|z|;
  *   LFK = 5/(2K) · Σ[ zᵢ + ((max z − min z)/(max(TE−TE.j) − min(TE−TE.j)))·(TEᵢ − TE.j) ].
@@ -35,12 +35,13 @@
   }
 
   // lfk(TE, seTE) → { lfk, interpretation, points:[{te,z}], TEj }.
-  // lfk(TE, seTE) keeps the metasens-matching value. When studies share an effect but not an SE,
+  // lfk(TE, seTE) keeps the metasens formula. When studies share an effect but not an SE,
   // the value depends on the order in which those rows were entered (metasens::lfkindex does the
   // same). tieRange reports the smallest and largest index over every order of the tied rows (complete: false
   // when there are too many orders to try them all), so a page can say so.
   function lfk(TE, seTE) {
     var res = _lfk(TE, seTE);
+    if (res.lfk === null) return res;
     var tied = false, seen = {};
     for (var q = 0; q < TE.length; q++) { var key = String(TE[q]); if (seen[key] !== undefined && seen[key] !== seTE[q]) tied = true; if (seen[key] === undefined) seen[key] = seTE[q]; }
     if (tied) {
@@ -79,15 +80,27 @@
 
   function _lfk(TE, seTE) {
     var K = TE.length;
+    var unavailable = { lfk: null, interpretation: "not estimable", points: [], TEj: null };
+    if (K < 3 || seTE.length !== K ||
+        TE.some(function (t) { return !Number.isFinite(t); }) ||
+        seTE.some(function (s) { return !Number.isFinite(s) || s <= 0; })) return unavailable;
     var ord = TE.map(function (_, i) { return i; }).sort(function (a, b) { return TE[a] - TE[b]; });
     var te = ord.map(function (i) { return TE[i]; }), se = ord.map(function (i) { return seTE[i]; });
     var varTE = se.map(function (s) { return s * s; });
     var maxVar = Math.max.apply(null, varTE);
     var N = varTE.map(function (v) { return 100 * maxVar / v; });
-    var mid = new Array(K); mid[0] = N[0] / 2;
-    for (var i = 1; i < K; i++) mid[i] = mid[i - 1] + (N[i - 1] + N[i]) / 2;
+    // Sum each tail directly: a near-one percentile can round to 1, losing
+    // the upper tail entirely. Keep the formula's -0.5 / +0.5 offsets.
+    var suffix = new Array(K + 1); suffix[K] = 0;
+    for (var i = K - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + N[i];
     var sumN = N.reduce(function (a, b) { return a + b; }, 0);
-    var z = mid.map(function (m) { return _qnorm((m - 0.5) / sumN); });
+    var prefix = 0;
+    var z = N.map(function (n, i) {
+      var lower = (prefix + n / 2 - 0.5) / sumN;
+      var upper = (suffix[i + 1] + n / 2 + 0.5) / sumN;
+      prefix += n;
+      return lower <= upper ? _qnorm(lower) : -_qnorm(upper);
+    });
     var jmin = 0; for (var j = 1; j < K; j++) if (Math.abs(z[j]) < Math.abs(z[jmin])) jmin = j;
     var TEj = te[jmin];
     var zmax = Math.max.apply(null, z), zmin = Math.min.apply(null, z);
@@ -100,6 +113,7 @@
     var slope = (zmax - zmin) / dteSpread;
     var s = 0; for (var k = 0; k < K; k++) s += z[k] + slope * (te[k] - TEj);
     var index = 5 / (2 * K) * s;
+    if (!Number.isFinite(index)) return unavailable;
     var ax = Math.abs(index);
     var interp = ax <= 1 ? "no asymmetry" : ax <= 2 ? "minor asymmetry" : "major asymmetry";
     var points = te.map(function (t, i) { return { te: t, z: z[i], absz: Math.abs(z[i]) }; });

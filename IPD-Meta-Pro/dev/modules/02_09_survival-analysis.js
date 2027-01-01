@@ -408,19 +408,8 @@ const Statistics = {
  Number.isFinite(Number(d[eventVar]))
  );
 
- if (rows.length < 5) {
- return {
- effect: 0,
- beta: 0,
- hr: 1,
- se: 1,
- lower: Math.exp(-getConfZ()),
- upper: Math.exp(getConfZ()),
- ci: [Math.exp(-getConfZ()), Math.exp(getConfZ())],
- p: 1,
- aic: 0
- };
- }
+ const refuse = reason => ({ error: 'Not computed: Cox regression ' + reason });
+ if (rows.length < 2) return refuse('needs at least two observations.');
 
  const times = rows.map(d => Number(d[timeVar]));
  const events = rows.map(d => Number(d[eventVar]) > 0 ? 1 : 0);
@@ -437,8 +426,9 @@ const Statistics = {
 
  try {
  const fit = SurvivalAnalysis.coxPH(times, events, covariates);
- const beta = (fit.beta && Number.isFinite(fit.beta[0])) ? Number(fit.beta[0]) : 0;
- const se = (fit.se && Number.isFinite(fit.se[0]) && fit.se[0] > 0) ? Number(fit.se[0]) : 1;
+ const beta = fit.beta && fit.beta[0];
+ const se = fit.se && fit.se[0];
+ if (!Number.isFinite(beta) || !Number.isFinite(se) || se <= 0) return refuse('has no identifiable finite estimate.');
  const hr = Math.exp(beta);
  const lower = Math.exp(beta - getConfZ() * se);
  const upper = Math.exp(beta + getConfZ() * se);
@@ -455,29 +445,7 @@ const Statistics = {
  aic: 0
  };
  } catch (e) {
- const fallbackRows = rows.map((d, idx) => ({
- time: Number(d[timeVar]),
- event: Number(d[eventVar]) > 0 ? 1 : 0,
- treatment: covariates[idx][0]
- }));
- const crude = calculateCoxPH(fallbackRows);
- const hr = Number.isFinite(crude.hr) && crude.hr > 0 ? crude.hr : 1;
- const se = Number.isFinite(crude.se) && crude.se > 0 ? crude.se : 1;
- const beta = Math.log(hr);
- const lower = Math.exp(beta - getConfZ() * se);
- const upper = Math.exp(beta + getConfZ() * se);
- const p = 2 * (1 - Stats.normalCDF(Math.abs(beta / se)));
- return {
- effect: beta,
- beta: beta,
- hr: hr,
- se: se,
- lower: lower,
- upper: upper,
- ci: [lower, upper],
- p: p,
- aic: 0
- };
+ return refuse('failed: ' + e.message);
  }
  }
 

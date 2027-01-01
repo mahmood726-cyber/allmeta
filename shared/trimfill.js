@@ -27,11 +27,9 @@
       var r = global.AlmMaCore.pool(yi, vi, { method: method });
       return { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2 };
     }
-    // Minimal FE fallback (ma-core should be present).
-    var sw = 0, swy = 0;
-    for (var i = 0; i < yi.length; i++) { var w = 1 / vi[i]; sw += w; swy += w * yi[i]; }
-    var mu = swy / sw, se = Math.sqrt(1 / sw);
-    return { mu: mu, se: se, ciLo: mu - 1.96 * se, ciHi: mu + 1.96 * se, tau2: 0 };
+    // No silent fallback: without ma-core the old code pooled fixed-effect with z = 1.96 whatever method was asked,
+    // so a Node script that forgot to load shared/ma-core.js got k0, tau2 and intervals that looked fine and were not.
+    throw new Error("trimfill.js needs shared/ma-core.js loaded first (AlmMaCore is missing).");
   }
   function _poolMu(yi, vi, method) { return _pool(yi, vi, method).mu; }
 

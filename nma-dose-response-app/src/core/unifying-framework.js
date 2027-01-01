@@ -241,7 +241,7 @@ class UnifiedMetaAnalysis extends BaseEstimator {
 
     // Tau-squared (DL estimator)
     const df = n - 1;
-    const tau2 = Math.max(0, (Q - df) / (fixed.sumWeights - fixed.sumWeightsSquared / fixed.sumWeights));
+    const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:c79e9749f6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, fixed.sumWeights)));
 
     // Random effects weights
     const reWeights = variances.map(v => 1 / (v + tau2));
@@ -291,7 +291,7 @@ class UnifiedMetaAnalysis extends BaseEstimator {
       }, 0);
 
       const sumWeights2 = weights.reduce((sum, w) => sum + w ** 2, 0);
-      const newTau2 = Math.max(0, (Q - (effects.length - 1)) / (sumWeights - sumWeights2 / sumWeights));
+      const newTau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (effects.length - 1)) / dlScale; })(/* dl-scale:1ef1d17d3b */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumWeights)));
 
       if (Math.abs(newTau2 - tau2) < 1e-6) break;
       tau2 = newTau2;

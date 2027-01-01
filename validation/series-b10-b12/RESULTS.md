@@ -49,7 +49,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | nmi | blup | 0 | A (design-matrix entries) |
 | nmi | teA | 1.62e-15 | max(abs(b), largest abs(study TE), 1e-300) |
 | nmi | seA | 6.72e-13 | R(1e-300) |
-| nmi | nmaA | 7.61e-10 | Network normalization described below |
+| nmi | nmaA | 2.96e-10 | Network normalization described below |
 | nmi | nmaA_netmeta | 4.34e-9 | Network normalization (estimates and SEs only) |
 | nmi | teB | 2.17e-14 | max(abs(b), largest abs(study TE), 1e-300) |
 | nmi | seB | 6.12e-16 | R(1e-300) |
@@ -59,9 +59,9 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | nmi | nmaB_netmeta | 4.92e-15 | Network normalization (estimates and SEs only) |
 | multi-outcome-nma | tau2 | 2.01e-13 | max(b, s squared * 1e-6) |
 | multi-outcome-nma | netmeta_tau2 | 1.06e-7 | max(b, s squared * 1e-6) |
-| multi-outcome-nma | rho | 1.33e-13 | s squared * 1e-2 (compares covariance entries, not raw rho) |
-| multi-outcome-nma | beta | 6.57e-14 | R(s * 1e-2) |
-| multi-outcome-nma | se | 4.73e-15 | Reference SE |
+| multi-outcome-nma | rho | 2.66e-13 | s squared * 1e-2 (compares covariance entries, not raw rho) |
+| multi-outcome-nma | beta | 2.36e-13 | R(s * 1e-2) |
+| multi-outcome-nma | se | 4.89e-15 | Reference SE |
 | cross-network | mu_synthesis | 2.42e-15 | R(s * 1e-3) |
 | cross-network | se_synthesis | 6.09e-16 | R(s * 1e-3) |
 | cross-network | mu_anchor | 9.44e-16 | R(s * 1e-3) |
@@ -70,7 +70,7 @@ Each numeric entry is max `abs(page - reference) / D`; the final column specifie
 | cross-network | delta_obs | 1.06e-13 | R(s * 1e-3) |
 | cross-network | tau2_rct | 1.81e-15 | R(s squared * 1e-6) |
 | cross-network | sigma2_ipd | 7.06e-13 | R(s squared * 1e-6) |
-| cross-network | sigma2_obs | 1.24e-14 | R(s squared * 1e-6) |
+| cross-network | sigma2_obs | 1.28e-14 | R(s squared * 1e-6) |
 | cross-network | pi | 5.35e-12 | R(s * 1e-3), both prediction limits |
 | cross-network | gls | 7.25e-15 | R(s * 1e-3), synthesis estimate and SE |
 | transitivity | means, min/max, range, spread, CV; representativeness diff/stdDiff/relDiff | 1.34e-14 | R(1e-12), single combined maximum |

@@ -89,8 +89,12 @@
     @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
+  <script src="../shared/input-guard.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
+  <script src="plot-options.js"></script>
+  <script src="../cumulative-subgroup/subgroup-tests.js"></script>
   <script src="../hub/shared/results-export.js"></script>
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
@@ -194,6 +198,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         </label>
         <div id="alm-axis-mount" style="margin-top:.5rem"></div>
       </fieldset>
+      <div id="fpx-mount"></div>
 
       <p class="hint" id="forest-method-note">Both models are shown: fixed-effect inverse variance with a normal CI, and Paule–Mandel random effects with <strong>modified Hartung–Knapp (variance floor 1)</strong>, matching metafor <code>test="adhoc"</code>. I² uses τ² and the typical sampling variance; the historical Q-based I² is also retained in JSON. Prediction intervals are approximations and can be unstable with few studies. Numerical table entries remain on the input scale; exponentiation changes axis labels only.</p>
       <div id="stats-wrap"></div>
@@ -203,6 +208,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       <div class="actions">
         <button type="button" id="btn-svg" class="primary">Download SVG</button>
         <button type="button" id="btn-png">Download PNG</button>
+        <button type="button" id="btn-tiff" title="TIFF, 300 dpi, 170 mm wide">Download TIFF</button>
+        <button type="button" id="btn-eps" title="EPS, 300 dpi, 170 mm wide">Download EPS</button>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
@@ -490,6 +497,23 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
   </details>
   <script src="drapery.js"></script>
 
+  <details id="fvz-panel" class="panel" role="region" aria-label="Rainforest, thick forest and caterpillar plots of the studies" data-alm-noautosave
+           style="margin:1.5rem clamp(1rem,3vw,3rem)">
+    <summary>Rainforest, thick forest and caterpillar plots</summary>
+    <template id="fvz-controls">
+    <p class="hint">Opt-in plots of the studies above; nothing above changes. Rainforest: the confidence density of each study, its height scaled by the random-effects weight. Thick forest: bar thickness is proportional to that weight. Caterpillar: studies ordered by effect size, pooled interval as a band.</p>
+    <label for="fvz-type">Plot</label>
+    <select id="fvz-type"><option value="rain">Rainforest</option><option value="thick">Thick forest</option><option value="caterpillar">Caterpillar</option></select>
+    <label for="fvz-method">Heterogeneity estimator</label>
+    <select id="fvz-method"><option value="REML">REML</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option></select>
+    <div class="actions"><button type="button" id="fvz-run">Draw plot</button></div>
+    <p id="fvz-message" role="status" aria-live="polite">No plot drawn.</p>
+    <div id="fvz-plot" hidden style="overflow-x:auto"></div>
+    </template>
+  </details>
+  <script src="viz-forests.js"></script>
+
+
   <p class="footer-note">Pooling: fixed-effect (inverse-variance) and random-effects (Paule-Mandel τ² + Hartung-Knapp-Sidik-Jonkman SE correction with floor q* ≥ 1, per Cochrane Handbook §10.10.4). The dashed band is the 95% prediction interval (μ ± t<sub>k−1</sub> × √(SE<sub>HKSJ</sub><sup>2</sup> + τ<sup>2</sup>) per Cochrane Handbook v6.5, matches <code>metafor::predict</code>; undefined for k&lt;2). Computed client-side; no data leaves the browser.</p>
 
   <script>
@@ -593,11 +617,42 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     function parseStudies(text) {
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
+      // Headings and trailing columns are read by shared/input-guard.js, except for the page's own extended header (label, est, se, subgroup, n...).
+      const firstLine = lines.find(l => l.trim() && l.trim()[0] !== "#") || "";
+      if (typeof window !== "undefined" && window.AlmInputGuard && !/^[^,\t]*[,\t]\s*(estimate|est|effect|yi)\s*[,\t]\s*(se|sei|standard[ _-]?error)\s*[,\t]/i.test(firstLine)) {
+        const guard = window.AlmInputGuard.check(text, { cellsHandled: true }).problems;
+        if (guard.length) return { studies: [], warnings: ["Analysis blocked: the table cannot be read safely as label, estimate, SE."].concat(guard) };
+      }
+      let betweenCount = 0, notBetween = 0;
       let firstRecord = true;
+      let ext = null;   // { cols: [names after SE], groupIdx }: set by a header like "label, est, se, subgroup, n"
       for (let i = 0; i < lines.length; i++) {
-        const raw = lines[i].trim();
+        // A minus sign copied from a PDF, Word or the web (U+2212, or an en dash) at the start of a cell is an ordinary minus.
+        const lineMinus = lines[i].replace(/(^|[,\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, "$1-");
+        const raw = lineMinus.trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = raw.split(/\s*[,\t]\s*/);
+        // after a tab-separated header with extra columns only tabs part the fields, so "Smith, 2001" stays one label
+        const parts = ext && ext.tabs ? lineMinus.split("\t").map(c => c.trim()) : raw.split(/\s*[,\t]\s*/);
+        if (firstRecord && parts.length >= 4 && /^(estimate|est|effect|yi)$/i.test(parts[1].trim()) && /^(se|sei|standard[ _-]?error)$/i.test(parts[2].trim())) {
+          firstRecord = false;
+          const cols = parts.slice(3).map(c => c.trim());
+          ext = { cols: cols, tabs: /\t/.test(raw) && !/,/.test(raw), groupIdx: cols.findIndex(c => /^(subgroup|group)$/i.test(c)) };
+          continue;
+        }
+        if (ext) {
+          firstRecord = false;
+          const decimalX = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+          const eS = (parts[1] || "").trim(), sS = (parts[2] || "").trim();
+          const e = decimalX.test(eS) ? Number(eS) : NaN, sd = decimalX.test(sS) ? Number(sS) : NaN, vv = sd * sd;
+          if (parts.length < 3 || !Number.isFinite(e) || !Number.isFinite(sd)) { warnings.push("Line " + (i + 1) + ": estimate and SE must be complete finite numbers"); continue; }
+          if (!(sd > 0 && Number.isFinite(vv) && vv > 0 && Number.isFinite(1 / vv) && Number.isFinite(e / vv))) { warnings.push("Line " + (i + 1) + ": SE must be positive and numerically representable"); continue; }
+          if (parts.length > 3 + ext.cols.length) { warnings.push("Line " + (i + 1) + ": more fields than the header names (" + (3 + ext.cols.length) + "); the label cannot contain commas when the header has extra columns"); continue; }
+          const extra = []; let grp = "";
+          ext.cols.forEach((c, ci) => { const val = (parts[3 + ci] || "").trim(); if (ci === ext.groupIdx) grp = val; else extra.push([c, val]); });
+          if (ext.groupIdx >= 0 && !grp) { warnings.push("Line " + (i + 1) + ": subgroup is empty; every study needs one when the header has a subgroup column"); continue; }
+          studies.push({ label: parts[0].trim() || ("Study " + (studies.length + 1)), est: e, se: sd, v: vv, group: grp, extra: extra });
+          continue;
+        }
         const estStr = (parts[parts.length - 2] || "").trim();
         const seStr = (parts[parts.length - 1] || "").trim();
         const header = firstRecord && parts.length >= 3 &&
@@ -623,11 +678,20 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
           warnings.push("Line " + (i + 1) + ": looks like a decimal comma (0,25); commas separate fields here. Use a decimal point."); continue;
         }
         const label = parts.slice(0, -2).join(", ") || ("Study " + (studies.length + 1));
+        const beforeNum = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(before) ? Number(before) : NaN;
         studies.push({ label: label, est: est, se: se, v: v });
+        if (Number.isFinite(beforeNum) && beforeNum > est && beforeNum < se) betweenCount++; else notBetween++;
+      }
+      // A table of "label, estimate, lower, upper" has no heading to tell it apart from "label, x, estimate, SE": the last two numbers are read
+      // as estimate and SE. When EVERY row has a number before them that lies strictly between them, that is the shape of an estimate with its
+      // limits, which a real (estimate, SE) pair would rarely show on every row. A notice only: it does not block, and no result changes.
+      const notices = [];
+      if (!ext && studies.length >= 3 && betweenCount === studies.length && notBetween === 0) {
+        notices.push("Every row has a number between the last two (for example " + studies[0].label + ": the number before " + studies[0].est + " and " + studies[0].se + " lies between them). If the columns are estimate, lower limit, upper limit, this page has read the limits as estimate and SE and the pooled result is wrong. This page reads the last two numbers as estimate and SE; give a heading (label, estimate, se) and an SE column, or compute SE = (upper - lower) / 3.92 first.");
       }
       // No silently selected subset. Correct every malformed study before pooling/exporting.
       if (warnings.length) warnings.unshift("Analysis blocked: correct all invalid study rows; no partial dataset has been pooled.");
-      return { studies: warnings.length ? [] : studies, warnings: warnings };
+      return { studies: warnings.length ? [] : studies, warnings: warnings, notices: notices };
     }
 
     // Two-sided 95% t-quantile for df 1..30 (4 d.p., enough for forest-plot CI).
@@ -727,8 +791,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       // Keep the historical Q definition, but use model-based I2 beside the
       // tau2-derived Q-profile limits and in the metafor comparison.
       const I2Q = Math.max(0, 100 * (res0.Q - target) / Math.max(res0.Q, 1e-12));
-      const sumW2 = studies.reduce((a, study) => a + (1 / study.v) ** 2, 0);
-      const vTypical = target / (res0.sw - sumW2 / res0.sw);
+      let sw = 0, cross = 0;
+      for (const study of studies) { const w = 1 / study.v; cross += w * sw; sw += w; }
+      const vTypical = target / (2 * (cross / sw));
       const I2 = tau2 === 0 ? 0 : 100 * tau2 / (tau2 + vTypical);
 
       return {
@@ -747,6 +812,21 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       };
     }
 
+    // two-sided normal p-value of z (series for small |z|, continued fraction for the tail)
+    function pTwoSided(z) {
+      z = Math.abs(z);
+      if (!isFinite(z)) return NaN;
+      const x = z / Math.SQRT2;
+      if (x < 3) {
+        let sum = x, term = x;
+        for (let n = 1; n < 80; n++) { term *= -x * x / n; sum += term / (2 * n + 1); }
+        return Math.max(0, 1 - 2 / Math.sqrt(Math.PI) * sum);
+      }
+      let f = 0;
+      for (let n = 60; n >= 1; n--) f = (n / 2) / (x + f);
+      return Math.exp(-x * x) / Math.sqrt(Math.PI) / (x + f);
+    }
+
     function escapeXml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -754,8 +834,15 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 
     function fmt(x, digits) {
       if (!isFinite(x)) return "--";
-      return x.toFixed(digits == null ? _effectDp : digits);
+      // A floating-point residue (-3.6e-19 from effects that cancel) is a zero, not "-0.00".
+      if (x !== 0 && Math.abs(x) < 1e-12 * _effectScale) x = 0;
+      const out = x.toFixed(digits == null ? _effectDp : digits);
+      // A real nonzero value that the default decimals would print as 0.00 keeps two significant figures
+      // (an upper limit of -0.0044 is not "-0.00"). Decimals the user chose are respected.
+      if (digits == null && x !== 0 && Number(out) === 0) return Math.abs(x) < 1e-6 ? x.toExponential(1) : x.toPrecision(2);
+      return out;
     }
+    var _effectScale = 1;   // magnitude of the data, so a residue is judged relative to it
 
     // Decimals for effects and their limits: 2, more only when a standard error is below 0.005. Effects per small
     // unit (0.0012, SE 0.0004) read "0.00 [0.00, 0.00]" with two decimals, for every study and the pooled rows.
@@ -821,24 +908,95 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     // wording in the accessible description and the PI row. Omitted, the plot is exactly the page's own.
     function buildSvg(state, studies, fe, re, lab) {
       lab = lab || {};
-      const RIGHT = 180, TOP = 80, BOTTOM = 110;
+      const O = (window.AlmForestOpts && window.AlmForestOpts.get()) || {};
+      const od = (k, d) => (O[k] === undefined || O[k] === "" ? d : O[k]);
+      const isExp = state.scale === "exp";
+      const toShown = v => (isExp ? Math.exp(v) : v);
+      const fromShown = s => (isExp ? (s > 0 ? Math.log(s) : NaN) : s);
+      const tau2For = re && isFinite(re.tau2) ? re.tau2 : 0;
+      const wFixed = s => 1 / s.v;
+      const wRand = s => 1 / (s.v + tau2For);
+      // Study order (a copy: the data and the pooled rows are untouched)
+      const sortBy = od("sortBy", "input"), inputStudies = studies;
+      if (sortBy !== "input") {
+        studies = studies.slice();
+        const cmp = {
+          "est-asc": (a, b) => a.est - b.est, "est-desc": (a, b) => b.est - a.est,
+          "se-asc": (a, b) => a.se - b.se, "se-desc": (a, b) => b.se - a.se,
+          "weight-desc": (a, b) => wRand(b) - wRand(a), "weight-asc": (a, b) => wRand(a) - wRand(b),
+          "label": (a, b) => String(a.label).localeCompare(String(b.label))
+        }[sortBy];
+        if (cmp) studies.sort(cmp);
+      }
+      const showOrder = !!O.showOrder;
+      const maxChars = O.labelMaxChars === "" || O.labelMaxChars == null ? 0 : O.labelMaxChars;
+      const shortLab = t => (maxChars > 1 && Array.from(String(t)).length > maxChars ? Array.from(String(t)).slice(0, maxChars - 1).join("") + "\u2026" : String(t));
+      const nameOf = (s, i) => (showOrder ? (i + 1) + ". " : "") + shortLab(s.label);
+      const labSize = od("labelSize", 12), numSize = od("numSize", 11);
+      const showFE = O.showFE !== false, showRE = O.showRE !== false, showPIo = O.showPI !== false;
+      const showEst = O.showEst !== false, showW = !!O.showWeight, showSE = !!O.showSE;
+      const colGap = od("colGap", 0);
+      const TOP = od("marginTop", 80);
+      // "Favours" labels and extra columns need room: small margins must not cut them off
+      const BOTTOM = O.axisLabelLeft || O.axisLabelRight ? Math.max(110, od("marginBottom", 110)) : od("marginBottom", 110);
+      const EXTRA = [["showLower", "lower", "headerLower", "Lower"], ["showUpper", "upper", "headerUpper", "Upper"], ["showZ", "z", "headerZ", "z"], ["showP", "p", "headerP", "p"]].filter(c => O[c[0]]);
+      const gapR = od("plotGapRight", 0);
+      const userNames = O.userCols === false ? [] : ((studies[0] && studies[0].extra) || []).map(c => c[0]);
+      const uW = od("userColWidth", 90);
+      const EST_W = showEst ? 170 : 0, W_W = showW ? 60 + colGap : 0, SE_W = showSE ? 55 + colGap : 0, EXTRA_W = EXTRA.length * (60 + colGap);
+      const RIGHT = (showW || showSE || EXTRA.length ? Math.max(180, od("marginRight", 180)) : od("marginRight", 180)) + W_W + SE_W + EXTRA_W + gapR + userNames.length * uW;
+      const padTop = od("padRowsTop", 0), padBot = od("padRowsBottom", 0);
       // The label column is 240 wide; longer study names ran off the left edge, so it grows with them (to 480;
       // names longer still are shortened, with the full text as a tooltip).
-      const longest = Math.max(0, ...studies.map(s => labelWidth(s.label)));
-      const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16));
+      const groupNames = lab.re || O.subgroupShow === false ? [] : studies.map(s => s.group || "");
+      const longest = Math.max(0, ...studies.map((s, i) => labelWidth(nameOf(s, i))), ...groupNames.map(g => (g.length > 18 ? 1.1 : 0) * labelWidth(g)));
+      // text shortened to a width in px (font size fs), the full text kept as a tooltip
+      const fitText = (t, w, fs) => {
+        const wide = q => { const n = String(q).length; return (n <= 18 ? 0.6 * n * 12 : labelWidth(q)) * fs / 12; };
+        if (wide(t) <= w) return escapeXml(t);
+        const c = Array.from(String(t));
+        while (c.length > 1 && wide(c.join("") + "\u2026") > w) c.pop();
+        return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
+      };
+      const LEFT = Math.min(480, Math.max(240, Math.ceil(longest) + 16)) + od("leftPad", 0);
       const labelText = t => {
         if (labelWidth(t) <= LEFT - 16) return escapeXml(t);
         const c = Array.from(String(t));
         while (c.length > 1 && labelWidth(c.join("") + "\u2026") > LEFT - 16) c.pop();
         return "<title>" + escapeXml(t) + "</title>" + escapeXml(c.join("").trimEnd()) + "\u2026";
       };
-      const rowH = 22;
+      const rowH = od("rowHeight", 22);
       const k = studies.length;
-      const hasPooled = !!fe;
-      const reHasPI = !!(re && isFinite(re.piLo) && isFinite(re.piHi));
-      // Pooled block: FE diamond + RE diamond + (PI band if k>=3)
-      const bodyH = k * rowH + (hasPooled ? (reHasPI ? 56 : 40) : 0);
-      const PLOT_W = 360;
+      // Subgroups (a "subgroup" column in the input): rows = heading, studies, subgroup pooled row; meta::metagen(subgroup = ...)
+      // Not in the plot of the pooling-options panel (lab.re): its overall row may use another tau-squared or interval.
+      const grouped = !lab.re && O.subgroupShow !== false && studies.some(s => s.group);
+      let sgRes = null, sgErr = "";
+      const rows = [];
+      if (grouped) {
+        let names = Array.from(new Set(inputStudies.map(s => s.group || "(none)")));
+        if (O.subgroupOrder === "alpha") names.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        try {
+          sgRes = window.AlmSubgroupTests.analyze(studies.map(s => ({ yi: s.est, vi: s.v, group: s.group || "(none)" })),
+            { method: od("subgroupMethod", "PM"), tau: od("subgroupTau", "separate"), ci: od("subgroupCI", "HK-se") });
+        } catch (e) { sgErr = e && e.message ? e.message : String(e); }
+        let shown = 0;
+        names.forEach(nm => {
+          if (O.subgroupHeadings !== false) rows.push({ t: "head", name: nm });
+          studies.forEach((st, i) => { if ((st.group || "(none)") === nm) rows.push({ t: "study", s: st, i: shown++ }); });
+          const g = sgRes && sgRes.groups.find(x => x.name === nm);
+          if (g) rows.push({ t: "sub", g: g });
+        });
+      } else studies.forEach((st, i) => rows.push({ t: "study", s: st, i: i }));
+      const nR = rows.length;
+      const testRow = grouped && O.subgroupTest !== false ? 18 : 0;
+      const hasPooled = !!fe && (showFE || showRE);
+      const reHasPI = !!(re && isFinite(re.piLo) && isFinite(re.piHi)) && showRE && showPIo;
+      const pGap = od("pooledGap", 18);
+      // Pooled block: FE diamond + RE diamond + (PI band if k>=3); rows at 18, then pGap apart (PI pGap-4)
+      const nPool = (showFE ? 1 : 0) + (showRE && re ? 1 : 0);
+      const lastOff = 18 + Math.max(0, nPool - 1) * pGap + (reHasPI ? pGap - 4 : 0);
+      const bodyH = (nR + padTop + padBot) * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0) + testRow;
+      const PLOT_W = od("plotWidth", 360);
       const W = LEFT + PLOT_W + RIGHT;
       const H = TOP + bodyH + BOTTOM;
 
@@ -849,9 +1007,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         if (cl < lo) lo = cl;
         if (ch > hi) hi = ch;
       }
+      if (sgRes) for (const g of sgRes.groups) { if (Number.isFinite(g.lo) && g.lo < lo) lo = g.lo; if (Number.isFinite(g.hi) && g.hi > hi) hi = g.hi; }
       if (hasPooled) {
-        if (fe.lo < lo) lo = fe.lo; if (fe.hi > hi) hi = fe.hi;
-        if (re && re.lo < lo) lo = re.lo; if (re && re.hi > hi) hi = re.hi;
+        if (showFE) { if (fe.lo < lo) lo = fe.lo; if (fe.hi > hi) hi = fe.hi; }
+        if (showRE && re) { if (re.lo < lo) lo = re.lo; if (re.hi > hi) hi = re.hi; }
         if (reHasPI) { lo = Math.min(lo, re.piLo); hi = Math.max(hi, re.piHi); }
       }
       const nullV = parseFloat(state.nullVal);
@@ -862,18 +1021,29 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       if (!isFinite(lo) || !isFinite(hi) || lo === hi) { lo = -1; hi = 1; }
       const pad = (hi - lo) * 0.1;
       lo -= pad; hi += pad;
-      // User Effect-axis override (axis-controls min/max). Applied after the
-      // auto-domain + pad so an explicit min/max wins verbatim. Guarded so a
+      if (O.axisSymmetric && isFinite(nullV)) { const m = Math.max(Math.abs(lo - nullV), Math.abs(hi - nullV)); lo = nullV - m; hi = nullV + m; }
+      // User Effect-axis override (axis-controls min/max, input scale), then the plot-options limits (as shown).
+      // Applied after the auto-domain + pad so an explicit min/max wins verbatim. Guarded so a
       // partial/inverted override cannot flip the domain.
       var _ax = window.__almAxis, clip = "";
+      const arrows = !!O.axisArrows;
+      let limited = false;
       if (_ax && Array.isArray(_ax.x)) {
         var _lo = Number.isFinite(_ax.x[0]) ? _ax.x[0] : lo;
         var _hi = Number.isFinite(_ax.x[1]) ? _ax.x[1] : hi;
-        // Intervals outside chosen limits ran over the names and numbers: keep the marks inside the plot.
-        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) clip = " clip-path=\"url(#fpclip)\""; lo = _lo; hi = _hi; }
+        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) limited = true; lo = _lo; hi = _hi; }
       }
-
-      function x(v) { return LEFT + (v - lo) / (hi - lo) * PLOT_W; }
+      {
+        const mn = O.axisMin === "" || O.axisMin == null ? NaN : fromShown(Number(O.axisMin));
+        const mx = O.axisMax === "" || O.axisMax == null ? NaN : fromShown(Number(O.axisMax));
+        const _lo = Number.isFinite(mn) ? mn : lo, _hi = Number.isFinite(mx) ? mx : hi;
+        if (_lo < _hi) { if (_lo !== lo || _hi !== hi) limited = true; lo = _lo; hi = _hi; }
+      }
+      // Intervals outside chosen limits ran over the names and numbers: keep the marks inside the plot.
+      if (limited) clip = " clip-path=\"url(#fpclip)\"";
+      const reverse = !!O.axisReverse;
+      function x(v) { return reverse ? LEFT + (hi - v) / (hi - lo) * PLOT_W : LEFT + (v - lo) / (hi - lo) * PLOT_W; }
+      const xc = v => x(Math.min(hi, Math.max(lo, v)));   // clamped, for arrowed lines
 
       // Build accessible name + description from the actual analysis state.
       // WCAG 1.1.1 — non-text content must have a text alternative.
@@ -896,99 +1066,256 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         descA11y = "Per-study confidence intervals shown without a pooled summary.";
       }
 
+      const font = od("fontFamily", "system-ui, sans-serif");
+      const axisCol = od("axisColor", "#15181d");
+      const hdrW = O.headerBold === false ? "400" : "600";
+      const decMark = O.decimalMark === "," ? "," : ".";
+      const minusCh = O.minusStyle === "minus" ? "\u2212" : "-";
+      const N = t => String(t).replace(/-/g, minusCh).replace(/\./g, decMark);
+      const limSep = decMark === "," ? "; " : ", ";   // "[0,30, 0,70]" could not be read
+      const pDp = od("pDecimals", 3);
+      const pStr = pv => !Number.isFinite(pv) ? "--" : (pv < Math.pow(10, -pDp) ? "<" + Math.pow(10, -pDp).toFixed(pDp) : pv.toFixed(pDp));
+      const estDp = O.estDecimals === "" || O.estDecimals == null ? undefined : O.estDecimals;
+      const estFmt = (e, l, h) => {
+        const f = v => fmt(v, estDp);
+        const fm = O.ciFormat || "bracket";
+        if (fm === "paren") return N(f(e) + " (" + f(l) + limSep + f(h) + ")");
+        if (fm === "to") return N(f(e) + " (" + f(l) + " to " + f(h) + ")");
+        if (fm === "semicolon") return N(f(e) + " [" + f(l) + "; " + f(h) + "]");
+        return N(f(e) + " [" + f(l) + limSep + f(h) + "]");
+      };
+      // z and p test each effect against the page's null value (0 unless the user set another one), as the null line shows
+      const zOf = (e, se) => (e - (Number.isFinite(nullV) ? nullV : 0)) / se;
+      const lx = O.labelAlign === "left" ? 12 : LEFT - 8, lAnch = O.labelAlign === "left" ? "start" : "end";
+      const sc = od("figureScale", 1);
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + W + "\" height=\"" + H + "\" font-family=\"system-ui, sans-serif\" role=\"img\" aria-labelledby=\"fpTitle fpDesc\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + W + " " + H + "\" width=\"" + (W * sc) + "\" height=\"" + (H * sc) + "\" font-family=\"" + escapeXml(font) + "\" role=\"img\" aria-labelledby=\"fpTitle fpDesc\">");
       p.push("<title id=\"fpTitle\">" + escapeXml(titleA11y) + "</title>");
       p.push("<desc id=\"fpDesc\">" + escapeXml(descA11y) + "</desc>");
-      p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"#fff\"/>");
+      p.push("<rect x=\"0\" y=\"0\" width=\"" + W + "\" height=\"" + H + "\" fill=\"" + (O.transparentBg ? "none" : od("background", "#ffffff") === "#ffffff" ? "#fff" : O.background) + "\"/>");
 
       if (clip) p.push("<defs><clipPath id=\"fpclip\"><rect x=\"" + LEFT + "\" y=\"0\" width=\"" + PLOT_W + "\" height=\"" + H + "\"/></clipPath></defs>");
 
-      if (state.title) {
-        p.push("<text x=\"" + (W / 2) + "\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">" + escapeXml(state.title) + "</text>");
+      if (state.title && O.titleShow !== false) {
+        const left = O.titleAlign === "left";
+        p.push("<text x=\"" + (left ? 12 : W / 2) + "\" y=\"28\" text-anchor=\"" + (left ? "start" : "middle") + "\" font-size=\"" + od("titleSize", 15) + "\" font-weight=\"" + (O.titleBold === false ? "400" : "700") + "\" fill=\"" + od("titleColor", "#15181d") + "\">" + escapeXml(state.title) + "</text>");
+      }
+      if (O.subtitle) {
+        const left = O.titleAlign === "left";
+        p.push("<text x=\"" + (left ? 12 : W / 2) + "\" y=\"44\" text-anchor=\"" + (left ? "start" : "middle") + "\" font-size=\"" + od("subtitleSize", 12) + "\" fill=\"" + od("subtitleColor", "#5c6470") + "\">" + escapeXml(O.subtitle) + "</text>");
       }
 
       // Column headers
-      p.push("<text x=\"" + (LEFT - 8) + "\" y=\"58\" text-anchor=\"end\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Study</text>");
-      p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"58\" font-size=\"11\" font-weight=\"600\" fill=\"#5c6470\">Est [95% CI]</text>");
+      const colEst = LEFT + PLOT_W + 10 + gapR;
+      let xx = colEst + EST_W;
+      const xcols = EXTRA.map(c => { const o2 = { id: c[1], x: xx, hdr: od(c[2], c[3]) }; xx += 60 + colGap; return o2; });
+      const colW = xx;
+      const colUser0 = colW + W_W + SE_W;
+      const colSE = colW + W_W;
+      p.push("<text x=\"" + lx + "\" y=\"58\" text-anchor=\"" + lAnch + "\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerStudy", "Study")) + "</text>");
+      if (showEst) p.push("<text x=\"" + colEst + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(lab.re ? "Est [95% CI]" : od("headerEst", "Est [95% CI]")) + "</text>");
+      for (const c of xcols) p.push("<text x=\"" + c.x + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(c.hdr) + "</text>");
+      userNames.forEach((nm, ui) => p.push("<text x=\"" + (colUser0 + ui * uW) + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + fitText(nm, uW - 8, od("headerSize", 11)) + "</text>"));
+      if (O.plotHeader) p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"58\" text-anchor=\"middle\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(O.plotHeader) + "</text>");
+      if (O.headerLine) p.push("<line x1=\"8\" y1=\"66\" x2=\"" + (W - 8) + "\" y2=\"66\" stroke=\"" + od("headerLineColor", "#7a8294") + "\" stroke-width=\"1\"/>");
+      if (showW) p.push("<text x=\"" + colW + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerWeight", "Weight")) + "</text>");
+      if (showSE) p.push("<text x=\"" + colSE + "\" y=\"58\" font-size=\"" + od("headerSize", 11) + "\" font-weight=\"" + hdrW + "\" fill=\"" + od("headerColor", "#5c6470") + "\">" + escapeXml(od("headerSE", "SE")) + "</text>");
+
+      if (O.plotFill) p.push("<rect x=\"" + LEFT + "\" y=\"" + (TOP - 5) + "\" width=\"" + PLOT_W + "\" height=\"" + (bodyH + 19) + "\" fill=\"" + od("plotFillColor", "#f7f9fb") + "\"/>");
+      // Zebra stripes and row separators (behind everything else)
+      const S0 = TOP + padTop * rowH;
+      if (O.zebra) for (let i = 0; i < nR; i += 2) p.push("<rect x=\"0\" y=\"" + (S0 + i * rowH) + "\" width=\"" + W + "\" height=\"" + rowH + "\" fill=\"" + od("zebraColor", "#f3f5f8") + "\"/>");
+      if (O.rowSeparators) for (let i = 1; i < nR; i++) p.push("<line x1=\"0\" y1=\"" + (S0 + i * rowH) + "\" x2=\"" + W + "\" y2=\"" + (S0 + i * rowH) + "\" stroke=\"#e3e6ea\" stroke-width=\"0.5\"/>");
+
+      // Axis ticks are computed here because gridlines are drawn first
+      const axisY = TOP + bodyH + 14; // Always below pooled diamonds and PI.
+      const custom = window.AlmForestOpts ? window.AlmForestOpts.parseList(O.axisTicks).map(fromShown).filter(v => Number.isFinite(v) && v >= lo - 1e-12 && v <= hi + 1e-12) : [];
+      const ticks = custom.length ? custom.slice().sort((a, b) => a - b) : niceTicks(lo, hi, od("axisTickCount", 5));
+      if (!custom.length && O.axisTickAtNull && isFinite(nullV) && nullV >= lo && nullV <= hi && !ticks.some(t => Math.abs(t - nullV) < 1e-9)) { ticks.push(nullV); ticks.sort((a, b) => a - b); }
+      if (O.gridlines) for (const t of ticks) p.push("<line x1=\"" + x(t) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(t) + "\" y2=\"" + axisY + "\" stroke=\"" + od("gridColor", "#e3e6ea") + "\" stroke-width=\"1\"/>");
 
       // Null line (do not draw outside a user-selected domain)
-      if (Number.isFinite(nullV) && nullV >= lo && nullV <= hi) {
-        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20) + "\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\" stroke-width=\"1\"/>");
+      if (O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) {
+        const rs = O.refStyle || "dashed";
+        const dash = rs === "solid" ? "" : " stroke-dasharray=\"" + (rs === "dotted" ? "1 3" : "3 3") + "\"";
+        p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(nullV) + "\" y2=\"" + (TOP + bodyH - 20 - testRow) + "\" stroke=\"" + od("refColor", "#7a8294") + "\"" + dash + " stroke-width=\"" + od("refWidth", 1) + "\"/>");
       }
 
+      if (O.plotFrame) p.push("<rect x=\"" + LEFT + "\" y=\"" + (TOP - 5) + "\" width=\"" + PLOT_W + "\" height=\"" + (bodyH + 19) + "\" fill=\"none\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
+      if (O.refLabel && O.refShow !== false && Number.isFinite(nullV) && nullV >= lo && nullV <= hi) p.push("<text x=\"" + x(nullV) + "\" y=\"" + (O.headerLine ? Math.max(TOP - 9, 77) : TOP - 9) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(O.refLabel) + "</text>");
       // Study rows
       const maxWForBox = (function () {
         let mx = 0;
-        for (const s of studies) { const w = 1/s.v; if (w > mx) mx = w; }
+        const wf = O.markerBy === "random" ? wRand : wFixed;
+        for (const s of studies) { const w = wf(s); if (w > mx) mx = w; }
         return mx;
       })();
+      const wSumFE = studies.reduce((a, s) => a + wFixed(s), 0), wSumRE = studies.reduce((a, s) => a + wRand(s), 0);
+      const mMin = od("markerMin", 4), mMax = Math.max(mMin, od("markerMax", 12));   // never larger marks for smaller weights
+      const ciCol = od("ciColor", "#15181d"), ciW = od("ciWidth", 1);
+      const mCol = od("markerColor", "#2c5e8a");
+      const mOp = od("markerOpacity", 1) < 1 ? " opacity=\"" + O.markerOpacity + "\"" : "";
+      const cOp = od("ciOpacity", 1) < 1 ? " opacity=\"" + O.ciOpacity + "\"" : "";
+      const mOut = O.markerOutline ? " stroke=\"" + escapeXml(O.markerOutline) + "\" stroke-width=\"" + od("markerOutlineWidth", 1) + "\"" : "";
+      const capS = od("ciCapSize", 4);
+      const numCol = od("numColor", "#15181d");
+      const arrowHead = (xe, y, dir) => "<polygon points=\"" + (xe + dir * 5) + "," + y + " " + xe + "," + (y - 3.5) + " " + xe + "," + (y + 3.5) + "\" fill=\"" + ciCol + "\"/>";
 
-      for (let i = 0; i < k; i++) {
-        const s = studies[i];
-        const y = TOP + (i + 0.5) * rowH;
+      for (let ri = 0; ri < nR; ri++) {
+        const row = rows[ri];
+        const y = S0 + (ri + 0.5) * rowH;
+        if (row.t === "head") {
+          p.push("<text x=\"12\" y=\"" + (y + 4) + "\" font-size=\"" + labSize + "\" font-weight=\"700\" fill=\"" + od("labelColor", "#15181d") + "\">" + labelText(row.name) + "</text>");
+          continue;
+        }
+        if (row.t === "sub") {
+          const g = row.g, sc2 = od("colorRE", "#2c5e8a"), dh = od("diamondHalf", 6) * 0.8;
+          p.push("<polygon points=\"" + [x(g.lo) + "," + y, x(g.est) + "," + (y - dh), x(g.hi) + "," + y, x(g.est) + "," + (y + dh)].join(" ") + "\" fill=\"" + sc2 + "\" stroke=\"" + sc2 + "\" stroke-width=\"1\"" + clip + "/>");
+          p.push("<text x=\"" + lx + "\" y=\"" + (y + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"" + labSize + "\" font-style=\"italic\" fill=\"#15181d\">" + escapeXml(od("labelSub", "Subtotal (RE)") + (O.subgroupShowTau2 ? ", \u03c4\u00b2 = " + fmtTau2(g.tau2) : "") + " k=" + g.k) + "</text>");
+          if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(g.est, g.lo, g.hi)) + "</text>");
+          for (const c of xcols) { if (c.id === "lower" || c.id === "upper") p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(N(fmt(c.id === "lower" ? g.lo : g.hi, estDp))) + "</text>"); }
+          if (showSE && Number.isFinite(g.se)) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N(g.se.toFixed(od("seDecimals", 3))) + "</text>");
+          continue;
+        }
+        const s = row.s, i = row.i;
         const cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         // Label
-        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" fill=\"#15181d\">" + labelText(s.label) + "</text>");
+        p.push("<text x=\"" + lx + "\" y=\"" + (y + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"" + labSize + "\"" + (O.labelBold ? " font-weight=\"700\"" : "") + (O.labelItalic ? " font-style=\"italic\"" : "") + " fill=\"" + od("labelColor", "#15181d") + "\">" + labelText(nameOf(s, i)) + "</text>");
         // CI whiskers
-        p.push("<line x1=\"" + x(cl) + "\" y1=\"" + y + "\" x2=\"" + x(ch) + "\" y2=\"" + y + "\" stroke=\"#15181d\" stroke-width=\"1\"" + clip + "/>");
-        // Square proportional to weight
-        const rel = maxWForBox > 0 ? (1/s.v) / maxWForBox : 0.5;
-        const boxSize = 4 + rel * 8;
-        p.push("<rect x=\"" + (x(s.est) - boxSize/2) + "\" y=\"" + (y - boxSize/2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"#2c5e8a\"" + clip + "/>");
+        const out = arrows && (cl < lo || ch > hi);
+        const xa = out ? xc(cl) : x(cl), xb = out ? xc(ch) : x(ch);
+        p.push("<line x1=\"" + xa + "\" y1=\"" + y + "\" x2=\"" + xb + "\" y2=\"" + y + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + cOp + (out ? "" : clip) + "/>");
+        if (out) {
+          const dl = reverse ? 1 : -1;
+          if (cl < lo) p.push(arrowHead(xc(lo), y, dl));
+          if (ch > hi) p.push(arrowHead(xc(hi), y, -dl));
+        } else if (O.ciCaps) {
+          p.push("<line x1=\"" + x(cl) + "\" y1=\"" + (y - capS) + "\" x2=\"" + x(cl) + "\" y2=\"" + (y + capS) + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + clip + "/>");
+          p.push("<line x1=\"" + x(ch) + "\" y1=\"" + (y - capS) + "\" x2=\"" + x(ch) + "\" y2=\"" + (y + capS) + "\" stroke=\"" + ciCol + "\" stroke-width=\"" + ciW + "\"" + clip + "/>");
+        }
+        // Marker sized by weight
+        let rel;
+        if (O.markerBy === "equal") rel = 0.5;
+        else rel = maxWForBox > 0 ? ((O.markerBy === "random" ? wRand(s) : wFixed(s)) / maxWForBox) : 0.5;
+        const boxSize = mMin + rel * (mMax - mMin);
+        const cx = x(s.est), h2 = boxSize / 2, shape = O.markerShape || "square";
+        const sig = O.highlightSig && Number.isFinite(nullV) && (cl > nullV || ch < nullV);
+        const mFill = sig ? od("highlightColor", "#c0392b") : mCol;
+        if (O.markerShow === false) { /* intervals only */ }
+        else if (shape === "circle") p.push("<circle cx=\"" + cx + "\" cy=\"" + y + "\" r=\"" + h2 + "\" fill=\"" + mFill + "\"" + mOp + mOut + clip + "/>");
+        else if (shape === "diamond") p.push("<polygon points=\"" + [cx + "," + (y - h2), (cx + h2) + "," + y, cx + "," + (y + h2), (cx - h2) + "," + y].join(" ") + "\" fill=\"" + mFill + "\"" + mOp + mOut + clip + "/>");
+        else if (shape === "triangle") p.push("<polygon points=\"" + [cx + "," + (y - h2), (cx + h2) + "," + (y + h2), (cx - h2) + "," + (y + h2)].join(" ") + "\" fill=\"" + mFill + "\"" + mOp + mOut + clip + "/>");
+        else p.push("<rect x=\"" + (cx - h2) + "\" y=\"" + (y - h2) + "\" width=\"" + boxSize + "\" height=\"" + boxSize + "\" fill=\"" + mFill + "\"" + mOp + mOut + clip + "/>");
         // Numeric
-        const numLabel = fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]";
-        p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(numLabel) + "</text>");
+        if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(s.est, cl, ch)) + "</text>");
+        for (const c of xcols) {
+          const zz = zOf(s.est, s.se);
+          const v = c.id === "lower" ? N(fmt(cl, estDp)) : c.id === "upper" ? N(fmt(ch, estDp)) : c.id === "z" ? N(zz.toFixed(2)) : pStr(pTwoSided(zz)).replace(/\./g, decMark);
+          p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(v) + "</text>");
+        }
+        if (showW) {
+          const wp = O.weightModel === "fixed" ? wFixed(s) / wSumFE : wRand(s) / wSumRE;
+          p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N((100 * wp).toFixed(od("weightDecimals", 1))) + "%</text>");
+        }
+        if (showSE) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N(s.se.toFixed(od("seDecimals", 3))) + "</text>");
+        userNames.forEach((nm, ui) => p.push("<text x=\"" + (colUser0 + ui * uW) + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" fill=\"" + numCol + "\">" + fitText(((s.extra || [])[ui] || [])[1] || "", uW - 8, numSize) + "</text>"));
       }
 
       // Pooled diamond
       if (hasPooled) {
-        const diamondY = TOP + k * rowH + 18;
-        const dHalf = 6;
-        function diamond(est, l, h, y, color, label) {
+        if (O.pooledSeparator) p.push("<line x1=\"" + (LEFT - 8) + "\" y1=\"" + (S0 + (nR + padBot) * rowH + 3) + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + (S0 + (nR + padBot) * rowH + 3) + "\" stroke=\"#7a8294\" stroke-width=\"0.8\"/>");
+        const diamondY = S0 + (nR + padBot) * rowH + 18;
+        const dHalf = od("diamondHalf", 6);
+        const pw = O.pooledBold === false ? "400" : "600";
+        function diamond(est, l, h, y, color, label, se, isFE) {
           const pts = [x(l) + "," + y, x(est) + "," + (y - dHalf), x(h) + "," + y, x(est) + "," + (y + dHalf)];
-          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\" stroke=\"" + color + "\" stroke-width=\"1\"" + clip + "/>");
-          p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (y + 4) + "\" text-anchor=\"end\" font-size=\"12\" font-weight=\"600\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
-          const t = fmt(est) + " [" + fmt(l) + ", " + fmt(h) + "]";
-          p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (y + 4) + "\" font-size=\"11\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"#15181d\">" + escapeXml(t) + "</text>");
+          p.push("<polygon points=\"" + pts.join(" ") + "\" fill=\"" + color + "\"" + (od("diamondOpacity", 1) < 1 ? " fill-opacity=\"" + O.diamondOpacity + "\"" : "") + " stroke=\"" + escapeXml(od("diamondOutlineColor", color)) + "\" stroke-width=\"1\"" + clip + "/>");
+          p.push("<text x=\"" + lx + "\" y=\"" + (y + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"" + od("pooledLabelSize", 12) + "\" font-weight=\"" + pw + "\" fill=\"#15181d\">" + escapeXml(label) + "</text>");
+          if (showEst) p.push("<text x=\"" + colEst + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(estFmt(est, l, h)) + "</text>");
+          for (const c of xcols) {
+            let v = "";
+            if (c.id === "lower") v = N(fmt(l, estDp)); else if (c.id === "upper") v = N(fmt(h, estDp));
+            else if (isFE && Number.isFinite(se) && se > 0) { const zz = zOf(est, se); v = c.id === "z" ? N(zz.toFixed(2)) : pStr(pTwoSided(zz)).replace(/\./g, decMark); }
+            if (v) p.push("<text x=\"" + c.x + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + escapeXml(v) + "</text>");
+          }
+          if (showW) p.push("<text x=\"" + colW + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N((100).toFixed(od("weightDecimals", 1))) + "%</text>");
+          if (showSE && Number.isFinite(se)) p.push("<text x=\"" + colSE + "\" y=\"" + (y + 4) + "\" font-size=\"" + numSize + "\" font-weight=\"600\" font-variant-numeric=\"tabular-nums\" fill=\"" + numCol + "\">" + N(se.toFixed(od("seDecimals", 3))) + "</text>");
         }
-        diamond(fe.mu, fe.lo, fe.hi, diamondY, "#b05a1c", "FE (IV)");
-        if (re) {
-          diamond(re.mu, re.lo, re.hi, diamondY + 18, "#2c5e8a", lab.re || "RE (HKSJ)");
+        const kSuf = O.pooledShowK && !lab.re ? " (k=" + k + ")" : "";
+        let yy = diamondY;
+        if (showFE) { diamond(fe.mu, fe.lo, fe.hi, yy, od("colorFE", "#b05a1c"), od("labelFE", "FE (IV)") + kSuf, fe.se, true); yy += pGap; }
+        if (re && showRE) {
+          const yRE = yy;
+          if (O.pooledLine) p.push("<line x1=\"" + x(re.mu) + "\" y1=\"" + (TOP - 5) + "\" x2=\"" + x(re.mu) + "\" y2=\"" + (S0 + (nR + padBot) * rowH + 4) + "\" stroke=\"" + od("colorRE", "#2c5e8a") + "\" stroke-dasharray=\"2 3\" stroke-width=\"1\"" + clip + "/>");
+          diamond(re.mu, re.lo, re.hi, yRE, od("colorRE", "#2c5e8a"), lab.re || od("labelRE", "RE (HKSJ)") + kSuf, re.se, false);
           // Prediction interval — dashed line with end-caps below the RE diamond.
           // Cochrane Handbook v6.5: PI uses t_{k-1}; undefined for k<2.
-          if (isFinite(re.piLo) && isFinite(re.piHi)) {
-            const piY = diamondY + 32;
+          if (reHasPI) {
+            const piY = yRE + pGap - 4;
+            const pc = od("colorPI", "#2c5e8a");
             const xLo = x(re.piLo), xHi = x(re.piHi);
-            p.push("<line x1=\"" + xLo + "\" y1=\"" + piY + "\" x2=\"" + xHi + "\" y2=\"" + piY +
-                   "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"" + clip + "/>");
-            // End-caps (vertical ticks)
-            p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
-            p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"" + clip + "/>");
-            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"#2c5e8a\">" + escapeXml(lab.pi || "95% PI") + "</text>");
-            const piT = "[" + fmt(re.piLo) + ", " + fmt(re.piHi) + "]";
-            p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"#2c5e8a\">" + escapeXml(piT) + "</text>");
+            if (O.piStyle === "diamond") {
+              p.push("<polygon points=\"" + [xLo + "," + piY, x(re.mu) + "," + (piY - dHalf / 2), xHi + "," + piY, x(re.mu) + "," + (piY + dHalf / 2)].join(" ") + "\" fill=\"none\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + clip + "/>");
+            } else {
+              p.push("<line x1=\"" + xLo + "\" y1=\"" + piY + "\" x2=\"" + xHi + "\" y2=\"" + piY +
+                     "\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + (O.piStyle === "solid" ? "" : " stroke-dasharray=\"4 3\"") + clip + "/>");
+              // End-caps (vertical ticks)
+              p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + clip + "/>");
+              p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"" + pc + "\" stroke-width=\"" + od("piWidth", 1.5) + "\"" + clip + "/>");
+            }
+            p.push("<text x=\"" + lx + "\" y=\"" + (piY + 4) + "\" text-anchor=\"" + lAnch + "\" font-size=\"11\" font-style=\"italic\" fill=\"" + pc + "\">" + escapeXml(lab.pi || od("labelPI", "95% PI")) + "</text>");
+            if (showEst) {
+              const piT = N("[" + fmt(re.piLo, estDp) + limSep + fmt(re.piHi, estDp) + "]");
+              p.push("<text x=\"" + colEst + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(piT) + "</text>");
+            }
+            for (const c of xcols) if (c.id === "lower" || c.id === "upper") {
+              p.push("<text x=\"" + c.x + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"" + pc + "\">" + escapeXml(N(fmt(c.id === "lower" ? re.piLo : re.piHi, estDp))) + "</text>");
+            }
           }
         }
       }
 
+      if (testRow) {
+        const ty = S0 + (nR + padBot) * rowH + (hasPooled ? lastOff + (reHasPI ? 6 : 4) : 0) + 12;
+        const b = sgRes && sgRes.between;
+        const pt = b && Number.isFinite(b.p) ? (b.p < 0.0001 ? "< 0.0001" : "= " + b.p.toFixed(4)) : "not available";
+        const txt = sgRes ? "Test for subgroup differences (" + od("subgroupTau", "separate") + " \u03c4\u00b2, " + ({ HK: "Hartung-Knapp", classic: "Wald" }[od("subgroupCI", "HK-se")] || "modified Hartung-Knapp") + "): Q = " + N(fmt(b.Q, 2)) + ", df = " + b.df + ", p " + N(pt)
+          : "Subgroup pooling unavailable: " + sgErr;
+        p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + ty + "\" font-size=\"11\" font-style=\"italic\" fill=\"#15181d\">" + escapeXml(txt) + "</text>");
+      }
       // X-axis
-      const axisY = TOP + bodyH + 14; // Always below pooled diamonds and PI.
-      p.push("<line x1=\"" + LEFT + "\" y1=\"" + axisY + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + axisY + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-      const ticks = niceTicks(lo, hi, 5);
-      for (const t of ticks) {
-        p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\" stroke-width=\"1\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" font-variant-numeric=\"tabular-nums\" fill=\"#5c6470\">" + escapeXml(axisLabel(t, state.scale, ticks.length > 1 ? ticks[1] - ticks[0] : 0)) + "</text>");
+      if (O.axisShowLine !== false) p.push("<line x1=\"" + LEFT + "\" y1=\"" + axisY + "\" x2=\"" + (LEFT + PLOT_W) + "\" y2=\"" + axisY + "\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
+      const tickStep = ticks.length > 1 ? ticks[1] - ticks[0] : 0;
+      const tdec = O.axisTickDecimals === "" || O.axisTickDecimals == null ? null : O.axisTickDecimals;
+      const tlen = od("axisTickLen", 4), afs = od("axisFont", 10);
+      const lblEvery = Math.max(1, Math.round(od("axisLabelEvery", 1)));
+      if (O.axisShowTicks !== false) for (const [ti, t] of ticks.entries()) {
+        p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + tlen) + "\" stroke=\"" + axisCol + "\" stroke-width=\"1\"/>");
+        const tl = tdec != null ? (Math.abs(toShown(t)) < 1e-12 ? 0 : toShown(t)).toFixed(tdec) : axisLabel(t, state.scale, tickStep);
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + tlen + 12) + "\" text-anchor=\"middle\" font-size=\"" + afs + "\" font-variant-numeric=\"tabular-nums\" fill=\"" + od("tickLabelColor", "#5c6470") + "\">" + (ti % lblEvery === 0 ? escapeXml(N(tl)) : "") + "</text>");
       }
       // Axis title
-      p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
+      const atF = od("axisTitleFont", 11);
+      if (O.axisTitleShow !== false) p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"" + atF + "\"" + (O.axisTitleBold ? " font-weight=\"700\"" : "") + " fill=\"" + od("axisTitleColor", "#15181d") + "\">" + escapeXml(state.effect || "Effect") + "</text>");
+      if (O.axisLabelLeft) p.push("<text x=\"" + LEFT + "\" y=\"" + (axisY + 54) + "\" text-anchor=\"start\" font-size=\"" + atF + "\" fill=\"#15181d\">\u2190 " + escapeXml(O.axisLabelLeft) + "</text>");
+      if (O.axisLabelRight) p.push("<text x=\"" + (LEFT + PLOT_W) + "\" y=\"" + (axisY + 54) + "\" text-anchor=\"end\" font-size=\"" + atF + "\" fill=\"#15181d\">" + escapeXml(O.axisLabelRight) + " \u2192</text>");
 
       // Heterogeneity note
-      if (re) {
-        const note = "Q = " + fmt(re.Q, 2) + "  |  I\u00b2 = " + fmt(re.I2, 1) + "%  |  \u03c4\u00b2 = " + fmtTau2(re.tau2) + "  |  k = " + k;
-        p.push("<text x=\"" + (LEFT + PLOT_W / 2) + "\" y=\"" + (H - 22) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + escapeXml(note) + "</text>");
+      if (re && O.hetShow !== false) {
+        const parts = [];
+        if (O.hetQ !== false) parts.push("Q = " + N(fmt(re.Q, od("hetDecimalsQ", 2))));
+        if (O.hetI2 !== false) parts.push("I\u00b2 = " + N(fmt(re.I2, od("hetDecimalsI2", 1))) + "%");
+        if (O.hetTau2 !== false) parts.push("\u03c4\u00b2 = " + N(O.hetDecimalsTau2 === "" || O.hetDecimalsTau2 == null ? fmtTau2(re.tau2) : fmt(re.tau2, O.hetDecimalsTau2)));
+        if (O.hetK !== false) parts.push("k = " + k);
+        if (parts.length) {
+          const al = O.hetAlign || "center";
+          const hx = al === "left" ? LEFT - 8 : al === "right" ? LEFT + PLOT_W + EST_W : LEFT + PLOT_W / 2;
+          p.push("<text x=\"" + hx + "\" y=\"" + (H - 22) + "\" text-anchor=\"" + (al === "left" ? "start" : al === "right" ? "end" : "middle") + "\" font-size=\"" + od("hetSize", 10) + "\"" + (O.hetBold ? " font-weight=\"700\"" : "") + " fill=\"" + od("hetColor", "#5c6470") + "\">" + escapeXml((O.hetPrefix ? O.hetPrefix + " " : "") + parts.join("  |  ")) + "</text>");
+        }
       }
+      if (O.pageBorder) p.push("<rect x=\"0.5\" y=\"0.5\" width=\"" + (W - 1) + "\" height=\"" + (H - 1) + "\" fill=\"none\" stroke=\"" + od("pageBorderColor", "#cbd2d9") + "\"/>");
+      if (O.footnote) p.push("<text x=\"" + (O.footnoteAlign === "center" ? W / 2 : O.footnoteAlign === "right" ? W - 12 : 12) + "\" y=\"" + (H - 6) + "\" text-anchor=\"" + (O.footnoteAlign === "center" ? "middle" : O.footnoteAlign === "right" ? "end" : "start") + "\" font-size=\"" + od("footnoteSize", 10) + "\" fill=\"" + od("footnoteColor", "#5c6470") + "\">" + escapeXml(O.footnote) + "</text>");
 
       p.push("</svg>");
       return p.join("");
@@ -1053,9 +1380,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         parsed.warnings.push('Analysis blocked: ' + (error.message || String(error)));
       }
       _effectDp = effectDecimals(parsed.studies);
+      _effectScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const mixed = mixedMeasures(state.data);
       if (mixed) parsed.warnings.push("These studies use different effect measures (" + mixed + "). The pooled row mixes them and has no meaning; it is not sent to GRADE.");
-      renderWarnings(parsed.warnings);
+      renderWarnings(parsed.warnings.concat(parsed.studies.length ? (parsed.notices || []) : []));
       _lastFE = fe; _lastRE = re; _lastStudies = parsed.studies;
       // 2026-05-25: expose the most recent computed state on window so
       // helpers like AlmReport.exportBundle and AlmWebR.attachLiveButton
@@ -1125,7 +1453,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         var cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         var dropped = looState.dropped.has(i);
         return "<tr class='study" + (dropped ? " dropped" : "") + "' data-loo-idx='" + i + "'>"
-          + "<td><span class='tog'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
+          + "<td><span class='tog' role='checkbox' tabindex='0' aria-checked='" + (dropped ? "false" : "true") + "' aria-label='Include " + escapeXml(s.label) + "'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
           + "<td>" + fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]</td>"
           + "<td>" + (omit ? fmt(omit.mu) + " [" + fmt(omit.lo) + ", " + fmt(omit.hi) + "]" : "—") + "</td>"
           + "<td>" + (dMuI >= 0 ? "+" : "") + fmt(dMuI) + "</td></tr>";
@@ -1241,7 +1569,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         const canvas = document.createElement("canvas");
         canvas.width = W * scale; canvas.height = H * scale;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // "Transparent background" (Plot options) must reach the PNG too: no white backing fill then.
+        if (!(window.AlmForestOpts && window.AlmForestOpts.get().transparentBg)) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
         canvas.toBlob(function (blob) {
@@ -1252,6 +1581,15 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       img.src = url;
     }
 
+    async function onDownloadJournal(fmt) {
+      const r = currentSvg(); if (!r) return Toast.show("No studies parsed.", "warn");
+      const res = await buildExportReceipt(r);
+      const stamped = (res && window.AlmTruthCertExport) ? AlmTruthCertExport.stampSVG(r.svg, res) : r.svg;
+      try {
+        const blob = await window.alm.chartExportAuto.exportSvgText(stamped, fmt, "170");
+        downloadBlob(blob, "forest-" + slugify(r.state.title, "plot") + (fmt === "tiff" ? ".tif" : ".eps"));
+      } catch (e) { Toast.show(fmt.toUpperCase() + " export failed.", "error"); }
+    }
     async function onDownloadJson() {
       const r = currentSvg();
       const state = r ? r.state : readState();
@@ -1404,9 +1742,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       document.getElementById("f-data").addEventListener("input", function () {
         if (_measureFor !== null && document.getElementById("f-data").value !== _measureFor) { document.getElementById("f-measure").value = ""; _measureFor = null; }
       });
-      document.getElementById("f-measure").addEventListener("change", function () { _measureFor = null; });
+      document.getElementById("f-measure").addEventListener("change", function () {
+        _measureFor = null;
+        // The default axis label names the measure; a label the user typed is left alone.
+        const DEF = { "": "Effect (log scale)", OR: "Effect (log scale)", RR: "Effect (log scale)", HR: "Effect (log scale)", MD: "Mean difference", SMD: "Standardised mean difference", RD: "Risk difference" };
+        const ef = document.getElementById("f-effect"), m = document.getElementById("f-measure").value;
+        if (ef && Object.keys(DEF).some(k => DEF[k] === ef.value) && DEF[m] !== undefined && ef.value !== DEF[m]) { ef.value = DEF[m]; render(); }
+      });
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
+      document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
+      document.getElementById("btn-eps").addEventListener("click", function () { onDownloadJournal("eps"); });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
       document.getElementById("btn-example").addEventListener("click", onExample);
@@ -1419,13 +1765,27 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         this.textContent = looState.open ? "Hide leave-one-out" : "Compute leave-one-out";
         renderLOO(currentStudies());
       });
-      document.getElementById("loo-host").addEventListener("click", function (e) {
-        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
-        if (!tr) return;
+      function looToggle(tr, keepFocus) {
         var i = parseInt(tr.getAttribute("data-loo-idx"), 10);
         if (!isFinite(i)) return;
         if (looState.dropped.has(i)) looState.dropped.delete(i); else looState.dropped.add(i);
         renderLOO(currentStudies());
+        if (keepFocus) {   // the table is rebuilt, so put focus back on the same study's toggle
+          var t = document.querySelector("#loo-host tr[data-loo-idx='" + i + "'] .tog");
+          if (t) t.focus();
+        }
+      }
+      document.getElementById("loo-host").addEventListener("click", function (e) {
+        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
+        if (tr) looToggle(tr, false);
+      });
+      document.getElementById("loo-host").addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var tog = e.target && e.target.closest ? e.target.closest(".tog") : null;
+        var tr = tog && tog.closest("tr.study");
+        if (!tr) return;
+        e.preventDefault();
+        looToggle(tr, true);
       });
       if (window.TruthCertUI) {
         TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
@@ -1516,12 +1876,17 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       var fe = window._almLastFE ? window._almLastFE() : null;
       var re = window._almLastRE ? window._almLastRE() : null;
       var studies = window._almLastStudies ? window._almLastStudies() : [];
+      var state = window._almForestState ? window._almForestState() : null;
+      var measure = state && state.measure || "";
+      var inputUnits = ["OR", "RR", "HR"].indexOf(measure) >= 0 ? "log " + measure
+        : state && state.scale === "exp" ? "log effect" : measure || "input effect";
       var out = { _schema: 'forest-plot-results-v1', k: studies.length,
         re_method: 'PM', re_test: 'adhoc', confidence_level: 0.95,
         inference: 'Modified Hartung-Knapp: variance factor max(1,Qstar/(k-1)); t_(k-1)',
         I2_definition: '100*tau2/(tau2+v_typical)',
         prediction_interval: 't_(k-1)*sqrt(tau2+SE_modified_HK^2); an approximation',
-        analysis_scale: 'input', studies: studies.map(function (x) { return Object.assign({}, x); }) };
+        analysis_scale: 'input', effect_measure: measure || null, input_units: inputUnits,
+        studies: studies.map(function (x) { return Object.assign({}, x); }) };
       if (fe) {
         out.fe_mu = fe.mu;
         out.fe_ci_lb = fe.lo;
@@ -1563,7 +1928,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         nullVal: nv ? nv.value : '0',
         title:   ti ? ti.value : '',
         effect:  ef ? ef.value : 'Effect (log scale)',
-        measure: (document.getElementById('f-measure') || {}).value || ''
+        measure: (document.getElementById('f-measure') || {}).value || '',
+        plotOpts: window.AlmForestOpts ? JSON.stringify(window.AlmForestOpts.changed()) : '{}'
       };
     };
 
@@ -1584,6 +1950,12 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       var me = document.getElementById('f-measure');
       if (me)  me.value  = isEmpty ? '' : (snap.measure != null ? snap.measure : '');
       if (window.__almForestMeasureIsUsers) window.__almForestMeasureIsUsers();
+      if (window.AlmForestOpts) {
+        var po = {};
+        try { po = isEmpty || !snap.plotOpts ? {} : JSON.parse(snap.plotOpts); } catch (e) { po = {}; }
+        window.AlmForestOpts.load(po);
+        window.AlmForestOpts.sync();
+      }
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -1625,6 +1997,14 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       },
     });
 
+    if (window.AlmForestOpts) {
+      window.AlmForestOpts.mount(document.getElementById('fpx-mount'));
+      window.AlmForestOpts.onChange(function () {
+        var ta = document.getElementById('f-data');
+        if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [{ key: 'x', label: 'Effect axis', range: [null, null], log: false }],
@@ -1654,6 +2034,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1760,6 +2142,8 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             ? (AlmCitation.CITATIONS["forest-plot"] || []) : [];
           var pool = s.pool || {};
           var opts = s.opts || {};
+          var isRatio = ["OR", "RR", "HR"].indexOf(s.measure) >= 0;
+          var inputScale = isRatio ? "log " + s.measure : s.scale === "exp" ? "log effect" : s.measure || "input effect";
           var rScript =
             "# Reproduce the displayed PM + modified Hartung-Knapp model\n" +
             "# R metafor: test='adhoc' is the q >= 1 floor, NOT raw test='knha'.\n" +
@@ -1777,7 +2161,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             appKey: "forest-plot",
             title: "Random-effects meta-analysis (forest plot)",
             subtitle: "k=" + (pool.k || 0) + ", method=" + (opts.method || "REML") + ", test=" + (opts.test || "knha"),
-            inputs: { options: opts, studies: s.studies || [] },
+            inputs: { options: Object.assign({}, opts, {
+              analysis_scale: inputScale,
+              display_scale: s.scale === "exp" ? "exponentiated axis; estimates and intervals remain on the analysis scale" : "analysis scale",
+            }), studies: s.studies || [] },
             results: {
               "effect (mu)": pool.mu != null ? pool.mu.toFixed(6) : "NA",
               "SE": pool.se != null ? pool.se.toFixed(6) : "NA",

@@ -1,0 +1,69 @@
+name: B12 figures and thematic counts against native R
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'rob-traffic-light/index.html'
+      - 'prisma-flow/index.html'
+      - 'thematic-synthesis/index.html'
+      - 'validation/series-b10-b12/b12-native/**'
+      - '.github/workflows/b12-native-r.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native-r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OUT: ${{ github.workspace }}/b12-native-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the browser
+        run: |
+          npm install --prefix "${{ runner.temp }}/pw" playwright
+          "${{ runner.temp }}/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::robvis
+            any::PRISMA2020
+            any::DiagrammeR
+            any::DiagrammeRsvg
+            any::rsvg
+            any::ggplot2
+            any::jsonlite
+      - name: Draw the figures in R
+        run: Rscript validation/series-b10-b12/b12-native/figures.R "$OUT"
+      - name: Compare the pages with the R figures
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: node validation/series-b10-b12/b12-native/compare.cjs "$OUT"
+      - name: Count the thematic synthesis coding in R
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          node validation/series-b10-b12/b12-native/thematic.cjs "$OUT" 200
+          Rscript validation/series-b10-b12/b12-native/thematic.R "$OUT"
+      - name: Plant eight faults and make sure they are caught
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: bash validation/series-b10-b12/b12-native/planted.sh "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b12-native
+          path: b12-native-out
+          retention-days: 30

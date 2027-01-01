@@ -64,6 +64,10 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
@@ -119,22 +123,35 @@
     window._almLastCorrMA = function () { return _last; };
 
     function parse(text) {
-      var rows = [];
-      String(text || "").split(/\r?\n/).forEach(function (line) {
+      var rows = [], bad = [], dropped = [], first = true, NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+      String(text || "").split(/\r?\n/).forEach(function (line, li) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/);
+        var p = t.split(/\s*,\s*/), isFirst = first; first = false;
         if (p.length < 3) return;
+        // The heading row is read: this page takes label, r, n in that order, and the last two fields only.
+        if (isFirst && !NUMX.test(p[p.length - 1]) && !NUMX.test(p[p.length - 2])) {
+          if (/^(n|size|sample\s*size|total)$/i.test(p[p.length - 2].trim()) && /^(r|cor|corr|correlation|rho)$/i.test(p[p.length - 1].trim())) bad.push({ line: li + 1, text: t, reason: "the headings put n before r, but this page reads label, r, n in that order" });
+          else if (/^(z|zr|fisher'?s?[\s_.-]*z|z[\s_.-]*score|fisher)$/i.test(p[p.length - 2].trim())) bad.push({ line: li + 1, text: t, reason: "has a column headed \u201c" + p[p.length - 2].trim() + "\u201d: this page reads r (the correlation) and takes the Fisher transformation itself, so a Fisher z would be transformed twice. Give r." });
+          return;
+        }
+        // A number before r that is not a year ("A, 0.25, 0.1, 100": a column inserted before n) moves r: the row is named, not read.
+        if (p.length >= 4 && NUMX.test(p[p.length - 3]) && !/^(1[89]|20)\d\d$/.test(p[p.length - 3]) && NUMX.test(p[p.length - 2]) && NUMX.test(p[p.length - 1])) { bad.push({ line: li + 1, text: t, reason: "has an extra number (" + p[p.length - 3] + ") before r and n; this page reads only label, r, n" }); return; }
         // Require complete numeric fields; parseFloat silently accepted trailing text.
         if (!p[p.length - 1].trim() || !p[p.length - 2].trim()) return;
         var n = Number(p[p.length - 1]), r = Number(p[p.length - 2]);
         var label = p.slice(0, p.length - 2).join(", ") || ("Study " + (rows.length + 1));
-        if (!isFinite(r) || !isFinite(n) || r <= -1 || r >= 1 || n <= 3) return;
+        // A row that cannot be used is left out as before (the pinned replays pin the displayed text, so it is NOT shown); collected in rows.dropped for a later decision: 80 for 80%, 1 or -1, a cell with text, n of 3 or less.
+        if (!isFinite(r) || !isFinite(n)) { dropped.push({ line: li + 1, text: t, reason: "an r or an n that is not a plain number" }); return; }
+        if (r <= -1 || r >= 1) { dropped.push({ line: li + 1, text: t, reason: "r = " + r + ", outside -1 to 1 (a percentage is not a correlation: give 0.80 for 80%)" }); return; }
+        if (n <= 3) { dropped.push({ line: li + 1, text: t, reason: "n = " + n + "; the Fisher transformation needs n above 3" }); return; }
         rows.push({ label: label, r: r, n: n, z: Math.atanh(r), v: 1 / (n - 3) });
       });
+      rows.bad = bad; rows.dropped = dropped;
       return rows;
     }
 
     function run(testOverride) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var rows = parse(document.getElementById("f-data").value);
       var method = document.getElementById("f-method").value;
       // Share the selected analysis with every renderer/export. The pinned Wald
@@ -143,6 +160,10 @@
         (window.AlmCorrPlusUI ? window.AlmCorrPlusUI.snapshot().test : "z");
       var body = document.getElementById("res-body");
       var head = document.getElementById("headline");
+      if (rows.bad && rows.bad.length) {
+        head.textContent = "Not analysed: line " + rows.bad[0].line + " (\"" + rows.bad[0].text + "\") " + rows.bad[0].reason + (rows.bad.length > 1 ? " (" + (rows.bad.length - 1) + " more line(s) have the same problem)" : "") + ".";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
+      }
       if (rows.length < 2) {
         head.textContent = "Enter at least 2 studies (label, r, n).";
         body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
@@ -185,6 +206,10 @@
         r: r_pool, r_lo: r_lo, r_hi: r_hi, r_pi_lo: r_piLo, r_pi_hi: r_piHi,
         studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }),
       };
+      var methodsExcluded = document.getElementById("f-data").value.split(/\r?\n/).map(function(line, i) {
+        return line.trim() && line.trim()[0] !== '#' && !parse(line).length ? 'line '+(i+1)+' (unusable label, r, n)' : null;
+      }).filter(Boolean);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, { excluded: methodsExcluded });
       var build = window.AlmBuildInfo;
       if (build) {
         _last.producedBy = { version: build.version, sha: build.sha };
@@ -238,6 +263,7 @@
       _last = s.last;
       ['headline', 'res-body', 'forest-host'].forEach(function (id, i) { document.getElementById(id).replaceChildren.apply(document.getElementById(id), s.nodes[i]); });
       replayBusy = false;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       if (window.AlmCorrHSUI) window.AlmCorrHSUI.refresh();
     };
     document.getElementById("f-data").value = EXAMPLE;

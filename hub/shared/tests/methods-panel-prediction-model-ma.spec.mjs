@@ -1,0 +1,3 @@
+import {expect} from '@playwright/test';
+import {methodsContract} from './methods-panel-contract.mjs';
+methodsContract({slug:'prediction-model-ma',data:'#f-data',run:'#btn-run',load:async p=>{await p.selectOption('#f-example','euroscore:cstat');},method:'restricted maximum likelihood',value:'#tbl-main tbody tr:first-child td:nth-child(2)',changes:[{run:async p=>{await p.selectOption('#f-tau','DL');await p.click('#btn-run');},method:'DerSimonian-Laird',absent:'restricted maximum likelihood'},{run:async p=>{await p.selectOption('#f-level','0.9');await expect(p.locator('#alm-mp-blocked')).toBeVisible();await p.click('#btn-run');await expect(p.locator('#alm-mp-results')).toContainText('90% CI');},method:'Hartung-Knapp'}]});

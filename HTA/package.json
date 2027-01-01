@@ -78,6 +78,9 @@
   },
   "jest": {
     "testEnvironment": "jsdom",
+    "setupFiles": [
+      "<rootDir>/tests/setup/browserGlobals.js"
+    ],
     "roots": [
       "<rootDir>/tests"
     ],

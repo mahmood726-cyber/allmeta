@@ -106,7 +106,7 @@ function plot(r, check) {
   // Replay invokes the shared exporter's scan so every chart control is present.
   // Native download delivery remains a separate browser task.
   const bars=[...$('forest-host').querySelectorAll('.alm-xbar')];
-  check('plot.export_controls',bars.length===1 && bars.every(b=>b.textContent==='⬇SVGPNGJPGPDF' && serial([...b.querySelectorAll('button')].map(e=>[e.textContent,e.getAttribute('aria-label'),e.disabled]))===serial(['SVG','PNG','JPG','PDF'].map(s=>[s,'Download chart as '+s,false]))),true,'exact');
+  check('plot.export_controls',bars.length===1 && bars.every(b=>b.textContent==='⬇Screen size170 mm, 300 dpi85 mm, 300 dpiSVGPNGTIFFEPSPDFJPG' && serial([...b.querySelectorAll('button')].map(e=>[e.textContent,e.getAttribute('aria-label'),e.disabled]))===serial(['SVG','PNG','TIFF','EPS','PDF','JPG'].map(s=>[s,'Download chart as '+s,false]))),true,'exact');
   check('plot.contents',serial([...$('forest-host').childNodes].map(n=>n===svg?'svg':bars.includes(n)?'bar':'unexpected')),serial(['bar','svg']),'exact');
 }
 function evaluate(c,r,page,check,replaying) {

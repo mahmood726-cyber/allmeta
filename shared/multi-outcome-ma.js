@@ -284,6 +284,40 @@
 
   // ---- Public: bivariate REML (K=2, fast Riley iteration) --------------
 
+  function _twoCompleteFit(rows, sc) {
+    // With two complete studies the sole residual contrast is d = y2-y1,
+    // covariance D+2*Sigma. Whiten by D: the REML optimum is rank one,
+    // Sigma = max(0, 1-1/(d'D^-1 d)) dd'/2. No ill-conditioned V_i+Sigma
+    // inversion or cancellation between REML log determinants is needed.
+    var d = rows[1].y.map(function (v, i) { return v - rows[0].y[i]; });
+    var D = rows[0].V.map(function (r, i) { return r.map(function (v, j) { return v + rows[1].V[i][j]; }); });
+    var di = inverseAndDet(D);
+    if (!di.inv || !(di.det > 0)) throw new RangeError("Two-study covariance is not positive definite");
+    var z = matVec(di.inv, d), s = d.reduce(function (v, x, i) { return v + x * z[i]; }, 0);
+    var f = s > 1 ? (1 - 1 / s) / 2 : 0;
+    var S = d.map(function (x) { return d.map(function (y) { return f * x * y; }); });
+    var A = rows[0].V.map(function (r, i) { return r.map(function (v, j) { return v + S[i][j]; }); });
+    var B = rows[1].V.map(function (r, i) { return r.map(function (v, j) { return v + S[i][j]; }); });
+    var T = D.map(function (r, i) { return r.map(function (v, j) { return v + 2 * S[i][j]; }); });
+    var ti = inverseAndDet(T), gain = matMul(A, ti.inv), delta = matVec(gain, d);
+    var mu = rows[0].y.map(function (v, i) { return (v + delta[i]) * sc[i]; });
+    // Joseph form of GLS covariance: positive sums avoid subtracting nearly
+    // equal matrices when one study dominates.
+    var rem = gain.map(function (r, i) { return r.map(function (v, j) { return (i === j ? 1 : 0) - v; }); });
+    var c1 = matMul(matMul(rem, A), transpose(rem)), c2 = matMul(matMul(gain, B), transpose(gain));
+    var cov = _scaleCov(c1.map(function (r, i) { return r.map(function (v, j) { return v + c2[i][j]; }); }), sc);
+    var se = cov.map(function (r, i) { return Math.sqrt(r[i]); }), Sigma = _scaleCov(S, sc);
+    var tau = Sigma.map(function (r, i) { return Math.sqrt(r[i]); }), identified = tau.every(function (v) { return v > 0; });
+    var td = matVec(ti.inv, d);
+    return { ok: true, K: 2, mu: mu, cov: cov, se: se,
+      ci_lo: mu.map(function (v, i) { return v - 1.959963984540054 * se[i]; }),
+      ci_hi: mu.map(function (v, i) { return v + 1.959963984540054 * se[i]; }),
+      Sigma_RE: Sigma, tau: tau, rho_between: identified ? Math.sign(d[0] * d[1]) : null,
+      rho_between_identified: identified,
+      neg2LogLikR: Math.log(ti.det) + 2 * Math.log(sc[0]) + 2 * Math.log(sc[1]) + d.reduce(function (v, x, i) { return v + x * td[i]; }, 0),
+      k_studies: 2, k_complete: 2 };
+  }
+
   function fitBivariate(studies, opts) {
     opts = opts || {};
     var K = 2;
@@ -304,6 +338,8 @@
     var rowsOrig = rows;
     var sc = _outcomeScales(rowsOrig, K);
     rows = _standardize(rowsOrig, sc);
+    if (rows.length === 2 && rows.every(function (r) { return _observedIndices(r.y).length === 2; }))
+      return _twoCompleteFit(rows, sc);
     // Initial guesses: τ from per-outcome DL, ρ_between from sample
     // correlation of residuals.
     var seedTau = [0.1, 0.1], seedRho = 0;
@@ -321,7 +357,7 @@
         var Q = 0;
         for (var j3 = 0; j3 < yi.length; j3++) Q += w[j3] * (yi[j3] - muFE) * (yi[j3] - muFE);
         var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-        var denom = sw - sw2 / sw;
+        var denom = /* dl-scale:cf0502d272 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
         seedTau[k] = Math.sqrt(Math.max(0, (Q - (yi.length - 1)) / Math.max(denom, 1e-12)));
       }
     } catch (_) { /* fall through */ }

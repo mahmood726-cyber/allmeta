@@ -326,8 +326,8 @@ class CopasSelectionModel {
                 Q += weights[i] * (y[i] - newMu) ** 2;
             }
             const sumW2 = weights.reduce((a, b) => a + b ** 2, 0);
-            const C = sumW - sumW2 / sumW;
-            const newTauSq = Math.max(0, (Q - (n - 1)) / C);
+            const C = /* dl-scale:5108f3aa5c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+            const newTauSq = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
             if (Math.abs(newMu - mu) < 1e-8 && Math.abs(Math.sqrt(newTauSq) - tau) < 1e-8) {
                 break;

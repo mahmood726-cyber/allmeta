@@ -425,3 +425,14 @@ describe('PartitionedSurvivalEngine', () => {
         expect(trapResult.life_years).toBeLessThan(noneResult.life_years);
     });
 });
+
+
+test.each([0, 0.2])('RMST truncates the final interval (slope %s)', slope => {
+    const horizon = 1;
+    const seen = [];
+    const survival = t => { seen.push(t); return 1 - slope * t; };
+    // Integral of 1 - slope*t from zero to horizon.
+    const expected = horizon - slope * horizon ** 2 / 2;
+    expect(new PartitionedSurvivalEngine().calculateRMST(survival, horizon, 0.3)).toBeCloseTo(expected, 12);
+    expect(Math.max(...seen)).toBeLessThanOrEqual(horizon);
+});

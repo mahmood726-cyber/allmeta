@@ -108,10 +108,20 @@
     }
     return (a + b) / 2;
   }
-  function gridMax(f, a, b, n, tol) {
-    var i, v, best = -Infinity, at = a, h = (b - a) / n;
-    for (i = 0; i <= n; i++) { v = f(a + i * h); if (v > best) { best = v; at = a + i * h; } }
-    return golden(f, Math.max(a, at - h), Math.min(b, at + h), tol);
+  function gridMax(f, a, b, n, tol, closedLeft) {
+    // Initial bounds are search scales, not parameter constraints. Expand when the
+    // sampled maximum touches an open boundary; tau = 0 is a valid boundary.
+    var i, j, v, best, at, h, width;
+    for (j = 0; j < 32; j++) {
+      best = -Infinity; at = 0; width = b - a; h = width / n;
+      need(isFinite(a) && isFinite(b) && h > 0, "cannot bracket the selection likelihood");
+      for (i = 0; i <= n; i++) { v = f(a + i * h); if (v > best) { best = v; at = i; } }
+      need(isFinite(best), "selection likelihood is not finite");
+      if (at === 0 && !closedLeft) { a -= width; continue; }
+      if (at === n) { b += width; continue; }
+      return golden(f, Math.max(a, a + (at - 1) * h), Math.min(b, a + (at + 1) * h), tol);
+    }
+    throw new RangeError("cannot bracket the selection likelihood after 32 expansions");
   }
 
   function fit(o) {
@@ -125,7 +135,7 @@
       return su.length ? r + logUnreported(mu, t2, su, sel) : r;
     }
     function prof(mu) { // tau on a square-root grid: denser near zero
-      var u = gridMax(function (x) { return ll(mu, x * x); }, 0, root4, 14, 1e-5 * root4), at0 = ll(mu, 0), v = ll(mu, u * u);
+      var u = gridMax(function (x) { return ll(mu, x * x); }, 0, root4, 14, 1e-7 * root4, true), at0 = ll(mu, 0), v = ll(mu, u * u);
       return at0 >= v ? { v: at0, tau: 0 } : { v: v, tau: u * u };
     }
     var lo = ymin - 3 * smax - 2 * (ymax - ymin), hi = ymax + smax;
@@ -231,10 +241,25 @@
       "su <- 1 / sqrt(sum(s^-2) / sum(n) * un)",
       "ll <- function(mu, tau) sum(dnorm(y, mu, sqrt(s^2 + tau^2), log = TRUE)) +",
       "  sum(pnorm((qnorm(.95) * su - mu) / sqrt(su^2 + tau^2), log.p = TRUE))",
-      "prof <- function(mu) max(ll(mu, 0), optimize(function(t) ll(mu, t), c(0, 4 * (diff(range(y)) + max(s))), maximum = TRUE, tol = 1e-9)$objective)",
-      "est  <- optimize(prof, c(min(y) - 3 * max(s) - 2 * diff(range(y)), max(y) + max(s)), maximum = TRUE, tol = 1e-9)",
+      "# Expand artificial search bounds; zero is the only constrained tau boundary.",
+      "bracket_max <- function(f, a, b, closed_left = FALSE) {",
+      "  for (j in seq_len(32)) {",
+      "    x <- seq(a, b, length.out = 17); v <- vapply(x, f, numeric(1)); i <- which.max(v)",
+      "    if (!is.finite(v[i])) stop('Selection likelihood is not finite')",
+      "    if (i == 1 && !closed_left) { a <- a - (b-a); next }",
+      "    if (i == length(x)) { b <- b + (b-a); next }",
+      "    z <- optimize(f, x[c(max(1, i-1), min(length(x), i+1))], maximum = TRUE, tol = 1e-9)",
+      "    if (closed_left && f(a) >= z$objective) return(list(maximum = a, objective = f(a)))",
+      "    return(z)",
+      "  }",
+      "  stop('Cannot bracket the selection likelihood after 32 expansions')",
+      "}",
+      "prof <- function(mu) bracket_max(function(u) ll(mu, u*u), 0, sqrt(4 * (diff(range(y)) + max(s))), TRUE)$objective",
+      "est  <- bracket_max(prof, min(y) - 3 * max(s) - 2 * diff(range(y)), max(y) + max(s))",
       "h    <- function(m) prof(m) - est$objective + qchisq(.95, 1) / 2",
       "b    <- 20 * max(s) + diff(range(y))",
+      "for (j in seq_len(64)) { if (h(est$maximum-b) <= 0 && h(est$maximum+b) <= 0) break; b <- 2*b }",
+      "if (h(est$maximum-b) > 0 || h(est$maximum+b) > 0) stop('Cannot bracket the profile interval')",
       "c(estimate = est$maximum, lower = uniroot(h, c(est$maximum - b, est$maximum))$root, upper = uniroot(h, c(est$maximum, est$maximum + b))$root)" +
         (g ? "   # multiply by -1 to return to the entered direction" : ""),
       "# Bound that uses only the number of missing studies: metasens::orbbound(meta::metagen(y, s), k.suspect = length(un), left = TRUE)"

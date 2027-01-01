@@ -1,0 +1,27 @@
+{
+  "note": "Older Python tests outside the recorded Node lists were run serially on every initial Node survivor on 29 December 2026 (24 survivors, including 4 equivalent and 5 cosmetic cases). None caught an additional defect. All selected original tests pass both before planting and after byte-for-byte restoration. Cross-network and living-rob-pool have no initial survivors; their Python baselines pass. Only the two relevant BCG cases were selected from test_real_data_calibration.py. Two cross-design browser cases could not be validated offline because the existing playwright-core path is not a loadable Node package; excluded, not counted as passes or kills. Detailed selections, discovery, failures to execute and SHA-256 evidence: results/python-verification.json.",
+  "files": {
+    "nmi": [
+      "tests/test_nmi.py"
+    ],
+    "multi-outcome-nma": [
+      "tests/test_multi_outcome_nma.py",
+      "tests/test_achana2014_citation.py"
+    ],
+    "cross-network": [
+      "tests/test_cross_network_synthesis.py",
+      "tests/test_real_data_calibration.py"
+    ],
+    "living-rob-pool": [
+      "tests/test_living_rob_pool.py"
+    ],
+    "everything-model": [
+      "tests/test_everything_model.py"
+    ],
+    "cross-design": [
+      "tests/test_cross_design.py",
+      "tests/test_real_data_calibration.py"
+    ]
+  },
+  "kills": {}
+}

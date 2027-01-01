@@ -1,0 +1,833 @@
+
+# FILE hub/shared/tests/pubbias-clustered-selection.node.cjs
+TAP version 13
+# Subtest: estimates and cluster-robust errors equal metaselection
+ok 1 - estimates and cluster-robust errors equal metaselection
+  ---
+  duration_ms: 10.8371
+  type: 'test'
+  ...
+# Subtest: the bootstrap interval is reproducible and contains the estimate
+ok 2 - the bootstrap interval is reproducible and contains the estimate
+  ---
+  duration_ms: 142.6544
+  type: 'test'
+  ...
+# Subtest: flipping the signs and the favoured direction mirrors the result
+ok 3 - flipping the signs and the favoured direction mirrors the result
+  ---
+  duration_ms: 11.1107
+  type: 'test'
+  ...
+# Subtest: data the model cannot use are refused
+ok 4 - data the model cannot use are refused
+  ---
+  duration_ms: 1.0044
+  type: 'test'
+  ...
+# Subtest: the box refuses malformed lines and keeps text cluster names
+ok 5 - the box refuses malformed lines and keeps text cluster names
+  ---
+  duration_ms: 0.7087
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 314.4022
+
+# FILE hub/shared/tests/unit/copas-heckman-rare.test.mjs
+TAP version 13
+# Subtest: log Phi agrees with R pnorm(log.p = TRUE)
+ok 1 - log Phi agrees with R pnorm(log.p = TRUE)
+  ---
+  duration_ms: 1.5364
+  type: 'test'
+  ...
+# Subtest: paper tables: theta, CI, tau, rho and the number of unpublished studies, both examples and both models
+ok 2 - paper tables: theta, CI, tau, rho and the number of unpublished studies, both examples and both models
+  ---
+  duration_ms: 13375.018
+  type: 'test'
+  ...
+# Subtest: separate base-R likelihood: estimates, standard errors, likelihood and profile limits
+ok 3 - separate base-R likelihood: estimates, standard errors, likelihood and profile limits
+  ---
+  duration_ms: 5869.5714
+  type: 'test'
+  ...
+# Subtest: without selection it is the page fit: the first row, and the optimum of the same likelihood at rho = 0
+ok 4 - without selection it is the page fit: the first row, and the optimum of the same likelihood at rho = 0
+  ---
+  duration_ms: 4235.9936
+  type: 'test'
+  ...
+# Subtest: the likelihood given publication is a probability: it sums to 1 over all possible counts
+ok 5 - the likelihood given publication is a probability: it sums to 1 over all possible counts
+  ---
+  duration_ms: 4.0394
+  type: 'test'
+  ...
+# Subtest: swapping the arms mirrors the result; the order of the studies does not matter
+ok 6 - swapping the arms mirrors the result; the order of the studies does not matter
+  ---
+  duration_ms: 6577.571
+  type: 'test'
+  ...
+# Subtest: a study with no events in both arms is a published study (M) but leaves the likelihood alone
+ok 7 - a study with no events in both arms is a published study (M) but leaves the likelihood alone
+  ---
+  duration_ms: 857.9231
+  type: 'test'
+  ...
+# Subtest: the point where the conclusion changes is a change point
+ok 8 - the point where the conclusion changes is a change point
+  ---
+  duration_ms: 11229.1976
+  type: 'test'
+  ...
+# Subtest: trials with exactly the same odds (tau estimated near 0) finish: the mode search used to loop for ever
+ok 9 - trials with exactly the same odds (tau estimated near 0) finish: the mode search used to loop for ever
+  ---
+  duration_ms: 856.8565
+  type: 'test'
+  ...
+# Subtest: unusable input is refused with a reason
+ok 10 - unusable input is refused with a reason
+  ---
+  duration_ms: 165.6463
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43356.9539
+
+# FILE hub/shared/tests/unit/dta-copas-t.test.mjs
+TAP version 13
+# Subtest: likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R
+ok 1 - likelihood (13), P(select | n1, n0) (14) and g0 (12) equal the plain double sum in R
+  ---
+  duration_ms: 417.9017
+  type: 'test'
+  ...
+# Subtest: planted defects are noticed: c0 given to sensitivity, no 0.5 correction, wrong constraint
+ok 2 - planted defects are noticed: c0 given to sensitivity, no 0.5 correction, wrong constraint
+  ---
+  duration_ms: 682.7163
+  type: 'test'
+  ...
+# Subtest: maximum of the exact likelihood equals optim in R (12 smallest CD64 studies)
+ok 3 - maximum of the exact likelihood equals optim in R (12 smallest CD64 studies)
+  ---
+  duration_ms: 5400.7547
+  type: 'test'
+  ...
+# Subtest: selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R
+ok 4 - selection on sensitivity with a wide spread at low p: equals a brute-force sum and optim in R
+  ---
+  duration_ms: 1787.2004
+  type: 'test'
+  ...
+# Subtest: p = 1 is exactly the fit of the page
+ok 5 - p = 1 is exactly the fit of the page
+  ---
+  duration_ms: 1579.9989
+  type: 'test'
+  ...
+# Subtest: CD64 example against the numbers printed in the paper
+ok 6 - CD64 example against the numbers printed in the paper
+  ---
+  duration_ms: 2087.7298
+  type: 'test'
+  ...
+# Subtest: normal model (Zhou et al. 2023) equals mixmeta at p = 1 and optim in R below it
+ok 7 - normal model (Zhou et al. 2023) equals mixmeta at p = 1 and optim in R below it
+  ---
+  duration_ms: 146.5603
+  type: 'test'
+  ...
+# Subtest: constraint (12) holds and the gradient equals differences of the likelihood
+ok 8 - constraint (12) holds and the gradient equals differences of the likelihood
+  ---
+  duration_ms: 758.9392
+  type: 'test'
+  ...
+# Subtest: large studies: thinned counts equal the plain sum over every table
+ok 9 - large studies: thinned counts equal the plain sum over every table
+  ---
+  duration_ms: 629.423
+  type: 'test'
+  ...
+# Subtest: study order does not matter; swapping the two groups swaps sensitivity and specificity
+ok 10 - study order does not matter; swapping the two groups swaps sensitivity and specificity
+  ---
+  duration_ms: 965.6072
+  type: 'test'
+  ...
+# Subtest: t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell
+ok 11 - t-statistic: c0 weighs specificity; 0.5 is added only to a study with a zero cell
+  ---
+  duration_ms: 0.419
+  type: 'test'
+  ...
+# Subtest: SAUC and the normal distribution function
+ok 12 - SAUC and the normal distribution function
+  ---
+  duration_ms: 1.1606
+  type: 'test'
+  ...
+# Subtest: unusable input is refused with a reason
+ok 13 - unusable input is refused with a reason
+  ---
+  duration_ms: 253.6779
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14977.9787
+
+# FILE hub/shared/tests/unit/exact-optimal.test.mjs
+TAP version 13
+# Subtest: median, mid-p interval and strict interval equal the separate R computation
+ok 1 - median, mid-p interval and strict interval equal the separate R computation
+  ---
+  duration_ms: 15.0581
+  type: 'test'
+  ...
+# Subtest: the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it
+ok 2 - the strict odds-ratio interval is R mantelhaen.test(exact = TRUE), and the mid-p interval lies inside it
+  ---
+  duration_ms: 2.0806
+  type: 'test'
+  ...
+# Subtest: the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1
+ok 3 - the paper's printed interval 1.01 to 3.01 is met with the metadat arm sizes, not those of its Table 1
+  ---
+  duration_ms: 2.4419
+  type: 'test'
+  ...
+# Subtest: equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point
+ok 4 - equal arms: the rate ratio reduces to one binomial, C(theta) = 1/2 at the symmetric point
+  ---
+  duration_ms: 0.6013
+  type: 'test'
+  ...
+# Subtest: p-value and interval agree about a ratio of 1; studies without events change nothing
+ok 5 - p-value and interval agree about a ratio of 1; studies without events change nothing
+  ---
+  duration_ms: 4.8737
+  type: 'test'
+  ...
+# Subtest: large counts far from ratio 1 do not underflow
+ok 6 - large counts far from ratio 1 do not underflow
+  ---
+  duration_ms: 95.1915
+  type: 'test'
+  ...
+# Subtest: bad input is refused
+ok 7 - bad input is refused
+  ---
+  duration_ms: 1.1079
+  type: 'test'
+  ...
+# Subtest: the R script holds the data, the level and finite or Inf limits only
+ok 8 - the R script holds the data, the level and finite or Inf limits only
+  ---
+  duration_ms: 0.9125
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 279.3697
+
+# FILE hub/shared/tests/unit/hmp.test.mjs
+TAP version 13
+# Subtest: exact null distribution equals the closed form and the repeated convolution in R (k = 2 to 20, unequal weights)
+ok 1 - exact null distribution equals the closed form and the repeated convolution in R (k = 2 to 20, unequal weights)
+  ---
+  duration_ms: 16.7676
+  type: 'test'
+  ...
+# Subtest: Landau tail equals Nolan's integral in R and the FMStable C code that harmonicmeanp calls
+ok 2 - Landau tail equals Nolan's integral in R and the FMStable C code that harmonicmeanp calls
+  ---
+  duration_ms: 20.2329
+  type: 'test'
+  ...
+# Subtest: Wilson 2019 Table 1 (all 27 thresholds) and the harmonicmeanp vignette
+ok 3 - Wilson 2019 Table 1 (all 27 thresholds) and the harmonicmeanp vignette
+  ---
+  duration_ms: 19.6147
+  type: 'test'
+  ...
+# Subtest: bound under any dependence: Vovk and Wang Table 3 and R; the inequality behind it holds for unequal weights
+ok 4 - bound under any dependence: Vovk and Wang Table 3 and R; the inequality behind it holds for unequal weights
+  ---
+  duration_ms: 55.4065
+  type: 'test'
+  ...
+# Subtest: comparison methods equal R; small p-values keep their digits
+ok 5 - comparison methods equal R; small p-values keep their digits
+  ---
+  duration_ms: 4.8085
+  type: 'test'
+  ...
+# Subtest: thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer
+ok 6 - thresholds invert the tails; order and scale of weights do not matter; equal weights are the unweighted answer
+  ---
+  duration_ms: 18.0064
+  type: 'test'
+  ...
+# Subtest: probabilities stay between 0 and 1 and fall with h, up to 1000 p-values
+ok 7 - probabilities stay between 0 and 1 and fall with h, up to 1000 p-values
+  ---
+  duration_ms: 346.6085
+  type: 'test'
+  ...
+# Subtest: unusable input is refused in words
+ok 8 - unusable input is refused in words
+  ---
+  duration_ms: 0.9771
+  type: 'test'
+  ...
+# Subtest: the reference is sensitive: L off by one, or weights off by 0.01, no longer match R
+ok 9 - the reference is sensitive: L off by one, or weights off by 0.01, no longer match R
+  ---
+  duration_ms: 1.3314
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 655.2952
+
+# FILE hub/shared/tests/unit/hta-partsa-r-validation.test.mjs
+TAP version 13
+# baseline: 107 models, max rel diff 2.0650754557973755e-15
+# zero discount: 70 models, max rel diff 8.716166649021904e-15
+# zero utility: 23 models, max rel diff 1.848602561812266e-16
+# counting methods: 100 models, max rel diff 1.4681048555350363e-14
+# median: 154 reached, max rel diff 2.262675104447689e-14 ; RMST max |trapezoid - exact| / cycle length 0.1405076392654387
+# Subtest: fixture holds 300 models
+ok 1 - fixture holds 300 models
+  ---
+  duration_ms: 2.5859
+  type: 'test'
+  ...
+# Subtest: trapezoidal models with positive discount rates and utilities equal R
+ok 2 - trapezoidal models with positive discount rates and utilities equal R
+  ---
+  duration_ms: 168.9076
+  type: 'test'
+  ...
+# Subtest: a discount rate of 0 is used as 0, not replaced by 3.5%
+ok 3 - a discount rate of 0 is used as 0, not replaced by 3.5%
+  ---
+  duration_ms: 93.7838
+  type: 'test'
+  ...
+# Subtest: a progressed-state utility of 0 is used as 0, not replaced by 0.7
+ok 4 - a progressed-state utility of 0 is used as 0, not replaced by 0.7
+  ---
+  duration_ms: 27.4592
+  type: 'test'
+  ...
+# Subtest: start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)
+ok 5 - start / end / none count exactly N cycles of person-time (as the Markov engine and heemod)
+  ---
+  duration_ms: 110.4261
+  type: 'test'
+  ...
+# Subtest: median overall survival equals the R root to 1e-9; RMST is the trapezoidal area and converges to the exact integral
+ok 6 - median overall survival equals the R root to 1e-9; RMST is the trapezoidal area and converges to the exact integral
+  ---
+  duration_ms: 361.4276
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1053.4126
+
+# FILE hub/shared/tests/unit/hta-survival-boundary-waning.test.mjs
+TAP version 13
+# Subtest: H024 exact input: Gompertz shape 1e-16 has H(1)=1, not zero
+ok 1 - H024 exact input: Gompertz shape 1e-16 has H(1)=1, not zero
+  ---
+  duration_ms: 1.4272
+  type: 'test'
+  ...
+# Subtest: H024 zero and near-zero shapes: survival, hazard, density and likelihood match R
+ok 2 - H024 zero and near-zero shapes: survival, hazard, density and likelihood match R
+  ---
+  duration_ms: 0.7241
+  type: 'test'
+  ...
+# Subtest: H024 Gompertz formula copy: SurvivalModelSelection
+ok 3 - H024 Gompertz formula copy: SurvivalModelSelection
+  ---
+  duration_ms: 0.3702
+  type: 'test'
+  ...
+# Subtest: H024 Gompertz formula copy: BayesianModelAveraging
+ok 4 - H024 Gompertz formula copy: BayesianModelAveraging
+  ---
+  duration_ms: 0.2936
+  type: 'test'
+  ...
+# Subtest: H024 Gompertz formula copy: PartitionedSurvivalEngine
+ok 5 - H024 Gompertz formula copy: PartitionedSurvivalEngine
+  ---
+  duration_ms: 0.3966
+  type: 'test'
+  ...
+# Subtest: H024 Gompertz formula copy: ModelAveragingEngine
+ok 6 - H024 Gompertz formula copy: ModelAveragingEngine
+  ---
+  duration_ms: 0.2932
+  type: 'test'
+  ...
+# Subtest: H025 exact input: linear waning integrates the hazard, retaining accrued benefit
+ok 7 - H025 exact input: linear waning integrates the hazard, retaining accrued benefit
+  ---
+  duration_ms: 1.0013
+  type: 'test'
+  ...
+# Subtest: H025 linear/exponential waning, beneficial/harmful HRs and Weibull baselines match independent integration
+ok 8 - H025 linear/exponential waning, beneficial/harmful HRs and Weibull baselines match independent integration
+  ---
+  duration_ms: 38.6361
+  type: 'test'
+  ...
+# Subtest: constant HR and pre-waning survival retain the original power transformation
+ok 9 - constant HR and pre-waning survival retain the original power transformation
+  ---
+  duration_ms: 0.6243
+  type: 'test'
+  ...
+# Subtest: waning refuses invalid schedules or an unevaluable cumulative hazard
+ok 10 - waning refuses invalid schedules or an unevaluable cumulative hazard
+  ---
+  duration_ms: 1.12
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 219.721
+
+# FILE hub/shared/tests/unit/nma-pkg-bugs-e-hta-psm-waning.test.mjs
+TAP version 13
+# Subtest: exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+ok 1 - exponential baseline, os_hr 0.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+  ---
+  duration_ms: 6.8657
+  type: 'test'
+  ...
+# Subtest: os_hr 0.5: survival never rises and nobody returns from the dead state
+ok 2 - os_hr 0.5: survival never rises and nobody returns from the dead state
+  ---
+  duration_ms: 3.0375
+  type: 'test'
+  ...
+# Subtest: exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+ok 3 - exponential baseline, os_hr 2: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+  ---
+  duration_ms: 3.2393
+  type: 'test'
+  ...
+# Subtest: os_hr 2: survival never rises and nobody returns from the dead state
+ok 4 - os_hr 2: survival never rises and nobody returns from the dead state
+  ---
+  duration_ms: 2.1374
+  type: 'test'
+  ...
+# Subtest: exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+ok 5 - exponential baseline, os_hr 0.25: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+  ---
+  duration_ms: 2.5412
+  type: 'test'
+  ...
+# Subtest: os_hr 0.25: survival never rises and nobody returns from the dead state
+ok 6 - os_hr 0.25: survival never rises and nobody returns from the dead state
+  ---
+  duration_ms: 2.6398
+  type: 'test'
+  ...
+# Subtest: exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+ok 7 - exponential baseline, os_hr 1.5: the trace is exp(-integral of HR(u) h0(u)) at every cycle
+  ---
+  duration_ms: 3.0091
+  type: 'test'
+  ...
+# Subtest: os_hr 1.5: survival never rises and nobody returns from the dead state
+ok 8 - os_hr 1.5: survival never rises and nobody returns from the dead state
+  ---
+  duration_ms: 2.3266
+  type: 'test'
+  ...
+# Subtest: a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve
+ok 9 - a benefit accrued before and during waning is kept: the treated curve stays above the comparator curve
+  ---
+  duration_ms: 2.5787
+  type: 'test'
+  ...
+# Subtest: before waning starts, with os_hr 1, and with no waning, the numbers are the ones the engine gave before
+ok 10 - before waning starts, with os_hr 1, and with no waning, the numbers are the ones the engine gave before
+  ---
+  duration_ms: 7.9187
+  type: 'test'
+  ...
+# Subtest: Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)
+ok 11 - Weibull baseline: the trace agrees with an independent Simpson integration of HR(u) h0(u)
+  ---
+  duration_ms: 6.7439
+  type: 'test'
+  ...
+# Subtest: median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace
+ok 12 - median, RMST and landmark survival in extrapolation_info describe the waned curve of the trace
+  ---
+  duration_ms: 2.4608
+  type: 'test'
+  ...
+# Subtest: the result does not depend on the cycle length beyond the trapezoid rule (weekly vs monthly cycles)
+ok 13 - the result does not depend on the cycle length beyond the trapezoid rule (weekly vs monthly cycles)
+  ---
+  duration_ms: 9.7902
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 221.4366
+
+# FILE hub/shared/tests/unit/planted-defects-4-dta-glmm.test.mjs
+TAP version 13
+# Subtest: PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones
+ok 1 - PD4 DTA: five valid studies are accepted, and no-selection output counts studies without inventing missing ones
+  ---
+  duration_ms: 6.121
+  type: 'test'
+  ...
+# Subtest: PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits
+ok 2 - PD4 DTA: HSROC alpha, beta and theta invert to the original sensitivity and specificity logits
+  ---
+  duration_ms: 0.5904
+  type: 'test'
+  ...
+# Subtest: PD4 DTA: plotted SROC is increasing and joins the two probability boundaries
+ok 3 - PD4 DTA: plotted SROC is increasing and joins the two probability boundaries
+  ---
+  duration_ms: 1.4039
+  type: 'test'
+  ...
+# Subtest: PD4 DTA: minimum publication probability is accepted before obtaining the base fit
+ok 4 - PD4 DTA: minimum publication probability is accepted before obtaining the base fit
+  ---
+  duration_ms: 0.5187
+  type: 'test'
+  ...
+# Subtest: PD4 DTA: SAUC is withheld when either random-effect marginal SD degenerates
+ok 5 - PD4 DTA: SAUC is withheld when either random-effect marginal SD degenerates
+  ---
+  duration_ms: 0.2015
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 173.3306
+
+# FILE hub/shared/tests/unit/planted-defects-4-exact-rare-events.test.mjs
+TAP version 13
+# Subtest: PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values
+ok 1 - PD4 exact: shifted asymmetric support gives analytic MLE, confidence distribution and both p-values
+  ---
+  duration_ms: 5.5604
+  type: 'test'
+  ...
+# Subtest: PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign
+ok 2 - PD4 exact: separated lower and upper conditional MLEs have the correct infinite sign
+  ---
+  duration_ms: 0.3857
+  type: 'test'
+  ...
+# Subtest: PD4 exact: normalization keeps many symmetric conditional convolutions finite
+ok 3 - PD4 exact: normalization keeps many symmetric conditional convolutions finite
+  ---
+  duration_ms: 98.8714
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 246.5052
+
+# FILE hub/shared/tests/unit/planted-defects-4-hta.test.mjs
+TAP version 13
+# Subtest: PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years
+ok 1 - PD4 HTA: a fractional horizon includes its final cycle and extrapolation uses a ratio of years
+  ---
+  duration_ms: 2.1421
+  type: 'test'
+  ...
+# Subtest: PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator
+ok 2 - PD4 HTA: comparative costs, QALYs, life years, ICER and net benefit are intervention minus comparator
+  ---
+  duration_ms: 0.7834
+  type: 'test'
+  ...
+# Subtest: PD4 HTA: exact 0.001 QALY contact remains inside the comparative materiality tolerance
+ok 3 - PD4 HTA: exact 0.001 QALY contact remains inside the comparative materiality tolerance
+  ---
+  duration_ms: 0.3032
+  type: 'test'
+  ...
+# Subtest: PD4 HTA: a median at the horizon is reached, and an unreached median stays null
+ok 4 - PD4 HTA: a median at the horizon is reached, and an unreached median stays null
+  ---
+  duration_ms: 0.2547
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 159.7111
+
+# FILE hub/shared/tests/unit/planted-defects-4-p-curve.test.mjs
+TAP version 13
+# Subtest: PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent
+ok 1 - PD4 HMP: two-test arbitrary correction, threshold, largest share and significance contact are consistent
+  ---
+  duration_ms: 10.5918
+  type: 'test'
+  ...
+# Subtest: PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail
+ok 2 - PD4 HMP: fitted Landau output uses exactly the supplied test count and matches the archived tail
+  ---
+  duration_ms: 2.9621
+  type: 'test'
+  ...
+# Subtest: PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one
+ok 3 - PD4 HMP: alpha one-half and exactly 1000 inputs are accepted; Fisher of all ones is one
+  ---
+  duration_ms: 14.746
+  type: 'test'
+  ...
+# Subtest: PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values
+ok 4 - PD4 HMP: single uniform tail and centered complementary Cauchy scores keep their null values
+  ---
+  duration_ms: 0.657
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 180.0565
+
+# FILE hub/shared/tests/unit/planted-defects-4-pubbias-tests.test.mjs
+TAP version 13
+# Subtest: PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters
+ok 1 - PD4 clustered selection: five clusters are accepted and counts distinguish effects from clusters
+  ---
+  duration_ms: 7.1951
+  type: 'test'
+  ...
+# Subtest: PD4 clustered selection: exact one-sided threshold contact is nonsignificant
+ok 2 - PD4 clustered selection: exact one-sided threshold contact is nonsignificant
+  ---
+  duration_ms: 3.7723
+  type: 'test'
+  ...
+# Subtest: PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits
+ok 3 - PD4 clustered selection: lambda limits are exponentiated symmetric log-scale normal limits
+  ---
+  duration_ms: 4.3506
+  type: 'test'
+  ...
+# Subtest: PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles
+ok 4 - PD4 clustered selection: two-stage bootstrap matches explicit sampled rows and type-7 percentiles
+  ---
+  duration_ms: 27.9179
+  type: 'test'
+  ...
+# Subtest: PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective
+ok 5 - PD4 clustered selection: a large-effect penalized fit is stationary for its stated objective
+  ---
+  duration_ms: 3.7908
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.343
+
+# FILE hub/shared/tests/unit/planted-defects-4-rare-events-glmm.test.mjs
+TAP version 13
+# Subtest: PD4 rare events: publication share is observed divided by observed plus expected missing studies
+ok 1 - PD4 rare events: publication share is observed divided by observed plus expected missing studies
+  ---
+  duration_ms: 1.494
+  type: 'test'
+  ...
+# Subtest: PD4 rare events: interval contact with zero includes the null on both sides
+ok 2 - PD4 rare events: interval contact with zero includes the null on both sides
+  ---
+  duration_ms: 0.2769
+  type: 'test'
+  ...
+# Subtest: PD4 rare events: an asymmetric high-event table retains the full treatment-count support
+ok 3 - PD4 rare events: an asymmetric high-event table retains the full treatment-count support
+  ---
+  duration_ms: 0.5298
+  type: 'test'
+  ...
+# Subtest: PD4 rare events: two informative studies and 50 percent confidence are supported boundaries
+ok 4 - PD4 rare events: two informative studies and 50 percent confidence are supported boundaries
+  ---
+  duration_ms: 29.7469
+  type: 'test'
+  ...
+# Subtest: PD4 rare events: reported tau squared reconstructs the maximized heterogeneous likelihood
+ok 5 - PD4 rare events: reported tau squared reconstructs the maximized heterogeneous likelihood
+  ---
+  duration_ms: 23.3497
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 224.6123
+
+# FILE rare-events-glmm/tests/profile-bartlett.test.cjs
+TAP version 13
+# Subtest: the integrated likelihood equals a brute-force integral, also far from the estimate with a large tau
+ok 1 - the integrated likelihood equals a brute-force integral, also far from the estimate with a large tau
+  ---
+  duration_ms: 34.7769
+  type: 'test'
+  ...
+# Subtest: near the fit the likelihood equals the page engine's CM.EL objective
+ok 2 - near the fit the likelihood equals the page engine's CM.EL objective
+  ---
+  duration_ms: 27.6463
+  type: 'test'
+  ...
+# Subtest: limits agree with the separate base-R implementation
+ok 3 - limits agree with the separate base-R implementation
+  ---
+  duration_ms: 701.6483
+  type: 'test'
+  ...
+# Subtest: factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)
+ok 4 - factors: equal weights give 1 + 2/k (published) and 1 + 3/(2k) (Michael 2026)
+  ---
+  duration_ms: 0.7395
+  type: 'test'
+  ...
+# Subtest: intervals nest, and swapping the arms mirrors them
+ok 5 - intervals nest, and swapping the arms mirrors them
+  ---
+  duration_ms: 35.127
+  type: 'test'
+  ...
+# Subtest: complete separation, which rma.glmm cannot fit, gives a one-sided interval
+ok 6 - complete separation, which rma.glmm cannot fit, gives a one-sided interval
+  ---
+  duration_ms: 678.8317
+  type: 'test'
+  ...
+# Subtest: p-value and interval agree about OR = 1
+ok 7 - p-value and interval agree about OR = 1
+  ---
+  duration_ms: 725.2164
+  type: 'test'
+  ...
+# Subtest: bad input fails closed
+ok 8 - bad input fails closed
+  ---
+  duration_ms: 0.9924
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2357.4964
