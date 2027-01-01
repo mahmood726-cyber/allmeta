@@ -1,0 +1,406 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "voi": "1.0.3",
+  "cases": [
+    {
+      "name": "tree_hr_confidence",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0.0627727998341843,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 2000,
+          "evpi": 0.13107484846295,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 5000,
+          "evpi": 0.356118341369479,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 10000,
+          "evpi": 1.41813225410899,
+          "evppiReg": 0.00802424842645492,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 10.211717223693,
+          "evppiReg": 1.39390045161771,
+          "evppiSo": 1.6893537290784,
+          "voiGam": 1.30590442321167,
+          "voiSo": 1.6893537290784
+        },
+        {
+          "wtp": 30000,
+          "evpi": 37.4932217340426,
+          "evppiReg": 15.559832391942,
+          "evppiSo": 15.8878463415228,
+          "voiGam": 15.9148514207608,
+          "voiSo": 15.8878463415228
+        },
+        {
+          "wtp": 50000,
+          "evpi": 178.356223013554,
+          "evppiReg": 146.83913006268,
+          "evppiSo": 147.05237981032,
+          "voiGam": 147.107811159148,
+          "voiSo": 147.05237981032
+        },
+        {
+          "wtp": 100000,
+          "evpi": 93.4764911846185,
+          "evppiReg": 80.1587440839622,
+          "evppiSo": 78.7378816846647,
+          "voiGam": 79.6705944556849,
+          "voiSo": 78.7378816846647
+        }
+      ]
+    },
+    {
+      "name": "tree_or_prediction_wide_effect",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 5.92773352801026,
+          "evppiReg": 0.224266710261028,
+          "evppiSo": 0,
+          "voiGam": 0.31143830747766,
+          "voiSo": 0
+        },
+        {
+          "wtp": 2000,
+          "evpi": 9.08356983451464,
+          "evppiReg": 1.24614005802431,
+          "evppiSo": 1.49183294368045,
+          "voiGam": 1.29480241627386,
+          "voiSo": 1.49183294368045
+        },
+        {
+          "wtp": 5000,
+          "evpi": 15.8547498667539,
+          "evppiReg": 4.60979250706348,
+          "evppiSo": 4.36536727873586,
+          "voiGam": 4.51641003115696,
+          "voiSo": 4.36536727873586
+        },
+        {
+          "wtp": 10000,
+          "evpi": 35.3378216449347,
+          "evppiReg": 18.4517233920599,
+          "evppiSo": 19.161065736962,
+          "voiGam": 18.0880069340212,
+          "voiSo": 19.161065736962
+        },
+        {
+          "wtp": 20000,
+          "evpi": 110.423107071381,
+          "evppiReg": 85.9425683145553,
+          "evppiSo": 86.8232293432827,
+          "voiGam": 85.9733626259365,
+          "voiSo": 86.8232293432827
+        },
+        {
+          "wtp": 30000,
+          "evpi": 226.258227033158,
+          "evppiReg": 202.616268769975,
+          "evppiSo": 204.159164953047,
+          "voiGam": 203.309209346646,
+          "voiSo": 204.159164953047
+        },
+        {
+          "wtp": 50000,
+          "evpi": 427.91052617033,
+          "evppiReg": 412.317174961524,
+          "evppiSo": 413.508816011493,
+          "voiGam": 412.516768892931,
+          "voiSo": 413.508816011493
+        },
+        {
+          "wtp": 100000,
+          "evpi": 430.503265841273,
+          "evppiReg": 423.075591991451,
+          "evppiSo": 424.08098155358,
+          "voiGam": 423.418715944213,
+          "voiSo": 424.08098155358
+        }
+      ]
+    },
+    {
+      "name": "tree_small_effect_uncertainty_large_other",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 3.9371675065196,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 2000,
+          "evpi": 4.86491921838789,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 5000,
+          "evpi": 6.64591804091011,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 10000,
+          "evpi": 11.2529967683819,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 30.5218997922469,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 30000,
+          "evpi": 68.5173357947491,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0.0045434298381802,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 208.807524249518,
+          "evppiReg": 33.9600103142104,
+          "evppiSo": 41.3967476056243,
+          "voiGam": 33.2749771757011,
+          "voiSo": 41.3967476056243
+        },
+        {
+          "wtp": 100000,
+          "evpi": 58.5839722418049,
+          "evppiReg": 0.292137895518522,
+          "evppiSo": 0,
+          "voiGam": 0.367148494161825,
+          "voiSo": 0
+        }
+      ]
+    },
+    {
+      "name": "survival_pfs_hr_confidence",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 75000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 100000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 150000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        }
+      ]
+    },
+    {
+      "name": "survival_os_hr_prediction",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 12.1259871163291,
+          "evppiReg": 8.56094967560892,
+          "evppiSo": 0,
+          "voiGam": 5.30046827348968,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 75000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 100000,
+          "evpi": 12.9422185318217,
+          "evppiReg": 1.89256830016951,
+          "evppiSo": 0,
+          "voiGam": 7.71296901905931,
+          "voiSo": 0
+        },
+        {
+          "wtp": 150000,
+          "evpi": 524.559451328248,
+          "evppiReg": 394.664215130541,
+          "evppiSo": 382.84781489532,
+          "voiGam": 373.988547803575,
+          "voiSo": 382.84781489532
+        }
+      ]
+    },
+    {
+      "name": "survival_small_effect_uncertainty_large_other",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 75000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 100000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 150000,
+          "evpi": 0.371921013560484,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        }
+      ]
+    }
+  ],
+  "gamComparison": {
+    "denominator": "voiGam",
+    "eligibility": "voiGam > 0.01 * evpi",
+    "eligible": 16,
+    "maxRelativeDifference": 0.754625190961764,
+    "within5Percent": false,
+    "mostOfEvpi": {
+      "eligibility": "voiGam > 0.01 * evpi and voiGam >= 0.5 * evpi",
+      "eligible": 9,
+      "maxRelativeDifference": 0.754625190961764
+    },
+    "smallPart": {
+      "eligibility": "voiGam > 0.01 * evpi and voiGam < 0.5 * evpi",
+      "eligible": 7,
+      "maxRelativeDifference": 0.615130821257163
+    }
+  },
+  "counts": {
+    "PASS": 217,
+    "FAIL": 0,
+    "SKIP": 0
+  }
+}

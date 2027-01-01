@@ -78,14 +78,22 @@ test('EVPPI of the pooled effect: the decision tree and the partitioned-survival
   test.setTimeout(240000);
   const errs = watch(page); await open(page);
   await page.selectOption('#pm-direction', 'bad'); await page.fill('#pm-iter', '1000');
+  let totalPositive = 0;
   for (const type of ['tree', 'psm', 'markov']) {
     await page.selectOption('#pm-model-type', type); await run(page);
     await expect(page.locator('#pm-message'), type).toHaveText(''); await expect(page.locator('#pm-evppi-box'), type).toBeVisible();
-    const n = await page.locator('#pm-evppi-rows tr').count(); const note = await page.locator('#pm-evppi-note').textContent();
-    if (n === 0) expect(note, type + ' note says why').toMatch(/not shown/); else { expect(n, type).toBe(10); expect(note).toContain('pooled effect'); }
+    const n = await page.locator('#pm-evppi-rows tr').count(); expect(n, type).toBe(10); const note = await page.locator('#pm-evppi-note').textContent(); expect(note).toContain('pooled effect');
+    // the page's numbers for THIS model type equal the hand solution from the page's own draws (same independent calculation as the Markov test)
+    const got = await page.evaluate(() => { const l = window.HtaPooledModelUI.last(); return { theta: l.prob.draws.map(d => d.logEffect), dC: l.prob.dC, dQ: l.prob.dQ, wtp: l.prob.ceac.map(c => c.wtp) }; });
+    expect(got.theta.length, type).toBeGreaterThanOrEqual(200);
+    const rows = await page.locator('#pm-evppi-rows tr').evaluateAll(trs => trs.map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent))), num = (t) => Number(t.replace(/[^0-9.\-]/g, '')); let positive = 0;
+    got.wtp.forEach((w, i) => { const y = got.dQ.map((q, k) => w * q - got.dC[k]), evpi = maxPos(y) - Math.max(mean(y), 0), f = handRegression(got.theta, y, 5), evppi = maxPos(f) - Math.max(mean(f), 0);
+      expect(Math.abs(num(rows[i][1]) - evpi), type + ' evpi ' + w).toBeLessThanOrEqual(0.51); expect(Math.abs(num(rows[i][2]) - evppi), type + ' evppi ' + w).toBeLessThanOrEqual(0.51); if (evppi > 1) positive++; });
+    totalPositive += positive; console.log(type + ': thresholds with EVPPI > 1: ' + positive);
     const json = JSON.parse(await page.inputValue('#pm-handoff')); for (const k of ['icer_per_qaly', 'nmb_at_30k', 'incremental_cost', 'model_type']) expect(json, type + ' ' + k).toHaveProperty(k);
-    if (n > 0) expect(json.evppi_pooled_effect.by_wtp, type).toHaveLength(10);
+    expect(json.evppi_pooled_effect.by_wtp, type).toHaveLength(10);
     console.log(type + ': EVPPI rows ' + n);
   }
+  expect(totalPositive, 'the comparison is not vacuous across the three model types').toBeGreaterThanOrEqual(2);
   expect(errs).toEqual([]);
 });
