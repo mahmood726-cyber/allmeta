@@ -119,11 +119,12 @@
     }
 
     var hte = wald && wald.p < 0.05;
+    var pTxt = wald ? (wald.p < 0.0001 ? "p<0.0001" : "p=" + wald.p.toFixed(4)) : "";
     var verdict = !wald
       ? "Not enough pooled quantiles to test the profile."
       : hte
-        ? "HTE detected: the QTE profile is NOT flat (Wald χ²=" + wald.statistic.toFixed(2) + ", df=" + wald.df + ", p=" + wald.p.toFixed(4) + ") — the treatment effect varies across the outcome distribution; a single pooled effect masks who benefits. (Conservative test: a positive result is robust.)"
-        : "No evidence of HTE across quantiles (Wald χ²=" + wald.statistic.toFixed(2) + ", p=" + wald.p.toFixed(4) + ") — the QTE profile is consistent with a constant effect (but the diagonal-covariance test is conservative, so this is not proof of homogeneity).";
+        ? "HTE detected: the QTE profile is NOT flat (Wald χ²=" + wald.statistic.toFixed(2) + ", df=" + wald.df + ", " + pTxt + ") — the treatment effect varies across the outcome distribution; a single pooled effect masks who benefits. (Conservative test: a positive result is robust.)"
+        : "No evidence of HTE across quantiles (Wald χ²=" + wald.statistic.toFixed(2) + ", " + pTxt + ") — the QTE profile is consistent with a constant effect (but the diagonal-covariance test is conservative, so this is not proof of homogeneity).";
 
     // A study with a missing value at a quantile is left out of that quantile only; the list names it, so a smaller k is never a surprise.
     var warnings = excluded.length ? [excluded.length + " study value(s) were left out because the effect or SE was missing or not a number: " + excluded.slice(0, 6).map(function (x) { return (x.label === null ? "a study" : x.label) + " at quantile " + x.quantile; }).join("; ") + (excluded.length > 6 ? "; and " + (excluded.length - 6) + " more" : "") + "."] : [];
