@@ -166,7 +166,10 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     const d = A(c.diff), se = A(c.se);
     for (const p of A(c.pools)) {
       const r = M.pool(d, se.map(x => x * x), { method: p.method });
-      for (const [k, pk] of [['mu', 'mu'], ['se', 'se'], ['tau2', 'tau2'], ['ciLo', 'ciLo'], ['ciHi', 'ciHi']]) cmp('rmst-ma', ref, c.id, p.method + ' ' + k, r[pk], p[k], TOL);
+      for (const k of ['mu', 'se', 'tau2', 'ciLo', 'ciHi']) {
+        if (p.method === 'PM') { cmp('rmst-ma', 'exact PM root (base R uniroot, tol 1e-14)', c.id, 'PM ' + k, r[k], c.pm_exact[k], TOL); cmp2('rmst-ma', ref, c.id, 'PM ' + k, r[k], p[k], c.pm_exact[k], TOL); }
+        else cmp('rmst-ma', ref, c.id, p.method + ' ' + k, r[k], p[k], TOL);
+      }
     }
   }
 }

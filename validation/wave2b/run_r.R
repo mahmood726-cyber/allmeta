@@ -321,10 +321,15 @@ tryCatch({
     }
     e <- list(id = i, diff = d, se = se, pools = list())
     for (m in c("REML", "PM", "DL", "FE")) {
-      fit <- try(rma(d, sei = se, method = m), silent = TRUE)
+      fit <- try(rma(d, sei = se, method = m, control = list(threshold = 1e-12, maxiter = 10000)), silent = TRUE)
       if (inherits(fit, "try-error")) next
       e$pools[[length(e$pools) + 1]] <- list(method = m, mu = as.numeric(fit$beta), se = fit$se, tau2 = fit$tau2, ciLo = fit$ci.lb, ciHi = fit$ci.ub)
     }
+    v <- se^2
+    fpm <- function(t2) { w <- 1 / (v + t2); mu <- sum(w * d) / sum(w); sum(w * (d - mu)^2) - (k - 1) }
+    t2 <- if (fpm(0) <= 0) 0 else uniroot(fpm, c(0, 1e4), tol = 1e-14)$root
+    w <- 1 / (v + t2); mu <- sum(w * d) / sum(w); sem <- sqrt(1 / sum(w))
+    e$pm_exact <- list(tau2 = t2, mu = mu, se = sem, ciLo = mu - qnorm(.975) * sem, ciHi = mu + qnorm(.975) * sem)
     R$rmst[[length(R$rmst) + 1]] <- e
   }
 }, error = function(e) R$rmst_error <<- conditionMessage(e))
