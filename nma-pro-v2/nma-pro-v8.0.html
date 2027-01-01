@@ -5982,11 +5982,12 @@ const verb=certainty.includes('high')?['','s']:certainty.includes('moderate')?['
 const better=(e.estimate<0)===(AppState.direction!=='higher');
 // "Little to no difference" is a claim: it needs an interval that excludes any difference that matters (the page's MID).
 // A wide interval that includes no effect only says that the trials cannot tell.
+// Check the MID before significance: a statistically significant effect can still be too small to matter.
 const mid=MIDAdjustedRanking.getMID(em);
 let conclusion;
 if(veryLow||!/high|moderate|low/.test(certainty))conclusion='The evidence is very uncertain about the effect of '+r.treatment+' compared to '+ref;
-else if(sig)conclusion=r.treatment+' '+verb[0]+(better?'improve':'worsen')+verb[1]+' outcomes compared to '+ref;
 else if(e.ci_lower>-mid&&e.ci_upper<mid)conclusion=r.treatment+' '+verb[0]+'result'+verb[1]+' in little to no difference compared to '+ref;
+else if(sig)conclusion=r.treatment+' '+verb[0]+(better?'improve':'worsen')+verb[1]+' outcomes compared to '+ref;
 else conclusion='It is not clear whether '+r.treatment+' differs from '+ref+': the interval includes no effect and also differences that may matter';
 return{treatment:r.treatment,rank:r.rank,pScore:r.pScore,estimate:est,ci_lower:lo,ci_upper:hi,pValue:e.pValue,nDirect,totalN,certainty,conclusion,significant:sig};
 }).filter(Boolean);
