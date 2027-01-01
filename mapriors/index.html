@@ -922,7 +922,7 @@ function parseCSVAndLoad(text, fileName) {
     return;
   }
 
-  // Parse header with fuzzy matching
+  // Match exact aliases first, then whole words (never "r" inside "trial" or "n" inside "mean").
   const headerCells = lines[0].fields;
   const rawHeaders = headerCells.map(h => h.trim().replace(/^'(.*)'$/, '$1').trim().toLowerCase());   // 'n' in single quotes is still n
 
@@ -941,18 +941,21 @@ function parseCSVAndLoad(text, fileName) {
   // Test: tests/csv_se_column.test.js.
   const isSEHeader = h => /(^|[^a-z0-9])(se|sei|sem|stderr|semean)([^a-z0-9]|$)/.test(h) || /(^|[^a-z])(std|standard)[^a-z0-9]*err/.test(h);
 
+  const words = s => ' ' + s.split(/[^a-z0-9]+/).filter(Boolean).join(' ') + ' ';
+  const headerWords = rawHeaders.map(words);
+  const taken = new Set();
   function findCol(aliases, sdSearch) {
     // Outside the SD search, a header that names a standard error is never taken ("std_err" contains "std").
     const okh = h => sdSearch || !isSEHeader(h);
     for (const alias of aliases) {
-      const idx = rawHeaders.indexOf(alias);
+      const idx = rawHeaders.findIndex((h, j) => !taken.has(j) && h === alias && okh(h));
       if (idx !== -1) return idx;
     }
-    // Partial match fallback
+    // Whole-word fallback; preserve the existing SD spellings and SE exclusions.
     for (const alias of aliases) {
       // SD: whole words only ("USD", "first_dose" hold the letters sd but are not SDs).
-      const hit = h => sdSearch ? (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) : h.includes(alias) && okh(h);
-      const idx = rawHeaders.findIndex(hit);
+      const hit = (h, j) => sdSearch ? (/(^|[^a-z0-9])(sd|std|stdev|stddev)s?\d*([^a-z0-9]|$)/.test(h) || /standard[^a-z0-9]*dev|std[^a-z0-9]*dev/.test(h)) && !isSEHeader(h) : headerWords[j].includes(words(alias)) && okh(h);
+      const idx = rawHeaders.findIndex((h, j) => !taken.has(j) && hit(h, j));
       if (idx !== -1) return idx;
     }
     return -1;
@@ -963,10 +966,6 @@ function parseCSVAndLoad(text, fileName) {
     return exact !== -1 ? exact : rawHeaders.findIndex(isSEHeader);
   })();
 
-  const colTrial  = findCol(COL_MAP.trial);
-  const colEvents = findCol(COL_MAP.events);
-  const colN      = findCol(COL_MAP.n);
-  const colMean   = findCol(COL_MAP.mean);
   let colSD       = findCol(COL_MAP.sd, true);
   // Order: exact SD name, exact SE name, one SD-word header, one SE-looking header. Several SD-word headers and no exact
   // name: refuse and name them, never pick one.
@@ -979,11 +978,42 @@ function parseCSVAndLoad(text, fileName) {
   const sdIsSE    = !exactSDname && (exactSE !== -1 || colSD === -1) && colSEfound !== -1;
   if (sdIsSE) colSD = colSEfound;
 
-  // Auto-detect endpoint type from columns present
-  const hasBinary     = colEvents !== -1 && colN !== -1;
-  const hasContinuous = colMean !== -1 && colSD !== -1 && colN !== -1;
+  // Each endpoint maps independently, with one role per column. When both are complete the selected type wins,
+  // including a shared header such as "Mean events". Reserve the SD/SE chosen by the dispersion rules above.
+  const BIN = ['events', 'n'], CON = ['mean', 'n'];
+  function mapRoles(roles, releaseLabel) {
+    taken.clear();
+    if (roles === CON && colSD !== -1) taken.add(colSD);
+    const take = role => { const j = findCol(COL_MAP[role]); if (j !== -1) taken.add(j); return j; };
+    const m = { trial: take('trial') };
+    for (const role of roles) m[role] = take(role);
+    if (releaseLabel && m.trial !== -1 && roles.some(role => m[role] === -1)) {
+      taken.delete(m.trial);
+      for (const role of roles) if (m[role] === -1) m[role] = take(role);
+      m.trial = take('trial');
+    }
+    return m;
+  }
+  const complete = (m, roles) => roles.every(role => m[role] !== -1) && (roles !== CON || colSD !== -1);
+  // A label-like numeric header ("Study mean") must not switch the endpoint just because some values are missing.
+  // Keep text-only labels, but release columns with a number or only missing-value markers for a missing role.
+  const numericCol = j => {
+    if (j === -1) return false;
+    let numbers = 0, text = 0;
+    for (const rec of lines.slice(1)) {
+      const c = (rec.fields[j] ?? '').trim();
+      if (/^(|na|n\/a|nan|nr|null|\.|-)$/i.test(c)) continue;
+      if (NUM_CELL.test(c) && isFinite(Number(c))) numbers++; else text++;
+    }
+    return numbers > 0 || text === 0;
+  };
+  let mapBin = mapRoles(BIN, false), mapCon = mapRoles(CON, false);
+  const neither = !complete(mapBin, BIN) && !complete(mapCon, CON);
+  if (!complete(mapBin, BIN) && (neither || numericCol(mapBin.trial))) mapBin = mapRoles(BIN, true);
+  if (!complete(mapCon, CON) && (neither || numericCol(mapCon.trial))) mapCon = mapRoles(CON, true);
+  const hasBinary = complete(mapBin, BIN), hasContinuous = complete(mapCon, CON);
 
-  if (sdCandidates.length > 1 && colMean !== -1 && colN !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
+  if (sdCandidates.length > 1 && mapCon.mean !== -1 && mapCon.n !== -1 && (!hasBinary || getEndpointType() === 'continuous')) {
     const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has more than one column that could be the SD (' + sdCandidates.map(i => '"' + headerCells[i].trim() + '"').join(', ') + '), so no row was loaded. Keep one, or rename the right one "sd", and import again.';
     const st = document.getElementById('liveStatus');
     if (st) st.textContent = refusal;
@@ -1004,11 +1034,14 @@ function parseCSVAndLoad(text, fileName) {
     epSelect.value = 'continuous';
   }
   // If both detected, keep current selection
+  renderHeader();
   epSelect.dispatchEvent(new Event('change'));
 
   // Clear existing data and load
   clearAll();
   const type = getEndpointType();
+  const cols = type === 'binary' ? mapBin : mapCon;
+  const colTrial = cols.trial, colEvents = cols.events, colN = cols.n, colMean = cols.mean;
   let loaded = 0;
   const excluded = [];
   let convertedSE = 0;
@@ -1063,13 +1096,14 @@ function parseCSVAndLoad(text, fileName) {
   const status = document.getElementById('liveStatus');
   const seNote = convertedSE ? ' The "' + rawHeaders[colSD] + '" column was read as a standard error of the mean, and the SD set to SE x sqrt(n) for ' + convertedSE + ' stud' + (convertedSE === 1 ? 'y' : 'ies') + '; if it holds SDs, rename it "sd" and import again.'
     + (!exactSDname && exactSE !== -1 && sdWordCols.length ? ' SD-like column' + (sdWordCols.length === 1 ? '' : 's') + ' ' + sdWordCols.map(i => '"' + headerCells[i].trim() + '"').join(', ') + ' not used: the exact "' + rawHeaders[colSD] + '" column was read instead.' : '') : '';
-  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV') + seNote
+  const typeNote = hasBinary && hasContinuous ? ' Both binary and continuous columns found; the selected type, ' + type + ', was used.' : '';
+  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV') + seNote + typeNote
     + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
   if (status) status.textContent = msg;
   // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
   // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
   const notice = document.getElementById('csvImportNotice');
-  if (notice && (excluded.length || seNote)) { notice.textContent = /\.$/.test(msg) ? msg : msg + '.'; notice.style.display = ''; }
+  if (notice && (excluded.length || seNote || typeNote)) { notice.textContent = /\.$/.test(msg) ? msg : msg + '.'; notice.style.display = ''; }
   sync();
 }
 

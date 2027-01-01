@@ -3,12 +3,13 @@ if(!process.execArgv.some(a=>a.startsWith('--max-old-space-size'))){
  const child=require('child_process').spawnSync(process.execPath,['--max-old-space-size=128',__filename,...process.argv.slice(2)],{stdio:'inherit'});
  if(child.error)throw child.error;process.exit(child.status===null?1:child.status);
 }
-const fs=require('fs'),path=require('path'),Module=require('module'),assert=require('assert');
-const page=path.resolve(process.argv[2]||'allmeta/mapriors/index.html');
-const loader=path.resolve('validation/harness/load_app.js');
-const mod=new Module(loader,module); mod.filename=loader;mod.paths=module.paths;
-mod._compile(fs.readFileSync(loader,'utf8').replace("const page = path.resolve(__dirname, '../../allmeta/mapriors/index.html');",'const page = '+JSON.stringify(page)+';'),loader);
-const app=mod.exports,E=app.MAPEngine;
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const page=path.resolve(process.argv[2]||path.join(__dirname,'..','index.html'));
+// Reuse the page-local DOM harness; the old validation/harness/load_app.js is not in this checkout.
+const source=fs.readFileSync(path.join(__dirname,'strict_cells.test.js'),'utf8');
+const harness=source.slice(0,source.indexOf('// ---- the requirement'))
+  .replace("process.argv[2] || path.join(__dirname, '..', 'index.html')",JSON.stringify(page));
+const app=new Function('require','__dirname','process',harness+'\nreturn sandbox;')(require,__dirname,process),E=app.MAPEngine;
 let passed=0,total=0;
 function close(a,b,t=1e-10){assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(Math.abs(b),1e-12),`${a} != ${b} (tol ${t})`);}
 function test(name,f){total++;try{assert.ok(E,'MAPEngine missing');f();passed++;console.log('PASS '+name);}catch(e){console.log('FAIL '+name+': '+e.message);}}

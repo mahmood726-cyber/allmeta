@@ -11,5 +11,8 @@ CSV dispersion column: the exact names `sd`, `std`, `stdev`, `stddev`, `standard
 read as underscores) are an SD and win over everything else. Otherwise a header that names a standard error (`se`,
 `sei`, `sem`, `stderr`, `std_err`, `Std. Error` ...) is read as an SE, converted to sd = se x sqrt(n), and the import
 says so. Otherwise one header with an sd/std/stdev word is an SD (whole words only: `USD` is not); several such headers
-are refused and named. Other columns (events, n, mean) keep the original matching, except that they never take a header
-that names a standard error.
+are refused and named. Other columns match exact aliases first, then whole words or phrases; `trial` cannot supply
+events through the alias `r`. Each endpoint maps its roles separately without reusing a column. A complete mapping
+selects the endpoint; if both are complete, the current selection is kept and named in the import notice. Optional
+labels do not consume required numeric columns. Rows rejected by the strict cell and CSV checks remain named with
+their original file line and reason.
