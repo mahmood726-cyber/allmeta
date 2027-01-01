@@ -54,6 +54,8 @@ for (d in inp$datasets) {
   o$beta_true_selmodel <- q({ f <- selmodel(ml, type = "beta", alternative = "two.sided"); list(theta = unname(coef(f)[1]), se = f$se[1], tau2 = f$tau2, delta = f$delta) })
   o$copas_bounds <- copas_bounds(y, v, re$tau2); o$copas_adj <- q(copas_adj(y, v))
   o$metasens <- q({ m <- metagen(y, sqrt(v), sm = "MD"); cp <- copas(m); list(TE_adjust = cp$TE.adjust, seTE_adjust = cp$seTE.adjust, TE_random = cp$TE.random, seTE_random = cp$seTE.random, pval_rsb = cp$pval.rsb, gamma0 = cp$gamma0, gamma1 = cp$gamma1) })
+  o$hub_copas_dl <- q({ cp <- copas(metagen(y, sqrt(v), sm = "MD", method.tau = "DL")); list(TE_adjust = cp$TE.adjust, seTE_adjust = cp$seTE.adjust, TE_random = cp$TE.random) })
+  o$hub_sel <- q({ f <- selmodel(ml, type = "stepfun", steps = c(.025, 1), control = list(rel.tol = 1e-14, iter.max = 5000, eval.max = 10000)); list(mu = unname(coef(f)[1]), tau2 = f$tau2, delta2 = f$delta[2], se = f$se[1]) })
   o$crve_formula <- list(); o$crve_cs <- list(); o$cr2 <- list(); o$cr2w <- list()
   for (nm in names(d$clusters)) { cl <- unlist(d$clusters[[nm]]); cf <- crve_page(y, v); o$crve_formula[[nm]] <- cf; o$crve_cs[[nm]] <- q(cr2_cs(y, v, cl, cf$wj))
     o$cr2[[nm]] <- q(cr2_cs(y, v, cl)); o$cr2w[[nm]] <- q(cr2_cs(y, v, cl, 1 / (v * (1 + (seq_along(y) - 1) %% 3)))) }

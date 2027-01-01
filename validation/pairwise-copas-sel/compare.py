@@ -1,4 +1,4 @@
-"""Compare page engine (page_engine.cjs JSON) with R (r_engine.R JSON). Usage: compare.py in.json page.json r.json
+"""Compare page engine (page_engine.cjs JSON) with R (r_engine.R JSON). Usage: compare.py in.json page.json r.json [hub.json]
 Rows: SAME = same estimand, must agree within TOL; FORMULA = page vs an independent R re-implementation of the page's own
 formula (proves whether a page/R gap is the method); ESTIMAND = page vs the R package where the page computes a different
 quantity; reported, never hidden, and fail only through the SAME/FORMULA rows and the explicit expected-gap check below."""
@@ -7,6 +7,7 @@ TOL = 1e-6
 TOL_SEL = 1e-5     # selmodel: R's nlminb stops on rel.tol and the SE is a numDeriv Hessian, both coarser than 1e-6
 TOL_COPAS = 1e-4   # metasens::copas: optim(L-BFGS-B) stops on factr = 1e7 (about 2e-9 in the objective); see copas/tests PREREG
 TOL_COPAS_SE = 1e-3
+TOL_HUBSEL = 5e-4  # shared/selmodel.js states mu within 3e-4 of metafor (Nelder-Mead); tau2 1e-5 relative
 inp = {d['id']: d for d in json.load(open(sys.argv[1]))['datasets']}
 def unwrap(x):
     if isinstance(x, list): return x[0] if len(x) == 1 and not isinstance(x[0], (dict, list)) else [unwrap(i) for i in x]
@@ -65,12 +66,27 @@ for ds, P in pg.items():
         if isinstance(r3, dict) and 'se' in r3:
             for f in ('theta', 'se', 'df', 'p'): add('SAME', ds, 'CR2 weights != 1/v, %s vs clubSandwich (%s)' % (f, nm), c3.get(f) if isinstance(c3, dict) else None, r3[f])
         else: rows.append(('SAME', ds, 'clubSandwich (weighted) failed (%s): %s' % (nm, r3), None, None, None, 'R-REFUSED'))
-ok_res = lambda x: x in ('pass', 'info') or x.startswith('ridge') or x.startswith('n/a')
+ok_res = lambda x: x in ('pass', 'info', 'both-refused') or x.startswith('ridge') or x.startswith('n/a')
+if len(sys.argv) > 4:
+    hub = json.load(open(sys.argv[4]))
+    for ds, H in hub.items():
+        R = rr[ds]; hc = R['hub_copas_dl']
+        if isinstance(hc, dict) and 'TE_adjust' in hc and 'TE_adjust' in H['copas']:
+            add('HUB', ds, 'copas/ page engine (DL start) TE.adjust vs metasens::copas(metagen DL)', H['copas']['TE_adjust'], hc['TE_adjust'], TOL_COPAS)
+            add('HUB', ds, 'copas/ page engine (DL start) seTE.adjust vs metasens', H['copas']['seTE_adjust'], hc['seTE_adjust'], TOL_COPAS_SE)
+        else: rows.append(('HUB', ds, 'copas/ page engine vs metasens: %s | %s' % (H['copas'].get('error'), hc.get('error') if isinstance(hc, dict) else hc), None, None, None, 'both-refused' if 'error' in H['copas'] and isinstance(hc, dict) and 'error' in hc else 'MISSING'))
+        hs = R['hub_sel']
+        if isinstance(hs, dict) and 'mu' in hs and 'mu' in H['selmodel']:
+            add('HUB', ds, 'pubbias-tests selection panel mu vs selmodel(stepfun .025, ML)', H['selmodel']['mu'], hs['mu'], TOL_HUBSEL)
+            add('HUB', ds, 'pubbias-tests selection panel tau2 vs selmodel', H['selmodel']['tau2'], hs['tau2'], TOL_HUBSEL)
+        else: rows.append(('HUB', ds, 'selection panel vs selmodel: %s | %s' % (H['selmodel'].get('error'), hs.get('error') if isinstance(hs, dict) else hs), None, None, None, 'both-refused' if 'error' in H['selmodel'] and isinstance(hs, dict) and 'error' in hs else 'MISSING'))
 bad = [r for r in rows if not ok_res(r[6])]
 print('%-8s %-16s %-78s %16s %16s %10s %s' % ('kind', 'dataset', 'quantity', 'page', 'R', 'diff', 'result'))
 for r in rows:
     f = lambda x: ('%.10g' % x) if isinstance(x, (int, float)) else str(x)[:16]
     print('%-8s %-16s %-78s %16s %16s %10s %s' % (r[0], r[1], r[2][:78], f(r[3]), f(r[4]), '' if r[5] is None else '%.2e' % r[5], r[6]))
+print('\nNOT PASSING (full text):')
+for r in bad: print(' ', r[0], r[1], r[2], 'page', r[3], 'R', r[4], 'diff', r[5], r[6])
 from collections import Counter
 print('\nSUMMARY (tolerance %g, relative to max(1,|R|); ML/REML tau2 solved to 1e-12 on the R side)' % TOL)
 groups = Counter()

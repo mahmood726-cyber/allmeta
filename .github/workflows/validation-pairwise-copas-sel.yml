@@ -8,6 +8,7 @@ name: Pairwiseai Copas / selection / CRVE vs R
       - '.github/workflows/validation-pairwise-copas-sel.yml'
       - 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'
       - 'shared/copas-core.js'
+      - 'shared/selmodel.js'
   workflow_dispatch:
 
 permissions:
@@ -54,7 +55,8 @@ jobs:
           python3 gen_data.py in.json
           Rscript r_engine.R in.json r.json
           node page_engine.cjs in.json page.json r.json
-          python3 compare.py in.json page.json r.json | tee compare.txt
+          node hub_engine.cjs in.json hub.json
+          python3 compare.py in.json page.json r.json hub.json | tee compare.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
