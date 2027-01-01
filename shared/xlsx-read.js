@@ -64,7 +64,7 @@
   }
   function column(ref) { var n = 0; for (var i = 0; i < ref.length; i++) { var c = ref.charCodeAt(i) & 223; if (c < 65 || c > 90) break; n = n * 26 + c - 64; } return n - 1; }
   function sheet(xml, S, K, from1904) {
-    var rows = [], merges = [], hiddenRows = 0, uncalculated = 0, r = -1, c = -1, cell = null, grab = false, ph = 0, L;
+    var rows = [], merges = [], hiddenRows = 0, hiddenCols = [], uncalculated = 0, r = -1, c = -1, cell = null, grab = false, ph = 0, L;
     walk(xml, function (n, a, open, close) {
       if (n === "row" && open) { r = attr(a, "r") ? Number(attr(a, "r")) - 1 : r + 1; c = -1; if (!(r >= 0 && r < 1048576)) throw new Error("The file is damaged."); L = rows[r] = []; if (/^(1|true)$/.test(attr(a, "hidden"))) hiddenRows++; }
       else if (n === "c") { if (open) { var ref = attr(a, "r"); c = ref ? column(ref) : c + 1; cell = { t: attr(a, "t"), s: attr(a, "s"), v: "", f: false }; if (!L || c < 0 || c > 16383) cell = null; }
@@ -72,10 +72,11 @@
       else if (n === "f" && open && cell) cell.f = true;   // a formula; with no stored result (<v>) the cell is empty here
       else if (n === "rPh") ph += (open ? 1 : 0) - (close ? 1 : 0);
       else if (n === "v" || n === "t") grab = open && !close;
+      else if (n === "col" && open && /^(1|true)$/.test(attr(a, "hidden"))) { for (var hc = Number(attr(a, "min")) - 1, he = Math.min(Number(attr(a, "max")) - 1, 16383); hc <= he && hiddenCols.length < 200; hc++) if (hc >= 0) hiddenCols.push(hc); }
       else if (n === "mergeCell" && open) { var q = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i.exec(attr(a, "ref") || ""); if (q) merges.push({ r0: q[2] - 1, r1: q[4] - 1, c0: column(q[1]), c1: column(q[3]) }); }
     }, function (t) { if (grab && !ph && cell) cell.v += t; });
     for (var i = 0; i < rows.length; i++) { rows[i] = rows[i] || []; for (var j = 0; j < rows[i].length; j++) if (rows[i][j] === undefined) rows[i][j] = ""; }
-    return { rows: rows, merges: merges, hiddenRows: hiddenRows, uncalculated: uncalculated };
+    return { rows: rows, merges: merges, hiddenRows: hiddenRows, hiddenCols: hiddenCols, uncalculated: uncalculated };
   }
   function path(base, target) { if (target.charAt(0) === "/") return target.toLowerCase(); var L = base.split("/").slice(0, -1); target.split("/").forEach(function (p) { if (p === "..") L.pop(); else if (p !== ".") L.push(p); }); return L.join("/").toLowerCase(); }
 
@@ -105,6 +106,7 @@
   // ---------- one table out of a sheet ----------
   function quote(x) { return /["\t]|^#/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
   function filled(r) { return r.filter(function (x) { return x !== undefined && x !== ""; }).length; }
+  function colName(j) { var n = ""; for (j += 1; j > 0; j = Math.floor((j - 1) / 26)) n = String.fromCharCode(65 + (j - 1) % 26) + n; return n; }
   function table(sh, test) {
     var R = sh.rows, top = [], tries = [], best = null, most = 0;
     for (var i = 0; i < R.length && top.length < 20; i++) if (filled(R[i])) { top.push(i); most = Math.max(most, filled(R[i])); }
@@ -148,6 +150,12 @@
     if (best.repeated.length) notes.push("Cells merged over several rows were repeated in each of those rows (" + named(best.repeated) + ").");
     if (best.left.length) notes.push("A number in " + named(best.left) + " is merged over several rows. It was not repeated, because it may be the total of those rows. Fill in the number for each row.");
     if (sh.uncalculated) notes.push(sh.uncalculated + (sh.uncalculated === 1 ? " cell holds a formula that has" : " cells hold formulas that have") + " no stored result (the file was probably written by a program that did not calculate them), so " + (sh.uncalculated === 1 ? "it was" : "they were") + " read as empty. Open the file in Excel, save it and upload it again, or paste the values.");
+    // A hidden column is read like any other (the page cannot know it was hidden on purpose). Found by the 1 Jan 2027 sweep: a hidden "SE" column
+    // beside a visible one, or a hidden column of variances, changed the table without a word. Named with its heading, so the person can check.
+    if (sh.hiddenCols && sh.hiddenCols.length) {
+      var hn = sh.hiddenCols.map(function (j) { var h = (sh.rows[best.i] || [])[j]; return (h ? "'" + h + "'" : "column " + colName(j)) + " (" + colName(j) + ")"; });
+      notes.push((hn.length === 1 ? "A column is" : hn.length + " columns are") + " hidden in the sheet but included here: " + hn.slice(0, 6).join(", ") + (hn.length > 6 ? ", ..." : "") + ". If it is not meant to be analysed, delete it from the box.");
+    }
     if (sh.hiddenRows) notes.push(sh.hiddenRows + (sh.hiddenRows === 1 ? " row is" : " rows are") + " hidden in the sheet (perhaps by a filter) but included here.");
     return { text: best.text, headerRow: best.i + 1, recognised: !best.guess, notes: notes };
   }
