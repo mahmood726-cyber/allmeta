@@ -1483,7 +1483,7 @@ function convertToEffectSizes(e, t = "OR") {
       case "hr": {
         const t = Math.log(e.hr),
           n = Math.log(e.ci_lower),
-          a = (Math.log(e.ci_upper) - n) / 3.92;
+          a = (Math.log(e.ci_upper) - n) / (2 * 1.959963984540054);
         s = {
           yi: t,
           vi: a * a
@@ -3892,8 +3892,8 @@ function multiOutcomeAnalysis(e, t = {}) {
             standardName: r,
             studies: [],
             mappedFrom: []
-          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92 : a.se && (l = a.se);
-        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92);
+          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054) : a.se && (l = a.se);
+        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054));
         else if (void 0 !== a.mean_diff)
           if (o = a.mean_diff, a.se) l = a.se;
           else {
@@ -3966,7 +3966,7 @@ function covariateAdjustedAnalysis(e, t, n = {}) {
     let e, i, r;
     if (n.outcomes && n.outcomes[a]) {
       const t = n.outcomes[a];
-      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / 3.92, 2) : .04)
+      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / (2 * 1.959963984540054), 2) : .04)
     }
     n.baseline && void 0 !== n.baseline[t] && (r = n.baseline[t]), void 0 !== e && void 0 !== r && s.push({
       trial: n.trial || n.name,
@@ -4004,7 +4004,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: s,
               yi: Math.log(e.hr),
-              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / 3.92, 2) : .04
+              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / (2 * 1.959963984540054), 2) : .04
             })
           }
         } else if (n.follow_up_months) {
@@ -4015,7 +4015,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: e.months,
               yi: Math.log(s.hr),
-              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / 3.92, 2) : .04
+              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / (2 * 1.959963984540054), 2) : .04
             })
           }
         } if (a.length < 3) return {

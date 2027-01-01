@@ -3695,11 +3695,11 @@
           
           case 'hr': {
             // Convert HR and CI to log scale
-            // SE = (log(CI_upper) - log(CI_lower)) / 3.92
+            // SE = (log(CI_upper) - log(CI_lower)) / (2 * 1.959963984540054)
             const logHR = Math.log(s.hr);
             const logCI_lower = Math.log(s.ci_lower);
             const logCI_upper = Math.log(s.ci_upper);
-            const se = (logCI_upper - logCI_lower) / 3.92;  // 2 * 1.96 = 3.92
+            const se = (logCI_upper - logCI_lower) / (2 * 1.959963984540054);  // 2 * 1.96 = 3.92
             const vi = se * se;
             
             result = { yi: logHR, vi: vi };
@@ -5970,14 +5970,14 @@
           if (data.hr !== undefined) {
             yi = Math.log(data.hr);
             if (data.ci) {
-              sei = (Math.log(data.ci[1]) - Math.log(data.ci[0])) / 3.92;
+              sei = (Math.log(data.ci[1]) - Math.log(data.ci[0])) / (2 * 1.959963984540054);
             } else if (data.se) {
               sei = data.se;
             }
           } else if (data.or !== undefined) {
             yi = Math.log(data.or);
             if (data.ci) {
-              sei = (Math.log(data.ci[1]) - Math.log(data.ci[0])) / 3.92;
+              sei = (Math.log(data.ci[1]) - Math.log(data.ci[0])) / (2 * 1.959963984540054);
             }
           } else if (data.mean_diff !== undefined) {
             yi = data.mean_diff;
@@ -6102,7 +6102,7 @@
           const o = trial.outcomes[outcome];
           if (o.hr) {
             yi = Math.log(o.hr);
-            vi = o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / 3.92, 2) : 0.04;
+            vi = o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / (2 * 1.959963984540054), 2) : 0.04;
           }
         }
         
@@ -6174,7 +6174,7 @@
                   trial: trial.trial || trial.name,
                   months: month,
                   yi: Math.log(o.hr),
-                  vi: o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / 3.92, 2) : 0.04
+                  vi: o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / (2 * 1.959963984540054), 2) : 0.04
                 });
               }
             }
@@ -6189,7 +6189,7 @@
                 trial: trial.trial || trial.name,
                 months: fu.months,
                 yi: Math.log(o.hr),
-                vi: o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / 3.92, 2) : 0.04
+                vi: o.ci ? Math.pow((Math.log(o.ci[1]) - Math.log(o.ci[0])) / (2 * 1.959963984540054), 2) : 0.04
               });
             }
           }

@@ -18,6 +18,12 @@ for (const [k, no, rho] of [[12, 2, .5], [15, 3, .5], [10, 2, .3], [14, 2, .7]])
   for (let i = 0; i < k; i++) { const u = N() * .15; for (let o = 0; o < no; o++) { const v = .03 + .07 * U(); yi.push(r6(.2 + .15 * o + u + Math.sqrt(.02) * N() + Math.sqrt(v) * N())); vi.push(r6(v)); study.push('s' + i); outcome.push('o' + o); } }
   out.multivariate.push({ yi, vi, study, outcome, rho });
 }
+// edge cases: an outcome observed in one study only; a study with a very small sampling variance (dominant weight)
+for (const mode of ['single', 'dominant']) {
+  const yi = [], vi = [], study = [], outcome = [];
+  for (let i = 0; i < 10; i++) { const u = N() * .15; for (let o = 0; o < (mode === 'single' ? 3 : 2); o++) { if (mode === 'single' && o === 2 && i !== 0) continue; let v = .03 + .07 * U(); if (mode === 'dominant' && i === 0) v = 1e-6; yi.push(r6(.2 + .15 * o + u + Math.sqrt(.02) * N() + Math.sqrt(v) * N())); vi.push(r6(v)); study.push('s' + i); outcome.push('o' + o); } }
+  out.multivariate.push({ yi, vi, study, outcome, rho: .5, edge: mode });
+}
 // CR2: one-per-cluster weighted (RE) and clustered FE
 for (const [k, tau2] of [[6, .05], [9, .1], [15, 0], [25, .2], [12, .02]]) {
   const yi = [], vi = []; for (let i = 0; i < k; i++) { const v = .02 + .1 * U(); yi.push(r6(.25 + Math.sqrt(tau2) * N() + Math.sqrt(v) * N())); vi.push(r6(v)); }

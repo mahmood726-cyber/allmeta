@@ -10524,7 +10524,19 @@ function rma_mv_multivariate(e, t, n, a, s = {}) {
     }
     return { x: sim[0], f: fv[0], it: it }
   };
-  const starts = [x.map(z => Math.sqrt(Math.max(z.tau2, 1e-4))), f >= 1 ? new Array(f).fill(.1) : [], new Array(f).fill(.3), new Array(f).fill(.02)];
+  // Extra REML start: the per-outcome DerSimonian-Laird moment value, with the dominant-weight-safe scale C
+  // (cross terms summed; one row gives 0). hub/shared/tests/unit/dl-dominant-scale pins this expression.
+  const dlStart = v.map(id => {
+    const r = a.map((e2, t2) => e2 === id ? t2 : -1).filter(e2 => e2 >= 0);
+    if (r.length < 2) return 0;
+    const i = r.map(t2 => t[t2]), yv = r.map(t2 => e[t2]),
+      l = i.map(z => 1 / z), d = l.reduce((p, z) => p + z, 0),
+      mu = l.reduce((p, z, q) => p + z * yv[q], 0) / d,
+      c = l.reduce((p, z, q) => p + z * (yv[q] - mu) * (yv[q] - mu), 0),
+      u = /* dl-scale:0107a5dfe4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d);
+    return u > 0 ? Math.max(0, (c - (r.length - 1)) / u) : 0
+  });
+  const starts = [dlStart.map(z => Math.sqrt(Math.max(z, 1e-4))), x.map(z => Math.sqrt(Math.max(z.tau2, 1e-4))), f >= 1 ? new Array(f).fill(.1) : [], new Array(f).fill(.3), new Array(f).fill(.02)];
   let bestFit = null;
   for (const s0 of starts) {
     let r0 = nelderMead(remlObj, s0.slice(), 600 * f);
