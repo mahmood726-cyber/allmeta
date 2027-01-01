@@ -214,7 +214,7 @@
           <li>When done, send the included records on to <a href="../extract/">Extraction</a>.</li>
         </ol>
         <div class="alm-task-grid">
-          <div class="alm-card alm-tool"><h4>The tool does</h4>Lists possible duplicates for you to confirm or reject, an offline RCT-likelihood score and your search-term matches — these are <em>hints</em>.</div>
+          <div class="alm-card alm-tool"><h4>The tool does</h4>Lists possible duplicates for you to confirm or reject, an offline RCT model score and your search-term matches — these are <em>hints</em>.</div>
           <div class="alm-card alm-you"><h4>You must check</h4>Every <strong>include / exclude</strong> decision, and that the final included set is correct, before moving on.</div>
         </div>
       </div>
@@ -330,7 +330,7 @@
               <option value="order">Import order</option>
               <option value="ml">ML relevance ↓</option><option value="uncertainty">ML uncertainty first</option>
               <option value="relevance">Term score ↓</option>
-              <option value="rct">RCT likelihood ↓</option>
+              <option value="rct">RCT model score ↓</option>
               <option value="year">Year ↓</option>
             </select></label>
         </div>
@@ -340,7 +340,7 @@
 
       <section class="panel">
         <h2>Cold-start RCT classifier</h2>
-        <p class="hint" style="margin-top:0">Every card shows a <strong>RCT&nbsp;%</strong> badge — a study-design likelihood from an offline, transparent bag-of-words logistic model trained on real PubMed abstracts (labelled by Publication Type). It needs <em>no</em> labels from you, so it helps from record&nbsp;one; sort by <em>RCT likelihood</em> to triage trials first. <span id="rct-meta"></span></p>
+        <p class="hint" style="margin-top:0">The <strong>RCT model score</strong> is a ranking signal, not a calibrated probability or a decision about study design. The PubMed sample was approximately balanced between RCT and non-RCT publication types. Negatives were reviews, observational studies, case reports and comparative studies. Non-randomised interventional designs were absent as an explicit negative class; their coverage and performance are not established. Protocols, single-arm and quasi-randomised studies can score highly. This is an English-oriented model; non-English performance is not validated. Check random allocation and eligibility yourself. <span id="rct-meta"></span></p>
       </section>
 
       <section class="panel">
@@ -428,7 +428,7 @@
         <div id="dup-groups"></div>
         <details id="dup-done"><summary id="dup-done-summary">Decisions made</summary><div id="dup-done-list"></div></details>
       </details>
-      <div id="card-host" aria-live="polite"></div>
+      <div id="card-host" tabindex="-1" aria-label="Screening records"></div>
       <details class="panel" id="history-panel"><summary>Decision history</summary><p class="hint">Dated local history; editable backup files are not signed or authenticated. Older imported decisions have no reconstructed history.</p><ol id="audit-list"></ol></details>
 
       <section class="panel" id="conflict-panel" style="display:none;margin-top:1rem;">
@@ -524,16 +524,25 @@
       if (!s) return [];
       return String(s).split(/;| and |&/).map(function (a) { return a.trim(); }).filter(Boolean);
     }
+    // Whole-word match. Chinese, Japanese, Thai, Lao, Khmer and Burmese are written without spaces between words,
+    // so there is no word boundary to check beside a letter of those scripts, whether it is in the term or next to it.
+    var NO_SPACE_SCRIPT = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u30fc\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}]";
+    var NO_SPACE_START = new RegExp("^" + NO_SPACE_SCRIPT, "u"), NO_SPACE_END = new RegExp(NO_SPACE_SCRIPT + "$", "u");
+    function termRegex(terms) {
+      return new RegExp(terms.map(function (t) {
+        return (NO_SPACE_START.test(t) ? "" : "(?<!(?!" + NO_SPACE_SCRIPT + ")[\\p{L}\\p{N}\\p{M}_])") + "(?:" + escapeRe(t) + ")" +
+          (NO_SPACE_END.test(t) ? "" : "(?!(?!" + NO_SPACE_SCRIPT + ")[\\p{L}\\p{N}\\p{M}_])");
+      }).join("|"), "giu");
+    }
     function countOcc(hay, needle) {
-      if (!needle) return 0; var n = 0, i = 0;
-      while ((i = hay.indexOf(needle, i)) >= 0) { n++; i += needle.length; }
-      return n;
+      if (!needle) return 0;
+      return (hay.match(termRegex([needle])) || []).length;
     }
 
     // ---- dedup math (from citation-dedup) ----
     var STOP = new Set("a an the of and or to in for on with without via using study trial randomized randomised controlled".split(" "));
     function normTitle(t) {
-      return String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/)
+      return String(t || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M} ]+/gu, " ").split(/\s+/)
         .filter(function (w) { return w && !STOP.has(w); }).join(" ").trim();
     }
     function trigrams(s) {
@@ -712,15 +721,15 @@
       S.excTerms.forEach(function (t) { if (t.length > 1) terms.push({ t: t, c: "exc" }); });
       if (!terms.length) return esc;
       terms.sort(function (a, b) { return b.t.length - a.t.length; });
-      var pat = terms.map(function (o) { return escapeRe(o.t); }).join("|");
       var re;
-      try { re = new RegExp("(" + pat + ")", "gi"); } catch (e) { return esc; }
-      return esc.replace(re, function (m) {
-        var ml = m.toLowerCase(), hit = null, i;
-        for (i = 0; i < terms.length; i++) { if (terms[i].t.toLowerCase() === ml) { hit = terms[i]; break; } }
-        if (!hit) for (i = 0; i < terms.length; i++) { if (ml.indexOf(terms[i].t.toLowerCase()) >= 0) { hit = terms[i]; break; } }
-        return '<mark class="hl-' + (hit ? hit.c : "inc") + '">' + m + "</mark>";
+      try { re = termRegex(terms.map(function (o) { return o.t; })); } catch (e) { return esc; }
+      var raw=String(text || ""), out="", last=0;
+      raw.replace(re, function(m,offset){
+        var hit=terms.find(function(o){return o.t.toLowerCase()===m.toLowerCase();});
+        out+=escapeHtml(raw.slice(last,offset))+'<mark class="hl-'+(hit ? hit.c : "inc")+'">'+escapeHtml(m)+'</mark>';
+        last=offset+m.length;return m;
       });
+      return out+escapeHtml(raw.slice(last));
     }
 
     // ---- import parsers ----
@@ -840,20 +849,16 @@
         iY = idx(N.year), iJ = idx(N.journal.concat("so")),
         iD = idx(["doi", "di"]), iId = idx(["ut", "ut (unique wos id)", "id", "record id", "key", "refid"]), iP = idx(["pmid", "pubmed id", "pm"]),
         iK = idx(["keywords", "kw", "author keywords", "de"]);
-      var recs = [], start = iT >= 0 ? 1 : 0, r, c;
+      if (iT < 0) throw new Error("Missing title column. Expected title, ti or Article Title; found: " + header.join(", "));
+      var recs = [], start = 1, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
         function get(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; }
-        var rec;
-        if (iT >= 0) {
-          rec = {
-            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
-            year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
-            keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
-          };
-        } else {
-          rec = { id: c[0] || "", title: c[1] || "", abstract: c[2] || "" };
-        }
+        var rec = {
+          id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
+          year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
+          keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
+        };
         if (rec.title || rec.abstract) recs.push(rec);
       }
       return recs.map(normalizeImported);
@@ -1023,6 +1028,7 @@
       var screened = included + excluded;
       return { identified: identified, duplicates: duplicates, screened: screened, included: included, excluded: excluded, maybe: maybe, conflict: conflict, undecided: undecided };
     }
+    var KAPPA_POLICY = "Unweighted agreement over original reviewer ratings, including maybe as a separate category; missing ratings and duplicates are omitted.";
     function cohensKappa(records) {
       var pairs = records.filter(function (r) { return !r.dup; }).map(function(r){return W.stageData(r,S.stage);}).filter(function(r){return r.r1.d && r.r2.d;});
       var n = pairs.length;
@@ -1128,7 +1134,7 @@
       var badges = '<span class="badge b-src">' + escapeHtml(r.source) + "</span>";
       if (r.mlScore != null && S.modelRun) badges += '<span class="badge b-ml">Rank score ' + Math.round(r.mlScore * 100) + "/100" + (S.modelRun.stale ? " (needs retraining)" : "") + "</span>";
       var rct = rctScore(r);
-      if (rct != null) badges += '<span class="badge b-rct" title="Cold-start RCT likelihood from the offline classifier — a study-design signal before any screening decisions">RCT ' + Math.round(rct * 100) + "%</span>";
+      if (rct != null) badges += '<span class="badge b-rct" title="Uncalibrated English-oriented model score; non-English and non-randomised interventional performance not validated. Check study design.">RCT model score ' + Math.round(rct * 100) + "/100</span>";
       if (r.score != null) badges += '<span class="badge b-score">term ' + r.score + "</span>";
       if (r.dup) badges += '<span class="badge b-dup">duplicate of ' + escapeHtml(r.dupOf || "?") + "</span>";
       if (dupsToCheck().some(function (p) { return p.a === r.id || p.b === r.id; })) badges += '<span class="badge b-dup">possible duplicate, not checked yet</span>';
@@ -1156,7 +1162,7 @@
         ? "No abstract available — this is a ClinicalTrials.gov registry record. Open the ClinicalTrials.gov link above to read the trial details."
         : "No abstract available.";
       var html = '<div class="card' + (r.dup ? " is-dup" : "") + '">' +
-        '<h2 class="ctitle">' + highlight(r.title || "(no title)") + "</h2>" +
+        '<h2 class="ctitle" tabindex="-1">' + highlight(r.title || "(no title)") + "</h2>" +
         (meta.length ? '<p class="cmeta">' + meta.join("") + "</p>" : "") +
         (line2.length ? '<p class="cmeta">' + line2.join(" · ") + "</p>" : "") +
         recordLinksHtml(r) +
@@ -1248,6 +1254,8 @@
           : (k.degenerate
             ? "Cohen's κ undefined — both reviewers used a single category (" + (k.po * 100).toFixed(0) + "% raw agreement over " + k.n + ")."
             : "Cohen's κ = <strong>" + k.kappa.toFixed(3) + "</strong> over " + k.n + " dual-decided (" + (k.po * 100).toFixed(0) + "% raw agreement).");
+        kappaEl.innerHTML += " " + KAPPA_POLICY;
+        if(k && k.n<30)kappaEl.innerHTML += " Small sample (n<30): interpret agreement cautiously.";
       } else kappaEl.innerHTML = "";
 
       // conflicts panel
@@ -1271,7 +1279,12 @@
       } else conflictPanel.style.display = "none";
     }
 
+    function focusCardHeading() {
+      var heading=cardHost.querySelector(".ctitle");
+      (heading || cardHost).focus();
+    }
     function render() {
+      var restoreHeading=document.activeElement && document.activeElement.classList.contains("ctitle");
       VIEW = filteredRecords();
       if (S.cursor >= VIEW.length) S.cursor = Math.max(0, VIEW.length - 1);
       posEl.textContent = (VIEW.length ? (S.cursor + 1) : 0) + " of " + VIEW.length + (S.records.length !== VIEW.length ? " (filtered from " + S.records.length + ")" : "");
@@ -1280,6 +1293,7 @@
       renderStatsAndConflicts();
       renderWorkflow();
       renderDuplicates();
+      if(restoreHeading)focusCardHeading();
     }
 
     // ---- duplicate review: the page lists pairs, the reviewer decides ----
@@ -1445,6 +1459,7 @@
       // A decided card may vanish from the undecided filter; stay on its successor.
       if(!VIEW.some(function(r){return r.id===id;})){ S.cursor=Math.min(cursor,Math.max(0,VIEW.length-1)); render(); }
       else autoAdvance();
+      focusCardHeading();
       scheduleRank();
     }
 
@@ -1455,7 +1470,7 @@
       save(); render();
     }
     function clearDecision() {
-      var r=currentRecord();if(r)action(function(){W.decide(S,r,"","");});
+      var r=currentRecord();if(r && action(function(){W.decide(S,r,"","");}))focusCardHeading();
     }
     function resolveConflict(id,val) {
       var r=S.records.find(function(r){return r.id===id;});if(!r)return;
@@ -1489,6 +1504,7 @@
     function save() {
       if(unreadableSavedData!==null){$("save-status").textContent="Saving blocked: download unreadable saved data, then restore a valid backup or explicitly reset.";return false;}
       S._savedAt = new Date().toISOString();
+      S.provenance = exportProvenance();
       try { localStorage.setItem(LS_KEY, JSON.stringify(S)); $("save-status").textContent="Saved in this browser"; return true; } catch (e) { $("save-status").textContent="NOT SAVED — export a JSON backup now. " + e.message; return false; }
     }
     function load() {
@@ -1570,13 +1586,35 @@
       if (/^-/.test(v) && !/^-\d+(\.\d+)?([eE][+-]?\d+)?$/.test(v)) v="'"+v;
       return '"' + v.replace(/"/g, '""') + '"';
     }
+    function exportProvenance() {
+      var b=window.AlmBuildInfo || {};
+      return {app:"Screen",version:b.version || "unknown",buildCommit:b.sha || "unknown",builtAt:b.builtAt || null};
+    }
+    function exportStamp() {
+      var p=exportProvenance();return p.app+" "+p.version+"; build commit "+p.buildCommit;
+    }
+    function projectExport() {
+      var records=stageRecords(), k=S.mode==="dual" ? cohensKappa(records) : null;
+      return Object.assign({},S,{provenance:exportProvenance(),
+        counts:Object.assign({stage:S.stage,scope:"project"},computeCounts(records)),
+        agreement:Object.assign({stage:S.stage,scope:"project",available:!!k,ratingPolicy:KAPPA_POLICY},k || {})});
+    }
+    function allowProjectExport() {
+      if(S.mode==="dual" && S.blind){
+        workflowMessage("Turn off blind mode before exporting combined project counts and agreement, or export your own reviewer file.");
+        return false;
+      }
+      return true;
+    }
     function exportJSON() {
-      var out = Object.assign({}, S, { counts: computeCounts(S.records), agreement: cohensKappa(S.records) });
+      if(!allowProjectExport())return;
+      var out = projectExport();
       downloadBlob(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }), "screen-project.json");
     }
     function exportCSV() {
+      if(!S.records.length){toast("No records to export.");return;}
       if (S.mode === "dual" && S.blind) { workflowMessage("Turn off blind mode before exporting combined decisions, or export your own reviewer file."); return; }
-      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note", "duplicate_of", "duplicate_review"];
+      var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note", "app_version", "build_commit", "duplicate_of", "duplicate_review"];
       var dupNotes = D.notes(S.records, S.dupPairs, S.dupDecisions);
       var rows = S.records.map(function (r) {
         var rct = rctScore(r);
@@ -1585,7 +1623,7 @@
           (r.labels || []).join("; "), (r.score == null ? "" : r.score),
           (r.mlScore == null ? "" : r.mlScore.toFixed(4)), (rct == null ? "" : rct.toFixed(4)), r.aiSuggestion || "",
           (r.aiConfidence == null ? "" : r.aiConfidence), r.aiRationale || "",
-          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, r.dup ? r.dupOf : "", (dupNotes.get(r.id) || []).join(" | ")].map(csvCell).join(",");
+          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, exportProvenance().version, exportProvenance().buildCommit, r.dup ? r.dupOf : "", (dupNotes.get(r.id) || []).join(" | ")].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "screen-decisions.csv");
     }
@@ -1594,7 +1632,7 @@
       var inc = S.records.filter(function (r) { return W.effective(r,S,"ft") === "include"; });
       if (!inc.length) { toast("No included records to export."); return; }
       var ris = inc.map(function (r) {
-        var lines = ["TY  - JOUR"];
+        var lines = ["TY  - JOUR", "N1  - Exported by " + exportStamp()];
         if (r.title) lines.push("TI  - " + r.title);
         (r.authors || []).forEach(function (a) { lines.push("AU  - " + a); });
         if (r.year) lines.push("PY  - " + r.year);
@@ -1610,7 +1648,7 @@
       var c=W.flow(S);
       if(S.mode==="dual" && S.blind){workflowMessage("Turn off blind mode before exporting team counts.");return;}
       if(!c.identified || c.pendingScreen || c.pendingFull){workflowMessage("Finish title/abstract and full-text screening before publishing PRISMA counts. Pending work is never counted as excluded.");return;}
-      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates confirmed by the reviewer in Screen",
+      var payload={provenance:exportProvenance(),db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates confirmed by the reviewer in Screen",
         screened:c.screened,excludedScreen:c.excludedScreen,sought:c.sought,notRetrieved:c.notRetrieved,assessed:c.assessed,
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
         studies:c.included,reports:c.included,title:S.title || "Screen"};
@@ -1634,7 +1672,7 @@
         var d=W.stageData(r,S.stage)[who];
         return {id:r.id,doi:r.doi,pmid:r.pmid,title:r.title,d:d.d,reason:d.reason,at:d.at};
       }).filter(function(d){return d.d;});
-      return {_schema:"sr-reviewer-v1",workflowVersion:2,stage:S.stage || "ta",reviewer:who,project:S.title || "",count:decisions.length,decisions:decisions};
+      return {_schema:"sr-reviewer-v1",provenance:exportProvenance(),workflowVersion:2,stage:S.stage || "ta",reviewer:who,project:S.title || "",count:decisions.length,decisions:decisions};
     }
     function exportReviewerState() {
       var env=reviewerEnvelope();
@@ -1728,11 +1766,12 @@
       rd.readAsText(file);
     }
     function exportBundle() {
+      if(!allowProjectExport())return;
       var proj = null; try { proj = JSON.parse(localStorage.getItem(SR_PROJECT_KEY) || "null"); } catch (e) {}
       var bundle = {
-        _schema: "sr-bundle-v1", _savedAt: new Date().toISOString(),
+        _schema: "sr-bundle-v1", provenance: exportProvenance(), _savedAt: new Date().toISOString(),
         protocol: proj,
-        screen: Object.assign({}, S, { counts: computeCounts(S.records), agreement: cohensKappa(S.records) })
+        screen: projectExport()
       };
       downloadBlob(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }), "screen-bundle.json");
       toast("Exported shareable bundle (protocol + records + both reviewers + counts + κ).");
@@ -1806,7 +1845,10 @@
 
     // ---- keyboard ----
     function onKey(e) {
-      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey)return;
+      if(e.target && (e.target.isContentEditable || (e.target.closest && e.target.closest("input, textarea, select, [contenteditable=true]"))))return;
+      // S17: a focused control keeps its own activation keys; all other shortcuts still apply
+      if((e.key === "Enter" || e.key === " ") && e.target && e.target.closest && e.target.closest("button, a, summary, [role=button]"))return;
       if (e.target && e.target.closest && e.target.closest("#dup-panel")) return;   // Enter there presses the button
       if ($("help-modal").classList.contains("on")) { if (e.key === "Escape") closeHelp(); return; }
       var k = e.key;
@@ -1914,7 +1956,8 @@
     // ---- wire up ----
     function attach() {
       $("btn-import").addEventListener("click", function () { $("file-import").click(); });
-      $("btn-recover").onclick=function(){downloadBlob(new Blob([unreadableSavedData || ""],{type:"text/plain"}),"screen-unreadable-backup.txt");};
+      $("btn-recover").onclick=function(){downloadBlob(new Blob([unreadableSavedData || ""],{type:"text/plain"}),"screen-unreadable-backup.txt");
+        downloadBlob(new Blob([JSON.stringify({provenance:exportProvenance(),file:"screen-unreadable-backup.txt"},null,2)],{type:"application/json"}),"screen-unreadable-backup.provenance.json");};
       $("file-import").addEventListener("change", function (e) {
         var f = e.target.files && e.target.files[0]; if (f) onFile(f); e.target.value = "";
       });
@@ -1985,7 +2028,7 @@
     // train a transparent logistic-regression model over TF-IDF features (unigrams
     // + bigrams + MeSH keywords) and re-rank the rest. No backend, no key,
     // deterministic given the same labels. In dual-reviewer mode BOTH reviewers'
-    // labels are used (was R1-only before). 5-fold cross-validated AUC and a
+    // labels are used (was R1-only before). Up to 5-fold cross-validated AUC and a
     // data-driven stopping signal are surfaced so quality is measurable, not asserted.
     var ML = { model: null, V: null, topPos: [], topNeg: [], trained: false, cv: null };
     var ML_STOP = new Set(("a an the of and or to in for on with without via using study trial we our this that these those is are was were be been being as at by from into results methods method background conclusion conclusions objective objectives aim aims patients patient effect effects group groups versus compared comparison between among also can may use used using based both than then there their which while".split(/\s+/)));
@@ -2346,18 +2389,18 @@
       var V = mlBuildVocab(recs);
       if (!V.terms.length) return null;
       function fold(arr) { var f = [], t; for (t = 0; t < arr.length; t++) { (f[t % k] || (f[t % k] = [])).push(arr[t]); } return f; }
-      var pf = fold(pos), nf = fold(neg), scores = [], labels = [], fi, i;
+      var pf = fold(pos), nf = fold(neg), scores = [], labels = [], fi, i, foldsRun = 0;
       for (fi = 0; fi < k; fi++) {
         var tr = [], te = [];
         for (i = 0; i < k; i++) { var src = (pf[i] || []).concat(nf[i] || []); if (i === fi) te = te.concat(src); else tr = tr.concat(src); }
         if (!tr.length || !te.length) continue;
         if (!tr.some(function (p) { return p[1] === 1; }) || !tr.some(function (p) { return p[1] === 0; })) continue;
-        var m = mlFit(tr, V);
+        var m = mlFit(tr, V); foldsRun++;
         var fs = mlScoreAll(te.map(function (p) { return p[0]; }), m, V);
         for (i = 0; i < te.length; i++) { scores.push(fs[i]); labels.push(te[i][1]); }
       }
       if (!scores.length) return null;
-      return { auc: aucScore(scores, labels), n: labelled.length, folds: k, pos: pos.length, neg: neg.length };
+      return { auc: aucScore(scores, labels), n: scores.length, folds: foldsRun, pos: pos.length, neg: neg.length };
     }
     // ---- principled target-recall stopping rule (Callaghan & Müller-Hansen 2020,
     // "Statistical stopping criteria for automated screening in systematic reviews",
@@ -2447,7 +2490,7 @@
         ok: true, inc: res.pos, exc: res.neg, ranked: ranked, cv: ML.cv,
         msg: "Trained on " + res.pos + " includes / " + res.neg + " excludes (" +
           (S.mode === "dual" ? (S.blind ? S.active.toUpperCase()+" only" : "both reviewers") : "R1") + "); ranked " + ranked + " records" +
-          (ML.cv ? "; 5-fold CV AUC " + ML.cv.auc.toFixed(2) : "") + "." +
+          (ML.cv ? "; " + cvDescription(ML.cv) : "") + "." +
           (capped ? " This stage has more than " + ML_SVM_MAX_RECORDS.toLocaleString("en-GB") + " records, so the lighter Naive Bayes ranker was used instead of the SVM ranker, which can freeze the browser at this size." : "")
       };
     }
@@ -2464,10 +2507,14 @@
         renderMlPerf();
       } else { $("ml-terms").innerHTML = ""; $("ml-perf").innerHTML = ""; }
     }
+    function cvDescription(cv) {
+      return cv.folds+"-fold CV AUC "+cv.auc.toFixed(2)+" (n="+cv.n+")"+
+        (cv.n<100 || Math.min(cv.pos,cv.neg)<20 ? ". Small sample: AUC is unstable; no confidence interval is estimated" : "");
+    }
     function renderMlPerf() {
       var el=$("ml-perf");if(!el)return;
       if(!ML.trained || !S.modelRun || S.modelRun.stale){el.textContent="";return;}
-      el.textContent=(ML.cv ? "Cross-validation AUC on reviewer-labelled records: "+ML.cv.auc.toFixed(2)+". This is not a recall estimate for the unscreened pool. " : "")+
+      el.textContent=(ML.cv ? cvDescription(ML.cv)+". This is not a recall estimate for the unscreened pool. " : "")+
         "Ranking scores are uncalibrated priorities. No statistical stopping recommendation is issued; finish screening or use a separately validated stopping protocol.";
     }
 
@@ -2598,9 +2645,9 @@
     function aiExportTask() {
       var batch = aiUndecidedBatch(200);
       if (!batch.length) { toast("No undecided records to send to AI."); return; }
-      downloadBlob(new Blob([aiPromptText(batch)], { type: "text/markdown;charset=utf-8" }), "screen-ai-task.md");
+      downloadBlob(new Blob(["Exported by " + exportStamp() + "\n\n" + aiPromptText(batch)], { type: "text/markdown;charset=utf-8" }), "screen-ai-task.md");
       downloadBlob(new Blob([JSON.stringify({
-        task: "screen", title: S.title, include_terms: S.incTerms, exclude_terms: S.excTerms,
+        provenance: exportProvenance(), task: "screen", title: S.title, include_terms: S.incTerms, exclude_terms: S.excTerms,
         exclusion_reasons: S.reasons, output_schema: { id: "string", suggestion: "include|exclude|maybe", confidence: "0..1", rationale: "string" },
         records: batch.map(function (r) { return { id: r.id, title: r.title, abstract: r.abstract, year: r.year, journal: r.journal }; })
       }, null, 2)], { type: "application/json" }), "screen-ai-batch.json");
@@ -2787,8 +2834,8 @@
       state: function(){return JSON.parse(JSON.stringify(S));},
       restoreProject: restoreProject,
       flow: function(){return W.flow(S);},
-      counts: function () { return computeCounts(S.records); },
-      kappa: function () { return cohensKappa(S.records); },
+      counts: function () { return computeCounts(stageRecords()); },
+      kappa: function () { return cohensKappa(stageRecords()); },
       effDecision: effDecision,
       score: function (r) { var rec = normalizeImported(r); scoreRecord(rec); return rec.score; },
       jaccard: jaccard, normTitle: normTitle, trigrams: trigrams,
@@ -2828,7 +2875,7 @@
     try {
       var rm = window.SrRctClassifier && SrRctClassifier.meta && SrRctClassifier.meta();
       var rmEl = $("rct-meta");
-      if (rm && rmEl) rmEl.textContent = "Held-out AUC " + rm.auc + " · sensitivity " + rm.sensitivity + " · specificity " + rm.specificity + " (n=" + (rm.n_train + rm.n_test) + ", " + rm.n_terms + " terms). Offline, transparent weights.";
+      if (rm && rmEl) rmEl.textContent = "Held-out AUC " + rm.auc + " · sensitivity " + rm.sensitivity + " · specificity " + rm.specificity + " (held-out n=" + rm.n_test + ", " + rm.n_terms + " terms). Offline, transparent weights.";
     } catch (e) {}
     try { if (/[?&]import=sr-records-v1/.test(location.search)) importFromSearch(); } catch (e) {}
   })();
