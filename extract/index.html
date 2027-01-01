@@ -242,7 +242,8 @@
     // A number as journals print it: optional sign (hyphen-minus, U+2212 minus, or U+2013 en dash
     // used as minus) directly before a digit, and "." or the Lancet middle dot "·" as decimal point.
     // A dash between two numbers is still taken as the range separator (that separator is required).
-    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)";
+    // A number is read whole: "1e-1" is refused, not cut to "1" (found by the 1 Jan 2027 sweep).
+    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)(?![eE][+\\-]?\\d)";
     function effNum(s) { return num(String(s).replace(/\u00B7/g, ".").replace(/^[\u2212\u2013]/, "-")); }
     var EFFECT_RE = new RegExp(
       "(hazard ratio|relative risk|risk ratio|rate ratio|incidence rate ratio|odds ratio|standardi[sz]ed mean difference|mean difference|\\bHR\\b|\\bRR\\b|\\bOR\\b|\\bIRR\\b|\\bMD\\b|\\bSMD\\b)" +
@@ -257,6 +258,8 @@
       while ((m = EFFECT_RE.exec(text)) !== null) {
         var key = m[1].toLowerCase().replace(/\s+/g, " ");
         var measure = MEASURE_CANON[key]; if (!measure) continue;
+        // "log HR 0.4 (95% CI 0.2 to 0.6)" is already on the log scale; read as a natural-scale ratio it would be logged twice, reversing the effect. Left out, not guessed.
+        if (/\b(?:log|ln)[\s\-]*\(?\s*$/i.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
         var point = effNum(m[2]), lo = effNum(m[4]), hi = effNum(m[5]), level = m[3] ? effNum(m[3]) : 95;
         if (point == null || lo == null || hi == null) continue;
         if (hi < lo) { var t = lo; lo = hi; hi = t; }
@@ -831,9 +834,14 @@
       if (!lines) { lines = text.split("\n").filter(function (l) { return l.trim() !== ""; }).map(function (l) { return splitCSVLine(l, delim); }); }
       if (!lines.length) return [];
       var H = lines[0].map(function (h) { return h.trim().toLowerCase(); });
+      // The same recognised heading twice (two "abstract" columns) cannot be read: one would be chosen and the other dropped without a word.
+      var KNOWN = [].concat(NM.title, NM.abstract, NM.authors, NM.year, NM.journal, ["doi", "pmid", "id", "record id", "record_id"]);
+      H.forEach(function (h, j) { if (h && KNOWN.indexOf(h) >= 0 && H.indexOf(h) !== j) throw new RangeError("The heading \u201c" + h + "\u201d is used by columns " + (H.indexOf(h) + 1) + " and " + (j + 1) + ", so it is not clear which to read. Rename or delete one and load the file again."); });
       function ix(names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; }
       var iT = ix(NM.title), iA = ix(NM.abstract), iAu = ix(NM.authors), iY = ix(NM.year), iJ = ix(NM.journal), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
-      var out = [], r, c; for (r = (iT >= 0 ? 1 : 0); r < lines.length; r++) { c = lines[r]; function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
+      var out = [], r, c; // A first row that names any recognised column is a header even when the title column is misspelt (it was read as a record).
+      var hasHead = iT >= 0 || iA >= 0 || iAu >= 0 || iY >= 0 || iJ >= 0 || iD >= 0 || iP >= 0 || iId >= 0;
+      for (r = (hasHead ? 1 : 0); r < lines.length; r++) { c = lines[r]; function g(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; } if (g(iT) || g(iA)) out.push({ id: g(iId), title: g(iT), abstract: g(iA), authors: g(iAu), year: g(iY), journal: g(iJ), doi: g(iD), pmid: g(iP) }); }
       return out;
     }
     function parseRIS(text) {
