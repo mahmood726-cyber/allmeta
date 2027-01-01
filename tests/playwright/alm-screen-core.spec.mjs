@@ -104,8 +104,9 @@ test.describe("Screen · dedup", () => {
     await hook(page);
     const n = await page.evaluate(() => {
       const count = (a, b) => {
+        // Suspected duplicates are listed for the reviewer, never set aside by the page.
         window.__almScreenpro.setState({ records: [{ id: "a", title: a }, { id: "b", title: b }] });
-        return window.__almScreenpro.dedupCount();
+        return window.__almScreenpro.dupsToCheck().length;
       };
       const pairs = [
         ["Эффективность метформина у пациентов после COVID-19", "Безопасность варфарина при лечении COVID-19"],
