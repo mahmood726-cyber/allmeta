@@ -501,7 +501,7 @@
   function pool(yi, vi, opts) {
     opts = opts || {};
     var method = opts.method || "PM";
-    var hasTau2 = Object.prototype.hasOwnProperty.call(opts, "tau2");
+    var hasTau2 = opts.tau2 !== undefined;   // an option that is passed on unset (tau2: undefined) is no override
     if (hasTau2 && (!Number.isFinite(opts.tau2) || opts.tau2 < 0)) {
       throw new RangeError("tau2 override must be finite and non-negative");
     }

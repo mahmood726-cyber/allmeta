@@ -12,9 +12,12 @@ function block(src, marker) {
   return src.slice(start,j);
 }
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-10, `${a} != ${b}`);
-for(const file of ['app.js','app.min.js','TruthCert-PairwisePro-v1.0-bundle.html','TruthCert-PairwisePro-v1.0-optimized.html','TruthCert-PairwisePro-v1.0-dist.html','TruthCert-PairwisePro-v1.0-min.html']) {
+for(const file of ['app.js','app.min.js','TruthCert-PairwisePro-v1.0-bundle.html','TruthCert-PairwisePro-v1.0-optimized.html','TruthCert-PairwisePro-v1.0-dist.html','TruthCert-PairwisePro-v1.0-min.html','TruthCert-PairwisePro-v1.0-fast.html']) {
   function run(overrides={}) {
-    const s=read('Pairwiseai/'+file), values={htaWTP:'50000',htaHorizon:'10',htaDiscountRate:'0',htaIntervCost:'100',htaCompCost:'0',htaBaselineRisk:'.1',htaQalyLoss:'.1',htaCostEvent:'1000',...overrides};
+    const page=read('Pairwiseai/'+file);
+    // The fast entrypoint loads its production HTA implementation from app.js.
+    if (file.endsWith('-fast.html')) assert.match(page, /<script\s+src="app\.js"><\/script>/);
+    const s=file.endsWith('-fast.html') ? read('Pairwiseai/app.js') : page, values={htaWTP:'50000',htaHorizon:'10',htaDiscountRate:'0',htaIntervCost:'100',htaCompCost:'0',htaBaselineRisk:'.1',htaQalyLoss:'.1',htaCostEvent:'1000',...overrides};
     const messages=[], ctx={console:{error(){}},AppState:{truthcert:{verdict:{verdict:'A'}},results:{theta:Math.log(.5)}},document:{getElementById:id=>({value:values[id]})},showToast:m=>messages.push(m),verdictToTier:()=> 'A',runDSA:()=>[],calculateICER:()=>({}),determineRecommendation:()=>'',generateCEAC:()=>[],generateEVPI:()=>[],AnalysisEvents:{emit(){}},renderHTAResults(){}};
     vm.createContext(ctx);
     for(const f of ['validateHTAInputs','calculateDiscountFactor','calculateNMB','runHTAAnalysis']) vm.runInContext(block(s,'function '+f+'('),ctx);
@@ -58,11 +61,21 @@ test('3 both covariance paths preserve zero correlation and validate bounds',()=
   assert.throws(()=>multi.constructWithinStudyCov.call({nStudies:1,nOutcomes:2,variances:[[1,4]],correlations:[[[1,rho],[rho,1]]]}),/correlation/i);
  }
 });
-const ipd=read('IPD-Meta-Pro/ipd-meta-pro.html');
-const selectionSource=ipd.slice(ipd.indexOf('const SelectionModels'));
-const sel=vm.runInNewContext('({'+block(selectionSource,'copasModel: function(effects, variances, rho)')+','+block(selectionSource,'normalCDF: function(x)')+'})');
-// At rho=0 every selection probability is Phi(0)=1/2, cancelling in the weighted mean.
-test('4 Copas rho zero leaves inverse-variance mean unchanged',()=>{const r=sel.copasModel([0,2],[1,4],0);assert.equal(r.rho,0);near(r.adjusted,(0/1+2/4)/(1/1+1/4));assert.equal(r.bias,0);});
+for (const file of ['IPD-Meta-Pro/ipd-meta-pro.html', 'IPD-Meta-Pro/dev/modules/02_03_collaboration.js']) {
+ const ipd=read(file);
+ const selectionSource=ipd.slice(ipd.indexOf('const SelectionModels'));
+ const sel=vm.runInNewContext('({'+block(selectionSource,'copasModel: function(effects, variances, rho)')+','+block(selectionSource,'normalCDF: function(x)')+'})');
+ // At rho=0 every selection probability is Phi(0)=1/2, cancelling in the weighted mean.
+ test(`4 ${file}: Copas rho zero leaves inverse-variance mean unchanged`,()=>{const r=sel.copasModel([0,2],[1,4],0);assert.equal(r.rho,0);near(r.adjusted,(0/1+2/4)/(1/1+1/4));assert.equal(r.bias,0);});
+ test(`4 ${file}: no truthy rho default`,()=>assert.doesNotMatch(ipd, /rho\s*=\s*rho\s*\|\|\s*0?\.5\b/));
+ test(`4 ${file}: omitted rho retains default`,()=>assert.equal(sel.copasModel([0,2],[1,4]).rho,.5));
+}
+test('1 fast entrypoint and loaded HTA source have no silent WTP/discount defaults',()=>{
+ for (const file of ['TruthCert-PairwisePro-v1.0-fast.html','app.js']) {
+  const source=read('Pairwiseai/'+file);
+  assert.doesNotMatch(file === 'app.js' ? block(source, 'function runHTAAnalysis(') : source, /\|\|\s*(?:5e4|50000|0?\.035)\b/, file);
+ }
+});
 const C=createRequire(import.meta.url)('../../../../shared/ma-core.js');
 test('5 pool rejects explicit invalid overrides, preserves zero, estimates only absent tau2',()=>{
  for(const tau2 of [-1,NaN,Infinity,null,undefined,''])assert.throws(()=>C.pool([0,2,4],[1,1,1],{method:'DL',tau2}),/tau2/i);
@@ -80,4 +93,9 @@ test('2 analysis reports the zero scale actually applied',()=>{
  const ctx={FrequentistNMA:{analyze:()=>({effects:{},treatments:[],tau2:0}),calcEffects:s=>s},TreatmentRanking:{rank:()=>[]},NMA_CONSTANTS:{VARIANCE_GUARD:1e-12}};
  const engine=vm.runInNewContext(block(nma,'const CrossDesignCalibratedNMA=')+';CrossDesignCalibratedNMA',ctx);
  const r=engine.analyze(Array.from({length:5},()=>({yi:1,vi:1,rob:'high'})),{biasScale:0});assert.equal(r.biasScale,0);
+});
+
+test('4 Copas build source matches the distributed implementation',()=>{
+ const marker='copasModel: function(effects, variances, rho)';
+ assert.equal(block(read('IPD-Meta-Pro/dev/modules/02_03_collaboration.js'),marker), block(read('IPD-Meta-Pro/ipd-meta-pro.html'),marker));
 });

@@ -412,7 +412,7 @@ const CollaborationSystem = {
 
  copasModel: function(effects, variances, rho) {
 
- rho = rho || 0.5;
+ rho = rho ?? 0.5;
 
  const n = effects.length;
 
