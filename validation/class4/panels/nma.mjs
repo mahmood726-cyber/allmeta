@@ -12,7 +12,7 @@ for (const ds of oracle.datasets) for (const model of ['FE', 'DL', 'PM']) {
   h.c.__almIncoLoad(ds.text);
   const st = JSON.parse(JSON.stringify(h.c._almLastInco()));
   const ref = ds.models[model];
-  if (st.status === 'refused') { put(`${g}|status`, 'refused'); continue; }
+  if (st.status === 'refused') { put(`${g}|status`, 'refused'); put(`${g}|refusal`, String(st.reason).slice(0, 80)); continue; }
   put(`${g}|status`, 'ok');
   if (ref.status !== 'ok') continue;   // netmeta refused: status key already differs
   put(`${g}|tau2`, st.tau2); put(`${g}|Q`, st.Q); put(`${g}|df`, st.df); put(`${g}|Qrandom`, st.Qrandom);

@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { panel: pima, page: pima, inputs: pima, pkgs: "pimeta" }
+          - { panel: pima, page: pima, inputs: pima, pkgs: "pimeta metafor" }
           - { panel: multilevel, page: multilevel, inputs: multilevel, pkgs: "metafor clubSandwich Matrix" }
           - { panel: multi-outcome, page: multi-outcome, inputs: multi-outcome, pkgs: "metafor Matrix", cmp: "--ll-tol 1e-8 --opt-tol 1e-5" }
           - { panel: gosh, page: gosh, inputs: gosh, pkgs: "metafor" }

@@ -1,0 +1,3 @@
+[
+ {"key": "\\|FE\\|decomp:(total|within):(Q|df)$", "reason": "not exposed by the page for networks without multi-arm studies: dbt() returns only the inconsistency Q/df/p there (Qtotal/Qwithin are part of the multi-arm result only); the between-design Q and df, which are the reported test, agree with netmeta::decomp.design"}
+]
