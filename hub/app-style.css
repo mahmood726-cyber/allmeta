@@ -572,7 +572,9 @@ main > .panel:last-child {
    The dark --accent (#6fa9a0) is a light teal, so the white text several pages put on it reaches only 2.7:1;
    header <code> and .section-h used the light-scheme dark teal (--color-primary-700) and vanished on the dark panel. */
 @media (prefers-color-scheme: dark) {
-  .skip-link:not([style]), .chip.active, .example-tag { color: #0a0c10 !important; }
+  .chip.active, .example-tag { color: #0a0c10 !important; }
+  /* Fill and text together: benefit-risk and new-methods have no accent fill here (dark text vanished), HTA has a blue one. */
+  .skip-link:not([style]) { color: #0a0c10 !important; background: #6fa9a0 !important; }
   .localllm-run { color: #0a0c10 !important; }
   header code, .section-h { color: var(--color-primary-200) !important; }
 }

@@ -26,7 +26,7 @@ const CASES = [
   ['IPD-Meta-Pro', '.summary'], ['Pairwiseai', '.summary'], ['dosehtml', '.summary'], ['dosehtml', '.summary a'],
   ['kanban-lab', '.column[data-status=backlog] h2'], ['kanban-lab', '.card h3'], ['kanban-lab', '.card p'], ['kanban-lab', '#searchInput'], ['kanban-lab', '#seedBoard'],
   ['fragility', 'header code'], ['hsroc', 'header code'], ['prisma-checklist', '.section-h'],
-  ['hsroc', '.skip-link', true], ['kanban-lab', '.skip-link', true], ['Truthcert1', '.skip-link', true], ['effect-size-converter', '.localllm-run'], ['focus-studio', '.chip.active'],
+  ['hsroc', '.skip-link', true], ['kanban-lab', '.skip-link', true], ['Truthcert1', '.skip-link', true], ['benefit-risk', '.skip-link', true], ['new-methods', '.skip-link', true], ['HTA', '.skip-link', true], ['effect-size-converter', '.localllm-run'], ['focus-studio', '.chip.active'],
   ['nma-dose-response-app', '.example-tag'],
 ];
 for (const [pg, sel, focus] of CASES) {
