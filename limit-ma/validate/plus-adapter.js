@@ -56,7 +56,7 @@ function displayed(expected){
 const referenceTemplate=document.body.cloneNode(true);
 referenceTemplate.lang=document.body.lang||document.documentElement.lang;
 referenceTemplate.querySelectorAll('script').forEach(n=>n.remove());
-referenceTemplate.querySelectorAll('button,input,select,textarea,a').forEach(n=>n.tabIndex=-1);
+referenceTemplate.querySelectorAll('button,input,select,textarea,a,summary,[tabindex]').forEach(n=>n.tabIndex=-1);
 const drawReference=AlmLimitPlusUI.drawReference;
 const referenceHost=document.createElement('div');referenceHost.setAttribute('aria-hidden','true');
 referenceHost.style.all='initial';

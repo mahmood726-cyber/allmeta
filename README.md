@@ -26,9 +26,11 @@ Open http://localhost:8080.
 
 ## What's inside
 
-The hub lists 141 catalog entries — 135 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
+The hub lists 147 catalog entries — 141 repository-hosted browser apps (including the R/Shinylive pilot exports from the legacy Shiny portfolio) and 6 externally hosted apps.
 
-The hub page shows 131 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
+The hub page shows 137 of them under 10 groups (`hub/groups.js`), with *Analyse my data* as the front door. Seven retired standalone pages (focus-studio, kanban-lab, evidence-board, Pairwiseai, Truthcert1, nma-pro-v2, dosehtml) and the three legacy Shinylive exports are not listed; their folders and URLs still work.
+
+[Checked against R](checked-against-r/) is an offline snapshot of the recorded comparisons, candidate differences and coverage gaps for every page in `validation/r-coverage`. Regenerate its embedded data with `python validation/r-coverage/build_public_page.py`; `--check` verifies freshness. Missing dates, exact inputs and per-tool agreement totals remain explicitly unrecorded.
 
 ## Cross-tool study bus — `ma-studies-v1`
 
@@ -78,7 +80,7 @@ Ahmadmeta is released under the [MIT License](LICENSE), except for the files tha
 code ported from R packages, one file of compiled libraries, and the third-party material
 listed below.
 
-54 files contain code ported from GPL-licensed R packages (for example metafor, meta,
+56 files contain code ported from GPL-licensed R packages (for example metafor, meta,
 netmeta, metasens, gsDesign and RBesT) and carry the licence of those packages, not MIT:
 GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only or GPL-3.0-or-later. Each one says so in its
 first lines, and [`NOTICE`](NOTICE) lists every file with its source and licence. The

@@ -40,7 +40,7 @@ function controls(model, text) {
 function chartControls() {
   return [...document.querySelectorAll('.alm-xbar')].every(bar =>
     bar.getAttribute('aria-label')==='Download chart' && bar.querySelector('.alm-xbar__lbl')?.textContent==='⬇' &&
-    eq([...bar.querySelectorAll('button')].map(b => [b.textContent.trim(),b.getAttribute('aria-label'),!!b.disabled]), ['SVG','PNG','JPG','PDF'].map(f=>[f,'Download chart as '+f,false])));
+    eq([...bar.querySelectorAll('button')].map(b => [b.textContent.trim(),b.getAttribute('aria-label'),!!b.disabled]), ['SVG','PNG','TIFF','EPS','PDF','JPG'].map(f=>[f,'Download chart as '+f,false])));
 }
 function snapshot() {
   return {text:$('src').value, model:$('f-model').value, state:window._almLastInco(),

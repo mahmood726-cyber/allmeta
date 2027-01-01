@@ -208,8 +208,8 @@
                 : typeof st.cost === 'string' ? rExprItemSafe(st.cost, used) : 'list(kind = "default", value = NULL)';
             const util = typeof st.utility === 'number' ? 'list(kind = "num", value = ' + rNum(st.utility) + ')'
                 : typeof st.utility === 'string' ? rExprItemSafe(st.utility, used)
-                    // no utility given: 1, or 0 for an absorbing dead state (the page's rule)
-                    : st.type === 'absorbing' && /dead|death|\bdied\b|deceased/i.test(label) ? 'list(kind = "num", value = 0)' : 'list(kind = "default", value = NULL)';
+                    // no utility given: 1, or 0 for an absorbing state (the page's rule)
+                    : st.type === 'absorbing' ? 'list(kind = "num", value = 0)' : 'list(kind = "default", value = NULL)';
             return '  list(id = ' + rStr(s) + ', label = ' + rStr(label) + ', init = ' + rNum(ip || 0) + ', cost = ' + cost + ', utility = ' + util + ')';
         }).join(',\n'));
         P(')');

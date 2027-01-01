@@ -64,17 +64,18 @@
   }
   function column(ref) { var n = 0; for (var i = 0; i < ref.length; i++) { var c = ref.charCodeAt(i) & 223; if (c < 65 || c > 90) break; n = n * 26 + c - 64; } return n - 1; }
   function sheet(xml, S, K, from1904) {
-    var rows = [], merges = [], hiddenRows = 0, r = -1, c = -1, cell = null, grab = false, ph = 0, L;
+    var rows = [], merges = [], hiddenRows = 0, uncalculated = 0, r = -1, c = -1, cell = null, grab = false, ph = 0, L;
     walk(xml, function (n, a, open, close) {
       if (n === "row" && open) { r = attr(a, "r") ? Number(attr(a, "r")) - 1 : r + 1; c = -1; if (!(r >= 0 && r < 1048576)) throw new Error("The file is damaged."); L = rows[r] = []; if (/^(1|true)$/.test(attr(a, "hidden"))) hiddenRows++; }
-      else if (n === "c") { if (open) { var ref = attr(a, "r"); c = ref ? column(ref) : c + 1; cell = { t: attr(a, "t"), s: attr(a, "s"), v: "" }; if (!L || c < 0 || c > 16383) cell = null; }
-        if (close && cell) { var v = cell.v; v = cell.t === "s" ? S[Number(v)] || "" : cell.t === "inlineStr" || cell.t === "str" ? excelText(v) : cell.t === "b" ? (v === "1" ? "TRUE" : "FALSE") : cell.t === "e" ? "NA" : cell.t === "d" ? v.slice(0, 10) : number(v.trim(), K[Number(cell.s || 0)], from1904); L[c] = v.replace(/\s+/g, " ").trim(); cell = null; } }
+      else if (n === "c") { if (open) { var ref = attr(a, "r"); c = ref ? column(ref) : c + 1; cell = { t: attr(a, "t"), s: attr(a, "s"), v: "", f: false }; if (!L || c < 0 || c > 16383) cell = null; }
+        if (close && cell) { if (cell.f && cell.v === "") uncalculated++; var v = cell.v; v = cell.t === "s" ? S[Number(v)] || "" : cell.t === "inlineStr" || cell.t === "str" ? excelText(v) : cell.t === "b" ? (v === "1" ? "TRUE" : "FALSE") : cell.t === "e" ? "NA" : cell.t === "d" ? v.slice(0, 10) : number(v.trim(), K[Number(cell.s || 0)], from1904); L[c] = v.replace(/\s+/g, " ").trim(); cell = null; } }
+      else if (n === "f" && open && cell) cell.f = true;   // a formula; with no stored result (<v>) the cell is empty here
       else if (n === "rPh") ph += (open ? 1 : 0) - (close ? 1 : 0);
       else if (n === "v" || n === "t") grab = open && !close;
       else if (n === "mergeCell" && open) { var q = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i.exec(attr(a, "ref") || ""); if (q) merges.push({ r0: q[2] - 1, r1: q[4] - 1, c0: column(q[1]), c1: column(q[3]) }); }
     }, function (t) { if (grab && !ph && cell) cell.v += t; });
     for (var i = 0; i < rows.length; i++) { rows[i] = rows[i] || []; for (var j = 0; j < rows[i].length; j++) if (rows[i][j] === undefined) rows[i][j] = ""; }
-    return { rows: rows, merges: merges, hiddenRows: hiddenRows };
+    return { rows: rows, merges: merges, hiddenRows: hiddenRows, uncalculated: uncalculated };
   }
   function path(base, target) { if (target.charAt(0) === "/") return target.toLowerCase(); var L = base.split("/").slice(0, -1); target.split("/").forEach(function (p) { if (p === "..") L.pop(); else if (p !== ".") L.push(p); }); return L.join("/").toLowerCase(); }
 
@@ -146,6 +147,7 @@
     function named(L) { return L.map(function (x) { return x || "(no name)"; }).join(", "); }
     if (best.repeated.length) notes.push("Cells merged over several rows were repeated in each of those rows (" + named(best.repeated) + ").");
     if (best.left.length) notes.push("A number in " + named(best.left) + " is merged over several rows. It was not repeated, because it may be the total of those rows. Fill in the number for each row.");
+    if (sh.uncalculated) notes.push(sh.uncalculated + (sh.uncalculated === 1 ? " cell holds a formula that has" : " cells hold formulas that have") + " no stored result (the file was probably written by a program that did not calculate them), so " + (sh.uncalculated === 1 ? "it was" : "they were") + " read as empty. Open the file in Excel, save it and upload it again, or paste the values.");
     if (sh.hiddenRows) notes.push(sh.hiddenRows + (sh.hiddenRows === 1 ? " row is" : " rows are") + " hidden in the sheet (perhaps by a filter) but included here.");
     return { text: best.text, headerRow: best.i + 1, recognised: !best.guess, notes: notes };
   }

@@ -6,7 +6,12 @@
     if (!r) return {blocked:'Run a valid analysis first.'};
 
     if (!r.sum) return {blocked: 'No pooled result is available.'};
-    var s = r.sum, f = function(x) { return x.toFixed(metadata.methodsDecimals); };
+    var s = r.sum, f = function(x) {
+      // Same rule as the page's fmt(): no minus sign on a value that rounds to zero; a nonzero effect that rounds to zero keeps two significant digits.
+      var t = x.toFixed(metadata.methodsDecimals);
+      if (/^-?0(\.0*)?$/.test(t)) return Math.abs(x) >= 1e-9 ? x.toPrecision(2) : t.replace('-', '');
+      return t;
+    };
     return {k:r.k, measure:'GEN', model:'random', estimator:({eb:'empirical Bayes (EB)',hs:'Hunter-Schmidt (HS)'})[r.estimator] || r.estimator.toUpperCase(), ci:'hksj-floor', heterogeneity:true,
       assumption:'This text describes the modified HK pooled row, on the entered effect scale.',
       extraMethods: (metadata.inputNotes || []).concat(['Wald intervals were also computed; the prediction interval uses the unadjusted model standard error and a t distribution on k-1 degrees of freedom.']),

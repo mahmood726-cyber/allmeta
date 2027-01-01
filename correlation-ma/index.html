@@ -123,11 +123,18 @@
     window._almLastCorrMA = function () { return _last; };
 
     function parse(text) {
-      var rows = [];
-      String(text || "").split(/\r?\n/).forEach(function (line) {
+      var rows = [], bad = [], first = true, NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+      String(text || "").split(/\r?\n/).forEach(function (line, li) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/);
+        var p = t.split(/\s*,\s*/), isFirst = first; first = false;
         if (p.length < 3) return;
+        // The heading row is read: this page takes label, r, n in that order, and the last two fields only.
+        if (isFirst && !NUMX.test(p[p.length - 1]) && !NUMX.test(p[p.length - 2])) {
+          if (/^(n|size|sample\s*size|total)$/i.test(p[p.length - 2].trim()) && /^(r|cor|corr|correlation|rho)$/i.test(p[p.length - 1].trim())) bad.push({ line: li + 1, text: t, reason: "the headings put n before r, but this page reads label, r, n in that order" });
+          return;
+        }
+        // A number before r that is not a year ("A, 0.25, 0.1, 100": a column inserted before n) moves r: the row is named, not read.
+        if (p.length >= 4 && NUMX.test(p[p.length - 3]) && !/^(1[89]|20)\d\d$/.test(p[p.length - 3]) && NUMX.test(p[p.length - 2]) && NUMX.test(p[p.length - 1])) { bad.push({ line: li + 1, text: t, reason: "has an extra number (" + p[p.length - 3] + ") before r and n; this page reads only label, r, n" }); return; }
         // Require complete numeric fields; parseFloat silently accepted trailing text.
         if (!p[p.length - 1].trim() || !p[p.length - 2].trim()) return;
         var n = Number(p[p.length - 1]), r = Number(p[p.length - 2]);
@@ -135,6 +142,7 @@
         if (!isFinite(r) || !isFinite(n) || r <= -1 || r >= 1 || n <= 3) return;
         rows.push({ label: label, r: r, n: n, z: Math.atanh(r), v: 1 / (n - 3) });
       });
+      rows.bad = bad;
       return rows;
     }
 
@@ -148,6 +156,10 @@
         (window.AlmCorrPlusUI ? window.AlmCorrPlusUI.snapshot().test : "z");
       var body = document.getElementById("res-body");
       var head = document.getElementById("headline");
+      if (rows.bad && rows.bad.length) {
+        head.textContent = "Not analysed: line " + rows.bad[0].line + " (\"" + rows.bad[0].text + "\") " + rows.bad[0].reason + (rows.bad.length > 1 ? " (" + (rows.bad.length - 1) + " more line(s) have the same problem)" : "") + ".";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
+      }
       if (rows.length < 2) {
         head.textContent = "Enter at least 2 studies (label, r, n).";
         body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;

@@ -46,7 +46,7 @@ test("the model of the main result goes along to each page, or the page says wha
   assert.equal(set(d, "heterogeneity")["#f-tau2"], "dl"); assert.equal(set(h, "heterogeneity")["#f-tau2"], "sj"); assert.match(R.fill("heterogeneity", c).model, /always uses random effects/);
   assert.match(R.fill("forest-plot", c).model, /common effect, 0\.\d+ \(.*Yours is the common-effect one/); assert.deepEqual(R.fill("forest-plot", h).panel.set, [["#fpo-method", "SJ"], ["#fpo-ci", "HK"]]);
   assert.deepEqual(R.fill("influence", c).panel.set, [["#infest-method", "EE"]]); assert.equal(R.fill("influence", chosen(EFF, {}).o).panel, undefined);
-  for (const o of [c, d, h]) for (const g of R.pagesFor(o).groups) for (const l of g.links) if (!["rob", "grade-sof"].includes(l.page)) assert.match(R.fill(l.page, o).model, /^Your main result: /, l.page);
+  for (const o of [c, d, h]) for (const g of R.pagesFor(o).groups) for (const l of g.links) if (!["rob", "grade-sof", "etd"].includes(l.page)) assert.match(R.fill(l.page, o).model, /^Your main result: /, l.page);
   const old = Object.assign({}, c); delete old.model; assert.match(R.fill("forest-plot", old).model, /Save this outcome again/);
 });
 test("every setting handed to a page is one that page offers", () => {
@@ -101,4 +101,19 @@ test("the package tells what was done in the past tense, with figures that stand
     const svgs = Object.keys(f).filter((n) => /\.svg$/.test(n)); assert.ok(svgs.length, k); for (const n of svgs) { assert.doesNotMatch(f[n], /var\(--|undefined|NaN/, k + n); assert.match(f[n], /^<svg [^>]*width="\d/); }
     assert.ok(f["report.html"].includes("A &lt;b&gt;")); assert.doesNotMatch(f["report.html"], /<b>"name"/); assert.equal(f["data.txt"], EX[k].text); P.load(f["analysis-plan.json"], P.propose(P.design(table, det)));
   }
+});
+test("the assumption-sliders page is offered for pooled-effect data and receives the studies on the log scale for counts", () => {
+  const { o } = make(BIN), ids = R.pagesFor(o).groups.flatMap((x) => x.links.map((l) => l.page));
+  assert.ok(ids.includes("assumption-sliders"), "offered");
+  const f = R.fill("assumption-sliders", o), data = Object.fromEntries(f.set)["#data"];
+  assert.match(data, /^study,yi,sei\n/); assert.equal(data.trim().split("\n").length, o.studies.length + 1);
+  assert.equal(f.run, "#load");
+  const set = (x) => Object.fromEntries(R.fill("assumption-sliders", x).set);
+  for (const [estimator, ci, hk] of [["DL", "wald", "0"], ["SJ", "hk", "1"], ["PM", "floor", "2"]]) { const s = set(chosen(EFF, { estimator, ci }).o); assert.equal(s["#method"], estimator); assert.equal(s["#hk"], hk); }
+  const c = chosen(EFF, { model: "common" }).o; assert.equal(set(c)["#method"], undefined); assert.match(R.fill("assumption-sliders", c).model, /does not have a common-effect model/);
+  // publication selection favours the side of the pooled effect, so that a benefit below the null is not left out
+  const turned = Object.assign({}, c, { studies: c.studies.map((s) => Object.assign({}, s, { est: -s.est })) });
+  assert.deepEqual([set(c)["#favor"], set(turned)["#favor"]].sort(), ["negative", "positive"]);
+  const sum = c.studies.reduce((t, s) => t + s.est / (s.se * s.se), 0); assert.equal(set(c)["#favor"], sum < 0 ? "negative" : "positive");
+  assert.equal(R.fill("assumption-sliders", make(DTA).o), null);
 });
