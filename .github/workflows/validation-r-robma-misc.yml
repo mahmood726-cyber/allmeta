@@ -54,6 +54,14 @@ jobs:
         if: always()
         working-directory: validation/r-misc
         run: node robma_compare.cjs robma_r.json
+      - name: Diagnose the models that differ (more draws, more refits)
+        if: always() && matrix.dataset == 'B'
+        working-directory: validation/r-misc
+        env:
+          REPS: '10'
+          SAMPLE: '20000'
+          ONLY: '0,0,3;0,0,6;1,1,PEESE'
+        run: Rscript robma_r.R B robma_diag.json 2>&1 | tee robma_diag.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
