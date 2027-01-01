@@ -54,6 +54,16 @@ panel; see `README-hybrid.md`.
 
 ## Re-running
 
+The page-local stationarity regression checks the 16 simulated reference sets on
+both sides and at both significance levels. It always checks the effect score;
+at `tau2 = 0` it requires the variance score to be nonpositive within tolerance,
+and in the interior it checks its absolute value. Scores are scaled by the
+standard-error unit (effect) and its square (variance), with tolerance `5e-6`.
+Negative controls ensure that a nonstationary boundary fit cannot silently pass.
+This supersedes the boundary score check in the older shared R comparison test.
+
+    node --test p-curve/tests/puni-star-stationarity.test.cjs
+
     PUNIFORM_SRC=/path/to/puniform/R Rscript puni-star-reference.R > out.txt   # or with puniform installed
     node puni-star-reference-build.mjs out.txt
     node --test hub/shared/tests/unit/p-curve-puni-star-r.test.mjs
