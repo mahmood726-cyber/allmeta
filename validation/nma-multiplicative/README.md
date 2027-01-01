@@ -247,9 +247,10 @@ completed, and the primary outputs matched exactly.
 - Sparse baseline-only multi-arm input and rounded incoherent effect
   cliques are unsupported. Other covariance structures and arbitrary
   correlated-arm models are not validated.
-- Extreme conditioning, very large networks, tail quantiles outside the
-  checked levels, and historical ES5 browsers were not independently
-  validated. This is dense matrix computation intended for small networks.
+- Extreme conditioning, networks beyond the two 50-treatment / 220-study
+  fixtures in round 2, tail quantiles outside the checked levels, and
+  historical ES5 browsers are not independently validated. This is dense
+  matrix computation, not a scalability guarantee.
 - netmeta RE/REML parity is not claimed; netmeta is used only for CE here.
   REML is checked at 1e-6, not 1e-8.
 - The nmadb database is not reachable and no paper data were supplied. The
@@ -271,3 +272,176 @@ treatment) agreed with the module to 3.6e-15. Findings, with what was done:
 - **By design:** `I2` is clipped at 0 (for Q below df the formula (Q-df)/Q is negative; the module returns 0, and says so above).
 - The reviewer could not run R in its read-only sandbox, so its independent check used a NumPy calculation, not base R.
 
+## Bug-hunt round 2
+
+Local execution on 2027-01-01; no network, external datasets, Cochrane data,
+commits, pushes, or edits to `shared/nma-multiarm-v1.js`. All study and
+treatment IDs below are invented fixture labels, not empirical records.
+The existing suite passed **49/49 before edits** (the earlier table's 48
+predates the sparse-row regression). The final suite passes **294/294**,
+with zero failures, skips, or todos.
+
+`oracle.R --netmeta` now also sources `round2.R`, producing
+`reference-round2.json`: **17 named fixtures plus 200 seeded small networks**.
+Together with the original seven this is **224 base R oracle cases**;
+the original two installed-netmeta CE cross-checks also pass. The new
+oracle uses Cholesky whitening and column-scaled QR, including a residual
+orthogonal basis for the DL denominator. It does not use the JavaScript
+normal-equation inverse, study assembler, or fitted outputs. Gaussian
+log-likelihood is independently evaluated using `determinant` and `solve`.
+Repeated-pair results are additionally checked with scalar closed forms.
+Seed: `20270101`; the first 20 random networks include multi-arm studies.
+
+### Findings and changes
+
+**F1 — P2, fixed: separate Q calculations could violate the DL boundary.**
+
+- Input: `random_2` from the R fixture file, effects multiplied by
+  `sqrt(df/Q_R)`, then a consistent treatment offset of
+  `index(t2)-index(t1)` added to each effect. The regression also exercises
+  all 200 random fixtures with offsets 0, 1, 10, and 100.
+- Expected: by GLS projection, consistent offsets do not change residuals,
+  and the rescaling gives Q=df mathematically. More generally, the same Q
+  must drive both `max(1,Q/df)` and `max(0,(Q-df)/C)`, C>0, so their floor
+  decisions agree even if the calculated Q rounds slightly off the boundary.
+- Before: this example reported Q=df=10, phi=1, but
+  tau2=1.1140656428447535e-16. The module subtracts fitted contributions
+  sequentially; the dependency sums the fitted value before subtracting.
+  These two Q calculations straddled df. There were **72 counterexamples
+  among 800 boundary-scaled variants**, versus none among the 200 unmodified
+  random networks.
+- Change: retain the dependency's independently stabilized DL denominator,
+  but calculate tau2 with the module's reported Q. No rounding threshold,
+  snapping, covariance modification, or dependency change was introduced.
+- Tests: `round 2 boundary regression: one residual Q drives both phi and DL`
+  covers the 800 variants; all 200 random fits also assert the equivalence
+  and agree with R. **Zero counterexamples after the fix.** The saved
+  pre-edit source was actually executed again to confirm the 72 failures.
+
+**L1 — P1 numerical accuracy limit, remains: effects near 1e14.**
+
+- Input: three unit-SE studies AB=1e14, AC=2e14, BC=1e14+4.
+- Expected by hand: the cycle discrepancy is 4, hence Q=16/3,
+  df=1, tau2=13/3. Since V=R=I, `1+tau2=phi` and ME and RE are identical,
+  so dAIC=0 for every reference.
+- Observed after F1 (the same underlying cancellation remains): reference A
+  gives Q=5.333984375 and dAIC=0.007277554009520237; references B and C give
+  Q=5.33349609375 and dAIC=0. The expected Q is 5.333333333333333.
+- No solver change: the dependency's normal-equation GLS loses small
+  residual information in large coefficients, and recomputing GLS on a
+  scaled covariance can round differently. F1 restores the *within-fit*
+  floored DL equivalence, not accuracy or reference invariance here.
+  There is still no automatic warning/refusal for this effect-magnitude
+  limit. The scratch review re-executed all three references and recorded
+  the discrepancy; this is not represented as a passing accuracy test.
+
+**L2 — P2 dependency limit, remains: tiny multi-arm SEs at a zero arm variance.**
+
+- Input: a coherent three-arm clique with SEs AB=AC=1e-8,
+  BC=`sqrt(2)*1e-8`, plus an ordinary AB study.
+- Expected by hand: arm variances (0,1e-16,1e-16) and a positive-definite
+  baseline covariance. The zero arm variance is valid; no contrast SE is zero.
+- Observed: `RangeError: study 'multi': its standard errors imply a negative
+  variance for arm 'A'`. Floating-point squaring/arm reconstruction produces
+  a tiny negative value, and the dependency uses a strict `< 0` audit.
+- No change to the dependency or its tolerance. A permanent refusal test
+  pins the current behavior and message. This limit is distinct from the
+  accepted SE=1e-6 mixed-scale fixtures.
+
+**L3 — P2 input limitation, unchanged: ordinary SE rounding can imply a
+negative arm variance even when underlying unrounded variances are valid.**
+
+- Two-decimal input: SEs (.02,.02,.03) for (AB,AC,BC) imply
+  vA=(.0004+.0004-.0009)/2=-.00005. Valid underlying variances
+  (1e-7,.0004,.0004) round to these SEs.
+- Three-decimal input: (.012,.014,.019) implies vA=-.0000105.
+  Valid underlying variances (1e-8,.00015,.00020) round to these SEs.
+- Expected and observed: both are refused with the same plain-text
+  negative-arm-variance RangeError as L2. The existing audit does not apply
+  its rounding allowance to a negative reconstructed arm variance. No
+  tolerance was loosened and no variance was truncated. Both fixtures are
+  permanent refusal tests. Users need more precise SEs or valid arm-level
+  inputs upstream; this API still requires all pairwise SEs.
+
+**L4 — documented numerical refusal, unchanged: precision linked through a
+weakly determined contrast.**
+
+- Input: AB=1, SE=1; BC=1, SE=1e-6; AC=2, SE=1e6 (three studies).
+- Expected by hand: dB=1, dC=2, Q=0, phi=1, tau2=0; Gaussian ME/RE AIC
+  would be `6+3*log(2*pi)`. A solver unable to preserve this covariance
+  must refuse rather than silently lose the tiny BC variance.
+- Observed: a RangeError containing `ill-conditioned covariance/design
+  matrix; insufficient numerical precision`. The dependency's condition
+  screen refuses the fit. Regression checks its type and message.
+
+### Coverage and independently checked expectations
+
+| Requested area | Fixtures and result |
+|---|---|
+| Zero and extreme variances | SE=0 refused. Four mixed-scale fixtures, with SEs 1e-6, 1, and 1e6 across two-arm or multi-arm networks, agree with R, both with phi=1 and phi>1. These SE endpoints span **24**, not 12, orders in weights; the intermediate SE also exercises each 12-order range. L4 is explicitly refused. |
+| Exactly zero residuals | Zero-effect three-treatment triangle: Q=0, df=1, phi=1, I2=0, finite AIC, delta=0. `floor:false` singularity refusal remains covered by the original suite. |
+| Connectivity | Two disconnected components refused; connected components joined only by a complete three-arm study accepted and matched to R; adding an isolated pair to that network refused. A single isolated study is saturated and refused for zero df; repeated isolated-pair studies are valid meta-analysis. Unknown reference refused. |
+| Repeated comparisons | Twelve AB studies: weighted mean, covariance, Q, phi=Q/11, DL and RE mean/SE, and exact Gaussian delta all match scalar R formulas. Q=238.1417993381329, phi=21.64925448528481, tau2 about 2.13863282320436, delta about +3.991005721758. Adding one BC connector preserves AB Q and phi and gives dC-dB=.7. |
+| Multi-arm | One combined fixture has complete 3-, 4-, and 5-arm cliques, multiple shared treatments, deliberately unsorted arm orders, and ordinary studies. CE/ME/RE coefficients, all covariances, all pair SEs/CIs, and AIC match R. The 3- and 4-arm studies share exactly A and B. |
+| Coherence | With maximum study effect 2, a nonbaseline edge perturbation of 1e-10 is within the 2e-10 threshold and accepted; 3e-10 is refused. Constant shifts of all multi-arm edges break coherence and are properly refused. Rounded SE cases are L2/L3. |
+| Floor and REML | AB effects (-1,0,1), all SE=1: exact Q=df=2, phi=1, tau2=0. Effects (-.5,0,.5): Q=.5, df=2, `floor:false` phi=.25. REML fixture (effects 0,0,20; SEs .1,.1,10): phi=1.9999000049997504 but REML tau2=0, independently verified by R. DL is positive there, as expected. |
+| Scaling and duplication | Multiplying all SEs by 3 divides Q by 9. Duplicating every study with new IDs doubles Q and CE information, while df becomes 2m-p: **phi does not generally double**; it is `max(1,2Q/(2m-p))`. Full duplicated RE tau2, SEs and AIC match the independently duplicated R ingredients. |
+| Other transformations | Row permutations and mixed direction reversals within multi-arm studies give exactly the same canonical fit. Frozen rows and array succeed without mutation. Adding .75 to all two-arm effects produces a finite fit matching separately changed R ingredients; no contrast-shift invariance is asserted. |
+| CI/output/error contract | 90% and 99% intervals for every model and pair use R normal quantiles, not t quantiles. Pair count is n(n-1)/2; numeric outputs are finite. Exercised refusals are RangeErrors with readable plain text. |
+| AIC re-derivation | The first 20 random networks compare all three logL values and delta to direct R Gaussian densities at 1e-10 absolute tolerance. A separate repeated-pair scalar delta independently checks the two-treatment case. No likelihood/AIC defect found. |
+
+For the repeated-pair check, with `w=1/v`, the independent formulas are
+`mu=sum(w*y)/sum(w)`, `Q=sum(w*(y-mu)^2)`,
+`C=sum(w)-sum(w^2)/sum(w)`, and `tau2=max(0,(Q-k+1)/C)`.
+RE uses `wr=1/(v+tau2)` and its own weighted mean. Equal parameter counts
+cancel from delta, leaving
+`sum(log(phi*v))+Q/phi-sum(log(v+tau2))-sum(wr*(y-muRE)^2)`.
+
+### Large networks, numerical errors, and execution
+
+Both large fixtures have **50 treatments, 220 studies (200 two-arm and 20
+three-arm), 240 independent contrasts, and df=191**. One uses constant
+arm-level error variance; the other uses errors proportional to arm SE.
+The ingredients were generated from those mechanisms, not tuned to AIC.
+
+| Fixture | Q | phi | DL tau2 | ME minus RE AIC | Label | Measured JS fit time |
+|---|---:|---:|---:|---:|---|---:|
+| `large` | 1095.7877405541585 | 5.737108589288788 | 1.4842911828454366 | +44.19546896043454 | RE, extreme | 1035.94 ms |
+| `large_me` | 1783.1347550414366 | 9.335784057808569 | 2.40148989429967 | -81.33418596379818 | ME, extreme | 686.67 ms |
+
+These are single wall-clock measurements of `fit`, excluding JSON loading
+and assertions, during the final scratch review (the test suite was running
+concurrently). They are environment-specific timings, not performance
+guarantees. The suite also prints its own large-fit timings.
+
+All 217 round-2 fits meet 1e-8 relative comparisons; estimates and AIC allow
+an additional 1e-12 absolute tolerance near zero, while SEs and covariance
+entries use only a 1e-30 absolute zero allowance. Maximum measured relative
+error in nonzero SE/covariance entries: **3.62e-15**. Among the 20 direct
+density checks, maximum absolute logL error was **7.11e-15** and maximum
+AIC/delta error **1.43e-14**. Maximum absolute AIC errors on the two large
+fixtures were **6.83e-13** and **1.37e-12**, respectively.
+
+Commands, from the worktree root:
+
+```powershell
+& $Rscript --vanilla validation/nma-multiplicative/oracle.R --netmeta
+node --test hub/shared/tests/unit/nma-multiplicative.test.mjs
+```
+
+R 4.6.0 and installed netmeta 3.6.1 ran successfully. The initial new R
+script had a missing closing brace, fixed before any reference was used;
+completed regeneration and Node runs pass. R emitted the same nonfatal
+locale startup warnings as the first round. No package installation or
+download occurred. The dependency SHA256 before and after is
+`C7A02E1B53FB718BAB6C7CF7375563E86F8403FE492C8E30DCDEC2A499FDE12E`.
+
+| Item | Static or computed | Source |
+|---|---|---|
+| Study recipes, random seed, test tolerances | Static specifications | `round2.R` and unit tests; invented validation inputs only |
+| Expected estimates, covariances, Q, phi, tau2, likelihoods, AIC | Computed and stored | Base R QR/direct density and scalar formulas in `reference-round2.json` |
+| Boundary expectation, negative-arm calculations, huge-effect Q | Derived by hand | Algebra shown above; not copied from module results |
+| Before/after counts, errors, timings | Measured | Actual original-source execution, final Node suite, scratch review |
+| Numerical method/default constants | Static | Unchanged except using one shared Q in DL and ME |
+
+No release certification, deployment, or empirical generalization is claimed.

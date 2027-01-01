@@ -149,3 +149,4 @@ for (f in results) {
   cat(f$name,': Q=',f$Q,'df=',f$df,'phi=',f$phi,'delta=',f$aic$delta,'\n')
   if (!is.null(f$netmeta)) cat('  netmeta',f$netmeta$version,'max CE errors:',f$netmeta$maxDifferenceD,f$netmeta$maxDifferenceSE,'\n')
 }
+source(file.path(dirname(destination),'round2.R'))

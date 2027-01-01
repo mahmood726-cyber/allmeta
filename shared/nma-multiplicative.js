@@ -164,8 +164,11 @@
     if (!fe) throw new RangeError('Singular or ill-conditioned network');
     var Q = residualQ(asm.X,asm.y,fe), disp = dispersion(Q,df,opts.floor);
     if (disp.phi === 0) throw new RangeError('Untruncated phi is zero; Gaussian likelihood is singular');
-    var dl = core.generalisedDL(asm.X,asm.y,asm.V,fe,asm.blocks), tau2 = dl.tau2;
+    var dl = core.generalisedDL(asm.X,asm.y,asm.V,fe,asm.blocks);
     if (!(dl.C > 0)) throw new RangeError('DL variance denominator must be positive');
+    // Use the same residual Q for dispersion and DL. The dependency sums
+    // fitted values in a different order; its Q can straddle df by one ulp.
+    var tau2 = checked(Math.max(0, (Q-df)/dl.C));
     if (method === 'REML') {
       var rf = core.fit(rows,{ref:ref,model:'re',method:'REML',likelihood:'exact'});
       if (!rf.ok) throw new RangeError(rf.error);
