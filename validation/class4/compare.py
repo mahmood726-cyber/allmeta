@@ -45,9 +45,8 @@ for key, pv in page.items():
     if rv is None: cnt['R_refused_page_answered'] += 1; rrefused.append(key); continue
     cnt['compared'] += 1
     if num(pv) and num(rv):
-        d = abs(pv - rv); ok = d <= tol_for(key) * max(1.0, abs(rv))
-        if not ok: maxd[field] = max(maxd.get(field, 0), d)
-        else: maxd.setdefault(field, 0); maxd[field] = max(maxd[field], d)
+        d = abs(pv - rv); ok = d <= tol_for(key) * max(1.0, abs(rv)); fk = re.sub(r'\d+', '#', field); fk = re.sub(r'(split|est|se):.*', r'\1:*', fk)
+        maxd[fk] = max(maxd.get(fk, 0), d)
     else: ok = pv == rv
     if ok: cnt['agree'] += 1; continue
     v = ll_verdict.get(g)

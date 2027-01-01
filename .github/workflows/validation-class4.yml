@@ -32,7 +32,7 @@ jobs:
           - { panel: dose-response, page: dose-response, inputs: dose-response, pkgs: "dosresmeta rms mixmeta" }
           - { panel: hta, page: hta, inputs: hta, pkgs: "metafor" }
     name: ${{ matrix.panel }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
