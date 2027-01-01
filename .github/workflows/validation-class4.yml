@@ -53,7 +53,7 @@ jobs:
           PIN: ${{ matrix.pin }}
         run: |
           # netmeta 3.8+ pulls BigDataStatMeth (needs Bioconductor Rhdf5lib, not installable here): pinned to 3.7-0, the version of the archived P16 comparison
-          if [ -n "$PIN" ]; then Rscript -e 'install.packages("remotes"); for (x in strsplit(Sys.getenv("PIN"), " ")[[1]]) { a <- strsplit(x, "=")[[1]]; remotes::install_version(a[1], a[2], type = "source", upgrade = "never", Ncpus = 4) }'; fi
+          if [ -n "$PIN" ]; then Rscript validation/class4/install_pinned.R; fi
           Rscript -e 'pk <- c("jsonlite", strsplit(Sys.getenv("PKGS"), " ")[[1]], if (nzchar(Sys.getenv("PIN"))) sub("=.*", "", strsplit(Sys.getenv("PIN"), " ")[[1]])); install.packages(setdiff(pk, rownames(installed.packages())), Ncpus = 4); miss <- pk[!vapply(pk, requireNamespace, TRUE, quietly = TRUE)]; if (length(miss)) stop("not installed: ", paste(miss, collapse = ", ")); for (p in pk) cat(p, as.character(packageVersion(p)), "\n"); cat(R.version.string, "\n")'
       - name: Inputs, R, page, compare
         env:
