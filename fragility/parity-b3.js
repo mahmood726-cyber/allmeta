@@ -1,6 +1,7 @@
 /* Optional DL trajectory analysis. R is a black-box test oracle only. */
 (function(root){
  'use strict';
+  const fmt=x=>typeof x==='number'&&isFinite(x)?String(Number(x.toPrecision(6))):String(x); // shown to 6 significant digits; the JSON export keeps full precision
  const engine=root.FragilityParityB2;
  function heterogeneity(rows,measure) {
    const effects=rows.map(s=>{
@@ -93,9 +94,9 @@
        record={schema:'fragility-trajectory-v3',source,labels,...r};
        get('b3-result').textContent=[
          `DL; ${r.options.measure}; log OR / log RR or raw RD; 95% z confidence limits`,
-         `Original tau squared: ${r.heterogeneity.tau2}; Q: ${r.heterogeneity.Q}; I squared (%): ${r.heterogeneity.I2}`,
+         `Original tau squared: ${fmt(r.heterogeneity.tau2)}; Q: ${fmt(r.heterogeneity.Q)}; I squared (%): ${fmt(r.heterogeneity.I2)}`,
          `FI: ${r.FI===null?'not computed':r.FI}; ${r.status}`,...r.rounded,
-         'Step\tEstimate\tLower\tUpper',...r.steps.map(s=>`${s.step}\t${s.est}\t${s.lo}\t${s.hi}`),
+         'Step\tEstimate\tLower\tUpper',...r.steps.map(s=>`${s.step}\t${fmt(s.est)}\t${fmt(s.lo)}\t${fmt(s.hi)}`),
          'Event trajectory (control / treatment):',...r.steps.flatMap(s=>s.events.map((e,i)=>`Step ${s.step}, ${labels[i]}: ${e.e0} / ${e.e1}`))
        ].join('\n');
        get('b3-plot').innerHTML=points.length?svg(points):'';
