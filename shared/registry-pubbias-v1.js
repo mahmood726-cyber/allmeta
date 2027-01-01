@@ -32,6 +32,18 @@
   function assess(input) {
     input = input || {};
     var published = clean(input.published), ghosts = clean(input.ghosts);
+    var labels = new Set(), warnings = [];
+    for (var i = 0; i < published.length; i++) {
+      if (published[i].label == null) continue;
+      var label = String(published[i].label == null ? "" : published[i].label).trim();
+      if (labels.has(label)) return { ok: false, error: 'Duplicate label "' + label + '". Use a unique label for each study.' };
+      labels.add(label);
+    }
+    ghosts.forEach(function (r) {
+      if (r.label == null) return;
+      var label = String(r.label == null ? "" : r.label).trim();
+      if (labels.has(label)) warnings.push('Ghost label "' + label + '" also appears in the published studies. Check whether this is the same study; it is counted in both sets.');
+    });
     if (published.length < 2) return { ok: false, error: "need ≥2 published studies" };
     var pub = pool(published);
     var complete = pool(published.concat(ghosts));
@@ -71,6 +83,7 @@
 
     return {
       ok: true,
+      warnings: warnings,
       published: summ(pub, published.length),
       complete: summ(complete, published.length + ghosts.length),
       decimals: dp,

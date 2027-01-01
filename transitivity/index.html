@@ -138,7 +138,7 @@
       var head = lines[0].c;
       var modCols = head.slice(2);
       var modifiers = modCols.map(function (n, i) { return { id: "m" + i, name: n }; });
-      var trials = [];
+      var trials = [], unitWarnings = [];
       lines.slice(1).forEach(function (ln) {
         var c = trimCells(ln.c, head.length), where = "Line " + ln.no + (c[0] ? " (" + c[0] + ")" : "");
         if (c.length < 3 || !c[1]) { problems.push(where + " needs a trial, a node and at least one modifier value."); return; }
@@ -150,7 +150,16 @@
         });
         trials.push({ trial: c[0], node: c[1], mods: mods });
       });
-      return { trials: trials, modifiers: modifiers, problems: problems };
+      modCols.forEach(function (mc, i) {
+        var cells = lines.slice(1).map(function (ln) { return ln.c[i + 2] || ""; });
+        if (cells.some(function (v) { return /%$/.test(v) && Number.isFinite(num(v)); }) && cells.some(function (v) {
+          var n = num(v); return !/%$/.test(v) && n != null && Number.isFinite(n) && n >= 0 && n <= 1;
+        })) {
+          unitWarnings.push(mc + ": mixed percentage and proportion units; mark every value with % or none. This column was not screened.");
+          trials.forEach(function (t) { delete t.mods["m" + i]; });
+        }
+      });
+      return { trials: trials, modifiers: modifiers, problems: problems, unitWarnings: unitWarnings };
     }
     // The first line is read as the header. When its modifier cells are all numbers it is a trial, and that trial would be
     // left out of the screen with its values shown as column names.
@@ -266,6 +275,7 @@
         tHost.innerHTML = '<div class="verdict ' + (tr.flags ? "flag" : tr.notScreened || !tr.assessed ? "warn" : "ok") + '">' + esc(tr.verdict) + "</div>"
           + "<table><tr><th>Modifier</th>" + nodes.map(function (n) { return "<th>" + esc(n) + "</th>"; }).join("") + "<th>spread</th><th></th></tr>" + rows + "</table>";
         window.__lastTransit = tr;
+        if (tin.unitWarnings.length) tHost.innerHTML += '<p class="hint">' + tin.unitWarnings.map(esc).join("<br>") + "</p>";
       } else { tHost.innerHTML = '<p class="hint">Provide a header row + ≥2 trials.</p>'; }
 
       var rin = parseRep($("f-rep").value);

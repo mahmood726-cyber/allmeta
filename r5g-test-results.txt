@@ -1,0 +1,269 @@
+✔ refusal ledger names every malformed source row instead of returning a reduced valid matrix (9.2516ms)
+✔ paired explicit endpoints reach engine and R; absent endpoints are independently derived (19.7819ms)
+✔ malformed rows are refused with line and treatment, never silently lost (18.456ms)
+✔ zero, scientific notation, reserved names and duplicate diagnostics remain supported (8.6805ms)
+✔ weight clipping and equal-weight fallback are disclosed without changing calculations (9.8143ms)
+✔ iteration and seed controls refuse coercion and enforce documented integer bounds (27.4664ms)
+✔ R receives effective engine settings (68.4382ms)
+✔ direct API refuses malformed numeric cells, controls, maps and overflow (9.0494ms)
+✔ valid deterministic result and shared ties unchanged (10.1061ms)
+✔ JSON roundtrip includes actual inputs and every result at full precision (40.439ms)
+✔ legacy valueSE is explained in download and page as SD, not standard error (359.7144ms)
+✔ EVPI explains its expected-value baseline without a research threshold or population shortcut (12.0978ms)
+✔ base-R runtime disclosure does not claim byte hashing (12.1864ms)
+✔ bar geometry is block-level and clamps percentages; label text is escaped (16.4418ms)
+✔ edits invalidate output instead of calculating; layout and labels have local contracts (1.6425ms)
+✖ method description states fixed weights, independent measurements and shared ties (36.3859ms)
+✔ a low-weight criterion with nearly equal means does not decide P(best) or inflate EVPI (102.5598ms)
+✔ the default scale runs from the lowest lower 95% limit to the highest upper 95% limit (88.5925ms)
+✔ one criterion: P(best) stays the normal probability and EVPI stays on the value scale (503.2728ms)
+✔ with no SE the scale still comes from the entered means (7.7073ms)
+✔ entered endpoints are used as typed (123.3011ms)
+✔ built-in example on the default scale (2133.7631ms)
+✔ the R script builds the same default scale (2.5069ms)
+✔ built-in example: inputs and weights equal the untouched baseline; the default scale spans the 95% intervals (6714.3341ms)
+✔ page loads pure modules, uses endpoints, refuses malformed rows and clears export state on edits (2203.8476ms)
+✔ one criterion: P(best) is the normal probability that the draw is better, with no shared firsts (687.0063ms)
+✔ one criterion: simulated mean value equals the score at the entered mean (232.0818ms)
+✔ equal entered means: simulated draws are not cut at the ends of the scale (226.3946ms)
+✔ the score at the entered means is unchanged when no SE is entered (234.9989ms)
+✔ endpoints the user enters still bound the simulated values (570.274ms)
+✔ the R script cuts draws only for endpoints the user entered (10.1762ms)
+✔ quoted abstracts with line breaks stay in their record (19.698ms)
+✔ control: simple one-line rows are unchanged (0.6777ms)
+✔ an inch mark in an unquoted cell does not swallow the records after it (15.2798ms)
+✔ a quoted cell that never closes costs its own line, not every record after it (13.3106ms)
+✔ escaped quotes beside line breaks and CR-only line ends stay in their record (0.4338ms)
+✔ dates and doses are not event counts (11.6236ms)
+✔ control: ordinary event counts, including a total that looks like a year, are kept (0.3409ms)
+✔ rare-event counts in arms of 1900-2100 are kept when nothing says they are dates (0.5748ms)
+✔ date-like pairs are kept, with a warning naming each (0.8532ms)
+✔ pairs the text marks as dates are left out, with a warning (0.6327ms)
+✔ dates written as dates (zero-padded month, a range opened by one) are still skipped (8.6063ms)
+✔ two rare-event counts joined by "and" are counts, not a date range (0.4244ms)
+✔ "ranged from a/N ... to b/N" counts are kept; a range written as dates is still skipped (0.3212ms)
+✔ Codex r8: "and" after a date at a clause boundary does not make the next pair a date (main keeps 4/1950) (0.6321ms)
+✔ event warnings survive a save and reload while the suspect pairs are kept (77.6753ms)
+✔ a save made before warnings were stored still warns about date-like pairs on reload (34.0352ms)
+✔ an age range before "were enrolled/recruited/included" keeps the screened N (48.5407ms)
+✔ an age or score threshold, a year or a duration is not a trial count either (34.6635ms)
+✔ controls: a trial count still sets the screened count aside (49.2115ms)
+✔ eligibility wording followed by randomized/included in the same clause keeps the count (39.2291ms)
+✔ controls: a screening count followed by a separately counted sample is still not N (9.5657ms)
+✔ screened and then assigned, consented or treated keeps the count (39.7983ms)
+✔ controls: a screening count is still not the sample (10.8937ms)
+✔ screening studies: the screened cohort is N when no trial count follows (14.2467ms)
+✔ screening studies: a trial word without a trial count keeps the screened N (0.5713ms)
+✔ screened <where/how> and randomized (n=… per group) keeps the total (0.3753ms)
+✔ patients screened or assessed for eligibility are not the sample size (32.5206ms)
+✔ control: an ordinary sample size is still read (19.9253ms)
+✔ patients assessed at follow-up are the sample, not a screening count (8.0755ms)
+✔ a screened count written as n= is not the sample size (0.6182ms)
+✔ fourth round: screened-and-included keeps N; other screening wordings are not N (8.4806ms)
+✔ fifth round: "screened and included" keeps N; CONSORT "assessed ... for eligibility/inclusion" is not N (0.3152ms)
+✔ sixth round: "(n=240) were screened and included" keeps N (0.3303ms)
+✔ seventh round: "screened, randomized and treated" keeps N (main read 240 too) (0.2597ms)
+✔ Codex r8: patients screened for adverse events or at follow-up are still the sample (main reads 240) (0.3754ms)
+✔ the CONSORT sentence: the randomised count is the total and both arms are kept (41.1924ms)
+✔ a randomised count without a noun is read instead of leaving N empty (8.7757ms)
+✔ controls: an age, a year or a number above the screened count does not become N (7.5557ms)
+✔ transitivity spread: sample SD retains small variation around a large modifier location (6.4038ms)
+✔ transitivity unscreened count: a nonpositive modifier with a sub-unit range still needs review (0.4393ms)
+✔ transitivity verdict: the numeric range is displayed to four significant digits (33.2898ms)
+✔ representativeness status: equal zero means need no scale to establish zero difference (5.9377ms)
+✔ representativeness direction: a positive sub-unit trial-minus-target difference is over-representation (0.3307ms)
+no-SE cases 60 max abs score diff 2.220446049250313e-16
+replay cases 40 max abs diff (mean, SD, EVPI) 5.5844218138645374e-14 ; P(best) and rank probabilities identical
+exact cases 100 comparisons 1465 worst z 3.07 max |P(best) diff| 0.004528434704590079 max |EVPI diff| 0.0012355258622507304
+✔ fixture: 100 exact, 40 replay and 60 no-SE cases (7.436ms)
+✔ scores, ranks, ranges and weights with no SE equal R (580.7274ms)
+✔ with R regenerating the page's random numbers, every SMAA output equals R (1345.1747ms)
+✔ the page's Monte Carlo reaches the exact answer within its sampling error (46068.6183ms)
+✔ one-way weight sweeps switch where R finds them (27.3343ms)
+✔ random weights, two criteria and no SE: P(best) is the length of the interval where each treatment leads (407.4883ms)
+✔ tied alternatives share P(best) under unknown weights, whatever the input order (167.1254ms)
+✔ the weight sweep names every tied leader (27.4ms)
+✔ a tie between alternatives that never lead changes nothing (23.6358ms)
+✔ transitivity table, decimal comma: refused with the line, no verdict (64.8332ms)
+✔ transitivity table, range: refused with the line, no verdict (50.2312ms)
+✔ transitivity table, unit in the cell: refused with the line, no verdict (31.5616ms)
+✔ transitivity table, limit: refused with the line, no verdict (15.8958ms)
+✔ transitivity table, short row: refused with the line, no verdict (10.7991ms)
+✔ blank and "not reported" cells are missing, as before; signs, exponents and % are numbers (3.7329ms)
+✔ representativeness: unreadable values are refused, a missing one is shown as missing (76.4968ms)
+✔ the example is read as before (18.9232ms)
+✔ a reason with quotes is shown whole after the table is drawn again (84.2528ms)
+✔ a modifier name cannot add attributes to the field (19.2696ms)
+✔ multi-outcome-ma: default example (tau1 = tau2 = 0) does not print a rho_between estimate (1752.1123ms)
+✔ multi-outcome-ma: an identified rho_between is still shown (matches metafor 0.0359) (1389.3362ms)
+✔ multi-outcome-ma: rho_between identifiability is relative to the within-study SEs (1527.034ms)
+✔ PD3 benefit-risk: automatic scales use the entire normal 95% interval (23.9522ms)
+✔ PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them (45.5749ms)
+✔ extract: explicit comparison wins over repeated narrative count and stray fractions (85.5467ms)
+✔ extract: deduplication stays within a clause and retains equal explicit arms (11.351ms)
+✔ extract: unsupported counts and uncertain arms have visible notes (20.4486ms)
+✔ registry: published duplicate labels are refused in page and shared engine (31.2586ms)
+✔ registry: cross-list collision warns but calculation remains available (45.2503ms)
+✔ transitivity: refuse mixed-unit column while screening other columns (33.6746ms)
+✔ multi-outcome: correlation label agrees with tested 0.5 default (6.2858ms)
+✔ benefit-risk: repaired weights and reasons survive JSON export (9.5314ms)
+✔ registry: unlabeled numeric engine inputs remain supported (27.957ms)
+✔ registry-pubbias: pools, shift, Egger and classification match R (45 cases) (98.5798ms)
+﹣ registry-pubbias: native R agrees at both sides of the 1.96 threshold (0.1967ms) # set RSCRIPT to run the metafor oracle
+✔ registry-pubbias: archive covers the threshold and measured-bias in both directions (6.8392ms)
+✔ registry-pubbias: documented agreement bound uses scaled absolute, not relative, difference (49.0995ms)
+✔ registry-pubbias: the page example reproduces R (75.6077ms)
+✔ registry-pubbias: a line whose label holds a comma is reported, not silently dropped (29.9925ms)
+✔ registry-pubbias: a number with trailing text is not read as the number (34.0479ms)
+✔ transitivity: the example does not attach invented values to real trial names (41.6004ms)
+✔ transitivity: example screening result is unchanged (HbA1c flagged, CV 0.193) (9.1333ms)
+✔ a node called constructor is screened like any other label (50.9278ms)
+✔ a node called __proto__ is screened like any other label (26.6695ms)
+✔ a node called toString is screened like any other label (20.3067ms)
+✔ a node called hasOwnProperty is screened like any other label (15.7169ms)
+✔ 0% against 100%: the range is shown and the verdict names the modifier it could not screen (18.2631ms)
+✔ only unscreenable modifiers: not reported as missing data (2.6741ms)
+✔ a modifier that is 0 in every node has no difference to report (13.6216ms)
+✔ all modifiers screened: the verdict is the same sentence as before (24.9432ms)
+✔ representativeness: a given difference without a scale is shown, not called missing (30.1781ms)
+transitivity max relative difference vs R: 1.3446997994144656e-14
+✔ transitivity: node means, range, spread and CV equal base R (30.2146ms)
+✔ transitivity: representativeness differences equal base R (11.2657ms)
+✔ transitivity: largest relative difference (printed for the record) (0.8882ms)
+ℹ tests 128
+ℹ suites 0
+ℹ pass 126
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 62335.6004
+
+✖ failing tests:
+
+test at benefit-risk\tests\L25.test.cjs:4:1
+✖ method description states fixed weights, independent measurements and shared ties (36.3859ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /fixed-weight MCDA/. Input:
+  
+  '<!DOCTYPE html>\r\n' +
+    '<html lang="en">\r\n' +
+    '<head>\r\n' +
+    '  <meta charset="UTF-8">\r\n' +
+    '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\r\n' +
+    `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">\r\n` +
+    '  <link rel="stylesheet" href="../shared/forced-colors.css">\r\n' +
+    `  <meta name="description" content="Probabilistic benefit-risk multi-criteria decision analysis (MCDA) + value of information: partial value functions, SMAA rank-acceptability (P best), and EVPI, propagating each treatment's effect uncertainty. Free, offline, in-browser.">\r\n` +
+    '  <meta name="color-scheme" content="light dark">\r\n' +
+    '  <title>Benefit-risk MCDA — rank treatments with value of information</title>\r\n' +
+    '  <style>\r\n' +
+    '    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7;\r\n' +
+    '      --warn:#b05a1c; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;\r\n' +
+    '      --ok:#0d7a27; --ok-soft:#dff3e0; --bar:#2c5e8a; }\r\n' +
+    '    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;\r\n' +
+    '      --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#495262;\r\n' +
+    '      --input-bg:#23272c; --ok:#5bc47b; --ok-soft:#1e3a27; --bar:#6aa6d4; } }\r\n' +
+    '    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}\r\n' +
+    '    *{box-sizing:border-box} html,body{margin:0;padding:0}\r\n' +
+    '    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}\r\n' +
+    '    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}\r\n' +
+    '    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}\r\n' +
+    '    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}\r\n' +
+    '    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}\r\n' +
+    '    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}\r\n' +
+    '    @media (max-width:1000px){.layout{grid-template-columns:1fr}}\r\n' +
+    '    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}\r\n' +
+    '    .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}\r\n' +
+    '    label{display:block;margin-bottom:.6rem;font-size:.85rem}.lbl{display:block;margin-bottom:.15rem}\r\n' +
+    '    .hint{color:var(--muted);font-size:.74rem}\r\n' +
+    '    input[type=text],input[type=number],textarea,select{width:100%;padding:.4rem .55rem;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--ink);font:inherit;font-size:.88rem}\r\n' +
+    '    textarea{resize:vertical;min-height:6rem;font-family:ui-monospace,Menlo,monospace;font-size:.78rem}\r\n' +
+    '    input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}\r\n' +
+    '    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}\r\n' +
+    '    button{font:inherit;font-size:.84rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}\r\n' +
+    '    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}\r\n' +
+    '    button:hover{filter:brightness(.96)} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\r\n' +
+    '    .big{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}\r\n' +
+    '    .out{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:.75rem .9rem;margin-bottom:.6rem}\r\n' +
+    '    .badge{display:inline-block;padding:.1rem .5rem;border-radius:10px;font-size:.72rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}\r\n' +
+    '    .badge.ok{background:var(--ok-soft);color:var(--ok)}\r\n' +
+    '    .bar-row{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) 4rem;gap:.4rem;align-items:center;font-size:.82rem;margin:.2rem 0}\r\n' +
+    '    .bar{height:.85rem;background:var(--bar);border-radius:3px;min-width:1px}\r\n' +
+    '    .bar-row>span{min-width:0;overflow-wrap:anywhere}\r\n' +
+    '    .skip-link{position:absolute;left:-9999px}.skip-link:focus{left:1rem;top:3rem;z-index:100000;background:var(--panel)}\r\n' +
+    '    .bar-bg{display:block;background:var(--accent-soft);border-radius:3px}\r\n' +
+    '    .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}\r\n' +
+    '    .assum strong{color:var(--warn)}\r\n' +
+    '    .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}\r\n' +
+    '  </style>\r\n' +
+    '  <link rel="stylesheet" href="../hub/app-style.css">\r\n' +
+    '  <script src="../shared/benefit-risk-v1.js"></script>\r\n' +
+    '  <script src="input.js"></script>\r\n' +
+    '  <script src="presentation.js"></script>\r\n' +
+    '  <script src="export.js"></script>\r\n' +
+    '</head>\r\n' +
+    '<body>\r\n' +
+    '<a class="skip-link" href="#main">Skip to analysis</a>\r\n' +
+    '<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>\r\n' +
+    '\r\n' +
+    '  <header>\r\n' +
+    '    <h1>Benefit-risk MCDA <span style="font-size:.8rem;color:var(--muted);font-weight:400">· rank treatments under uncertainty</span></h1>\r\n' +
+    "    <p>Explore multiple benefits and harms using MCDA with your weights, plus a weight sensitivity analysis. Each criterion is mapped to a 0–1 partial value, weighted, and summed; then <strong>SMAA</strong> propagates each treatment's effect uncertainty (mean ± SE) by Monte&nbsp;Carlo to give <strong>rank-acceptability</strong> (P&nbsp;best), and <strong>EVPI</strong> quantifies the value of resolving the remaining decision uncertainty within the entered value model. Weights stay fixed; measurement uncertainty is sampled independently. Calculations run locally.</p>\r\n" +
+    '  </header>\r\n' +
+    '\r\n' +
+    '  <div class="toolbar">\r\n' +
+    '    <button type="button" id="btn-run" class="primary">Run analysis</button>\r\n' +
+    '    <button type="button" id="btn-example">Load example</button>\r\n' +
+    '    <button type="button" id="btn-json">Download analysis JSON</button>\r\n' +
+    '    <label style="display:inline-flex;align-items:center;gap:.3rem;margin:0"><span class="hint">iterations</span><input type="number" id="f-iters" value="10000" min="1000" step="1000" style="width:6rem"></label>\r\n' +
+    '    <label style="display:inline-flex;align-items:center;gap:.3rem;margin:0"><span class="hint">seed</span><input type="number" id="f-seed" value="12345" min="0" max="4294967295" step="1" style="width:5rem"></label>\r\n' +
+    '  </div>\r\n' +
+    '\r\n' +
+    '  <main class="layout" id="main" tabindex="-1">\r\n' +
+    '    <aside aria-label="Inputs">\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Criteria</h2>\r\n' +
+    '        <label for="f-criteria" class="hint" style="margin:0 0 .3rem">One per line: <code>id, name, benefit|harm, weight[, worst, best]</code> (paired endpoints optional; simple comma-delimited text, no quoted fields)</label>\r\n' +
+    '        <textarea id="f-criteria" aria-label="Criteria"></textarea>\r\n' +
+    '      </section>\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Performance</h2>\r\n' +
+    '        <label for="f-perf" class="hint" style="margin:0 0 .3rem">One per line: <code>treatment, criterion-id, mean, SE</code> (SE optional → no uncertainty for that cell)</label>\r\n' +
+    '        <textarea id="f-perf" aria-label="Performance" style="min-height:9rem"></textarea>\r\n' +
+    '      </section>\r\n' +
+    '    </aside>\r\n' +
+    '\r\n' +
+    '    <section aria-label="Results">\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Decision summary</h2>\r\n' +
+    '        <p class="hint">JSON includes the analysed inputs, normalized weights, ranges, simulated means and spreads, and full rank distributions at calculation precision. The screen rounds headline values. Legacy <code>valueSE</code> is the standard deviation of simulated total value (divisor N), not the standard error of an estimated mean.</p>\r\n' +
+    '        <div id="summary" role="status" aria-live="polite"><p class="hint">Enter criteria + performance, then <strong>Run analysis</strong> — or <strong>Load example</strong>.</p></div>\r\n' +
+    '      </section>\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Rank-acceptability — P(best) per treatment (SMAA)</h2>\r\n' +
+    '        <div id="smaa-bars"></div>\r\n' +
+    '      </section>\r\n' +
+    '      <section class="panel" id="ws-panel">\r\n' +
+    '        <h2>Weight sensitivity</h2>\r\n' +
+    `        <p class="hint">One criterion's weight is moved from 0 to 1 with the others keeping their ratios; the table gives the exact weights at which the leader at the mean performance changes. Below it, P(best) when nothing is known about the weights (weights drawn uniformly, with the performance uncertainty).</p>\r\n` +
+    '        <div id="ws-out"></div>\r\n' +
+    '      </section>\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Deterministic value (at the mean performance)</h2>\r\n' +
+    '        <div id="det-bars"></div>\r\n' +
+    '      </section>\r\n' +
+    '      <section class="panel">\r\n' +
+    '        <h2>Caveats (read before deciding)</h2>\r\n' +
+    `        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over each criterion's range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it i`... 9883 more characters
+  
+      at TestContext.<anonymous> (F:\claude-temp\am\fix\r5g\benefit-risk\tests\L25.test.cjs:8:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\r\n<html lang="en">\r\n<head>\r\n  <meta charset="UTF-8">\r\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\r\n  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">\r\n  <link rel="stylesheet" href="../shared/forced-colors.css">\r\n  <meta name="description" content="Probabilistic benefit-risk multi-criteria decision analysis (MCDA) + value of information: partial value functions, SMAA rank-acceptability (P best), and EVPI, propagating each treatment's effect uncertainty. Free, offline, in-browser.">\r\n  <meta name="color-scheme" content="light dark">\r\n  <title>Benefit-risk MCDA — rank treatments with value of information</title>\r\n  <style>\r\n    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7;\r\n      --warn:#b05a1c; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6;\r\n      --ok:#0d7a27; --ok-soft:#dff3e0; --bar:#2c5e8a; }\r\n    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;\r\n      --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#495262;\r\n      --input-bg:#23272c; --ok:#5bc47b; --ok-soft:#1e3a27; --bar:#6aa6d4; } }\r\n    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}\r\n    *{box-sizing:border-box} html,body{margin:0;padding:0}\r\n    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}\r\n    header{padding:1.5rem clamp(1rem,3vw,3rem) .75rem;border-bottom:1px solid var(--border);background:var(--panel)}\r\n    header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}\r\n    header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}\r\n    .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}\r\n    .layout{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}\r\n    @media (max-width:1000px){.layout{grid-template-columns:1fr}}\r\n    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}\r\n    .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}\r\n    label{display:block;margin-bottom:.6rem;font-size:.85rem}.lbl{display:block;margin-bottom:.15rem}\r\n    .hint{color:var(--muted);font-size:.74rem}\r\n    input[type=text],input[type=number],textarea,select{width:100%;padding:.4rem .55rem;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--ink);font:inherit;font-size:.88rem}\r\n    textarea{resize:vertical;min-height:6rem;font-family:ui-monospace,Menlo,monospace;font-size:.78rem}\r\n    input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}\r\n    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}\r\n    button{font:inherit;font-size:.84rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}\r\n    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}\r\n    button:hover{filter:brightness(.96)} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\r\n    .big{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}\r\n    .out{background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:.75rem .9rem;margin-bottom:.6rem}\r\n    .badge{display:inline-block;padding:.1rem .5rem;border-radius:10px;font-size:.72rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}\r\n    .badge.ok{background:var(--ok-soft);color:var(--ok)}\r\n    .bar-row{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) 4rem;gap:.4rem;align-items:center;font-size:.82rem;margin:.2rem 0}\r\n    .bar{height:.85rem;background:var(--bar);border-radius:3px;min-width:1px}\r\n    .bar-row>span{min-width:0;overflow-wrap:anywhere}\r\n    .skip-link{position:absolute;left:-9999px}.skip-link:focus{left:1rem;top:3rem;z-index:100000;background:var(--panel)}\r\n    .bar-bg{display:block;background:var(--accent-soft);border-radius:3px}\r\n    .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}\r\n    .assum strong{color:var(--warn)}\r\n    .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}\r\n  </style>\r\n  <link rel="stylesheet" href="../hub/app-style.css">\r\n  <script src="../shared/benefit-risk-v1.js"></script>\r\n  <script src="input.js"></script>\r\n  <script src="presentation.js"></script>\r\n  <script src="export.js"></script>\r\n</head>\r\n<body>\r\n<a class="skip-link" href="#main">Skip to analysis</a>\r\n<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>\r\n\r\n  <header>\r\n    <h1>Benefit-risk MCDA <span style="font-size:.8rem;color:var(--muted);font-weight:400">· rank treatments under uncertainty</span></h1>\r\n    <p>Explore multiple benefits and harms using MCDA with your weights, plus a weight sensitivity analysis. Each criterion is mapped to a 0–1 partial value, weighted, and summed; then <strong>SMAA</strong> propagates each treatment's effect uncertainty (mean ± SE) by Monte&nbsp;Carlo to give <strong>rank-acceptability</strong> (P&nbsp;best), and <strong>EVPI</strong> quantifies the value of resolving the remaining decision uncertainty within the entered value model. Weights stay fixed; measurement uncertainty is sampled independently. Calculations run locally.</p>\r\n  </header>\r\n\r\n  <div class="toolbar">\r\n    <button type="button" id="btn-run" class="primary">Run analysis</button>\r\n    <button type="button" id="btn-example">Load example</button>\r\n    <button type="button" id="btn-json">Download analysis JSON</button>\r\n    <label style="display:inline-flex;align-items:center;gap:.3rem;margin:0"><span class="hint">iterations</span><input type="number" id="f-iters" value="10000" min="1000" step="1000" style="width:6rem"></label>\r\n    <label style="display:inline-flex;align-items:center;gap:.3rem;margin:0"><span class="hint">seed</span><input type="number" id="f-seed" value="12345" min="0" max="4294967295" step="1" style="width:5rem"></label>\r\n  </div>\r\n\r\n  <main class="layout" id="main" tabindex="-1">\r\n    <aside aria-label="Inputs">\r\n      <section class="panel">\r\n        <h2>Criteria</h2>\r\n        <label for="f-criteria" class="hint" style="margin:0 0 .3rem">One per line: <code>id, name, benefit|harm, weight[, worst, best]</code> (paired endpoints optional; simple comma-delimited text, no quoted fields)</label>\r\n        <textarea id="f-criteria" aria-label="Criteria"></textarea>\r\n      </section>\r\n      <section class="panel">\r\n        <h2>Performance</h2>\r\n        <label for="f-perf" class="hint" style="margin:0 0 .3rem">One per line: <code>treatment, criterion-id, mean, SE</code> (SE optional → no uncertainty for that cell)</label>\r\n        <textarea id="f-perf" aria-label="Performance" style="min-height:9rem"></textarea>\r\n      </section>\r\n    </aside>\r\n\r\n    <section aria-label="Results">\r\n      <section class="panel">\r\n        <h2>Decision summary</h2>\r\n        <p class="hint">JSON includes the analysed inputs, normalized weights, ranges, simulated means and spreads, and full rank distributions at calculation precision. The screen rounds headline values. Legacy <code>valueSE</code> is the standard deviation of simulated total value (divisor N), not the standard error of an estimated mean.</p>\r\n        <div id="summary" role="status" aria-live="polite"><p class="hint">Enter criteria + performance, then <strong>Run analysis</strong> — or <strong>Load example</strong>.</p></div>\r\n      </section>\r\n      <section class="panel">\r\n        <h2>Rank-acceptability — P(best) per treatment (SMAA)</h2>\r\n        <div id="smaa-bars"></div>\r\n      </section>\r\n      <section class="panel" id="ws-panel">\r\n        <h2>Weight sensitivity</h2>\r\n        <p class="hint">One criterion's weight is moved from 0 to 1 with the others keeping their ratios; the table gives the exact weights at which the leader at the mean performance changes. Below it, P(best) when nothing is known about the weights (weights drawn uniformly, with the performance uncertainty).</p>\r\n        <div id="ws-out"></div>\r\n      </section>\r\n      <section class="panel">\r\n        <h2>Deterministic value (at the mean performance)</h2>\r\n        <div id="det-bars"></div>\r\n      </section>\r\n      <section class="panel">\r\n        <h2>Caveats (read before deciding)</h2>\r\n        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over each criterion's range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it i`... 9883 more characters,
+    expected: /fixed-weight MCDA/,
+    operator: 'match',
+    diff: 'simple'
+  }
