@@ -24,7 +24,7 @@ for (a in list(c(0.5, 0.1), c(-0.3, 0.08), c(0.2, 0.15), c(1.1, 0.2))) {
 # Risk difference: EValue::evalues.RD takes counts. rr_equiv = E-value of the risk ratio p1/p0 (what the page computes).
 for (a in list(c(60, 140, 40, 160), c(30, 170, 55, 145), c(120, 380, 80, 420))) {
   n11 <- a[1]; n10 <- a[2]; n01 <- a[3]; n00 <- a[4]; p1 <- n11 / (n11 + n10); p0 <- n01 / (n01 + n00)
-  m <- evalues.RD(n11, n10, n01, n00)
+  m <- if (p1 >= p0) evalues.RD(n11, n10, n01, n00) else evalues.RD(n01, n00, n11, n10)   # EValue needs RD > 0: relabel the exposure
   rr <- if (p1 >= p0) p1 / p0 else p1 / p0
   mr <- evalues.RR(rr)
   add(measure = "RD", p1 = p1, p0 = p0, rd = p1 - p0, point = pt(m), rr_equiv = pt(mr))
