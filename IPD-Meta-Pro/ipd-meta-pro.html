@@ -37158,6 +37158,8 @@ function ipdMainInputIssues(rows, cfg) {
   }
  });
  if (cfg.outcomeType === 'survival' && !cfg.timeVar) issues.push('choose the time column');
+ // This app reads 1 as the event. A column named like a censoring flag usually holds 1 for 'censored', which would reverse every event and censoring.
+ if (cfg.outcomeType === 'survival' && cfg.eventVar && /cens/i.test(String(cfg.eventVar)) && !/event|status|death|dead|fail/i.test(String(cfg.eventVar))) issues.push('the event column "' + cfg.eventVar + '" is named like a censoring flag. This app reads 1 as the event and 0 as censored; if 1 means censored here, recode the column (event = 1 - ' + cfg.eventVar + ') before importing');
  return issues.length > 8 ? issues.slice(0, 8).concat('and ' + (issues.length - 8) + ' more rows') : issues;
 }
 

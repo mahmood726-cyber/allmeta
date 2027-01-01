@@ -7805,6 +7805,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const map = mapHeaders(headers);
       if (map.study === -1 || map.treatment === -1 || map.dose === -1 || map.effect === -1) throw new AnalysisError("Required columns: study, treatment, dose, effect.", ERROR_CODES.DATA_ERROR);
 
+      // A unit column is read, not ignored: doses in mg and g would be fitted as the same scale.
+      const unitCol = headers.findIndex(h => h === "unit" || h === "units" || h === "dose_unit" || h === "dose_units");
+      if (unitCol !== -1) {
+        const units = Array.from(new Set(rows.slice(1).map(r => String(r[unitCol] || "").trim().toLowerCase()).filter(Boolean)));
+        if (units.length > 1) throw new AnalysisError("The dose unit column holds more than one unit (" + units.join(", ") + "). Convert every dose to one unit and remove the column, or the doses would be fitted as if they were on the same scale.", ERROR_CODES.DATA_ERROR);
+      }
+
       const data = [];
       const uniqueTreatments = new Set();
       const uniqueStudies = new Set();
