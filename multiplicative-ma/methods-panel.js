@@ -4,7 +4,7 @@
   function build(r) {
     if (!r) return {blocked:'Run a valid analysis first.'};
 
-    var f = function(x){return (r.ratio?Math.exp(x):x).toFixed(3);}, m=r.mult, x=r.rx;
+    var f = function(x){var v=r.ratio?Math.exp(x):x; return !isFinite(v)?'—':(Math.abs(v)>=1e6?v.toExponential(3):v.toFixed(3));}, m=r.mult, x=r.rx;
     return {k:r.k, measure:'GEN', model:'random', estimator:({EB:'empirical Bayes (EB)',HS:'Hunter-Schmidt (HS)'})[r.method] || r.method,
       ci:({z:'wald',knha:'hksj',adhoc:'hksj-floor'})[r.test], heterogeneity:true, excluded:r.excluded,
       assumption:'The random-effects methods sentence describes the additive comparator. UWLS is the highlighted primary row. Results are '+(r.ratio?'exponentiated; standard errors and heterogeneity remain on the analysis scale.':'on the entered effect scale.'),
