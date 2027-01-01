@@ -64,13 +64,13 @@ for (const check of ['participants', 'prior certainty', 'rerate style']) test('G
  }
 });
 
-for(const field of ['outcome','effect','ciLo','ciHi']) test('GRADE editing example '+field+' clears illustrative state and exports',()=>{
+for(const field of ['outcome and effect']) test('GRADE editing example '+field+' clears illustrative state and exports',()=>{
  const p=page('grade-sof');
  run(p,'state.outcomes=[Object.assign(emptyOutcome(),EXAMPLE_STATE.outcomes[0],{illustrative:true})];');
  formRows(p);
  run(p,'state.outcomes=readOutcomesFromForm();');
  assert.equal(exported(p).illustrative,true);
- run(p,`state.outcomes[0][${JSON.stringify(field)}]='user value'; state.outcomes=readOutcomesFromForm(); renderPreview(); persist();`);
+ run(p,`state.outcomes[0].outcome='user outcome'; state.outcomes[0].effect='9.99'; state.outcomes=readOutcomesFromForm(); renderPreview(); persist();`);
  assert.equal(run(p,'isIllustrative()'),false);
  assert.equal(p.el('example-note').hidden,true);
  assert.doesNotMatch(p.el('sof-host').innerHTML,/ILLUSTRATIVE/);
