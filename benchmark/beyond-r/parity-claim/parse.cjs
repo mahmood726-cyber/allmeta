@@ -3,7 +3,7 @@ const HELP = /\bn\/n\b|MATCH\s+or\s+MISMATCH|or MISMATCH\./;
 // agree | amber (agrees on what it compared, but part was not checked) | disagree | not-run | no-verdict
 function classify(text) {
   if (/cannot run in this browser/i.test(String(text || ""))) return "not-run";
-  const lines = String(text || "").split(/\r?\n/).filter(l => !HELP.test(l)), t = lines.join("\n");
+  const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(l => !HELP.test(l)), t = lines.join("\n");   // trimmed: text on a hidden tab keeps the indentation of the source
   if (!t.trim()) return "no-verdict";
   let m;
   if ((m = /(\d+)\/(\d+) live R quantities passed/.exec(t))) return m[1] === m[2] && +m[2] > 0 && !/FAIL/.test(t) ? "agree" : "disagree";
@@ -11,7 +11,7 @@ function classify(text) {
   if ((m = /\bMATCH (\d+)\/(\d+)/.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|PARTIAL|partial/.test(t) ? "amber" : "agree";
   if (/✓ Concordant with metafor|^ALL MATCH$|^PASS: |^M(?:atch|ATCH)$|^All PASS$|Compared DL arithmetic agrees within tolerance/m.test(t)) return /are not checked|Not this page's model/.test(t) ? "amber" : "agree";
   if (/Comparison incomplete or mismatched|^Incomplete: /im.test(t)) return "amber";
-  if ((m = /^(\d+)\/(\d+) (?:checks )?(PASS|MATCH)/m.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|skipped/.test(t) ? "amber" : "agree";
+  if ((m = /^(\d+)\/(\d+) (?:checks )?(PASS|MATCH)/m.exec(t))) return m[1] !== m[2] || +m[2] === 0 ? "disagree" : /NOT CHECKED|skipped|Not compared like with like/.test(t) ? "amber" : "agree";
   if (/NOT CHECKED|NOT CHECKABLE/.test(t)) return "not-run";                  // no MATCH line above: nothing was compared
   if (/cannot run in this browser|was not run|could not (?:run|complete)|did not (run|complete)|WebR failed|WebR error|Validation refused|Nothing to check|Load error|^Error|^Failed$|Unavailable|No data available|^R stopped|no MATCH|discarded|Run the analysis first/im.test(t)) return "not-run";
   return "no-verdict";
