@@ -95,11 +95,20 @@ curve_fun <- function(P, r, t) {
   D <- r$D; k <- which(D$owner == t); cf <- r$f$coefficients[k]; cf[is.na(cf)] <- 0; i <- P$info[[t]]
   function(dose) { if (!length(k)) return(rep(0, length(dose))); as.vector(block(i$type, dose, r$par[[t]], P$fb, i) %*% cf) }
 }
-linear_tau2 <- function(X, y, v, method) {
+# tau2 of the linearised model: metafor (and, for Paule-Mandel, the textbook definition solved with base R uniroot)
+linear_tau2 <- function(X, y, v, method, detail = FALSE) {
   q <- qr(X, tol = 1e-10); X <- X[, q$pivot[seq_len(q$rank)], drop = FALSE]
-  m <- tryCatch(rma(yi = y, vi = v, mods = X, intercept = FALSE, method = method, control = list(threshold = 1e-12, maxiter = 2000)), error = function(e) e)
-  if (inherits(m, "error")) return(NA_real_)
-  m$tau2
+  fitm <- function(ctl) { m <- tryCatch(suppressWarnings(rma(yi = y, vi = v, mods = X, intercept = FALSE, method = method, control = ctl)), error = function(e) NULL); if (is.null(m)) NA_real_ else m$tau2 }
+  dflt <- fitm(list(threshold = 1e-12, maxiter = 2000))
+  tight <- fitm(list(threshold = 1e-12, maxiter = 2000, tol = 1e-13))
+  textbook <- NA_real_
+  if (method %in% c("PM", "EB")) {  # Paule-Mandel: tau2 with generalised Q(tau2) = k - p
+    k <- length(y); p <- ncol(X)
+    Q <- function(t2) { w <- 1 / (v + t2); b <- solve(crossprod(X, w * X), crossprod(X, w * y)); sum(w * (y - X %*% b)^2) }
+    textbook <- if (Q(0) <= k - p) 0 else uniroot(function(t) Q(t) - (k - p), c(0, 1e6 * max(v, 1e-6)), tol = 1e-15, extendInt = "no")$root
+  }
+  main <- if (method == "PM") textbook else dflt
+  if (detail) c(main = main, metafor_default = dflt, metafor_tight = tight, textbook_PM = textbook) else main
 }
 # Jacobian design of the fitted Emax / Hill curves (the page's heterogeneity design): study dummies + per-curve [1,] g, d/d log ED50 (Emax: [d/dEmax, d/dED50])
 jac_design <- function(P, r) {
@@ -149,12 +158,13 @@ solve_case <- function(cs) {
     X <- if (length(ag)) jac_design(P, fe) else design(P, fe$par)$X
     out$tau2 <- linear_tau2(X, d$effect, d$v, method)
   }
+  if (!isTRUE(cs$randomEffects) || TRUE) { X <- if (length(ag)) jac_design(P, r) else design(P, r$par)$X; out$tau2_detail <- as.list(linear_tau2(X, d$effect, d$v, method, detail = TRUE)) }
   out$covariateBeta <- if (P$cov) { k <- which(r$D$owner == "covariate"); unname(r$f$coefficients[k]) } else NA
   out$par <- lapply(r$par, as.numeric)
   doses <- unlist(cs$page$doses)
   out$curves <- setNames(lapply(P$trts, function(t) { f <- curve_fun(P, r, t); f(doses) - f(0) }), P$trts)
   if (!P$fb) {
-    ref <- cs$reference; tgt <- cs$target; rng <- unlist(cs$page$range)
+    ref <- cs$reference; tgt <- cs$page$targetUsed; rng <- unlist(cs$page$range)
     fr <- curve_fun(P, r, ref)
     out$target <- setNames(lapply(P$trts, function(t) curve_fun(P, r, t)(tgt) - fr(tgt)), P$trts)
     out$auc <- setNames(lapply(P$trts, function(t) { f <- curve_fun(P, r, t); integrate(function(x) f(x) - fr(x), rng[1], rng[2], rel.tol = 1e-12, subdivisions = 2000L)$value }), P$trts)

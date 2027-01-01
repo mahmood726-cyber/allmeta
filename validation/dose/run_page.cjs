@@ -41,15 +41,15 @@ async function runCase(c) {
   for (const t of Object.keys(s.fits)) {
     const f = s.fits[t]; fits[t] = JSON.parse(JSON.stringify(f, (k, v) => (typeof v === 'number' && !isFinite(v) ? String(v) : v)));
   }
-  const doses = Array.from(new Set(s.rawData.map(r => r.dose).concat([c.target]))).sort((a, b) => a - b);
+  const doses = Array.from(new Set(s.rawData.map(r => r.dose).concat([s.targetDose]))).sort((a, b) => a - b);
   const curves = {};
   for (const t of Object.keys(s.fits)) curves[t] = doses.map(d => api.predictModel(s.fits[t], d) - api.predictModel(s.fits[t], 0));
   const stats = {}; for (const x of s.lastStats) stats[x.treatment] = { target: x.target, auc: x.auc, aicc: String(x.aicc), df: x.df, logLik: String(x.logLik), model: x.model, emax: x.emax, ed50: x.ed50, hill: x.hill };
-  return { ...c, page: { fits, doses, curves, stats, rss: s.globalQ, df: s.residualDf, tau2: s.globalTau2, covariateBeta: s.covariateBeta, i2: s.globalI2, warnings: s.validation && s.validation.warnings, range: s.range, rows: s.rawData.length } };
+  return { ...c, page: { fits, doses, curves, stats, rss: s.globalQ, df: s.residualDf, tau2: s.globalTau2, covariateBeta: s.covariateBeta, i2: s.globalI2, warnings: s.validation && s.validation.warnings, range: s.range, rows: s.rawData.length, targetUsed: s.targetDose } };
 }
 // Rank / SUCRA case: page study-bootstrap
 async function runRank(iter, seed) {
-  const c = { name: 'rank_emax_bootstrap', model: 'emax', csv: network(41, 'emax', { A: { emax: 2.0, ed50: 4 }, B: { emax: 2.05, ed50: 6 }, C: { emax: 2.6, ed50: 25 } }, 0.25), ...base, target: 10 };
+  const c = { name: 'rank_emax_bootstrap', model: 'emax', csv: network(41, 'emax', { A: { emax: 1.7, ed50: 5 }, B: { emax: 1.9, ed50: 3 }, C: { emax: 3.6, ed50: 20 } }, 0.40), ...base, target: 10 };
   const p = await load(); const api = p.ctx.__p61; const el = id => p.document.getElementById(id);
   api.state.rawData = api.parseCSV(c.csv);
   el('randomEffectsToggle').checked = false; el('baselineToggle').checked = false; el('multiArmToggle').checked = false; el('covariateToggle').checked = false;

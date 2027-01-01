@@ -74,7 +74,9 @@ jobs:
       - name: Install R packages
         run: |
           export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
-          Rscript -e 'install.packages(c("jsonlite", "coda", "rjags", "R2jags", "MBNMAdose")); for (p in c("jsonlite","coda","rjags","MBNMAdose")) stopifnot(requireNamespace(p))'
+          Rscript -e 'install.packages(c("remotes", "jsonlite", "coda", "rjags", "R2jags", "ggplot2")); if (!requireNamespace("MBNMAdose", quietly = TRUE)) { r <- try(install.packages("MBNMAdose")); if (!requireNamespace("MBNMAdose", quietly = TRUE)) remotes::install_github("hugaped/MBNMAdose", dependencies = TRUE, upgrade = "never") }; for (p in c("jsonlite","coda","rjags","MBNMAdose")) stopifnot(requireNamespace(p)); cat("MBNMAdose", as.character(packageVersion("MBNMAdose")), "rjags", as.character(packageVersion("rjags")), "\n")'
+        env:
+          GITHUB_PAT: ${{ github.token }}
       - name: Run (page vs MBNMAdose)
         shell: bash
         env:

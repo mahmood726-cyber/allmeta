@@ -42,6 +42,14 @@ for c in (cases['cases'] if MODE == 'det' else []):
         rec(nm, f'{nm}/aicc-undefined', undefined(s.get('aicc')) == r_aicc_undefined, f'page conditional AICc={s.get("aicc")}, R: n={nA} rows, p={pA} -> {"undefined" if r_aicc_undefined else "defined"}; page residual df={s.get("df")}')
     if c['randomEffects'] or c['name'].startswith(('loglin_fe', 'rcs_fe', 'emax_fe', 'fp_fe', 'hill_fe')) or True:
         if c['name'] != 'exact_fit': cmp_abs(nm, f'{nm}/tau2', pg['tau2'], R['tau2'])
+    dt = R.get('tau2_detail')
+    if dt and c['name'] != 'exact_fit' and not undefined(dt.get('metafor_default')) and not undefined(pg['tau2']):
+        d1 = abs(float(pg['tau2']) - float(dt['metafor_default'])); cid = f'{nm}/tau2-metafor-default-call'
+        txt = f'page={float(pg["tau2"]):.10g} metafor(default control)={float(dt["metafor_default"]):.10g} |diff|={d1:.3g}; metafor(control tol=1e-13)={dt.get("metafor_tight")}; textbook PM (uniroot)={dt.get("textbook_PM")}'
+        if d1 <= DET_TOL: rec(nm, cid, True, txt)
+        elif not undefined(dt.get('metafor_tight')) and abs(float(pg['tau2']) - float(dt['metafor_tight'])) <= DET_TOL:
+            rows.append((nm, cid, 'EXPLAINED', txt + '  [R side: metafor solves the Paule-Mandel root with a coarse default uniroot tolerance; at tol=1e-13 it equals the page]'))
+        else: rec(nm, cid, False, txt)
     if c['covariate']: cmp_abs(nm, f'{nm}/covariateBeta', pg['covariateBeta'], R['covariateBeta'])
     doses = pg['doses']
     for t, cur in pg['curves'].items():
