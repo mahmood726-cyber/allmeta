@@ -8559,13 +8559,20 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var rmstComparison = compareRMST(treated, control, tau, { timeVar: '__time', eventVar: '__event' });
 
- if (rmstComparison && !rmstComparison.error && Number.isFinite(rmstComparison.difference) && Number.isFinite(rmstComparison.seDiff) && rmstComparison.seDiff > 0) {
+ if (rmstComparison && !rmstComparison.error && Number.isFinite(rmstComparison.difference) && Number.isFinite(rmstComparison.se) && rmstComparison.se > 0) {
 
  summary.rmst_diff = rmstComparison.difference;
 
- summary.se = rmstComparison.seDiff;
+ summary.se = rmstComparison.se;
 
  summary.tau_used = tau;
+
+ } else {
+
+ var rmstReason = rmstComparison && rmstComparison.error ? String(rmstComparison.error) : 'compareRMST returned a non-finite difference or a non-positive standard error';
+ summary.droppedFields = ['rmst_diff', 'se', 'tau_used'].map(function(field) {
+ return { field: field, reason: rmstReason };
+ });
 
  }
 
@@ -8746,6 +8753,11 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  nPatients: cleaned.length,
 
  nStudies: studySummaries.length,
+
+ notProduced: [
+ { field: 'schoenfeld_p', reason: 'The model-based PH score test is reported as ph_p, when estimable.' },
+ { field: 'scaled_schoenfeld_slope', reason: 'The model-based PH score-test slope is reported as ph_slope, when estimable.' }
+ ],
 
  source: 'ipd'
 
