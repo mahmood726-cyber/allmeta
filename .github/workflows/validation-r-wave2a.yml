@@ -90,7 +90,7 @@ jobs:
           use-public-rspm: true
       - name: Install EValue 4.1.4 (the version the committed references name)
         run: |
-          Rscript -e 'options(repos=c(CRAN="https://packagemanager.posit.co/cran/__linux__/noble/latest")); install.packages(c("remotes","jsonlite")); remotes::install_version("EValue", version="4.1.4", upgrade="never"); cat("EValue", as.character(packageVersion("EValue")), "\n")'
+          Rscript -e 'install.packages(c("remotes","jsonlite")); remotes::install_version("EValue", version="4.1.4", upgrade="never"); cat("EValue", as.character(packageVersion("EValue")), "\n")'
       - name: evalue page vs live EValue (RR/OR/HR/OLS/MD/RD, selection, misclassification, multi-bias)
         run: python validation/wave2a/regen_oracles.py evalue --out "$RUNNER_TEMP/evalue"
       - uses: actions/upload-artifact@v4
