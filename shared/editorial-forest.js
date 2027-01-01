@@ -24,6 +24,29 @@
     var note = el("div", "ed-note"); note.setAttribute("role", "status"); note.setAttribute("aria-live", "polite");
     var idle = function () { note.textContent = ""; note.appendChild(el("b", null, "Reading the chart")); note.appendChild(el("span", "ed-hint", "Nothing selected. Point at a study to see its numbers and how much it counts.")); };
     idle(); wrap.appendChild(note);
+
+    // Save the chart: the colours are resolved to plain values so the file looks the same outside the page.
+    function plainSvg() {
+      var cs = getComputedStyle(svg), clone = svg.cloneNode(true), vb = svg.viewBox.baseVal;
+      var all = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll("*")));
+      all.forEach(function (n) { ["fill", "stroke", "style"].forEach(function (a) { var v = n.getAttribute(a); if (v && v.indexOf("var(") >= 0) n.setAttribute(a, v.replace(/var\((--[\w-]+)\s*(?:,\s*([^)]*))?\)/g, function (m, name, fb) { return cs.getPropertyValue(name).trim() || (fb || "").trim() || "#000"; })); }); });
+      Array.prototype.forEach.call(clone.querySelectorAll("title"), function (t) { t.parentNode.removeChild(t); });
+      clone.removeAttribute("style"); clone.setAttribute("width", vb.width * 2); clone.setAttribute("height", vb.height * 2);
+      clone.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+      var bg = document.createElementNS("http://www.w3.org/2000/svg", "rect"); bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("fill", "#fff"); clone.insertBefore(bg, clone.firstChild);
+      clone.querySelectorAll("text").forEach(function (t) { if (!t.getAttribute("fill")) t.setAttribute("fill", "#121212"); });
+      return { xml: new XMLSerializer().serializeToString(clone), w: vb.width * 2, h: vb.height * 2 };
+    }
+    function save(blob, name) { var u = URL.createObjectURL(blob), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 1500); }
+    var bar = el("div", "row"); bar.style.margin = ".5rem 0 0";
+    var bs = el("button", null, "Save chart as SVG"), bp = el("button", null, "Save chart as PNG"); bs.type = bp.type = "button";
+    bs.addEventListener("click", function () { save(new Blob([plainSvg().xml], { type: "image/svg+xml" }), "forest-plot.svg"); });
+    bp.addEventListener("click", function () {
+      var o = plainSvg(), img = new Image(), u = URL.createObjectURL(new Blob([o.xml], { type: "image/svg+xml" }));
+      img.onload = function () { var c = el("canvas"); c.width = o.w; c.height = o.h; c.getContext("2d").drawImage(img, 0, 0); URL.revokeObjectURL(u); c.toBlob(function (b) { if (b) save(b, "forest-plot.png"); }); };
+      img.src = u;
+    });
+    bar.appendChild(bs); bar.appendChild(bp); wrap.appendChild(bar);
     var pinned = null;
     function describe(g) {
       var t = g.querySelector(":scope > title").textContent, i = t.indexOf(": "), name = i < 0 ? t : t.slice(0, i), ci = i < 0 ? "" : t.slice(i + 2), pool = /^pooled/i.test(name);
