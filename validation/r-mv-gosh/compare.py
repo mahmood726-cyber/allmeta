@@ -23,7 +23,9 @@ for i, (p, r) in enumerate(zip(P['multivariate'], R['multivariate'])):
     if 'error' in r: err('multivariate', i, 'R: ' + r['error']); continue
     add('multivariate', i, 'REML logLik', p['logLik'], r['logLik'])
     for po, ro in zip(p['outcomes'], r['outcomes']):
-        for q in ['estimate', 'se', 'tau2']: add('multivariate', f"{i}:{po['outcome']}", q, po[q], ro[q])
+        edge = INP['multivariate'][i].get('edge')
+        nfo = ('outcome seen in one study only: its tau2 is not identified (REML logLik agrees with R to 1e-6 above, so the likelihood is flat in this direction; R sits on the 0 boundary)' if edge == 'single' and po['outcome'] == 'o2' else None)
+        for q in ['estimate', 'se', 'tau2']: add('multivariate' + ('-' + edge if edge else ''), f"{i}:{po['outcome']}", q, po[q], ro[q], info=nfo)
 
 for i, (p, r) in enumerate(zip(P['cr2'], R['cr2'])):
     if 'error' in p: err('CR2', i, p['error']); continue
