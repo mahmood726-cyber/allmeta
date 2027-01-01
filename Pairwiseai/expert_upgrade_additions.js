@@ -2234,6 +2234,8 @@
 
     return {
       type: modelType,
+      heuristic: true,
+      method: 'Inverse-weighted mean (a rough sensitivity figure, not a fitted selection model)',
       unadjusted: {
         theta: unadj.theta,
         se: unadj.se,
@@ -2380,30 +2382,29 @@
         hasEffect: true
       });
     }
-    if (selStep && selStep.adjusted && Number.isFinite(selStep.adjusted.theta) && Number.isFinite(selStep.adjusted.se)) {
-      const selProb = Array.isArray(selStep._selectionProb) ? selStep._selectionProb : new Array(k).fill(1);
-      const ll = tcLogLikelihoodKnown(yi, vi, selStep.adjusted.theta, Math.max(0, selStep._tau2 || re.tau2)) +
-        selProb.reduce((acc, p) => acc + Math.log(tcClamp(p, 1e-6, 1)), 0);
+    // Selection model in the average: the fixed-weight step model fitted by maximum likelihood (PwFixedWeights, the fit the
+    // Bias panel shows and checks against metafor::selmodel), with ITS OWN log-likelihood, which carries the normalising
+    // term of a selection model. Two free parameters (mean and tau^2; the weights 1 / 0.75 / 0.6 are fixed).
+    // Before, two inverse-weighted means entered here with "log-likelihoods" formed as the normal log-likelihood plus the
+    // sum of log selection weights. That sum is never positive and the normalising term was missing, so these entries
+    // could never win: over 96 test sets their weight had median 0.0000 and maximum 0.04, also on the 48 sets built with
+    // selection (where the real likelihood gives the step model up to 0.99). The beta entry was not a fitted model at all
+    // and is no longer averaged.
+    let fwFit = null;
+    try {
+      if (typeof PwFixedWeights !== 'undefined' && PwFixedWeights && typeof PwFixedWeights.fit === 'function') {
+        fwFit = PwFixedWeights.fit(yi, vi, { steps: [0.05, 0.1, 1], delta: [1, 0.75, 0.6], alternative: 'two.sided' });
+      }
+    } catch (e) { fwFit = null; }
+    if (fwFit && Number.isFinite(fwFit.mu) && Number.isFinite(fwFit.se) && fwFit.se > 0 && Number.isFinite(fwFit.logLik)) {
       models.push({
         name: 'Selection (step)',
-        theta: selStep.adjusted.theta,
-        se: selStep.adjusted.se,
-        ll,
-        bic: -2 * ll + 4 * Math.log(k),
-        hasBias: true,
-        hasEffect: true
-      });
-    }
-    if (selBeta && selBeta.adjusted && Number.isFinite(selBeta.adjusted.theta) && Number.isFinite(selBeta.adjusted.se)) {
-      const selProb = Array.isArray(selBeta._selectionProb) ? selBeta._selectionProb : new Array(k).fill(1);
-      const ll = tcLogLikelihoodKnown(yi, vi, selBeta.adjusted.theta, Math.max(0, selBeta._tau2 || re.tau2)) +
-        selProb.reduce((acc, p) => acc + Math.log(tcClamp(p, 1e-6, 1)), 0);
-      models.push({
-        name: 'Selection (beta)',
-        theta: selBeta.adjusted.theta,
-        se: selBeta.adjusted.se,
-        ll,
-        bic: -2 * ll + 3 * Math.log(k),
+        theta: fwFit.mu,
+        se: fwFit.se,
+        tau2: fwFit.tau2,
+        ll: fwFit.logLik,
+        bic: -2 * fwFit.logLik + 2 * Math.log(k),
+        fixedWeights: true,
         hasBias: true,
         hasEffect: true
       });
@@ -2476,7 +2477,7 @@
 
     tcPairwiseGapResultsCache = {
       generated_at: tcNowIso(),
-      selection_step_change_pct: selStep && Number.isFinite(selStep.changePct) ? selStep.changePct : null,
+      selection_step_change_pct: fwFit && Number.isFinite(fwFit.mu) ? 100 * (re.theta - fwFit.mu) / Math.max(Math.abs(re.theta), 1e-8) : null,
       selection_beta_change_pct: selBeta && Number.isFinite(selBeta.changePct) ? selBeta.changePct : null,
       robma: {
         theta,

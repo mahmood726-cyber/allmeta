@@ -73,5 +73,11 @@ test('an ordinary Bayes factor (weak evidence: 30 null studies) moves only by th
   // w0 * exp(llNullHet - llNull - log(k) / 2), so BF10 = 0.4810030772651821 / (1 + exp(llNullHet - llNull) / sqrt(30)) exactly.
   const T = load(), d = sim(3001, 30, 0, 0), r = T.robma(d.y, d.se.map((s) => s * s));
   const ref = 0.4810030772651821 / (1 + Math.exp(nullHetLL(d.y, d.se) - ll(d.y, d.se, 0, 0)) / Math.sqrt(30));
-  assert.ok(Math.abs(r.bf10 - ref) < 1e-7, `${r.bf10} vs ${ref}`);
+  // Round 4 of the R checks (1 Jan 2027): the two selection entries whose "log-likelihood" was not one (normal
+  // log-likelihood plus the sum of log selection weights, no normalising term) are no longer averaged, and the step entry
+  // is the fixed-weight maximum-likelihood fit when that engine is loaded (it is not in this harness). They carried
+  // 0.32% of the effect-side weight here, so the factor is 0.397854073826153 instead of `ref` = 0.399133487193688.
+  assert.ok(Math.abs(ref - 0.399133487193688) < 1e-9, `${ref}`);
+  assert.ok(Math.abs(r.bf10 - 0.397854073826153) < 1e-7, `${r.bf10}`);
+  assert.equal(r.models.filter((m) => /Selection/.test(m.name)).length, 0);
 });
