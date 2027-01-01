@@ -308,20 +308,24 @@
       if (!line || line.charAt(0) === "#") continue;
       var parts = _splitCSVLine(line);
       if (!parts || parts.length < 3) continue;
+      // A typographic minus (U+2212, en dash) in front of a number is a minus sign: read as one, not as text that drops the row.
+      parts[1] = parts[1].replace(/^(\s*)[\u2212\u2013]/, "$1-"); parts[2] = parts[2].replace(/^(\s*)[\u2212\u2013]/, "$1-");
       var firstRecord = !seenRecord; seenRecord = true;
       if (!numeric.test(parts[1].trim()) || !numeric.test(parts[2].trim())) {
         // A heading row (the first record) is skipped, but read first: a table whose headings say the columns are not label, est, se
         // would otherwise be pooled by position. Any later row that is not numeric is listed in rows.skipped, not dropped without a trace.
-        if (firstRecord) { var why = _headingProblem(parts); if (why) { var empty = []; empty.refused = why; return empty; } }
+        // A first record holding digits ("1-Mar", "NA" is not) is a value that failed to read, not a heading: listed, not skipped unread.
+        if (firstRecord && /\d/.test(parts[1] + parts[2])) (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line });
+        else if (firstRecord) { var why = _headingProblem(parts); if (why) { var empty = []; empty.refused = why; return empty; } }
         else (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line });
         continue;
       }
       var est = Number(parts[1]);
       var se = Number(parts[2]);
       if (!isFiniteNumber(est) || !isFiniteNumber(se) || se <= 0) { (rows.skipped = rows.skipped || []).push({ line: i + 1, text: line }); continue; }
-      var year = parts.length > 3 && parts[3].length ? parseFloat(parts[3]) : null;
+      var year = parts.length > 3 && parts[3].length ? (numeric.test(parts[3].trim()) ? Number(parts[3]) : (((rows.badFields = rows.badFields || []).push({ line: i + 1, field: "year", text: parts[3] })), null)) : null;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
-      var moderator = parts.length > 5 && parts[5].length ? parseFloat(parts[5]) : null;
+      var moderator = parts.length > 5 && parts[5].length ? (numeric.test(parts[5].trim()) ? Number(parts[5]) : (((rows.badFields = rows.badFields || []).push({ line: i + 1, field: "moderator", text: parts[5] })), null)) : null;
       rows.push({
         label: parts[0] || ("Study " + (rows.length + 1)),
         est: est,
