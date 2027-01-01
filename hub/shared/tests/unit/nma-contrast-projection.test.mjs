@@ -262,7 +262,107 @@ function performanceRows(t,s) {
   return Array.from({length:s},(_,i)=>{const a=i<t-1?0:i%t,b=i<t-1?i+1:(a+1+(i*7)%(t-1))%t;return {study:`s${i}`,t1:`T${a}`,t2:`T${b}`,est:Math.sin(i),se:1+(i%5)/10};});
 }
 for(const [t,s] of [[20,60],[50,200]])test(`performance: ${t} treatments, ${s} studies; fit and every pair`,()=>{
-  const start=performance.now(), fit=CSP.fit(performanceRows(t,s));let targets=0;
-  for(let i=0;i<t;i++)for(let j=i+1;j<t;j++){invariants(fit.contrast(fit.treatments[i],fit.treatments[j]));targets++;}
-  const ms=performance.now()-start;console.log(`CSP benchmark ${t}/${s}: ${targets} targets in ${ms.toFixed(1)} ms`);assert.ok(ms<10000,`${ms} ms`);
+  // Charge the module's CPU work, excluding the deliberately exhaustive
+  // reconstruction assertions and delays caused by other processes.
+  const start=performance.now();let cpuStart=process.cpuUsage();
+  const fit=CSP.fit(performanceRows(t,s));let elapsed=process.cpuUsage(cpuStart),cpu=elapsed.user+elapsed.system,targets=0;
+  for(let i=0;i<t;i++)for(let j=i+1;j<t;j++){
+    cpuStart=process.cpuUsage();const c=fit.contrast(fit.treatments[i],fit.treatments[j]);elapsed=process.cpuUsage(cpuStart);cpu+=elapsed.user+elapsed.system;
+    invariants(c);targets++;
+  }
+  const ms=performance.now()-start;console.log(`CSP benchmark ${t}/${s}: ${targets} targets, ${(cpu/1000).toFixed(1)} ms module CPU, ${ms.toFixed(1)} ms wall including assertions`);assert.ok(cpu/1000<10000,`${cpu/1000} ms module CPU`);
+});
+
+// Independent adversarial review: new invented fixtures, dense full-space
+// NumPy oracle with an orthonormal sum-zero basis and explicit design Z.
+const review=JSON.parse(readFileSync(new URL('../../../../validation/nma-contrast-projection/review-reference.json',import.meta.url),'utf8'));
+function deepFreeze(x) {if(x&&typeof x==='object'){Object.values(x).forEach(deepFreeze);Object.freeze(x);}return x;}
+for(const f of review.fixtures)test(`review: ${f.name}, independent projection and Q`,()=>{
+  deepFreeze(f.rows);deepFreeze(f.options);
+  const fit=CSP.fit(f.rows,f.options),ids=Object.keys(f.options.covariances);
+  assert.equal(fit.Q.rankV,f.expected.rankV);assert.equal(fit.Q.pD,f.expected.pD);
+  for(const [i,k] of ['net','het','inc'].entries()) {near(fit.Q[k].Q,f.expected.Q[i]);assert.equal(fit.Q[k].df,f.expected.df[i]);}
+  for(const e of f.expected.targets) {
+    const c=fit.contrast(e.a,e.b);
+    for(const k of ['est','variance','wDirect'])near(c[k],e[k]);
+    vector(c.coefficients,e.coefficients);
+    ids.forEach((id,i)=>near(c.studyContributions.find(s=>s.study===id).contribution,e.contributions[i]));
+    invariants(c);assert.deepEqual(c,fit.contrast(e.a,e.b));
+  }
+  if(['review_tree','review_multiarm_star','review_two'].includes(f.name)){assert.equal(fit.Q.inc.df,0);assert.equal(fit.Q.inc.p,null);near(fit.Q.inc.Q,0);}
+});
+for(const scale of [1e-6,1e6])for(const outcomes of [false,true])for(const explicit of [false,true])test(`review: scale ${scale}, outcomes ${outcomes}, explicit ${explicit}`,()=>{
+  const f=review.fixtures.find(f=>f.name==='review_repeat_design');
+  const rows=f.rows.map(r=>({...r,se:r.se*scale,est:r.est*(outcomes?scale:1)}));
+  const options=explicit?{covariances:Object.fromEntries(Object.entries(f.options.covariances).map(([id,C])=>[id,C.map(r=>r.map(x=>x*scale**2))]))}:{};
+  const fit=CSP.fit(deepFreeze(rows),deepFreeze(options));
+  for(const e of f.expected.targets) {
+    const c=fit.contrast(e.a,e.b);
+    near(c.est/(outcomes?scale:1),e.est);near(c.variance/scale**2,e.variance);near(c.wDirect,e.wDirect);vector(c.coefficients,e.coefficients);
+    near((c.CDirect+c.CIndirect)/(outcomes?scale:1),e.est);
+    near((c.varCDirect+c.varCIndirect+2*c.covCDirectCIndirect)/scale**2,e.variance);
+  }
+  for(const [i,k] of ['net','het','inc'].entries())near(fit.Q[k].Q*(outcomes?1:scale**2),f.expected.Q[i]);
+});
+for(const gap of [1e-4,1e-6,1e-8,1e-10,1e-12,1e-14,0])test(`review: near-singular reduced covariance gap ${gap}`,()=>{
+  const rows=[{study:'corr',t1:'A',t2:'B',est:.4,se:1},{study:'corr',t1:'A',t2:'C',est:1.2,se:1},{study:'bc',t1:'B',t2:'C',est:-.3,se:.7}];
+  const options={covariances:{corr:[[1,1-gap],[1-gap,1]]}};
+  if(gap<=1e-8) {assert.throws(()=>CSP.fit(rows,options),/ill-conditioned/i);return;}
+  const c=CSP.fit(rows,options).contrast('B','C');
+  const v=2*gap,weight=.49/(.49+v);
+  near(c.est,weight*.8+(1-weight)*(-.3),1e-8);
+  near(c.variance/(v*.49/(.49+v)),1,1e-8);invariants(c,1e-9);
+});
+test('review: positive correlation cycle exposes GLS without invented percentages',()=>{
+  const rows=[{study:'adj',t1:'A',t2:'B',est:.4,se:1},{study:'adj',t1:'A',t2:'C',est:1.1,se:2},{study:'ab',t1:'A',t2:'B',est:1.3,se:1},{study:'bc',t1:'B',t2:'C',est:-.2,se:1}];
+  const fit=CSP.fit(deepFreeze(rows),deepFreeze({covariances:{adj:[[1,1.5],[1.5,4]]}}));
+  assert.throws(()=>fit.contrast('A','B'),e=>{
+    assert.ok(e instanceof RangeError);assert.equal(e.code,'CSP_RESIDUAL_CIRCULATION');
+    assert.match(e.message,/Do not discard cycles/);
+    near(e.projection.est,17.3/23);near(e.projection.variance,11/23);
+    vector(e.projection.coefficients,[14/23,-2/23,11/23,2/23]);
+    assert.equal(e.residualEdges.length,2);e.residualEdges.forEach(x=>near(x.weight,2/23));
+    near(e.residualEdges.reduce((s,x)=>s+x.weight*x.delta,0),-1.8/23);
+    assert.equal(e.projection.wDirect,undefined);return true;
+  });
+  // The standard RE addition preserves this non-arm-based counterexample at
+  // small tau2, and becomes arm-based once all implied arm variances are >=0.
+  assert.throws(()=>CSP.fit(rows,{model:'re',tau2:.2,covariances:{adj:[[1,1.5],[1.5,4]]}}).contrast('A','B'),/residual circulation/);
+  invariants(CSP.fit(rows,{model:'re',tau2:1.2,covariances:{adj:[[1,1.5],[1.5,4]]}}).contrast('A','B'));
+});
+test('review: mixed SE scales in one multi-arm star and prototype IDs',()=>{
+  const rows=[],covariances=Object.create(null);
+  for(const [id,arms,scale,means] of [['__proto__',['A','B','C'],1e-6,[0,.3,-.7]],['constructor',['A','D','E'],1e6,[0,1.2,2.4]]]) {
+    rows.push({study:id,t1:arms[0],t2:arms[1],est:means[1],se:Math.sqrt(2)*scale},{study:id,t1:arms[0],t2:arms[2],est:means[2],se:Math.sqrt(2)*scale});
+    covariances[id]=[[2*scale**2,scale**2],[scale**2,2*scale**2]];
+  }
+  const c=CSP.fit(deepFreeze(rows),deepFreeze({covariances})).contrast('B','E');
+  near(c.est,2.1);near(c.variance/2e12,1);near(c.wDirect,0);near(c.wIndirect,1);
+});
+test('review: 4805 independently rerun R chi-square tails, df 1..600',()=>{
+  const rows=readFileSync(new URL('../../../../validation/nma-contrast-projection/review-gamma.csv',import.meta.url),'utf8').trim().split(/\r?\n/).slice(1);
+  assert.equal(rows.length,4805);
+  for(const row of rows) {
+    const [df,q,p]=row.split(',').map(Number),actual=CSP.chiSquareUpper(q,df);
+    near(actual,p,1e-10);
+    if(p>=1e-300)near(actual/p,1,1e-10);else assert.ok(actual<1e-298);
+  }
+  for(const q of [0,1,1e12])assert.equal(CSP.chiSquareUpper(q,0),null);
+});
+test('review: rerun netmeta reproduces all 12 definitional differences',()=>{
+  const independent=JSON.parse(readFileSync(new URL('../../../../validation/nma-contrast-projection/review-definitions.json',import.meta.url),'utf8'));
+  const lines=readFileSync(new URL('../../../../validation/nma-contrast-projection/review-netmeta-output.csv',import.meta.url),'utf8').trim().replaceAll('"','').split(/\r?\n/);
+  const [header,...data]=lines.map(s=>s.split(','));let differences=0;
+  assert.equal(data.length,217);
+  for(const values of data) {
+    const r=Object.fromEntries(header.map((k,i)=>[k,values[i]])),isOld=r.fixture.startsWith('old_');
+    const f=isOld?fixture(r.fixture.slice(4)):review.fixtures.find(f=>f.name===r.fixture),opts=isOld?options(f):f.options;
+    const c=CSP.fit(f.rows,opts).contrast(r.a,r.b);
+    if(isOld)near(c.wDirect,independent[f.name].find(x=>x.a===r.a&&x.b===r.b).wDirect,1e-8);
+    near(c.est,+(opts.model==='re'?r.reEst:r.est),1e-8);near(c.variance,+(opts.model==='re'?r.reVariance:r.variance),1e-8);
+    const precision=f.rows.filter(x=>(x.t1===r.a&&x.t2===r.b)||(x.t2===r.a&&x.t1===r.b)).reduce((s,x)=>s+1/x.se**2,0);
+    near(+r.prop,(+r.variance)*precision,1e-8);
+    if(isOld&&Math.abs(c.wDirect-(+r.prop))>1e-8)differences++;
+  }
+  assert.equal(differences,12);
 });

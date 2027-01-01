@@ -50,6 +50,15 @@
       for (i = n - 1; i >= 0; i--) { v = z[i]; for (k = i + 1; k < n; k++) v -= l[k][i] * x[k]; x[i] = v / l[i][i]; }
       for (i = 0; i < n; i++) out[i][j] = checked(x[i] / scale[i] / scale[j]);
     }
+    // A positive pivot is not a precision certificate. Bound the roundoff
+    // amplification in the equilibrated system before exposing fitted values.
+    var norm = 0, invnorm = 0;
+    for (i = 0; i < n; i++) {
+      var rownorm = 0, invrownorm = 0;
+      for (j = 0; j < n; j++) { rownorm += Math.abs(a[i][j] / scale[i] / scale[j]); invrownorm += Math.abs(out[i][j] * scale[i] * scale[j]); }
+      norm = Math.max(norm, rownorm); invnorm = Math.max(invnorm, invrownorm);
+    }
+    if (!(8 * n * 2.220446049250313e-16 * norm * invnorm <= 1e-7)) fail('Ill-conditioned covariance/information matrix: cannot certify numerical precision; check near-dependent contrasts and covariance precision. No ridge or rank truncation applied');
     return out;
   }
   function leftInverse(a) { var at = tr(a); return mm(inverseSPD(mm(at, a)), at); }
@@ -142,6 +151,7 @@
     if (opts.model !== 're' && opts.tau2 !== undefined) fail('tau2 requires model re');
     if (opts.model === 're' && opts.tau2 === undefined && !opts.covariances) fail('Conditional RE requires supplied V(tau2) blocks or tau2');
     var built = assemble(rows, opts), blocks = built.blocks, treatments = built.treatments, n = treatments.length - 1;
+    var outcomeScale = rows.reduce(function (s, r) { return Math.max(s, Math.abs(r.est)); }, 1);
     if (opts.model === 're' && opts.tau2 === undefined) blocks.forEach(function (b) { if (!Object.prototype.hasOwnProperty.call(opts.covariances, b.id)) fail('Supply V(tau2) for every study in conditional RE'); });
     var basis = opts.basis === undefined ? eye(n) : matrix(opts.basis, n, n, 'Basis transform');
     // Test full column rank before use; arbitrary invertible coordinate changes.
@@ -166,7 +176,7 @@
     Object.keys(designs).forEach(function (key) { var d = designs[key]; pD += d.rhs.length; d.gamma = mv(inverseSPD(d.info), d.rhs); });
     var qnet = 0, qhet = 0, qinc = 0;
     blocks.forEach(function (b) { var yc = mv(b.x, beta), yd = designs[b.design].gamma; qnet += quad(minus(b.yb, yc), b.ci); qhet += quad(minus(b.yb, yd), b.ci); qinc += quad(minus(yd, yc), b.ci); });
-    close(qnet, qhet + qinc, 1e-9, 'Q additivity');
+    close(qnet, qhet + qinc, 1e-9 * Math.max(1, Math.abs(qnet), Math.abs(qhet) + Math.abs(qinc)), 'Q additivity');
     var dfnet = rankV - n, dfhet = rankV - pD, dfinc = pD - n;
     if (dfnet < 0 || dfhet < 0 || dfinc < 0 || dfnet !== dfhet + dfinc) fail('Invalid model degrees of freedom');
     function diagnostic(q, df) { return {Q: checked(q), df: df, p: opts.model === 're' ? null : chiSquareUpper(q, df), status: opts.model === 're' ? 'Conditional descriptive diagnostic at supplied V(tau2); no chi-squared test; tau2 uncertainty not propagated' : df ? 'Chi-squared upper-tail test' : 'no test available'}; }
@@ -231,11 +241,18 @@
         var delta = 0; path.forEach(function (e) { delta += e.delta; qi[e.block][e.index] += weight * e.sign; e.weight -= weight; });
         paths.push({weight: weight, delta: delta, contribution: weight * delta, treatments: [a].concat(path.map(function (e) { return e.to; })), segments: path.map(function (e) { return {from: e.from, to: e.to, study: e.study, delta: e.delta}; })}); wi += weight; ci += weight * delta;
       }
-      if (edges.some(function (e) { return e.weight > 1e-10; })) fail('Canonical path decomposition has residual circulation; covariance does not support this nonnegative decomposition');
-      close(wd + wi, 1, 1e-10, 'Direct/indirect weight normalisation'); close(est, cd + ci, 1e-10, 'Canonical estimate reconstruction');
+      if (edges.some(function (e) { return e.weight > 1e-10; })) {
+        var error = new RangeError('Canonical path decomposition has residual circulation for ' + JSON.stringify([a, b]) + '. GLS remains defined (error.projection); nonnegative direct/indirect shares are unavailable. Check supplied covariance: independent-arm blocks (including shared-baseline covariance and tau2/2 additions) support acyclic flow; general correlated contrasts need a method retaining signed cycle contributions. Do not discard cycles or replace a justified covariance to force percentages');
+        error.code = 'CSP_RESIDUAL_CIRCULATION';
+        error.projection = {est: est, se: Math.sqrt(variance), variance: variance, coefficients: coefficients, studyContributions: studyContributions};
+        error.residualEdges = edges.filter(function (e) { return e.weight > 1e-10; }).map(function (e) { return {from: e.from, to: e.to, study: e.study, weight: e.weight, delta: e.delta}; });
+        throw error;
+      }
+      var effectScale = Math.max(outcomeScale, Math.abs(est), Math.abs(cd) + Math.abs(ci));
+      close(wd + wi, 1, 1e-10, 'Direct/indirect weight normalisation'); close(est, cd + ci, 1e-10 * effectScale, 'Canonical estimate reconstruction');
       var vd = 0, vi = 0, vtotal = 0, covdi = 0;
       blocks.forEach(function (st, i) { var qt = qd[i].map(function (x2, j) { return x2 + qi[i][j]; }); vd += quad(qd[i], st.vf); vi += quad(qi[i], st.vf); covdi += dot(qd[i], mv(st.vf, qi[i])); vtotal += quad(qt, st.vf); });
-      close(vtotal, variance, 1e-10, 'Canonical variance reconstruction'); close(est, theta[treatments.indexOf(a)][treatments.indexOf(b)], 1e-10, 'Projection estimate');
+      close(vtotal, variance, 1e-10 * Math.max(Math.abs(vtotal), Math.abs(variance)), 'Canonical variance reconstruction'); close(est, theta[treatments.indexOf(a)][treatments.indexOf(b)], 1e-10 * effectScale, 'Projection estimate');
       return {est: est, se: Math.sqrt(variance), variance: variance, coefficients: coefficients, studyContributions: studyContributions, paths: paths, direct: direct.map(function (e) { return {study: e.study, weight: e.weight, delta: e.delta}; }), wDirect: wd, wIndirect: wi, CDirect: cd, CIndirect: ci, thetaDirect: wd > EPS ? cd / wd : null, thetaIndirect: wi > EPS ? ci / wi : null, varDirect: wd > EPS ? vd / (wd * wd) : null, varIndirect: wi > EPS ? vi / (wi * wi) : null, varCDirect: vd, varCIndirect: vi, covCDirectCIndirect: covdi};
     }
     return {treatments: treatments, ref: built.ref, thetaNMA: theta, contrast: contrast, Q: Q, model: opts.model === 're' ? 'conditional random effects' : 'common effect', tau2: opts.tau2 === undefined ? null : opts.tau2, warnings: opts.model === 're' ? ['Conditional on V(tau2); tau2 uncertainty is not propagated; Q p-values are unavailable.'] : []};

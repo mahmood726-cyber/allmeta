@@ -49,7 +49,7 @@ When no block is supplied:
 
 Fitting is blockwise GLS in reduced coordinates. For a full-column-rank embedding A and reduced covariance C, `A+ = (A'A)^-1 A'` and `V+ = A+' C^-1 A+`. Thus the module obtains the Moore-Penrose full-row coefficients without a large global eigen decomposition. The canonical calculation independently embeds every study into its complete pairwise representation. Information matrices use diagonally equilibrated Cholesky inversion. Designs are keyed by serialized sorted treatment arrays, avoiding delimiter and prototype collisions.
 
-Reduced Cholesky pivots must exceed `1e-12` after diagonal equilibration. Covariance symmetry uses relative tolerance `1e-12`; covariance diagonal/embedding and inferred-arm coherence use relative `1e-10`. Effect coherence uses `1e-10 * max(1, max(abs(y)))`. Nonfinite intermediate results and numerically singular matrices refuse with `RangeError`. These are numerical tolerances, not permission to treat rounded or incoherent study data as exact.
+Reduced Cholesky pivots must exceed `1e-12` after diagonal equilibration. The independent review additionally imposes a conservative precision budget: `8*n*machineEpsilon*||R||inf*||R^-1||inf <= 1e-7`, where R is the equilibrated matrix. This is a conditioning guard, not an eigenvalue-based rank estimator or a promise of that accuracy for every downstream quantity. Covariance symmetry uses relative tolerance `1e-12`; covariance diagonal/embedding and inferred-arm coherence use relative `1e-10`. Effect coherence uses `1e-10 * max(1, max(abs(y)))`. Nonfinite intermediate results and numerically singular/ill-conditioned matrices refuse with `RangeError`. No ridge or silent rank truncation is applied. These are numerical tolerances, not permission to treat rounded or incoherent study data as exact.
 
 ## Canonical decomposition
 
@@ -57,13 +57,13 @@ Full pair `u:v` denotes v minus u, but its balance-incidence column has +1 at u 
 
 Residual edges retain their study labels and are sorted by `(from, to, study)`. A max-min Dijkstra search finds the largest bottleneck; among paths tied within `1e-12`, ordered breadth-first search takes the fewest segments, then the lexicographically first edge sequence. The bottleneck is subtracted from all segments, and extraction repeats. Weights at or below `1e-12` are treated as numerical zero. The loop is bounded by the number of edges. Relabelling can change tied path identities under this declared rule, but not the checked target/study results.
 
-Every requested contrast asserts weight normalisation and estimate reconstruction at absolute `1e-10`. Variance is reconstructed from the signed weighted full-pair vectors with the full covariance and must match GLS at absolute `1e-10`. Tests also reconstruct every study's signed contribution from the direct allocations and path segments.
+Every requested contrast asserts weight normalisation at absolute `1e-10`. Following the independent review, estimate reconstruction uses `1e-10` times the largest of 1, the input effect magnitude, the target magnitude, and `abs(CDirect)+abs(CIndirect)`. Variance is reconstructed from the signed weighted full-pair vectors with the full covariance and must match GLS at relative `1e-10`, with no unit-sized absolute floor. Tests also reconstruct every study's signed contribution from the direct allocations and path segments.
 
-**Covariance-domain limitation:** coherence and positive definiteness alone do not guarantee that the prescribed nonnegative path decomposition exists. For example, reduced AB/AC covariance `[[1,-0.9],[-0.9,1]]` in study s1, plus independent unit-variance AB and BC studies, can leave residual circulation for target AC. With effects `(1,2)` in s1, AB=3 and BC=1 in the other studies, GLS is defined, but the requested extraction cannot exhaust the flow. `fit` provides the GLS matrix; `contrast('A','C')` throws a plain `RangeError` identifying residual circulation. It does not invent percentages or discard a cycle. This case has a regression test. Independent-arm fixtures used for parity support the canonical decomposition.
+**Covariance-domain limitation:** coherence and positive definiteness alone do not guarantee that the prescribed nonnegative path decomposition exists. For example, reduced AB/AC covariance `[[1,-0.9],[-0.9,1]]` in study s1, plus independent unit-variance AB and BC studies, can leave residual circulation for target AC. With effects `(1,2)` in s1, AB=3 and BC=1 in the other studies, GLS is defined, but the requested extraction cannot exhaust the flow. `fit` provides the GLS matrix; `contrast('A','C')` throws a `RangeError` with `code='CSP_RESIDUAL_CIRCULATION'`. The error now includes `projection` (estimate, SE, variance, row coefficients and signed study contributions) and `residualEdges` (study-labelled remaining flow and effects), but no direct/indirect percentages. Its message identifies the target and explains the covariance domain and next steps. It does not discard cycles. See **Review findings** for a positive-correlation example and measured domain coverage.
 
 ## Q and conditional random effects
 
-The design-specific model pools each distinct study treatment set in its own baseline coordinates. It has `pD = sum_designs(k_design-1)` parameters. Blockwise reduced GLS gives fitted network and design means, and the three residual quadratic forms give net, within-design heterogeneity, and between-design inconsistency Q. Their degrees of freedom are `rankV-(T-1)`, `rankV-pD`, and `pD-(T-1)`. Q additivity is asserted at absolute `1e-9`; integer degrees of freedom must be nonnegative and additive.
+The design-specific model pools each distinct study treatment set in its own baseline coordinates. It has `pD = sum_designs(k_design-1)` parameters. Blockwise reduced GLS gives fitted network and design means, and the three residual quadratic forms give net, within-design heterogeneity, and between-design inconsistency Q. Their degrees of freedom are `rankV-(T-1)`, `rankV-pD`, and `pD-(T-1)`. Q additivity is asserted at `1e-9 * max(1, abs(Qnet), abs(Qhet)+abs(Qinc))`; integer degrees of freedom must be nonnegative and additive. Rank is the sum of accepted study contrast dimensions. Additional rank deficiency inside a reduced block is refused, not counted as a lower-dimensional study.
 
 For common effects, p-values use a regularised incomplete gamma implementation: a power series below `x=a+1`, otherwise a continued fraction for the upper tail directly. There is no statistics-library dependency. `df=0` gives `p=null` and `status='no test available'`. Two treatments reduce to inverse-variance pooling and Cochran's Q.
 
@@ -86,11 +86,11 @@ node --test hub/shared/tests/unit/nma-contrast-projection.test.mjs
 node --check shared/nma-contrast-projection.js
 ```
 
-[`oracle.py`](oracle.py) defines invented fixture inputs and uses dense `numpy.linalg.pinv` on full singular V. [`oracle.R`](oracle.R) independently builds X and design-specific Z from CSV inputs, uses a symmetric eigen pseudo-inverse and base-R solves, and then separately calls netmeta. Neither oracle reads JS answers; R never reads NumPy answers. The JSON writer in R is base R. [`reference.json`](reference.json) contains fixture inputs, both oracle outputs, R chi-squared probabilities, netmeta results, and version metadata. Node tests use these saved references; the commands above regenerate them with live local R and Python.
+[`oracle.py`](oracle.py) defines invented fixture inputs and uses dense `numpy.linalg.pinv` on full singular V. [`oracle.R`](oracle.R) independently builds X and design-specific Z from CSV inputs, uses a symmetric eigen pseudo-inverse and base-R solves, and then separately calls netmeta. Neither oracle reads JS answers; R never reads NumPy answers. The JSON writer in R is base R. [`reference.json`](reference.json) contains fixture inputs, both oracle outputs, R chi-squared probabilities, netmeta results, and version metadata. Node tests use these saved references; the commands above regenerate them with live local R and Python. The following table records the original implementation's validation; current results and the changed numerical/performance contracts are in **Review findings**.
 
 | Check | Coverage | Tolerance / result |
 |---|---|---|
-| Node unit suite | 110 tests, zero skipped | 110 passed, 0 failed |
+| Original Node unit suite (before independent review) | 110 tests, zero skipped | 110 passed, 0 failed; current suite below |
 | Independent R and NumPy | 9 fixtures, all 137 unordered target pairs each; coefficients, estimates, variances, study contributions, Q, dfs | `1e-10`; `1e-8` allowed only for near-singular fixture |
 | Worst oracle error, ordinary fixtures | Maximum over estimates, variances, coefficients and Q | NumPy `1.12e-14`; R `2.85e-14` upper bounds |
 | Near-singular pseudo-inverse fixture | Reduced covariance eigenvalue about `1e-5` versus about 2 | NumPy `4.53e-12`; R `4.75e-12` upper bounds |
@@ -182,6 +182,107 @@ Both `netcontrib(method='shortestpath')$common` and `netcontrib(method='randomwa
 The paper's BC canonical allocation puts 2/3 on BC1 and 1/6 on each of AB2 and AC3 for this attribution comparison. Netcontrib's comparison matrix instead gives BC=4/9 and AB=AC=5/18: multi-arm information is redistributed across the triangle's comparison edges. Its study-level table recovers the same study shares in this example. In multiarm34, multiple overlapping multi-arm studies plus different route allocation also change design shares. In random15, all studies are two-arm: the differences arise from widest-bottleneck paths versus shortest paths or random-walk averaging over possible paths, demonstrating that contribution-matrix differences are not exclusively a multi-arm issue. Unique/simple routes in the star and triangle fixtures agree. No difference is forced to zero or labelled an error of netmeta.
 
 One explicit external limitation remains: on two_treatment, `netcontrib(method='shortestpath', study=TRUE)` reports `no rows to aggregate`. Retrying with `study=FALSE` yields the comparison matrix, which was compared. Its study-level contribution matrix was not verified. Randomwalk does not return a study table in these calls; its comparison matrix was checked. The independent Ruecker hat-based study/design comparison succeeds on all nine fixtures.
+
+## Review findings
+
+Independent adversarial review on 2027-01-01, using the committed branch as the baseline. No network, author repository, commit, push, UI change or portfolio-status change. All added inputs are invented numerical test fixtures, not research results. The paper was not present in the searched local locations (repository/scratch, C: Downloads/Documents, F: Downloads/Documents/E156/E156_Library/ProjectIndex). Consequently **the paper's own general-case wording was not checked**. The Proposition 2.3 scope comes from the user's summary; the algebra and counterexample below are independent derivations, not quotations or a claim about the authors' implementation.
+
+### Defects and minimal changes
+
+| Severity | Input and expected result | Observed on committed baseline | Fix / regression |
+|---|---|---|---|
+| P1 — valid inputs falsely refused | New repeated-four-arm fixture with SEs multiplied by `1e-6` or `1e6`, with and without matching outcome scaling; explicit and inferred covariance. GLS scales predictably. | 5 of 8 combinations refused at Q additivity, estimate reconstruction or variance reconstruction solely because of absolute tolerances. A mixed-scale multi-arm star also refused. | Scale-aware Q/effect checks and relative variance check. All eight scaling cases and the mixed star now pass, against independent answers. Unitless flow tolerances remain unchanged. |
+| P2 — late conditioning failure | Reduced `C=[[1,1-d],[1-d,1]]`, `d=1e-8,1e-10,1e-12`; correlated AB/AC plus independent BC. Either accurate output or an early numerical-domain refusal is required. | Positive Cholesky pivots alone passed these blocks. Failure appeared later as Q additivity, normalisation or projection-estimate errors; for some inputs `fit` had already exposed theta. | Equilibrated condition budget before exposing the fit. These cases now fail early with a conditioning message. `d=1e-4,1e-6` remain accepted and match the independent two-estimate pooling formula; `1e-14` and zero remain refused. No rank reduction or regularisation. |
+| P2 — unactionable general-covariance refusal | Coherent positive-correlation adjusted-contrast example below. Valid GLS should remain accessible; path-only shares must not omit a nonzero cycle. | Generic residual-circulation error obscured which target/edges failed and made target variance/coefficients inaccessible through `contrast`. | Retained the mathematically necessary refusal, with target, code, GLS projection and residual edges. Message says to verify covariance and use a method retaining cycle contributions, without changing justified covariance to force percentages. |
+| P3 — benchmark measured validation overhead | 50 treatments / 200 studies / every pair. Measure module work separately from exhaustive assertions. | The original 10-second wall-time assertion passed initially (7.689 s) but failed at 10.492 s and 20.305 s during review. It charged the expensive per-study/path assertions and scheduling delays to the module. | Kept all assertions; retained a 10-second budget on measured module CPU work and separately logged total wall time. Final run: 4.151 s module CPU, 13.379 s wall including validation. This is not a 10-second wall-time guarantee. |
+
+The committed code was loaded **in memory** with `git show HEAD:shared/nma-contrast-projection.js` for fail-first regression verification; the working-tree module was never reverted. Original suite: **110/110 passed**. New review tests against the committed implementation: **19 passed, 10 failed**. Patched combined suite: **139 passed, zero failed/skipped**. The ten failures cover the six scaling refusals, three late conditioning failures and missing actionable circulation diagnostics. Syntax and whitespace checks also pass. The validation timer change does not remove any numerical assertions.
+
+### Independent projection, Q and degrees of freedom
+
+[`review.py`](review.py) creates ten new networks. It constructs the full singular V, full treatment incidence D, an orthonormal sum-zero basis B from SVD, and a separate design-specific Z. It evaluates `W=pinv(V)`, `P=B*(B'D'WDB)^-1*B'D'W`, and three quadratic forms from network/design fitted values. It computes canonical direct weights directly from `-D_k' p_k`, independently of the JS flow algorithm. Full-row coefficients, estimates, variances, signed study effects and every Q/df are compared. The 80 target pairs have maximum estimate/variance/coefficient/direct-weight discrepancy `2.67e-15`; Q/df checks pass at `1e-10`. Q values below are rounded display values; tiny numerical zeros are displayed as 0.
+
+| New fixture | Coverage | Q net / het / inc | df net / het / inc |
+|---|---|---|---|
+| review_three | Unequal-variance three-arm plus BC and AC | 0.534603659 / 0 / 0.534603659 | 2 / 0 / 2 |
+| review_four | Four-arm plus AD and BD | 0.713636364 / 0 / 0.713636364 | 2 / 0 / 2 |
+| review_five | Five-arm plus BE and CD | 0.443529412 / 0 / 0.443529412 | 2 / 0 / 2 |
+| review_repeat_design | Two four-arm studies sharing a design, plus AC | 4.97386791 / 4.55417154 / 0.419696373 | 4 / 3 / 1 |
+| review_shared_pair | ABC and two AB studies | 3.9 / 2.5 / 1.4 | 2 / 1 / 1 |
+| review_multiarm_star | ABC, ADE, AFGH meeting at A | 0 / 0 / 0 | 0 / 0 / 0 |
+| review_tree | AB, BC, BD, DE and repeated BC | 0.385714286 / 0.385714286 / 0 | 1 / 1 / 0 |
+| review_inconsistent_loop | Inconsistent AB–BC–AC, repeated AC | 12.2922559 / 0.0842105263 / 12.2080454 | 2 / 1 / 1 |
+| review_re_multiarm | Five-arm, three-arm and DE, tau2=0.63 | 1.28233841 / 0 / 1.28233841 | 3 / 0 / 3 |
+| review_two | Three studies, two prototype-like treatment labels | 3.54202899 / 3.54202899 / 0 | 2 / 2 / 0 |
+
+The star has within-study pairwise triangles but no between-design inconsistency degrees of freedom. The ordinary tree correctly has `df_inc=0` despite repeated-edge heterogeneity. Random-effects Q tests remain unavailable; these are conditional GLS diagnostics. Normalisation, effect/variance reconstruction, individual study reconstruction, repeated-call determinism and deep-frozen input checks all pass on the new fixtures.
+
+### Which covariance inputs leave circulation?
+
+For ordinary independent arms, reduced `C_ij=v_baseline` off-diagonal and `C_ii=v_baseline+v_i`. This includes unequal arm variances. Adding tau2/2 to every arm gives the usual RE covariance and stays in this class. Exact pair-SE-derived covariance also stays in this class when the pair variances really are arm sums. Positive correlation alone does **not** establish membership.
+
+A small, entirely invented, positive-correlation counterexample uses reduced AB/AC effects `(0.4,1.1)` with `C=[[1,1.5],[1.5,4]]`, plus independent AB=1.3 and BC=-0.2, each with variance 1. The block is SPD, with determinant 7/4. The implied full pair variances are AB=1, AC=4, BC=2; thus it can also be specified by complete pair SEs `(1,2,sqrt(2))`. These are coherent *contrast* variances but imply independent arm variances `(1.5,-0.5,2.5)`. They are incompatible with independent raw arms, but a correlated/adjusted contrast model need not have that interpretation. Without an explicit block, the module intentionally refuses the independent-arm inference for these SEs.
+
+For target AB, independently:
+
+* `C^-1=[[16,-6],[-6,4]]/7`, network information `I=[[30,-13],[-13,11]]/7`, and `I^-1=[[11,13],[13,30]]/23`.
+* Row coefficients `(AB_adj,AC_adj,AB_other,BC_other)=(14,-2,11,2)/23`; target variance `11/23`; estimate `17.3/23`.
+* Adjusted-study balances `(A,B,C)=(12,-14,2)/23`. Direct AB weight is `12/23`, plus `11/23` from the AB-only study: already 1.
+* Remaining edges are C→B in the adjusted study and B→C in the other study, each weight `2/23`. Their cycle contribution is `(-0.7-0.2)*2/23=-1.8/23`.
+* Direct-only contribution is `19.1/23`, **not** the GLS estimate. Dropping the cycle would be wrong even though the direct weights already sum to one. A general extension needs a cycle term and its variance/covariances or a different signed decomposition; it cannot be fixed by renormalising the path weights. Such an extension is not attributed to the unavailable paper or silently introduced here.
+
+This example still circulates after tau2=0.2; tau2=1.2 makes the implied arm variances positive and the decomposition succeeds. RE preserves the arm-based guarantee when the sampling covariance is arm-based; it does not generally repair an arbitrary correlated block.
+
+Fixed-seed sweep (`260421994`): 100 invented connected six-treatment/eight-study networks per class, all 15 targets each. Three- to five-arm studies are mixed with two-arm studies. The last column counts path-identity changes after reversing treatment-label order (and mapping results back), among successfully decomposed targets.
+
+| Covariance class | Networks with circulation / 100 | Targets refusing / 1500 | Path identities changed |
+|---|---:|---:|---:|
+| Independent arms / shared baseline | 0 | 0 | 8 |
+| Exact pair-SE-derived arm covariance | 0 | 0 | 5 |
+| Independent arms plus tau2=0.47 | 0 | 0 | 4 |
+| Positive-entry correlated reduced SPD blocks | 93 | 716 | 2 |
+| General reduced SPD blocks | 98 | 1151 | 1 |
+| Equal arm variances, frequent ties | 0 | 0 | 139 |
+| SEs rounded to three decimals, explicitly reconstructed covariance | 0 | 0 | 4 |
+
+**User impact:** ordinary independent-arm NMA inputs are supported; the requested common covariance forms did not hit circulation in this sweep. Valid adjusted/correlated contrast inputs can readily hit it, including with positive covariance. The constructed stress-class rates are not estimates of prevalence in published networks or users. Rounded multi-arm SEs may separately fail the strict *implicit independent-arm* inference: the rounded sweep supplies explicit covariance and does not claim otherwise. Check contrast orientation, row order, SE diagonals and the scientific covariance model; retain a justified correlated covariance and use `error.projection` for GLS when path shares are unavailable.
+
+### Tie order and direct proportion
+
+The direct proportion is fixed **before** residual allocation: `sum_k min(max(balance_k[a],0),max(-balance_k[b],0))`. Neither residual-pair tie order nor path tie order appears in this formula. Therefore changing those orders cannot change the mathematical direct proportion. The sweep reverses lexical treatment order, exercising both pair and path ordering. Across successful paired outputs the maximum direct-weight change is `1.25e-14`, numerical noise; equal-arm tied networks show 139/1500 path-identity changes but only `3.56e-15` maximum direct-weight change. Path identity is convention-dependent; the direct proportion, estimator and study contributions are not. Repeated identical calls on all 80 new oracle targets are exactly equal.
+
+### Independent netmeta rerun and hand derivation
+
+[`review.R`](review.R) uses installed netmeta 3.6-1 (R package version `3.6.1`), reads only input CSVs, and independently reruns `netmeta` and `netsplit`. It does not call the old R oracle or read JS answers. It checks all 137 original and 80 new targets, including the conditional RE fixture at preset tau. Largest estimate/variance discrepancy is `1.01e-12`; largest discrepancy from `prop.common=Var(NMA)*sum_direct(1/se^2)` is `8.33e-12`. All **12 original direct-share differences** are reproduced, including their signs and magnitudes. [`review-definitions.json`](review-definitions.json) additionally recomputes the original fixtures' canonical balances with the new NumPy oracle; the module agrees within `1e-8`.
+
+For the supplied paper fixture's AB target, use baseline coordinates `(B-A,C-A)`. The ABC inverse covariance is `[[2,-1],[-1,2]]/3`, and the two other studies add `diag(1/2,1/2)`. Hence `I=[[7,-2],[-2,7]]/6`, `I^-1=[[14,4],[4,14]]/15`, and `u=I^-1*(1,0)=(14,4)/15`. ABC's reduced coefficients are `(8,-2)/15`; its treatment balances are `(6,-8,2)/15`. Direct allocation from ABC is therefore `min(6,8)/15=6/15`. The separate AB study contributes `7/15`; AC contributes no direct AB weight. Canonical direct proportion is **13/15**. Marginal direct AB precision is `1/2+1/2=1`, and network variance is `14/15`, so netsplit's variance ratio is **14/15**. The discrepancy follows from the definitions; it is not a sign, covariance, or coefficient bug.
+
+### Other numerical checks and limits
+
+* New R tail reference: 4,805 pchisq points, every integer df 1..600, Q from zero and tiny values through 100*df plus explicit extreme tails. Maximum absolute error `2.41e-13`; maximum relative error `5.88e-13` for reference tails at least `1e-300`. Smaller/underflow tails are checked on an absolute scale. `df=0` returns null, including Q=0 and large Q. No gamma change needed.
+* T=2, mixed SE scales `1e-6` and `1e6`, prototype treatment/study labels (`__proto__`, `constructor`, `toString`), frozen rows and nested covariance arrays pass. No mutation/prototype defect found.
+* Independent new 50-treatment/200-study network: 151 three-arm and 49 two-arm studies (502 rows), all 1,225 targets validated. Observed fitting took 18–38 ms; total fit/all-target computation **including exhaustive reconstruction assertions** ranged 12.7–23.4 s across review runs (final run 13.315 s). The original two-arm benchmark's final separately measured module CPU is 4.151 s. These are machine/load observations, not UI latency guarantees.
+* No paper-text validation, author-code parity, empirical prevalence estimate, browser/UI test, or unconditional RE inference was performed. No release certification is claimed.
+
+Reproduce offline (RSCRIPT is an already installed executable supplied by the caller):
+
+```powershell
+python -I validation/nma-contrast-projection/review.py --rscript "$env:RSCRIPT"
+node validation/nma-contrast-projection/review.mjs
+node --test hub/shared/tests/unit/nma-contrast-projection.test.mjs
+node --check shared/nma-contrast-projection.js
+git diff --check
+```
+
+`review.py` writes scratch inputs under `.codex-scratch/csp-independent-v2/`; R prints its live versions and saves CSV references. Saved `review-reference.json`, `review-definitions.json`, `review-gamma.csv` and `review-netmeta-output.csv` support offline regression testing without R. [`review-results.json`](review-results.json) records the final sweep, errors and runtime. The sweep harness exits nonzero for unexpected numerical failures and requires both R output files; it does not silently skip the comparator. Baseline/final logs and the in-memory baseline loader remain in ignored scratch. All added reference numbers are computed from explicit test inputs, never production constants.
+
+| Review item | Static versus dynamic disclosure |
+|---|---|
+| Ten fixture recipes, seven stress classes, seed | Static, invented validation inputs |
+| Independent expected estimates/coefficients/Q/df/direct weights | Generated by NumPy from full matrices |
+| netmeta and pchisq references | Generated by the installed offline R packages |
+| Precision budget, tolerances, ordering | Static numerical policy, documented above |
+| Failure counts, error maxima, timing and tables | Snapshots of executed checks; timing/load-dependent |
 
 ## Static versus dynamic disclosure
 
