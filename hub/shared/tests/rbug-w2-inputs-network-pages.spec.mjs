@@ -27,7 +27,7 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
     const base = await snap(page, name, null);
     for (const [variant, want] of Object.entries(expected)) {
       const transform = variant === 'names' ? (t) => renameTreatments(t, CFG[name].trt, SPECIAL_NAMES) : VARIANTS[variant];
-      const got = classify(base, await snap(page, name, transform));
+      const got = classify(base, await snap(page, name, transform, variant === 'names' && CFG[name].ref ? SPECIAL_NAMES[0] : null));
       expect(got.kind, `${name} / ${variant}: ${JSON.stringify(got)}`).toBe(want);
     }
   });

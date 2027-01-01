@@ -12,7 +12,7 @@ export const CFG = {
   'poth': { ta: 'data', run: 'btn-run', lab: 1 },
   'cross-network': { ta: 'src', run: 'btn-run' },
   'cross-design': { ta: 'src', run: 'btn-run', lab: 0 },
-  'multi-outcome-nma': { ta: 'src', run: 'btn-run', lab: 0, trt: [1, 2] },
+  'multi-outcome-nma': { ta: 'src', run: 'btn-run', lab: 0, trt: [1, 2], ref: 'f-ref' },
   'nma-meta-reg': { ta: 'src', run: 'btn-run', lab: 0, trt: [1, 2] },
   'component-nma': { ta: 'src', run: 'btn-run' },
   'multiplicative-nma': { ta: 'data', run: 'btn-run', trt: [0, 1] },
@@ -81,7 +81,7 @@ export const tokens = (s) => s.match(/[-\u2212]?\d+\.\d+/g) || [];
 const MSG = /not a number|ignored|expected|not computed|nothing was calculated|refused|not calculated|left out|enter a connected|need study|bad effect|blocked|non-numeric|decimal|\bline \d|\brow \d|exclud|invalid|set aside|skipp|could not|cannot|must |warning|unread|not read|check /i;
 
 // Load a page, optionally rewrite its example text, run it and return its visible text.
-export async function snap(page, name, transform, wait = 700) {
+export async function snap(page, name, transform, ref = null, wait = 700) {
   const c = CFG[name];
   await page.goto(`/${name}/index.html`, { waitUntil: 'load' });
   await page.waitForTimeout(200);
@@ -89,6 +89,8 @@ export async function snap(page, name, transform, wait = 700) {
   for (const [k, v] of Object.entries(c.sel || {})) await page.selectOption('#' + k, v);
   const base = await page.inputValue('#' + c.ta);
   if (transform) await page.fill('#' + c.ta, transform(base));
+  // The reference box names a treatment: when the treatments are renamed, name the same one.
+  if (ref) await page.fill('#' + c.ref, ref);
   if (c.run) await page.click('#' + c.run);
   await page.waitForTimeout(wait);
   return page.evaluate(() => document.body.innerText);

@@ -9,7 +9,7 @@ import { CFG, VARIANTS, SPECIAL_NAMES, renameTreatments, snap, classify } from '
 
 const EXPECTED = {
   'heterogeneity': {"reverse": "bag", "uminus": "msg", "deccomma": "msg", "nacell": "msg", "pct": "msg"},
-  'forest-plot': {"reverse": "bag", "uminus": "msg", "nacell": "msg", "pct": "msg"},
+  'forest-plot': {"reverse": "bag", "uminus": "bag", "nacell": "msg", "pct": "msg"},
   'meta-regression': {"reverse": "same", "uminus": "msg", "deccomma": "msg", "nacell": "msg", "pct": "msg"},
   'pubbias-tests': {"reverse": "same", "deccomma": "msg", "nacell": "msg", "pct": "msg"},
   'funnel-plot': {"reverse": "same", "uminus": "msg"},

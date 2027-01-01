@@ -99,19 +99,26 @@ test('dta-glmm table reader: columns are matched by header name, so TP, FP, FN, 
 // The dta-sroc paste parser, cut out of the shipped page.
 const sroc = readFileSync(new URL('../../../../dta-sroc/index.html', import.meta.url), 'utf8');
 const a0 = sroc.indexOf("const COUNT_FIELDS = ['TP', 'FP', 'FN', 'TN'];"), a1 = sroc.indexOf('return {studies: warnings.length ? [] : studies, warnings, notes};', a0);
-const parseStudies = a0 > 0 && a1 > a0 ? new Function(sroc.slice(a0, a1) + 'return {studies: warnings.length ? [] : studies, warnings, notes}; }\n return parseStudies;')() : null;
+const DtaColumns = require('../../../../shared/dta-columns.js');
+const parseStudies = a0 > 0 && a1 > a0 ? new Function('window', sroc.slice(a0, a1) + 'return {studies: warnings.length ? [] : studies, warnings, notes}; }\n return parseStudies;')({ AlmDtaColumns: DtaColumns }) : null;
 
-test('dta-sroc paste parser: a header naming the counts in another order blocks the analysis; it is never read by position', () => {
+test('dta-sroc paste parser: a header naming the counts in another order is read by name, never by position; an unknown header blocks the analysis', () => {
   assert.ok(parseStudies, 'parser found in the page');
   const body = rows.slice(0, 5).map(r => [r.label, r.tp, r.fp, r.fn, r.tn].join(', ')).join('\n');
   const ok = parseStudies('label, TP, FP, FN, TN\n' + body, 'none');
   assert.equal(ok.studies.length, 5); assert.deepEqual(ok.warnings, []);
   assert.deepEqual([ok.studies[0].tp, ok.studies[0].fp, ok.studies[0].fn, ok.studies[0].tn], [rows[0].tp, rows[0].fp, rows[0].fn, rows[0].tn]);
-  for (const head of ['study, TP, FN, FP, TN', 'study, TN, FN, FP, TP', 'study, a, b, c, d']) {
-    const r = parseStudies(head + '\n' + body, 'none');
-    assert.equal(r.studies.length, 0, head);
-    assert.match(r.warnings.join(' '), /Analysis blocked/);
+  // a heading in another order is followed by its names, and the page says so
+  for (const order of [['tp', 'fn', 'fp', 'tn'], ['tn', 'fn', 'fp', 'tp']]) {
+    const head = 'study, ' + order.join(', ').toUpperCase();
+    const r = parseStudies(head + '\n' + rows.slice(0, 5).map(x => [x.label, ...order.map(k => x[k])].join(', ')).join('\n'), 'none');
+    assert.deepEqual(r.warnings, [], head);
+    assert.deepEqual(r.studies.map(x => [x.tp, x.fp, x.fn, x.tn]), rows.slice(0, 5).map(x => [x.tp, x.fp, x.fn, x.tn]), head);
+    assert.match(r.notes.join(' '), /heading/i, head);
   }
+  const unnamed = parseStudies('study, a, b, c, d\n' + body, 'none');
+  assert.equal(unnamed.studies.length, 0);
+  assert.match(unnamed.warnings.join(' '), /Analysis blocked/);
   // unsorted and repeated labels: all rows kept in input order, the repeat is named
   const shuffled = parseStudies(PERM.slice(0, 6).map(i => [rows[i].label, rows[i].tp, rows[i].fp, rows[i].fn, rows[i].tn].join(', ')).concat('S8, 1, 2, 3, 4').join('\n'), 'none');
   assert.deepEqual(shuffled.studies.map(s => s.label), ['S8', 'S3', 'S12', 'S1', 'S6', 'S10', 'S8']);

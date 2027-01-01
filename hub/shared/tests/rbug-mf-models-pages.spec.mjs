@@ -1,6 +1,6 @@
 // Bug-bench, lane mf-models, page level: classes of fault seen in metafor, driven through the shipped pages.
-//   M37      meta-regression with a missing moderator value: the row is set aside with a visible note, the fit and the
-//            plot are redrawn for the remaining studies, nothing crashes
+//   M37      meta-regression with a missing moderator value: the analysis is blocked, the note names the line, no old
+//            result stays on screen, nothing crashes
 //   M42/M43  a setting changed after a fit never leaves the old numbers on screen as if they were current
 //   M39      prediction-interval-ma: the chosen method is the one shown
 //   M29/M30  fail-safe N: the panel says which pooling was used
@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 
 const watch = (page) => { const errors = []; page.on('pageerror', e => errors.push(String(e))); return errors; };
 
-test('M37 meta-regression: a missing moderator value sets the row aside with a note; fit and plot follow', async ({ page }) => {
+test('M37 meta-regression: a missing moderator value blocks the analysis and names the line', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/meta-regression/index.html');
   await page.locator('#btn-example').click();
@@ -21,10 +21,10 @@ test('M37 meta-regression: a missing moderator value sets the row aside with a n
     const L = lines.slice(); L[3] = 'Trial C, -0.15, 0.11,' + (blank ? ' ' + blank : '');
     await page.locator('#f-data').fill(L.join('\n'));
     await page.locator('#btn-run').click();
-    await expect(stats).toContainText(/K\s*7/i);
+    await expect(stats).not.toContainText(/K\s*[1-9]/i);
     expect(await stats.innerText()).not.toBe(full);
     await expect(page.locator('#warn-banner')).toContainText(/Line 4/);
-    await expect(page.locator('svg').first()).toBeVisible();
+    await expect(page.locator('#warn-banner')).toContainText(/Analysis blocked/);
   }
   expect(errors).toEqual([]);
 });
