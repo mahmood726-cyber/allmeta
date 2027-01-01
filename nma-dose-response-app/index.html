@@ -4157,6 +4157,8 @@
       document.getElementById('wizardOverlay').classList.add('active');
       wizardStep = 1;
       updateWizardStep();
+      // the startup guide sits above the wizard and keeps the focus while it is open
+      if (!document.getElementById('quickstart-overlay')) document.querySelector('#wizardOverlay .wizard-step.active .wizard-option')?.focus();
     }
 
     function closeWizard() {
@@ -4651,6 +4653,7 @@
       if (e.key === 'Escape') {
         closeShortcuts();
         closeWizard();
+        document.getElementById('quickstart-overlay')?.remove();
         endTutorial();
         document.getElementById('examplesPanel').classList.remove('open');
         document.getElementById('resultsPanel').classList.remove('open');
@@ -4684,6 +4687,40 @@
       if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
         e.preventDefault();
         document.getElementById('loadSample')?.click();
+      }
+    });
+
+    // Quick Start choices and worked-example cards are clickable <div>s: make them real keyboard controls.
+    document.querySelectorAll('.wizard-option, .example-card[onclick]').forEach(function(el) {
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+    });
+    // A closed drawer is parked off-screen: keep its controls out of the Tab order until it is opened.
+    ['examplesPanel', 'resultsPanel'].forEach(function(id) {
+      const drawer = document.getElementById(id);
+      if (!drawer) return;
+      const sync = function() { drawer.inert = !drawer.classList.contains('open'); };
+      sync();
+      new MutationObserver(sync).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    });
+    document.addEventListener('keydown', function(e) {
+      const el = e.target;
+      if ((e.key === 'Enter' || e.key === ' ') && el && el.matches && el.matches('.wizard-option, .example-card[onclick]')) {
+        e.preventDefault();
+        el.click();
+      }
+      // Tab stays inside whichever dialog is open (startup guide first, then the Quick Start wizard)
+      if (e.key === 'Tab') {
+        const wz = document.getElementById('wizardOverlay');
+        const modal = document.getElementById('quickstart-overlay') || (wz && wz.classList.contains('active') ? wz : null);
+        if (!modal) return;
+        const items = Array.from(modal.querySelectorAll('button, [tabindex="0"], a[href], input, select, textarea'))
+          .filter(function(n) { return n.offsetParent !== null && !n.disabled; });
+        if (!items.length) return;
+        const i = items.indexOf(document.activeElement);
+        if (i === -1) { e.preventDefault(); items[0].focus(); }
+        else if (e.shiftKey && i === 0) { e.preventDefault(); items[items.length - 1].focus(); }
+        else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
       }
     });
 
