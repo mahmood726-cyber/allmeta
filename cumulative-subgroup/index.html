@@ -262,6 +262,14 @@
             SE_RE.test(p[2])) header = i;
         break;
       }
+      // The headings are read, not just skipped: an SD or variance in the SE column, or a spread named in the estimate column, would be pooled as the numbers they are not.
+      if (header >= 0) {
+        const hp = rows[header], SDN = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, VARN = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, SEN = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
+        const why = SDN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
+          : VARN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a variance; this page needs the standard error (its square root)"
+          : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order" : "";
+        if (why) return { studies: [], warnings: ["Input refused, nothing was computed. The heading row says " + why + "."] };
+      }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
       let common = Infinity;
       {
@@ -568,7 +576,17 @@
     function chiSqCDF(x,df) { if (x<=0) return 0; return lowerIncGamma(df/2, x/2); }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // A value that rounds to zero never prints a minus sign ("-0.000" for a pooled effect of -3.6e-19). Residue below 1e-9
+    // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      var s = x.toFixed(d==null?3:d);
+      if (/^-?0(\.0*)?$/.test(s)) {
+        if (d==null && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+        return s.replace("-", "");
+      }
+      return s;
+    }
     // Axis tick numbers: a tick that niceTicks lands a rounding error below zero (e.g. -2.8e-17) prints as "0.00", never "-0.00".
     // Two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
     function tickLabel(t, i, ticks) {
@@ -1313,6 +1331,8 @@
     if (linked && Object.keys(linked).length > 0) {
       restore(linked);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',

@@ -13,10 +13,10 @@
 
 class DecisionTreeEngine {
     constructor(options = {}) {
-        this.discountRate = options.discountRate || 0;
+        this.discountRate = options.discountRate ?? 0;
         this.perspective = options.perspective || 'healthcare_payer';
         this.currency = options.currency || 'OMR';
-        this.precision = options.precision || 6;
+        this.precision = options.precision ?? 6;
         this.nodes = new Map();
         this.rootId = null;
         this.calculationCache = new Map();
@@ -85,11 +85,11 @@ class DecisionTreeEngine {
             description: options.description || '',
             parent: null,
             payoff: {
-                cost: options.cost || 0,
-                effectiveness: options.effectiveness || 0,
-                utility: options.utility || 0,
-                qaly: options.qaly || 0,
-                lys: options.lys || 0
+                cost: options.cost ?? 0,
+                effectiveness: options.effectiveness ?? 0,
+                utility: options.utility ?? 0,
+                qaly: options.qaly ?? 0,
+                lys: options.lys ?? 0
             },
             color: options.color || '#ef4444',
             position: options.position || { x: 0, y: 0 },
@@ -159,7 +159,7 @@ class DecisionTreeEngine {
 
         if (parent.type === DecisionTreeEngine.NodeType.CHANCE) {
             parent.children.push(childId);
-            parent.probabilities.push(options.probability || 0);
+            parent.probabilities.push(options.probability ?? 0);
             child.branchLabel = options.label || '';
         } else if (parent.type === DecisionTreeEngine.NodeType.DECISION) {
             parent.children.push(childId);
@@ -294,7 +294,7 @@ class DecisionTreeEngine {
     _evaluateMarkov(node, parameters) {
         // Run embedded Markov model
         const config = node.markovConfig;
-        const cycles = config.cycles || 100;
+        const cycles = config.cycles ?? 100;
         const states = config.states || [];
         const transitions = config.transitions || [];
         const rewards = config.rewards || {};
@@ -317,7 +317,10 @@ class DecisionTreeEngine {
                 // ?? (not ||): a utility of 0 (e.g. the dead state) is a value, not a missing entry
                 totalCost += cohort[s] * (stateReward.cost ?? 0) * discount;
                 totalQALY += cohort[s] * (stateReward.utility ?? 1) * discount;
-                totalLYs += cohort[s] * discount;
+                // An explicit alive flag supports living states with zero utility.
+                // Otherwise retain the reward convention that zero utility denotes death.
+                const alive = stateReward.alive ?? ((stateReward.utility ?? 1) !== 0);
+                totalLYs += cohort[s] * Number(alive) * discount;
             }
 
             // Apply transitions
@@ -339,7 +342,7 @@ class DecisionTreeEngine {
             nodeType: node.type,
             cost: totalCost,
             effectiveness: totalQALY,
-            utility: totalQALY / cycles,
+            utility: cycles > 0 ? totalQALY / cycles : 0,
             qaly: totalQALY,
             lys: totalLYs,
             probability: 1,
@@ -440,7 +443,7 @@ class DecisionTreeEngine {
                     value = strategyResults[i].qaly;
                     break;
                 case 'nmb':
-                    const wtp = parameters.wtp || 15800;
+                    const wtp = parameters.wtp ?? 15800;
                     value = strategyResults[i].qaly * wtp - strategyResults[i].cost;
                     break;
                 default:
@@ -550,7 +553,7 @@ class DecisionTreeEngine {
         } else if (node.type === DecisionTreeEngine.NodeType.CHANCE) {
             for (let i = 0; i < node.children.length; i++) {
                 const childId = node.children[i];
-                const prob = node.probabilities[i] || 0;
+                const prob = node.probabilities[i] ?? 0;
                 this._collectStrategies(
                     childId, results,
                     currentPath,
@@ -658,7 +661,7 @@ class DecisionTreeEngine {
                 incrementalCost,
                 incrementalQALY,
                 icer,
-                nmb: (parameters.wtp || 15800) * incrementalQALY - incrementalCost
+                nmb: (parameters.wtp ?? 15800) * incrementalQALY - incrementalCost
             });
         }
 
@@ -833,7 +836,7 @@ class DecisionTreeEngine {
         this.rootId = data.rootId;
         this.nodes = new Map(Object.entries(data.nodes));
         if (data.settings) {
-            this.discountRate = data.settings.discountRate || 0;
+            this.discountRate = data.settings.discountRate ?? 0;
             this.perspective = data.settings.perspective || 'healthcare_payer';
             this.currency = data.settings.currency || 'OMR';
         }

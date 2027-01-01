@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const P = require('../../../../shared/pima.js');
+const S = require('../../../../shared/proportion-beyond.js');
 const htmlURL = new URL('../../../../prediction-interval-ma/index.html', import.meta.url);
 const html = readFileSync(htmlURL, 'utf8');
 
@@ -16,10 +17,10 @@ function page(exp) {
     return elements.get(id);
   }
   for (const [id, value] of Object.entries({ 'f-data': 'pending', 'f-method': 'boot', 'f-level': '0.95',
-    'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table' })) el(id).value = value;
+    'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table', 'f-tail': 'above' })) el(id).value = value;
   el('f-exp').checked = exp;
   const context = vm.createContext({ document: { getElementById: el, addEventListener() {} }, setTimeout: fn => fn(), console });
-  context.window = context; context.alm = { analysisLifecycle: fn => fn }; context.AlmPima = P;
+  context.window = context; context.alm = { analysisLifecycle: fn => fn }; context.AlmPima = P; context.AlmProportionBeyond = S;
   vm.runInContext(readFileSync(new URL('page-kit.js', htmlURL), 'utf8'), context);
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
     if (!/src=/.test(match[1]) && match[2].includes('var EXAMPLES')) vm.runInContext(match[2], context);

@@ -143,7 +143,7 @@ test('input reading, refusals, back-transformation, R code and CSV', () => {
   assert.match(code, /metarate\(events, time, studlab = study, data = dat, sm = "IRFT", method\.ci = "Poisson"/); assert.match(code, /irscale = 1000/); assert.match(code, /"British Doctors"/);
   assert.match(M.rCall(M.parse(M.EXAMPLES.mean, 'mean').rows, { sm: 'MRAW', tau: 'DL' }), /metamean\(n, mean, sd, studlab = study, data = dat, sm = "MRAW", method\.ci = "t"/);
   const csv = M.csv(M.fit([{ label: '=x,"y"', events: 0, time: 10 }, { events: 3, time: 12 }], { sm: 'IRLN' })).split('\n');
-  assert.ok(csv[1].startsWith('study,"\'=x,""y""",0,10,'), csv[1]); assert.ok(csv[1].endsWith('0.5 added')); assert.equal(csv[0].split(',').length, csv[2].split(',').length);
+  assert.ok(csv[1].startsWith('study,"\'=x,""y""",0,10,'), csv[1]); assert.ok(csv[1].endsWith('0.5 added,events per unit of person-time'), csv[1]); assert.equal(csv[0].split(',').length, csv[2].split(',').length);
   const html = fs.readFileSync(path.join(root, 'proportion-ma/index.html'), 'utf8');
   assert.match(html, /<section id="alm-single" data-alm-noautosave/); assert.match(html, /<script src="single-arm.js"><\/script>/);
   assert.ok(html.indexOf('<script src="../shared/upper-tail.js">') < html.indexOf('<script src="single-arm.js">'));

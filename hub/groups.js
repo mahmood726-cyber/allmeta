@@ -26,10 +26,10 @@ window.HUB_GROUP_OF = {
   "screen": "appraise", "citation-dedup": "appraise", "extract": "appraise", "rct-extractor": "appraise",
   "revman-importer": "appraise", "rayyanreplacement": "appraise", "rob": "appraise", "rob2": "appraise",
   "robins-i": "appraise", "robins-e": "appraise", "quadas-2": "appraise", "rob-traffic-light": "appraise",
-  "amstar-2": "appraise", "cerqual": "appraise", "inspect-sr": "appraise", "grade-sof": "appraise",
+  "amstar-2": "appraise", "cerqual": "appraise", "inspect-sr": "appraise", "grade-sof": "appraise", "etd": "appraise", "guideline": "appraise",
   "reporting-bias": "appraise", "thematic-synthesis": "appraise",
 
-  "analyse-my-data": "pairwise", "review-dashboard": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",
+  "analyse-my-data": "pairwise", "review-dashboard": "pairwise", "review-checker": "pairwise", "assumption-sliders": "pairwise", "proportion-ma": "pairwise", "mh-peto": "pairwise", "rare-events-glmm": "pairwise",
   "beta-binomial-ma": "pairwise", "exact-rare-events": "pairwise", "rate-glmm": "pairwise",
   "prediction-interval-ma": "pairwise", "bma-tau-priors": "pairwise", "rve-meta": "pairwise",
   "forest-plot": "pairwise", "influence": "pairwise", "gosh": "pairwise", "cumulative-subgroup": "pairwise",
@@ -52,7 +52,7 @@ window.HUB_GROUP_OF = {
   "poth": "network", "transitivity": "network", "transported-nma": "network",
 
   "rmst-ma": "survival", "km-reconstructor": "survival", "registry-survival": "survival",
-  "surrogate-validation": "survival", "IPD-Meta-Pro": "survival",
+  "surrogate-validation": "survival", "new-methods": "survival", "IPD-Meta-Pro": "survival",
 
   "bayesian-ma": "bayes", "bayesian-mcmc": "bayes", "mapriors": "bayes", "reverse-bayes": "bayes",
   "tsa": "bayes", "sequential-ma": "bayes", "gsdesign": "bayes", "powerma": "bayes", "mcid": "bayes",
@@ -68,7 +68,7 @@ window.HUB_GROUP_OF = {
   "prisma-checklist": "platform", "prisma-screen": "platform", "prisma-nma": "platform", "paper": "platform",
   "workbench": "platform", "project": "platform", "review-project": "platform", "synthesis-journal": "platform",
   "webr-validator": "platform", "webr-studio": "platform", "parity": "platform", "local-install": "platform",
-  "local-ai": "platform"
+  "local-ai": "platform", "checked-against-r": "platform"
 };
 
 /* Retired standalone pages: not listed in the hub (folders stay, URLs still work). */
@@ -83,3 +83,10 @@ window.HUB_UNLISTED = [
 
 /* The page the hub puts first, above the search box. */
 window.HUB_FRONT_DOOR = "analyse-my-data";
+
+/* Common starting points shown above the catalogue (hand-picked, not a usage ranking).
+ * Order is the display order. Every tool, including these, stays in the catalogue. */
+window.HUB_STARTING_POINTS = [
+  "analyse-my-data", "review-dashboard", "forest-plot", "rob2",
+  "prisma-flow", "grade-sof", "bayesian-nma", "dta-sroc"
+];

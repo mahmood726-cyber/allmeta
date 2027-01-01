@@ -1,0 +1,34 @@
+nma-inconsistency ordinary DL false recorded
+nma-inconsistency ordinary PM false recorded
+nma-inconsistency ordinary FE false recorded
+nma-inconsistency one DL false At least 3 valid contrasts are required.
+nma-inconsistency one PM false At least 3 valid contrasts are required.
+nma-inconsistency one FE false At least 3 valid contrasts are required.
+nma-inconsistency two DL false At least 3 valid contrasts are required.
+nma-inconsistency two PM false At least 3 valid contrasts are required.
+nma-inconsistency two FE false At least 3 valid contrasts are required.
+nma-inconsistency tiny DL false recorded
+nma-inconsistency tiny PM false recorded
+nma-inconsistency tiny FE false recorded
+nma-inconsistency huge10 DL false recorded
+nma-inconsistency huge10 PM false recorded
+nma-inconsistency huge10 FE false recorded
+nma-inconsistency huge150 DL false recorded
+nma-inconsistency huge150 PM false recorded
+nma-inconsistency huge150 FE false recorded
+nma-inconsistency identical DL false recorded
+nma-inconsistency identical PM false recorded
+nma-inconsistency identical FE false recorded
+nma-inconsistency large1000 DL false recorded
+nma-inconsistency large1000 PM false recorded
+nma-inconsistency large1000 FE false recorded
+nma-inconsistency missing_effect DL false At least 3 valid contrasts are required.
+nma-inconsistency missing_effect PM false At least 3 valid contrasts are required.
+nma-inconsistency missing_effect FE false At least 3 valid contrasts are required.
+nma-inconsistency missing_variance DL false At least 3 valid contrasts are required.
+nma-inconsistency missing_variance PM false At least 3 valid contrasts are required.
+nma-inconsistency missing_variance FE false At least 3 valid contrasts are required.
+nma-inconsistency dominant DL false At least 3 valid contrasts are required.
+nma-inconsistency dominant PM false At least 3 valid contrasts are required.
+nma-inconsistency dominant FE false At least 3 valid contrasts are required.
+

@@ -1,0 +1,34 @@
+HTA ordinary DL false recorded
+HTA ordinary PM false recorded
+HTA ordinary REML false recorded
+HTA one DL false recorded
+HTA one PM false recorded
+HTA one REML false recorded
+HTA two DL false recorded
+HTA two PM false recorded
+HTA two REML false recorded
+HTA tiny DL false recorded
+HTA tiny PM false recorded
+HTA tiny REML false recorded
+HTA huge10 DL false recorded
+HTA huge10 PM false recorded
+HTA huge10 REML false recorded
+HTA huge150 DL false recorded
+HTA huge150 PM false recorded
+HTA huge150 REML false recorded
+HTA identical DL false recorded
+HTA identical PM false recorded
+HTA identical REML false recorded
+HTA large1000 DL false recorded
+HTA large1000 PM false recorded
+HTA large1000 REML false recorded
+HTA missing_effect DL false Study 2: effect must be a valid number
+HTA missing_effect PM false Study 2: effect must be a valid number
+HTA missing_effect REML false Study 2: effect must be a valid number
+HTA missing_variance DL false Study 2: se must be a positive number
+HTA missing_variance PM false Study 2: se must be a positive number
+HTA missing_variance REML false Study 2: se must be a positive number
+HTA dominant DL false recorded
+HTA dominant PM false recorded
+HTA dominant REML false recorded
+

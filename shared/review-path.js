@@ -98,6 +98,8 @@
   function les(o) { return lines(o, function (s) { return [s.label, s.est, s.se]; }); }
   function esl(o) { return lines(o, function (s) { return [s.est, s.se, s.label]; }); }
   function apart(o) { return Object.assign({}, o, { studies: o.studies.map(function (s, i) { return o.studies.slice(0, i).some(function (q) { return q.label === s.label; }) ? Object.assign({}, s, { label: s.label + " (row " + (s.row || i + 1) + ")" }) : s; }) }); } // for a page that refuses a name used twice
+  // The side publication selection is taken to favour when a page has to be told: that of the common-effect estimate.
+  function favoured(o) { return o.studies.reduce(function (t, s) { return t + s.est / (s.se * s.se); }, 0) < 0 ? "negative" : "positive"; }
   function zero(o) { return o.studies.some(function (s) { return s.zero; }); }
   function known(o) { return ["OR", "RR", "RD"].indexOf(o.measure) >= 0 ? o.measure : "OR"; }
 
@@ -128,6 +130,13 @@
         var v = !m.common && !m.own; return { set: [["#f-tau2", v ? m.est.toLowerCase() : "reml"]], say: v ? "This page is set to " + EST[m.est] + ", as you chose. It shows a Wald interval and a Hartung-Knapp interval that is never narrower than Wald" + (m.ci === "hk" ? ", so that one can be wider than yours." : ".") : "This page measures how much the studies differ, so it always uses random effects (here REML) and its pooled number can differ." };
       }, label: "Heterogeneity", group: RESULT, why: "How much the studies disagree, and which ones cause it.", when: pair,
       fill: function (o) { return { set: [["#f-grade-scale", o.scale === "log" ? "ratio" : "linear"], ["#f-data", les(o)]], run: "#btn-run", logs: true }; } },
+    "assumption-sliders": { names: "raw", model: function (m) {
+        var tail = " The clinical threshold (0.2) is only a placeholder: type your own, on the analysis scale.";
+        if (m.own) return { say: own().say + tail };
+        if (m.common) return { say: "This page does not have a common-effect model, so it uses REML and its pooled number can differ." + tail };
+        return { set: [["#method", m.est], ["#hk", { z: "0", hk: "1", floor: "2" }[m.ci]]], say: "This page is set to " + EST[m.est] + " and a " + CI[m.ci] + ", as you chose. Some cards use another reference model and say so." + tail };
+      }, label: "Assumption sliders", group: RESULT, why: "What if an assumption is wrong? Where does the conclusion tip?", when: pair,
+      fill: function (o) { return { set: [["#favor", favoured(o)], ["#data", "study,yi,sei\n" + lines(o, function (s) { return ["\"" + String(s.label).replace(/"/g, "\"\"") + "\"", s.est, s.se]; })]], run: "#load", logs: true }; } },
     "influence": { names: "quoted", model: function (m) {
         if (m.own) return own(m); var w = m.ci === "z" ? "" : " Its intervals are Wald intervals, so they can differ from yours.";
         if (m.est === "REML") return { say: "This page uses REML, as you chose." + w };
@@ -185,6 +194,12 @@
     "hsroc": { names: "raw", label: "Diagnostic accuracy: HSROC", group: OWN, why: "The hierarchical model with its curve.", when: function (o) { return o.type === "dta"; }, fill: dta },
     "rob": { label: "Risk of bias", group: FINISH, why: "Your study names are listed, ready to judge.", when: function (o) { return o.type !== "network" && o.type !== "dose-response"; },
       fill: function (o) { return { lend: ["ma-studies-v1", "MaStudies", o.studies.map(function (s) { return { label: s.label, est: isFinite(s.est) ? s.est : 0, se: isFinite(s.se) ? s.se : 1 }; })], run: "#btn-from-bus", note: "Studies already listed here keep their judgements." }; } },
+    "etd": { label: "Evidence to Decision table", group: FINISH, why: "Your pooled results become outcome rows with absolute effects per 1,000; the panel judges the rest.", when: function (o) { return pair(o) && !!o.result; },
+      fill: function (o) {
+        var all = o.id === EXAMPLE ? [o] : read().filter(function (x) { return x.id !== EXAMPLE && x.result && pair(x); });
+        var rows = all.map(function (x) { var r = { pointEstimate: x.result.est, ciLo: x.result.lo, ciHi: x.result.hi, scale: x.scale === "log" ? "ratio" : "linear", k: x.k, label: x.name }; if (LONG[x.measure] && x.measure.length < 4) r.measure = x.measure; return r; });
+        return { lend: ["ma-pooled-v1", "MaPooled", rows], run: "#btn-load-pooled", note: (all.length > 1 ? "All " + all.length + " outcomes you have run are loaded. " : "") + "Set whether each event is good or bad, and the baseline risk, before reading the per-1,000 figures." };
+      } },
     "grade-sof": { label: "GRADE summary of findings", group: FINISH, why: "Your main result goes into the table; you judge the certainty.", when: function (o) { return pair(o) && !!o.result; },
       fill: function (o) {
         var all = o.id === EXAMPLE ? [o] : read().filter(function (x) { return x.id !== EXAMPLE && x.result && pair(x); });

@@ -168,12 +168,12 @@ A_vs_C, -0.62, 0.014, obs</textarea>
     function inputsNow() {
       return JSON.stringify(inputIds.map(function (id) { return document.getElementById(id).value; }));
     }
-    function onEdit() {
+    function onEdit(ev) {
       if (ranOn === null || inputsNow() === ranOn) return;
       ranOn = null;
       window.__almLastCrossNetwork = function () { return null; };
       document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Inputs changed. Press “Run bias-corrected synthesis” for results of the current inputs.</td></tr>';
-      document.getElementById("warnings").innerHTML = "";
+      document.getElementById("warnings").innerHTML = ev && ev.target && /^bp-/.test(ev.target.id) ? "⚠ The bias options changed since the last run; the synthesis above was cleared and is not exportable until you press Run." : "";
     }
     function run() {
       ranOn = inputsNow();

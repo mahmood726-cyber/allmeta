@@ -19,7 +19,12 @@
     var method = cfg.method || "REML", knha = cfg.knha !== false && method !== "FE";
     var f = core().pool(yi, vi, { method: method, knha: knha });
     var pi = (use.length >= 3 && method !== "FE") ? core().predictionInterval({ mu: f.mu, se: f.se, tau2: f.tau2, k: use.length }) : null;
-    return { k: use.length, method: method, knha: knha, mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, pi: pi ? { lo: pi.lo, hi: pi.hi } : null };
+    /* Hartung-Knapp scaling factor q: below 1 it narrows the interval, which can be too optimistic. Because the t distribution widens it, the result is not always
+       narrower than the unadjusted interval: `narrower` says so. `low`: q below 1 after rounding to two decimals (Paule-Mandel gives q = 1 apart from rounding error).
+       lo, hi = the same interval with q held at 1 (Roever, Knapp & Friede 2015). */
+    var hk = null;
+    if (knha && use.length >= 3) { var f0 = core().pool(yi, vi, { method: method, knha: false }), ff = core().pool(yi, vi, { method: method, knha: true, knhaFloor: true }); if (f0 && f0.se > 0 && isFinite(f.se)) { var q = (f.se / f0.se) * (f.se / f0.se); hk = { q: q, low: q < 0.995, narrower: f.ciHi - f.ciLo < f0.ciHi - f0.ciLo, lo: ff.ciLo, hi: ff.ciHi, waldLo: f0.ciLo, waldHi: f0.ciHi }; } }
+    return { k: use.length, method: method, knha: knha, hk: hk, mu: f.mu, se: f.se, lo: f.ciLo, hi: f.ciHi, tau2: f.tau2, I2: f.I2, Q: f.Q, pi: pi ? { lo: pi.lo, hi: pi.hi } : null };
   }
   /* "down" / "up": the whole interval is on one side of no effect; "unclear": it contains no effect. Always on the analysis scale (null = 0). */
   function side(f) { return f.hi < 0 ? "down" : f.lo > 0 ? "up" : "unclear"; }
@@ -184,9 +189,11 @@
       else { extra.flips = l.filter(function (x) { return x.flips; }).length; text = extra.flips ? extra.flips + " of " + l.length + " omissions change the conclusion." : "No single omission changes the conclusion."; } }
     else if (id === "robonly") { var lowS = kept.filter(function (s) { return s.rob === "low"; }), h = fit(lowS, { method: cfg.method, knha: cfg.knha }); if (h) { row("Low risk of bias only (" + lowS.length + " studies)", h); } }
     else if (id === "robgroups") {
-      var gr = groupsByRob(studies, ex), fits = gr.map(function (q) { return { key: q.key, f: fit(q.studies, { method: cfg.method, knha: cfg.knha }) }; }).filter(function (q) { return q.f; });
-      if (fits.length >= 2) { var sw = 0, sm = 0; fits.forEach(function (q) { var w = 1 / (q.f.se * q.f.se); sw += w; sm += w * q.f.mu; }); var mb = sm / sw, Q = 0; fits.forEach(function (q) { Q += Math.pow(q.f.mu - mb, 2) / (q.f.se * q.f.se); row({ low: "Low risk", some: "Some concerns", high: "High risk" }[q.key] + " (" + q.f.k + " studies)", q.f); });
-        extra.Q = Q; extra.df = fits.length - 1; extra.p = chisqSf(Q, extra.df); text = "Test for subgroup differences: Q = " + Q.toFixed(2) + ", df = " + extra.df + ", " + pTxt(extra.p) + ". Exploratory; interpret with the number of analyses run in mind."; }
+      var gr = groupsByRob(studies, ex), fits = gr.map(function (q) { return { key: q.key, f: fit(q.studies, { method: cfg.method, knha: cfg.knha }), se: (fit(q.studies, { method: cfg.method, knha: false }) || {}).se }; }).filter(function (q) { return q.f; });
+      // The test weighs the groups by standard errors without Hartung-Knapp: with two studies in a group that standard error can be close to zero by chance,
+      // and a chi-square test built on it gave false alarms in about 20% of simulated reviews instead of 5%. The rows keep the interval chosen on the page.
+      if (fits.length >= 2) { var sw = 0, sm = 0; fits.forEach(function (q) { var w = 1 / (q.se * q.se); sw += w; sm += w * q.f.mu; }); var mb = sm / sw, Q = 0; fits.forEach(function (q) { Q += Math.pow(q.f.mu - mb, 2) / (q.se * q.se); row({ low: "Low risk", some: "Some concerns", high: "High risk" }[q.key] + " (" + q.f.k + " studies)", q.f); });
+        extra.Q = Q; extra.df = fits.length - 1; extra.p = chisqSf(Q, extra.df); text = "Test for subgroup differences: Q = " + Q.toFixed(2) + ", df = " + extra.df + ", " + pTxt(extra.p) + (cfg.knha !== false && cfg.method !== "FE" ? " (standard errors without the Hartung-Knapp adjustment, which is unstable in small groups)" : "") + ". Exploratory; interpret with the number of analyses run in mind."; }
     }
     else if (id === "egger") { var pts = kept.map(function (s) { return { y: s.yi, se: Math.sqrt(s.vi) }; }), e = (global.AlmEgger || (typeof require !== "undefined" ? require("./egger.js") : null)).eggerTest(pts); if (e) { extra.p = e.p; text = "Egger intercept " + e.intercept.toFixed(2) + " (SE " + e.se.toFixed(2) + "), " + pTxt(e.p) + "."; } else text = "Could not be computed (the studies are too alike in precision)."; }
     else if (id === "trimfill") {
@@ -229,6 +236,26 @@
     else b = btoa(unescape(encodeURIComponent(json)));
     return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+  /* Baseline risks the reader typed (events per 1,000), by outcome number; anything else in a link or a report is dropped. */
+  function cleanBaselines(b) {
+    var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && b[k] >= 0.1 && b[k] < 1000) out[k] = b[k]; });
+    return out;
+  }
+  /* Smallest effect that matters, as the reader typed it on the displayed scale (ratio scales: above 0, not 1; other scales: not 0), by outcome number. */
+  function cleanThresholds(b) {
+    var out = {}; if (b && typeof b === "object") Object.keys(b).forEach(function (k) { if (/^\d{1,3}$/.test(k) && typeof b[k] === "number" && isFinite(b[k]) && b[k] !== 0 && Math.abs(b[k]) < 1e6) out[k] = b[k]; }); return out;
+  }
+  function validThreshold(v, scale) { return typeof v === "number" && isFinite(v) && v !== 0 && Math.abs(v) < 1e6 && (scale !== "log" || (v > 0 && v !== 1)) && (scale !== "fisher" || Math.abs(v) < 1); }
+  /* Where the pooled interval sits against the smallest effect that matters. The band is symmetric around no effect (ratio: t and 1/t).
+     fitR is on the analysis scale, so a correlation threshold is taken to Fisher's z first. text: the band with enough decimals to show the
+     threshold as typed and to keep both ends apart from no effect. Returns null for scales with no no-effect value. */
+  function importance(fitR, thr, scale) {
+    if (nullOf(scale) === null || !fitR || !validThreshold(thr, scale)) return null;
+    var h = Math.abs(scale === "log" ? Math.log(thr) : scale === "fisher" ? Math.atanh(thr) : thr), lo = fitR.lo, hi = fitR.hi, inside = lo > -h && hi < h, beyond = hi < -h || lo > h, zero = lo <= 0 && hi >= 0;
+    var band = [back(-h, scale), back(h, scale)], nul = nullOf(scale), near = Math.min(Math.abs(band[0] - nul), Math.abs(band[1] - nul), scale === "log" ? band[0] : Infinity);
+    var typed = (/^-?\d+\.(\d+)$/.exec(String(thr)) || ["", ""])[1].length, d = Math.min(8, Math.max(2, Math.min(typed, 6), Math.ceil(-Math.log10(near)) + 1));
+    return { kind: beyond ? "beyond" : inside ? (zero ? "trivial" : "small") : "straddle", side: beyond ? (lo > h ? "above" : "below") : null, band: band, text: band.map(function (v) { return v.toFixed(d); }) };
+  }
   function decodeState(s) {
     try {
       var b = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
@@ -239,11 +266,25 @@
       var excl = {}; if (o.excludeAll && typeof o.excludeAll === "object") Object.keys(o.excludeAll).forEach(function (k) { if (/^\d{1,3}$/.test(k)) excl[k] = indices(o.excludeAll[k]); }); // studies left out, per outcome
       return { text: o.text.slice(0, 200000), method: METHODS.indexOf(o.method) >= 0 ? o.method : "REML", knha: o.knha !== false,
         outcome: Number.isInteger(o.outcome) && o.outcome >= 0 && o.outcome < 500 ? o.outcome : 0,
-        exclude: indices(o.exclude), excludeAll: excl, plan: cleanPlan(o.plan) };
+        exclude: indices(o.exclude), excludeAll: excl, baselines: cleanBaselines(o.baselines), thresholds: cleanThresholds(o.thresholds), plan: cleanPlan(o.plan) };
     } catch (e) { return null; }
   }
 
-  var api = { METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
+  /* Absolute terms for a ratio effect at an assumed baseline (control-group) risk p0 (0 to 1). measure: "OR" or "RR" only; r: {mu, lo, hi} on the log scale.
+     Returns events per 1,000 without and with treatment, the change per 1,000 with its interval, and a number needed to treat (benefit) or harm only when the interval keeps one sign. */
+  function absoluteRisk(measure, r, p0) {
+    if ((measure !== "OR" && measure !== "RR") || !r || !(p0 > 0 && p0 < 1)) return null;
+    var P1 = function (v) { var x = Math.exp(v); return measure === "OR" ? x * p0 / (1 - p0 + x * p0) : Math.min(1, x * p0); };
+    var d = function (v) { return (P1(v) - p0) * 1000; }, mu = d(r.mu), lo = d(r.lo), hi = d(r.hi), one = lo > 0 || hi < 0;
+    return { base: p0 * 1000, treated: P1(r.mu) * 1000, diff: mu, lo: lo, hi: hi, nnt: mu !== 0 ? 1000 / Math.abs(mu) : null, nntSigned: one ? (mu < 0 ? "benefit" : "harm") : null, nntLo: one ? 1000 / Math.max(Math.abs(lo), Math.abs(hi)) : null, nntHi: one ? 1000 / Math.min(Math.abs(lo), Math.abs(hi)) : null };
+  }
+  /* Median control-group risk (and range) over the studies in use; studies carry c0 when the data were 2x2 counts. */
+  function controlRisk(studies, exclude) {
+    var ex = {}; (exclude || []).forEach(function (i) { ex[i] = true; });
+    var v = studies.filter(function (x, i) { return !ex[i] && isFinite(x.c0); }).map(function (x) { return x.c0; }).sort(function (a, b) { return a - b; }); if (!v.length) return null;
+    var m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; return { median: m, min: v[0], max: v[v.length - 1], n: v.length };
+  }
+  var api = { importance: importance, validThreshold: validThreshold, cleanThresholds: cleanThresholds, absoluteRisk: absoluteRisk, controlRisk: controlRisk, cleanBaselines: cleanBaselines, METHODS: METHODS, back: back, nullOf: nullOf, fit: fit, side: side, leaveOneOut: leaveOneOut, methodSweep: methodSweep, cumulative: cumulative, checks: checks, suggest: suggest, cleanPlan: cleanPlan, PLAN_IDS: PLAN_IDS, runAnalysis: runAnalysis, chisqSf: chisqSf, planFingerprint: planFingerprint, planNotes: planNotes, settingsKey: settingsKey, multiplicity: multiplicity, KIND: KIND, specCurve: specCurve, verdict: verdict, encodeState: encodeState, decodeState: decodeState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmReviewDash = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -65,15 +65,16 @@ const bcgText = (sep, dec) => BCG.map(s => [s.label, String(s.yi).replace('.', d
 test('B5: a decimal-comma line is refused with a note, never read as other numbers', () => {
   const h = harness();
   h.run('S1, 0,25, 0,10, 5\nA, 0.1, 0.1, 1\nB, 0.2, 0.1, 2\nC, 0.3, 0.12, 3\nD, 0.25, 0.11, 4');
-  assert.equal(h.studies.length, 4, 'only the four well-formed rows are used');
-  assert.ok(!h.studies.some(s => /S1/.test(s.label)), 'the decimal-comma row is not read as a study');
+  assert.equal(h.studies.length, 0, 'nothing is analysed until the row is put right');
+  assert.match(h.warnings, /Analysis blocked/);
   assert.match(h.warnings, /Line 1/);
 });
 
 test('B5: an extra numeric column is refused, not shifted into estimate/SE/moderator', () => {
   const h = harness();
   h.run('S1, 0.3, 0.1, 5, 2020\nA, 0.1, 0.1, 1\nB, 0.2, 0.1, 2\nC, 0.3, 0.12, 3');
-  assert.equal(h.studies.length, 3);
+  assert.equal(h.studies.length, 0, 'nothing is analysed until the row is put right');
+  assert.match(h.warnings, /Analysis blocked/);
   assert.match(h.warnings, /Line 1/);
 });
 
@@ -99,7 +100,8 @@ test('B5: ";"-separated BCG with decimal commas gives the metafor PM/adhoc fit (
 test('B5 (regression guard): a malformed first row is reported, not silently dropped', () => {
   const h = harness();
   h.run('label, estimate, SE\nA, 0.1, 0.1, 1\nB, 0.2, 0.1, 2\nC, 0.3, 0.12, 3');
-  assert.equal(h.studies.length, 3);
+  assert.equal(h.studies.length, 0, 'nothing is analysed until the row is put right');
+  assert.match(h.warnings, /Analysis blocked/);
   assert.match(h.warnings, /Line 1/);
 });
 
