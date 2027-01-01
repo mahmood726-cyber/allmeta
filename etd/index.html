@@ -12,7 +12,7 @@
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#9a4a10; --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
     @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; } button:not(.sec) { color:#0b1a26; } }
     * { box-sizing:border-box; } body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
-    header { padding:2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
+    header { padding:3.2rem clamp(1rem,3vw,3rem) 1rem; background:var(--panel); border-bottom:1px solid var(--border); }
     h1 { margin:0 0 .25rem; font-size:1.5rem; } header p { margin:0; color:var(--muted); max-width:72ch; }
     main { padding:1rem clamp(1rem,3vw,3rem) 3rem; display:grid; gap:1.25rem; }
     section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; min-width:0; }
@@ -62,7 +62,7 @@
 
   <section aria-labelledby="h-abs"><h2 id="h-abs">3. Absolute effects per 1,000</h2>
     <p class="hint">Computed from the ratio and a baseline risk by the usual GRADE formulas: RR times risk; OR through the odds; HR as 1 minus (1 minus risk) to the power HR. Say whether the event is good or bad (death is bad), so that fewer events is read the right way round. Write decimals with a point.</p>
-    <div class="wrap"><table id="t-out"><thead><tr><th>Outcome</th><th>Event is</th><th>Ratio</th><th>Effect</th><th>CI low</th><th>CI high</th><th>Baseline per 1,000</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="wrap"><table id="t-out"><thead><tr><th>Outcome</th><th>Event is</th><th>Ratio</th><th>Effect</th><th>CI low</th><th>CI high</th><th>Baseline per 1,000</th><th>Importance (1 to 9)</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
     <div class="row noprint"><button id="btn-addout" type="button" class="sec">Add outcome</button></div>
   </section>
 
@@ -78,6 +78,26 @@
       <label>Import a member&#39;s votes<input id="v-import" type="file" accept="application/json,.json"></label></div>
     <div id="v-sheet" hidden class="wrap"><table id="t-vs"><thead><tr><th>Criterion</th><th>My vote</th></tr></thead><tbody></tbody></table></div>
     <p id="v-members" class="hint" role="status"></p>
+  </section>
+
+  <section aria-labelledby="h-ad"><h2 id="h-ad">Where the recommendation comes from</h2>
+    <p class="hint">For a recommendation taken or changed from another guideline (adopt, adapt or new). Use your own words for the source recommendation; do not paste another guideline&#39;s text.</p>
+    <label>Route<select id="ad-mode"></select></label>
+    <label>Source guideline (who, year, which recommendation)<input id="ad-source" type="text" maxlength="2000"></label>
+    <label>Source recommendation, paraphrased by the panel<textarea id="ad-sourceRec" maxlength="2000"></textarea></label>
+    <fieldset><legend>What differs from the source</legend><div id="ad-items"></div></fieldset>
+    <label>What was changed<textarea id="ad-changes" maxlength="2000"></textarea></label>
+    <label>Why<textarea id="ad-reasons" maxlength="2000"></textarea></label>
+  </section>
+
+  <section aria-labelledby="h-ref"><h2 id="h-ref">References</h2>
+    <p class="hint">One reference per line. Cite as [R1], [R2] in the evidence, considerations or recommendation text; the checks flag a citation with no entry and an entry never cited.</p>
+    <label>Add references<textarea id="in-refs" rows="3"></textarea></label><div class="row noprint"><button id="btn-refs" type="button" class="sec">Add to list</button></div>
+    <div class="wrap"><table id="t-refs"><thead><tr><th>No.</th><th>Reference</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-pl"><h2 id="h-pl">In plain words</h2>
+    <p class="hint">Generated from the absolute effects above, for readers who do not read tables. It shows only outcomes whose numbers can be computed.</p><ul id="plain"></ul>
   </section>
 
   <section aria-labelledby="h-chk"><h2 id="h-chk">Checks against published methods</h2>
