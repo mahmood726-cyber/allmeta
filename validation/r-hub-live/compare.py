@@ -32,7 +32,7 @@ for case in sorted(set(page) | set(ref)):
         if num(pv) and num(rv):
             t_abs, t_rel = a.tol, a.rel
             for pat, (ta, tr) in tols.items():
-                if re.search(pat, k): t_abs, t_rel = ta, tr; break
+                if re.search(pat, k) or re.search(pat, tag): t_abs, t_rel = ta, tr; break
             if (k + '__tol') in r: t_abs, t_rel = r[k + '__tol'], 0.0
             d = abs(pv - rv); ok = d <= t_abs or d <= t_rel * max(1.0, abs(rv))
             if ok: maxd = max(maxd, d)

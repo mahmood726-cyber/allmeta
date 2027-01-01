@@ -18,7 +18,10 @@ const C = require('./cases.json');
       let ob;
       try { ob = (await run({ studies: C.studies, alpha: C.alpha, power: C.power, delta: C.delta, model: 'FE', D: 1, tGrid: t, spendingConvention: conv })).ob; }
       catch (e) { res['bound|' + conv + '|' + g] = { refused: true }; continue; }
-      const o = {}; ob.forEach((b, i) => { o['b_' + i] = b; }); res['bound|' + conv + '|' + g] = o;
+      const o = {}; ob.forEach((b, i) => { o['b_' + i] = b; });
+      if (g === 'g6_over1') { console.error('NO R COUNTERPART (gsBound/ldBounds refuse t>1): page ' + conv + ' ' + g + ' = ' + JSON.stringify(o)); continue; }
+      res['bound|' + conv + '|' + g] = o;
+      res['bound|' + conv + '_ldbounds|' + g] = o;   // same page numbers, judged against ldbounds (t > 1 is refused by ldBounds)
     }
     return res;
   });

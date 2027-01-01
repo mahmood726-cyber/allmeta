@@ -29,9 +29,19 @@ for (g in names(C$grids)) {
   gb <- tryCatch(gsBound(I = t, trueneg = inc, falsepos = inc, tol = 1e-10, r = 80), error = function(e) NULL)
   lb <- tryCatch(ldBounds(t = ts, t2 = t, iuse = 5, asf = function(x, ...) asf_tot(x), sides = 2), error = function(e) NULL)
   lp <- tryCatch(ldBounds(t = ts, t2 = t, iuse = 1, alpha = alpha, sides = 2), error = function(e) NULL)
+  # per-side convention: each side spends the one-sided Lan-DeMets O'Brien-Fleming function at level alpha / 2
+  asf_side <- function(x) 2 - 2 * pnorm(qnorm(1 - alpha / 4) / sqrt(x))
+  inc_s <- diff(c(0, asf_side(ts)))
+  gp <- tryCatch(gsBound(I = t, trueneg = inc_s, falsepos = inc_s, tol = 1e-10, r = 80), error = function(e) NULL)
+  if (!is.null(gp) && !is.null(lp)) cat(sprintf("grid %s: ldbounds per-side vs gsBound per-side max |diff| = %.2e (ldbounds' own integration error)\n", g, max(abs(lp$upper.bounds - gp$b))), file = stderr())
+  if (!is.null(gb) && !is.null(lb)) cat(sprintf("grid %s: ldbounds total vs gsBound total max |diff| = %.2e\n", g, max(abs(lb$upper.bounds - gb$b))), file = stderr())
   put <- function(nm, v) { if (is.null(v)) list(refused = TRUE) else setNames(as.list(v), paste0("b_", seq_along(v) - 1)) }
+  if (g == "g6_over1") next
   out[[paste0("bound|total|", g)]] <- put("gs", if (is.null(gb)) NULL else gb$b)
-  out[[paste0("bound|total_ldbounds|", g)]] <- put("ld", if (is.null(lb)) NULL else lb$upper.bounds)
-  out[[paste0("bound|per-side|", g)]] <- put("lp", if (is.null(lp)) NULL else lp$upper.bounds)
+  out[[paste0("bound|per-side|", g)]] <- put("gp", if (is.null(gp)) NULL else gp$b)
+  if (g != "g6_over1") {
+    out[[paste0("bound|total_ldbounds|", g)]] <- put("ld", if (is.null(lb)) NULL else lb$upper.bounds)
+    out[[paste0("bound|per-side_ldbounds|", g)]] <- put("lp", if (is.null(lp)) NULL else lp$upper.bounds)
+  }
 }
 cat(toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))
