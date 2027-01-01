@@ -3922,8 +3922,9 @@ function estimateTau2_ProfileLikelihood(e, t, n = null, a = 200) {
       r = sum(e.map((e, t) => a[t] * Math.pow(e - i, 2)));
     return -.5 * (sum(t.map(e => Math.log(e + n))) + Math.log(s) + r)
   }
+  // search range and stopping rule in the data's own units (a fixed 5 and 1e-13 depended on the unit of the outcome)
   const i = n || estimateTau2_DL(e, t).tau2,
-    r = Math.max(10 * i, 5);
+    r = Math.max(10 * i, 5 * sum(t) / t.length);
   let o = 0,
     l = s(0);
   for (let e = 1; e <= 50; e++) {
@@ -3934,7 +3935,7 @@ function estimateTau2_ProfileLikelihood(e, t, n = null, a = 200) {
   let d = Math.max(0, o - r / 50),
     c = o + r / 50;
   const u = (1 + Math.sqrt(5)) / 2;
-  for (let e = 0; e < a && !(c - d < 1e-13); e++) {
+  for (let e = 0; e < a && !(c - d < 1e-13 * c); e++) {
     const e = c - (c - d) / u,
       t = d + (c - d) / u;
     s(e) > s(t) ? c = t : d = e
@@ -3948,64 +3949,33 @@ function estimateTau2_ProfileLikelihood(e, t, n = null, a = 200) {
   }
 }
 
-function estimateTau2_PM(e, t, n = 100, a = 1e-8) {
-  const s = e.length;
-  let i = estimateTau2_DL(e, t).tau2;
-  const r = t.map(e => 1 / e),
-    o = sum(r),
-    l = sum(e.map((e, t) => r[t] * e)) / o;
-  // Q_of_tau2 helper - computes Q statistic for given tau2
-  const Q_of_tau2 = (tau2) => {
-    const w = t.map(v => 1 / (v + tau2));
-    const W = sum(w);
-    const theta_w = sum(e.map((yi, idx) => w[idx] * yi)) / W;
-    return sum(e.map((yi, idx) => w[idx] * Math.pow(yi - theta_w, 2)));
+// Scale-free root search shared by PM and PMM: the tau2 at which the generalised Q (weights 1/(v + tau2)) equals `target`.
+// Q falls steadily as tau2 grows, so bisection cannot miss. Nothing here is measured in the units of the outcome: the
+// bracket starts from the data's own variances and the stopping rule is relative (the earlier absolute 1e-8 and the
+// fixed bracket of 100 gave tau2 wrong by any factor for precise studies or small units).
+function tau2GeneralisedQRoot(e, t, target) {
+  const q = (tau2) => {
+    const w = t.map(v => 1 / (v + tau2)), W = sum(w), m = sum(e.map((y, i) => w[i] * y)) / W;
+    return sum(e.map((y, i) => w[i] * Math.pow(y - m, 2)));
   };
-  if (Q_of_tau2(0) <= s - 1) return {
-    tau2: 0,
-    converged: !0,
-    iterations: 0,
-    method: "PM"
-  };
-  for (let n = 0; n < 20; n++) {
-    const r = t.map(e => 1 / (e + i)),
-      o = sum(r),
-      l = sum(e.map((e, t) => r[t] * e)) / o,
-      d = sum(e.map((e, t) => r[t] * Math.pow(e - l, 2)));
-    if (Math.abs(d - (s - 1)) < a) return {
-      tau2: i,
-      converged: !0,
-      iterations: n + 1,
-      method: "PM"
-    };
-    const c = /* dl-scale:3652b4b9a9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(r, o);
-    i = Math.max(0, i + ((r).length < 2 || !(c > 0) ? 0 : (d - (s - 1)) / c))
+  if (!(q(0) > target)) return { tau2: 0, converged: !0, iterations: 0 };
+  let lo = 0, hi = Math.max(...t), n = 0;
+  for (; q(hi) > target && n < 2000; n++) lo = hi, hi *= 2;
+  if (q(hi) > target) return { tau2: hi, converged: !1, iterations: n };
+  for (let k = 0; k < 200 && hi - lo > 1e-15 * hi; k++, n++) {
+    const mid = lo + (hi - lo) / 2;
+    if (mid <= lo || mid >= hi) break;
+    q(mid) > target ? lo = mid : hi = mid;
   }
-  let d = 0;
-  const c = e.map(e => Math.pow(e - l, 2)),
-    u = 10 * Math.max(...c);
-  let p = Math.max(10 * i, u, 100),
-    m = 0;
-  for (; Q_of_tau2(p) > s - 1 && p < 1e6 && m++ < 30;) p *= 2;
-  for (let e = 0; e < 100; e++) {
-    const t = (d + p) / 2,
-      n = Q_of_tau2(t);
-    if (Math.abs(n - (s - 1)) < a || p - d < a) return {
-      tau2: t,
-      converged: !0,
-      iterations: e + 21,
-      method: "PM"
-    };
-    n > s - 1 ? d = t : p = t
-  }
-  return {
-    tau2: (d + p) / 2,
-    converged: !1,
-    iterations: 121,
-    method: "PM",
-    warning: "Bisection did not fully converge"
-  }
+  return { tau2: lo + (hi - lo) / 2, converged: !0, iterations: n };
 }
+
+function estimateTau2_PM(e, t, n = 100, a = 1e-8) {
+  const r = tau2GeneralisedQRoot(e, t, e.length - 1);
+  return r.converged ? { tau2: r.tau2, converged: !0, iterations: r.iterations, method: "PM" }
+    : { tau2: r.tau2, converged: !1, iterations: r.iterations, method: "PM", warning: "Bisection did not fully converge" };
+}
+
 
 function estimateTau2_PMM(e, t, n = 100, a = 1e-8) {
   const s = e.length;
@@ -4016,88 +3986,52 @@ function estimateTau2_PMM(e, t, n = 100, a = 1e-8) {
     method: "PMM"
   };
   const i = s - 1,
-    r = qchisq(.5, i),
-    o = isFinite(r) && r >= 0 ? r : i,
-    l = (e, t, n) => {
-      const a = t.map(e => 1 / (e + n)),
-        s = sum(a),
-        i = sum(e.map((e, t) => a[t] * e)) / s;
-      return sum(e.map((e, t) => a[t] * Math.pow(e - i, 2)))
-    };
-  if (l(e, t, 0) <= o) return {
-    tau2: 0,
-    converged: !0,
-    iterations: 0,
-    method: "PMM"
+    r0 = qchisq(.5, i),
+    o = isFinite(r0) && r0 >= 0 ? r0 : i,
+    r = tau2GeneralisedQRoot(e, t, o);
+  return r.converged ? { tau2: r.tau2, converged: !0, iterations: r.iterations, method: "PMM" }
+    : { tau2: r.tau2, converged: !1, iterations: r.iterations, method: "PMM", warning: "Median-unbiased PM did not fully converge" };
+}
+
+
+// Maximum likelihood, scale-free. The log-likelihood (mean profiled out) is scanned on a logarithmic grid that runs
+// from far below the smallest sampling variance to far above the spread of the effects, so a second peak is not
+// missed and no starting value or step size is in the units of the outcome; the best grid cell is then refined by
+// bisection on the score. (The earlier Fisher scoring stopped at an absolute change of 1e-8 and started from 0.01.)
+function tau2MaximumLikelihood(e, t) {
+  const k = e.length;
+  const at = (tau2) => {
+    const w = t.map(v => 1 / (v + tau2)), W = sum(w), m = sum(e.map((y, i) => w[i] * y)) / W;
+    let ll = 0, sc = 0;
+    for (let i = 0; i < k; i++) { const d2 = Math.pow(e[i] - m, 2); ll += -0.5 * (Math.log(t[i] + tau2) + d2 * w[i]); sc += -0.5 * w[i] + 0.5 * w[i] * w[i] * d2; }
+    return { ll: ll, score: sc };
   };
-  let d = estimateTau2_PM(e, t).tau2;
-  for (let n = 0; n < 20; n++) {
-    const s = t.map(e => 1 / (e + d)),
-      i = sum(s),
-      r = sum(s.map(e => e * e)) / i,
-      c = l(e, t, d),
-      u = i - r,
-      p = Math.max(0, d + (c - o) / u);
-    if (Math.abs(c - o) < a || Math.abs(p - d) < a) return {
-      tau2: p,
-      converged: !0,
-      iterations: n + 1,
-      method: "PMM"
-    };
-    d = p
-  }
-  let c = 0,
-    u = Math.max(10 * d, 1),
-    p = 0;
-  for (; l(e, t, u) > o && u < 1e6 && p++ < 30;) u *= 2;
-  for (let n = 0; n < 100; n++) {
-    const s = (c + u) / 2,
-      i = l(e, t, s);
-    if (Math.abs(i - o) < a || u - c < a) return {
-      tau2: s,
-      converged: !0,
-      iterations: n + 21,
-      method: "PMM"
-    };
-    i > o ? c = s : u = s
-  }
-  return {
-    tau2: (c + u) / 2,
-    converged: !1,
-    iterations: 121,
-    method: "PMM",
-    warning: "Median-unbiased PM did not fully converge"
-  }
+  if (k < 2) return { tau2: 0, converged: !0, iterations: 0, logLik: at(0).ll };
+  const vmin = Math.min(...t), vmax = Math.max(...t), ybar = sum(e) / k, spread = sum(e.map(y => Math.pow(y - ybar, 2)));
+  const lo = vmin * 1e-10, hi = Math.max(vmax, spread) * 1e4, G = 600, grid = [0];
+  for (let g = 0; g <= G; g++) grid.push(lo * Math.pow(hi / lo, g / G));
+  const vals = grid.map(at);
+  let b = 0;
+  for (let g = 1; g < grid.length; g++) if (vals[g].ll > vals[b].ll) b = g;
+  let n = grid.length, best = { tau2: grid[b], ll: vals[b].ll };
+  const refine = (a, c) => {   // score is positive at a and not positive at c: a maximum lies between
+    let x = a, z = c;
+    for (let it = 0; it < 200 && z - x > 1e-15 * z; it++, n++) { const mid = x + (z - x) / 2; if (mid <= x || mid >= z) break; at(mid).score > 0 ? x = mid : z = mid; }
+    const r = x + (z - x) / 2, f = at(r);
+    if (f.ll > best.ll) best = { tau2: r, ll: f.ll };
+  };
+  if (b > 0 && vals[b - 1].score > 0 && !(vals[b].score > 0)) refine(grid[b - 1], grid[b]);
+  if (b < grid.length - 1 && vals[b].score > 0 && !(vals[b + 1].score > 0)) refine(grid[b], grid[b + 1]);
+  if (b === 0 && vals[0].score > 0) refine(0, grid[1]);
+  if (!(vals[0].score > 0) && vals[0].ll >= best.ll) best = { tau2: 0, ll: vals[0].ll };
+  return { tau2: best.tau2, converged: b < grid.length - 1, iterations: n, logLik: best.ll };
 }
 
 function estimateTau2_ML(e, t, n = 100, a = 1e-8) {
-  e.length;
-  let s = estimateTau2_DL(e, t).tau2;
-  s < 1e-10 && (s = .01);
-  for (let i = 0; i < n; i++) {
-    const n = t.map(e => 1 / (e + s)),
-      r = sum(n),
-      o = sum(e.map((e, t) => n[t] * e)) / r,
-      l = n.map(e => e * e),
-      d = e.map((e, t) => Math.pow(e - o, 2)),
-      c = -.5 * sum(n) + .5 * sum(n.map((e, t) => e * e * d[t])),
-      u = .5 * sum(l),
-      p = Math.max(0, s + c / u);
-    if (Math.abs(p - s) < a) return {
-      tau2: p,
-      converged: !0,
-      iterations: i + 1,
-      method: "ML"
-    };
-    s = p
-  }
-  return {
-    tau2: s,
-    converged: !1,
-    iterations: n,
-    method: "ML"
-  }
+  const r = tau2MaximumLikelihood(e, t);
+  return { tau2: r.tau2, converged: r.converged, iterations: r.iterations, method: "ML" };
 }
+
 
 function estimateTau2_HS(e, t) {
   // Hunter-Schmidt estimator (matches metafor method="HS")
@@ -4485,10 +4419,12 @@ function estimateTau2_GENQM(e, t) {
     converged: !0,
     note: "GENQM root below tau2.min; clamped to 0."
   };
-  let p = Math.max(1, 10 * Math.pow(medianAbsoluteDeviation(e), 2), 2 * estimateTau2_GENQ(e, t).tau2 + .1),
+  // bracket and stopping rule in the data's own units (the fixed 1, .1, 1e6 and 1e-12 made the result depend on the unit of the outcome)
+  const unitV = sum(t) / t.length;
+  let p = Math.max(unitV, 10 * Math.pow(medianAbsoluteDeviation(e), 2), 2 * estimateTau2_GENQ(e, t).tau2 + .1 * unitV),
     m = d(p),
     h = 0;
-  for (; isFinite(m) && m > .5 && p < 1e6 && h < 20;) p *= 2, m = d(p), h++;
+  for (; isFinite(m) && m > .5 && h < 200;) p *= 2, m = d(p), h++;
   if (!isFinite(m) || m > .5) return {
     tau2: estimateTau2_GENQ(e, t).tau2,
     Q: l,
@@ -4502,7 +4438,7 @@ function estimateTau2_GENQM(e, t) {
   for (let e = 0; e < 100; e++) {
     const t = .5 * (v + g),
       n = d(t);
-    if (f = t, !isFinite(n) || Math.abs(n - .5) < 1e-13 || Math.abs(g - v) < 1e-12) break;
+    if (f = t, !isFinite(n) || Math.abs(n - .5) < 1e-13 || Math.abs(g - v) < 1e-13 * g) break;
     n > .5 ? v = t : g = t
   }
   return {
@@ -4562,31 +4498,11 @@ function estimateTau2_BMM(e, t) {
     tau2: 0,
     method: "BMM"
   };
-  let a = estimateTau2_DL(e, t).tau2;
-  for (let s = 0; s < 100; s++) {
-    const i = t.map(e => 1 / (e + a)),
-      r = sum(i),
-      o = sum(e.map((e, t) => i[t] * e)) / r,
-      l = -0.5 * sum(e.map((e, n) => Math.log(t[n] + a) + Math.pow(e - o, 2) / (t[n] + a))),
-      d = -0.5 * sum(e.map((e, n) => 1 / (t[n] + a) - Math.pow(e - o, 2) / Math.pow(t[n] + a, 2))),
-      c = 0.5 * sum(t.map(e => 1 / Math.pow(e + a, 2))),
-      u = Math.max(0, a + d / c);
-    if (Math.abs(u - a) < 1e-8) return {
-      tau2: u,
-      converged: !0,
-      iterations: s + 1,
-      logLik: l,
-      method: "BMM"
-    };
-    a = u
-  }
-  return {
-    tau2: a,
-    converged: !1,
-    iterations: 100,
-    method: "BMM"
-  }
+  const r = tau2MaximumLikelihood(e, t);
+  return r.converged ? { tau2: r.tau2, converged: !0, iterations: r.iterations, logLik: r.logLik, method: "BMM" }
+    : { tau2: r.tau2, converged: !1, iterations: r.iterations, method: "BMM" };
 }
+
 
 function estimateTau2_QG(e, t) {
   const n = e.length;
@@ -20021,10 +19937,23 @@ function calculateInfluenceDiagnostics(e, t, n) {
     r = i.reduce((e, t) => e + t, 0),
     o = i.reduce((t, n, a) => t + n * e[a], 0) / r,
     l = 1 / r;
-  i.reduce((t, n, a) => t + n * Math.pow(e[a] - o, 2), 0);
+  // Case-deletion diagnostics as metafor influence() defines them for a random-effects model: the model is
+  // REFITTED without study d, tau2 included (with the estimator chosen on the page), and
+  //   studentized residual = (y_d - theta(-d)) / sqrt(v_d + tau2(-d) + Var(theta(-d)))
+  //   Cook's distance      = (theta - theta(-d))^2 / Var(theta)
+  //   DFBETAS              = (theta - theta(-d)) / sqrt(1 / sum_j 1/(v_j + tau2(-d)))      (all k studies)
+  //   DFFITS               = (theta - theta(-d)) / sqrt(hat_d (v_d + tau2(-d)))
+  //   covariance ratio     = Var(theta(-d)) / Var(theta)
+  // They were computed with the full-data tau2 held fixed, the studentized residual as (y_d - theta) /
+  // sqrt(v_d + tau2 - Var(theta(-d))) (0 whenever that was negative, so a dominant study could never be an
+  // outlier) and DFFITS from the internally standardized residual, which are not the quantities the cut-offs
+  // shown beside them (and metafor) refer to. Same repair as in Truthcert1.
+  const pwInfMethod = "undefined" != typeof AppState && AppState.settings && AppState.settings.tau2Method || "REML";
   for (let d = 0; d < a; d++) {
     const c = e.filter((e, t) => t !== d),
-      u = t.filter((e, t) => t !== d).map(e => 1 / (e + n)),
+      pwVd = t.filter((e, t) => t !== d),
+      pwT = c.length < 2 ? 0 : (() => { const r = estimateTau2(c, pwVd, pwInfMethod).tau2; return isFinite(r) && r > 0 ? r : 0 })(),
+      u = pwVd.map(e => 1 / (e + pwT)),
       p = u.reduce((e, t) => e + t, 0),
       m = u.reduce((e, t, n) => e + t * c[n], 0) / p,
       h = 1 / p,
@@ -20032,11 +19961,10 @@ function calculateInfluenceDiagnostics(e, t, n) {
       g = e[d] - o,
       f = t[d] + n - l,
       _ = f > 0 ? g / Math.sqrt(f) : 0,
-      y = t[d] + n - h,
-      b = y > 0 ? g / Math.sqrt(y) : 0,
+      b = (e[d] - m) / Math.sqrt(t[d] + pwT + h),
       x = Math.pow(o - m, 2) / l,
-      w = (o - m) / Math.sqrt(h),
-      M = _ * Math.sqrt(v / (1 - v)),
+      w = (o - m) * Math.sqrt(t.reduce((e, t) => e + 1 / (t + pwT), 0)),
+      M = (o - m) / Math.sqrt(v * (t[d] + pwT)),
       S = h / l,
       E = i[d] * Math.pow(g, 2),
       A = i[d] / r * 100;
@@ -20054,6 +19982,7 @@ function calculateInfluenceDiagnostics(e, t, n) {
       cov_ratio: S,
       Q_contrib: E,
       theta_loo: m,
+      tau2_loo: pwT,
       is_outlier: Math.abs(b) > 2.5,
       is_influential: x > 4 / a || Math.abs(w) > 2 / Math.sqrt(a)
     })
