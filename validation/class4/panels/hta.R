@@ -21,4 +21,19 @@ for (d in inp$datasets) {
     P("wRE1", if (!is.null(f)) weights(f)[1])
   }
 }
+for (d in inp$datasets) {
+  y <- num(d$y); se <- num(d$se); k <- length(y)
+  fit <- try_(rma(y, sei = se, method = "DL"))
+  g <- paste(d$id, "egger", sep = "|")
+  eg <- if (is.null(fit)) NULL else try_(regtest(fit, model = "lm"))
+  put(paste(g, "intercept", sep = "|"), if (is.null(eg)) NULL else eg$fskew); put(paste(g, "t", sep = "|"), if (is.null(eg)) NULL else eg$zval); put(paste(g, "p", sep = "|"), if (is.null(eg)) NULL else eg$pval)
+  bg <- if (is.null(fit)) NULL else try_(ranktest(fit)); h <- paste(d$id, "begg", sep = "|")
+  put(paste(h, "tau", sep = "|"), if (is.null(bg)) NULL else bg$tau); put(paste(h, "p", sep = "|"), if (is.null(bg)) NULL else bg$pval)
+  fe <- try_(rma(y, sei = se, method = "FE"))
+  for (est in c("L0", "R0")) for (side in c("left", "right")) {
+    c_ <- paste(d$id, "tf", est, side, sep = "|")
+    tf <- if (is.null(fe) || k < 3) NULL else try_(trimfill(fe, side = side, estimator = est, verbose = FALSE))
+    put(paste(c_, "k0", sep = "|"), if (is.null(tf)) NULL else tf$k0); put(paste(c_, "effect", sep = "|"), if (is.null(tf)) NULL else as.numeric(tf$beta)); put(paste(c_, "se", sep = "|"), if (is.null(tf)) NULL else tf$se)
+  }
+}
 save()

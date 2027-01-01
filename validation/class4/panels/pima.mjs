@@ -10,6 +10,11 @@ for (const d of inp.datasets) for (const alpha of inp.alphas) {
     for (const f of ['muhat', 'tau2h', 'lpi', 'upi', 'lci', 'uci']) { if ((m === 'PL' || m === 'BC') && (f === 'lpi' || f === 'upi')) continue; put(`${g}|${f}`, r ? r[f] : null); }
   }
 }
+for (const d of inp.datasets) for (const alpha of inp.alphas) {
+  const g = `${d.id}|${alpha}|PLexact`; let r = null;
+  try { r = P.cima(d.y, d.se, { method: 'PL', alpha, tight: true }); } catch (e) { r = null; }
+  for (const f of ['muhat', 'tau2h', 'lci', 'uci']) put(`${g}|${f}`, r ? r[f] : null);
+}
 // bootstrap: same compiled-sampler call as validate/pimeta-bootstrap-native.R
 inp.datasets.forEach((d, i) => {
   if (d.y.length > 12) return;

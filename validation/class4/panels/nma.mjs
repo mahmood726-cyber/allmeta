@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { put, save } from '../lib.mjs';
 const { harness, engine } = await import(pathToFileURL(resolve('nma-inconsistency/tests/numerics-harness.mjs')).href);
-const oracle = JSON.parse(readFileSync(process.argv[2].replace(/\.json$/, '.oracle.json'), 'utf8'));
+const oracle = JSON.parse(readFileSync(process.argv[4].replace(/\.json$/, '.oracle.json'), 'utf8'));
 const h = harness(), E = engine(h.c);
 for (const ds of oracle.datasets) for (const model of ['FE', 'DL', 'PM']) {
   const g = `${ds.name}|${model}`;

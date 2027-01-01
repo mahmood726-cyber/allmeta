@@ -1,0 +1,2 @@
+{"\\|2stage\\|(reml|ml)\\|": 1e-3,
+ "\\|(wald|waldNonlin|pred[0-9]+|predse[0-9]+)$": 1e-5}

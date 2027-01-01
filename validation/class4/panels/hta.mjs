@@ -18,4 +18,16 @@ for (const d of inp.datasets) {
     put(`${g}|wRE1`, r && r.weights.random[0]);
   }
 }
+// publication-bias tools: Egger (metafor::regtest, model = "lm"), Begg (metafor::ranktest), trim-and-fill on the fixed-effect fit (metafor::trimfill)
+for (const d of inp.datasets) {
+  const studies = d.y.map((y, i) => ({ effect: y, se: d.se[i] })), M = new MetaAnalysisMethods({ autoHKSJ: false });
+  const e = M.eggerTest(studies), g = `${d.id}|egger`;
+  put(`${g}|intercept`, e.error ? null : e.intercept); put(`${g}|t`, e.error ? null : e.t); put(`${g}|p`, e.error ? null : e.pValue);
+  const b = M.beggTest(studies), h = `${d.id}|begg`;
+  put(`${h}|tau`, b.error ? null : b.tau); put(`${h}|p`, b.error ? null : b.pValue);
+  for (const est of ['L0', 'R0']) for (const side of ['left', 'right']) {
+    const t = M.trimAndFill(studies, side, { estimator: est }), c = `${d.id}|tf|${est}|${side}`;
+    put(`${c}|k0`, t.error ? null : t.nMissing); put(`${c}|effect`, t.error ? null : t.adjusted.effect); put(`${c}|se`, t.error ? null : t.adjusted.se);
+  }
+}
 save();

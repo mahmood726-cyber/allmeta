@@ -1,0 +1,1 @@
+[{"key": "^k2(-equal)?\\|0\\.[0-9]+\\|(HTS|HK|SJ|KR|APX)\\|", "reason": "by design: the non-bootstrap prediction-interval methods need 3 studies (pima.js check(), page text 'at least 2 studies are needed (3 for the prediction intervals other than the bootstrap)'); pimeta returns muhat, tau2h and the confidence limits at k = 2 and NaN prediction limits"}]
