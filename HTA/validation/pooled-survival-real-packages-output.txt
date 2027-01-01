@@ -1,0 +1,409 @@
+R version 4.6.0 (2026-04-24 ucrt) 
+Fixture: hub/shared/tests/unit/hta-pooled-survival-r-validation.json 
+Synthetic verification scenarios; no clinical estimates.
+jsonlite 2.0.0 loads
+stats 4.6.0 loads
+survival 3.8.6 loads
+flexsurv 2.4.0 loads
+hesim 0.5.8 loads
+dampack 1.0.2.1000 loads
+BCEA 2.4.83 loads
+heemod: SKIPPED (does not load here: Application Control blocks mvnfast.dll; not circumvented)
+heemod     SKIP  deliberately not loaded                          NA Application Control blocks mvnfast.dll; not circumvented
+CONVENTIONS: stats::pexp/pweibull are the standard exp/Weibull functions used by flexsurv; they are not flexsurv exports.
+CONVENTIONS: Weibull PH scale a=HR/scale^shape; log(a) shifts by log(HR). AFT scale instead divides by HR^(1/shape).
+CONVENTIONS: hesim discounts continuously; supplying log1p(r) reproduces (1+r)^(-t). trapz/riemann_left/riemann_right match life-table/beginning/end.
+CONVENTIONS: hesim crossing rule retains raw PFS, clamps progressed occupancy to zero, and uses 1-max(PFS,OS) for death; fixture uses min(PFS,OS) and 1-OS. Crossing cases are not convention-equivalent.
+RMST BOUND: each smooth interval contributes h^3 sup|Ssecond|/12. For S=exp(-a*t^b), bound by exp(-a*l^b)*(a*b*abs(b-1)*max(t^(b-2))+(a*b)^2*max(t^(2*b-2))).
+At a singular origin use the monotonic trapezoid bound h*(S(0)-S(h))/2. Add 1e-10 for floating arithmetic. No tolerance fitted to observed differences.
+PRECISION DIAGNOSIS: installed rmst_weibull delegates to rmst_generic numerical integration. Its default numerical precision (errors of 4e-8 to 8e-7 years) missed a first 1e-9 threshold; that check now allows 1e-6 years, while the exact value is held to 1e-9 by the incomplete-gamma identity. Fixture trapezoid bounds are unchanged.
+Ambiguities: three states per arm (not four); requested fit round trip superseded by distribution/RMST-only instruction. PSA case 3 uses prediction SD, other cases use se.
+flexsurv   PASS  det 1 four survival curves                       5.5511151e-06 
+stats      PASS  det 1 Int pfs quadrature vs gamma identity       0 
+flexsurv   PASS  det 1 Int pfs RMST vs quadrature                 2.220446e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 1 Int pfs RMST vs fixture area               0.99129149 derived absolute trapezoid bound 0.0000232213817935
+stats      PASS  det 1 Int os quadrature vs gamma identity        0 
+flexsurv   PASS  det 1 Int os RMST vs quadrature                  0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 1 Int os RMST vs fixture area                0.99500236 derived absolute trapezoid bound 0.0000078921766269
+stats      PASS  det 1 Comp pfs quadrature vs gamma identity      1.110223e-07 
+flexsurv   PASS  det 1 Comp pfs RMST vs quadrature                1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 1 Comp pfs RMST vs fixture area              0.98759106 derived absolute trapezoid bound 0.0000455617407066
+stats      PASS  det 1 Comp os quadrature vs gamma identity       0 
+flexsurv   PASS  det 1 Comp os RMST vs quadrature                 0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 1 Comp os RMST vs fixture area               0.99500236 derived absolute trapezoid bound 0.0000078921766269
+hesim      PASS  det 1 state probabilities                        5.8286709e-06 
+hesim      PASS  det 1 QALYs and life-years                       7.7715612e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 1 total costs                                NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 2 four survival curves                       4.4408921e-06 
+flexsurv   SKIP  det 2 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 2 state probabilities                        4.9960036e-06 
+hesim      PASS  det 2 QALYs and life-years                       4.4408921e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 2 total costs                                2.7284841e-05 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 3 four survival curves                       4.4408921e-06 
+flexsurv   SKIP  det 3 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 3 state probabilities                        6.1062266e-06 
+hesim      PASS  det 3 QALYs and life-years                       3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 3 total costs                                NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 4 four survival curves                       6.3837824e-06 
+stats      PASS  det 4 Int pfs quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 4 Int pfs RMST vs quadrature                 0.4050282 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 4 Int pfs RMST vs fixture area               0.26212767 derived absolute trapezoid bound 0.00261835766334
+stats      PASS  det 4 Int os quadrature vs gamma identity        8.8817842e-06 
+flexsurv   PASS  det 4 Int os RMST vs quadrature                  0.35612215 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 4 Int os RMST vs fixture area                0.26100704 derived absolute trapezoid bound 0.00230948193889
+stats      PASS  det 4 Comp pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 4 Comp pfs RMST vs quadrature                0.17806108 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 4 Comp pfs RMST vs fixture area              0.26531318 derived absolute trapezoid bound 0.00369742604735
+stats      PASS  det 4 Comp os quadrature vs gamma identity       8.8817842e-06 
+flexsurv   PASS  det 4 Comp os RMST vs quadrature                 0.35612215 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 4 Comp os RMST vs fixture area               0.26100704 derived absolute trapezoid bound 0.00230948193889
+hesim      PASS  det 4 state probabilities                        6.3837824e-06 
+hesim      PASS  det 4 QALYs and life-years                       2.6645353e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 4 total costs                                0.00040017767 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 5 four survival curves                       5.5511151e-06 
+flexsurv   SKIP  det 5 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 5 state probabilities                        4.4408921e-06 
+hesim      PASS  det 5 QALYs and life-years                       3.3306691e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 5 total costs                                NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 6 four survival curves                       6.1062266e-06 
+flexsurv   SKIP  det 6 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 6 state probabilities                        6.1062266e-06 
+hesim      PASS  det 6 QALYs and life-years                       3.9968029e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 6 total costs                                1.8189894e-05 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 7 four survival curves                       6.6613381e-06 
+stats      PASS  det 7 Int pfs quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 7 Int pfs RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 7 Int pfs RMST vs fixture area               0.99033344 derived absolute trapezoid bound 0.000123126092695
+stats      PASS  det 7 Int os quadrature vs gamma identity        8.8817842e-07 
+flexsurv   PASS  det 7 Int os RMST vs quadrature                  8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 7 Int os RMST vs fixture area                0.99308314 derived absolute trapezoid bound 0.000078778094246
+stats      PASS  det 7 Comp pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 7 Comp pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 7 Comp pfs RMST vs fixture area              0.98622562 derived absolute trapezoid bound 0.000188615344825
+stats      PASS  det 7 Comp os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 7 Comp os RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 7 Comp os RMST vs fixture area               0.99308314 derived absolute trapezoid bound 0.000078778094246
+hesim      PASS  det 7 state probabilities                        6.6613381e-06 
+hesim      PASS  det 7 QALYs and life-years                       3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 7 total costs                                NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 8 four survival curves                       4.9960036e-06 
+flexsurv   SKIP  det 8 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 8 state probabilities                        6.2450045e-06 
+hesim      PASS  det 8 QALYs and life-years                       5.3290705e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 8 total costs                                0.00045474735 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 9 four survival curves                       3.3306691e-06 
+flexsurv   SKIP  det 9 RMST vs fixture areas                      NA beginning/end areas are not trapezoids
+hesim      PASS  det 9 state probabilities                        3.3306691e-06 
+hesim      PASS  det 9 QALYs and life-years                       6.6613381e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 9 total costs                                NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 10 four survival curves                      6.9388939e-06 
+stats      PASS  det 10 Int pfs quadrature vs gamma identity      4.4408921e-07 
+flexsurv   PASS  det 10 Int pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 10 Int pfs RMST vs fixture area              0.13032195 derived absolute trapezoid bound 0.000494112426389
+stats      PASS  det 10 Int os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 10 Int os RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 10 Int os RMST vs fixture area               0.43984026 derived absolute trapezoid bound 0.000182502950456
+stats      PASS  det 10 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 10 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 10 Comp pfs RMST vs fixture area             0.061038249 derived absolute trapezoid bound 0.000654952153621
+stats      PASS  det 10 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 10 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 10 Comp os RMST vs fixture area              0.43984026 derived absolute trapezoid bound 0.000182502950456
+hesim      PASS  det 10 state probabilities                       7.7715612e-06 
+hesim      PASS  det 10 QALYs and life-years                      8.8817842e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 10 total costs                               0.00034560799 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 11 four survival curves                      4.7184479e-06 
+flexsurv   SKIP  det 11 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 11 state probabilities                       5.5511151e-06 
+hesim      PASS  det 11 QALYs and life-years                      2.6645353e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 11 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 12 four survival curves                      3.3306691e-06 
+flexsurv   SKIP  det 12 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 12 state probabilities                       4.9960036e-06 
+hesim      PASS  det 12 QALYs and life-years                      2.6645353e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 12 total costs                               0.00043655746 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 13 four survival curves                      5.5511151e-06 
+stats      PASS  det 13 Int pfs quadrature vs gamma identity      1.110223e-07 
+flexsurv   PASS  det 13 Int pfs RMST vs quadrature                1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 13 Int pfs RMST vs fixture area              0.98759106 derived absolute trapezoid bound 0.0000455617407066
+stats      PASS  det 13 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 13 Int os RMST vs quadrature                 4.4408921e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 13 Int os RMST vs fixture area               0.99648198 derived absolute trapezoid bound 0.00000393036003112
+stats      PASS  det 13 Comp pfs quadrature vs gamma identity     1.110223e-07 
+flexsurv   PASS  det 13 Comp pfs RMST vs quadrature               1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 13 Comp pfs RMST vs fixture area             0.98759106 derived absolute trapezoid bound 0.0000455617407066
+stats      PASS  det 13 Comp os quadrature vs gamma identity      0 
+flexsurv   PASS  det 13 Comp os RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 13 Comp os RMST vs fixture area              0.99500236 derived absolute trapezoid bound 0.0000078921766269
+hesim      PASS  det 13 state probabilities                       5.8286709e-06 
+hesim      PASS  det 13 QALYs and life-years                      6.6613381e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 13 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 14 four survival curves                      4.4408921e-06 
+flexsurv   SKIP  det 14 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 14 state probabilities                       4.9960036e-06 
+hesim      PASS  det 14 QALYs and life-years                      4.4408921e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 14 total costs                               2.7284841e-05 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 15 four survival curves                      6.1062266e-06 
+flexsurv   SKIP  det 15 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 15 state probabilities                       7.4940054e-06 
+hesim      PASS  det 15 QALYs and life-years                      6.2172489e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 15 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 16 four survival curves                      6.6613381e-06 
+stats      PASS  det 16 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 16 Int pfs RMST vs quadrature                0.17806108 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 16 Int pfs RMST vs fixture area              0.26531318 derived absolute trapezoid bound 0.00369742604735
+stats      PASS  det 16 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 16 Int os RMST vs quadrature                 0.81005641 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 16 Int os RMST vs fixture area               0.25830537 derived absolute trapezoid bound 0.00162600758109
+stats      PASS  det 16 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 16 Comp pfs RMST vs quadrature               0.17806108 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 16 Comp pfs RMST vs fixture area             0.26531318 derived absolute trapezoid bound 0.00369742604735
+stats      PASS  det 16 Comp os quadrature vs gamma identity      8.8817842e-06 
+flexsurv   PASS  det 16 Comp os RMST vs quadrature                0.35612215 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 16 Comp os RMST vs fixture area              0.26100704 derived absolute trapezoid bound 0.00230948193889
+hesim      PASS  det 16 state probabilities                       7.2164497e-06 
+hesim      PASS  det 16 QALYs and life-years                      4.4408921e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 16 total costs                               0.00050931703 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 17 four survival curves                      4.4408921e-06 
+flexsurv   SKIP  det 17 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 17 state probabilities                       4.4408921e-06 
+hesim      PASS  det 17 QALYs and life-years                      3.3306691e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 17 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 18 four survival curves                      7.2164497e-06 
+flexsurv   SKIP  det 18 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 18 state probabilities                       5.5511151e-06 
+hesim      PASS  det 18 QALYs and life-years                      3.9968029e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 18 total costs                               1.8189894e-05 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 19 four survival curves                      6.6613381e-06 
+stats      PASS  det 19 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 19 Int pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 19 Int pfs RMST vs fixture area              0.98622562 derived absolute trapezoid bound 0.000188615344825
+stats      PASS  det 19 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 19 Int os RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 19 Int os RMST vs fixture area               0.99515091 derived absolute trapezoid bound 0.000046717372552
+stats      PASS  det 19 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 19 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 19 Comp pfs RMST vs fixture area             0.98622562 derived absolute trapezoid bound 0.000188615344825
+stats      PASS  det 19 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 19 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 19 Comp os RMST vs fixture area              0.99308314 derived absolute trapezoid bound 0.000078778094246
+hesim      PASS  det 19 state probabilities                       7.2164497e-06 
+hesim      PASS  det 19 QALYs and life-years                      3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 19 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 20 four survival curves                      4.9960036e-06 
+flexsurv   SKIP  det 20 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 20 state probabilities                       6.2450045e-06 
+hesim      PASS  det 20 QALYs and life-years                      5.3290705e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 20 total costs                               0.00045474735 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 21 four survival curves                      4.4408921e-06 
+flexsurv   SKIP  det 21 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 21 state probabilities                       4.1633363e-06 
+hesim      PASS  det 21 QALYs and life-years                      6.6613381e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 21 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 22 four survival curves                      6.9388939e-06 
+stats      PASS  det 22 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 22 Int pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 22 Int pfs RMST vs fixture area              0.061038249 derived absolute trapezoid bound 0.000654952153621
+stats      PASS  det 22 Int os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 22 Int os RMST vs quadrature                 0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 22 Int os RMST vs fixture area               0.55192941 derived absolute trapezoid bound 0.000125388253619
+stats      PASS  det 22 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 22 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 22 Comp pfs RMST vs fixture area             0.061038249 derived absolute trapezoid bound 0.000654952153621
+stats      PASS  det 22 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 22 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 22 Comp os RMST vs fixture area              0.43984026 derived absolute trapezoid bound 0.000182502950456
+hesim      PASS  det 22 state probabilities                       8.3266727e-06 
+hesim      PASS  det 22 QALYs and life-years                      6.2172489e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 22 total costs                               7.2759576e-05 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 23 four survival curves                      4.7184479e-06 
+flexsurv   SKIP  det 23 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 23 state probabilities                       5.5511151e-06 
+hesim      PASS  det 23 QALYs and life-years                      2.6645353e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 23 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 24 four survival curves                      6.1062266e-06 
+flexsurv   SKIP  det 24 RMST vs fixture areas                     NA beginning/end areas are not trapezoids
+hesim      PASS  det 24 state probabilities                       5.5511151e-06 
+hesim      PASS  det 24 QALYs and life-years                      3.9968029e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 24 total costs                               0.00040017767 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 25 four survival curves                      7.7715612e-06 
+stats      PASS  det 25 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 25 Int pfs RMST vs quadrature                0.041500291 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 25 Int pfs RMST vs fixture area              0.040420224 derived absolute trapezoid bound 0.00144322813914
+stats      PASS  det 25 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 25 Int os RMST vs quadrature                 0.041500291 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 25 Int os RMST vs fixture area               0.040420224 derived absolute trapezoid bound 0.00144322813914
+stats      PASS  det 25 Comp pfs quadrature vs gamma identity     4.4408921e-07 
+flexsurv   PASS  det 25 Comp pfs RMST vs quadrature               0.10063113 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 25 Comp pfs RMST vs fixture area             0.010377 derived absolute trapezoid bound 0.000734509052792
+stats      PASS  det 25 Comp os quadrature vs gamma identity      1.3322676e-06 
+flexsurv   PASS  det 25 Comp os RMST vs quadrature                0.040887025 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 25 Comp os RMST vs fixture area              0.13955387 derived absolute trapezoid bound 0.000286787418964
+hesim      PASS  det 25 documented alternate crossing rule        2.7755576e-06 package behavior check, NOT validation of fixture min-rule
+hesim      SKIP  det 25 state probabilities                       NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+hesim      SKIP  det 25 QALYs and life-years                      NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+hesim      SKIP  det 25 total costs                               NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+flexsurv   PASS  det 26 four survival curves                      6.1062266e-06 
+stats      PASS  det 26 Int pfs quadrature vs gamma identity      1.3322676e-06 
+flexsurv   PASS  det 26 Int pfs RMST vs quadrature                0.040887025 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 26 Int pfs RMST vs fixture area              0.13955387 derived absolute trapezoid bound 0.000286787418964
+stats      PASS  det 26 Int os quadrature vs gamma identity       1.3322676e-06 
+flexsurv   PASS  det 26 Int os RMST vs quadrature                 0.040887025 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 26 Int os RMST vs fixture area               0.13955387 derived absolute trapezoid bound 0.000286787418964
+stats      PASS  det 26 Comp pfs quadrature vs gamma identity     1.3322676e-06 
+flexsurv   PASS  det 26 Comp pfs RMST vs quadrature               0.040887025 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 26 Comp pfs RMST vs fixture area             0.13955387 derived absolute trapezoid bound 0.000286787418964
+stats      PASS  det 26 Comp os quadrature vs gamma identity      1.3322676e-06 
+flexsurv   PASS  det 26 Comp os RMST vs quadrature                0.040887025 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 26 Comp os RMST vs fixture area              0.13955387 derived absolute trapezoid bound 0.000286787418964
+hesim      PASS  det 26 documented alternate crossing rule        1.110223e-06 package behavior check, NOT validation of fixture min-rule
+hesim      SKIP  det 26 state probabilities                       NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+hesim      SKIP  det 26 QALYs and life-years                      NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+hesim      SKIP  det 26 total costs                               NA crossed curves: hesim retains raw PFS; fixture clips PFS to OS
+flexsurv   PASS  det 27 four survival curves                      4.4408921e-06 
+stats      PASS  det 27 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 27 Int pfs RMST vs quadrature                2.220446e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 27 Int pfs RMST vs fixture area              0.9013175 derived absolute trapezoid bound 0.0036750001
+stats      PASS  det 27 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 27 Int os RMST vs quadrature                 9.9920072e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 27 Int os RMST vs fixture area               0.95146714 derived absolute trapezoid bound 0.000833333433333
+stats      PASS  det 27 Comp pfs quadrature vs gamma identity     1.110223e-07 
+flexsurv   PASS  det 27 Comp pfs RMST vs quadrature               1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 27 Comp pfs RMST vs fixture area             0.86264611 derived absolute trapezoid bound 0.0075000001
+stats      PASS  det 27 Comp os quadrature vs gamma identity      0 
+flexsurv   PASS  det 27 Comp os RMST vs quadrature                9.9920072e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 27 Comp os RMST vs fixture area              0.95146714 derived absolute trapezoid bound 0.000833333433333
+hesim      PASS  det 27 state probabilities                       3.6082248e-06 
+hesim      PASS  det 27 QALYs and life-years                      4.4408921e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 27 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 28 four survival curves                      5.5511151e-06 
+stats      PASS  det 28 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 28 Int pfs RMST vs quadrature                2.220446e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 28 Int pfs RMST vs fixture area              0.9741582 derived absolute trapezoid bound 0.000212659467819
+stats      PASS  det 28 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 28 Int os RMST vs quadrature                 0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 28 Int os RMST vs fixture area               0.98513273 derived absolute trapezoid bound 0.0000717402484826
+stats      PASS  det 28 Comp pfs quadrature vs gamma identity     1.110223e-07 
+flexsurv   PASS  det 28 Comp pfs RMST vs quadrature               1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 28 Comp pfs RMST vs fixture area             0.96332964 derived absolute trapezoid bound 0.000420347875177
+stats      PASS  det 28 Comp os quadrature vs gamma identity      0 
+flexsurv   PASS  det 28 Comp os RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 28 Comp os RMST vs fixture area              0.98513273 derived absolute trapezoid bound 0.0000717402484826
+hesim      PASS  det 28 state probabilities                       4.7184479e-06 
+hesim      PASS  det 28 QALYs and life-years                      5.5511151e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 28 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 29 four survival curves                      6.6613381e-06 
+stats      PASS  det 29 Int pfs quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 29 Int pfs RMST vs quadrature                0.4050282 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 29 Int pfs RMST vs fixture area              0.28930628 derived absolute trapezoid bound 0.155910976407
+stats      PASS  det 29 Int os quadrature vs gamma identity       8.8817842e-06 
+flexsurv   PASS  det 29 Int os RMST vs quadrature                 0.35612215 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 29 Int os RMST vs fixture area               0.28415087 derived absolute trapezoid bound 0.139626702202
+stats      PASS  det 29 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 29 Comp pfs RMST vs quadrature               0.17806108 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 29 Comp pfs RMST vs fixture area             0.30629388 derived absolute trapezoid bound 0.208518735993
+stats      PASS  det 29 Comp os quadrature vs gamma identity      8.8817842e-06 
+flexsurv   PASS  det 29 Comp os RMST vs quadrature                0.35612215 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 29 Comp os RMST vs fixture area              0.28415087 derived absolute trapezoid bound 0.139626702202
+hesim      PASS  det 29 state probabilities                       7.2164497e-06 
+hesim      PASS  det 29 QALYs and life-years                      3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 29 total costs                               0.00047293724 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 30 four survival curves                      6.6613381e-06 
+stats      PASS  det 30 Int pfs quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 30 Int pfs RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 30 Int pfs RMST vs fixture area              0.99033344 derived absolute trapezoid bound 0.000123126092695
+stats      PASS  det 30 Int os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 30 Int os RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 30 Int os RMST vs fixture area               0.99308314 derived absolute trapezoid bound 0.000078778094246
+stats      PASS  det 30 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 30 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 30 Comp pfs RMST vs fixture area             0.98622562 derived absolute trapezoid bound 0.000188615344825
+stats      PASS  det 30 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 30 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 30 Comp os RMST vs fixture area              0.99308314 derived absolute trapezoid bound 0.000078778094246
+hesim      PASS  det 30 state probabilities                       6.6613381e-06 
+hesim      PASS  det 30 QALYs and life-years                      3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 30 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 31 four survival curves                      7.2164497e-06 
+stats      PASS  det 31 Int pfs quadrature vs gamma identity      4.4408921e-07 
+flexsurv   PASS  det 31 Int pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 31 Int pfs RMST vs fixture area              0.12292398 derived absolute trapezoid bound 0.00471404267517
+stats      PASS  det 31 Int os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 31 Int os RMST vs quadrature                 8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 31 Int os RMST vs fixture area               0.42815671 derived absolute trapezoid bound 0.00168748772301
+stats      PASS  det 31 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 31 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 31 Comp pfs RMST vs fixture area             0.056669378 derived absolute trapezoid bound 0.00634566215236
+stats      PASS  det 31 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 31 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 31 Comp os RMST vs fixture area              0.42815671 derived absolute trapezoid bound 0.00168748772301
+hesim      PASS  det 31 state probabilities                       6.1062266e-06 
+hesim      PASS  det 31 QALYs and life-years                      3.5527137e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 31 total costs                               0.00010913936 zero death cost; dr=log1p(annual rate)
+flexsurv   PASS  det 32 four survival curves                      4.4408921e-06 
+stats      PASS  det 32 Int pfs quadrature vs gamma identity      1.110223e-07 
+flexsurv   PASS  det 32 Int pfs RMST vs quadrature                1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 32 Int pfs RMST vs fixture area              0.86264611 derived absolute trapezoid bound 0.0075000001
+stats      PASS  det 32 Int os quadrature vs gamma identity       0 
+flexsurv   PASS  det 32 Int os RMST vs quadrature                 4.4408921e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 32 Int os RMST vs fixture area               0.95903877 derived absolute trapezoid bound 0.0005880001
+stats      PASS  det 32 Comp pfs quadrature vs gamma identity     1.110223e-07 
+flexsurv   PASS  det 32 Comp pfs RMST vs quadrature               1.110223e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 32 Comp pfs RMST vs fixture area             0.86264611 derived absolute trapezoid bound 0.0075000001
+stats      PASS  det 32 Comp os quadrature vs gamma identity      0 
+flexsurv   PASS  det 32 Comp os RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 32 Comp os RMST vs fixture area              0.94210353 derived absolute trapezoid bound 0.0012000001
+hesim      PASS  det 32 state probabilities                       4.7184479e-06 
+hesim      PASS  det 32 QALYs and life-years                      2.220446e-07 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      SKIP  det 32 total costs                               NA cohort starting costs accrue at t=0, not on each later death increment; no matching death-entry convention
+flexsurv   PASS  det 33 four survival curves                      6.9388939e-06 
+stats      PASS  det 33 Int pfs quadrature vs gamma identity      0 
+flexsurv   PASS  det 33 Int pfs RMST vs quadrature                0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 33 Int pfs RMST vs fixture area              0.061038249 derived absolute trapezoid bound 0.000654952153621
+stats      PASS  det 33 Int os quadrature vs gamma identity       8.8817842e-07 
+flexsurv   PASS  det 33 Int os RMST vs quadrature                 0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 33 Int os RMST vs fixture area               0.55192941 derived absolute trapezoid bound 0.000125388253619
+stats      PASS  det 33 Comp pfs quadrature vs gamma identity     0 
+flexsurv   PASS  det 33 Comp pfs RMST vs quadrature               0 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 33 Comp pfs RMST vs fixture area             0.061038249 derived absolute trapezoid bound 0.000654952153621
+stats      PASS  det 33 Comp os quadrature vs gamma identity      8.8817842e-07 
+flexsurv   PASS  det 33 Comp os RMST vs quadrature                8.8817842e-10 1e-6 years: rmst_weibull uses package-default numerical integration; exactness is checked by the incomplete-gamma identity at 1e-9
+flexsurv   PASS  det 33 Comp os RMST vs fixture area              0.43984026 derived absolute trapezoid bound 0.000182502950456
+hesim      PASS  det 33 state probabilities                       8.3266727e-06 
+hesim      PASS  det 33 QALYs and life-years                      6.2172489e-06 continuous dr=log1p(annual rate); exact discount-factor mapping
+hesim      PASS  det 33 total costs                               7.2759576e-05 zero death cost; dr=log1p(annual rate)
+dampack    PASS  psa 1 ICER of means                              2.1062625e-08 
+dampack    PASS  psa 1 CEAC                                       0 
+dampack    PASS  psa 1 EVPI                                       1.2647661e-06 
+BCEA       PASS  psa 1 ICER of means                              2.1062625e-08 
+BCEA       PASS  psa 1 CEAC                                       0 
+BCEA       PASS  psa 1 EVPI                                       1.2647661e-06 
+BCEA       PASS  psa 1 mean INB                                   9.094947e-06 
+dampack    PASS  psa 2 ICER of means                              1.2710293e-08 
+dampack    PASS  psa 2 CEAC                                       0 
+dampack    PASS  psa 2 EVPI                                       3.9790393e-07 
+BCEA       PASS  psa 2 ICER of means                              1.2710293e-08 
+BCEA       PASS  psa 2 CEAC                                       0 
+BCEA       PASS  psa 2 EVPI                                       3.9790393e-07 
+BCEA       PASS  psa 2 mean INB                                   2.0008883e-05 
+dampack    PASS  psa 3 ICER of means                              1.3987361e-07 
+dampack    PASS  psa 3 CEAC                                       0 
+dampack    PASS  psa 3 EVPI                                       6.2527761e-07 
+BCEA       PASS  psa 3 ICER of means                              1.3987361e-07 
+BCEA       PASS  psa 3 CEAC                                       0 
+BCEA       PASS  psa 3 EVPI                                       6.2527761e-07 
+BCEA       PASS  psa 3 mean INB                                   9.094947e-06 
+dampack    PASS  psa 4 ICER of means                              1.1649601e-08 
+dampack    PASS  psa 4 CEAC                                       0 
+dampack    PASS  psa 4 EVPI                                       2.2737368e-06 
+BCEA       PASS  psa 4 ICER of means                              1.1649601e-08 
+BCEA       PASS  psa 4 CEAC                                       0 
+BCEA       PASS  psa 4 EVPI                                       2.2737368e-06 
+BCEA       PASS  psa 4 mean INB                                   4.5474735e-06 
+
+NEGATIVE CONTROL (copy only; expected FAIL rows excluded from real counts):
+flexsurv   FAIL  tampered sOsInt                                  9900498.3 
+BCEA       FAIL  tampered mean INB                                1e+08 
+reference  PASS  negative control detects both corruptions        0 
+
+REAL FIXTURE: PASS 345 FAIL 0 SKIP 39 

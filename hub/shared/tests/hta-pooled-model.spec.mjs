@@ -69,7 +69,7 @@ test('typed by hand: a good outcome is refused, a bad interval is refused, a pre
   await expect(page.locator('#pm-ceac-rows tr')).toHaveCount(10);
   await page.fill('#pm-ratio', '1.2'); await page.fill('#pm-lo', '1.0'); await page.fill('#pm-hi', '1.44'); await page.click('#pm-run');
   await expect(page.locator('#pm-headline')).toContainText('is dominated');
-  await page.locator('#section-pooled-model details summary').click(); await page.fill('#pm-se-uw', '0.6'); await page.click('#pm-run');
+  await page.locator('#pm-markov-card details summary').click(); await page.fill('#pm-se-uw', '0.6'); await page.click('#pm-run');
   await expect(page.locator('#pm-message')).toContainText('too large'); await expect(page.locator('#pm-results')).toBeHidden();
   expect(errs).toEqual([]);
 });

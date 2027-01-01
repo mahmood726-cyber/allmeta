@@ -28,7 +28,9 @@
 
     /**
      * opts: { perspective, utilitySource, aliveAtHorizon (share, 0..1, in the longer-lived arm), scenariosRun (bool),
-     *         dQaly (mean incremental QALYs), psaRun (bool), systematicReview (bool: the user says so; a pooled effect alone does not show it) }
+     *         tree (bool) and timeFrame (years) for a decision tree, which has no cohort trace and is not discounted, and
+     *         laterLosses (bool: the QALY loss of the event is larger than the time frame can hold, so part of it falls later),
+     *         dQaly (mean incremental QALYs), psaRun (bool), curvesFixed (bool: survival curves not varied in the psa), effectOn (what the one effect acts on; default progression), systematicReview (bool: the user says so; a pooled effect alone does not show it) }
      */
     function check(spec, opts) {
         opts = opts || {};
@@ -39,9 +41,15 @@
                 : opts.perspective === 'not_stated' || !opts.perspective ? 'The perspective on costs has not been stated. NICE asks for NHS and Personal Social Services costs.'
                 : 'The costs are not from the NHS and Personal Social Services perspective that NICE asks for in its reference case.'));
         var d35 = near(s.discountCosts, 0.035) && near(s.discountQalys, 0.035);
-        out.push(item('discount', d35 ? 'met' : 'departs', d35 ? 'Costs and QALYs are both discounted at 3.5% a year.'
+        if (opts.tree) {
+            var tf = opts.timeFrame;
+            if (tf <= 1 && opts.laterLosses) out.push(item('discount', 'not_checked', 'The time frame is a year or less, but the QALY loss of the event is larger than the time frame can hold, so part of it falls later. NICE asks for later QALYs to be discounted at 3.5% a year; the page cannot tell whether that was done.'));
+            else out.push(item('discount', tf <= 1 ? 'met' : 'departs', tf <= 1 ? 'The time frame is a year or less, so a decision tree needs no discounting.'
+                : 'The time frame is ' + tf + ' years and this tree is not discounted. NICE asks for costs and QALYs after the first year to be discounted at 3.5% a year; use the Markov model for a longer horizon.'));
+        } else out.push(item('discount', d35 ? 'met' : 'departs', d35 ? 'Costs and QALYs are both discounted at 3.5% a year.'
             : 'Discount rates are ' + pct(s.discountCosts) + ' for costs and ' + pct(s.discountQalys) + ' for QALYs. The reference case is 3.5% for both (1.5% for both only in the special cases NICE describes).'));
-        if (typeof opts.aliveAtHorizon === 'number' && isFinite(opts.aliveAtHorizon)) {
+        if (opts.tree) out.push(item('horizon', 'not_checked', 'A decision tree covers a short time frame (' + opts.timeFrame + ' year(s)) and has no cohort trace, so the page cannot tell whether it is long enough. NICE asks for a horizon long enough to reflect all important differences in costs and outcomes; a short one needs a reason.'));
+        else if (typeof opts.aliveAtHorizon === 'number' && isFinite(opts.aliveAtHorizon)) {
             var a = opts.aliveAtHorizon, lifetime = a < 0.01;
             out.push(item('horizon', lifetime ? 'met' : 'departs', lifetime
                 ? 'Fewer than 1% of the cohort are alive at the end of the ' + s.horizon + '-year horizon, so it is close to a lifetime horizon.'
@@ -53,8 +61,8 @@
                 : opts.utilitySource === 'eq5d_3l_uk' ? 'Utilities are EQ-5D-3L with the UK tariff, the set NICE used before. Its interim methods statement of 27 August 2026 makes EQ-5D-5L with the UK value set the preferred approach for adults, for topics that start their evaluation under it (for technology appraisals, after the invitation to participate). Check in the statement which applies to yours.'
                 : opts.utilitySource === 'not_stated' || !opts.utilitySource ? 'The source of the utilities has not been stated. NICE prefers EQ-5D valued by the UK general population (EQ-5D-5L under the interim methods statement of 27 August 2026).'
                 : 'The utilities are not EQ-5D with UK values. NICE asks for the reasons and for the effect on the results to be shown.'));
-        out.push(item('psa', opts.psaRun ? 'met' : 'departs', opts.psaRun ? 'Uncertainty is shown by a probabilistic sensitivity analysis, with the acceptability curve. The table gives the probability of being cost-effective at 25,000 and 35,000 per QALY, NICE\'s range since 2026 in pounds, and at 20,000 and 30,000, the range before.' : 'No probabilistic sensitivity analysis was run.'));
-        out.push(item('scenarios', opts.scenariosRun ? 'met' : 'departs', opts.scenariosRun ? 'Structural scenario analyses were run.' : 'No structural scenario analyses (other model structures, other ways of extrapolating the effect beyond the evidence) were run on this page. This model applies one effect to progression only and for the whole horizon.'));
+        out.push(item('psa', !opts.psaRun || opts.curvesFixed ? 'departs' : 'met', opts.psaRun ? (opts.curvesFixed ? 'The survival curves are fixed in the probabilistic sensitivity analysis: only the hazard ratio, the costs and the utilities vary, so the uncertainty shown is too small. ' : '') + 'Uncertainty is shown by a probabilistic sensitivity analysis, with the acceptability curve. The table gives the probability of being cost-effective at 25,000 and 35,000 per QALY, NICE\'s range since 2026 in pounds, and at 20,000 and 30,000, the range before.' : 'No probabilistic sensitivity analysis was run.'));
+        out.push(item('scenarios', opts.scenariosRun ? 'met' : 'departs', opts.scenariosRun ? 'Structural scenario analyses were run.' : 'No structural scenario analyses (other model structures, other ways of extrapolating the effect beyond the evidence) were run on this page. ' + (opts.tree ? 'This tree applies one effect to the risk of one event.' : 'This model applies one effect to ' + (opts.effectOn || 'progression') + ' only and for the whole horizon.')));
         out.push(item('evidence', opts.systematicReview ? 'met' : 'not_checked', opts.systematicReview ? 'The treatment effect comes from a systematic review.' : 'The treatment effect is a pooled result. NICE asks for evidence from a systematic review; the page cannot tell whether these trials were found by one.'));
         if (typeof opts.dQaly === 'number' && isFinite(opts.dQaly) && Math.abs(opts.dQaly) < 0.005)
             out.push(item('cost_comparison', 'not_checked', 'The mean QALY difference is about zero, so the ICER is not stable. If the treatment gives similar or better health than one NICE already recommends, at similar or lower cost, a cost-comparison analysis may fit better.'));
