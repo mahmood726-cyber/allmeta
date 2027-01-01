@@ -194,6 +194,12 @@
     "hsroc": { names: "raw", label: "Diagnostic accuracy: HSROC", group: OWN, why: "The hierarchical model with its curve.", when: function (o) { return o.type === "dta"; }, fill: dta },
     "rob": { label: "Risk of bias", group: FINISH, why: "Your study names are listed, ready to judge.", when: function (o) { return o.type !== "network" && o.type !== "dose-response"; },
       fill: function (o) { return { lend: ["ma-studies-v1", "MaStudies", o.studies.map(function (s) { return { label: s.label, est: isFinite(s.est) ? s.est : 0, se: isFinite(s.se) ? s.se : 1 }; })], run: "#btn-from-bus", note: "Studies already listed here keep their judgements." }; } },
+    "etd": { label: "Evidence to Decision table", group: FINISH, why: "Your pooled results become outcome rows with absolute effects per 1,000; the panel judges the rest.", when: function (o) { return pair(o) && !!o.result; },
+      fill: function (o) {
+        var all = o.id === EXAMPLE ? [o] : read().filter(function (x) { return x.id !== EXAMPLE && x.result && pair(x); });
+        var rows = all.map(function (x) { var r = { pointEstimate: x.result.est, ciLo: x.result.lo, ciHi: x.result.hi, scale: x.scale === "log" ? "ratio" : "linear", k: x.k, label: x.name }; if (LONG[x.measure] && x.measure.length < 4) r.measure = x.measure; return r; });
+        return { lend: ["ma-pooled-v1", "MaPooled", rows], run: "#btn-load-pooled", note: (all.length > 1 ? "All " + all.length + " outcomes you have run are loaded. " : "") + "Set whether each event is good or bad, and the baseline risk, before reading the per-1,000 figures." };
+      } },
     "grade-sof": { label: "GRADE summary of findings", group: FINISH, why: "Your main result goes into the table; you judge the certainty.", when: function (o) { return pair(o) && !!o.result; },
       fill: function (o) {
         var all = o.id === EXAMPLE ? [o] : read().filter(function (x) { return x.id !== EXAMPLE && x.result && pair(x); });

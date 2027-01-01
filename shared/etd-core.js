@@ -40,7 +40,7 @@
   function critById(id) { for (var i = 0; i < CRITERIA.length; i++) if (CRITERIA[i].id === id) return CRITERIA[i]; return null; }
   function optOf(id, v) { var c = critById(id); if (!c) return null; for (var i = 0; i < c.options.length; i++) if (c.options[i].v === v) return c.options[i]; return null; }
   function recOf(v) { for (var i = 0; i < REC_TYPES.length; i++) if (REC_TYPES[i].v === v) return REC_TYPES[i]; return null; }
-  function str(x) { return x === undefined || x === null ? "" : String(x); }
+  function str(x) { return typeof x === "string" ? x : (typeof x === "number" && isFinite(x)) || typeof x === "boolean" ? String(x) : ""; }
   function blank() {
     var cr = {}; CRITERIA.forEach(function (c) { cr[c.id] = { judgement: "", evidence: "", considerations: "" }; });
     return { _schema: "etd-v1", title: "", population: "", intervention: "", comparator: "", setting: "", perspective: "",
@@ -128,38 +128,50 @@
   }
   // Living-evidence alert from an EvidenceOS report (schema evidenceos.report.*). Only the counts, topic and dates are kept.
   function fromEvidenceOs(rep) {
-    if (!rep || typeof rep !== "object" || !/^evidenceos\.report\./.test(str(rep.schema)) || !rep.summary || typeof rep.summary !== "object") return null;
-    var cnt = function (k) { var v = rep.summary[k]; return typeof v === "number" && isFinite(v) && v >= 0 ? Math.floor(v) : null; };
+    if (!rep || typeof rep !== "object" || typeof rep.schema !== "string" || !/^evidenceos\.report\./.test(rep.schema) || !rep.summary || typeof rep.summary !== "object" || Array.isArray(rep.summary)) return null;
+    var cnt = function (k) { var v = rep.summary[k]; return typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v ? v : null; };
     var d = str(rep.generated_at); if (!/^\d{4}-\d{2}-\d{2}/.test(d)) d = "";
     return { topic: str(rep.topic && typeof rep.topic === "object" ? rep.topic.name || rep.topic.title || "" : rep.topic).slice(0, 200), generated: d.slice(0, 10), newPublications: cnt("new_publications_since_anchor"), newTrialUpdates: cnt("new_trial_updates_since_anchor"), verdict: str(rep.summary.verdict).slice(0, 100) };
   }
   function livingCheck(state) {
     var l = state.living; if (!l || typeof l !== "object") return [];
-    var np = l.newPublications, nt = l.newTrialUpdates, out = [];
-    if (np === null && nt === null) return [{ level: "note", text: "The evidence-watch report has no counts of new publications or trial updates." }];
-    var any = (np || 0) > 0 || (nt || 0) > 0, when = l.generated ? " (report of " + l.generated + ")" : "";
-    out.push({ level: any ? "warn" : "note", text: any ? "Evidence watch" + when + ": " + (np === null ? "?" : np) + " new publication candidate(s) and " + (nt === null ? "?" : nt) + " trial record update(s) since the report's own anchor date. Check whether they change the pooled result before relying on this recommendation. The anchor date may differ from the date this recommendation was drafted." : "Evidence watch" + when + ": no new publications or trial updates since the report's anchor date. This does not show the search was complete." });
-    return out;
+    var np = l.newPublications, nt = l.newTrialUpdates, when = l.generated ? " (report of " + l.generated + ")" : "";
+    var known = function (v) { return typeof v === "number" && isFinite(v) && v >= 0; };
+    if (!known(np) && !known(nt)) return [{ level: "note", text: "The evidence-watch report has no usable counts of new publications or trial updates." }];
+    var q = function (v, what) { return known(v) ? v + " new " + what : "an unknown number of new " + what + " (not in the report)"; };
+    var tail = "since the report's own anchor date";
+    if ((known(np) && np > 0) || (known(nt) && nt > 0))
+      return [{ level: "warn", text: "Evidence watch" + when + ": " + q(np, "publication candidate(s)") + " and " + q(nt, "trial record update(s)") + " " + tail + ". Check whether they change the pooled result before relying on this recommendation. The anchor date may differ from the date this recommendation was drafted." }];
+    if (np === 0 && nt === 0) return [{ level: "note", text: "Evidence watch" + when + ": no new publications or trial updates " + tail + ". This does not show the search was complete." }];
+    return [{ level: "note", text: "Evidence watch" + when + ": " + q(np, "publication candidate(s)") + " and " + q(nt, "trial record update(s)") + " " + tail + "; one count is missing, so no all-clear is given." }];
   }
   function check(state) { return checkCore(state).concat(livingCheck(state), panelCheck(state), niceCheck(state.hta, state.perspective), gradePrompts(state), appraisalCheck(state)); }
   // ---- Checks against published methods. Prompts only: a field that was not recorded is "not recorded", never "wrong". ----
   // NICE reference case (health technology evaluations manual, economic evaluation): NHS and PSS costs, QALYs, 3.5% a year on costs and
   // health effects (1.5% only in narrow circumstances), horizon long enough for all important differences, PSA with CEAC and the
-  // probability of cost-effectiveness at 20,000 and 30,000 per QALY, a justified model structure.
+  // probability of cost-effectiveness at the threshold (25,000 to 35,000 per QALY from 2026; 20,000 to 30,000 before), a justified model structure.
   function niceCheck(h, perspective) {
     var out = [], g = function (k) { var v = num(h && h[k]); return isFinite(v) ? v : null; };
     if (!h || typeof h !== "object" || !Object.keys(h).length) return out;
     var d = g("discount_rate");
-    if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
-    else { var pct = d > 0 && d < 1 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
+    if (d === null && h && h.discount_na === true) out.push({ level: "note", text: "NICE reference case: no discounting was applied because the time frame is one year or less, which is expected." });
+    else if (d === null) out.push({ level: "note", text: "NICE reference case: the discount rate is not recorded (3.5% a year on costs and health effects)." });
+    else if (d > 0.25 && d < 1) out.push({ level: "note", text: "NICE reference case: discount_rate " + d + " could be a fraction or a percent. Give it as a fraction (0.035) or a percent of 1 or more (3.5) so it can be checked against 3.5%." });
+    else { var pct = d > 0 && d <= 0.25 ? d * 100 : d; pct = Math.round(pct * 1000) / 1000;
       if (pct === 1.5) out.push({ level: "note", text: "NICE reference case: 1.5% discounting is allowed only in narrow circumstances (a severe or fatal condition, restoration to near-full health, benefits sustained over a long time). Say which applies." });
       else if (pct !== 3.5) out.push({ level: "warn", text: "NICE reference case: the discount rate is " + pct + "%, not 3.5% a year. Say why, or show 3.5% as well." }); }
     if (g("horizon_years") === null) out.push({ level: "note", text: "NICE reference case: the time horizon is not recorded (long enough to capture all important differences, usually lifetime when survival or lasting benefits differ)." });
     if (!str(h.model_type).trim()) out.push({ level: "note", text: "NICE reference case: the model type is not recorded; its structure should be justified for this decision problem." });
-    if (g("prob_ce_20k") === null && g("prob_ce_30k") === null) out.push({ level: "note", text: "NICE reference case: no probabilistic result is recorded (probability of cost-effectiveness at 20,000 and 30,000 per QALY, acceptability curve, plane)." });
-    if (g("nmb_at_20k") === null && g("nmb_at_30k") === null) out.push({ level: "note", text: "NICE reference case: net health or monetary benefit at 20,000 and 30,000 per QALY is not recorded." });
+    var W = ["20k", "25k", "30k", "35k"], anyOf = function (pre) { return W.some(function (w) { return g(pre + w) !== null; }); };
+    // The HTA page's own findings travel with its result; the single discount_rate field is the cost rate only.
+    var fl = Array.isArray(h.nice_reference_case_flags) ? h.nice_reference_case_flags.map(str) : [];
+    if (fl.indexOf("placeholder_inputs_unchanged") >= 0) out.push({ level: "warn", text: "The HTA result was made with the page's example inputs, unchanged. It says nothing about this decision until the inputs are replaced." });
+    if (fl.indexOf("reference_case_discount_departs") >= 0) out.push({ level: "warn", text: "NICE reference case: the HTA page reports that costs and QALYs were not both discounted at 3.5% a year. The rate shown here is the one for costs." });
+    if (!anyOf("prob_ce_")) out.push({ level: "note", text: "NICE reference case: no probabilistic result is recorded (probability of cost-effectiveness at the threshold, acceptability curve, plane). NICE's standard range is 25,000 to 35,000 per QALY from 2026 (20,000 to 30,000 before)." });
+    if (!anyOf("nmb_at_")) out.push({ level: "note", text: "NICE reference case: net health or monetary benefit at the threshold is not recorded (25,000 and 35,000 per QALY from 2026; 20,000 and 30,000 before)." });
+    if ((anyOf("prob_ce_") || anyOf("nmb_at_")) && !["prob_ce_25k", "prob_ce_35k", "nmb_at_25k", "nmb_at_35k"].some(function (k) { return g(k) !== null; })) out.push({ level: "note", text: "The results are recorded at 20,000 or 30,000 per QALY only. NICE's standard range is 25,000 to 35,000 per QALY from 2026; add those if NICE's current range applies." });
     var pv = str(perspective).trim();
-    if (pv && !/nhs|pss|personal social|health system|health service|payer/i.test(pv)) out.push({ level: "note", text: "NICE reference case counts NHS and personal social services costs; the perspective here is '" + pv + "'. Wider costs belong in a separate analysis." });
+    if (pv && !/\bnhs\b|\bpss\b|national health service|personal social/i.test(pv)) out.push({ level: "note", text: "NICE reference case counts NHS and personal social services costs; the perspective here is '" + pv + "'. Wider costs belong in a separate analysis." });
     return out;
   }
   // GRADE Guidance 23 (certainty of cost and cost-effectiveness evidence) and 42 (decision thresholds for effect sizes).
@@ -167,11 +179,11 @@
     var out = [], ce = judgement(state, "costeff"), rs = judgement(state, "resources"), rc = judgement(state, "rescert");
     var ceEv = str(state.criteria && state.criteria.costeff && state.criteria.costeff.evidence).trim();
     if ((ce && ce !== "noneval") || (rs && rs !== NA)) {
-      if (!rc) out.push({ level: "note", text: "The certainty of the evidence on resources is not judged. GRADE Guidance 23 rates cost evidence with directness, risk of bias, heterogeneity in incremental cost per QALY and publication bias, and summarises it in an economic evidence profile." });
+      if (!rc) out.push({ level: "note", text: "The certainty of the evidence on resources is not judged. GRADE Guidance 23 describes evidence profiles for cost-effectiveness evidence and how they enter an Evidence to Decision table." });
       if (ce && ce !== "noneval" && ce !== NA && !ceEv) out.push({ level: "note", text: "Cost-effectiveness is judged but no numbers are recorded in its evidence column (incremental cost and QALYs, ICER, what drove the uncertainty)." });
     }
-    var effJudged = judgement(state, "desirable") || judgement(state, "undesirable");
-    if (effJudged && !str(state.thresholds).trim()) out.push({ level: "note", text: "The size of the effects is judged but no decision thresholds are stated. GRADE Guidance 42 asks for outcome-specific thresholds for trivial, small, moderate and large effects (calculated from the outcome's value or surveyed from decision makers)." });
+    var mag = ["trivial", "small", "moderate", "large"], effJudged = mag.indexOf(judgement(state, "desirable")) >= 0 || mag.indexOf(judgement(state, "undesirable")) >= 0;
+    if (effJudged && !str(state.thresholds).trim()) out.push({ level: "note", text: "The size of the effects is judged but no decision thresholds are stated. GRADE Guidance 42 describes outcome-specific thresholds for trivial, small, moderate and large effects (calculated from the outcome's value or surveyed from decision makers)." });
     return out;
   }
   // The six AGREE II domains, as short self-check prompts in this page's own words. This is not the AGREE II instrument and gives no score.
@@ -218,6 +230,34 @@
     var cv = str(x.certainty); out.certainty = optOf("certainty", cv) ? cv : null;
     return out;
   }
+  // The HTA fields this page keeps: plain values, plus the list of findings the HTA page attached.
+  var HTA_KEYS = ["icer_per_qaly", "incremental_cost", "incremental_qaly", "nmb_at_20k", "nmb_at_25k", "nmb_at_30k", "nmb_at_35k", "prob_ce_20k", "prob_ce_25k", "prob_ce_30k", "prob_ce_35k", "budget_impact_year1", "discount_rate", "horizon_years", "model_type"];
+  function keepHta(o) {
+    var r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r;
+    HTA_KEYS.forEach(function (k) { if (o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") r[k] = o[k]; });
+    var fl = Array.isArray(o.nice_reference_case_flags) ? o.nice_reference_case_flags.filter(function (x) { return typeof x === "string"; }).slice(0, 50).map(function (x) { return x.slice(0, 100); }) : [];
+    if (fl.length) r.nice_reference_case_flags = fl;
+    // A null discount rate with a time frame of one year or less means "not applicable" (nothing to discount), not "missing".
+    var hz = num(o.horizon_years); if ((o.discount_rate === null || (o.discount_rate === undefined && o.discount_na === true)) && isFinite(hz) && hz > 0 && hz <= 1 && fl.indexOf("reference_case_discount_not_checked") < 0) r.discount_na = true;   // discount_na: this page's own saved copy, read again
+    return r;
+  }
+  // Pooled results from another page (ma-pooled-v1). RR, OR and HR become outcome rows; anything else becomes a line of evidence text.
+  // An outcome loaded again under the same name and ratio type gets the new numbers and keeps the panel's own entries.
+  function fromPooled(list, outcomes) {
+    var rows = (outcomes || []).slice(), texts = [], added = 0, updated = 0, left = 0;
+    var r4 = function (x) { return String(+(+x).toPrecision(4)); }, fin = function (x) { return typeof x === "number" && isFinite(x); };
+    (Array.isArray(list) ? list : []).forEach(function (r) {
+      if (!r || !fin(r.pointEstimate) || !fin(r.ciLo) || !fin(r.ciHi)) { left++; return; }
+      var m = str(r.measure), nm = str(r.label).slice(0, 120), v = { effect: r4(r.pointEstimate), ciLo: r4(r.ciLo), ciHi: r4(r.ciHi) };
+      if (r.scale === "ratio" && ["RR", "OR", "HR"].indexOf(m) >= 0) {
+        var at = -1; rows.forEach(function (x, i) { if (nm && x.outcome === nm && x.effectType === m) at = i; });
+        if (at >= 0) { rows[at] = Object.assign({}, rows[at], v); updated++; }
+        else if (rows.length >= 50) left++;
+        else { rows.push({ outcome: nm, kind: "", effectType: m, effect: v.effect, ciLo: v.ciLo, ciHi: v.ciHi, baseline: "" }); added++; }
+      } else texts.push((nm || "Pooled result") + ": " + (m || (r.scale === "ratio" ? "ratio, type not stated," : "effect, measure not stated,")) + " " + v.effect + " (95% CI " + v.ciLo + " to " + v.ciHi + ")" + (r.k ? ", " + r.k + (r.k === 1 ? " study" : " studies") : "") + ". Not an RR, OR or HR, so no figure per 1,000 is worked out here.");
+    });
+    return { outcomes: rows, texts: texts, added: added, updated: updated, left: left };
+  }
   function fromHta(h) {
     var out = { evidence: "", resources: "" };
     if (!h || typeof h !== "object") return out;
@@ -232,10 +272,8 @@
     else if (ic !== null) parts.push("ICER " + ic + " per QALY");
     if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
     if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
-    if (f("nmb_at_20k") !== null) parts.push("net monetary benefit " + f("nmb_at_20k") + " at 20,000 per QALY");
-    if (f("nmb_at_30k") !== null) parts.push("net monetary benefit " + f("nmb_at_30k") + " at 30,000 per QALY");
-    if (f("prob_ce_20k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_20k") * 1000) / 10 + "% at 20,000");
-    if (f("prob_ce_30k") !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_30k") * 1000) / 10 + "% at 30,000");
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { var n = w.replace("k", ",000"); if (f("nmb_at_" + w) !== null) parts.push("net monetary benefit " + f("nmb_at_" + w) + " at " + n + " per QALY"); });
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_" + w) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
     if (str(h.model_type)) parts.push("model: " + str(h.model_type));
     if (f("discount_rate") !== null) parts.push("discount rate " + f("discount_rate"));
     if (f("horizon_years") !== null) parts.push("horizon " + f("horizon_years") + " years");
@@ -337,6 +375,6 @@
   }
 
   var api = { CRITERIA: CRITERIA, REC_TYPES: REC_TYPES, blank: blank, tally: tally, suggest: suggest, check: check, wording: wording,
-    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
+    absolute: absolute, outcomeLine: outcomeLine, fromSof: fromSof, fromHta: fromHta, keepHta: keepHta, fromPooled: fromPooled, merge: merge, badName: badName, fromEvidenceOs: fromEvidenceOs, livingCheck: livingCheck, panelCheck: panelCheck, COI_STATUS: COI_STATUS, niceCheck: niceCheck, gradePrompts: gradePrompts, APPRAISAL: APPRAISAL, APPRAISAL_OPTS: APPRAISAL_OPTS, toMarkdown: toMarkdown, toHtml: toHtml, optOf: optOf, recOf: recOf, esc: esc };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else global.AlmEtd = api;
 })(typeof window !== "undefined" ? window : globalThis);
