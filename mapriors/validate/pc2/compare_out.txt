@@ -1,0 +1,82 @@
+PASS AS pred.mean: app 0.258278 R 0.258040 diff 2.38e-4 tol 1.23e-3
+PASS AS pred.sd: app 0.0874142 R 0.0869634 diff 4.51e-4 tol 1.52e-3
+PASS AS q2_5: app 0.110851 R 0.110685 diff 1.67e-4 tol 2.84e-3
+PASS AS q50: app 0.248611 R 0.248698 diff -8.62e-5 tol 9.88e-4
+PASS AS q97_5: app 0.471436 R 0.470017 diff 1.42e-3 tol 7.54e-3
+PASS AS tau.mean: app 0.379461 R 0.379215 diff 2.46e-4 tol 2.00e-2
+PASS AS tau.median: app 0.352858 R 0.352014 diff 8.44e-4 tol 2.00e-2
+PASS AS beta.mean: app -1.10371 R -1.10413 diff 4.28e-4 tol 1.10e-2
+PASS AS mixfit.mean: app 0.258359 R 0.258040 diff 3.19e-4 tol 2.10e-3
+  AS predictive keys: mean,sd,q2_5,q50,q97_5; K=4
+PASS AS A2 identical-mixture ess moment_map: app 24.278528 R 24.278528 ratio 1.000000 (tol 1e-4)
+PASS AS A2 identical-mixture ess morita_map: app 92.588495 R 92.588513 ratio 1.000000 (tol 1e-4)
+PASS AS A2 identical-mixture ess elir_map: app 37.796574 R 37.796574 ratio 1.000000 (tol 1e-4)
+PASS AS A2 identical-mixture ess moment_rob: app 5.6247025 R 5.6247025 ratio 1.000000 (tol 1e-4)
+PASS AS A2 identical-mixture ess morita_rob: app 79.095787 R 79.095878 ratio 0.999999 (tol 1e-4)
+PASS AS A2 identical-mixture ess elir_rob: app 26.598910 R 26.598910 ratio 1.000000 (tol 1e-4)
+PASS AS ess moment_map: app 24.049 R 24.279 ratio 0.991 (tol 10%)
+PASS AS ess morita_map: app 90.613 R 92.589 ratio 0.979 (tol 10%)
+PASS AS ess moment_rob: app 5.6181 R 5.6247 ratio 0.999 (tol 10%)
+PASS AS ess morita_rob: app 77.374 R 79.096 ratio 0.978 (tol 10%)
+PASS colitis pred.mean: app 0.130849 R 0.130983 diff -1.34e-4 tol 1.29e-3
+PASS colitis pred.sd: app 0.0910500 R 0.0912704 diff -2.20e-4 tol 2.78e-3
+PASS colitis q2_5: app 0.0283432 R 0.0283048 diff 3.83e-5 tol 1.25e-3
+PASS colitis q50: app 0.111516 R 0.111851 diff -3.36e-4 tol 9.22e-4
+PASS colitis q97_5: app 0.379597 R 0.382495 diff -2.90e-3 tol 1.66e-2
+PASS colitis tau.mean: app 0.519472 R 0.520273 diff -8.01e-4 tol 2.00e-2
+PASS colitis tau.median: app 0.448915 R 0.450271 diff -1.36e-3 tol 2.00e-2
+PASS colitis beta.mean: app -2.06186 R -2.06132 diff -5.41e-4 tol 2.06e-2
+PASS colitis mixfit.mean: app 0.131020 R 0.130983 diff 3.72e-5 tol 2.20e-3
+  colitis predictive keys: mean,sd,q2_5,q50,q97_5; K=4
+PASS colitis A2 identical-mixture ess moment_map: app 12.609883 R 12.609883 ratio 1.000000 (tol 1e-4)
+PASS colitis A2 identical-mixture ess morita_map: app 75.889816 R 75.889647 ratio 1.000002 (tol 1e-4)
+FAIL colitis A2 identical-mixture ess elir_map: app 36.770736 R 36.469549 ratio 1.008259 (tol 1e-4)
+PASS colitis A2 identical-mixture ess moment_rob: app 2.6116414 R 2.6116414 ratio 1.000000 (tol 1e-4)
+PASS colitis A2 identical-mixture ess morita_rob: app 49.067004 R 49.066961 ratio 1.000001 (tol 1e-4)
+FAIL colitis A2 identical-mixture ess elir_rob: app 26.929140 R 26.688190 ratio 1.009028 (tol 1e-4)
+PASS colitis ess moment_map: app 12.859 R 12.610 ratio 1.020 (tol 10%)
+PASS colitis ess morita_map: app 79.229 R 75.890 ratio 1.044 (tol 10%)
+PASS colitis ess moment_rob: app 2.6175 R 2.6116 ratio 1.002 (tol 10%)
+PASS colitis ess morita_rob: app 51.194 R 49.067 ratio 1.043 (tol 10%)
+PASS transplant pred.mean: app 0.211945 R 0.211755 diff 1.90e-4 tol 6.28e-4
+PASS transplant pred.sd: app 0.0443788 R 0.0442528 diff 1.26e-4 tol 8.69e-4
+PASS transplant q2_5: app 0.128306 R 0.128204 diff 1.02e-4 tol 2.51e-3
+PASS transplant q50: app 0.210071 R 0.209928 diff 1.43e-4 tol 5.08e-4
+PASS transplant q97_5: app 0.312537 R 0.312399 diff 1.38e-4 tol 3.97e-3
+PASS transplant tau.mean: app 0.203995 R 0.203715 diff 2.80e-4 tol 2.00e-2
+PASS transplant tau.median: app 0.186878 R 0.186578 diff 3.00e-4 tol 2.00e-2
+PASS transplant beta.mean: app -1.33339 R -1.33305 diff -3.40e-4 tol 1.33e-2
+PASS transplant mixfit.mean: app 0.211963 R 0.211755 diff 2.08e-4 tol 1.07e-3
+  transplant predictive keys: mean,sd,q2_5,q50,q97_5; K=4
+PASS transplant A2 identical-mixture ess moment_map: app 84.430803 R 84.430803 ratio 1.000000 (tol 1e-4)
+PASS transplant A2 identical-mixture ess morita_map: app 287.71704 R 287.71699 ratio 1.000000 (tol 1e-4)
+PASS transplant A2 identical-mixture ess elir_map: app 132.58777 R 132.58777 ratio 1.000000 (tol 1e-4)
+PASS transplant A2 identical-mixture ess moment_rob: app 5.2442848 R 5.2442848 ratio 1.000000 (tol 1e-4)
+PASS transplant A2 identical-mixture ess morita_rob: app 235.01407 R 235.01409 ratio 1.000000 (tol 1e-4)
+PASS transplant A2 identical-mixture ess elir_rob: app 97.921427 R 97.921427 ratio 1.000000 (tol 1e-4)
+PASS transplant ess moment_map: app 84.177 R 84.431 ratio 0.997 (tol 10%)
+FAIL transplant ess morita_map: app 319.23 R 287.72 ratio 1.110 (tol 10%)
+PASS transplant ess moment_rob: app 5.2489 R 5.2443 ratio 1.001 (tol 10%)
+FAIL transplant ess morita_rob: app 260.94 R 235.01 ratio 1.110 (tol 10%)
+PASS crohn pred.mean: app -49.8188 R -49.8571 diff 3.83e-2 tol 2.84e-1
+PASS crohn pred.sd: app 19.4218 R 19.3232 diff 9.87e-2 tol 4.43e-1
+PASS crohn q2_5: app -92.0160 R -91.9257 diff -9.03e-2 tol 1.62e+0
+PASS crohn q50: app -48.5488 R -48.4973 diff -5.15e-2 tol 2.58e-1
+PASS crohn q97_5: app -11.4766 R -12.0519 diff 5.75e-1 tol 1.31e+0
+PASS crohn tau.mean: app 14.4245 R 14.3722 diff 5.23e-2 tol 2.87e-1
+PASS crohn tau.median: app 12.4705 R 12.4449 diff 2.56e-2 tol 2.49e-1
+PASS crohn beta.mean: app -49.8188 R -49.8216 diff 2.76e-3 tol 4.98e-1
+PASS crohn mixfit.mean: app -49.8188 R -49.8571 diff 3.83e-2 tol 4.77e-1
+  crohn predictive keys: mean,sd,q2_5,q50,q97_5; K=3
+PASS crohn A2 identical-mixture ess moment_map: app 20.740239 R 20.740239 ratio 1.000000 (tol 1e-4)
+PASS crohn A2 identical-mixture ess morita_map: app 111.97104 R 111.97103 ratio 1.000000 (tol 1e-4)
+FAIL crohn A2 identical-mixture ess elir_map: app 41.351592 R 41.356936 ratio 0.999871 (tol 1e-4)
+PASS crohn A2 identical-mixture ess moment_rob: app 4.1916004 R 4.1916004 ratio 1.000000 (tol 1e-4)
+PASS crohn A2 identical-mixture ess morita_rob: app 108.35034 R 108.35034 ratio 1.000000 (tol 1e-4)
+PASS crohn A2 identical-mixture ess elir_rob: app 29.999267 R 29.999267 ratio 1.000000 (tol 1e-4)
+PASS crohn ess moment_map: app 20.538 R 20.740 ratio 0.990 (tol 10%)
+FAIL crohn ess morita_map: app 100.31 R 111.97 ratio 0.896 (tol 10%)
+PASS crohn ess moment_rob: app 4.1849 R 4.1916 ratio 0.998 (tol 10%)
+FAIL crohn ess morita_rob: app 97.037 R 108.35 ratio 0.896 (tol 10%)
+
+69/76 checks pass
