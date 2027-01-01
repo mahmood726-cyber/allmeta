@@ -22,12 +22,18 @@
       b[i].removeAttribute("class");
     }
   }
+  var CONTROL_BARS = "#alm-csv-mount,#alm-hero-mount,#alm-axis-mount,#alm-plot-mount,#alm-plot-mount-more,#alm-newstudy,#alm-grade-push,#alm-flow-mount,.alm-flow-bar,.alm-csv,.alm-hero-bar,.alm-axis";
   // Copy a results element for the report: no controls, scripts, links, handlers or ids (ids would clash with the report's own).
   function cleanCopy(el) {
     var c = el.cloneNode(true);
     var os = el.querySelectorAll("svg"), cs = c.querySelectorAll("svg");
     for (var i = 0; i < os.length && i < cs.length; i++) inlineSvgStyle(os[i], cs[i]);
+    // The upload box (with its table of example values), axis, plot-style and export bars are controls, not results.
+    [].slice.call(c.querySelectorAll(CONTROL_BARS)).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    [].slice.call(c.querySelectorAll("fieldset,.actions,.field,label,.fpx-grid")).forEach(function (n) { if (n.querySelector("button,input,select,textarea") && !n.querySelector("table,svg,[aria-live],[role=status],output") && n.parentNode) n.parentNode.removeChild(n); });
     [].slice.call(c.querySelectorAll("script,style,link,iframe,object,embed,form,button,input,select,textarea,details>summary,canvas,[hidden],.sr-only,[aria-hidden='true']:not(svg)")).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    // Tables of an optional panel nobody has run hold headings only.
+    [].slice.call(c.querySelectorAll("table")).forEach(function (n) { if (![].slice.call(n.querySelectorAll("td")).some(function (x) { return x.textContent.trim(); }) && n.parentNode) n.parentNode.removeChild(n); });
     [].slice.call(c.querySelectorAll("a")).forEach(function (a) { var t = c.ownerDocument.createTextNode(a.textContent); a.parentNode.replaceChild(t, a); });
     [c].concat([].slice.call(c.querySelectorAll("*"))).forEach(function (n) {
       [].slice.call(n.attributes).forEach(function (at) {
@@ -58,7 +64,7 @@
     });
   }
 
-  var PAGE_SCRIPT = '(function(){"use strict";var R=document.getElementById("ahm-raw").textContent,S=document.getElementById("ahm-rscript");\n' +
+  var PAGE_SCRIPT = '(function(){"use strict";var R=JSON.parse(document.getElementById("ahm-raw").textContent),S=document.getElementById("ahm-rscript");\n' +
     'function $(i){return document.getElementById(i)}\n' +
     'function dl(n,t,ty){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:ty||"text/plain;charset=utf-8"}));a.download=n;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}\n' +
     'function cell(x){x=String(x).replace(/\\s+/g," ").trim();if(/^[=+\\-@\\t\\r]/.test(x)&&!/^[-+]?[0-9.]+(e[-+]?[0-9]+)?$/i.test(x))x="\'"+x;return /[",\\n]/.test(x)?\'"\'+x.replace(/"/g,\'""\')+\'"\':x}\n' +
@@ -71,7 +77,7 @@
     'if(window.crypto&&crypto.subtle){crypto.subtle.digest("SHA-256",new TextEncoder().encode(R)).then(function(h){var s=Array.prototype.map.call(new Uint8Array(h),function(b){return("0"+b.toString(16)).slice(-2)}).join("");$("ahm-hash").textContent=s;$("ahm-hash-ok").textContent=s===$("ahm-hash-want").textContent?"matches the value stored when the report was made":"DOES NOT match the value stored when the report was made"})}\n' +
     'document.documentElement.className="js"})();';
 
-  var EXTRA_CSS = '.fig{background:#fff;color:#111;border:1px solid var(--rule);padding:.5rem;margin:1rem 0;overflow-x:auto}.fig svg{max-width:100%;height:auto}.sec table{margin:.6rem 0}.sec .note,.sec p.hint,.sec small{font-size:.82rem;color:var(--mut)}.sec th[role=button]{cursor:pointer}.sec th[role=button]:hover{text-decoration:underline}.sec ul,.sec ol{padding-left:1.2rem}.sec h3,.sec h4{font-size:1.05rem;margin:1.2rem 0 .3rem}';
+  var EXTRA_CSS = '.fig{background:#fff;color:#111;border:1px solid var(--rule);padding:.5rem;margin:1rem 0;overflow-x:auto}.fig svg{max-width:100%;height:auto}.sec table{margin:.6rem 0}.sec .note,.sec p.hint,.sec small{font-size:.82rem;color:var(--mut)}.sec th[role=button]{cursor:pointer}.sec th[role=button]:hover{text-decoration:underline}.sec ul,.sec ol{padding-left:1.2rem}.sec h3,.sec h4{font-size:1.05rem;margin:1.2rem 0 .3rem}.sec .stat{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--rule);padding:.25rem 0}.sec .stat .v{font-weight:600;text-align:right}';
 
   function buildDocument(c) {
     var bi = c.buildInfo || global.AlmBuildInfo || {}, raw = String(c.data || "").replace(/\r\n?/g, "\n"), o = [];
@@ -88,7 +94,7 @@
     o.push('<h2>Downloads</h2><div class="tools sans">' + (raw ? '<button type="button" id="ahm-dl-data">Data as entered</button>' : '') + (c.script ? '<button type="button" id="ahm-dl-r">R script</button>' : '') + '<button type="button" id="ahm-print">Print / save as PDF</button></div><p class="note">Buttons need JavaScript; with it off, everything is still readable on this page. Click a table heading to sort that table.</p>');
     o.push('<h2>Provenance</h2><p class="note">Made by Ahmadmeta' + (bi.version ? ' ' + esc(bi.version) : '') + (bi.sha && !/^0+$/.test(bi.sha) ? ', commit ' + esc(bi.sha) : '') + (bi.url ? ' (' + esc(bi.url) + ')' : '') + '. Automatic checks and wording are aids; they do not assess risk of bias or whether the studies are comparable.</p>');
     o.push('<p class="note">SHA-256 of the data as entered:<br><span class="stamp" id="ahm-hash">' + esc(hash) + '</span><br><span class="stamp">Stored when made: <span id="ahm-hash-want">' + esc(hash) + '</span></span> <span class="stamp" id="ahm-hash-ok"></span></p></main>');
-    o.push('<script type="text/plain" id="ahm-raw">' + raw.replace(/<\/(script)/gi, "<\\/$1") + '</script>');
+    o.push('<script type="application/json" id="ahm-raw">' + ER.jsonSafe(raw) + '</script>');
     o.push('<script>' + PAGE_SCRIPT + '</script></body></html>');
     return o.join("\n");
   }
@@ -105,6 +111,12 @@
     var all = [].slice.call(global.document.querySelectorAll("main section, section.panel, .panel, .card")), out = [];
     all.forEach(function (e) {
       if (e.hidden || e.closest("[hidden]") || !e.querySelector("table,svg")) return;
+      // A panel whose only table is the upload box's example, beside the data box, holds no result.
+      if (e.querySelector("textarea") && ![].slice.call(e.querySelectorAll("table,svg")).some(function (x) { return !x.closest(CONTROL_BARS); })) {
+        // ... except the result cards some pages draw in that panel: take only those.
+        var w = e.querySelector("#stats-wrap"); if (w && w.textContent.trim()) out.push(w);
+        return;
+      }
       if (e.id === "editorial-dl" || /^(alm-(csv|axis|undo|plot|export)|hub-)/.test(e.id || "")) return;
       for (var i = 0; i < out.length; i++) if (out[i].contains(e)) return;
       out = out.filter(function (x) { return !e.contains(x); }); out.push(e);
@@ -123,7 +135,9 @@
         if (!els.length) { note.textContent = "Nothing to export yet: run the analysis first."; return; }
         var secs = [];
         els.forEach(function (e) {
-          var c = cleanCopy(e), head = c.querySelector("h2,h3"), title = head ? head.textContent : (e.getAttribute("aria-label") || "Results");
+          var c = cleanCopy(e);
+          if (!(o.results && o.results.length) && !c.querySelector("table,svg,.stat")) return;
+          var head = c.querySelector("h2,h3"), title = head ? head.textContent : (e.getAttribute("aria-label") || "Results");
           if (head && head.parentNode) head.parentNode.removeChild(head);
           [].slice.call(c.querySelectorAll("svg")).forEach(function (sv) { var w = d.createElement("div"); w.className = "fig"; sv.parentNode.replaceChild(w, sv); w.appendChild(sv); });
           secs.push({ heading: title, html: c.innerHTML });

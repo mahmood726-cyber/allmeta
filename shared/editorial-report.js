@@ -22,7 +22,6 @@
   // Everything the in-file script needs, with display strings made by the page's own formatter.
   function payload(c) {
     var fx = c.fx, an = c.an, A = c.A, sc = fx.scale;
-    var nullV = sc === "log" ? 1 : sc === "logit" ? undefined : 0;
     function pooledOf(a) {
       var S = a.shown, fp = A.figures(S.lo, S.hi, sc === "logit" ? undefined : sc === "log" ? 1 : 0);
       return { est: S.est, lo: S.lo, hi: S.hi, str: fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")", estS: fp(S.est), ciS: fp(S.lo) + " to " + fp(S.hi),
@@ -41,7 +40,7 @@
         try { var sub = {}; for (var k in fx) sub[k] = fx[k]; sub.studies = fx.studies.filter(function (_, j) { return j !== i; }); return pooledOf(A.analyse(sub, {})); } catch (e) { return null; }
       });
     }
-    return { scale: sc, nullT: sc === "log" ? 0 : sc === "logit" ? 0 : 0, measure: c.measureName || fx.measure || "effect", k: fx.studies.length, studies: studies, pooled: pooledOf(an), loo: loo,
+    return { scale: sc, nullT: sc === "logit" ? null : 0, measure: c.measureName || fx.measure || "effect", k: fx.studies.length, studies: studies, pooled: pooledOf(an), loo: loo,
       method: an.method, knha: !!an.knha, Q: an.Q, counts: A.countText(fx.studies) };
   }
 
@@ -74,7 +73,7 @@
 
   // The script inside the report. Vanilla, no network, reads the embedded JSON only.
   var SCRIPT = '(function(){"use strict";\n' +
-    'var D=JSON.parse(document.getElementById("ahm-data").textContent),R=document.getElementById("ahm-raw").textContent;\n' +
+    'var D=JSON.parse(document.getElementById("ahm-data").textContent),R=JSON.parse(document.getElementById("ahm-raw").textContent);\n' +
     'var NS="http://www.w3.org/2000/svg",sel=-1,order="entered";\n' +
     'function $(i){return document.getElementById(i)}\n' +
     'function mk(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e}\n' +
@@ -88,11 +87,11 @@
     '$("ahm-live").innerHTML="<b>Without "+esc(D.studies[sel].label)+":</b> pooled "+esc(D.measure)+" "+esc(c.str)+", against "+esc(p.str)+" with all "+D.k+" studies. I\\u00b2 "+c.I2.toFixed(0)+"% (was "+p.I2.toFixed(0)+"%)."}\n' +
     'function esc(s){return String(s).replace(/[&<>"\']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c]})}\n' +
     'function forest(){var host=$("ahm-forest");host.textContent="";var ix=rowsInOrder(),k=ix.length,L=200,PW=340,RW=150,rh=24,top=34,W=L+PW+RW,H=top+(k+2)*rh+40;\n' +
-    'var lo=Infinity,hi=-Infinity;D.studies.forEach(function(s){lo=Math.min(lo,s.tlo);hi=Math.max(hi,s.thi)});var p=D.pooled;lo=Math.min(lo,D.nullT);hi=Math.max(hi,D.nullT);lo=Math.min(lo,t(p.lo));hi=Math.max(hi,t(p.hi));\n' +
+    'var lo=Infinity,hi=-Infinity;D.studies.forEach(function(s){lo=Math.min(lo,s.tlo);hi=Math.max(hi,s.thi)});var p=D.pooled;if(D.nullT!==null){lo=Math.min(lo,D.nullT);hi=Math.max(hi,D.nullT)}lo=Math.min(lo,t(p.lo));hi=Math.max(hi,t(p.hi));\n' +
     'var pad=(hi-lo)*.05||.5;lo-=pad;hi+=pad;function X(v){return L+(v-lo)/(hi-lo)*PW}\n' +
     'var svg=mk("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Forest plot of "+k+" studies and the pooled result"});\n' +
     'svg.appendChild(mk("text",{x:4,y:18,"font-weight":700,"font-size":12},"Study"));svg.appendChild(mk("text",{x:L+PW+10,y:18,"font-weight":700,"font-size":12},D.measure+" (95% CI)"));\n' +
-    'svg.appendChild(mk("line",{class:"nl",x1:X(D.nullT),x2:X(D.nullT),y1:top-6,y2:top+(k+1)*rh}));\n' +
+    'if(D.nullT!==null)svg.appendChild(mk("line",{class:"nl",x1:X(D.nullT),x2:X(D.nullT),y1:top-6,y2:top+(k+1)*rh}));\n' +
     'ix.forEach(function(i,r){var s=D.studies[i],y=top+r*rh+rh/2,g=mk("g",{class:"row"+(sel===i?" on":"")+(sel>=0&&sel!==i?" off":""),tabindex:0,role:"button","aria-label":s.label+": "+s.estS+", 95% CI "+s.ciS+", weight "+s.wS+"%. Press Enter to leave this study out."});\n' +
     'g.appendChild(mk("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"}));g.appendChild(mk("text",{x:4,y:y+4,"font-size":12},s.label.length>30?s.label.slice(0,29)+"\\u2026":s.label));\n' +
     'g.appendChild(mk("line",{class:"ci",x1:X(s.tlo),x2:X(s.thi),y1:y,y2:y}));var sd=4+9*Math.sqrt(s.w/100*k)/2;sd=Math.min(sd,16);g.appendChild(mk("rect",{class:"sq",x:X(s.t)-sd/2,y:y-sd/2,width:sd,height:sd}));\n' +
@@ -111,7 +110,7 @@
     'svg.appendChild(mk("line",{x1:L,x2:W-Rr,y1:H-B,y2:H-B,stroke:"currentColor"}));svg.appendChild(mk("line",{x1:L,x2:L,y1:T,y2:H-B,stroke:"currentColor"}));svg.appendChild(mk("text",{x:(L+W-Rr)/2,y:H-10,"text-anchor":"middle","font-size":12},"Effect"+(D.scale==="log"?" (log scale, labelled on the ratio scale)":"")));ticks(lo,hi).forEach(function(q){svg.appendChild(mk("text",{x:X(q[0]),y:H-B+16,"text-anchor":"middle","font-size":11},q[1]))});svg.appendChild(mk("text",{x:8,y:T+10,"font-size":11},"SE 0"));svg.appendChild(mk("text",{x:8,y:H-B,"font-size":11},"SE "+mx.toFixed(2)));host.appendChild(svg)}\n' +
     'function draw(){forest();note();}\n' +
     'function dl(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}\n' +
-    'function csvCell(x){x=String(x);if(/^[=+\\-@\\t\\r]/.test(x))x="\'"+x;return /[",\\n]/.test(x)?\'"\'+x.replace(/"/g,\'""\')+\'"\':x}\n' +
+    'function csvCell(x){x=String(x);if(/^[=+\\-@\\t\\r]/.test(x)&&!/^[-+]?[0-9.]+(e[-+]?[0-9]+)?$/i.test(x))x="\'"+x;return /[",\\n]/.test(x)?\'"\'+x.replace(/"/g,\'""\')+\'"\':x}\n' +
     '$("ahm-dl-data").addEventListener("click",function(){dl("data-as-entered.txt",R)});\n' +
     '$("ahm-dl-csv").addEventListener("click",function(){var h=["study","effect","ci_low","ci_high","weight_percent"],l=[h.join(",")];D.studies.forEach(function(s){l.push([s.label,s.estS,s.ciS.split(" to ")[0],s.ciS.split(" to ")[1],s.wS].map(csvCell).join(","))});dl("study-results.csv",l.join("\\n")+"\\n","text/csv;charset=utf-8")});\n' +
     '$("ahm-dl-json").addEventListener("click",function(){dl("results.json",JSON.stringify({app:D.app,pooled:D.pooled,studies:D.studies,leaveOneOut:D.loo},null,1),"application/json")});\n' +
@@ -165,7 +164,7 @@
     o.push('<p class="note">Automatic checks and wording are rule-based aids. They do not assess risk of bias, whether studies are comparable, or whether the pooled number answers your question.</p>');
     o.push('<div class="tip" id="ahm-tip" role="presentation"></div>');
     o.push('<script type="application/json" id="ahm-data">' + jsonSafe(P) + '</script>');
-    o.push('<script type="text/plain" id="ahm-raw">' + raw.replace(/<\/(script)/gi, "<\\/$1") + '</script>');
+    o.push('<script type="application/json" id="ahm-raw">' + jsonSafe(raw) + '</script>');
     o.push('<script>' + SCRIPT + '</script></main></body></html>');
     return o.join("\n");
   }
