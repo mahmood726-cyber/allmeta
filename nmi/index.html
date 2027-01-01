@@ -276,7 +276,7 @@
         return;
       }
       // Names that differ only in capitals are different treatments to the model: almost always a typing slip.
-      var lower = {};
+      var lower = Object.create(null);   // a treatment may be called "constructor" or "__proto__"
       trts.forEach(function (t) { var k = t.toLowerCase(); (lower[k] = lower[k] || []).push(t); });
       Object.keys(lower).forEach(function (k) { if (lower[k].length > 1) pageWarn.push("Treatments " + lower[k].join(" and ") + " differ only in capital letters and are analysed as different treatments."); });
       // x* beyond a study's two reported levels: the line is extended past its data.

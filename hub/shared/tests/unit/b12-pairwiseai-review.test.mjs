@@ -531,7 +531,7 @@ each(VERDICT.filter(f => f !== `${P}bundle.html`), 'B18 no verdict for a measure
   }
 });
 each(VERDICT, 'B18 the verdict section of the report', f => {
-  const c = page(f, ['generateVerdictReportSection', 'escapeHtml']);
+  const c = page(f, ['generateVerdictReportSection'], { escapeHtml: String });
   Object.assign(c.AppState, { verdict: { verdict: 'STABLE', tier: 'A', severity: { total: 2, triggers: [{ trigger: 'Low fragility', points: 1 }, { trigger: 'PI crosses null', points: 1 }] } },
     threatLedger: [{ name: 'Heterogeneity', status: 'red', detail: 'I2 = 80%' }, { name: 'Influence', status: 'green' }, { name: 'OIS', status: 'amber', detail: '400 of 900' }], grade: { certainty: 'Low', domains: {} } });
   const h = text(c.generateVerdictReportSection());

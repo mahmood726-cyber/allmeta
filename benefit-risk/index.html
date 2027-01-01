@@ -173,6 +173,7 @@
         + '<div class="hint">EVPI = <strong>' + r.evpi.toFixed(4) + "</strong> (value scale) · " + r.iterations.toLocaleString() + " iterations · seed " + r.seed + "</div></div>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.evpiText(r.evpi)) + "</p>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.weightWarning(criteria)) + "</p>"
+        + (window.AlmBRPresentation.endpointWarning(criteria) ? '<p class="hint" id="endpoint-note" style="color:var(--warn)">' + esc(window.AlmBRPresentation.endpointWarning(criteria)) + "</p>" : "")
         + (parseWarnings.length ? '<p class="hint" style="color:var(--warn)">Ignored (criterion not declared): ' + esc(parseWarnings.join("; ")) + ".</p>" : "");
 
       $("smaa-bars").innerHTML = r.smaa.map(function (s) {
