@@ -31,13 +31,19 @@ gen_em <- function() {
 em <- list()
 for (i in 1:40) {
   g <- gen_em(); d <- g$d
-  f <- try(rma.mv(d$y, d$v, mods = g$X, intercept = FALSE, random = ~ 1 | study, data = d, method = "ML",
-                  control = list(rel.tol = 1e-12, iter.max = 2000)), silent = TRUE)
-  if (inherits(f, "try-error")) { em[[length(em) + 1]] <- list(id = i, error = as.character(f)); next }
+  f <- NULL; used <- NA
+  for (ctl in list(list(name = "nlminb rel.tol 1e-12", control = list(rel.tol = 1e-12, iter.max = 2000)),
+                   list(name = "nlminb default", control = list()),
+                   list(name = "optim BFGS", control = list(optimizer = "optim", optmethod = "BFGS", reltol = 1e-12)),
+                   list(name = "optim Nelder-Mead", control = list(optimizer = "optim", optmethod = "Nelder-Mead", reltol = 1e-14, maxit = 5000)))) {
+    f <- try(rma.mv(d$y, d$v, mods = g$X, intercept = FALSE, random = ~ 1 | study, data = d, method = "ML", control = ctl$control), silent = TRUE)
+    if (!inherits(f, "try-error")) { used <- ctl$name; break }
+  }
+  if (inherits(f, "try-error")) { em[[length(em) + 1]] <- list(id = i, error = paste("rma.mv did not converge with any of four optimiser settings:", as.character(f))); next }
   nO <- length(g$ol)
   em[[length(em) + 1]] <- list(id = i, study = d$study, time = d$time, outcome = d$outcome, y = d$y, v = d$v,
     outcomes = g$ol, times = g$tl, beta = as.numeric(coef(f)), se = as.numeric(f$se), tau2 = f$sigma2,
-    ll = as.numeric(logLik(f)), converged = TRUE)
+    ll = as.numeric(logLik(f)), optimizer = used)
 }
 R$everything <- em
 
@@ -54,6 +60,7 @@ gs_try <- function(args) {
 }
 if (have("gsDesign")) suppressMessages(library(gsDesign))
 if (have("rpact")) suppressMessages(library(rpact))
+tot_spend <- function(fam, a, t) if (fam == "OBF") 2 - 2 * pnorm(qnorm(1 - a / 2) / sqrt(t)) else a * log(1 + (exp(1) - 1) * t)
 for (tm in timings) for (fam in c("OBF", "POCOCK")) for (a2 in c(0.05, 0.01)) {
   e <- list(timing = tm, family = fam, alpha = a2)
   if (have("gsDesign")) {
@@ -65,6 +72,10 @@ for (tm in timings) for (fam in c("OBF", "POCOCK")) for (a2 in c(0.05, 0.01)) {
     x <- getDesignGroupSequential(sided = 2, alpha = a2, informationRates = tm,
                                   typeOfDesign = if (fam == "OBF") "asOF" else "asP")
     e$rpact <- as.numeric(x$criticalValues)
+    # the page's default "total" convention spends tot_spend(t) in total over both sides (written here in base R)
+    cum <- pmin(tot_spend(fam, a2, tm), a2); cum[length(cum)] <- a2
+    x2 <- getDesignGroupSequential(sided = 2, alpha = a2, informationRates = tm, typeOfDesign = "asUser", userAlphaSpending = cum)
+    e$rpact_total <- as.numeric(x2$criticalValues)
   }
   seq_out[[length(seq_out) + 1]] <- e
 }
@@ -96,6 +107,16 @@ for (cs in gsd_cases) {
   if (cs$testType > 1) { cs$lower <- as.numeric(x$lower$bound); cs$lower_spend <- as.numeric(x$lower$spend)
     cs$lower_prob0 <- as.numeric(x$lower$prob[, 1]); cs$lower_prob1 <- as.numeric(x$lower$prob[, 2]) }
   cs$nI <- as.numeric(x$n.I)
+  if (have("rpact")) {
+    tod <- c(LDOF = "asOF", LDPocock = "asP", Power = "asKD", HSD = "asHSD")[[cs$sfu]]
+    tob <- c(LDOF = "bsOF", LDPocock = "bsP", Power = "bsKD", HSD = "bsHSD")[[sfl]]
+    ra <- list(kMax = length(cs$timing), informationRates = cs$timing, typeOfDesign = tod)
+    if (!is.na(cs$par)) ra$gammaA <- cs$par
+    if (cs$testType == 2) { ra$sided <- 2; ra$alpha <- 2 * cs$alpha } else { ra$sided <- 1; ra$alpha <- cs$alpha }
+    if (cs$testType >= 3) { ra$typeBetaSpending <- tob; ra$beta <- cs$beta; ra$bindingFutility <- (cs$testType == 3); if (!is.na(parl)) ra$gammaB <- parl }
+    rp <- try(do.call(getDesignGroupSequential, ra), silent = TRUE)
+    if (!inherits(rp, "try-error")) { cs$rp_upper <- as.numeric(rp$criticalValues); if (cs$testType >= 3) cs$rp_lower <- as.numeric(rp$futilityBounds) }
+  }
   gsd[[length(gsd) + 1]] <- cs
 }
 R$gsd <- gsd
@@ -206,8 +227,8 @@ for (i in 1:12) {
     sum(dnorm(y, mu, sqrt(v + tt^2), log = TRUE)) + 0.5 * log(2 * pi / sum(w)) }, 0)
   per <- list()
   for (p in priors) {
-    lo <- -30; hi <- if (is.finite(p$up)) log(p$up) else 25
-    brk <- sort(unique(c(lo, pmin(hi, c(-10, -5, -2, 0, 1, 2, 4, 8, 15)), hi))); brk <- brk[brk >= lo & brk <= hi]
+    lo <- -30; hi <- if (is.finite(p$up)) log(p$up) else 300
+    brk <- sort(unique(c(lo, pmin(hi, c(-10, -5, -2, 0, 1, 2, 4, 8, 15, 25, 50, 100, 200)), hi))); brk <- brk[brk >= lo & brk <= hi]
     lf <- function(u) { tt <- exp(u); log(pmax(p$f(tt), 1e-300)) + loglik(tt) + u }
     ref <- max(lf(seq(lo, hi, length.out = 4000)))
     integ <- function(g) sum(vapply(seq_len(length(brk) - 1), function(j) integrate(function(u) g(u) * exp(lf(u) - ref), brk[j], brk[j + 1], rel.tol = 1e-10, abs.tol = 1e-14, subdivisions = 2000L, stop.on.error = FALSE)$value, 0))
@@ -217,7 +238,7 @@ for (i in 1:12) {
     m2 <- integ(function(u) vapply(u, function(x) { cc <- cond(x); cc$s2 + (cc$mu - mu1)^2 }, 0)) / Z
     e <- list(name = p$name, muHat = mu1, sePost = sqrt(m2), logMarginalLik = log(Z) + ref)
     if (have("bayesmeta")) {
-      bm <- try(suppressWarnings(bayesmeta::bayesmeta(y = y, sigma = sqrt(v), tau.prior = function(t) p$f(t))), silent = TRUE)
+      bm <- try(suppressWarnings(bayesmeta::bayesmeta(y = y, sigma = sqrt(v), tau.prior = function(t) p$f(t), delta = 1e-3, epsilon = 1e-6)), silent = TRUE)
       if (!inherits(bm, "try-error")) e$bayesmeta <- list(mean = bm$summary["mean", "mu"], sd = bm$summary["sd", "mu"])
     }
     per[[length(per) + 1]] <- e
@@ -245,8 +266,9 @@ tryCatch({
     se <- round(runif(ns, .08, .3), 4)
     te <- round(tru[ed[, 1]] - tru[ed[, 2]] + rnorm(ns, 0, tau) + rnorm(ns, 0, se), 4)
     d <- data.frame(studlab = paste0("s", seq_len(ns)), treat1 = trts[ed[, 1]], treat2 = trts[ed[, 2]], TE = as.numeric(te), seTE = se)
-    nm <- try(suppressWarnings(suppressMessages(netmeta(TE, seTE, treat1, treat2, studlab, data = d, reference.group = "A", sm = "MD", method.tau = "PM", common = TRUE, random = TRUE))), silent = TRUE)
-    if (inherits(nm, "try-error") || nm$n != nt) next
+    nm <- try(suppressWarnings(suppressMessages(netmeta(TE = d$TE, seTE = d$seTE, treat1 = d$treat1, treat2 = d$treat2, studlab = d$studlab, reference.group = "A", sm = "MD", method.tau = "PM", common = TRUE, random = TRUE))), silent = TRUE)
+    if (inherits(nm, "try-error")) { R$mnma_log <- c(R$mnma_log, as.character(nm)); next }
+    if (nm$n != nt) { R$mnma_log <- c(R$mnma_log, paste("n treatments", nm$n, "expected", nt)); next }
     phi <- nm$Q / nm$df.Q
     e <- list(id = i, treatments = trts, rows = list(t1 = d$treat1, t2 = d$treat2, y = d$TE, se = d$seTE),
               Q = nm$Q, df = nm$df.Q, phi = phi, tau2_PM = nm$tau2,

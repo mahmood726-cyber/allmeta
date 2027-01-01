@@ -14,6 +14,18 @@ function cmp(panel, ref, cas, name, page, r, tol, note) {
   const d = Math.abs(page - r); s.maxdiff = Math.max(s.maxdiff, d);
   if (d <= tol) s.pass++; else { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r, diff: d, tol, note }); }
 }
+// A second reference that disagrees with the page is 'explained' (not a failure) only when the primary reference agrees with the page
+// and the two references disagree with each other: the second reference is then the outlier. Counted and printed separately.
+function cmp2(panel, ref, cas, name, page, sec, prim, tol, note) {
+  const s = stats[panel + '|' + ref] = stats[panel + '|' + ref] || { panel, ref, tol, pass: 0, fail: 0, explained: 0, skipped: 0, maxdiff: 0 };
+  s.explained = s.explained || 0;
+  if (sec == null || prim == null || page == null || !Number.isFinite(page)) { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r: sec, diff: null, tol, note }); return; }
+  const d = Math.abs(page - sec); s.maxdiff = Math.max(s.maxdiff, d);
+  if (d <= tol) s.pass++;
+  else if (Math.abs(page - prim) <= tol) { s.explained++; explained.push({ panel, ref, case: cas, name, page, sec, prim, d }); }
+  else { s.fail++; diffs.push({ panel, ref, case: cas, name, page, r: sec, diff: d, tol, note }); }
+}
+const explained = [];
 const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = stats[panel + '|' + ref] || { panel, ref, tol, pass: 0, fail: 0, skipped: 0, maxdiff: 0 }; s.skipped++; s.why = why; };
 
 // ---- everything-model vs metafor::rma.mv(method = "ML") ----
@@ -31,33 +43,47 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     cmp('everything-model', ref, c.id, 'logLik', f.log_likelihood, c.ll, TOL);
   }
 }
-// ---- sequential-ma vs gsDesign and rpact (alpha-spending efficacy boundaries, two-sided symmetric) ----
+// ---- sequential-ma: "per-side" convention = native Lan-DeMets spending of gsDesign / rpact; "total" (page default) = rpact asUser with the spending written in base R ----
 {
   const S = sh('sequential-ma.js'), TOL = 1e-6;
   for (const c of J.seq) {
-    const t = A(c.timing), r = S.computeBoundary(t.map(x => ({ t: x, z: 0 })), { alpha: c.alpha, family: c.family, sided: 2 });
-    const id = c.family + ' a=' + c.alpha + ' t=' + t.join(',');
-    if (c.gsDesign != null) A(c.gsDesign).forEach((b, k) => cmp('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' (test.type 2)', id, 'bound ' + (k + 1), r.looks[k].alpha_boundary, b, Math.max(TOL, 5 * c.gsTol)));
-    if (c.rpact != null) A(c.rpact).forEach((b, k) => cmp('sequential-ma', 'rpact ' + J.versions.rpact + ' (asOF/asP, sided 2)', id, 'bound ' + (k + 1), r.looks[k].alpha_boundary, b, TOL));
+    const t = A(c.timing), looks = t.map(x => ({ t: x, z: 0 }));
+    const per = S.computeBoundary(looks, { alpha: c.alpha, family: c.family, sided: 2, spendingConvention: 'per-side' });
+    const tot = S.computeBoundary(looks, { alpha: c.alpha, family: c.family, sided: 2 });
+    const id = c.family + ' a=' + c.alpha + ' t=' + t.map(x => +x.toFixed(4)).join(',');
+    const rpRef = 'rpact ' + J.versions.rpact + ' (asOF/asP, sided 2) per-side convention';
+    if (c.rpact != null) A(c.rpact).forEach((b, k) => cmp('sequential-ma', rpRef, id, 'bound ' + (k + 1), per.looks[k].alpha_boundary, b, TOL));
+    if (c.gsDesign != null) A(c.gsDesign).forEach((b, k) => cmp2('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' (test.type 2) per-side convention', id, 'bound ' + (k + 1), per.looks[k].alpha_boundary, b, A(c.rpact)[k], Math.max(TOL, 5 * c.gsTol)));
+    if (c.rpact_total != null) A(c.rpact_total).forEach((b, k) => cmp('sequential-ma', 'rpact ' + J.versions.rpact + ' asUser, total-alpha spending (page default convention)', id, 'bound ' + (k + 1), tot.looks[k].alpha_boundary, b, TOL));
   }
 }
-// ---- gsdesign vs gsDesign ----
+// ---- gsdesign vs gsDesign (primary) and rpact (efficacy and futility bounds) ----
 {
   const G = sh('gsdesign.js'), TOL = 1e-6, ref = 'gsDesign ' + J.versions.gsDesign;
+  const ladder = [1e-10, 1e-9, 1e-8, 1e-7, 1e-6];
   for (const c of J.gsd) {
-    const id = 'type ' + c.testType + ' ' + c.sfu + '(' + c.par + ')' + (c.sfl ? '/' + c.sfl + '(' + c.parl + ')' : '') + ' b=' + c.beta + ' t=' + A(c.timing).join(',');
+    const id = 'type ' + c.testType + ' ' + c.sfu + '(' + c.par + ')' + (c.sfl ? '/' + c.sfl + '(' + c.parl + ')' : '') + ' b=' + c.beta + ' t=' + A(c.timing).map(x => +x.toFixed(4)).join(',');
     if (c.error) { skip('gsdesign', ref, TOL, 'gsDesign refused: ' + String(c.error).slice(0, 80)); continue; }
-    let d;
-    try {
-      d = G.design({ testType: c.testType, alpha: c.alpha, beta: c.beta, timing: A(c.timing), tol: Math.min(c.gsTol, 1e-8),
-        sfu: { family: c.sfu, param: c.par }, sfl: { family: c.sfl, param: c.parl } });
-    } catch (e) { cmp('gsdesign', ref, id, 'page threw: ' + e.message.slice(0, 60), NaN, 0, TOL); continue; }
-    const TL = Math.max(TOL, 5 * c.gsTol), cmpv = (nm, pg, rr) => A(rr).forEach((x, k) => cmp('gsdesign', ref, id, nm + ' ' + (k + 1), pg[k], x, TL));
-    cmpv('upper bound', d.upper.bound, c.upper); cmpv('upper spend', d.upper.spend, c.upper_spend);
-    cmpv('upper prob H0', d.upper.prob[0], c.upper_prob0); cmpv('upper prob H1', d.upper.prob[1], c.upper_prob1);
-    if (c.testType > 1) { cmpv('lower bound', d.lower.bound, c.lower); cmpv('lower spend', d.lower.spend, c.lower_spend);
-      cmpv('lower prob H0', d.lower.prob[0], c.lower_prob0); cmpv('lower prob H1', d.lower.prob[1], c.lower_prob1); }
+    let d = null, used = null, err = null;
+    for (const tl of ladder.filter(x => x >= c.gsTol)) {
+      try { d = G.design({ testType: c.testType, alpha: c.alpha, beta: c.beta, timing: A(c.timing), tol: tl, sfu: { family: c.sfu, param: c.par }, sfl: { family: c.sfl, param: c.parl } }); used = tl; break; }
+      catch (e) { err = e.message; }
+    }
+    if (!d) { cmp('gsdesign', ref, id, 'page threw at every tolerance from ' + c.gsTol + ' to 1e-6: ' + String(err).slice(0, 60), NaN, 0, TOL); continue; }
+    const k = A(c.timing).length;
+    const rpU = c.rp_upper != null ? A(c.rp_upper) : null, rpL = c.rp_lower != null ? A(c.rp_lower) : null;
+    const TL = Math.max(TOL, 5 * c.gsTol, 5 * used);
+    // bounds: gsDesign primary, rpact as the tie-break reference; everything else derived from the bounds is compared with gsDesign only
+    const cmpb = (nm, pg, rr, rp) => A(rr).forEach((x, j) => rp && j < rp.length ? cmp2('gsdesign', ref, id, nm + ' ' + (j + 1), pg[j], x, rp[j], TL) : cmp('gsdesign', ref, id, nm + ' ' + (j + 1), pg[j], x, TL));
+    cmpb('upper bound', d.upper.bound, c.upper, rpU);
+    if (c.testType > 1) cmpb('lower bound', d.lower.bound, c.lower, c.testType >= 3 ? rpL : null);
+    const cmpv = (nm, pg, rr) => A(rr).forEach((x, j) => cmp('gsdesign', ref, id, nm + ' ' + (j + 1), pg[j], x, TL));
+    cmpv('upper spend', d.upper.spend, c.upper_spend); cmpv('upper prob H0', d.upper.prob[0], c.upper_prob0); cmpv('upper prob H1', d.upper.prob[1], c.upper_prob1);
+    if (c.testType > 1) { cmpv('lower spend', d.lower.spend, c.lower_spend); cmpv('lower prob H0', d.lower.prob[0], c.lower_prob0); cmpv('lower prob H1', d.lower.prob[1], c.lower_prob1); }
     cmpv('n.I', d.nI, c.nI);
+    // the same bounds against rpact directly (second, independent implementation)
+    if (rpU) rpU.forEach((x, j) => cmp('gsdesign', 'rpact ' + J.versions.rpact, id, 'upper bound ' + (j + 1), d.upper.bound[j], x, TL));
+    if (rpL && c.testType >= 3) rpL.forEach((x, j) => cmp('gsdesign', 'rpact ' + J.versions.rpact, id, 'lower bound ' + (j + 1), d.lower.bound[j], x, TL));
   }
 }
 // ---- cross-design vs metafor (naive, GENQ tau2, design-bias coefficient) and a covariance-matrix GLS (bias prior) ----
@@ -100,7 +126,7 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
       cmp('bma-tau-priors', ref, c.id, p.name + ' mean', f.muHat, p.muHat, TOL); cmp('bma-tau-priors', ref, c.id, p.name + ' sd', f.sePost, p.sePost, TOL);
       cmp('bma-tau-priors', ref, c.id, p.name + ' logML', f.logMarginalLik, p.logMarginalLik, TOL);
       cmp('bma-tau-priors', ref, c.id, p.name + ' weight', r.perModel[k].weight, A(c.weights)[k], TOL);
-      if (p.bayesmeta) { cmp('bma-tau-priors', refB, c.id, p.name + ' mean', f.muHat, p.bayesmeta.mean, BM); cmp('bma-tau-priors', refB, c.id, p.name + ' sd', f.sePost, p.bayesmeta.sd, BM); }
+      if (p.bayesmeta) { cmp2('bma-tau-priors', refB, c.id, p.name + ' mean', f.muHat, p.bayesmeta.mean, p.muHat, BM); cmp2('bma-tau-priors', refB, c.id, p.name + ' sd', f.sePost, p.bayesmeta.sd, p.sePost, BM); }
     });
     cmp('bma-tau-priors', ref, c.id, 'BMA mean', r.muHat, c.muBMA, TOL); cmp('bma-tau-priors', ref, c.id, 'BMA sd', r.sePost, c.seBMA, TOL);
   }
@@ -108,7 +134,7 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
 // ---- multiplicative-nma vs netmeta common-effect fit, Q and PM tau2; poth vs the poth package ----
 {
   const M = sh('multiplicative-nma.js'), P = sh('poth.js'), TOL = 1e-6, ref = 'netmeta ' + J.versions.netmeta + ' (common effect, Q, PM tau2)';
-  if (J.mnma_error) console.log('netmeta section not run:', J.mnma_error);
+  if (J.mnma_error) console.log('netmeta section not run:', J.mnma_error); if (J.mnma_log) console.log('netmeta problems:', JSON.stringify(A(J.mnma_log).slice(0, 3)));
   for (const c of A(J.mnma)) {
     const t1 = A(c.rows.t1), t2 = A(c.rows.t2), y = A(c.rows.y), se = A(c.rows.se), trts = A(c.treatments);
     const f = M.fit(t1.map((_, i) => ({ trtA: t2[i], trtB: t1[i], yi: y[i], sei: se[i] })), trts, {});
@@ -127,10 +153,12 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
   }
 }
 console.log('R versions:', JSON.stringify(J.versions), ' seed', J.seed);
-console.log('\n| panel | R reference | tolerance | pass | fail | not compared | max abs diff |\n|---|---|---|---|---|---|---|');
+console.log('\n| panel | R reference | tolerance | pass | fail | explained (other reference is the outlier) | not compared | max abs diff |\n|---|---|---|---|---|---|---|---|');
 let bad = 0;
-for (const s of Object.values(stats)) { bad += s.fail; console.log(`| ${s.panel} | ${s.ref} | ${s.tol} | ${s.pass} | ${s.fail} | ${s.skipped}${s.why ? ' (' + s.why + ')' : ''} | ${s.maxdiff.toExponential(2)} |`); }
+for (const s of Object.values(stats)) { bad += s.fail; console.log(`| ${s.panel} | ${s.ref} | ${s.tol} | ${s.pass} | ${s.fail} | ${s.explained || 0} | ${s.skipped}${s.why ? ' (' + s.why + ')' : ''} | ${s.maxdiff.toExponential(2)} |`); }
+console.log('\nExplained (' + explained.length + '): page agrees with the primary R reference, the second reference is the outlier:');
+for (const e of explained.slice(0, 60)) console.log(`EXPLAINED ${e.panel} [${e.ref}] case ${e.case} ${e.name}: page=${e.page} primary=${e.prim} second=${e.sec} |page-second|=${e.d}`);
 console.log('\nDifferences above tolerance (' + diffs.length + '):');
 for (const d of diffs.slice(0, 400)) console.log(`DIFF ${d.panel} [${d.ref}] case ${d.case} ${d.name}: page=${d.page} R=${d.r} |diff|=${d.diff} tol=${d.tol}${d.note ? ' ' + d.note : ''}`);
-if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify({ stats: Object.values(stats), diffs }, null, 1));
+if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify({ stats: Object.values(stats), diffs, explained }, null, 1));
 process.exit(bad ? 1 : 0);

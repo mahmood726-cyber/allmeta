@@ -38,7 +38,9 @@ jobs:
       - name: R side (generates the seeded inputs and R results)
         run: mkdir -p "$RUNNER_TEMP/w2b" && Rscript validation/wave2b/run_r.R "$RUNNER_TEMP/w2b/r.json"
       - name: Page side and comparison
-        run: node validation/wave2b/compare.cjs "$RUNNER_TEMP/w2b/r.json" "$RUNNER_TEMP/w2b/summary.json" | tee "$RUNNER_TEMP/w2b/report.txt"
+        run: |
+          set -o pipefail
+          node validation/wave2b/compare.cjs "$RUNNER_TEMP/w2b/r.json" "$RUNNER_TEMP/w2b/summary.json" | tee "$RUNNER_TEMP/w2b/report.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
