@@ -258,8 +258,8 @@
         html += "<tr><td>" + fmt(l.t, 3) + "</td>" +
           "<td>" + fmt(l.z, 3) + "</td>" +
           "<td>" + fmt(l.spend_alpha, 4) + "</td>" +
-          "<td>±" + fmt(l.alpha_boundary, 3) + "</td>" +
-          "<td>" + (l.futility_boundary != null ? "±" + fmt(l.futility_boundary, 3) : "—") + "</td>" +
+          "<td>" + (Number.isFinite(l.alpha_boundary) ? "±" + fmt(l.alpha_boundary, 3) : "—") + "</td>" +
+          "<td>" + (l.futility_boundary != null && Number.isFinite(l.futility_boundary) ? "±" + fmt(l.futility_boundary, 3) : "—") + "</td>" +
           "<td><span class=\"badge " + badge + "\">" + l.decision + "</span></td></tr>";
       }
       document.querySelector("#looks tbody").innerHTML = html;

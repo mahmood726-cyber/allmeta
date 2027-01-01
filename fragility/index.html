@@ -225,7 +225,7 @@
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
         + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
         + (p.errs.length ? "<tr><th>Skipped lines</th><td>" + p.errs.join(", ") + "</td></tr>" : "");
-      if (r.modifications && r.modifications.length) {
+      if (r.modifications && r.modifications.length && r.status !== "computation-limit") {
         modsEl.innerHTML = r.modifications.map(function (m) {
           var lbl = p.labels[m.study - 1] || ("Study " + m.study);
           return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
