@@ -100,7 +100,7 @@
     <p id="likelihood-diagnostic" class="note" role="status" hidden></p>
     <h2 style="margin-top:1rem">Joint outcome plot</h2>
     <div id="plot-host" data-alm-bar-after></div>
-    <div class="toolbar"><button type="button" id="btn-plot-svg">Download plot (SVG)</button><button type="button" id="btn-plot-png">Download plot (PNG)</button></div>
+    <div class="toolbar"><button type="button" id="btn-plot-svg" disabled>Download plot (SVG)</button><button type="button" id="btn-plot-png" disabled>Download plot (PNG)</button></div>
   </section>
   <section id="alm-inf" class="panel" aria-labelledby="inf-title">
     <h2 id="inf-title">Heterogeneity, fit statistics and further inference</h2>
@@ -217,7 +217,7 @@ Trial 5, 1988</textarea>
     <table><caption class="note">Residual heterogeneity (chi-square) and Wald tests of the moderators</caption><thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead><tbody id="mr-tests-body"></tbody></table>
     <h3>Fit statistics</h3>
     <table><caption class="note" id="mr-fit-caption">logLik, AIC and BIC on mvmeta's scale (BIC uses log(n &minus; p) for REML); the second column is the REML logLik on mixmeta/metafor's scale (+ &frac12; log|&Sigma;X&prime;X|). With REML, the mvmeta-scale logLik, AIC and BIC change when a moderator is rescaled (Berkey 1998 on publication year: AIC 21.08 with the year, &minus;6.55 with the year divided by 1000, same fit), and no REML value may be compared between models with different moderators or with an ML value. To compare sets of moderators, fit them with ML.</caption><thead><tr><th scope="col">logLik (mvmeta)</th><th scope="col">logLik (mixmeta / metafor)</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">Parameters</th></tr></thead><tbody id="mr-fit-body"></tbody></table>
-    <div class="toolbar"><button type="button" id="mr-dl-r">Download R script (mvmeta)</button></div>
+    <div class="toolbar"><button type="button" id="mr-dl-r" disabled>Download R script (mvmeta)</button></div>
   </section>
 </main>
 <footer>
@@ -428,6 +428,10 @@ Trial 5, 1988</textarea>
       img.onload = function () { var c = document.createElement("canvas"); c.width = img.width * 2; c.height = img.height * 2; var x = c.getContext("2d"); x.scale(2, 2); x.drawImage(img, 0, 0); URL.revokeObjectURL(url); c.toBlob(function (b) { if (b) download(name, b); }, "image/png"); };
       img.src = url;
     }
+    // the plot downloads only make sense while a joint plot is drawn; keep them in step with #plot-host
+    function syncPlotButtons() { var has = !!el("plot-host").querySelector("svg"); el("btn-plot-svg").disabled = el("btn-plot-png").disabled = !has; }
+    new MutationObserver(syncPlotButtons).observe(el("plot-host"), { childList: true });
+    syncPlotButtons();
     el("btn-plot-svg").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) download("multivariate-ma-plot.svg", new Blob([s], { type: "image/svg+xml" })); });
     el("btn-plot-png").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) svgPng(s, "multivariate-ma-plot.png"); });
     window.AlmMvPage = { setMode: setMode, getMode: getMode, run: now, flush: flush, parse: parse, current: function () { return { parsed: _parsed, fit: _fit }; }, load: load, download: download, svgPng: svgPng, EXAMPLE: EXAMPLE, EXAMPLE_HYP: EXAMPLE_HYP };
