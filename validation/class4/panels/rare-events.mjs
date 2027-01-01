@@ -17,4 +17,18 @@ for (const d of inp.datasets) {
   let f = null; try { f = G.fitModel('CM.EL', rows); } catch (e) { f = null; }
   if (f && f.ok !== false && f.tau2 < 1e-4) { put(`${d.id}|CMELfe|theta`, f.theta); put(`${d.id}|CMELfe|se`, f.se_theta); }
 }
+// adjudication of CM.EL where R and the page disagree: evaluate the page's own CM.EL objective (-log-likelihood, metafor
+// parameterisation) at the page's optimum and at R's reported optimum. The page must not be worse (R's value must not be lower).
+import { readFileSync } from 'node:fs';
+const rj = process.argv[4] ? JSON.parse(readFileSync(process.argv[4], 'utf8')) : {};
+for (const d of inp.datasets) {
+  const rows = d.rows.map((r, i) => ({ label: 'S' + (i + 1), events_T: r.eT, n_T: r.nT, events_C: r.eC, n_C: r.nC }));
+  const th = rj[`${d.id}|CM.EL|theta`], t2 = rj[`${d.id}|CM.EL|tau2`];
+  let f = null; try { f = G.fitModel('CM.EL', rows); } catch (e) { f = null; }
+  if (th == null || t2 == null || !f || f.ok === false) continue;
+  const oR = G.objective('CM.EL', rows, [th, t2 > 0 ? Math.log(t2) : null]);
+  const oP = G.objective('CM.EL', rows, [f.theta, f.tau2 > 1e-12 ? Math.log(f.tau2) : null]);
+  console.error(`CM.EL objective ${d.id}: page ${oP} at page optimum; ${oR} at R optimum (R-page = ${oR - oP})`);
+  put(`${d.id}|CM.EL|pageObjNotWorse`, oP <= oR + 1e-8 ? 1 : 0);
+}
 save();

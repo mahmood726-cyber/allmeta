@@ -17,6 +17,7 @@ for (d in inp$datasets) {
     put(paste(g, "k", sep = "|"), if (is.null(f)) NULL else f$k)
   }
 }
+for (d in inp$datasets) put(paste(d$id, "CM.EL", "pageObjNotWorse", sep = "|"), if (is.null(out[[paste(d$id, "CM.EL", "tau2", sep = "|")]])) NULL else 1)
 # independent exact check: fixed-effect conditional exact likelihood (Fisher noncentral hypergeometric, BiasedUrn), maximised with optim + numerical Hessian
 for (d in inp$datasets) {
   ai <- sapply(d$rows, function(r) r$eT); n1 <- sapply(d$rows, function(r) r$nT); ci <- sapply(d$rows, function(r) r$eC); n2 <- sapply(d$rows, function(r) r$nC)
