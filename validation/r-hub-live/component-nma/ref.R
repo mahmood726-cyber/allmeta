@@ -10,8 +10,11 @@ for (n in nets) {
   nc <- suppressWarnings(discomb(TE, seTE, treat1, treat2, studlab, data = d, inactive = "control", sep.comps = "+", sm = "MD", common = FALSE, random = TRUE, method.tau = "DL"))
   o <- list(Q = nc$Q.additive, df = nc$df.Q.additive, tau2 = nc$tau^2, I2 = nc$I2, Q_standard = nc$Q.standard, df_Q_standard = nc$df.Q.standard,
             Q_diff = nc$Q.diff, df_Q_diff = nc$df.Q.diff)
-  cn <- names(nc$Comp.random)
-  for (k in cn) { o[[paste0("est_", k)]] <- unname(nc$Comp.random[k]); o[[paste0("se_", k)]] <- unname(nc$seComp.random[k]) }
+  est <- as.numeric(nc$Comp.random); se <- as.numeric(nc$seComp.random)
+  cn <- names(nc$Comp.random); if (is.null(cn) || length(cn) != length(est)) cn <- as.character(nc$comps)
+  cat(n$name, ": comps = ", paste(nc$comps, collapse = ","), " | names(Comp.random) = ", paste(names(nc$Comp.random), collapse = ","), "\n", sep = "", file = stderr())
+  stopifnot(length(cn) == length(est))
+  for (i in seq_along(cn)) { o[[paste0("est_", cn[i])]] <- est[i]; o[[paste0("se_", cn[i])]] <- se[i] }
   out[[n$name]] <- o
 }
 cat(toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "null"))

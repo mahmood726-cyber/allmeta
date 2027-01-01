@@ -14,6 +14,11 @@ for (const c of require('./cases.json')) for (const mt of ['REML', 'DL']) {
   fit.TE_contour.forEach((v, i) => { o['contour_' + i] = v; });
   for (const v of ['pval_rsb', 'N_unpubl', 'publprob', 'TE_slope', 'seTE_slope', 'tau_slope', 'rho_slope'])
     (fit[v] || []).forEach((x, i) => { o[v + '_' + i] = Number.isFinite(x) ? x : null; });
+  // metasens runs ONE L-BFGS-B start; the page also tries a second start and keeps the better likelihood. The page's emulation of
+  // metasens' single start (fit.single_start) is what is compared with R; the page's own (better) p-values are printed for the record.
+  if (fit.single_start && fit.single_start.available) fit.single_start.pval_rsb.forEach((x, i) => {
+    if (Number.isFinite(x)) { if (Math.abs(x - fit.pval_rsb[i]) > 1e-9) console.error(c.name + '|' + mt + ' pval_rsb_' + i + ': page single-start ' + x + ' (= metasens emulation), page second-start-improved ' + fit.pval_rsb[i]); o['pval_rsb_' + i] = x; }
+  });
   for (const k of ['TE_adjust', 'seTE_adjust', 'lower_adjust', 'upper_adjust', 'pval_adjust', 'tau_adjust', 'pval_rsb_adj', 'N_unpubl_adj'])
     o[k] = Number.isFinite(fit[k]) ? fit[k] : null;
   out[c.name + '|' + mt] = o;
