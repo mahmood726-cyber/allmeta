@@ -1,1 +1,10 @@
-[{"key": "^k2(-equal)?\\|0\\.[0-9]+\\|(HTS|HK|SJ|KR|APX)\\|", "reason": "by design: the non-bootstrap prediction-interval methods need 3 studies (pima.js check(), page text 'at least 2 studies are needed (3 for the prediction intervals other than the bootstrap)'); pimeta returns muhat, tau2h and the confidence limits at k = 2 and NaN prediction limits"}]
+[
+ {
+  "key": "^k2(-equal)?\\|0\\.[0-9]+\\|(HTS|HK|SJ|KR|APX)\\|",
+  "reason": "by design: the non-bootstrap prediction-interval methods need 3 studies (pima.js check(), page text 'at least 2 studies are needed (3 for the prediction intervals other than the bootstrap)'); pimeta returns muhat, tau2h and the confidence limits at k = 2 and NaN prediction limits"
+ },
+ {
+  "key": "^(tiny-scale|k20-t0-1)\\|[0-9.]+\\|(PL|BC)\\|",
+  "reason": "pimeta's own approximation is the coarser side: the page's PL interval agrees with an independent base-R profile-likelihood root (1e-13 tolerance; PLexact rows, diff <=1e-11) while pimeta::cima PL returns e.g. uci 0.5929 vs exact 0.6018 (k20-t0-1, alpha .05) and tau2h 1.29e-6 vs exact 9.83e-7 on the 1e-3-scale data; cima uses nested optimize/uniroot with absolute tolerances (~1e-4) that do not scale with the data. BC is the same root finder with a bias-corrected profile, so it inherits the error"
+ }
+]
