@@ -44,14 +44,22 @@ R$everything <- em
 ## ---- sequential-ma and gsdesign vs gsDesign / rpact ---------------------------------------------------------
 timings <- list(c(.5, 1), c(1/3, 2/3, 1), c(.25, .5, .75, 1), c(.2, .4, .6, .8, 1), c(.1, .3, .6, 1), c(.15, .35, .5, .8, 1))
 seq_out <- list()
+# gsDesign's own convergence tolerance: the tightest of 1e-10 ... 1e-6 that it accepts is used and recorded
+gs_try <- function(args) {
+  for (tl in c(1e-10, 1e-9, 1e-8, 1e-7, 1e-6)) {
+    x <- try(do.call(gsDesign, c(args, list(tol = tl))), silent = TRUE)
+    if (!inherits(x, "try-error")) { x$tolUsed <- tl; return(x) }
+  }
+  NULL
+}
 if (have("gsDesign")) suppressMessages(library(gsDesign))
 if (have("rpact")) suppressMessages(library(rpact))
 for (tm in timings) for (fam in c("OBF", "POCOCK")) for (a2 in c(0.05, 0.01)) {
   e <- list(timing = tm, family = fam, alpha = a2)
   if (have("gsDesign")) {
-    x <- gsDesign(k = length(tm), test.type = 2, alpha = a2 / 2, beta = 0.2, timing = tm,
-                  sfu = if (fam == "OBF") sfLDOF else sfLDPocock, tol = 1e-10)
-    e$gsDesign <- as.numeric(x$upper$bound)
+    x <- gs_try(list(k = length(tm), test.type = 2, alpha = a2 / 2, beta = 0.2, timing = tm,
+                  sfu = if (fam == "OBF") sfLDOF else sfLDPocock))
+    if (!is.null(x)) { e$gsDesign <- as.numeric(x$upper$bound); e$gsTol <- x$tolUsed }
   }
   if (have("rpact")) {
     x <- getDesignGroupSequential(sided = 2, alpha = a2, informationRates = tm,
@@ -76,11 +84,12 @@ for (cs in gsd_cases) {
   if (!have("gsDesign")) break
   sfl <- if (is.null(cs$sfl)) cs$sfu else cs$sfl; parl <- if (is.null(cs$sfl)) cs$par else cs$parl
   args <- list(k = length(cs$timing), test.type = cs$testType, alpha = cs$alpha, beta = cs$beta, timing = cs$timing,
-               sfu = sfobj(cs$sfu), sfl = sfobj(sfl), tol = 1e-10)
+               sfu = sfobj(cs$sfu), sfl = sfobj(sfl))
   if (!is.na(cs$par)) args$sfupar <- cs$par
   if (!is.na(parl)) args$sflpar <- parl
-  x <- try(do.call(gsDesign, args), silent = TRUE)
-  if (inherits(x, "try-error")) { cs$error <- as.character(x); gsd[[length(gsd) + 1]] <- cs; next }
+  x <- gs_try(args)
+  if (is.null(x)) { cs$error <- "gsDesign did not converge at tol 1e-6 to 1e-10"; gsd[[length(gsd) + 1]] <- cs; next }
+  cs$gsTol <- x$tolUsed
   cs$sfl <- sfl; cs$parl <- parl
   cs$upper <- as.numeric(x$upper$bound); cs$upper_spend <- as.numeric(x$upper$spend)
   cs$upper_prob0 <- as.numeric(x$upper$prob[, 1]); cs$upper_prob1 <- as.numeric(x$upper$prob[, 2])

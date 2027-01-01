@@ -37,7 +37,7 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
   for (const c of J.seq) {
     const t = A(c.timing), r = S.computeBoundary(t.map(x => ({ t: x, z: 0 })), { alpha: c.alpha, family: c.family, sided: 2 });
     const id = c.family + ' a=' + c.alpha + ' t=' + t.join(',');
-    if (c.gsDesign != null) A(c.gsDesign).forEach((b, k) => cmp('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' (test.type 2)', id, 'bound ' + (k + 1), r.looks[k].alpha_boundary, b, TOL));
+    if (c.gsDesign != null) A(c.gsDesign).forEach((b, k) => cmp('sequential-ma', 'gsDesign ' + J.versions.gsDesign + ' (test.type 2)', id, 'bound ' + (k + 1), r.looks[k].alpha_boundary, b, Math.max(TOL, 5 * c.gsTol)));
     if (c.rpact != null) A(c.rpact).forEach((b, k) => cmp('sequential-ma', 'rpact ' + J.versions.rpact + ' (asOF/asP, sided 2)', id, 'bound ' + (k + 1), r.looks[k].alpha_boundary, b, TOL));
   }
 }
@@ -49,10 +49,10 @@ const skip = (panel, ref, tol, why) => { const s = stats[panel + '|' + ref] = st
     if (c.error) { skip('gsdesign', ref, TOL, 'gsDesign refused: ' + String(c.error).slice(0, 80)); continue; }
     let d;
     try {
-      d = G.design({ testType: c.testType, alpha: c.alpha, beta: c.beta, timing: A(c.timing), tol: 1e-10,
+      d = G.design({ testType: c.testType, alpha: c.alpha, beta: c.beta, timing: A(c.timing), tol: Math.min(c.gsTol, 1e-8),
         sfu: { family: c.sfu, param: c.par }, sfl: { family: c.sfl, param: c.parl } });
     } catch (e) { cmp('gsdesign', ref, id, 'page threw: ' + e.message.slice(0, 60), NaN, 0, TOL); continue; }
-    const cmpv = (nm, pg, rr) => A(rr).forEach((x, k) => cmp('gsdesign', ref, id, nm + ' ' + (k + 1), pg[k], x, TOL));
+    const TL = Math.max(TOL, 5 * c.gsTol), cmpv = (nm, pg, rr) => A(rr).forEach((x, k) => cmp('gsdesign', ref, id, nm + ' ' + (k + 1), pg[k], x, TL));
     cmpv('upper bound', d.upper.bound, c.upper); cmpv('upper spend', d.upper.spend, c.upper_spend);
     cmpv('upper prob H0', d.upper.prob[0], c.upper_prob0); cmpv('upper prob H1', d.upper.prob[1], c.upper_prob1);
     if (c.testType > 1) { cmpv('lower bound', d.lower.bound, c.lower); cmpv('lower spend', d.lower.spend, c.lower_spend);
