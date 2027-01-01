@@ -1558,9 +1558,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       const r = currentSvg(); if (!r) return Toast.show("No studies parsed.", "warn");
       const res = await buildExportReceipt(r);
       const stamped = (res && window.AlmTruthCertExport) ? AlmTruthCertExport.stampSVG(r.svg, res) : r.svg;
-      const m = stamped.match(/viewBox="0 0 (\d+) (\d+)"/);
-      const W = m ? parseInt(m[1], 10) : 780;
-      const H = m ? parseInt(m[2], 10) : 600;
+      const m = stamped.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      // Row height / padding settings give fractional viewBox sizes (e.g. 1393.5): keep them, rounded up.
+      const W = m ? Math.ceil(parseFloat(m[1])) : 780;
+      const H = m ? Math.ceil(parseFloat(m[2])) : 600;
       const scale = 2;
       const img = new Image();
       const svgBlob = new Blob([stamped], {type: "image/svg+xml;charset=utf-8"});
