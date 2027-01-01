@@ -22,13 +22,14 @@ test('PICO splits and, leaves long phrases unquoted, makes C/O optional',()=>{
  const h=harness(),s=html('pico');
  h.run(s.slice(s.indexOf('    function val('),s.indexOf('    function drawWheel('))+'\nfunction drawWheel(){}');
  for(const [k,v] of Object.entries({frame:'PICOS',P:'adults with heart failure and reduced ejection fraction',I:'drug',C:'placebo',O:'mortality'}))h.el(k).value=v;
- h.run('render()'); assert.match(h.el('bool').textContent,/adults with heart failure OR "reduced ejection fraction"/);
+ h.run('render()'); assert.match(h.el('bool').textContent,/\(adults with heart failure and reduced ejection fraction\)/);
+ h.el('P').value='head and neck cancer; foot and mouth';h.run('render()');assert.match(h.el('bool').textContent,/\(head and neck cancer OR "foot and mouth"\)/);
  assert.doesNotMatch(h.el('bool').textContent,/placebo|mortality/);
  h.el('optional-co').checked=true;h.run('render()');assert.match(h.el('bool').textContent,/placebo/);
 });
 test('Design default uses P/I and same long-term splitting rule',()=>{
  const h=search();h.store['sr-project-v1']=JSON.stringify({pico:{population:'adults with heart failure and reduced ejection fraction',intervention:'drug',comparator:'placebo',outcome:'mortality'}});
- h.api.loadFromDesign();assert.equal(h.el('f-query').value,'(adults with heart failure OR "reduced ejection fraction") AND (drug)');
+ h.api.loadFromDesign();assert.equal(h.el('f-query').value,'(adults with heart failure and reduced ejection fraction) AND (drug)');
 });
 test('fuzzy pairs stay visible and every merge names its survivor',()=>{
  const h=search();

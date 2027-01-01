@@ -310,7 +310,7 @@
     };
     var SYN_KEYS = Object.keys(SYN).sort(function (a, b) { return b.length - a.length; });
     function reEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-    function quoteIfPhrase(t) { return /\s/.test(t) && t.split(/\s+/).length <= 3 && !t.includes('"') ? '"' + t + '"' : t; }
+    function quoteIfPhrase(t) { return /\s/.test(t) && (t.split(/\s+/).length <= 3 || /[()]/.test(t)) && !t.includes('"') ? '"' + t + '"' : t; }
     function expandQuery(raw) {
       var qs = clean(raw, 4000);
       if (!qs) return { query: qs, added: 0 };
@@ -629,7 +629,7 @@
     function splitPicoTerms(s, paren = true) {
       s = s.replace(/[\u201C\u201D\u201E]/g, '"');
       const out = []; let depth = 0, quoted = false, cur = "";
-      const sep = /^\s*(?:\bor\b|\s+and\s+|;|\/|,|\n)\s*/i;
+      const sep = /^\s*(?:\bor\b|;|\/|,|\n)\s*/i;
       for (let i = 0; i < s.length;) {
         const ch = s[i];
         if (ch === '"') quoted = !quoted && s.indexOf('"', i + 1) > 0;   // a phrase the user quoted is one term
@@ -658,7 +658,7 @@
         (["population", "intervention"].concat($("optional-co").checked ? ["comparator", "outcome"] : [])).forEach(function (k) {
           var v = pico[k]; if (!v) return;
           var terms = splitPicoTerms(String(v));
-          if (terms.length) blocks.push("(" + terms.map(function (t) { return /\s/.test(t) && t.split(/\s+/).length <= 3 && !t.includes('"') ? '"' + t + '"' : t; }).join(" OR ") + ")");
+          if (terms.length) blocks.push("(" + terms.map(function (t) { return /\s/.test(t) && (t.split(/\s+/).length <= 3 || /[()]/.test(t)) && !t.includes('"') ? '"' + t + '"' : t; }).join(" OR ") + ")");
         });
         var query = blocks.join(" AND ");
         if (p.searchStrategy) query = clean(p.searchStrategy, 2000) || query;
