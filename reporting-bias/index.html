@@ -146,8 +146,15 @@
         return;
       }
       var denom = Math.max(ident, incl + miss);
-      var linkage = denom > 0 ? incl / denom : 0;
-      var missingFrac = denom > 0 ? 1 - linkage : 0;
+      // 0 / 0 / 0 has no denominator: a linkage rate of "0.0%" and a missing fraction of "0.0%" would be 0 ÷ 0 printed as numbers.
+      if (denom === 0) {
+        document.getElementById("denom-out").innerHTML = "<div class='metric'><span class='bench'>Not computed: enter at least one identified or included study (denominator &gt; 0).</span></div>";
+        window.__denom = null;
+        renderSuggest();
+        return;
+      }
+      var linkage = incl / denom;
+      var missingFrac = 1 - linkage;
       // higher missing fraction => higher concern; benchmark linkage ~0.636
       var c = cls(missingFrac, 0.15, 0.36);
       document.getElementById("denom-out").innerHTML =
