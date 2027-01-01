@@ -93,11 +93,12 @@ test('P16-R2 solver control: finite inverse and singular refusal are preserved',
   assert.throws(() => c.invert([[1, 1], [1, 1]]), /singular/);
 });
 
-test('P16-R2 DL: overflowing squared weights cannot become a NaN tau2', () => {
+test('P16-R2 DL: finite residual scale survives overflowing raw squared weights', () => {
   const { c } = harness();
   const rows = c.parse(triangle('1e-100', ['0', '0', '0']));
   finiteNumbers(c.fitNMA(rows));
-  assert.throws(() => c.estimateTau2(rows, 'DL'), numericError);
+  // Residual-projection squares no longer form w*w. With Q=0, DL is exactly zero.
+  assert.equal(c.estimateTau2(rows, 'DL'), 0);
 });
 test('P16-R2 DL control: representable squared weights retain zero heterogeneity', () => {
   const { c } = harness();

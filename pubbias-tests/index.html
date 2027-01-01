@@ -31,7 +31,8 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    /* Let mobile grid items shrink below their table/control min-content widths. */
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } main > .panel { overflow-x: auto; } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -299,6 +300,7 @@
           <tbody id="selp-delta-body"></tbody>
         </table>
       </div>
+      <div id="selp-wplot" hidden style="overflow-x:auto"></div>
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
       <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
@@ -480,6 +482,82 @@
       <p style="margin:0.5rem 0 0.2rem">R code for the same test:</p>
       <pre id="tes-rcall" role="region" tabindex="0" aria-label="R code for the test of excess significance"></pre>
     </section>
+    <section id="alm-sens" class="panel" data-alm-noautosave aria-labelledby="sens-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-sens .sens-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-sens button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-sens button.primary { background:var(--accent); color:#fff; }
+        #alm-sens button:focus-visible, #alm-sens select:focus-visible, #alm-sens input:focus-visible, #alm-sens textarea:focus-visible, #alm-sens [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-sens button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-sens [hidden] { display:none !important; }
+        #alm-sens table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-sens caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-sens tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-sens td, #alm-sens thead th { text-align:right; } #alm-sens thead th:first-child { text-align:left; }
+        #alm-sens td.sens-text { text-align:left; }
+        #alm-sens pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-sens textarea { min-height:3.2rem; }
+        #alm-sens .sens-warn { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; margin:0.4rem 0; border-radius:4px; }
+        #alm-sens svg { max-width:100%; height:auto; color:var(--ink); }
+        #alm-sens svg text { fill:var(--ink); font-size:12px; }
+      </style>
+      <h2 id="sens-title">Sensitivity analysis for publication bias (<code>PublicationBias</code>)</h2>
+      <p id="sens-note">Optional. How strong would selective publication have to be to change the conclusion? As the R package <code>PublicationBias</code> 2.4.0 (Mathur &amp; VanderWeele 2020) on the studies above (<code>vi</code> = SE&sup2;; log odds ratios for 2&times;2 input). A study is <em>affirmative</em> when it is statistically significant in the favoured direction. If affirmative results are &eta; times more likely to be published than the rest, the rest are weighted &eta; times as heavily. The panel gives the estimate corrected for a chosen &eta;, the worst case (a meta-analysis of the non-affirmative studies only) and the <em>S-values</em>: the &eta; needed to move the estimate, or its confidence limit, to a value q.</p>
+      <div class="sens-controls">
+        <label for="sens-model"><span>Model</span>
+          <select id="sens-model"><option value="robust" selected>Robust (random effects, clusters allowed; R default)</option><option value="fixed">Fixed (common effect)</option></select></label>
+        <label for="sens-favor"><span>Favoured direction</span>
+          <select id="sens-favor"><option value="auto" selected>Same as the pooled estimate</option><option value="positive">Positive results (R default)</option><option value="negative">Negative results</option></select></label>
+        <label for="sens-eta"><span>Selection ratio &eta; (1 or more)</span>
+          <input id="sens-eta" type="text" value="4" inputmode="decimal" autocomplete="off"></label>
+        <label for="sens-tails"><span>Selection (corrected estimate)</span>
+          <select id="sens-tails"><option value="1" selected>One-tailed: favoured direction only (R default)</option><option value="2">Two-tailed: significant in either direction</option></select></label>
+        <label for="sens-q"><span>Value q for the S-values</span>
+          <input id="sens-q" type="text" value="0" inputmode="decimal" autocomplete="off"></label>
+        <label for="sens-alpha"><span>Significance threshold &alpha;</span>
+          <input id="sens-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label for="sens-level"><span>Confidence level</span>
+          <input id="sens-level" type="text" value="0.95" inputmode="decimal" autocomplete="off"></label>
+        <label for="sens-max"><span>Largest &eta; searched (robust S-values)</span>
+          <input id="sens-max" type="text" value="200" inputmode="decimal" autocomplete="off"></label>
+        <label for="sens-small"><span>Small-sample inference</span>
+          <select id="sens-small"><option value="true" selected>On (R default)</option><option value="false">Off</option></select></label>
+      </div>
+      <label for="sens-cluster"><span>Clusters (optional): one label per study, in the order above, separated by commas, spaces or new lines. Leave blank when every estimate comes from a different study.</span>
+        <textarea id="sens-cluster" aria-describedby="sens-note" spellcheck="false"></textarea></label>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.5rem 0">
+        <button type="button" id="sens-run" class="primary">Run publication bias sensitivity</button>
+        <button type="button" id="sens-csv" disabled>Download sensitivity analysis (CSV)</button>
+      </div>
+      <p id="sens-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="sens-warnings"></div>
+      <div id="sens-out" hidden>
+        <div style="overflow-x:auto">
+          <table id="sens-est-table">
+            <caption>Pooled estimate under selective publication</caption>
+            <thead><tr><th scope="col">Analysis</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col" id="sens-ci-head">95% CI</th><th scope="col">p</th><th scope="col">df</th></tr></thead>
+            <tbody id="sens-est-body"></tbody>
+          </table>
+          <table id="sens-sval-table">
+            <caption>S-values (one-tailed selection in the favoured direction)</caption>
+            <thead><tr><th scope="col">Question</th><th scope="col">S-value</th><th scope="col" style="text-align:left">Reading</th></tr></thead>
+            <tbody id="sens-sval-body"></tbody>
+          </table>
+          <table id="sens-grid-table">
+            <caption>Corrected estimate over a range of selection ratios</caption>
+            <thead><tr><th scope="col" style="text-transform:none">&eta;</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col" id="sens-ci-head2">95% CI</th><th scope="col">p</th></tr></thead>
+            <tbody id="sens-grid-body"></tbody>
+          </table>
+        </div>
+        <figure style="margin:0.4rem 0">
+          <svg id="sens-funnel" viewBox="0 0 640 380" width="640" height="380" role="img" aria-labelledby="sens-funnel-title sens-funnel-desc"><title id="sens-funnel-title">Significance funnel plot</title><desc id="sens-funnel-desc"></desc></svg>
+          <figcaption id="sens-funnel-cap" style="font-size:0.85rem;color:var(--muted)"></figcaption>
+        </figure>
+        <p id="sens-method-note" role="note" style="font-size:0.85rem"></p>
+        <p style="margin:0.5rem 0 0.2rem">R code for the same analysis:</p>
+        <pre id="sens-rcall" role="region" tabindex="0" aria-label="R code for the sensitivity analysis"></pre>
+      </div>
+    </section>
   </main>
   <footer>
     Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection-model row uses ML and one step at p = 0.025; its estimate and likelihood-ratio p agree with <code>metafor::selmodel</code> on the 169 pinned corpus data sets, and its selection weight on the 80 with studies on both sides of p = 0.025 (with every study on one side the weight cannot be estimated and is not comparable, and the SE of the estimate, which this row does not show, can differ). The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
@@ -560,9 +638,15 @@
     }
     // Shown p-values: 0.0002 is '< 0.001', never '0.000'.
     function fmtP(p) { return p < 0.001 ? '&lt; 0.001' : fmt(p, 3); }
+    // Magnitude of the entered effects and SEs (set per run): a value below 1e-12 of it is numerical residue.
+    var _dataMag = 1;
     function fmt(x, d) {
       d = d === undefined ? 3 : d;
-      return Number.isFinite(x) ? x.toFixed(d) : '&#8212;';
+      if (!Number.isFinite(x)) return '&#8212;';
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      // rounds to zero: residue prints as an unsigned zero, a genuinely non-zero value with 2 significant figures
+      return (x === 0 || Math.abs(x) < 1e-12 * _dataMag) ? (0).toFixed(d) : x.toPrecision(2);
     }
 
     // [B3/C1] Small-sample caution. Funnel-asymmetry tests have low power and distorted type I error with few
@@ -582,7 +666,9 @@
       var out = [], errors = [], lines = String(text).split(/\r?\n/);
       var num = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
+        // A minus sign copied from a PDF or Word (U+2212, or an en dash) at the start of a cell is an ordinary minus.
+        // After a space an en dash may be a range ("0.50 –0.90"), so there only U+2212 is read as a minus.
+        var line = lines[i].trim().replace(/(^|[,;\t]\s*)[\u2212\u2012\u2013](?=\.?\d)/g, '$1-').replace(/(\s)\u2212(?=\.?\d)/g, '$1-');
         if (!line) continue;
         var fields = (/[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/)).map(function (f) { return f.trim(); });
         // A label may lead ("Smith 2020, 0.25, 0.08") or trail ("0.25, 0.08, Smith 2020", the text the shared bus's
@@ -1224,6 +1310,7 @@
         return;
       }
 
+      _dataMag = rows.reduce(function (m, r) { return Math.max(m, Math.abs(r.te), Math.abs(r.se)); }, 0) || 1;
       var equal = equalPrecision(rows);
       if (equal) throw new Error(equal);
       var egger = eggerGeneric(rows);
@@ -1435,7 +1522,9 @@
     function restore(snap) {
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       // Undo / Clear all set #src programmatically (no event): tell its input listeners (the selection-model and
       // regtest panels) too.
       (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
@@ -1560,6 +1649,8 @@
     }
 
     document.getElementById('format').addEventListener('change', function () {
+      // Restoring a saved draft sets this select too: the restored rows must stay, not be replaced by the example.
+      if (window.__almRestoring) { run(); return; }
       var f = document.getElementById('format').value;
       if (f === 'binary') {
         document.getElementById('src').value = '12, 150, 18, 150\n8, 90, 14, 90\n20, 220, 35, 220\n5, 60, 10, 60\n15, 180, 22, 180\n3, 40, 9, 40\n25, 300, 32, 300';
@@ -1629,6 +1720,8 @@
     } else {
       run();
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { restore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1735,7 +1828,7 @@
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The shared default selectors, restricted to the original page: #alm-plus, #alm-selpanel, #alm-regtest, #alm-trimfill
-      // and [data-alm-noautosave] (#alm-fsn, #alm-tes) controls are not autosaved, so the saved key set and positional indices are
+      // and [data-alm-noautosave] (#alm-fsn, #alm-tes, #alm-sens) controls are not autosaved, so the saved key set and positional indices are
       // those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
         'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-selpanel *):not(#alm-regtest *):not(#alm-trimfill *):not([data-alm-noautosave] *)'; }) });
@@ -1769,6 +1862,8 @@
 <script src="dashboard-rcheck.js"></script>
 <script src="bias-dashboard.js"></script>
 <script src="bias-dashboard-ui.js"></script>
+<script src="sensitivity.js"></script>
+<script src="sensitivity-ui.js"></script>
 <script src="../shared/review-path.js" data-page="pubbias-tests"></script>
 </body>
 </html>

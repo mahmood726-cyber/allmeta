@@ -43,12 +43,14 @@ test('control P17-CI: pinned adapter reconstruction reproduces both planted fail
       "  const expected = a.studies.map((s,i)=>[s.label,fmt(s.r),String(s.n),fmt(Math.atanh(s.r)),fmt(100*w[i]/sw,1)+'%']);\n" +
       "  expected.push(['Pooled',fmt(a.r),'\u2014',fmt(a.mu_z),'100%']);\n")
     .replace('expectedPageText(rs.pageText)', 'rs.pageText');
-  // Known reconstructions: pass 1, #425 build identity, and #2222 selected CI.
+  // Known reconstructions: pass 1, #425 build identity, #2222 selected CI, and #2404 export-bar buttons.
   // The last hash changes provenance only; the exact 136 table/text failures
   // and all 17716 replay checks below must still be exercised.
   assert.ok(['d321c6191c99215a54810466b270080f070b9b376d123e92d3e8a2ad3846318c',
     'feee5a3acaf387c224c4142f173722e7feeed33cc982f1b09dd2843f5db3ddef',
-    'de26cc59ac0c602efebbe46cabef6bbed0da17aa32068eb2e3b8733248a81e74']
+    'de26cc59ac0c602efebbe46cabef6bbed0da17aa32068eb2e3b8733248a81e74',
+    // #2404: the export bar now has a size menu and TIFF/EPS buttons; only the export-controls line differs.
+    '7317ba66b8727186c470ec1c3010347688544f7ee4ec3af23a46173172ccc525']
     .includes(createHash('sha256').update(original).digest('hex')), 'not a known adapter reconstruction');
   const h = setup({ adapterSource: original });
   for (const method of ['REML', 'PM', 'DL', 'FE']) {

@@ -7,6 +7,7 @@ import vm from 'node:vm';
 const require = createRequire(import.meta.url);
 const P = require('../../../../shared/pima.js');
 const K = require('../../../../prediction-interval-ma/page-kit.js');
+const S = require('../../../../shared/proportion-beyond.js');
 const html = readFileSync(new URL('../../../../prediction-interval-ma/index.html', import.meta.url), 'utf8');
 const near = (got, want) => assert.ok(Math.abs(got - want) < 1e-6, `${got} != ${want}`);
 
@@ -21,8 +22,8 @@ function page(data, method, tight = false) {
     return nodes.get(id);
   };
   for (const [id, value] of Object.entries({ 'f-method': method, 'f-level': '0.95',
-    'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table' })) get(id).value = value;
-  const window = { AlmPima: P, AlmPageKit: K, alm: { analysisLifecycle: fn => fn } };
+    'f-B': '25000', 'f-seed': '3141592', 'f-sampling': 'table', 'f-tail': 'above' })) get(id).value = value;
+  const window = { AlmPima: P, AlmPageKit: K, AlmProportionBeyond: S, alm: { analysisLifecycle: fn => fn } };
   const context = vm.createContext({ window, document: { getElementById: get, addEventListener() {} }, setTimeout: fn => fn() });
   for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(script[1], context);
   get('f-data').value = data;

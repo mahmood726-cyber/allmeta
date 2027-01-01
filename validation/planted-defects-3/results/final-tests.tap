@@ -1,0 +1,3516 @@
+
+# FILE copas/tests/copas-cases.test.mjs
+TAP version 13
+# Subtest: hackshaw: commonEffect matches metagen's TE.common (1e-6)
+ok 1 - hackshaw: commonEffect matches metagen's TE.common (1e-6)
+  ---
+  duration_ms: 1.8155
+  type: 'test'
+  ...
+# Subtest: small_k: commonEffect matches metagen's TE.common (1e-6)
+ok 2 - small_k: commonEffect matches metagen's TE.common (1e-6)
+  ---
+  duration_ms: 0.1799
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.1703
+
+# FILE copas/tests/copas-core-rbase.test.mjs
+TAP version 13
+# Subtest: pnorm's far tail is cut off at 40, so lambda stays finite to R's limit
+ok 1 - pnorm's far tail is cut off at 40, so lambda stays finite to R's limit
+  ---
+  duration_ms: 1.6293
+  type: 'test'
+  ...
+# Subtest: pnorm's continued-fraction branch matches R to machine precision
+ok 2 - pnorm's continued-fraction branch matches R to machine precision
+  ---
+  duration_ms: 0.252
+  type: 'test'
+  ...
+# Subtest: pnorm's rational branch matches R, to the accuracy it actually has
+ok 3 - pnorm's rational branch matches R, to the accuracy it actually has
+  ---
+  duration_ms: 0.3247
+  type: 'test'
+  ...
+# Subtest: pnorm and dnorm reproduce R's nmath to 2 ulp on every branch
+ok 4 - pnorm and dnorm reproduce R's nmath to 2 ulp on every branch
+  ---
+  duration_ms: 0.8476
+  type: 'test'
+  ...
+# Subtest: lmYX reproduces summary.lm's rank-deficient branch on a constant x
+ok 5 - lmYX reproduces summary.lm's rank-deficient branch on a constant x
+  ---
+  duration_ms: 0.3656
+  type: 'test'
+  ...
+# Subtest: lmYX reproduces summary.lm on the non-degenerate cases either side
+ok 6 - lmYX reproduces summary.lm on the non-degenerate cases either side
+  ---
+  duration_ms: 0.2165
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.0035
+
+# FILE copas/tests/copas-core-start.test.mjs
+TAP version 13
+# Subtest: the 80-bit long-double sum is R's sum(), not an approximation of it
+ok 1 - the 80-bit long-double sum is R's sum(), not an approximation of it
+  ---
+  duration_ms: 1.962
+  type: 'test'
+  ...
+# Subtest: metaforDL with one study is tau2 = 0, as rma.uni sets it for k = 1 (review)
+ok 2 - metaforDL with one study is tau2 = 0, as rma.uni sets it for k = 1 (review)
+  ---
+  duration_ms: 0.5905
+  type: 'test'
+  ...
+# Subtest: metagen() start values reproduced bit-exactly (90 cases, REML and DL)
+ok 3 - metagen() start values reproduced bit-exactly (90 cases, REML and DL)
+  ---
+  duration_ms: 237.5249
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's
+ok 4 - Tier O point dat.lau1992::2x2n_OR C3 [147]: objective no worse than metasens's
+  ---
+  duration_ms: 9.5489
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's
+ok 5 - Tier O point dat.lau1992::2x2n_OR C3 [228]: objective no worse than metasens's
+  ---
+  duration_ms: 3.3226
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's
+ok 6 - Tier O point dat.lau1992::2x2n_OR C3 [346]: objective no worse than metasens's
+  ---
+  duration_ms: 2.2467
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's
+ok 7 - Tier O point dat.lau1992::2x2n_OR C3 [366]: objective no worse than metasens's
+  ---
+  duration_ms: 1.9153
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's
+ok 8 - Tier O point dat.lau1992::2x2n_RR C3 [96]: objective no worse than metasens's
+  ---
+  duration_ms: 3.0967
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's
+ok 9 - Tier O point dat.lau1992::2x2n_RR C3 [173]: objective no worse than metasens's
+  ---
+  duration_ms: 3.212
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's
+ok 10 - Tier O point dat.lau1992::2x2n_RR C3 [231]: objective no worse than metasens's
+  ---
+  duration_ms: 2.071
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's
+ok 11 - Tier O point dat.lau1992::2x2n_RR C3 [316]: objective no worse than metasens's
+  ---
+  duration_ms: 1.987
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's
+ok 12 - Tier O point dat.raudenbush1985::yi_vi C1 [66]: objective no worse than metasens's
+  ---
+  duration_ms: 3.1676
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's
+ok 13 - Tier O point dat.raudenbush1985::yi_vi C1 [370]: objective no worse than metasens's
+  ---
+  duration_ms: 3.4737
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's
+ok 14 - Tier O point dat.raudenbush1985::yi_vi C3 [241]: objective no worse than metasens's
+  ---
+  duration_ms: 1.4043
+  type: 'test'
+  ...
+# Subtest: Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's
+ok 15 - Tier O point dat.raudenbush1985::yi_vi C3 [374]: objective no worse than metasens's
+  ---
+  duration_ms: 0.9056
+  type: 'test'
+  ...
+# Subtest: metaforDL fallback: overflowed or non-finite starts are not reported as converged (review)
+ok 16 - metaforDL fallback: overflowed or non-finite starts are not reported as converged (review)
+  ---
+  duration_ms: 0.7285
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 436.6754
+
+# FILE copas/tests/copas-worstcase.test.mjs
+TAP version 13
+# Subtest: the first bound is the Copas-Jackson bound of the orbbound panel
+ok 1 - the first bound is the Copas-Jackson bound of the orbbound panel
+  ---
+  duration_ms: 17.7897
+  type: 'test'
+  ...
+# Subtest: half of a normal distribution keeps 1 - 2/pi of its variance and shifts by sqrt(2/pi)
+ok 2 - half of a normal distribution keeps 1 - 2/pi of its variance and shifts by sqrt(2/pi)
+  ---
+  duration_ms: 0.1932
+  type: 'test'
+  ...
+# Subtest: the allocation satisfies its constraint, is optimal, and is never below Copas-Jackson
+ok 3 - the allocation satisfies its constraint, is optimal, and is never below Copas-Jackson
+  ---
+  duration_ms: 45.4376
+  type: 'test'
+  ...
+# Subtest: equal standard errors: any-selection equals Copas-Jackson; zero unpublished gives zero
+ok 4 - equal standard errors: any-selection equals Copas-Jackson; zero unpublished gives zero
+  ---
+  duration_ms: 1.4016
+  type: 'test'
+  ...
+# Subtest: the corrected tau^2 recovers the truth from a truncated normal sample
+ok 5 - the corrected tau^2 recovers the truth from a truncated normal sample
+  ---
+  duration_ms: 16.0602
+  type: 'test'
+  ...
+# Subtest: the tipping number is the first M at which the interval reaches zero
+ok 6 - the tipping number is the first M at which the interval reaches zero
+  ---
+  duration_ms: 55.9716
+  type: 'test'
+  ...
+# Subtest: bad input is refused
+ok 7 - bad input is refused
+  ---
+  duration_ms: 0.8059
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 291.693
+
+# FILE hub/shared/tests/unit/b11-planted-gaps-rob.test.mjs
+TAP version 13
+# Subtest: pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)
+ok 1 - pool at a snapshot equals the independent PM re-pool; prediction interval = mu +/- qt(.975, k-1) * sqrt(tau2 + se^2)
+  ---
+  duration_ms: 95.0499
+  type: 'test'
+  ...
+# Subtest: rating on the snapshot date counts; a tie keeps the first rating; unknown rating = bias 0; exclusion reports k = 0
+ok 2 - rating on the snapshot date counts; a tie keeps the first rating; unknown rating = bias 0; exclusion reports k = 0
+  ---
+  duration_ms: 0.6735
+  type: 'test'
+  ...
+# Subtest: drift: first snapshot 0, then differences, null next to a snapshot without an estimate
+ok 3 - drift: first snapshot 0, then differences, null next to a snapshot without an estimate
+  ---
+  duration_ms: 0.6461
+  type: 'test'
+  ...
+# Subtest: defaultSnapshots: 90-day grid from the first to the last date, last date always included, own interval honoured
+ok 4 - defaultSnapshots: 90-day grid from the first to the last date, last date always included, own interval honoured
+  ---
+  duration_ms: 1.4743
+  type: 'test'
+  ...
+# Subtest: biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan
+ok 5 - biasSensitivity: default scales, table = independent re-pool, tipping scale found by an independent scan
+  ---
+  duration_ms: 3687.6117
+  type: 'test'
+  ...
+# Subtest: biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact
+ok 6 - biasSensitivity: own scales, own null, own maxScale; maxScale limits the search; grid step and bisection are exact
+  ---
+  duration_ms: 289.1655
+  type: 'test'
+  ...
+# Subtest: sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording
+ok 7 - sequentialOverlay: information, z, required information, first-look O'Brien-Fleming boundary, skipped looks, wording
+  ---
+  duration_ms: 190.3635
+  type: 'test'
+  ...
+# Subtest: updateForecast: refuses a snapshot without an estimate (SE zero too); notes RoB down-weighting only when some bias > 0
+ok 8 - updateForecast: refuses a snapshot without an estimate (SE zero too); notes RoB down-weighting only when some bias > 0
+  ---
+  duration_ms: 1.099
+  type: 'test'
+  ...
+# Subtest: tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)
+ok 9 - tipping factor between 1 and 1.01 is found by bisection (not reported as the first grid step)
+  ---
+  duration_ms: 3.7744
+  type: 'test'
+  ...
+# Subtest: the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search
+ok 10 - the null value on a limit of the interval does not exclude it (both limits); the same for the tipping search
+  ---
+  duration_ms: 81.6175
+  type: 'test'
+  ...
+# Subtest: maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given
+ok 11 - maxScale below 1 is honoured; a required information or target effect of 0 is not taken as given
+  ---
+  duration_ms: 53.9398
+  type: 'test'
+  ...
+# Subtest: first look with information below 1 (SE above 1) is kept; equal or relatively-1e-12 larger information is skipped, clearly larger is kept
+ok 12 - first look with information below 1 (SE above 1) is kept; equal or relatively-1e-12 larger information is skipped, clearly larger is kept
+  ---
+  duration_ms: 13.5879
+  type: 'test'
+  ...
+# Subtest: default snapshot grid: one step is exactly intervalDays * 24 * 3600 * 1000 ms over a long span
+ok 13 - default snapshot grid: one step is exactly intervalDays * 24 * 3600 * 1000 ms over a long span
+  ---
+  duration_ms: 10.4766
+  type: 'test'
+  ...
+# Subtest: a null value equal to the upper limit does not count as excluded in the tipping search either
+ok 14 - a null value equal to the upper limit does not count as excluded in the tipping search either
+  ---
+  duration_ms: 31.1958
+  type: 'test'
+  ...
+# Subtest: a z exactly on the fixed-sample line or on the sequential boundary counts as reached
+ok 15 - a z exactly on the fixed-sample line or on the sequential boundary counts as reached
+  ---
+  duration_ms: 0.3791
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4606.1937
+
+# FILE hub/shared/tests/unit/b3-agy-870-copas-orbbound.test.mjs
+TAP version 13
+# Subtest: a refusal is cleared when the studies are replaced without an input event
+ok 1 - a refusal is cleared when the studies are replaced without an input event
+  ---
+  duration_ms: 4.8803
+  type: 'test'
+  ...
+# Subtest: a settings refusal is cleared too when the studies are replaced
+ok 2 - a settings refusal is cleared too when the studies are replaced
+  ---
+  duration_ms: 0.649
+  type: 'test'
+  ...
+# Subtest: a calculated result is still cleared when the studies are replaced, and kept when they are not
+ok 3 - a calculated result is still cleared when the studies are replaced, and kept when they are not
+  ---
+  duration_ms: 0.8702
+  type: 'test'
+  ...
+# Subtest: undetermined direction with k.suspect = 0 names the k.suspect and both estimates
+ok 4 - undetermined direction with k.suspect = 0 names the k.suspect and both estimates
+  ---
+  duration_ms: 0.9371
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 156.9999
+
+# FILE hub/shared/tests/unit/b3-codex-870-copas-orbbound.test.mjs
+TAP version 13
+# Subtest: codex2: Egger's intercept is 0 within rounding, so the side is undetermined and both sides are shown (R's values)
+ok 1 - codex2: Egger's intercept is 0 within rounding, so the side is undetermined and both sides are shown (R's values)
+  ---
+  duration_ms: 10.0467
+  type: 'test'
+  ...
+# Subtest: equal: Egger's intercept is 0 within rounding, so the side is undetermined and both sides are shown (R's values)
+ok 2 - equal: Egger's intercept is 0 within rounding, so the side is undetermined and both sides are shown (R's values)
+  ---
+  duration_ms: 4.2712
+  type: 'test'
+  ...
+# Subtest: clearly nonzero neighbours: the automatic side is R's sign in every order
+ok 3 - clearly nonzero neighbours: the automatic side is R's sign in every order
+  ---
+  duration_ms: 2.7292
+  type: 'test'
+  ...
+# Subtest: a clear Egger intercept keeps its sign whatever the order (unchanged behaviour)
+ok 4 - a clear Egger intercept keeps its sign whatever the order (unchanged behaviour)
+  ---
+  duration_ms: 1.816
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 164.3952
+
+# FILE hub/shared/tests/unit/b3-copas-orbbound.test.mjs
+TAP version 13
+# max relative diffs (p absolute): {"DL default end to end":3.5371705564557487e-13,"REML default end to end":3.5371705564557487e-13,"tight REML, given R pools":1.7763568394002505e-15,"tight REML end to end":0.11052421702224818}
+# Subtest: fixture provenance: metasens 1.5-3 orbbound over the pinned corpus
+ok 1 - fixture provenance: metasens 1.5-3 orbbound over the pinned corpus
+  ---
+  duration_ms: 3.1206
+  type: 'test'
+  ...
+# Subtest: DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)
+ok 2 - DL and default-REML: maxbias, shifted estimates, CIs, z and p match orbbound end to end (1e-9)
+  ---
+  duration_ms: 1773.5413
+  type: 'test'
+  ...
+# Subtest: given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12
+ok 3 - given R's tight-REML pools and tau, the bound arithmetic matches to 1e-12
+  ---
+  duration_ms: 94.4462
+  type: 'test'
+  ...
+# Subtest: end to end against tight REML: never further from it than R's own default metagen() is
+ok 4 - end to end against tight REML: never further from it than R's own default metagen() is
+  ---
+  duration_ms: 1594.2026
+  type: 'test'
+  ...
+# Subtest: where R stops, the module refuses with a reason; where R answers, the module answers
+ok 5 - where R stops, the module refuses with a reason; where R answers, the module answers
+  ---
+  duration_ms: 1.4416
+  type: 'test'
+  ...
+# Subtest: settings parser: R defaults when blank, refuses what R refuses, never guesses
+ok 6 - settings parser: R defaults when blank, refuses what R refuses, never guesses
+  ---
+  duration_ms: 1.4654
+  type: 'test'
+  ...
+# Subtest: the copas page loads the module and has the panel beside the existing outputs
+ok 7 - the copas page loads the module and has the panel beside the existing outputs
+  ---
+  duration_ms: 1.2076
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3656.9121
+
+# FILE hub/shared/tests/unit/benefit-risk-smaa-r-validation.test.mjs
+TAP version 13
+# no-SE cases 60 max abs score diff 2.220446049250313e-16
+# replay cases 40 max abs diff (mean, SD, EVPI) 5.5844218138645374e-14 ; P(best) and rank probabilities identical
+# exact cases 100 comparisons 1465 worst z 3.07 max |P(best) diff| 0.004528434704590079 max |EVPI diff| 0.0012355258622507304
+# Subtest: fixture: 100 exact, 40 replay and 60 no-SE cases
+ok 1 - fixture: 100 exact, 40 replay and 60 no-SE cases
+  ---
+  duration_ms: 1.0043
+  type: 'test'
+  ...
+# Subtest: scores, ranks, ranges and weights with no SE equal R
+ok 2 - scores, ranks, ranges and weights with no SE equal R
+  ---
+  duration_ms: 152.9217
+  type: 'test'
+  ...
+# Subtest: with R regenerating the page's random numbers, every SMAA output equals R
+ok 3 - with R regenerating the page's random numbers, every SMAA output equals R
+  ---
+  duration_ms: 259.9903
+  type: 'test'
+  ...
+# Subtest: the page's Monte Carlo reaches the exact answer within its sampling error
+ok 4 - the page's Monte Carlo reaches the exact answer within its sampling error
+  ---
+  duration_ms: 9416.5062
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9979.5107
+
+# FILE hub/shared/tests/unit/benefit-risk-weight-sensitivity.test.mjs
+TAP version 13
+# Subtest: one-way weight sweeps switch where R finds them
+ok 1 - one-way weight sweeps switch where R finds them
+  ---
+  duration_ms: 3.7742
+  type: 'test'
+  ...
+# Subtest: random weights, two criteria and no SE: P(best) is the length of the interval where each treatment leads
+ok 2 - random weights, two criteria and no SE: P(best) is the length of the interval where each treatment leads
+  ---
+  duration_ms: 77.0499
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 213.8699
+
+# FILE hub/shared/tests/unit/bt5-benefit-risk-weight-ties.test.mjs
+TAP version 13
+# Subtest: tied alternatives share P(best) under unknown weights, whatever the input order
+ok 1 - tied alternatives share P(best) under unknown weights, whatever the input order
+  ---
+  duration_ms: 35.7918
+  type: 'test'
+  ...
+# Subtest: the weight sweep names every tied leader
+ok 2 - the weight sweep names every tied leader
+  ---
+  duration_ms: 8.134
+  type: 'test'
+  ...
+# Subtest: a tie between alternatives that never lead changes nothing
+ok 3 - a tie between alternatives that never lead changes nothing
+  ---
+  duration_ms: 5.9993
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 181.9608
+
+# FILE hub/shared/tests/unit/dl-small-k.test.mjs
+TAP version 13
+# Subtest: shared/pima.js tau2DL: one study
+ok 1 - shared/pima.js tau2DL: one study
+  ---
+  duration_ms: 9.5071
+  type: 'test'
+  ...
+# Subtest: shared/pima.js tau2DL: two identical weights
+ok 2 - shared/pima.js tau2DL: two identical weights
+  ---
+  duration_ms: 0.2257
+  type: 'test'
+  ...
+# Subtest: shared/pima.js tau2DL: k=2 dominant weight
+ok 3 - shared/pima.js tau2DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1596
+  type: 'test'
+  ...
+# Subtest: shared/personalised-te.js _tau2_DL: one study
+ok 4 - shared/personalised-te.js _tau2_DL: one study
+  ---
+  duration_ms: 1.3096
+  type: 'test'
+  ...
+# Subtest: shared/personalised-te.js _tau2_DL: two identical weights
+ok 5 - shared/personalised-te.js _tau2_DL: two identical weights
+  ---
+  duration_ms: 0.2144
+  type: 'test'
+  ...
+# Subtest: shared/personalised-te.js _tau2_DL: k=2 dominant weight
+ok 6 - shared/personalised-te.js _tau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1476
+  type: 'test'
+  ...
+# Subtest: shared/rve.js tau2_DL_simple: one study
+ok 7 - shared/rve.js tau2_DL_simple: one study
+  ---
+  duration_ms: 1.9354
+  type: 'test'
+  ...
+# Subtest: shared/rve.js tau2_DL_simple: two identical weights
+ok 8 - shared/rve.js tau2_DL_simple: two identical weights
+  ---
+  duration_ms: 0.1435
+  type: 'test'
+  ...
+# Subtest: shared/rve.js tau2_DL_simple: k=2 dominant weight
+ok 9 - shared/rve.js tau2_DL_simple: k=2 dominant weight
+  ---
+  duration_ms: 0.1492
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_DL: one study
+ok 10 - shared/cross-design.js _tau2_DL: one study
+  ---
+  duration_ms: 1.5346
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_DL: two identical weights
+ok 11 - shared/cross-design.js _tau2_DL: two identical weights
+  ---
+  duration_ms: 0.2956
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_DL: k=2 dominant weight
+ok 12 - shared/cross-design.js _tau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1113
+  type: 'test'
+  ...
+# Subtest: shared/cross-network-synthesis.js _tau2_DL: one study
+ok 13 - shared/cross-network-synthesis.js _tau2_DL: one study
+  ---
+  duration_ms: 1.591
+  type: 'test'
+  ...
+# Subtest: shared/cross-network-synthesis.js _tau2_DL: two identical weights
+ok 14 - shared/cross-network-synthesis.js _tau2_DL: two identical weights
+  ---
+  duration_ms: 0.2101
+  type: 'test'
+  ...
+# Subtest: shared/cross-network-synthesis.js _tau2_DL: k=2 dominant weight
+ok 15 - shared/cross-network-synthesis.js _tau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0962
+  type: 'test'
+  ...
+# Subtest: shared/ma-core.js tau2DL: one study
+ok 16 - shared/ma-core.js tau2DL: one study
+  ---
+  duration_ms: 1.7758
+  type: 'test'
+  ...
+# Subtest: shared/ma-core.js tau2DL: two identical weights
+ok 17 - shared/ma-core.js tau2DL: two identical weights
+  ---
+  duration_ms: 0.1214
+  type: 'test'
+  ...
+# Subtest: shared/ma-core.js tau2DL: k=2 dominant weight
+ok 18 - shared/ma-core.js tau2DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0818
+  type: 'test'
+  ...
+# Subtest: bayesian-ma/parity-b2.js DL: one study
+ok 19 - bayesian-ma/parity-b2.js DL: one study
+  ---
+  duration_ms: 2.2413
+  type: 'test'
+  ...
+# Subtest: bayesian-ma/parity-b2.js DL: two identical weights
+ok 20 - bayesian-ma/parity-b2.js DL: two identical weights
+  ---
+  duration_ms: 0.2988
+  type: 'test'
+  ...
+# Subtest: bayesian-ma/parity-b2.js DL: k=2 dominant weight
+ok 21 - bayesian-ma/parity-b2.js DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1201
+  type: 'test'
+  ...
+# Subtest: quantile-ma/pool-medians.js cd: one study
+ok 22 - quantile-ma/pool-medians.js cd: one study
+  ---
+  duration_ms: 2.5986
+  type: 'test'
+  ...
+# Subtest: quantile-ma/pool-medians.js cd: two identical weights
+ok 23 - quantile-ma/pool-medians.js cd: two identical weights
+  ---
+  duration_ms: 1.0551
+  type: 'test'
+  ...
+# Subtest: quantile-ma/pool-medians.js cd: k=2 dominant weight
+ok 24 - quantile-ma/pool-medians.js cd: k=2 dominant weight
+  ---
+  duration_ms: 0.4471
+  type: 'test'
+  ...
+# Subtest: limit-ma/index.html dl: one study
+ok 25 - limit-ma/index.html dl: one study
+  ---
+  duration_ms: 0.2095
+  type: 'test'
+  ...
+# Subtest: limit-ma/index.html dl: two identical weights
+ok 26 - limit-ma/index.html dl: two identical weights
+  ---
+  duration_ms: 0.0651
+  type: 'test'
+  ...
+# Subtest: limit-ma/index.html dl: k=2 dominant weight
+ok 27 - limit-ma/index.html dl: k=2 dominant weight
+  ---
+  duration_ms: 0.0796
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dl: one study
+ok 28 - shared/experimental-ma.js dl: one study
+  ---
+  duration_ms: 0.1602
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dl: two identical weights
+ok 29 - shared/experimental-ma.js dl: two identical weights
+  ---
+  duration_ms: 0.0698
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dl: k=2 dominant weight
+ok 30 - shared/experimental-ma.js dl: k=2 dominant weight
+  ---
+  duration_ms: 0.0689
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dlBase: one study
+ok 31 - shared/experimental-ma.js dlBase: one study
+  ---
+  duration_ms: 0.157
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dlBase: two identical weights
+ok 32 - shared/experimental-ma.js dlBase: two identical weights
+  ---
+  duration_ms: 0.0629
+  type: 'test'
+  ...
+# Subtest: shared/experimental-ma.js dlBase: k=2 dominant weight
+ok 33 - shared/experimental-ma.js dlBase: k=2 dominant weight
+  ---
+  duration_ms: 0.0591
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_weighted: one study
+ok 34 - shared/cross-design.js _tau2_weighted: one study
+  ---
+  duration_ms: 0.084
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_weighted: two identical weights
+ok 35 - shared/cross-design.js _tau2_weighted: two identical weights
+  ---
+  duration_ms: 0.0593
+  type: 'test'
+  ...
+# Subtest: shared/cross-design.js _tau2_weighted: k=2 dominant weight
+ok 36 - shared/cross-design.js _tau2_weighted: k=2 dominant weight
+  ---
+  duration_ms: 0.0675
+  type: 'test'
+  ...
+# Subtest: shared/diagnostic-plots.js _dl: one study
+ok 37 - shared/diagnostic-plots.js _dl: one study
+  ---
+  duration_ms: 0.1063
+  type: 'test'
+  ...
+# Subtest: shared/diagnostic-plots.js _dl: two identical weights
+ok 38 - shared/diagnostic-plots.js _dl: two identical weights
+  ---
+  duration_ms: 0.0623
+  type: 'test'
+  ...
+# Subtest: shared/diagnostic-plots.js _dl: k=2 dominant weight
+ok 39 - shared/diagnostic-plots.js _dl: k=2 dominant weight
+  ---
+  duration_ms: 0.0604
+  type: 'test'
+  ...
+# Subtest: hsroc/index.html uniPool: one study
+ok 40 - hsroc/index.html uniPool: one study
+  ---
+  duration_ms: 0.1427
+  type: 'test'
+  ...
+# Subtest: hsroc/index.html uniPool: two identical weights
+ok 41 - hsroc/index.html uniPool: two identical weights
+  ---
+  duration_ms: 0.0535
+  type: 'test'
+  ...
+# Subtest: hsroc/index.html uniPool: k=2 dominant weight
+ok 42 - hsroc/index.html uniPool: k=2 dominant weight
+  ---
+  duration_ms: 0.0749
+  type: 'test'
+  ...
+# Subtest: gosh/index.html pool: one study
+ok 43 - gosh/index.html pool: one study
+  ---
+  duration_ms: 0.1769
+  type: 'test'
+  ...
+# Subtest: gosh/index.html pool: two identical weights
+ok 44 - gosh/index.html pool: two identical weights
+  ---
+  duration_ms: 0.2232
+  type: 'test'
+  ...
+# Subtest: gosh/index.html pool: k=2 dominant weight
+ok 45 - gosh/index.html pool: k=2 dominant weight
+  ---
+  duration_ms: 0.081
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: one study
+ok 46 - Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1265
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: two identical weights
+ok 47 - Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0616
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: k=2 dominant weight
+ok 48 - Pairwiseai/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0661
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: one study
+ok 49 - Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1121
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: two identical weights
+ok 50 - Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0592
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: k=2 dominant weight
+ok 51 - Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0697
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: one study
+ok 52 - Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1435
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: two identical weights
+ok 53 - Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0871
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: k=2 dominant weight
+ok 54 - Pairwiseai/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0702
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.min.js estimateTau2_DL: one study
+ok 55 - Pairwiseai/app.min.js estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1198
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.min.js estimateTau2_DL: two identical weights
+ok 56 - Pairwiseai/app.min.js estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0695
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.min.js estimateTau2_DL: k=2 dominant weight
+ok 57 - Pairwiseai/app.min.js estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0766
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: one study
+ok 58 - Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1097
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: two identical weights
+ok 59 - Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0607
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: k=2 dominant weight
+ok 60 - Pairwiseai/e156-submission/assets/Main screen.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0629
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: one study
+ok 61 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1126
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: two identical weights
+ok 62 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.1006
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: k=2 dominant weight
+ok 63 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1024
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: one study
+ok 64 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.309
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: two identical weights
+ok 65 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.141
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: k=2 dominant weight
+ok 66 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.097
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: one study
+ok 67 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.2533
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: two identical weights
+ok 68 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.1314
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: k=2 dominant weight
+ok 69 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1501
+  type: 'test'
+  ...
+# Subtest: Truthcert1/app.min.js estimateTau2_DL: one study
+ok 70 - Truthcert1/app.min.js estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1994
+  type: 'test'
+  ...
+# Subtest: Truthcert1/app.min.js estimateTau2_DL: two identical weights
+ok 71 - Truthcert1/app.min.js estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0987
+  type: 'test'
+  ...
+# Subtest: Truthcert1/app.min.js estimateTau2_DL: k=2 dominant weight
+ok 72 - Truthcert1/app.min.js estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0861
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: one study
+ok 73 - IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: one study
+  ---
+  duration_ms: 0.1838
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: two identical weights
+ok 74 - IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: two identical weights
+  ---
+  duration_ms: 0.0602
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: k=2 dominant weight
+ok 75 - IPD-Meta-Pro/dev/modules/02_21_benchmark-datasets.js runRandomEffectsDL: k=2 dominant weight
+  ---
+  duration_ms: 0.0642
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: one study
+ok 76 - IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: one study
+  ---
+  duration_ms: 0.1441
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: two identical weights
+ok 77 - IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: two identical weights
+  ---
+  duration_ms: 0.0613
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: k=2 dominant weight
+ok 78 - IPD-Meta-Pro/ipd-meta-pro.html runRandomEffectsDL: k=2 dominant weight
+  ---
+  duration_ms: 0.0598
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: one study
+ok 79 - IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: one study
+  ---
+  duration_ms: 0.2344
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: two identical weights
+ok 80 - IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: two identical weights
+  ---
+  duration_ms: 0.0975
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: k=2 dominant weight
+ok 81 - IPD-Meta-Pro/dev/modules/02_02_advanced-features.js poolRandomEffects: k=2 dominant weight
+  ---
+  duration_ms: 0.0764
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: one study
+ok 82 - IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: one study
+  ---
+  duration_ms: 0.1425
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: two identical weights
+ok 83 - IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: two identical weights
+  ---
+  duration_ms: 0.0689
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: k=2 dominant weight
+ok 84 - IPD-Meta-Pro/ipd-meta-pro.html poolRandomEffects: k=2 dominant weight
+  ---
+  duration_ms: 0.0778
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: one study
+ok 85 - IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: one study
+  ---
+  duration_ms: 0.0943
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: two identical weights
+ok 86 - IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: two identical weights
+  ---
+  duration_ms: 0.1636
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: k=2 dominant weight
+ok 87 - IPD-Meta-Pro/dev/modules/02_26_treatment-interactions.js poolRE: k=2 dominant weight
+  ---
+  duration_ms: 0.0727
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: one study
+ok 88 - nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: one study
+  ---
+  duration_ms: 0.103
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: two identical weights
+ok 89 - nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: two identical weights
+  ---
+  duration_ms: 0.0518
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: k=2 dominant weight
+ok 90 - nma-dose-response-app/src/meta-analysis/edgington-method.js computeDLTau2: k=2 dominant weight
+  ---
+  duration_ms: 0.0502
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: one study
+ok 91 - nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: one study
+  ---
+  duration_ms: 0.1753
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: two identical weights
+ok 92 - nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: two identical weights
+  ---
+  duration_ms: 0.0661
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: k=2 dominant weight
+ok 93 - nma-dose-response-app/src/meta-analysis/robust-t-distribution.js DerSimonianLairdie: k=2 dominant weight
+  ---
+  duration_ms: 0.067
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: one study
+ok 94 - nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: one study
+  ---
+  duration_ms: 0.1638
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: two identical weights
+ok 95 - nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: two identical weights
+  ---
+  duration_ms: 0.1225
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: k=2 dominant weight
+ok 96 - nma-dose-response-app/src/meta-analysis/prediction-intervals.js computeTau2: k=2 dominant weight
+  ---
+  duration_ms: 0.0517
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/stat-utils.js computeDL: one study
+ok 97 - nma-dose-response-app/src/core/stat-utils.js computeDL: one study
+  ---
+  duration_ms: 0.0936
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/stat-utils.js computeDL: two identical weights
+ok 98 - nma-dose-response-app/src/core/stat-utils.js computeDL: two identical weights
+  ---
+  duration_ms: 0.166
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/stat-utils.js computeDL: k=2 dominant weight
+ok 99 - nma-dose-response-app/src/core/stat-utils.js computeDL: k=2 dominant weight
+  ---
+  duration_ms: 0.0846
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: one study
+ok 100 - nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: one study
+  ---
+  duration_ms: 0.1422
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: two identical weights
+ok 101 - nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: two identical weights
+  ---
+  duration_ms: 0.0843
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: k=2 dominant weight
+ok 102 - nma-dose-response-app/src/meta-analysis/arfis-robust.js derSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.1259
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: one study
+ok 103 - nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: one study
+  ---
+  duration_ms: 0.1848
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: two identical weights
+ok 104 - nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: two identical weights
+  ---
+  duration_ms: 0.1199
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: k=2 dominant weight
+ok 105 - nma-dose-response-app/src/meta-analysis/non-normal-random-effects.js normalREML: k=2 dominant weight
+  ---
+  duration_ms: 0.0582
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: one study
+ok 106 - nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: one study
+  ---
+  duration_ms: 0.1491
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: two identical weights
+ok 107 - nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: two identical weights
+  ---
+  duration_ms: 0.0681
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: k=2 dominant weight
+ok 108 - nma-dose-response-app/src/publication-bias/ipw-adjustment.js computeRandomEffects: k=2 dominant weight
+  ---
+  duration_ms: 0.0824
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: one study
+ok 109 - IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: one study
+  ---
+  duration_ms: 0.1783
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: two identical weights
+ok 110 - IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: two identical weights
+  ---
+  duration_ms: 0.0648
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: k=2 dominant weight
+ok 111 - IPD-Meta-Pro/dev/modules/02_01_math-utils.js fitModelToStudies: k=2 dominant weight
+  ---
+  duration_ms: 0.0707
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedMeta.js randomEffects: one study
+ok 112 - HTA/src/engine/advancedMeta.js randomEffects: one study
+  ---
+  duration_ms: 2.6564
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedMeta.js randomEffects: two identical weights
+ok 113 - HTA/src/engine/advancedMeta.js randomEffects: two identical weights
+  ---
+  duration_ms: 0.0949
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedMeta.js randomEffects: k=2 dominant weight
+ok 114 - HTA/src/engine/advancedMeta.js randomEffects: k=2 dominant weight
+  ---
+  duration_ms: 0.0709
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/editorialRevisions.js _pool: one study
+ok 115 - HTA/src/engine/editorialRevisions.js _pool: one study
+  ---
+  duration_ms: 2.9754
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/editorialRevisions.js _pool: two identical weights
+ok 116 - HTA/src/engine/editorialRevisions.js _pool: two identical weights
+  ---
+  duration_ms: 0.0808
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/editorialRevisions.js _pool: k=2 dominant weight
+ok 117 - HTA/src/engine/editorialRevisions.js _pool: k=2 dominant weight
+  ---
+  duration_ms: 0.0821
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/frontierMeta.js _randomEffectsMA: one study
+ok 118 - HTA/src/engine/frontierMeta.js _randomEffectsMA: one study
+  ---
+  duration_ms: 8.084
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/frontierMeta.js _randomEffectsMA: two identical weights
+ok 119 - HTA/src/engine/frontierMeta.js _randomEffectsMA: two identical weights
+  ---
+  duration_ms: 0.1097
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/frontierMeta.js _randomEffectsMA: k=2 dominant weight
+ok 120 - HTA/src/engine/frontierMeta.js _randomEffectsMA: k=2 dominant weight
+  ---
+  duration_ms: 0.0923
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/livingHTA.js _runPooledAnalysis: one study
+ok 121 - HTA/src/engine/livingHTA.js _runPooledAnalysis: one study
+  ---
+  duration_ms: 1.8998
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/livingHTA.js _runPooledAnalysis: two identical weights
+ok 122 - HTA/src/engine/livingHTA.js _runPooledAnalysis: two identical weights
+  ---
+  duration_ms: 0.2529
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/livingHTA.js _runPooledAnalysis: k=2 dominant weight
+ok 123 - HTA/src/engine/livingHTA.js _runPooledAnalysis: k=2 dominant weight
+  ---
+  duration_ms: 0.1112
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceEngine.js _derSimonianLaird: one study
+ok 124 - HTA/src/engine/performanceEngine.js _derSimonianLaird: one study
+  ---
+  duration_ms: 2.2373
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceEngine.js _derSimonianLaird: two identical weights
+ok 125 - HTA/src/engine/performanceEngine.js _derSimonianLaird: two identical weights
+  ---
+  duration_ms: 0.1294
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceEngine.js _derSimonianLaird: k=2 dominant weight
+ok 126 - HTA/src/engine/performanceEngine.js _derSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.0721
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedEnhancements.js estimateMuTau: one study
+ok 127 - HTA/src/engine/advancedEnhancements.js estimateMuTau: one study
+  ---
+  duration_ms: 3.8236
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedEnhancements.js estimateMuTau: two identical weights
+ok 128 - HTA/src/engine/advancedEnhancements.js estimateMuTau: two identical weights
+  ---
+  duration_ms: 0.6823
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/advancedEnhancements.js estimateMuTau: k=2 dominant weight
+ok 129 - HTA/src/engine/advancedEnhancements.js estimateMuTau: k=2 dominant weight
+  ---
+  duration_ms: 0.6252
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: one study
+ok 130 - nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: one study
+  ---
+  duration_ms: 3.0401
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: two identical weights
+ok 131 - nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: two identical weights
+  ---
+  duration_ms: 0.5149
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: k=2 dominant weight
+ok 132 - nma-dose-response-app/src/core/unifying-framework.js fitDerSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.1092
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.js computeDL: one study
+ok 133 - nma-dose-response-app/app.js computeDL: one study
+  ---
+  duration_ms: 8.6484
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.js computeDL: two identical weights
+ok 134 - nma-dose-response-app/app.js computeDL: two identical weights
+  ---
+  duration_ms: 0.1997
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.js computeDL: k=2 dominant weight
+ok 135 - nma-dose-response-app/app.js computeDL: k=2 dominant weight
+  ---
+  duration_ms: 0.1205
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/Submission/app.js computeDL: one study
+ok 136 - nma-dose-response-app/Submission/app.js computeDL: one study
+  ---
+  duration_ms: 8.2705
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/Submission/app.js computeDL: two identical weights
+ok 137 - nma-dose-response-app/Submission/app.js computeDL: two identical weights
+  ---
+  duration_ms: 0.2147
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/Submission/app.js computeDL: k=2 dominant weight
+ok 138 - nma-dose-response-app/Submission/app.js computeDL: k=2 dominant weight
+  ---
+  duration_ms: 0.1305
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.min.js computeDL: one study
+ok 139 - nma-dose-response-app/app.min.js computeDL: one study
+  ---
+  duration_ms: 4.3779
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.min.js computeDL: two identical weights
+ok 140 - nma-dose-response-app/app.min.js computeDL: two identical weights
+  ---
+  duration_ms: 0.3167
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/app.min.js computeDL: k=2 dominant weight
+ok 141 - nma-dose-response-app/app.min.js computeDL: k=2 dominant weight
+  ---
+  duration_ms: 0.1144
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/nma-studio-standalone.html computeDL: one study
+ok 142 - nma-dose-response-app/nma-studio-standalone.html computeDL: one study
+  ---
+  duration_ms: 7.5883
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/nma-studio-standalone.html computeDL: two identical weights
+ok 143 - nma-dose-response-app/nma-studio-standalone.html computeDL: two identical weights
+  ---
+  duration_ms: 0.121
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/nma-studio-standalone.html computeDL: k=2 dominant weight
+ok 144 - nma-dose-response-app/nma-studio-standalone.html computeDL: k=2 dominant weight
+  ---
+  duration_ms: 0.1119
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_features.js computeTau2: one study
+ok 145 - nma-dose-response-app/beyond_r_features.js computeTau2: one study
+  ---
+  duration_ms: 1.2567
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_features.js computeTau2: two identical weights
+ok 146 - nma-dose-response-app/beyond_r_features.js computeTau2: two identical weights
+  ---
+  duration_ms: 0.0752
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_features.js computeTau2: k=2 dominant weight
+ok 147 - nma-dose-response-app/beyond_r_features.js computeTau2: k=2 dominant weight
+  ---
+  duration_ms: 0.0765
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_part2.js randomEffects: one study
+ok 148 - nma-dose-response-app/beyond_r_part2.js randomEffects: one study
+  ---
+  duration_ms: 1.5393
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_part2.js randomEffects: two identical weights
+ok 149 - nma-dose-response-app/beyond_r_part2.js randomEffects: two identical weights
+  ---
+  duration_ms: 0.177
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_part2.js randomEffects: k=2 dominant weight
+ok 150 - nma-dose-response-app/beyond_r_part2.js randomEffects: k=2 dominant weight
+  ---
+  duration_ms: 0.1152
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: one study
+ok 151 - nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: one study
+  ---
+  duration_ms: 1.1257
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: two identical weights
+ok 152 - nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: two identical weights
+  ---
+  duration_ms: 0.0692
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: k=2 dominant weight
+ok 153 - nma-dose-response-app/rsm_editorial_revisions.js computePooledEffect: k=2 dominant weight
+  ---
+  duration_ms: 0.0736
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/editorial_improvements.js derSimonianLaird: one study
+ok 154 - nma-dose-response-app/editorial_improvements.js derSimonianLaird: one study
+  ---
+  duration_ms: 0.2089
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/editorial_improvements.js derSimonianLaird: two identical weights
+ok 155 - nma-dose-response-app/editorial_improvements.js derSimonianLaird: two identical weights
+  ---
+  duration_ms: 0.0593
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/editorial_improvements.js derSimonianLaird: k=2 dominant weight
+ok 156 - nma-dose-response-app/editorial_improvements.js derSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.0663
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: one study
+ok 157 - nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: one study
+  ---
+  duration_ms: 0.1815
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: two identical weights
+ok 158 - nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: two identical weights
+  ---
+  duration_ms: 0.074
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: k=2 dominant weight
+ok 159 - nma-dose-response-app/e156-submission/assets/nma-studio-standalone.html derSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.0666
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: one study
+ok 160 - nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: one study
+  ---
+  duration_ms: 0.1999
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: two identical weights
+ok 161 - nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: two identical weights
+  ---
+  duration_ms: 0.0726
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: k=2 dominant weight
+ok 162 - nma-dose-response-app/src/imputation/meta-imputation-balanced.js fitNMAComplete: k=2 dominant weight
+  ---
+  duration_ms: 0.1398
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: one study
+ok 163 - nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: one study
+  ---
+  duration_ms: 0.2509
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: two identical weights
+ok 164 - nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: two identical weights
+  ---
+  duration_ms: 0.0708
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: k=2 dominant weight
+ok 165 - nma-dose-response-app/src/network-meta-analysis/bayesian-outlier-detection.js fitStandardNMA: k=2 dominant weight
+  ---
+  duration_ms: 0.0944
+  type: 'test'
+  ...
+# Subtest: rare-events-glmm/index.html ivPoolWithCC: one study
+ok 166 - rare-events-glmm/index.html ivPoolWithCC: one study
+  ---
+  duration_ms: 0.2399
+  type: 'test'
+  ...
+# Subtest: rare-events-glmm/index.html ivPoolWithCC: two identical weights
+ok 167 - rare-events-glmm/index.html ivPoolWithCC: two identical weights
+  ---
+  duration_ms: 0.1061
+  type: 'test'
+  ...
+# Subtest: rare-events-glmm/index.html ivPoolWithCC: k=2 dominant weight
+ok 168 - rare-events-glmm/index.html ivPoolWithCC: k=2 dominant weight
+  ---
+  duration_ms: 0.0693
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: one study
+ok 169 - Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: one study
+  ---
+  duration_ms: 0.1912
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: two identical weights
+ok 170 - Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: two identical weights
+  ---
+  duration_ms: 0.2352
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: k=2 dominant weight
+ok 171 - Pairwiseai/TruthCert-Fast.html runMetaAnalysisSync: k=2 dominant weight
+  ---
+  duration_ms: 0.2296
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: one study
+ok 172 - Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: one study
+  ---
+  duration_ms: 0.3309
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: two identical weights
+ok 173 - Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: two identical weights
+  ---
+  duration_ms: 0.0812
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: k=2 dominant weight
+ok 174 - Pairwiseai/e156-submission/assets/TruthCert-Fast.html runMetaAnalysisSync: k=2 dominant weight
+  ---
+  duration_ms: 0.0785
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/expert_upgrade_additions.js tcTau2DL: one study
+ok 175 - Pairwiseai/expert_upgrade_additions.js tcTau2DL: one study
+  ---
+  duration_ms: 0.0704
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/expert_upgrade_additions.js tcTau2DL: two identical weights
+ok 176 - Pairwiseai/expert_upgrade_additions.js tcTau2DL: two identical weights
+  ---
+  duration_ms: 0.1035
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/expert_upgrade_additions.js tcTau2DL: k=2 dominant weight
+ok 177 - Pairwiseai/expert_upgrade_additions.js tcTau2DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0508
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: one study
+ok 178 - IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: one study
+  ---
+  duration_ms: 0.1095
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: two identical weights
+ok 179 - IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: two identical weights
+  ---
+  duration_ms: 0.0494
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: k=2 dominant weight
+ok 180 - IPD-Meta-Pro/dev/modules/02_18_network-meta-analysis.js estimateTau2: k=2 dominant weight
+  ---
+  duration_ms: 0.0461
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: one study
+ok 181 - IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: one study
+  ---
+  duration_ms: 0.0586
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: two identical weights
+ok 182 - IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: two identical weights
+  ---
+  duration_ms: 0.1462
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: k=2 dominant weight
+ok 183 - IPD-Meta-Pro/dev/modules/02_22_beyond-r40.js _estimateTau2REML: k=2 dominant weight
+  ---
+  duration_ms: 0.0568
+  type: 'test'
+  ...
+# Subtest: mapriors/index.html deriveMAPContinuous: one study
+ok 184 - mapriors/index.html deriveMAPContinuous: one study
+  ---
+  duration_ms: 0.5544
+  type: 'test'
+  ...
+# Subtest: mapriors/index.html deriveMAPContinuous: two identical weights
+ok 185 - mapriors/index.html deriveMAPContinuous: two identical weights
+  ---
+  duration_ms: 0.1482
+  type: 'test'
+  ...
+# Subtest: mapriors/index.html deriveMAPContinuous: k=2 dominant weight
+ok 186 - mapriors/index.html deriveMAPContinuous: k=2 dominant weight
+  ---
+  duration_ms: 0.1739
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: one study
+ok 187 - Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.0874
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: two identical weights
+ok 188 - Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.1286
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: k=2 dominant weight
+ok 189 - Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1284
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.js estimateTau2_DL: one study
+ok 190 - Pairwiseai/app.js estimateTau2_DL: one study
+  ---
+  duration_ms: 0.0808
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.js estimateTau2_DL: two identical weights
+ok 191 - Pairwiseai/app.js estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0669
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/app.js estimateTau2_DL: k=2 dominant weight
+ok 192 - Pairwiseai/app.js estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0677
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: one study
+ok 193 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1266
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: two identical weights
+ok 194 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0587
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: k=2 dominant weight
+ok 195 - Pairwiseai/e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0792
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: one study
+ok 196 - Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.156
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: two identical weights
+ok 197 - Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.0693
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: k=2 dominant weight
+ok 198 - Pairwiseai/e156-submission/assets/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.1046
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: one study
+ok 199 - Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: one study
+  ---
+  duration_ms: 0.1747
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: two identical weights
+ok 200 - Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: two identical weights
+  ---
+  duration_ms: 0.076
+  type: 'test'
+  ...
+# Subtest: Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: k=2 dominant weight
+ok 201 - Pairwiseai/pairwise-pro-v2_2_evalue (5).html estimateTau2_DL: k=2 dominant weight
+  ---
+  duration_ms: 0.0758
+  type: 'test'
+  ...
+# Subtest: dta-sroc/uni-panel.js pool DSL: one study
+ok 202 - dta-sroc/uni-panel.js pool DSL: one study
+  ---
+  duration_ms: 2.4761
+  type: 'test'
+  ...
+# Subtest: dta-sroc/uni-panel.js pool DSL: two identical weights
+ok 203 - dta-sroc/uni-panel.js pool DSL: two identical weights
+  ---
+  duration_ms: 3.1159
+  type: 'test'
+  ...
+# Subtest: dta-sroc/uni-panel.js pool DSL: k=2 dominant weight
+ok 204 - dta-sroc/uni-panel.js pool DSL: k=2 dominant weight
+  ---
+  duration_ms: 1.3243
+  type: 'test'
+  ...
+# Subtest: mh-peto/random-effects.js fit DL: one study
+ok 205 - mh-peto/random-effects.js fit DL: one study
+  ---
+  duration_ms: 2.4164
+  type: 'test'
+  ...
+# Subtest: mh-peto/random-effects.js fit DL: two identical weights
+ok 206 - mh-peto/random-effects.js fit DL: two identical weights
+  ---
+  duration_ms: 1.0434
+  type: 'test'
+  ...
+# Subtest: mh-peto/random-effects.js fit DL: k=2 dominant weight
+ok 207 - mh-peto/random-effects.js fit DL: k=2 dominant weight
+  ---
+  duration_ms: 0.6439
+  type: 'test'
+  ...
+# Subtest: proportion-ma/single-arm.js fit DL MRAW: one study
+ok 208 - proportion-ma/single-arm.js fit DL MRAW: one study
+  ---
+  duration_ms: 2.9028
+  type: 'test'
+  ...
+# Subtest: proportion-ma/single-arm.js fit DL MRAW: two identical weights
+ok 209 - proportion-ma/single-arm.js fit DL MRAW: two identical weights
+  ---
+  duration_ms: 0.5064
+  type: 'test'
+  ...
+# Subtest: proportion-ma/single-arm.js fit DL MRAW: k=2 dominant weight
+ok 210 - proportion-ma/single-arm.js fit DL MRAW: k=2 dominant weight
+  ---
+  duration_ms: 0.1762
+  type: 'test'
+  ...
+# Subtest: nma-survival-nph/parity-b3.js generic: one study
+ok 211 - nma-survival-nph/parity-b3.js generic: one study
+  ---
+  duration_ms: 1.5836
+  type: 'test'
+  ...
+# Subtest: nma-survival-nph/parity-b3.js generic: two identical weights
+ok 212 - nma-survival-nph/parity-b3.js generic: two identical weights
+  ---
+  duration_ms: 0.1843
+  type: 'test'
+  ...
+# Subtest: nma-survival-nph/parity-b3.js generic: k=2 dominant weight
+ok 213 - nma-survival-nph/parity-b3.js generic: k=2 dominant weight
+  ---
+  duration_ms: 0.1425
+  type: 'test'
+  ...
+# Subtest: multilevel-ma/index.html fit: one study
+ok 214 - multilevel-ma/index.html fit: one study
+  ---
+  duration_ms: 0.5658
+  type: 'test'
+  ...
+# Subtest: multilevel-ma/index.html fit: two identical weights
+ok 215 - multilevel-ma/index.html fit: two identical weights
+  ---
+  duration_ms: 0.1124
+  type: 'test'
+  ...
+# Subtest: multilevel-ma/index.html fit: k=2 dominant weight
+ok 216 - multilevel-ma/index.html fit: k=2 dominant weight
+  ---
+  duration_ms: 0.1214
+  type: 'test'
+  ...
+# Subtest: shared/copas-core.js metaforDL: one study
+ok 217 - shared/copas-core.js metaforDL: one study
+  ---
+  duration_ms: 15.7958
+  type: 'test'
+  ...
+# Subtest: shared/copas-core.js metaforDL: two identical weights
+ok 218 - shared/copas-core.js metaforDL: two identical weights
+  ---
+  duration_ms: 0.4618
+  type: 'test'
+  ...
+# Subtest: shared/copas-core.js metaforDL: k=2 dominant weight
+ok 219 - shared/copas-core.js metaforDL: k=2 dominant weight
+  ---
+  duration_ms: 0.156
+  type: 'test'
+  ...
+# Subtest: mh-peto/person-time.js fit DL: one study
+ok 220 - mh-peto/person-time.js fit DL: one study
+  ---
+  duration_ms: 2.5037
+  type: 'test'
+  ...
+# Subtest: mh-peto/person-time.js fit DL: two identical weights
+ok 221 - mh-peto/person-time.js fit DL: two identical weights
+  ---
+  duration_ms: 0.4051
+  type: 'test'
+  ...
+# Subtest: mh-peto/person-time.js fit DL: k=2 dominant weight
+ok 222 - mh-peto/person-time.js fit DL: k=2 dominant weight
+  ---
+  duration_ms: 0.4496
+  type: 'test'
+  ...
+# Subtest: shared/multi-outcome-ma.js fitBivariate: one study
+ok 223 - shared/multi-outcome-ma.js fitBivariate: one study
+  ---
+  duration_ms: 44.7854
+  type: 'test'
+  ...
+# Subtest: shared/multi-outcome-ma.js fitBivariate: two identical weights
+ok 224 - shared/multi-outcome-ma.js fitBivariate: two identical weights
+  ---
+  duration_ms: 1.0688
+  type: 'test'
+  ...
+# Subtest: shared/multi-outcome-ma.js fitBivariate: k=2 dominant weight
+ok 225 - shared/multi-outcome-ma.js fitBivariate: k=2 dominant weight
+  ---
+  duration_ms: 0.2124
+  type: 'test'
+  ...
+# Subtest: nma-inconsistency/net-impact.js pool: one study
+ok 226 - nma-inconsistency/net-impact.js pool: one study
+  ---
+  duration_ms: 0.3401
+  type: 'test'
+  ...
+# Subtest: nma-inconsistency/net-impact.js pool: two identical weights
+ok 227 - nma-inconsistency/net-impact.js pool: two identical weights
+  ---
+  duration_ms: 0.2896
+  type: 'test'
+  ...
+# Subtest: nma-inconsistency/net-impact.js pool: k=2 dominant weight
+ok 228 - nma-inconsistency/net-impact.js pool: k=2 dominant weight
+  ---
+  duration_ms: 0.2463
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: one study
+ok 229 - IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: one study
+  ---
+  duration_ms: 0.4272
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: two identical weights
+ok 230 - IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: two identical weights
+  ---
+  duration_ms: 0.3522
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: k=2 dominant weight
+ok 231 - IPD-Meta-Pro/dev/modules/02_20_virtual-scroller.js aggregateFederatedResults: k=2 dominant weight
+  ---
+  duration_ms: 0.1508
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceWrapper.js derSimonianLaird: one study
+ok 232 - HTA/src/engine/performanceWrapper.js derSimonianLaird: one study
+  ---
+  duration_ms: 2.4205
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceWrapper.js derSimonianLaird: two identical weights
+ok 233 - HTA/src/engine/performanceWrapper.js derSimonianLaird: two identical weights
+  ---
+  duration_ms: 2.5855
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/performanceWrapper.js derSimonianLaird: k=2 dominant weight
+ok 234 - HTA/src/engine/performanceWrapper.js derSimonianLaird: k=2 dominant weight
+  ---
+  duration_ms: 0.1372
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_comprehensive.js modelRE: one study
+ok 235 - nma-dose-response-app/beyond_r_comprehensive.js modelRE: one study
+  ---
+  duration_ms: 3.2863
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_comprehensive.js modelRE: two identical weights
+ok 236 - nma-dose-response-app/beyond_r_comprehensive.js modelRE: two identical weights
+  ---
+  duration_ms: 0.101
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/beyond_r_comprehensive.js modelRE: k=2 dominant weight
+ok 237 - nma-dose-response-app/beyond_r_comprehensive.js modelRE: k=2 dominant weight
+  ---
+  duration_ms: 0.106
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_v2.js optimize: one study
+ok 238 - nma-dose-response-app/rsm_editorial_v2.js optimize: one study
+  ---
+  duration_ms: 4.7207
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_v2.js optimize: two identical weights
+ok 239 - nma-dose-response-app/rsm_editorial_v2.js optimize: two identical weights
+  ---
+  duration_ms: 0.5703
+  type: 'test'
+  ...
+# Subtest: nma-dose-response-app/rsm_editorial_v2.js optimize: k=2 dominant weight
+ok 240 - nma-dose-response-app/rsm_editorial_v2.js optimize: k=2 dominant weight
+  ---
+  duration_ms: 0.4036
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: one study
+ok 241 - IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: one study
+  ---
+  duration_ms: 0.7618
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: two identical weights
+ok 242 - IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: two identical weights
+  ---
+  duration_ms: 0.3658
+  type: 'test'
+  ...
+# Subtest: IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: k=2 dominant weight
+ok 243 - IPD-Meta-Pro/dev/modules/02_08_meta-analysis.js randomEffectsDL: k=2 dominant weight
+  ---
+  duration_ms: 0.3255
+  type: 'test'
+  ...
+# Subtest: nma/netmetabin-panel.js directMH DL: one study
+ok 244 - nma/netmetabin-panel.js directMH DL: one study
+  ---
+  duration_ms: 2.9645
+  type: 'test'
+  ...
+# Subtest: nma/netmetabin-panel.js directMH DL: two identical weights
+ok 245 - nma/netmetabin-panel.js directMH DL: two identical weights
+  ---
+  duration_ms: 0.2759
+  type: 'test'
+  ...
+# Subtest: nma/netmetabin-panel.js directMH DL: k=2 dominant weight
+ok 246 - nma/netmetabin-panel.js directMH DL: k=2 dominant weight
+  ---
+  duration_ms: 0.3149
+  type: 'test'
+  ...
+# Subtest: nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: one study
+ok 247 - nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: one study
+  ---
+  duration_ms: 0.9951
+  type: 'test'
+  ...
+# Subtest: nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: two identical weights
+ok 248 - nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: two identical weights
+  ---
+  duration_ms: 0.2281
+  type: 'test'
+  ...
+# Subtest: nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: k=2 dominant weight
+ok 249 - nma-pro-v2/nma-pro-v8.0.html analyzeExchangeable: k=2 dominant weight
+  ---
+  duration_ms: 0.1652
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauDL: one study
+ok 250 - HTA/src/engine/metaMethods.js estimateTauDL: one study
+  ---
+  duration_ms: 2.7291
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauDL: two identical weights
+ok 251 - HTA/src/engine/metaMethods.js estimateTauDL: two identical weights
+  ---
+  duration_ms: 0.3027
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauDL: k=2 dominant weight
+ok 252 - HTA/src/engine/metaMethods.js estimateTauDL: k=2 dominant weight
+  ---
+  duration_ms: 0.1418
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauEB: one study
+ok 253 - HTA/src/engine/metaMethods.js estimateTauEB: one study
+  ---
+  duration_ms: 0.1798
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauEB: two identical weights
+ok 254 - HTA/src/engine/metaMethods.js estimateTauEB: two identical weights
+  ---
+  duration_ms: 0.0771
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js estimateTauEB: k=2 dominant weight
+ok 255 - HTA/src/engine/metaMethods.js estimateTauEB: k=2 dominant weight
+  ---
+  duration_ms: 0.1381
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js calculatePooledEffect: one study
+ok 256 - HTA/src/engine/metaMethods.js calculatePooledEffect: one study
+  ---
+  duration_ms: 1.1028
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js calculatePooledEffect: two identical weights
+ok 257 - HTA/src/engine/metaMethods.js calculatePooledEffect: two identical weights
+  ---
+  duration_ms: 0.3077
+  type: 'test'
+  ...
+# Subtest: HTA/src/engine/metaMethods.js calculatePooledEffect: k=2 dominant weight
+ok 258 - HTA/src/engine/metaMethods.js calculatePooledEffect: k=2 dominant weight
+  ---
+  duration_ms: 0.1566
+  type: 'test'
+  ...
+# Subtest: HTA: singleton subgroup scales sum to zero, without poisoning a non-singleton subgroup
+ok 259 - HTA: singleton subgroup scales sum to zero, without poisoning a non-singleton subgroup
+  ---
+  duration_ms: 1.8091
+  type: 'test'
+  ...
+# Subtest: HTA DL and EB callers return zero when the supplied scale is not positive
+ok 260 - HTA DL and EB callers return zero when the supplied scale is not positive
+  ---
+  duration_ms: 0.2146
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysis: one study
+ok 261 - Living Meta metaAnalysis: one study
+  ---
+  duration_ms: 0.5631
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysis: two identical weights
+ok 262 - Living Meta metaAnalysis: two identical weights
+  ---
+  duration_ms: 3.0717
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysis: k=2 dominant weight
+ok 263 - Living Meta metaAnalysis: k=2 dominant weight
+  ---
+  duration_ms: 1.7107
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysisLarge: one study
+ok 264 - Living Meta metaAnalysisLarge: one study
+  ---
+  duration_ms: 0.3517
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysisLarge: two identical weights
+ok 265 - Living Meta metaAnalysisLarge: two identical weights
+  ---
+  duration_ms: 1.76
+  type: 'test'
+  ...
+# Subtest: Living Meta metaAnalysisLarge: k=2 dominant weight
+ok 266 - Living Meta metaAnalysisLarge: k=2 dominant weight
+  ---
+  duration_ms: 1.4599
+  type: 'test'
+  ...
+1..266
+# tests 266
+# suites 0
+# pass 266
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 897.8198
+
+# FILE hub/shared/tests/unit/forest-plot-measure-audit5.test.mjs
+TAP version 13
+# Subtest: forest-plot: loading the BCG hero names it a log risk ratio, not the example log OR
+ok 1 - forest-plot: loading the BCG hero names it a log risk ratio, not the example log OR
+  ---
+  duration_ms: 53.6725
+  type: 'test'
+  ...
+# Subtest: forest-plot: a title the user typed is not overwritten by a hero load
+ok 2 - forest-plot: a title the user typed is not overwritten by a hero load
+  ---
+  duration_ms: 35.5058
+  type: 'test'
+  ...
+# Subtest: forest-plot: -> GRADE carries the measure and the natural-scale ratio (BCG, log RR)
+ok 3 - forest-plot: -> GRADE carries the measure and the natural-scale ratio (BCG, log RR)
+  ---
+  duration_ms: 38.6379
+  type: 'test'
+  ...
+# Subtest: forest-plot: the default example pushes an OR
+ok 4 - forest-plot: the default example pushes an OR
+  ---
+  duration_ms: 13.6355
+  type: 'test'
+  ...
+# Subtest: forest-plot: an unspecified measure is pushed exactly as before (no measure, axis decides scale)
+ok 5 - forest-plot: an unspecified measure is pushed exactly as before (no measure, axis decides scale)
+  ---
+  duration_ms: 14.6182
+  type: 'test'
+  ...
+# Subtest: forest-plot -> grade-sof integrity panel: the E-value check now runs (BCG)
+ok 6 - forest-plot -> grade-sof integrity panel: the E-value check now runs (BCG)
+  ---
+  duration_ms: 38.9049
+  type: 'test'
+  ...
+# Subtest: forest-plot: pasting your own studies clears the example measure; a measure you chose stays
+ok 7 - forest-plot: pasting your own studies clears the example measure; a measure you chose stays
+  ---
+  duration_ms: 27.7672
+  type: 'test'
+  ...
+# Subtest: forest-plot: restoring a snapshot keeps its measure (after the example and after a hero load)
+ok 8 - forest-plot: restoring a snapshot keeps its measure (after the example and after a hero load)
+  ---
+  duration_ms: 70.7738
+  type: 'test'
+  ...
+# Subtest: forest-plot: switching hero datasets replaces the auto title; a typed title is still kept
+ok 9 - forest-plot: switching hero datasets replaces the auto title; a typed title is still kept
+  ---
+  duration_ms: 66.1719
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 504.3103
+
+# FILE hub/shared/tests/unit/grade-sof-r-validation.test.mjs
+TAP version 13
+# Subtest: grade-sof: reference holds 40 Egger sets and 60 E-value cases
+ok 1 - grade-sof: reference holds 40 Egger sets and 60 E-value cases
+  ---
+  duration_ms: 0.961
+  type: 'test'
+  ...
+# Subtest: grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest
+ok 2 - grade-sof integrity panel: Egger intercept, SE, t and p match lm() and metafor regtest
+  ---
+  duration_ms: 3.9944
+  type: 'test'
+  ...
+# Subtest: grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)
+ok 3 - grade-sof integrity panel: E-values match EValue (point and the limit nearer the null)
+  ---
+  duration_ms: 2.0865
+  type: 'test'
+  ...
+# Subtest: grade-sof integrity panel: for an SMD the limit E-value differs from evalues.MD only by its 1.78 rounding of 0.91 x 1.96
+ok 4 - grade-sof integrity panel: for an SMD the limit E-value differs from evalues.MD only by its 1.78 rounding of 0.91 x 1.96
+  ---
+  duration_ms: 0.3128
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.1713
+
+# FILE hub/shared/tests/unit/gsdesign-close-looks.test.mjs
+TAP version 13
+# Subtest: reference self-check: Pocock constant 2.41318 at five equal looks spends 0.05 two-sided
+ok 1 - reference self-check: Pocock constant 2.41318 at five equal looks spends 0.05 two-sided
+  ---
+  duration_ms: 7.0672
+  type: 'test'
+  ...
+# Subtest: LDOF, test.type 1: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+ok 2 - LDOF, test.type 1: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+  ---
+  duration_ms: 7358.5955
+  type: 'test'
+  ...
+# Subtest: LDOF, test.type 2: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+ok 3 - LDOF, test.type 2: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+  ---
+  duration_ms: 3145.6378
+  type: 'test'
+  ...
+# Subtest: LDPocock, test.type 1: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+ok 4 - LDPocock, test.type 1: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+  ---
+  duration_ms: 7360.535
+  type: 'test'
+  ...
+# Subtest: LDPocock, test.type 2: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+ok 5 - LDPocock, test.type 2: looks 0.0001 to 0.001 apart spend the stated alpha (within 2e-6 on each side)
+  ---
+  duration_ms: 2866.4234
+  type: 'test'
+  ...
+# Subtest: non-binding futility with a close pair of looks: alpha 0.025 and power 0.9 hold
+ok 6 - non-binding futility with a close pair of looks: alpha 0.025 and power 0.9 hold
+  ---
+  duration_ms: 2666.9376
+  type: 'test'
+  ...
+# Subtest: ordinary spacing keeps the r = 18 grid (gsDesign numbers unchanged)
+ok 7 - ordinary spacing keeps the r = 18 grid (gsDesign numbers unchanged)
+  ---
+  duration_ms: 80.9498
+  type: 'test'
+  ...
+# Subtest: looks too close for the refined grid are refused by name, not with a root-finder message
+ok 8 - looks too close for the refined grid are refused by name, not with a root-finder message
+  ---
+  duration_ms: 0.7139
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23635.6272
+
+# FILE hub/shared/tests/unit/gsdesign-early-first-look.test.mjs
+TAP version 13
+# Subtest: OBF-type spending, one-sided: early first looks give the fixed design, not an error
+ok 1 - OBF-type spending, one-sided: early first looks give the fixed design, not an error
+  ---
+  duration_ms: 21.1201
+  type: 'test'
+  ...
+# Subtest: OBF-type spending, two-sided: early first looks give the fixed design, not an error
+ok 2 - OBF-type spending, two-sided: early first looks give the fixed design, not an error
+  ---
+  duration_ms: 11.5524
+  type: 'test'
+  ...
+# Subtest: designs whose first look does spend are unchanged (gsDesign 4.0.0 values)
+ok 3 - designs whose first look does spend are unchanged (gsDesign 4.0.0 values)
+  ---
+  duration_ms: 1.2308
+  type: 'test'
+  ...
+# Subtest: the root finder still refuses a bracket that does not hold the answer
+ok 4 - the root finder still refuses a bracket that does not hold the answer
+  ---
+  duration_ms: 0.6197
+  type: 'test'
+  ...
+# Subtest: two early looks close together give the fixed design too
+ok 5 - two early looks close together give the fixed design too
+  ---
+  duration_ms: 2851.8397
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3023.4107
+
+# FILE hub/shared/tests/unit/gsdesign-r-validation.test.mjs
+TAP version 13
+# type 1: 66 designs, max |bound| 2.81e-6, information 9.76e-6, probability 2.55e-6
+# type 2: 65 designs, max |bound| 6.94e-6, information 8.58e-6, probability 1.61e-6
+# type 3: 37 designs, max |bound| 1.76e-4, information 9.35e-5, probability 3.50e-5
+# type 4: 39 designs, max |bound| 7.69e-6, information 4.56e-6, probability 1.03e-6
+# tol 1e-8, r 40: 47 designs, max difference 4.02e-7
+# gsDesign 4.0.0: 427 designs, max |bound| 4.07e-11 (21 looks with spend < 1e-8: 1.98e-2), information 8.23e-14, probability 2.70e-13; 4 designs refused by both, 1 given as the fixed design where gsDesign stops; 1 looks where gsDesign loses the bound
+# Subtest: reference self-check: the R recursion equals mvtnorm::pmvnorm (Miwa) to 1e-10
+ok 1 - reference self-check: the R recursion equals mvtnorm::pmvnorm (Miwa) to 1e-10
+  ---
+  duration_ms: 1.1119
+  type: 'test'
+  ...
+# Subtest: test.type 1: bounds, information, crossing probabilities and expected information equal the exact design
+ok 2 - test.type 1: bounds, information, crossing probabilities and expected information equal the exact design
+  ---
+  duration_ms: 562.1331
+  type: 'test'
+  ...
+# Subtest: test.type 2: bounds, information, crossing probabilities and expected information equal the exact design
+ok 3 - test.type 2: bounds, information, crossing probabilities and expected information equal the exact design
+  ---
+  duration_ms: 378.2384
+  type: 'test'
+  ...
+# Subtest: test.type 3: bounds, information, crossing probabilities and expected information equal the exact design
+ok 4 - test.type 3: bounds, information, crossing probabilities and expected information equal the exact design
+  ---
+  duration_ms: 1429.026
+  type: 'test'
+  ...
+# Subtest: test.type 4: bounds, information, crossing probabilities and expected information equal the exact design
+ok 5 - test.type 4: bounds, information, crossing probabilities and expected information equal the exact design
+  ---
+  duration_ms: 356.505
+  type: 'test'
+  ...
+# Subtest: the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6
+ok 6 - the distance to the exact design is the default grid and tolerance: tol 1e-8, r 40 brings types 1 and 4 within 1e-6
+  ---
+  duration_ms: 1922.6642
+  type: 'test'
+  ...
+# Subtest: gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals
+ok 7 - gsDesign 4.0.0 itself: information, probabilities and expected information to 1e-11, bounds to 1e-8; same refusals
+  ---
+  duration_ms: 13654.1898
+  type: 'test'
+  ...
+# Subtest: page wrapper boundaries(): displayed columns follow the exact design
+ok 8 - page wrapper boundaries(): displayed columns follow the exact design
+  ---
+  duration_ms: 457.8703
+  type: 'test'
+  ...
+# Subtest: conditional power equals the B-value closed form in R (360 inputs)
+ok 9 - conditional power equals the B-value closed form in R (360 inputs)
+  ---
+  duration_ms: 1.1136
+  type: 'test'
+  ...
+# Subtest: simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)
+ok 10 - simulation without re-estimation: rejection / futility per stage and expected N equal the exact values (Monte Carlo bound)
+  ---
+  duration_ms: 5290.3993
+  type: 'test'
+  ...
+# Subtest: simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R
+ok 11 - simulation with conditional-power sample-size re-estimation (two looks): exact by quadrature in R
+  ---
+  duration_ms: 1654.3185
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25856.4299
+
+# FILE hub/shared/tests/unit/gsdesign-settled-grid.test.mjs
+TAP version 13
+# Subtest: very early looks close together: the interim and the final Z are the converged ones
+ok 1 - very early looks close together: the interim and the final Z are the converged ones
+  ---
+  duration_ms: 938.3904
+  type: 'test'
+  ...
+# Subtest: an interim Z near 10 is right to four decimals when the grid can give it
+ok 2 - an interim Z near 10 is right to four decimals when the grid can give it
+  ---
+  duration_ms: 331.9801
+  type: 'test'
+  ...
+# Subtest: two-sided alpha 0.05 with looks at 0.05, 0.0501 and 1 is computed, not a script error
+ok 3 - two-sided alpha 0.05 with looks at 0.05, 0.0501 and 1 is computed, not a script error
+  ---
+  duration_ms: 228.1357
+  type: 'test'
+  ...
+# Subtest: looks whose boundary does not settle are refused with what to do
+ok 4 - looks whose boundary does not settle are refused with what to do
+  ---
+  duration_ms: 214.6381
+  type: 'test'
+  ...
+# Subtest: looks 0.00003 to 0.001 apart in the middle of the trial
+ok 5 - looks 0.00003 to 0.001 apart in the middle of the trial
+  ---
+  duration_ms: 263.705
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2114.8322
+
+# FILE hub/shared/tests/unit/h001-dominant-i2.test.mjs
+TAP version 13
+# Subtest: H001 shared pool and Q-profile: H001
+ok 1 - H001 shared pool and Q-profile: H001
+  ---
+  duration_ms: 4.095
+  type: 'test'
+  ...
+# Subtest: H001 heterogeneity actual page engine: H001
+ok 2 - H001 heterogeneity actual page engine: H001
+  ---
+  duration_ms: 18.2841
+  type: 'test'
+  ...
+# Subtest: H001 standalone typical-variance copies: H001
+ok 3 - H001 standalone typical-variance copies: H001
+  ---
+  duration_ms: 2.6875
+  type: 'test'
+  ...
+# Subtest: H001 shared pool and Q-profile: reversed
+ok 4 - H001 shared pool and Q-profile: reversed
+  ---
+  duration_ms: 0.4687
+  type: 'test'
+  ...
+# Subtest: H001 heterogeneity actual page engine: reversed
+ok 5 - H001 heterogeneity actual page engine: reversed
+  ---
+  duration_ms: 11.9319
+  type: 'test'
+  ...
+# Subtest: H001 standalone typical-variance copies: reversed
+ok 6 - H001 standalone typical-variance copies: reversed
+  ---
+  duration_ms: 2.3077
+  type: 'test'
+  ...
+# Subtest: H001 shared pool and Q-profile: ordinary
+ok 7 - H001 shared pool and Q-profile: ordinary
+  ---
+  duration_ms: 0.8471
+  type: 'test'
+  ...
+# Subtest: H001 heterogeneity actual page engine: ordinary
+ok 8 - H001 heterogeneity actual page engine: ordinary
+  ---
+  duration_ms: 11.7098
+  type: 'test'
+  ...
+# Subtest: H001 standalone typical-variance copies: ordinary
+ok 9 - H001 standalone typical-variance copies: ordinary
+  ---
+  duration_ms: 2.2763
+  type: 'test'
+  ...
+# Subtest: H001 shared pool and Q-profile: three-study
+ok 10 - H001 shared pool and Q-profile: three-study
+  ---
+  duration_ms: 0.6682
+  type: 'test'
+  ...
+# Subtest: H001 heterogeneity actual page engine: three-study
+ok 11 - H001 heterogeneity actual page engine: three-study
+  ---
+  duration_ms: 14.9079
+  type: 'test'
+  ...
+# Subtest: H001 standalone typical-variance copies: three-study
+ok 12 - H001 standalone typical-variance copies: three-study
+  ---
+  duration_ms: 2.1195
+  type: 'test'
+  ...
+# Subtest: H001 exact quantile input: engine and rendered I2 agree with R
+ok 13 - H001 exact quantile input: engine and rendered I2 agree with R
+  ---
+  duration_ms: 11.1176
+  type: 'test'
+  ...
+# Subtest: H001 workbench copy: same input and R I2 interval
+ok 14 - H001 workbench copy: same input and R I2 interval
+  ---
+  duration_ms: 23.511
+  type: 'test'
+  ...
+# Subtest: H001 forest and multiplicative pooling copies preserve the fit and correct I2
+ok 15 - H001 forest and multiplicative pooling copies preserve the fit and correct I2
+  ---
+  duration_ms: 10.0015
+  type: 'test'
+  ...
+# Subtest: H001 embedded core and dose-response heterogeneity copy
+ok 16 - H001 embedded core and dose-response heterogeneity copy
+  ---
+  duration_ms: 11.3797
+  type: 'test'
+  ...
+# Subtest: H001 scaled multilevel copy preserves finite typical variance
+ok 17 - H001 scaled multilevel copy preserves finite typical variance
+  ---
+  duration_ms: 20.1616
+  type: 'test'
+  ...
+# Subtest: H001 forest headline and GOSH estimator copies
+ok 18 - H001 forest headline and GOSH estimator copies
+  ---
+  duration_ms: 4.4948
+  type: 'test'
+  ...
+# Subtest: H001 remaining standalone typical-variance blocks match R
+ok 19 - H001 remaining standalone typical-variance blocks match R
+  ---
+  duration_ms: 4.2035
+  type: 'test'
+  ...
+# Subtest: H001 multiplicative RE options match R
+ok 20 - H001 multiplicative RE options match R
+  ---
+  duration_ms: 1.9143
+  type: 'test'
+  ...
+# Subtest: H001 HTA three-level typical variance matches R
+ok 21 - H001 HTA three-level typical variance matches R
+  ---
+  duration_ms: 4.0753
+  type: 'test'
+  ...
+# Subtest: H001 prediction-model pooling copy matches R
+ok 22 - H001 prediction-model pooling copy matches R
+  ---
+  duration_ms: 2.1308
+  type: 'test'
+  ...
+# Subtest: H001 dependent-correlation typical variance matches R
+ok 23 - H001 dependent-correlation typical variance matches R
+  ---
+  duration_ms: 3.2702
+  type: 'test'
+  ...
+# Subtest: H001 DTA univariate interval conversion matches R
+ok 24 - H001 DTA univariate interval conversion matches R
+  ---
+  duration_ms: 3.0803
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 337.8473
+
+# FILE hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs
+TAP version 13
+# Subtest: living-meta: fail-safe N equals metafor fsn(type = "Rosenthal")
+ok 1 - living-meta: fail-safe N equals metafor fsn(type = "Rosenthal")
+  ---
+  duration_ms: 1.4373
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142.1584
+
+# FILE hub/shared/tests/unit/living-meta-pcurve.test.mjs
+TAP version 13
+# Subtest: living-meta p-curve: right-skew binomial test is one-sided, as in the p-curve app (P(X >= \#pp<.5))
+ok 1 - living-meta p-curve: right-skew binomial test is one-sided, as in the p-curve app (P(X >= \#pp<.5))
+  ---
+  duration_ms: 11.1973
+  type: 'test'
+  ...
+# Subtest: living-meta p-curve: Stouffer test of the pp-values matches R
+ok 2 - living-meta p-curve: Stouffer test of the pp-values matches R
+  ---
+  duration_ms: 2.9626
+  type: 'test'
+  ...
+# Subtest: living-meta p-curve: a p-value that underflows to 0 is still a significant result (R keeps it)
+ok 3 - living-meta p-curve: a p-value that underflows to 0 is still a significant result (R keeps it)
+  ---
+  duration_ms: 2.3308
+  type: 'test'
+  ...
+# Subtest: living-meta binomialTest: two-sided p equals R binom.test
+ok 4 - living-meta binomialTest: two-sided p equals R binom.test
+  ---
+  duration_ms: 3.9369
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 146.6878
+
+# FILE hub/shared/tests/unit/living-meta-r-audit5.test.mjs
+TAP version 13
+# Subtest: living-meta: the demo dataset is metadat::dat.bcg (log RR, 4 dp)
+ok 1 - living-meta: the demo dataset is metadat::dat.bcg (log RR, 4 dp)
+  ---
+  duration_ms: 12.7143
+  type: 'test'
+  ...
+# Subtest: living-meta: Run Analysis shows the metafor numbers for dat.bcg
+ok 2 - living-meta: Run Analysis shows the metafor numbers for dat.bcg
+  ---
+  duration_ms: 30.9454
+  type: 'test'
+  ...
+# Subtest: living-meta: Begg rank correlation matches metafor ranktest(exact = FALSE), with and without ties
+ok 3 - living-meta: Begg rank correlation matches metafor ranktest(exact = FALSE), with and without ties
+  ---
+  duration_ms: 3.8904
+  type: 'test'
+  ...
+# Subtest: living-meta: trim and fill matches metafor trimfill (L0/R0, both sides, DL/REML)
+ok 4 - living-meta: trim and fill matches metafor trimfill (L0/R0, both sides, DL/REML)
+  ---
+  duration_ms: 165.7344
+  type: 'test'
+  ...
+# Subtest: living-meta: the validation report compares with metafor values and renders
+ok 5 - living-meta: the validation report compares with metafor values and renders
+  ---
+  duration_ms: 94.1026
+  type: 'test'
+  ...
+# Subtest: living-meta: REML I2 is metafor's tau2-based I2; DL keeps (Q - df) / Q, which equals it
+ok 6 - living-meta: REML I2 is metafor's tau2-based I2; DL keeps (Q - df) / Q, which equals it
+  ---
+  duration_ms: 20.7348
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 463.0436
+
+# FILE hub/shared/tests/unit/living-meta-r-validation.test.mjs
+TAP version 13
+# \# pooling: 5312 values, max scaled difference 5.05e-9
+# \# REML/ML/PM vs exact: 1992 values, max scaled difference 1.43e-9
+# \# rma vs exact root (differences above 1e-6 of the data scale, of 166): REML scaled threshold 0 (max 9.4e-12), REML default 41, ML scaled threshold 1, ML default 34, PM 58 (+ 3 not fitted)
+# \# I2 interval: 628 values, max scaled difference 1.11e-7
+# \# Egger: 572 values, max scaled difference 7.25e-13
+# \# Begg: 286 values, max scaled difference 3.93e-14
+# \# trim and fill: 3598 values, max scaled difference 3.96e-13
+# \# p-curve: 340 values, max scaled difference 1.92e-7
+# \# large k: 72 values, max scaled difference 1.69e-10
+# \# effect sizes: 600 values, max scaled difference 9.36e-13
+# \# distributions: 189 values, max scaled difference 7.36e-9
+# Subtest: fixture
+ok 1 - fixture
+  ---
+  duration_ms: 1.3886
+  type: 'test'
+  ...
+# Subtest: FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()
+ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()
+  ---
+  duration_ms: 1438.8107
+  type: 'test'
+  ...
+# Subtest: REML, ML, PM: tau2 is the exact root; estimate, SE and I2 follow from it
+ok 3 - REML, ML, PM: tau2 is the exact root; estimate, SE and I2 follow from it
+  ---
+  duration_ms: 1666.8047
+  type: 'test'
+  ...
+# Subtest: I2 confidence interval equals the Higgins-Thompson interval of meta
+ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta
+  ---
+  duration_ms: 496.2916
+  type: 'test'
+  ...
+# Subtest: Egger test equals regtest(model = "lm", predictor = "sei")
+ok 5 - Egger test equals regtest(model = "lm", predictor = "sei")
+  ---
+  duration_ms: 5.5349
+  type: 'test'
+  ...
+# Subtest: Begg test equals ranktest(exact = FALSE); no test where R has none
+ok 6 - Begg test equals ranktest(exact = FALSE); no test where R has none
+  ---
+  duration_ms: 30.3692
+  type: 'test'
+  ...
+# Subtest: Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)
+ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)
+  ---
+  duration_ms: 10939.1078
+  type: 'test'
+  ...
+# Subtest: Fail-safe N equals fsn(type = "Rosenthal")
+ok 8 - Fail-safe N equals fsn(type = "Rosenthal")
+  ---
+  duration_ms: 2.2358
+  type: 'test'
+  ...
+# Subtest: p-curve right-skew tests equal the R implementation
+ok 9 - p-curve right-skew tests equal the R implementation
+  ---
+  duration_ms: 31.5203
+  type: 'test'
+  ...
+# Subtest: k > 100 (metaAnalysisLarge) equals rma(DL) and rma(FE)
+ok 10 - k > 100 (metaAnalysisLarge) equals rma(DL) and rma(FE)
+  ---
+  duration_ms: 3.9629
+  type: 'test'
+  ...
+# Subtest: effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR
+ok 11 - effect sizes equal escalc(): SMD, OR, RR, RD, ZCOR
+  ---
+  duration_ms: 2.8843
+  type: 'test'
+  ...
+# Subtest: distribution functions equal R: upper normal, chi-square and t tails, qnorm, binom.test
+ok 12 - distribution functions equal R: upper normal, chi-square and t tails, qnorm, binom.test
+  ---
+  duration_ms: 2.866
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14788.382
+
+# FILE hub/shared/tests/unit/living-meta-real-corpus.test.mjs
+TAP version 13
+# \# pooling: 1472 values, max scaled difference 1.08e-9
+# \# REML/ML/PM vs exact: 552 values, max scaled difference 1.67e-10
+# \# rma vs exact root (differences above 1e-6 of the data scale, of 166): REML scaled threshold 0 (max 6.0e-12), REML default 17, ML scaled threshold 0, ML default 19, PM 35 (+ 0 not fitted)
+# \# I2 interval: 184 values, max scaled difference 4.18e-8
+# \# Egger: 184 values, max scaled difference 6.02e-13
+# \# Begg: 92 values, max scaled difference 3.92e-14
+# \# trim and fill: 1104 values, max scaled difference 4.04e-13
+# \# p-curve: 154 values, max scaled difference 2.35e-7
+# Subtest: fixture
+ok 1 - fixture
+  ---
+  duration_ms: 1.2759
+  type: 'test'
+  ...
+# Subtest: FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()
+ok 2 - FE, DL, HE, SJ: estimate, SE, CI, tau2, I2, Q and its p equal rma()
+  ---
+  duration_ms: 652.1158
+  type: 'test'
+  ...
+# Subtest: REML, ML, PM: tau2 is the exact root; estimate, SE and I2 follow from it
+ok 3 - REML, ML, PM: tau2 is the exact root; estimate, SE and I2 follow from it
+  ---
+  duration_ms: 674.719
+  type: 'test'
+  ...
+# Subtest: I2 confidence interval equals the Higgins-Thompson interval of meta
+ok 4 - I2 confidence interval equals the Higgins-Thompson interval of meta
+  ---
+  duration_ms: 222.6037
+  type: 'test'
+  ...
+# Subtest: Egger test equals regtest(model = "lm", predictor = "sei")
+ok 5 - Egger test equals regtest(model = "lm", predictor = "sei")
+  ---
+  duration_ms: 4.4949
+  type: 'test'
+  ...
+# Subtest: Begg test equals ranktest(exact = FALSE); no test where R has none
+ok 6 - Begg test equals ranktest(exact = FALSE); no test where R has none
+  ---
+  duration_ms: 44.9072
+  type: 'test'
+  ...
+# Subtest: Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)
+ok 7 - Trim and fill equals trimfill(): k0, filled estimate and SE (L0/R0, both sides, FE/DL/REML)
+  ---
+  duration_ms: 6573.9212
+  type: 'test'
+  ...
+# Subtest: Fail-safe N equals fsn(type = "Rosenthal")
+ok 8 - Fail-safe N equals fsn(type = "Rosenthal")
+  ---
+  duration_ms: 1.8604
+  type: 'test'
+  ...
+# Subtest: p-curve right-skew tests equal the R implementation
+ok 9 - p-curve right-skew tests equal the R implementation
+  ---
+  duration_ms: 30.4156
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8363.5832
+
+# FILE hub/shared/tests/unit/living-meta-tails.test.mjs
+TAP version 13
+# Subtest: living-meta: Cochran Q p-value matches R pchisq(Q, df, lower.tail = FALSE) at ordinary Q
+ok 1 - living-meta: Cochran Q p-value matches R pchisq(Q, df, lower.tail = FALSE) at ordinary Q
+  ---
+  duration_ms: 12.4614
+  type: 'test'
+  ...
+# Subtest: living-meta: normal and t upper-tail helpers keep relative precision (no cancellation to 0)
+ok 2 - living-meta: normal and t upper-tail helpers keep relative precision (no cancellation to 0)
+  ---
+  duration_ms: 4.1978
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 165.4101
+
+# FILE hub/shared/tests/unit/living-rob-pool-sensitivity.test.mjs
+TAP version 13
+# \# sensitivity: 455 values, max relative difference 5.33e-15
+# \# tipping: 8 cases with a tipping multiplier, 5 without
+# \# overlay vs exact R: 56 boundaries
+# Subtest: bias-size sensitivity equals metafor for 13 cases x 7 multipliers (1e-9)
+ok 1 - bias-size sensitivity equals metafor for 13 cases x 7 multipliers (1e-9)
+  ---
+  duration_ms: 311.7152
+  type: 'test'
+  ...
+# Subtest: the tipping multiplier equals the one found with rma() (1e-6), including whether a study is dropped there
+ok 2 - the tipping multiplier equals the one found with rma() (1e-6), including whether a study is dropped there
+  ---
+  duration_ms: 295.2871
+  type: 'test'
+  ...
+# Subtest: multiplier 1 is the page pool, multiplier 0 is the plain random-effects pool, a negative multiplier is refused
+ok 3 - multiplier 1 is the page pool, multiplier 0 is the plain random-effects pool, a negative multiplier is refused
+  ---
+  duration_ms: 28.9328
+  type: 'test'
+  ...
+# Subtest: overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required information
+ok 4 - overlay feeds the sequential engine: z = mu/se, t = (1/se^2)/required information
+  ---
+  duration_ms: 222.2459
+  type: 'test'
+  ...
+# Subtest: overlay boundaries equal the archived exact R solution at the same information fractions (1e-6 in z)
+ok 5 - overlay boundaries equal the archived exact R solution at the same information fractions (1e-6 in z)
+  ---
+  duration_ms: 931.1208
+  type: 'test'
+  ...
+# Subtest: required information from a target effect: (z_{1-a/2}+z_{1-b})^2 / delta^2; none given: the last snapshot is the full information, said
+ok 6 - required information from a target effect: (z_{1-a/2}+z_{1-b})^2 / delta^2; none given: the last snapshot is the full information, said
+  ---
+  duration_ms: 29.9694
+  type: 'test'
+  ...
+# Subtest: a snapshot that adds no information is left out and listed; information beyond the requirement has no alpha left
+ok 7 - a snapshot that adds no information is left out and listed; information beyond the requirement has no alpha left
+  ---
+  duration_ms: 24.586
+  type: 'test'
+  ...
+# Subtest: the same z is inside the boundary early and beyond it late: significance at 1.96 alone is flagged provisional
+ok 8 - the same z is inside the boundary early and beyond it late: significance at 1.96 alone is flagged provisional
+  ---
+  duration_ms: 26.9176
+  type: 'test'
+  ...
+# Subtest: the page shows the sensitivity table, the tipping sentence and the boundary table for its default data
+ok 9 - the page shows the sensitivity table, the tipping sentence and the boundary table for its default data
+  ---
+  duration_ms: 1116.1138
+  type: 'test'
+  ...
+# Subtest: overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, timing as below) to 5e-4 (the R output is printed to 3 dp)
+ok 10 - overlay boundaries equal gsDesign 4.0.0 (sfLDOF, one-sided alpha 0.025, timing as below) to 5e-4 (the R output is printed to 3 dp)
+  ---
+  duration_ms: 60.8966
+  type: 'test'
+  ...
+# Subtest: without a target effect the note states the last boundary that was calculated, not "the usual 1.96"
+ok 11 - without a target effect the note states the last boundary that was calculated, not "the usual 1.96"
+  ---
+  duration_ms: 1464.9907
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4660.7834
+
+# FILE hub/shared/tests/unit/planted-defects-3-benefit-risk.test.mjs
+TAP version 13
+# Subtest: PD3 benefit-risk: automatic scales use the entire normal 95% interval
+ok 1 - PD3 benefit-risk: automatic scales use the entire normal 95% interval
+  ---
+  duration_ms: 6.0201
+  type: 'test'
+  ...
+# Subtest: PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them
+ok 2 - PD3 benefit-risk: automatic ranges allow tail draws; explicitly entered endpoints clamp them
+  ---
+  duration_ms: 7.767
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 221.0039
+
+# FILE hub/shared/tests/unit/planted-defects-3-copas.test.mjs
+TAP version 13
+# Subtest: PD3 Copas: an interval already touching zero needs zero unpublished studies to tip
+ok 1 - PD3 Copas: an interval already touching zero needs zero unpublished studies to tip
+  ---
+  duration_ms: 1.766
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.6092
+
+# FILE hub/shared/tests/unit/planted-defects-3-grade-sof.test.mjs
+TAP version 13
+# Subtest: PD3 GRADE: exactly four studies run the grid; three cannot
+ok 1 - PD3 GRADE: exactly four studies run the grid; three cannot
+  ---
+  duration_ms: 27.1504
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements
+ok 2 - PD3 GRADE: multiverse verdict uses the actual standard errors and both robustness judgements
+  ---
+  duration_ms: 66.7857
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution
+ok 3 - PD3 GRADE: exact Egger p=0.10 is not flagged and ten studies do not carry the k<10 caution
+  ---
+  duration_ms: 1.6341
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null
+ok 4 - PD3 GRADE: missing nearest E-value limit is available as point-only, while a null-touching CI includes the null
+  ---
+  duration_ms: 0.6545
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks
+ok 5 - PD3 GRADE: invalid SE is removed, valid zero effects retained, and summary counts describe executed checks
+  ---
+  duration_ms: 12.9863
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run
+ok 6 - PD3 GRADE: flags include a real Egger signal, and successful E-value checks count as run
+  ---
+  duration_ms: 24.0965
+  type: 'test'
+  ...
+# Subtest: PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left
+ok 7 - PD3 GRADE: effect signs are preserved when equal-SE trim-and-fill fixes the missing side to left
+  ---
+  duration_ms: 28.3167
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 332.0952
+
+# FILE hub/shared/tests/unit/planted-defects-3-gsdesign.test.mjs
+TAP version 13
+# Subtest: PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size
+ok 1 - PD3 gsdesign: a one-look fixed design has unit inflation at non-unit sample size
+  ---
+  duration_ms: 4.0397
+  type: 'test'
+  ...
+# Subtest: PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean
+ok 2 - PD3 gsdesign: equality stops a replayed trial and expected subjects retain their fractional mean
+  ---
+  duration_ms: 1.8765
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.4807
+
+# FILE hub/shared/tests/unit/planted-defects-3-living-meta.test.mjs
+TAP version 13
+# Subtest: PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI
+ok 1 - PD3 living-meta: two-study PI uses t_(k-1), and a single study has no PI
+  ---
+  duration_ms: 7.6475
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 146.0141
+
+# FILE hub/shared/tests/unit/planted-defects-3-tsa.test.mjs
+TAP version 13
+# Subtest: PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary
+ok 1 - PD3 TSA: one-sided efficacy includes equality at the finite full-information boundary
+  ---
+  duration_ms: 1.7194
+  type: 'test'
+  ...
+# Subtest: PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction
+ok 2 - PD3 TSA: supplied information takes precedence, otherwise inverse variance gives the information fraction
+  ---
+  duration_ms: 2.1178
+  type: 'test'
+  ...
+# Subtest: PD3 TSA: an empty cumulative series cannot invent a terminal look
+ok 3 - PD3 TSA: an empty cumulative series cannot invent a terminal look
+  ---
+  duration_ms: 0.2072
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 134.5334
+
+# FILE hub/shared/tests/unit/rbug-td-close-looks.test.mjs
+TAP version 13
+# Subtest: oracle self-check: Pocock 2.41318, five equal looks, two-sided 0.05
+ok 1 - oracle self-check: Pocock 2.41318, five equal looks, two-sided 0.05
+  ---
+  duration_ms: 15.9537
+  type: 'test'
+  ...
+# Subtest: sequential-ma engine, one-sided 0.025: the rpact register timings spend 0.025 (rpact 5.0.0: 0.0254 to 0.398)
+ok 2 - sequential-ma engine, one-sided 0.025: the rpact register timings spend 0.025 (rpact 5.0.0: 0.0254 to 0.398)
+  ---
+  duration_ms: 7988.9406
+  type: 'test'
+  ...
+# Subtest: sequential-ma engine, two-sided 0.05, both spending conventions: gaps 0.01 down to 0.00001 spend 0.05
+ok 3 - sequential-ma engine, two-sided 0.05, both spending conventions: gaps 0.01 down to 0.00001 spend 0.05
+  ---
+  duration_ms: 8767.2234
+  type: 'test'
+  ...
+# Subtest: sequential-ma engine: a cumulative meta-analysis with small studies between large ones (40 looks) spends 0.05
+ok 4 - sequential-ma engine: a cumulative meta-analysis with small studies between large ones (40 looks) spends 0.05
+  ---
+  duration_ms: 4742.1572
+  type: 'test'
+  ...
+# Subtest: sequential-ma engine: looks closer than it can resolve are refused by name
+ok 5 - sequential-ma engine: looks closer than it can resolve are refused by name
+  ---
+  duration_ms: 0.9985
+  type: 'test'
+  ...
+# Subtest: gsdesign engine: rpact register timings (gaps 0.005 and 0.01) spend 0.025 and equal gsDesign 4.0.0 bounds
+ok 6 - gsdesign engine: rpact register timings (gaps 0.005 and 0.01) spend 0.025 and equal gsDesign 4.0.0 bounds
+  ---
+  duration_ms: 439.6653
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22095.4472
+
+# FILE hub/shared/tests/unit/rbug-td-design-classes.test.mjs
+TAP version 13
+# Subtest: G8 (gsDesign(k = 1) always stops): one look is the fixed design for every design type
+ok 1 - G8 (gsDesign(k = 1) always stops): one look is the fixed design for every design type
+  ---
+  duration_ms: 4.4957
+  type: 'test'
+  ...
+# Subtest: G2 (nBinomial / nNormal: size symmetric in direction, power one-tailed): fixed-design sizes do not depend on direction
+ok 2 - G2 (nBinomial / nNormal: size symmetric in direction, power one-tailed): fixed-design sizes do not depend on direction
+  ---
+  duration_ms: 1.6083
+  type: 'test'
+  ...
+# Subtest: G2, power side: the design sized for an effect has the stated power at that effect (exact), one- and two-sided
+ok 3 - G2, power side: the design sized for an effect has the stated power at that effect (exact), one- and two-sided
+  ---
+  duration_ms: 7.4367
+  type: 'test'
+  ...
+# Subtest: G13 (ssrCP does no re-estimation for one-sided designs without a lower bound): re-estimation runs for test.type 1
+ok 4 - G13 (ssrCP does no re-estimation for one-sided designs without a lower bound): re-estimation runs for test.type 1
+  ---
+  duration_ms: 454.9974
+  type: 'test'
+  ...
+# Subtest: R7 (conditional rejection probability slightly below 0): conditional power stays inside [0, 1] for extreme interim z
+ok 5 - R7 (conditional rejection probability slightly below 0): conditional power stays inside [0, 1] for extreme interim z
+  ---
+  duration_ms: 0.7697
+  type: 'test'
+  ...
+# Subtest: G7 (sfXG2 / sfXG3 return NaN for negative t): spending is 0 at t <= 0, alpha at t >= 1, and bad fractions are refused
+ok 6 - G7 (sfXG2 / sfXG3 return NaN for negative t): spending is 0 at t <= 0, alpha at t >= 1, and bad fractions are refused
+  ---
+  duration_ms: 2.1877
+  type: 'test'
+  ...
+# Subtest: standard designs spend the stated alpha and reach the stated power (exact), design types 1 to 4, K = 2 to 10
+ok 7 - standard designs spend the stated alpha and reach the stated power (exact), design types 1 to 4, K = 2 to 10
+  ---
+  duration_ms: 3558.5497
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4177.3819
+
+# FILE hub/shared/tests/unit/referee-input-notes.test.mjs
+TAP version 13
+# Subtest: rve-meta: a headerless third column is read as a variance, and the result says so
+ok 1 - rve-meta: a headerless third column is read as a variance, and the result says so
+  ---
+  duration_ms: 10.6675
+  type: 'test'
+  ...
+# Subtest: umbrella-overlap: ids that look the same but are written differently are named
+ok 2 - umbrella-overlap: ids that look the same but are written differently are named
+  ---
+  duration_ms: 8.6688
+  type: 'test'
+  ...
+# Subtest: transitivity: a first line that is a trial is reported, a header is not
+ok 3 - transitivity: a first line that is a trial is reported, a header is not
+  ---
+  duration_ms: 6.47
+  type: 'test'
+  ...
+# Subtest: tsa: a negative target effect is refused with the reason
+ok 4 - tsa: a negative target effect is refused with the reason
+  ---
+  duration_ms: 8.947
+  type: 'test'
+  ...
+# Subtest: km-reconstructor: "survival, time" columns are refused, a normal curve is not
+ok 5 - km-reconstructor: "survival, time" columns are refused, a normal curve is not
+  ---
+  duration_ms: 7.0998
+  type: 'test'
+  ...
+# Subtest: tsa: one render solves the boundaries once, not once for the numbers and again for the plot
+ok 6 - tsa: one render solves the boundaries once, not once for the numbers and again for the plot
+  ---
+  duration_ms: 117.139
+  type: 'test'
+  ...
+# Subtest: examples that carry real trial or drug names say that the numbers are illustrative
+ok 7 - examples that carry real trial or drug names say that the numbers are illustrative
+  ---
+  duration_ms: 18.487
+  type: 'test'
+  ...
+# Subtest: the example label follows the data on screen, not the last button pressed
+ok 8 - the example label follows the data on screen, not the last button pressed
+  ---
+  duration_ms: 17.8176
+  type: 'test'
+  ...
+# Subtest: cross-design: the page advises choosing the method before seeing the results
+ok 9 - cross-design: the page advises choosing the method before seeing the results
+  ---
+  duration_ms: 4.4353
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 347.9274
+
+# FILE hub/shared/tests/unit/sequential-ma-futility-speed.test.mjs
+TAP version 13
+# Subtest: OBF, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)
+ok 1 - OBF, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)
+  ---
+  duration_ms: 13625.7186
+  type: 'test'
+  ...
+# Subtest: POCOCK, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)
+ok 2 - POCOCK, 15 looks, futility: unchanged boundaries and finishes in under 20 s (main: 25-35 s)
+  ---
+  duration_ms: 12722.4298
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26490.832
+
+# FILE hub/shared/tests/unit/sequential-ma-r-validation.test.mjs
+TAP version 13
+# exact: 135 designs, 585 finite boundaries, max |page - R| 3.10e-8; alpha spent max 2.91e-16
+# RTSA: 105 designs; efficacy 365 looks max 1.64e-5; futility 223 looks max 1.12e-6; root max 1.62e-6; 7 looks where RTSA has no boundary
+# page default: 28 designs; efficacy max 9.74e-9; futility 89 looks max 4.51e-7; root max 6.80e-7
+# Subtest: fixture: reference self-check against mvtnorm, RTSA 0.2.2
+ok 1 - fixture: reference self-check against mvtnorm, RTSA 0.2.2
+  ---
+  duration_ms: 1.1044
+  type: 'test'
+  ...
+# Subtest: efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions
+ok 2 - efficacy boundaries and alpha spent equal the exact R solution (1e-7 in z) for OBF / Pocock / linear, 1- and 2-sided, both conventions
+  ---
+  duration_ms: 10114.631
+  type: 'test'
+  ...
+# Subtest: per-side convention equals RTSA 0.2.2 boundaries(): efficacy, non-binding futility and inflation root
+ok 3 - per-side convention equals RTSA 0.2.2 boundaries(): efficacy, non-binding futility and inflation root
+  ---
+  duration_ms: 24968.5998
+  type: 'test'
+  ...
+# Subtest: page default (total convention, beta 0.20, futility on): efficacy exact, futility as RTSA's rule on those boundaries
+ok 4 - page default (total convention, beta 0.20, futility on): efficacy exact, futility as RTSA's rule on those boundaries
+  ---
+  duration_ms: 10615.6873
+  type: 'test'
+  ...
+# Subtest: decisions follow the boundaries: first crossing wins, later looks are "after-stop"
+ok 5 - decisions follow the boundaries: first crossing wins, later looks are "after-stop"
+  ---
+  duration_ms: 27095.5111
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72937.2636
+
+# FILE hub/shared/tests/unit/sequential-ma-restore-claims.test.mjs
+TAP version 13
+# Subtest: restore-test numerical explanation agrees with its fixture at RIS 4011
+ok 1 - restore-test numerical explanation agrees with its fixture at RIS 4011
+  ---
+  duration_ms: 20.4051
+  type: 'test'
+  ...
+# Subtest: restore-test numerical explanation agrees with its fixture at RIS 1000
+ok 2 - restore-test numerical explanation agrees with its fixture at RIS 1000
+  ---
+  duration_ms: 7.0418
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 166.5102
+
+# FILE hub/shared/tests/unit/sequential-ma-rscript-grid-width.test.mjs
+TAP version 13
+# Subtest: exported R script: integration grid half-width keeps the cut-off mass far below the smallest alpha spent
+ok 1 - exported R script: integration grid half-width keeps the cut-off mass far below the smallest alpha spent
+  ---
+  duration_ms: 553.2964
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 680.6872
+
+# FILE hub/shared/tests/unit/tsa-r-validation.test.mjs
+TAP version 13
+# boundaries: 714 looks per convention; max |page - exact| total 2.96e-7, per-side 2.93e-7; 95 looks vs RTSA, max 3.84e-6 (RTSA vs exact over all its looks: 1.56e-1); refused: 0
+# Subtest: fixture: metafor 4.8 + RTSA 0.2.2, 11 data sets
+ok 1 - fixture: metafor 4.8 + RTSA 0.2.2, 11 data sets
+  ---
+  duration_ms: 1.2906
+  type: 'test'
+  ...
+# Subtest: cumulative fixed-effect estimate, SE, Z and information equal metafor cumul() (relative 1e-12)
+ok 2 - cumulative fixed-effect estimate, SE, Z and information equal metafor cumul() (relative 1e-12)
+  ---
+  duration_ms: 78925.1244
+  type: 'test'
+  ...
+# Subtest: required information size equals R (relative 1e-13); as participants it equals RTSA ris() NF
+ok 3 - required information size equals R (relative 1e-13); as participants it equals RTSA ris() NF
+  ---
+  duration_ms: 4.2638
+  type: 'test'
+  ...
+# Subtest: monitoring boundary at the page's looks: both conventions equal the exact R solution (1e-6); per-side equals RTSA where RTSA is accurate (1e-5)
+ok 4 - monitoring boundary at the page's looks: both conventions equal the exact R solution (1e-6); per-side equals RTSA where RTSA is accurate (1e-5)
+  ---
+  duration_ms: 169686.4523
+  type: 'test'
+  ...
+# Subtest: rendered page: RIS, information, Z, pooled estimate, naive CI, boundary in force, crossing and TSA-adjusted CI
+ok 5 - rendered page: RIS, information, Z, pooled estimate, naive CI, boundary in force, crossing and TSA-adjusted CI
+  ---
+  duration_ms: 1.5616
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 248772.8287

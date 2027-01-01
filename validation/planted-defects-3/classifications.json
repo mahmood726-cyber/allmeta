@@ -1,0 +1,6 @@
+{
+  "copas/M20": {
+    "classification": "equivalent",
+    "reason": "The extra uninitialized tail slot of vi is never read. metaforStart fills indices 0..TE.length-1; metaforTau2Exact derives k from TE.length and bounds every vi access by k (including its likelihood closure). Subsequent metagenPool receives seTE, not vi. The extra array slot cannot change a returned value. Supporting differential evidence compares every output field of 120 DL/REML fits (k=1..10) exactly, including iteration and convergence diagnostics; zero differences. Allocation cost alone is outside this numerical contract."
+  }
+}

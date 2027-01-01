@@ -23,5 +23,10 @@ published with that paper are not stated. It gives the same patients as before,
 except when two at-risk times fall before the same curve point. There the old
 function could lose events and take seconds; the later at-risk number is now used.
 
+**Local change (29 December 2026):** `kmFromIPD()`, `evalKM()`, `coxLogHR()` and
+`cifAalenJohansen()` in `engine.js` now compare times exactly. Before, two times
+less than 1e-12 apart were listed as separate times but each was counted at both.
+Results change only for data that contain such times.
+
 Do not edit anything else in place. When copying a newer version from the
-upstream project, keep this change unless upstream has it.
+upstream project, keep these changes unless upstream has them.
