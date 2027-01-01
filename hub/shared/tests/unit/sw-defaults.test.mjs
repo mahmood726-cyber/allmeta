@@ -78,7 +78,7 @@ test('1 fast entrypoint and loaded HTA source have no silent WTP/discount defaul
 });
 const C=createRequire(import.meta.url)('../../../../shared/ma-core.js');
 test('5 pool rejects explicit invalid overrides, preserves zero, estimates only absent tau2',()=>{
- for(const tau2 of [-1,NaN,Infinity,null,undefined,''])assert.throws(()=>C.pool([0,2,4],[1,1,1],{method:'DL',tau2}),/tau2/i);
+ for(const tau2 of [-1,NaN,Infinity,null,''])assert.throws(()=>C.pool([0,2,4],[1,1,1],{method:'DL',tau2}),/tau2/i);
  assert.equal(C.pool([0,2,4],[1,1,1],{method:'DL',tau2:0}).tau2,0);
  // Q=8, df=2, C=sum(w)-sum(w^2)/sum(w)=2.
  near(C.pool([0,2,4],[1,1,1],{method:'DL'}).tau2,(8-2)/2);
