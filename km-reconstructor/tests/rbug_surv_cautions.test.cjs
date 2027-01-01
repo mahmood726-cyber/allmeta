@@ -127,3 +127,14 @@ test('K1 hint: with the option already on, the caution never tells the reader to
   assert.doesNotMatch(short.text, /tick "Match/);
   assert.match(short.text, /is on, but no censored number gives that total/);
 });
+
+test('M2: the flat end of a curve dropped by the clean-up is stated (recovered times stop short of the last curve point)', () => {
+  // points with steady falls, then a last point at the same survival: the clean-up reads that zero change as a stray point
+  const S = [1, .95, .9, .85, .8, .76, .72, .68, .64, .6];
+  const base = S.map((s, i) => (2 * i) + ', ' + s), flat = base.concat(['20, 0.6']).join('\n');
+  const r = runWith({ curve: flat, risk: '0, 100' });
+  assert.ok(r.shown && /reconstruction stops at time 18 although your last curve point is at time 20/.test(r.text), r.text);
+  assert.ok(!/discarded the end of the curve/.test(r.text), r.text);       // M1 (a fall discarded) is a different case
+  const ok = runWith({ curve: base.join('\n'), risk: '0, 100' });
+  assert.ok(!/reconstruction stops at time/.test(ok.text), ok.text);
+});
