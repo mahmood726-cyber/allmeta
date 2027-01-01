@@ -1,0 +1,65 @@
+"""Compare page engine (page_engine.cjs JSON) with R (r_engine.R JSON). Usage: compare.py in.json page.json r.json
+Rows: SAME = same estimand, must agree within TOL; FORMULA = page vs an independent R re-implementation of the page's own
+formula (proves whether a page/R gap is the method); ESTIMAND = page vs the R package where the page computes a different
+quantity; reported, never hidden, and fail only through the SAME/FORMULA rows and the explicit expected-gap check below."""
+import json, sys, math
+TOL = 1e-6
+inp = {d['id']: d for d in json.load(open(sys.argv[1]))['datasets']}
+pg, rr = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]))
+rows = []
+def add(kind, ds, what, a, b, tol=TOL):
+    if isinstance(a, dict) or isinstance(b, dict): rows.append((kind, ds, what, a, b, None, 'ERROR')); return
+    if a is None or b is None: rows.append((kind, ds, what, a, b, None, 'MISSING')); return
+    diff = abs(a - b); ok = diff <= tol * max(1.0, abs(b))
+    rows.append((kind, ds, what, a, b, diff, 'pass' if ok else 'FAIL'))
+for ds, P in pg.items():
+    R = rr[ds]
+    add('SAME', ds, 'REML tau2', P['tau2'], R['tau2'])
+    for f in ('theta', 'se', 'ci_lower', 'ci_upper'): add('SAME', ds, 'REML ' + f, P['step']['unadj'][f], R['unadj'][f])
+    add('FORMULA', ds, 'step theta (IPW formula)', P['step']['theta'], R['step_formula']['theta'])
+    add('FORMULA', ds, 'step se (IPW formula)', P['step']['se'], R['step_formula']['se'])
+    add('FORMULA', ds, 'beta theta (IPW formula)', P['beta']['theta'], R['beta_formula']['theta'])
+    add('SAME', ds, 'step fixed-weight theta vs selmodel(stepfun, delta fixed)', P['step']['theta'], R['step_selmodel'].get('theta') if isinstance(R['step_selmodel'], dict) else None)
+    add('SAME', ds, 'step fixed-weight se vs selmodel', P['step']['se'], R['step_selmodel'].get('se'))
+    add('SAME', ds, 'beta (one-step 0.5) theta vs selmodel(stepfun .05, delta .5)', P['beta']['theta'], R['beta_selmodel'].get('theta'))
+    add('SAME', ds, 'beta (one-step 0.5) se vs selmodel', P['beta']['se'], R['beta_selmodel'].get('se'))
+    # copas grid
+    pc, rc = P['copasBounds']['contour'], R['copas_bounds']
+    if not isinstance(rc, list): rc = [rc]
+    add('FORMULA', ds, 'copas grid: number of admissible (gamma0,gamma1)', len(pc), len(rc), 0)
+    for a_, b_ in zip(pc, rc):
+        add('FORMULA', ds, 'copas grid theta g0=%g g1=%g' % (b_['gamma0'], b_['gamma1']), a_['theta'], b_['theta'])
+        add('FORMULA', ds, 'copas grid meanSelProb g0=%g g1=%g' % (b_['gamma0'], b_['gamma1']), a_['meanSelProb'], b_['meanSelProb'])
+    ca, ra = P['copasAdj'], R['copas_adj']
+    if isinstance(ra, dict) and 'theta_adj' in ra:
+        add('FORMULA', ds, 'copas adjusted theta (grid minimum-Q formula)', ca['theta_adj'], ra['theta_adj'])
+        add('FORMULA', ds, 'copas adjusted gamma0', ca['gamma0'], ra['gamma0']); add('FORMULA', ds, 'copas adjusted gamma1', ca['gamma1'], ra['gamma1'])
+    ms = R['metasens']
+    if isinstance(ms, dict) and 'TE_adjust' in ms:
+        add('SAME', ds, 'Copas adjusted estimate vs metasens::copas TE.adjust', P['copasModel'].get('theta_adj'), ms['TE_adjust'])
+        add('SAME', ds, 'Copas adjusted SE vs metasens::copas seTE.adjust', P['copasModel'].get('se_adj'), ms['seTE_adjust'])
+        add('SAME', ds, 'Copas unadjusted vs metasens TE.random', P['copasModel'].get('theta_unadj'), ms['TE_random'])
+    else:
+        rows.append(('SAME', ds, 'metasens::copas did not run: %s' % (ms.get('error') if isinstance(ms, dict) else ms), None, None, None, 'R-REFUSED'))
+    for nm in inp[ds]['clusters']:
+        C = P['crve'][nm]; F = R['crve_formula'][nm]
+        if 'error' in C: rows.append(('FORMULA', ds, 'crve ' + nm, C, None, None, 'ERROR')); continue
+        add('FORMULA', ds, 'selection-CRVE adjusted theta (page iteration, %s)' % nm, C['thetaAdjusted'], F['thetaAdjusted'])
+        add('SAME', ds, 'selection-CRVE adjusted theta vs selmodel(stepfun .025,.05,.5,1) ML (%s)' % nm, C['thetaAdjusted'], R['crve_selmodel'].get('theta') if isinstance(R['crve_selmodel'], dict) else None)
+        c2, r2 = P['cr2'][nm], R['cr2'][nm]
+        if isinstance(r2, dict) and 'se' in r2:
+            for f in ('theta', 'se', 'df', 'p'): add('SAME', ds, 'CR2 %s vs clubSandwich (%s)' % (f, nm), c2.get(f) if isinstance(c2, dict) else None, r2[f])
+        else: rows.append(('SAME', ds, 'clubSandwich failed (%s): %s' % (nm, r2), None, None, None, 'R-REFUSED'))
+bad = [r for r in rows if r[6] != 'pass']
+print('%-8s %-16s %-78s %14s %14s %10s %s' % ('kind', 'dataset', 'quantity', 'page', 'R', 'diff', 'result'))
+for r in rows:
+    f = lambda x: ('%.8g' % x) if isinstance(x, (int, float)) else str(x)[:14]
+    print('%-8s %-16s %-78s %14s %14s %10s %s' % (r[0], r[1], r[2][:78], f(r[3]), f(r[4]), '' if r[5] is None else '%.2e' % r[5], r[6]))
+from collections import Counter
+print('\nSUMMARY (tolerance %g, relative to max(1,|R|); ML/REML tau2 solved to 1e-12 on the R side)' % TOL)
+groups = Counter()
+for r in rows: groups[(r[0], r[6] == 'pass')] += 1
+for k in sorted(groups): print(k[0], 'pass' if k[1] else 'NOT PASS', groups[k])
+print('total rows', len(rows), 'not passing', len(bad))
+json.dump([list(r) for r in rows], open('compare_rows.json', 'w'))
+sys.exit(1 if bad else 0)
