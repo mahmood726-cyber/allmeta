@@ -40,15 +40,17 @@ valid in the REML alternating algorithm. A reference change is an invertible
 contrast reparameterization with determinant of magnitude one, preserving the
 criterion and every pairwise effect.
 
-The JS engine alternates this solve with constrained one-dimensional variance
-optimization, starting at tau2=0. The scalar step scans a geometric grid,
-bisects negative-to-positive derivative crossings and compares their likelihoods
-with the zero boundary. This handles multiple detected scalar minima, but is not
-a proof of a global optimum for every possible heteroscedastic dataset. Iteration
-stops at a variance change of `1e-12 * (1 + tau2)` in internally scaled units,
-or after 500 iterations (configurable `maxIterations`, cap 10000).
+The JS engine profiles out the basic effects: every candidate tau2 gets a fresh
+weighted linear solve. The scalar step scans a geometric grid, bisects
+negative-to-positive profile-derivative crossings and compares their likelihoods
+with the zero boundary. Holding the previous means fixed could trap the former
+alternating algorithm at a suboptimal boundary; see Bug-hunt round 2 below.
+This handles multiple detected scalar minima, but is not a proof of a global
+optimum for every possible heteroscedastic dataset. The search is repeated until
+the variance change is at most `1e-12 * (min(se_i^2) + tau2)` in internally
+scaled units, or after 500 iterations (configurable `maxIterations`, cap 10000).
 Reported `converged` describes this stopping rule, not a global-optimality proof.
-Canonical sorting, anchoring and common effect/SE scaling ensure reproducibility
+Canonical sorting, spanning-tree centering and common effect/SE scaling ensure reproducibility
 under row permutations, reference changes and row direction reversals. Cholesky
 solves use no ridge or pseudoinverse; numerical singularity fails closed.
 
@@ -93,6 +95,10 @@ and MD by `(1-h_i)^(-1)`, exactly the former scalar definitions. Tests check
 this equality for all three single-row-study fixtures. Explicit row mode keeps
 these scalar corrections and the original `1-h_i <= 1e-12` refusal threshold.
 No additional n/(n-K), cluster-count, or t-distribution factor is applied.
+Study mode warns when the number of independent study clusters is at most K:
+uncorrected fitted scores sum to zero and their meat has rank at most G-1.
+KC/MD do not create additional independent studies. This count warning is not
+a complete rank diagnostic; covariance can also be singular with G greater than K.
 Intervals use 1.959963984540054 and two-sided normal tails.
 
 A multi-arm study contributes **all rows supplied by the caller**, including
@@ -155,7 +161,7 @@ one half. Across T treatments the SUCRA values sum to T/2.
 `oracle.R` uses only base/recommended R-distribution functionality. It performs
 joint K+1 dimensional constrained optimization with `stats::nlminb`, analytic
 gradients, three starting points, and numerical-Hessian Newton polishing.
-It does not implement the JS alternating algorithm. It calculates each of the
+It does not implement the JS profiled scalar search. It calculates each of the
 three corrections for both sandwich modes from the fitted scores. Every result must
 have a projected gradient below 1e-7 before `reference.json` is written.
 The JSON records the R version, source CSV byte MD5s, converted rows, estimates,
@@ -232,3 +238,117 @@ deployment, commit, push or certification.
 
 The detailed comparison tables and the investigation notes are not part of this
 repository record.
+
+## Bug-hunt round 2
+
+Local execution-only audit, 2027-01-01, on `claude/nma-composite-likelihood`.
+No network access, authors' repository access/execution, Cochrane data, commit,
+push, deployment or certification. The already-local paper transcription was
+used for the likelihood and information-orthogonality definitions. New inputs
+below are explicitly artificial. Existing supplied CSVs and their identifiers
+were unchanged and checked against the original reference/source-hash tests.
+
+### Findings and fixes
+
+| Severity | Input and independent expectation | Observed before fix | Root fix and regression |
+|---|---|---|---|
+| High | Four A-B studies: effects `offset + [0,1,2,4]`, SEs `[0.2,0.7,0.3,1]`, offsets 0, 1e9 and 1e12. A fitted treatment shift must preserve tau2 and sandwich uncertainty. Joint base-R and an independent profile oracle give ML tau2 `1.44739062821405`, REML `2.15976846330057`. | At offset 1e9: ML `2.00382463595852`, REML `3.08004753131104`, both falsely converged after one iteration. At 1e12: ML `2.00351894782352`, REML `3.07961537472047`. Scaling by raw effects made the absolute stopping tolerance dominate the residual variance; large fitted means also lost residual precision. | Subtract deterministic spanning-tree treatment offsets **before** scaling, restore them for estimates and both ranking modes, and use a variance-relative stopping tolerance. The large-offset regression covers ML/REML, both sandwich modes and all three corrections; tau2 and SEs agree within 1e-6. Means use a tolerance respecting representable spacing at 1e12. |
+| High | Three A-B studies: y `[0.2583212712779641,-0.6872983379289508,-0.8882514601573348]`, SE `[0.3450645325991288,0.5406231581203342,0.02642276090021539]`. Joint base-R and independent scalar profiling give ML tau2 `0.184608044294321`, mean `-0.499148828110279`. | Conditional variance search returned tau2 0 and `converged: true` after one iteration. The negative log likelihood was worse by `0.658761762642` (constants omitted). This was discovered in a deterministic 400-fit heteroscedastic pairwise sweep. | Refit weighted means at **every** variance candidate and compare profiled likelihoods. `boundaryTrap` is now an R-generated fixture tested under ML/REML and all six sandwich/correction variants. All six ML checks failed before this fix. The repeated 400-fit sweep has maximum objective gap below 2e-15 against the independent scalar search. |
+| Medium | Six treatments in two complete six-arm studies: 30 rows, five basic parameters, two independent clusters. Also four treatments in three complete four-arm studies (G=K). Expected: an explicit support/rank warning. Unadjusted meat rank is at most G-1. | Fits returned finite, rank-deficient covariance without any warning. | Study mode now warns whenever G <= K. Regression covers below/equal counts, ML/REML and none/KC/MD, plus a sufficient-count negative control. No unsupported degrees-of-freedom multiplier or fabricated uncertainty was added. |
+
+### Independent derivation and executed coverage
+
+At a fixed variance, solving the mean score gives `mu(tau2)=H^-1 X'Wy`.
+The derivative of the profiled criterion has no extra `d mu/d tau2` term because
+the mean score is zero. Thus the variance derivative remains
+`0.5 sum(1/v - e^2/v^2 - x'H^-1 x/v^2)` for REML; omit the last term for ML.
+Subtracting `X * offset` changes neither residuals nor that profile criterion.
+
+For a single comparison with n equal SEs, the independent hand calculations are
+`mu=mean(y)`, `tau2=max(0, SS/(n-1)-se^2)` for REML (denominator n for ML),
+and row/study covariance `SS/n^2 * (1-1/n)^(-2p)`, with p=0, 1/2 or 1 for
+none, KC or MD. Tests exercise n=2 and 3, SEs 1e-6, 0.5 and 1e6, zero-boundary
+data, and effects multiplied by 1e8 (tau2 up to approximately 4.5e16).
+
+The R oracle now writes a separate `round2` reference section: the boundary trap,
+two- and three-study pairwise cases, centered pairwise data, three replicated
+complete 3-, 4-, 5- and 6-arm studies, two overlapping four-arm studies with
+additional pairwise evidence, two six-arm studies, a replicated star, and a
+60-treatment/300-study network (LCG seed 2027). Every oracle fit passes the
+projected-gradient gate <1e-7. Small fixtures cover all six sandwich/correction
+variants under ML and REML. The large fixture stores every mean and every entry
+of the uncorrected study covariance for both likelihoods. Its other covariance
+variants are computed by R but omitted from the JSON to keep it compact.
+
+An additional scratch-only independent base-R **profile** implementation scans
+800 grid points, solves profile-derivative roots, and computes dense study
+blocks (symmetric eigen KC, direct inverse MD). Across 354 successful fit
+configurations, the largest errors divided by `1+abs(expected)` were below
+2.1e-14 for tau2, means and covariance. It includes a second independently
+seeded 60-treatment/300-study network, mixed SEs 1e-6/1e6, scaled inputs and
+ten random small networks. Refusals are checked separately, not counted as
+successful agreements. Installed `metafor::rma.mv` also checked the matching
+independent-row working likelihood; its tau2 estimates differed from the
+profile oracle by at most 1.19e-6 with the selected optimizer settings.
+The tighter validation gate uses the projected-gradient-checked base-R oracle.
+`netmeta` was installed but not used: its multi-arm likelihood is not this
+independent-row composite likelihood. No private R library was needed.
+
+For each of ten deterministic random four-treatment networks (12 studies, 16
+rows; seed 9182), tests observe the module's actual uncorrected study score
+immediately before its information-inverse multiplication. They independently
+finite-difference each study's original-input log likelihood, holding fitted
+tau2 fixed, at step 1e-5. Both ML and REML are checked: 240 study score vectors,
+720 components. Maximum score discrepancy was 5.7e-11. A separate pivoted
+Gauss-Jordan inverse and the finite-difference score outer products reconstruct
+every covariance entry within the required 1e-6. Instrumentation exists only
+in the test VM; no production API or diagnostic hook was added.
+
+Further executed regressions cover disconnected-network RangeErrors; a single
+multi-arm study; a treatment occurring in only one study; KC/MD singular blocks
+in study and row modes; duplication with preserved versus new study labels;
+common unit scaling by 1e-6 and 1e6; SE-only changes with hand-derived results;
+all references, reversed row order and t1/t2 flips; SUCRA ties, two/three
+treatments, both `lowerBetter` directions and sum T/2; recursive finite-number
+checks; deep-frozen rows/options; and treatment/study labels `__proto__` and
+`constructor`. `lowerBetter` is the documented API option (not `lowerIsBetter`).
+Unrepresentable effect differences or SE ranges throw plain RangeErrors.
+
+**Checks:** baseline 191/191 tests passed; final expanded suite 343/343 passed,
+zero failures/skips. The R oracle was regenerated successfully. For the stored
+60-treatment/300-study fixture, the latest full-suite timing was approximately
+1.46 s ML and 2.07 s REML on this machine (earlier post-fix run: 1.15 s / 1.42 s);
+timings are observations, not portable
+performance guarantees. Every mean, tau2 and covariance entry passes absolute
+1e-6 against the independent joint-R reference. Node syntax checks, UTF-8/BOM
+inspection, scoped diff/whitespace checks and source-input checks passed.
+Scratch scripts, logs, independent outputs and checkpoints are under ignored
+`.codex-scratch/`; only the five requested source/test/validation files change.
+
+### Exact remaining limits and could-not-check
+
+- The geometric derivative scan still cannot prove a global optimum for every
+  heteroscedastic likelihood: two crossings wholly inside one grid interval
+  could be missed. The fixed boundary-trap case and 400-fit sweep do not prove
+  otherwise. `converged` reports the documented numerical stopping rule.
+- Insufficient independent studies cannot be repaired numerically. A treatment
+  appearing in only one study can have zero residual-based uncertainty for a
+  contrast, even with many studies elsewhere. KC/MD must refuse singular or
+  near-singular leverage blocks; none can return degenerate covariance. G>K
+  does not guarantee full covariance rank or finite-sample coverage.
+- Double precision cannot recover detail already rounded out of supplied
+  effects, nor represent every finite-input variance/contrast. Extreme-range
+  cases fail closed; the centering fix does not promise arbitrary precision.
+- Normal intervals and rankings retain the assumptions and calibration limits
+  stated above. No new clinical coverage claim follows from numerical parity.
+- No remote PR/deployment checks, external identifier/date validation, authors'
+  software comparison or new clinical-data checks were attempted, per the
+  offline scope. No UI changed, so a browser/UI contract was not applicable.
+
+| Round-2 item | Static or dynamic | Interpretation |
+|---|---|---|
+| Artificial fixture definitions, LCG seeds, tolerances and hand formulas | Static | Declared numerical experiments; not research findings |
+| `reference.json` round2 estimates/covariances | Computed by joint base R | Regenerated expected values, never estimator inputs |
+| Scratch profile-R, metafor and 400-fit sweep results | Computed from declared inputs | Independent verification, not universal guarantees |
+| Score differences, test totals and runtimes above | Observed executions | Traceable local checks; runtime is machine-specific |
+| Existing source CSVs and historical paper comparisons | Unchanged source evidence | No new identifiers, dates or clinical claims |

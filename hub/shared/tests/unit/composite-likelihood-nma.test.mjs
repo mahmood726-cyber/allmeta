@@ -14,6 +14,7 @@ const base = new URL('../../../../validation/composite-likelihood-nma/', import.
 const F = JSON.parse(readFileSync(new URL('reference.json', base), 'utf8'));
 const close = (a, b, tol = 1e-6, label = '') => assert.ok(Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= tol, `${label}: ${a} versus ${b}, difference ${a - b}`);
 const fixture = name => F.sets.find(s => s.name === name);
+const round2Fixture = name => F.round2.find(s => s.name === name);
 const cache = new Map();
 function getFit(s, reml = true, correct = 'none', sandwich) {
   const key = `${s.name}/${reml}/${correct}/${sandwich}`;
@@ -1293,5 +1294,203 @@ test('second pass full-data scalar and independence-information objectives do no
     close(tau,expectedTau,1e-6,kind);
     close(fit.mu[names.indexOf('11')],expectedBimatoprost,1e-6,kind);
     assert.ok(Math.abs(tau-0.49)>0.05,kind+' does not close heterogeneity gap');
+  }
+});
+
+// Bug-hunt round 2. All additional datasets are artificial numerical fixtures.
+for (const s of F.round2) for (const r of s.fits) {
+  const modes = s.name === 'large60' ? ['study'] : ['study', 'row'];
+  const corrections = s.name === 'large60' ? ['none'] : ['none', 'KC', 'MD'];
+  for (const sandwich of modes) for (const correct of corrections) {
+    test(`round 2 independent joint-R ${s.name} ${r.reml ? 'REML' : 'ML'} ${sandwich}/${correct}`, () => {
+      const started = performance.now();
+      const f = M.fit(s.rows, { ref: s.ref, reml: r.reml, sandwich, correct });
+      const elapsed = performance.now() - started;
+      assert.equal(f.converged, true); assert.ok(r.diagnostics.projected_gradient < 1e-7);
+      assert.equal(f.nRows, s.nRows); assert.equal(f.nStudies, s.nStudies);
+      close(f.tau2, r.tau2);
+      const V = (sandwich === 'study' ? r.study_V : r.V)[correct];
+      r.basic.forEach((t, i) => {
+        close(f.mu[t], r.mu[t]);
+        r.basic.forEach((u, j) => close(f.V[f.treatments.indexOf(t)][f.treatments.indexOf(u)], V[i][j]));
+      });
+      if (s.name === 'large60') console.log(`Round 2: 60 treatments / 300 studies ${r.reml ? 'REML' : 'ML'} ${elapsed.toFixed(1)} ms`);
+    });
+  }
+}
+
+test('round 2 regression: large fitted offsets preserve heterogeneity and uncertainty', () => {
+  const s = round2Fixture('centered');
+  for (const reml of [false, true]) for (const sandwich of ['study', 'row']) for (const correct of ['none', 'KC', 'MD']) {
+    const original = M.fit(s.rows, { reml, sandwich, correct });
+    for (const offset of [1e9, 1e12]) {
+      const f = M.fit(s.rows.map(r => ({ ...r, y: r.y + offset })), { reml, sandwich, correct });
+      assert.equal(f.converged, true);
+      close(f.tau2, original.tau2); close(f.se.B, original.se.B);
+      // Absolute mu cannot have finer precision than an IEEE double at 1e12.
+      close(f.mu.B, original.mu.B + offset, 2 * Number.EPSILON * offset);
+    }
+  }
+});
+
+test('round 2 regression: insufficient study clusters explicitly warn about covariance rank', () => {
+  for (const name of ['fewClusters', 'arms4']) for (const reml of [false, true]) for (const correct of ['none', 'KC', 'MD']) {
+    const f = M.fit(round2Fixture(name).rows, { reml, correct });
+    assert.ok(f.nStudies <= f.treatments.length - 1);
+    assert.ok(f.warnings.some(w => /cluster.*rank/i.test(w)));
+  }
+  assert.ok(!M.fit(round2Fixture('pair3').rows).warnings.some(w => /cluster.*rank/i.test(w)));
+});
+
+function round2Finite(x) {
+  if (typeof x === 'number') assert.ok(Number.isFinite(x));
+  if (x && typeof x === 'object') Object.values(x).forEach(round2Finite);
+}
+const round2RangeError = e => e instanceof RangeError && e.message.length > 0 && !/NaN|Infinity|\[object|<[^>]*>/.test(e.message);
+
+test('round 2: singular study blocks, singleton treatment, disconnected networks and finite outputs', () => {
+  const oneMulti = round2Fixture('arms3').rows.filter(r => r.study === 'multi0');
+  const singleton = [...round2Fixture('pair3').rows, { study: 'only', t1: 'B', t2: 'C', y: 1, se: 0.5 }];
+  const disconnected = [...round2Fixture('pair3').rows, { study: 'separate', t1: 'C', t2: 'D', y: 1, se: 0.5 }];
+  for (const reml of [false, true]) for (const sandwich of ['study', 'row']) for (const correct of ['none', 'KC', 'MD']) {
+    const opts = { reml, sandwich, correct };
+    assert.throws(() => M.fit(disconnected, opts), round2RangeError);
+    if (correct !== 'none') {
+      assert.throws(() => M.fit(singleton, opts), round2RangeError);
+      if (sandwich === 'study') assert.throws(() => M.fit(oneMulti, opts), round2RangeError);
+      else round2Finite(M.fit(oneMulti, opts));
+    } else {
+      const f = M.fit(singleton, opts); round2Finite(f);
+      close(M.contrast(f, 'B', 'C').estimate, 1);
+      close(M.contrast(f, 'B', 'C').se, 0, 1e-7);
+      round2Finite(M.fit(oneMulti, opts));
+    }
+  }
+});
+
+test('round 2: equal-SE pairwise hand derivation covers tiny k, boundary, huge tau and SE scaling', () => {
+  for (const ys of [[-1, 2], [-1, 2, 0.4], [0, 0, 0]]) for (const se of [1e-6, 0.5, 1e6]) for (const factor of [1, 1e8]) {
+    const n = ys.length, y = ys.map(x => x * factor), mean = y.reduce((a,b) => a+b) / n;
+    const ss = y.reduce((a,b) => a + (b-mean)**2, 0);
+    const rows = y.map((value,i) => ({ study: String(i), t1: 'A', t2: 'B', y: value, se }));
+    for (const reml of [false, true]) for (const sandwich of ['study', 'row']) for (const correct of ['none', 'KC', 'MD']) {
+      const f = M.fit(rows, { reml, sandwich, correct });
+      const tau = Math.max(0, ss / (n - (reml ? 1 : 0)) - se**2);
+      const power = { none: 0, KC: 0.5, MD: 1 }[correct];
+      const variance = ss / n**2 / (1 - 1/n)**(2*power);
+      close(f.tau2 / Math.max(1, tau), tau / Math.max(1, tau), 1e-6);
+      close(f.mu.B / factor, mean / factor);
+      close(f.V[1][1] / Math.max(1, variance), variance / Math.max(1, variance), 1e-6);
+      round2Finite(f);
+    }
+  }
+});
+
+test('round 2: rescaling, references, row flips and permutations preserve every sandwich variant', () => {
+  const rows = round2Fixture('shared').rows;
+  for (const reml of [false, true]) for (const sandwich of ['study', 'row']) for (const correct of ['none', 'KC', 'MD']) {
+    const opts = { reml, sandwich, correct, sucra: 'analytic' }, f = M.fit(rows, opts);
+    for (const factor of [1e-6, 1, 1e6]) for (const ref of f.treatments) {
+      const changed = rows.slice().reverse().map((r,i) => ({ ...r, t1: i%2 ? r.t2:r.t1, t2: i%2 ? r.t1:r.t2, y: r.y*factor*(i%2 ? -1:1), se:r.se*factor }));
+      const g = M.fit(changed, { ...opts, ref, treatments: f.treatments.slice().reverse() });
+      close(g.tau2/factor**2, f.tau2);
+      for (const c of f.contrasts) { const d=M.contrast(g,c.t1,c.t2); close(d.estimate/factor,c.estimate); close(d.se/factor,c.se); }
+      for (const t of f.treatments) close(g.sucra[t],f.sucra[t]);
+    }
+  }
+});
+
+test('round 2: duplicate datasets distinguish additional independent studies from repeated rows', () => {
+  const rows = [-1,0,1].map((y,i) => ({ study:String(i),t1:'A',t2:'B',y,se:0.2 }));
+  for (const reml of [false,true]) for (const sandwich of ['study','row']) for (const correct of ['none','KC','MD']) {
+    const f = M.fit(rows,{reml,sandwich,correct});
+    for (const independent of [false,true]) {
+      const doubled=[...rows,...rows.map(r=>({...r,study:r.study+(independent?'copy':'')}))];
+      const g=M.fit(doubled,{reml,sandwich,correct});
+      close(g.mu.B,0); close(g.tau2,4/(reml?5:6)-0.04);
+      const power={none:0,KC:0.5,MD:1}[correct];
+      const expected = sandwich==='study'&&!independent ? f.V[1][1] : 4/36/(1-1/6)**(2*power);
+      close(g.V[1][1],expected);
+      assert.equal(g.nStudies,independent?6:3); assert.equal(g.nRows,6);
+    }
+  }
+});
+
+test('round 2: SUCRA exact ties, pairwise direction, sums, and frozen hostile labels', () => {
+  function freeze(x) { if (x && typeof x === 'object') { Object.values(x).forEach(freeze); Object.freeze(x); } return x; }
+  const names = { A:'__proto__', B:'constructor', C:'toString' };
+  const rows=freeze(round2Fixture('arms3').rows.map(r=>({...r,study:r.study==='multi0'?'__proto__':r.study==='multi1'?'constructor':r.study,t1:names[r.t1],t2:names[r.t2]})));
+  const before=JSON.stringify(rows);
+  for (const sandwich of ['study','row']) for (const correct of ['none','KC','MD']) {
+    const opts=freeze({sandwich,correct,ref:'constructor',treatments:['toString','__proto__','constructor'],sucra:'analytic'});
+    const f=M.fit(rows,opts); round2Finite(f); assert.equal(f.mu.constructor,0); assert.equal(JSON.stringify(rows),before);
+  }
+  for (const count of [2,3]) for (const tied of [false,true]) for (const sucra of ['analytic','draws']) {
+    const ys=tied?[0,0,0]:[1,2,3];
+    const pairs=count===2?[['A','B']]:[['A','B'],['A','C'],['B','C']];
+    const data=pairs.flatMap(([t1,t2],p)=>ys.map((y,i)=>({study:`${p}/${i}`,t1,t2,y,se:1})));
+    const low=M.fit(data,{sucra,draws:1000,lowerBetter:true}),high=M.fit(data,{sucra,draws:1000,lowerBetter:false});
+    close(Object.values(low.sucra).reduce((a,b)=>a+b),count/2,1e-12);
+    for(const t of low.treatments) { close(low.sucra[t]+high.sucra[t],1,1e-12);if(tied)close(low.sucra[t],0.5,1e-12); }
+    if(!tied)assert.ok(low.sucra.A>high.sucra.A);
+  }
+});
+
+// Observe the actual module score immediately before its multiplication by H^-1.
+// No production exports/hooks are added. The likelihood below uses original
+// input rows and finite differences, not the analytic score implementation.
+function round2Instrument() {
+  const source=readFileSync(engineURL,'utf8'), needle='var influence = mv(inv, score);';
+  assert.equal(source.split(needle).length,2);
+  const calls=[],context={module:{exports:{}},capture:(id,score,scale)=>calls.push({id,score:Array.from(score,x=>x/scale)})};
+  vm.runInNewContext(source.replace(needle,'capture(id, score, m.scale); '+needle),context);
+  return { M:context.module.exports,calls };
+}
+function round2Invert(A) {
+  const n=A.length,a=A.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>+(i===j))]);
+  for(let j=0;j<n;j++) {
+    let p=j;for(let i=j+1;i<n;i++)if(Math.abs(a[i][j])>Math.abs(a[p][j]))p=i;
+    [a[j],a[p]]=[a[p],a[j]];assert.ok(Math.abs(a[j][j])>1e-12);
+    const pivot=a[j][j];a[j]=a[j].map(x=>x/pivot);
+    for(let i=0;i<n;i++)if(i!==j){const v=a[i][j];a[i]=a[i].map((x,k)=>x-v*a[j][k]);}
+  }
+  return a.map(r=>r.slice(n));
+}
+let round2Seed=9182;
+const round2Uniform=()=>((round2Seed=(1664525*round2Seed+1013904223)>>>0)+0.5)/4294967296;
+for(let network=0;network<10;network++) {
+  const rows=[];
+  for(let s=0;s<12;s++) {
+    const a=s%4,b=(a+1+Math.floor(round2Uniform()*3))%4;
+    rows.push({study:String(s),t1:'ABCD'[a],t2:'ABCD'[b],y:(b-a)*0.4+2*round2Uniform()-1,se:0.2+round2Uniform()});
+    if(s%3===0){const c=[0,1,2,3].find(x=>x!==a&&x!==b);rows.push({study:String(s),t1:'ABCD'[a],t2:'ABCD'[c],y:(c-a)*0.4+2*round2Uniform()-1,se:0.2+round2Uniform()});}
+  }
+  test(`round 2: finite-difference cluster scores and brute-force covariance, random network ${network}`,()=>{
+    for(const reml of [false,true]) {
+      const instrument=round2Instrument(),f=instrument.M.fit(rows,{reml});
+      const basic=f.treatments.slice(1),H=basic.map(()=>basic.map(()=>0));
+      for(const r of rows){const x=basic.map(t=>+(r.t2===t)-+(r.t1===t));for(let j=0;j<3;j++)for(let k=0;k<3;k++)H[j][k]+=x[j]*x[k]/(r.se**2+f.tau2);}
+      const inv=round2Invert(H),meat=basic.map(()=>basic.map(()=>0));
+      let maximum=0;
+      for(const {id,score} of instrument.calls) {
+        const group=rows.filter(r=>r.study===id);
+        const ell=mu=>group.reduce((sum,r)=>{const v=r.se**2+f.tau2,e=r.y-(mu[r.t2]-mu[r.t1]);return sum-0.5*(Math.log(v)+e*e/v);},0);
+        const numeric=basic.map((t,j)=>{const step=1e-5,plus={...f.mu,[t]:f.mu[t]+step},minus={...f.mu,[t]:f.mu[t]-step};const s=(ell(plus)-ell(minus))/(2*step);close(s,score[j],1e-6);maximum=Math.max(maximum,Math.abs(s-score[j]));return s;});
+        for(let j=0;j<3;j++)for(let k=0;k<3;k++)meat[j][k]+=numeric[j]*numeric[k];
+      }
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++){let v=0;for(let a=0;a<3;a++)for(let b=0;b<3;b++)v+=inv[i][a]*meat[a][b]*inv[j][b];close(v,f.V[i+1][j+1],1e-6);}
+      assert.equal(instrument.calls.length,12);
+      console.log(`Round 2 FD network ${network} ${reml?'REML':'ML'} max score error ${maximum}`);
+    }
+  });
+}
+
+test('round 2: extreme unrepresentable effects and SE ranges fail with plain RangeError',()=>{
+  for(const reml of [false,true])for(const sandwich of ['study','row'])for(const correct of ['none','KC','MD']) {
+    const opts={reml,sandwich,correct};
+    for(const rows of [
+      [{study:'1',t1:'A',t2:'B',y:1e308,se:1},{study:'2',t1:'A',t2:'B',y:-1e308,se:1}],
+      [{study:'1',t1:'A',t2:'B',y:1,se:1e-200},{study:'2',t1:'A',t2:'B',y:2,se:1e200}]
+    ]) assert.throws(()=>M.fit(rows,opts),round2RangeError);
   }
 });

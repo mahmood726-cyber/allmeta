@@ -78,7 +78,7 @@
       if (!finite(r.y)) fail('Each effect must be finite');
       var a = label(r.t1, 'treatment'), b = label(r.t2, 'treatment'), st = label(r.study, 'study');
       if (a === b) fail('A row cannot compare a treatment with itself');
-      names[a] = names[b] = true; studies[st] = true; scale = Math.max(scale, Math.abs(r.y), r.se);
+      names[a] = names[b] = true; studies[st] = true;
       return { a: a < b ? a : b, b: a < b ? b : a, y: a < b ? r.y : -r.y, se: r.se, study: st };
     });
     var ts = Object.keys(names).sort(), order = ts.slice(), k = ts.length - 1, ref = opts.ref === undefined ? ts[0] : String(opts.ref);
@@ -93,12 +93,26 @@
     while (changed) { changed = false; rs.forEach(function (r) { if ((reached[r.a] || reached[r.b]) && !(reached[r.a] && reached[r.b])) { reached[r.a] = reached[r.b] = true; changed = true; } }); }
     if (Object.keys(reached).length !== ts.length) fail('Treatment network is disconnected');
     rs.sort(function (a, b) { return a.a < b.a ? -1 : a.a > b.a ? 1 : a.b < b.b ? -1 : a.b > b.b ? 1 : a.y - b.y || a.se - b.se || (a.study < b.study ? -1 : a.study > b.study ? 1 : 0); });
+    // Subtract a deterministic spanning-tree treatment offset before scaling.
+    // y - X offset has the same residual likelihood, but retains small residuals
+    // when fitted effects are many orders of magnitude larger than their SEs.
+    var offsets = Object.create(null); offsets[ts[0]] = 0;
+    while (Object.keys(offsets).length < ts.length) rs.forEach(function (r) {
+      if (offsets[r.a] !== undefined && offsets[r.b] === undefined) offsets[r.b] = offsets[r.a] + r.y;
+      else if (offsets[r.b] !== undefined && offsets[r.a] === undefined) offsets[r.a] = offsets[r.b] - r.y;
+    });
+    scale = 0;
+    rs.forEach(function (r) {
+      r.y -= offsets[r.b] - offsets[r.a];
+      if (!finite(r.y) || !finite(offsets[r.a]) || !finite(offsets[r.b])) fail('Effect range exceeds numerical precision');
+      scale = Math.max(scale, Math.abs(r.y), r.se);
+    });
     rs.forEach(function (r) {
       r.x = []; var j; for (j = 1; j < ts.length; j++) r.x.push((ts[j] === r.b ? 1 : 0) - (ts[j] === r.a ? 1 : 0));
       r.y /= scale; r.s2 = Math.pow(r.se / scale, 2);
       if (!(r.s2 > 0) || !finite(1 / r.s2)) fail('Standard error range exceeds numerical precision');
     });
-    return { rows: rs, ts: ts, order: order, ref: ref, k: k, scale: scale, nStudies: Object.keys(studies).length };
+    return { rows: rs, ts: ts, order: order, ref: ref, k: k, scale: scale, offsets: ts.map(function (t) { return offsets[t]; }), nStudies: Object.keys(studies).length };
   }
   function information(m, tau) {
     var h = zeros(m.k, m.k), v = [], j, k;
@@ -109,9 +123,11 @@
     });
     var l = chol(h, false); return { l: l, mu: solve(l, v) };
   }
-  function objective(m, mu, tau, reml) {
-    var val = 0, grad = 0, info, inv, j;
-    if (reml) { info = information(m, tau); inv = inverse(info.l); for (j = 0; j < m.k; j++) val += Math.log(info.l[j][j]); }
+  function objective(m, tau, reml) {
+    // Profile the basic effects at every candidate variance. Holding the old
+    // means fixed can trap coordinate descent at a suboptimal zero boundary.
+    var val = 0, grad = 0, info = information(m, tau), mu = info.mu, inv, j;
+    if (reml) { inv = inverse(info.l); for (j = 0; j < m.k; j++) val += Math.log(info.l[j][j]); }
     m.rows.forEach(function (r) {
       var v = r.s2 + tau, e = r.y - dot(r.x, mu);
       val += 0.5 * (Math.log(v) + e * e / v);
@@ -126,16 +142,16 @@
     var minS = Infinity, maxE = 0, maxS = 0;
     m.rows.forEach(function (r) { minS = Math.min(minS, r.s2); maxS = Math.max(maxS, r.s2); maxE = Math.max(maxE, Math.pow(r.y - dot(r.x, mu), 2)); });
     var hi = Math.max(maxS, maxE, 1e-12) * (m.rows.length / (m.rows.length - (reml ? m.k : 0)) + 1) * 4;
-    var best = 0, bestVal = objective(m, mu, 0, reml).value, left = 0, gl = objective(m, mu, 0, reml).gradient;
+    var best = 0, bestVal = objective(m, 0, reml).value, left = 0, gl = objective(m, 0, reml).gradient;
     var right = Math.min(minS * 0.0001, hi), gr, lo, up, mid, gm, val, it;
-    for (it = 0; objective(m, mu, hi, reml).gradient <= 0 && it < 60; it++) hi *= 2;
+    for (it = 0; objective(m, hi, reml).gradient <= 0 && it < 60; it++) hi *= 2;
     if (it === 60 || !finite(hi)) fail('Could not bracket heterogeneity variance');
     while (left < hi) {
-      right = Math.min(right, hi); gr = objective(m, mu, right, reml).gradient;
+      right = Math.min(right, hi); gr = objective(m, right, reml).gradient;
       if (gl < 0 && gr >= 0) {
         lo = left; up = right;
-        for (it = 0; it < 65; it++) { mid = (lo + up) / 2; gm = objective(m, mu, mid, reml).gradient; if (gm < 0) lo = mid; else up = mid; }
-        mid = (lo + up) / 2; val = objective(m, mu, mid, reml).value;
+        for (it = 0; it < 65; it++) { mid = (lo + up) / 2; gm = objective(m, mid, reml).gradient; if (gm < 0) lo = mid; else up = mid; }
+        mid = (lo + up) / 2; val = objective(m, mid, reml).value;
         if (val < bestVal) { bestVal = val; best = mid; }
       }
       left = right; gl = gr; right *= 2;
@@ -143,11 +159,12 @@
     return best;
   }
   function estimate(m, reml, maxIterations) {
-    var tau = 0, next, info, i, converged = false;
+    var tau = 0, next, info, i, converged = false, minS = Infinity;
+    m.rows.forEach(function (r) { minS = Math.min(minS, r.s2); });
     if (m.rows.length === m.k) return { tau: 0, info: information(m, 0), converged: true, iterations: 0 };
     for (i = 0; i < maxIterations; i++) {
       info = information(m, tau); next = varianceStep(m, info.mu, reml);
-      if (Math.abs(next - tau) <= 1e-12 * (1 + tau)) { converged = true; tau = next; break; }
+      if (Math.abs(next - tau) <= 1e-12 * (minS + tau)) { converged = true; tau = next; break; }
       tau = next;
     }
     return { tau: tau, info: information(m, tau), converged: converged, iterations: Math.min(i + 1, maxIterations) };
@@ -229,7 +246,7 @@
   function ranking(m, fit, cov, opts) {
     var n = m.ts.length, values = [], i, j, d, diff, v, p, low = opts.lowerBetter !== false;
     for (i = 0; i < n; i++) values[i] = 0;
-    var means = [0].concat(fit.info.mu), full = zeros(n, n);
+    var means = [0].concat(fit.info.mu).map(function (x, k) { return x + m.offsets[k] / m.scale; }), full = zeros(n, n);
     for (i = 1; i < n; i++) for (j = 1; j < n; j++) full[i][j] = cov[i - 1][j - 1];
     var method = opts.sucra === true ? 'draws' : opts.sucra, count = opts.draws === undefined ? 20000 : opts.draws, seed = opts.seed === undefined ? 2025 : opts.seed;
     if (method === 'analytic') {
@@ -245,7 +262,7 @@
       var l = chol(cov, true), rand = random(seed), z, sample, u;
       for (d = 0; d < count; d++) {
         z = []; for (i = 0; i < m.k; i++) z[i] = Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
-        sample = [0].concat(mv(l, z).map(function (x, k) { return x + fit.info.mu[k]; }));
+        sample = [0].concat(mv(l, z).map(function (x, k) { return x + means[k + 1]; }));
         for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) { diff = (sample[j] - sample[i]) * (low ? 1 : -1); u = diff > 0 ? 1 : diff < 0 ? 0 : 0.5; values[i] += u; values[j] += 1 - u; }
       }
       for (i = 0; i < n; i++) values[i] /= count * (n - 1);
@@ -267,12 +284,13 @@
     var ri = m.ts.indexOf(m.ref), idx = m.order.map(function (t) { return m.ts.indexOf(t); });
     var out = { treatments: m.order, ref: m.ref, mu: Object.create(null), tau2: f.tau * m.scale * m.scale, V: zeros(n, n), se: Object.create(null), ci95: Object.create(null), contrasts: [], converged: f.converged, iterations: f.iterations, nRows: rows.length, nStudies: m.nStudies, warnings: [] };
     idx.forEach(function (a, k) {
-      var t = m.order[k]; out.mu[t] = (means[a] - means[ri]) * m.scale;
+      var t = m.order[k]; out.mu[t] = (means[a] - means[ri]) * m.scale + (m.offsets[a] - m.offsets[ri]);
       idx.forEach(function (b, q) { out.V[k][q] = (full[a][b] - full[a][ri] - full[ri][b] + full[ri][ri]) * m.scale * m.scale; });
       var s = summary(out.mu[t], out.V[k][k]); out.se[t] = s.se; out.ci95[t] = s.ci95;
     });
     for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) out.contrasts.push(contrast(out, m.order[i], m.order[j]));
     out.sandwich = mode;
+    if (mode === 'study' && m.nStudies <= m.k) out.warnings.push('Too few study clusters for reliable full-rank sandwich inference; covariance may be rank deficient.');
     if (mode === 'row' && rows.length > m.nStudies) out.warnings.push('All supplied rows contribute independently. The row-score sandwich omits within-study cross-products and does not ensure dependence-robust inference.');
     if (rows.length === m.k) out.warnings.push('Saturated network: REML heterogeneity is unidentified; tau2 is set to zero and residual sandwich uncertainty is degenerate.');
     if (!f.converged) out.warnings.push('Iteration limit reached; estimates have not converged.');

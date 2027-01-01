@@ -48,7 +48,7 @@ oracle <- function(dat, ref, reml) {
     c(-drop(crossprod(X, e / v)), 0.5 * sum(1 / v - e^2 / v^2 - a))
   }
   # Joint constrained numerical minimization in K+1 dimensions, unlike JS's
-  # alternating linear solves and scalar variance step. Multiple initial points.
+  # profiled scalar variance search. Multiple initial points.
   starts <- c(0, median(s2), var(y))
   fits <- lapply(starts, function(tau) {
     mu <- solve(crossprod(X, X / (s2 + tau)), crossprod(X, y / (s2 + tau)))
@@ -138,11 +138,52 @@ sets <- lapply(names(fixtures), function(name) {
        rows = lapply(seq_len(nrow(dat)), function(i) as.list(dat[i, ])),
        fits = list(oracle(dat, ref, FALSE), oracle(dat, ref, TRUE)))
 })
+# Round 2: artificial stress fixtures, never clinical evidence. Keep these
+# separate so the original source-data record and its six fixtures stay intact.
+round2_fixtures <- list(
+  boundaryTrap = row(0:2, 'A', 'B',
+    c(0.2583212712779641, -0.6872983379289508, -0.8882514601573348),
+    c(0.3450645325991288, 0.5406231581203342, 0.02642276090021539)),
+  pair2 = row(0:1, 'A', 'B', c(-1, 2), c(0.2, 0.7)),
+  pair3 = row(0:2, 'A', 'B', c(-1, 2, 0.4), c(0.2, 0.7, 0.3)),
+  centered = row(0:3, 'A', 'B', c(0, 1, 2, 4), c(0.2, 0.7, 0.3, 1)))
+for (arms in 3:6) {
+  rows <- list()
+  for (s in 0:2) for (a in 0:(arms-2)) for (b in (a+1):(arms-1)) {
+    rows[[length(rows)+1]] <- row(paste0('multi',s), LETTERS[a+1], LETTERS[b+1],
+      (b-a)*0.3 + sin((s+1)*(b+1)) - sin((s+1)*(a+1)), 0.3+((a+b+s)%%4)*0.2)
+  }
+  round2_fixtures[[paste0('arms',arms)]] <- do.call(rbind,rows)
+}
+round2_fixtures$shared <- rbind(subset(round2_fixtures$arms4, study!='multi2'),
+  row('extra','A','B',2,0.5),row('extra2','C','D',-1,0.4))
+round2_fixtures$fewClusters <- subset(round2_fixtures$arms6, study!='multi2')
+round2_fixtures$star <- row(0:14,'A',LETTERS[2+(0:14)%%5],sin(1:15)+(0:14)%%5,0.2+0.1*((0:14)%%3))
+# A specified LCG makes the large synthetic network independently reproducible.
+state <- 2027
+uniform <- function() { state <<- (1664525*state+1013904223)%%2^32; (state+0.5)/2^32 }
+rows <- lapply(0:299,function(i) {
+  a <- i%%60; b <- if(i<60) (a+1)%%60 else (a+1+floor(uniform()*59))%%60
+  row(i,sprintf('T%02d',a),sprintf('T%02d',b),0.02*(b-a)+2*(uniform()-0.5),0.1+0.5*uniform())
+})
+round2_fixtures$large60 <- do.call(rbind,rows)
+round2 <- lapply(names(round2_fixtures),function(name) {
+  dat <- round2_fixtures[[name]]; ref <- sort(unique(c(dat$t1,dat$t2)))[1]
+  message('Round 2 joint base-R oracle: ',name)
+  fits <- list(oracle(dat,ref,FALSE),oracle(dat,ref,TRUE))
+  # Keep the large-network reference compact: all means and the uncorrected
+  # study covariance; small fixtures exercise all six sandwich variants.
+  if(name=='large60') fits <- lapply(fits,function(f) {
+    f$se <- f$V <- NULL; f$study_se <- f$study_se['none']; f$study_V <- f$study_V['none']; f
+  })
+  list(name=name,ref=ref,nRows=nrow(dat),nStudies=length(unique(dat$study)),
+    rows=lapply(seq_len(nrow(dat)),function(i)as.list(dat[i,])),fits=fits)
+})
 output <- list(meta = list(source = 'Independent base-R joint nlminb optimization of paper equations',
                            R = R.version.string, correction = '-0.5 log det(X transpose W X)',
                            sandwich = 'se/V: legacy row; study_se/study_V: study-cluster; KC weighted symmetric inverse square root; MD direct block inverse',
                            iop_md5 = unname(tools::md5sum(file.path(base, 'iop-125-contrasts.csv'))),
                            cpcpps_md5 = unname(tools::md5sum(file.path(base, 'cpcpps-contrasts.csv')))),
-               sets = sets)
+               sets = sets, round2 = round2)
 writeLines(json(output), file.path(base, 'reference.json'), useBytes = TRUE)
 message('Wrote reference.json; all projected gradients < 1e-7')
