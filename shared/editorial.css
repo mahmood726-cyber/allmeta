@@ -30,7 +30,7 @@ button, input, select, textarea, summary, label, .badge, .pill, .hint, kbd { fon
 
 /* ---------- buttons and fields: square, thin-ruled; the main action is solid black ---------- */
 button, .btn, .button { border: 1px solid var(--ed-ink); font-size: .84rem; letter-spacing: .02em; }
-button:not(.primary):hover, .btn:not(.primary):hover, .button:hover { background: var(--ed-ink) !important; color: var(--ed-paper) !important; }
+button:not(.primary):hover, .btn:not(.primary):hover { border-color: var(--ed-link); }
 button.primary, .btn.primary, .button-primary { background: var(--ed-ink) !important; color: var(--ed-paper) !important; border-color: var(--ed-ink) !important; }
 button.primary:hover, .btn.primary:hover, .button-primary:hover { background: var(--ed-link) !important; border-color: var(--ed-link) !important; color: var(--ed-paper) !important; }
 textarea, select, input[type=text], input[type=search], input[type=number] { border: 1px solid var(--ed-line); border-bottom: 2px solid var(--ed-ink); background: var(--ed-paper); color: var(--ed-ink); }
