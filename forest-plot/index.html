@@ -1445,7 +1445,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         var cl = s.est - Z975 * s.se, ch = s.est + Z975 * s.se;
         var dropped = looState.dropped.has(i);
         return "<tr class='study" + (dropped ? " dropped" : "") + "' data-loo-idx='" + i + "'>"
-          + "<td><span class='tog'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
+          + "<td><span class='tog' role='checkbox' tabindex='0' aria-checked='" + (dropped ? "false" : "true") + "' aria-label='Include " + escapeXml(s.label) + "'>" + (dropped ? "☐" : "☑") + "</span> " + escapeXml(s.label) + "</td>"
           + "<td>" + fmt(s.est) + " [" + fmt(cl) + ", " + fmt(ch) + "]</td>"
           + "<td>" + (omit ? fmt(omit.mu) + " [" + fmt(omit.lo) + ", " + fmt(omit.hi) + "]" : "—") + "</td>"
           + "<td>" + (dMuI >= 0 ? "+" : "") + fmt(dMuI) + "</td></tr>";
@@ -1756,13 +1756,27 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         this.textContent = looState.open ? "Hide leave-one-out" : "Compute leave-one-out";
         renderLOO(currentStudies());
       });
-      document.getElementById("loo-host").addEventListener("click", function (e) {
-        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
-        if (!tr) return;
+      function looToggle(tr, keepFocus) {
         var i = parseInt(tr.getAttribute("data-loo-idx"), 10);
         if (!isFinite(i)) return;
         if (looState.dropped.has(i)) looState.dropped.delete(i); else looState.dropped.add(i);
         renderLOO(currentStudies());
+        if (keepFocus) {   // the table is rebuilt, so put focus back on the same study's toggle
+          var t = document.querySelector("#loo-host tr[data-loo-idx='" + i + "'] .tog");
+          if (t) t.focus();
+        }
+      }
+      document.getElementById("loo-host").addEventListener("click", function (e) {
+        var tr = e.target && e.target.closest ? e.target.closest("tr.study") : null;
+        if (tr) looToggle(tr, false);
+      });
+      document.getElementById("loo-host").addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var tog = e.target && e.target.closest ? e.target.closest(".tog") : null;
+        var tr = tog && tog.closest("tr.study");
+        if (!tr) return;
+        e.preventDefault();
+        looToggle(tr, true);
       });
       if (window.TruthCertUI) {
         TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
