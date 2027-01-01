@@ -29,7 +29,7 @@ for ds in ('senn2', 'smoking', 'surv'):
         if tool == 'gemtc' or tool == 'gemtc_binomial':
             print(f'R {ds} {tool}:', json.dumps(rr.get('settings', {})))
         panel = f'Bayes {ds} vs {tool}'
-        quants = [(f'd[{t}]', pg['effects'][t], rr['effects'][t]) for t in pg['effects']] + [('tau2', pg['tau2'], rr['tau2']), ('tau', pg['tau'], rr['tau'])]
+        quants = [(f'd[{t}]', pg['effects'][t], rr['effects'][t]) for t in pg['effects']] + [(q, pg[q], rr[q]) for q in ('tau2', 'tau') if q in rr]
         for q, a, b in quants:
             for k in ('mean', 'sd'):
                 tol = 3 * math.hypot(a['mcse_' + k], b['mcse_' + k])
