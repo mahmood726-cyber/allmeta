@@ -20,8 +20,10 @@ def numcmp(a, b, path, diffs, counts):
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b): diffs.append((path, 'length %d vs %d' % (len(a), len(b)), None, None)); return
         isn = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-        if a and all(isn(v) for v in a + b) and not all(abs(x - y) <= TOL * max(1.0, abs(y)) for x, y in zip(a, b)) and all(abs(x - y) <= TOL * max(1.0, abs(y)) for x, y in zip(sorted(a), sorted(b))):
-            counts['numbers'] += len(a); diffs.append((path, 'reordered', 'same %d values in a different order' % len(a), None)); return
+        if a and all(isn(v) or v is None for v in a + b) and not all(x == y or (isn(x) and isn(y) and abs(x - y) <= TOL * max(1.0, abs(y))) for x, y in zip(a, b)):
+            sa, sb = sorted(v for v in a if v is not None), sorted(v for v in b if v is not None)
+            if len(sa) == len(sb) and all(abs(x - y) <= TOL * max(1.0, abs(y)) for x, y in zip(sa, sb)) and a.count(None) == b.count(None):
+                counts['numbers'] += len(a); diffs.append((path, 'reordered', 'same %d values in a different order' % len(a), None)); return
         for i, (x, y) in enumerate(zip(a, b)): numcmp(x, y, '%s[%d]' % (path, i), diffs, counts)
     elif isinstance(a, bool) or isinstance(b, bool) or a is None or b is None or isinstance(a, str) or isinstance(b, str):
         if a != b:
