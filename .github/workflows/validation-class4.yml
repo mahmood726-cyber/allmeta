@@ -74,6 +74,20 @@ jobs:
           [ -f $D/expected/${{ matrix.panel }}.json ] && args+=(--expected $D/expected/${{ matrix.panel }}.json)
           [ "${{ matrix.panel }}" = dose-response ] && args+=(--allow-missing)
           python3 $D/compare.py ${{ matrix.panel }} $W/page.json $W/r.json "${args[@]}"
+      - name: Show PL/BC evidence (pima)
+        if: always() && matrix.panel == 'pima'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          W = os.environ['RUNNER_TEMP'] + '/class4'
+          p = json.load(open(W + '/page.json')); r = json.load(open(W + '/r.json'))
+          for d in ['tiny-scale', 'k20-t0-1']:
+              for a in ['0.05', '0.1']:
+                  for m in ['PL', 'BC', 'PLexact']:
+                      for f in ['muhat', 'tau2h', 'lci', 'uci']:
+                          k = f'{d}|{a}|{m}|{f}'
+                          print(k, 'page', p.get(k), 'R', r.get(k))
+          PY
       - name: Upload raw outputs
         if: always()
         uses: actions/upload-artifact@v4

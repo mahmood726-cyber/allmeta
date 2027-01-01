@@ -1,3 +1,4 @@
 [
- {"key": "\\|FE\\|decomp:(total|within):(Q|df)$", "reason": "not exposed by the page for networks without multi-arm studies: dbt() returns only the inconsistency Q/df/p there (Qtotal/Qwithin are part of the multi-arm result only); the between-design Q and df, which are the reported test, agree with netmeta::decomp.design"}
+ {"key": "\\|FE\\|decomp:(total|within):(Q|df)$", "reason": "not exposed by the page for networks without multi-arm studies: dbt() returns only the inconsistency Q/df/p there (Qtotal/Qwithin are part of the multi-arm result only); the between-design Q and df, which are the reported test, agree with netmeta::decomp.design"},
+ {"key": "^2trt-only\\|(FE|DL|PM)\\|status$", "reason": "a 2-treatment 'network' has no loop: the page analyses it as a pairwise meta-analysis, the netmeta-based oracle returns no network fit; nothing to compare (page-only answer, not an R disagreement)"}
 ]
