@@ -300,17 +300,24 @@
       var X = function (v) { return padL + (v - lo) / (hi - lo) * plotW; };
 
       if (lo <= 0 && hi >= 0) __svgParts.push('<line x1="' + X(0) + '" y1="10" x2="' + X(0) + '" y2="' + (H - 20) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
+      // Whiskers/squares are clipped to the plot area so a custom axis range cannot draw over the row labels or off-canvas.
+      __svgParts.push('<clipPath id="bucher-plot-clip"><rect x="' + padL + '" y="0" width="' + plotW + '" height="' + H + '"/></clipPath><g clip-path="url(#bucher-plot-clip)">');
+      var __labels = [];
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var y = 30 + i * 40;
-        __svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escapeHTML(r.name) + '</text>');
+        __labels.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escapeHTML(r.name) + '</text>');
         var l = r.est - rcrit(r) * r.se, h = r.est + rcrit(r) * r.se;
         __svgParts.push('<line x1="' + X(l) + '" y1="' + y + '" x2="' + X(h) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.5" opacity="0.55"/>');
         var isIndirect = r.name.indexOf('indirect') !== -1;
         var c = isIndirect ? 'var(--warn)' : 'var(--accent)';
         __svgParts.push('<rect x="' + (X(r.est) - 5) + '" y="' + (y - 5) + '" width="10" height="10" fill="' + c + '"/>');
       }
-      __svgParts.push('<text x="' + X(0) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (scale === 'log' ? 'log scale (0 = no effect)' : '0 = no effect') + '</text>');
+      __svgParts.push('</g>');
+      __svgParts.push(__labels.join(''));
+      // Caption sits under x = 0 when 0 is in range, otherwise centred on the plot area (never over the labels).
+      var capX = (lo <= 0 && hi >= 0) ? X(0) : padL + plotW / 2;
+      __svgParts.push('<text x="' + capX + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (scale === 'log' ? 'log scale (0 = no effect)' : '0 = no effect') + '</text>');
       svg.innerHTML = __svgParts.join('');
     }
 
