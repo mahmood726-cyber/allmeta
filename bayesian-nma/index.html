@@ -411,7 +411,7 @@ A, B, -0.32, 0.08</textarea>
       // SUCRA list
       const sucraDiv = document.getElementById("sucra");
       const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);
-      sucraDiv.innerHTML = "<table><thead><tr><th>Treatment</th><th>SUCRA</th></tr></thead><tbody>" +
+      sucraDiv.innerHTML = "<p>Ranked with <strong>" + (direction === "negative" ? "lower" : "higher") + " values better</strong> (the Preferred direction setting). A ratio or difference read the other way round reverses the ranking.</p><table><thead><tr><th>Treatment</th><th>SUCRA</th></tr></thead><tbody>" +
         ranked.map(r => `<tr><td><code>${escapeName(r.t)}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
 
       drawSucraBars(ranked);
