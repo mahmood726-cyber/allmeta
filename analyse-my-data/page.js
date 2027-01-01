@@ -403,6 +403,7 @@
     out.appendChild(checkFirstPanel(table, det, measure));
     // 5 plain English
     var p5 = panel("What this means", 5); A.interpret(fx, an).forEach(function (s) { p5.appendChild(el("p", null, s)); }); out.appendChild(p5);
+    if (window.AlmMultiversePanel && fx.studies.length >= 3 && fx.studies.length <= 60) out.appendChild(window.AlmMultiversePanel(fx, table, det));
     out.appendChild(whatChangedPanel(text, measure));
     // 6 methods
     var p6 = panel("Methods paragraph for your report", 6), mt = el("p", null, ""); mt.id = "methods"; p6.appendChild(mt);
