@@ -25,3 +25,15 @@ test('rows of different measures in one table are refused', () => {
   const r = run(H + 'HR,0.5,0.25,1,,,,A,95\nMD,0.6,0.3,1.2,,,,B,95'); assert.ok(r.v.some((f) => f.code === 'MIXED_MEASURES' && f.severity === 'error'));
   assert.ok(!run(H + 'HR,0.5,0.25,1,,,,A,95\nHR,0.6,0.3,1.2,,,,B,95').v.some((f) => f.code === 'MIXED_MEASURES'));
 });
+
+test('a measure column never logs a value twice, overrules the reader\'s choice, or reads other words as measures', () => {
+  const run = (text, scale) => { const t = A.parseTable(text), d = A.detect(t); if (scale) d.effectIs = scale; return { v: A.validate(t, d), e: A.toEffects(t, d, {}) }; };
+  const close = (e, want) => { assert.equal(e.dropped.length, 0); e.studies.forEach((s, i) => assert.ok(Math.abs(s.yi - want[i]) < 1e-12, `${s.yi} vs ${want[i]}`)); };
+  const rows = m => `\nA,0.10,0.02,0.18,${m}\nB,0.20,0.05,0.35,${m}\nC,0.30,0.10,0.50,${m}`;
+  close(run('study,logHR,lower,upper,measure' + rows('HR')).e, [0.1, 0.2, 0.3]);
+  close(run('study,yi,vi,measure\nA,0.10,0.02,RR\nB,0.20,0.05,RR\nC,-0.30,0.10,RR').e, [0.1, 0.2, -0.3]);
+  close(run('study,estimate,lower,upper,measure' + rows('HR'), 'difference').e, [0.1, 0.2, 0.3]);
+  const words = run('study,effect,lower,upper,type\nA,0.10,0.02,0.18,Surgical\nB,0.20,0.05,0.35,Medical\nC,0.30,0.10,0.50,Medical');
+  assert.doesNotMatch(JSON.stringify(words.v), /MIXED_MEASURES/);
+  close(words.e, [0.1, 0.2, 0.3]);
+});

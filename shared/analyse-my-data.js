@@ -283,6 +283,9 @@
       if (out.level < 0 && /^(cilevel|ciconfidence|confidencelevel|levelci)$/.test(n)) out.level = j; });
     return out;
   }
+  // The measure a cell names, or "" for any other text: a column headed "type" can hold "surgical" and "medical".
+  var MEASURE_NAMES = { oddsratio: "or", or: "or", riskratio: "rr", relativerisk: "rr", rr: "rr", hazardratio: "hr", hr: "hr", rateratio: "irr", irr: "irr", ratio: "ratio", riskdifference: "rd", rd: "rd", ard: "rd", meandifference: "md", md: "md", standardizedmeandifference: "smd", standardisedmeandifference: "smd", smd: "smd" };
+  function measureInCell(x) { var n = norm(x === undefined || x === null ? "" : x); return Object.prototype.hasOwnProperty.call(MEASURE_NAMES, n) ? MEASURE_NAMES[n] : ""; }
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim(); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- column roles ----------
@@ -732,7 +735,7 @@
     }
     if (type === "effect-se" || type === "effect-ci") {
       var sc = sideCols(table, m), kinds = Object.create(null);
-      if (sc.measure >= 0) each(function (r) { var v = norm(r[sc.measure] || ""); if (v) kinds[v] = 1; });
+      if (sc.measure >= 0) each(function (r) { var v = measureInCell(r[sc.measure]); if (v) kinds[v] = 1; });
       var kl = Object.keys(kinds);
       if (kl.length > 1) add("error", "MIXED_MEASURES", "The column \u2018" + table.headers[sc.measure] + "\u2019 holds more than one measure (" + kl.join(", ").toUpperCase() + "). Their estimates are not on one scale and cannot be pooled together. Keep the rows of one measure.");
     }
@@ -765,7 +768,7 @@
   function toEffects(table, det, opts) {
     opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
     function g(r, role) { return num(r[m[role]]); }
-    var side = sideCols(table, m), RATIO_VALUE = /^(or|rr|hr|irr|oddsratio|riskratio|hazardratio|rateratio|ratio)$/;
+    var side = sideCols(table, m), RATIO_VALUE = /^(or|rr|hr|irr|ratio)$/;
     // The interval level a row declares (ci_level 90); 95 when the column is absent or empty. A level outside 50-100 is not read.
     function zLevel(r) { var lv = side.level >= 0 ? Number(String(r[side.level] || "").replace(/%$/, "")) : NaN; if (!isFinite(lv) || lv === 95) return Z975; var C = core(); return lv > 50 && lv < 100 && C && C._qnorm ? C._qnorm(0.5 + lv / 200) : Z975; }
     table.rows.forEach(function (r, i) {
@@ -795,8 +798,11 @@
         if (!isFinite(x) || !isFinite(nt) || x < 0 || x > nt || nt <= 0) ok = false; else { extra = { px: x, pn: nt }; var y0 = x, y1 = nt - x; if (y0 === 0 || y1 === 0) { y0 += .5; y1 += .5; } yi = Math.log(y0 / y1); vi = 1 / y0 + 1 / y1; }
       } else if (type === "effect-se" || type === "effect-ci") {
         var est = g(r, "est"), hdr = norm(det.effectIs || table.headers[m.est]);
-        var ratio = RATIO_NAME.test(hdr) || (side.measure >= 0 && RATIO_VALUE.test(norm(r[side.measure] || "")));
+        var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
+        // The measure column decides only where the heading and the user leave the scale open: a heading such as logHR, yi (metafor: already a log) or a
+        // scale the user chose wins, or a log ratio would be logged twice.
+        if (!ratio && !isLog && !det.effectIs && !/^(yi|te|smd|md|rd|b|beta|coef|coefficient|difference|meandifference|riskdifference)$/.test(hdr) && side.measure >= 0 && RATIO_VALUE.test(measureInCell(r[side.measure]))) ratio = true;
         measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if(det.derivedMeasure) measure=det.derivedMeasure;
         if (type === "effect-se") {
