@@ -145,7 +145,7 @@
     return _fileData;
   }
   function _getJSON(url) {
-    if (location.protocol === 'file:') {
+    if (typeof location !== 'undefined' && location.protocol === 'file:') {
       const name = url.split(/[?#]/)[0].split('/').pop();
       return _loadFileData(url).then((d) => {
         if (!Object.prototype.hasOwnProperty.call(d, name)) throw new Error(name + ' is not in glossary-data.js');
