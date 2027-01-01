@@ -24,6 +24,7 @@ def add(kind, ds, what, a, b, tol=TOL, lik=None):
         # optimum (R not better by more than 1e-9, page not better by more than 1e-6 in log-likelihood units)
         gap = lik['atR'] - lik['page']
         if -1e-9 <= gap <= 1e-6: res = 'ridge(dLL=%.1e)' % gap
+        else: what += '  [nll at R solution - nll at page optimum = %.3e; page tau2 %.3g]' % (gap, lik.get('tau2', float('nan')))
     rows.append((kind, ds, what, a, b, diff, res))
 for ds, P in pg.items():
     R = rr[ds]
