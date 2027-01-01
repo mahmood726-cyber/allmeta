@@ -28,7 +28,11 @@ for (d in C$data) for (p in C$priors) {
   dpost <- function(t) sapply(t, function(x) b$dposterior(tau = x))
   hi <- max(S["95% upper", "tau"] * 40, 10 * sqrt(mean(v)))
   if (tp$type == "uniform") hi <- tp$upper
-  Ef <- function(f) integrate(function(t) sapply(t, f) * dpost(t), 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
+  Ef <- function(f) {   # 0..hi, plus the tail hi..Inf (heavy-tailed tau priors: the tail of E[tau^2] is not negligible at 1e-6)
+    g <- function(t) sapply(t, f) * dpost(t)
+    a <- integrate(g, 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
+    b <- tryCatch(integrate(g, hi, Inf, rel.tol = 1e-8, subdivisions = 2000L)$value, error = function(e) 0)
+    a + b }
   Em <- Ef(function(t) cond(t)["m"]); Em2 <- Ef(function(t) cond(t)["m"]^2); Es2 <- Ef(function(t) cond(t)["s2"]); Et2 <- Ef(function(t) t^2)
   varmu <- Es2 + Em2 - Em^2
   # exact central quantiles of the mu / predictive mixtures: root of  int pnorm((x - m(t)) / sd(t)) p(t | y) dt = prob

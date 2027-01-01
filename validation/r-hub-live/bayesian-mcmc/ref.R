@@ -23,7 +23,11 @@ for (d in C$data) for (p in C$priors) {
   cond <- function(t) { w <- 1 / (v + t^2); A <- A0 + sum(w); c(m = sum(w * y) / A, s2 = 1 / A) }
   dpost <- function(t) sapply(t, function(x) b$dposterior(tau = x))
   hi <- if (p$type == "uniform") p$scale else max(b$summary["95% upper", "tau"] * 40, 10 * sqrt(mean(v)))
-  Ef <- function(f) integrate(function(t) sapply(t, f) * dpost(t), 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
+  Ef <- function(f) {   # 0..hi, plus the tail hi..Inf (heavy-tailed tau priors: the tail of E[tau^2] is not negligible at 1e-6)
+    g <- function(t) sapply(t, f) * dpost(t)
+    a <- integrate(g, 0, hi, rel.tol = 1e-10, subdivisions = 2000L)$value
+    b <- tryCatch(integrate(g, hi, Inf, rel.tol = 1e-8, subdivisions = 2000L)$value, error = function(e) 0)
+    a + b }
   Em <- Ef(function(t) cond(t)["m"]); Em2 <- Ef(function(t) cond(t)["m"]^2); Es2 <- Ef(function(t) cond(t)["s2"])
   getm <- function(x) if (is.matrix(x)) x else do.call(rbind, lapply(x, as.numeric))   # chains x draws
   mu <- getm(dr[[key]]$mu); tau <- getm(dr[[key]]$tau)
