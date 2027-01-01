@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./r4_extract.cjs');
 const PRE = 'const GAUSS_HERMITE_CACHE={}; const AlmTail=new Proxy({},{get:()=>()=>0.5});';
-const NAMES = ['glmmMetaAnalysis', 'gaussHermiteNodes', 'lgamma', 'estimateTau2_DL', 'calculatePooledEstimate', 'hermitePolyAndPrev', 'sum',
+const NAMES = ['glmmMetaAnalysis', 'gaussHermiteNodes', 'estimateTau2_HE', 'estimateTau2_EB', 'lgamma', 'estimateTau2_DL', 'calculatePooledEstimate', 'hermitePolyAndPrev', 'sum',
   'pairwiseDLCoefficient', 'resolveGenQWeights', 'gammainc', 'gamma', 'pchisq', 'estimateTau2_GENQM', 'estimateTau2_GENQ', 'buildSPSSMatrix',
   'jacobiEigenvaluesSymmetric', 'generalizedQUpperTail', 'medianAbsoluteDeviation', 'createChiSquareSamples', 'computeInterceptProjectionStats',
-  'createLCG', 'estimateTau2_ProfileLikelihood', 'profileLikelihood'];
-const m = load(NAMES, ['glmmMetaAnalysis', 'gaussHermiteNodes', 'estimateTau2_GENQM', 'estimateTau2_ProfileLikelihood', 'profileLikelihood', 'generalizedQUpperTail'], PRE);
+  'createLCG', 'estimateTau2_ProfileLikelihood', 'profileLikelihood', 'estimateTau2_HE', 'estimateTau2_EB', 'mean'];
+const m = load(NAMES, ['glmmMetaAnalysis', 'gaussHermiteNodes', 'estimateTau2_HE', 'estimateTau2_EB', 'estimateTau2_GENQM', 'estimateTau2_ProfileLikelihood', 'profileLikelihood', 'generalizedQUpperTail'], PRE);
 const sq = (a) => a.map((x) => x * x);
 
 test('single study: profile-likelihood tau2 is 0 (not identifiable), as in metafor REML', () => {
@@ -60,4 +60,8 @@ test('GENQM with variances spread over orders of magnitude equals metafor GENQM 
   assert.ok(Math.abs(m.estimateTau2_GENQM(y60, v60).tau2 - 0.142306920) < 1e-8);
   assert.ok(Math.abs(m.estimateTau2_GENQM(y8, v8).tau2 - 0.713872224) < 1e-8);
   assert.ok(Date.now() - t0 < 20000);
+});
+test('HE and EB with one study give tau2 = 0 (metafor), not NaN or a refusal', () => {
+  assert.equal(m.estimateTau2_HE([0.2], [0.04]).tau2, 0);
+  assert.equal(m.estimateTau2_EB([0.2], [0.04]).tau2, 0);
 });
