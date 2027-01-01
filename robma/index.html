@@ -17,7 +17,8 @@
     header { padding:3rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 .25rem; font-size:1.55rem; } header p { margin:0; color:var(--muted); font-size:.95rem; max-width:74ch; }
     main { padding:1.5rem clamp(1rem,3vw,3rem); display:grid; gap:1.5rem; grid-template-columns:minmax(290px,23rem) 1fr; align-items:start; }
-    @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+    @media (max-width:1000px) { main { grid-template-columns:minmax(0,1fr); } }
+    select { max-width:100%; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.2rem; }
     h2 { font-size:1.05rem; margin:0 0 .6rem; }
     textarea { width:100%; min-height:11rem; font-family:ui-monospace,Consolas,monospace; font-size:.82rem; background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.5rem; }
@@ -61,7 +62,7 @@
   <section class="panel">
     <h2>Robust Bayesian evidence</h2>
     <div id="headline" role="status" aria-live="polite" aria-atomic="true" class="big"></div>
-    <table><thead><tr><th>Model</th><th>posterior prob.</th><th>marginal lik.</th></tr></thead><tbody id="model-body"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Model</th><th>posterior prob.</th><th>marginal lik.</th></tr></thead><tbody id="model-body"></tbody></table></div>
     <p class="note" style="margin-top:.6rem">Inclusion Bayes factor &gt; 3 = moderate, &gt; 10 = strong evidence (Jeffreys). The model-averaged estimate shrinks the effect toward 0 by the posterior probability that the effect is absent.</p>
   </section>
   <section class="panel" id="psma-panel" style="grid-column:1/-1">
@@ -76,10 +77,10 @@
     <button type="button" id="btn-psma" style="margin-top:.6rem" disabled>Run publication-bias ensemble</button>
     <div id="psma-status" role="status" aria-live="polite" class="note" style="margin-top:.5rem">Select the RoBMA-PSMA ensemble to run it.</div>
     <div id="psma-headline" class="big" style="margin-top:.4rem"></div>
-    <table><thead><tr><th>Effect</th><th>Heterogeneity</th><th>Publication bias</th><th>prior prob.</th><th>posterior prob.</th><th>log marginal lik.</th><th>quadrature error est.</th></tr></thead><tbody id="psma-body"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Effect</th><th>Heterogeneity</th><th>Publication bias</th><th>prior prob.</th><th>posterior prob.</th><th>log marginal lik.</th><th>quadrature error est.</th></tr></thead><tbody id="psma-body"></tbody></table></div>
     <h2 style="margin-top:1rem">Frequentist check: ML step-function selection models</h2>
     <p class="note">Maximum-likelihood fits of the same six weight functions (metafor <code>selmodel(type = "stepfun")</code> convention: weight 1 in the most significant interval, the other weights free). A fit is refused when an interval contains no observed p-value: that weight is then not identified, the likelihood keeps increasing toward weight 0, and there is no finite MLE to report.</p>
-    <table><thead><tr><th>Weight function</th><th>p-values per interval</th><th>μ (ML)</th><th>τ² (ML)</th><th>weights</th><th>log-lik.</th></tr></thead><tbody id="ml-body"></tbody></table>
+    <div style="overflow-x:auto"><table><thead><tr><th>Weight function</th><th>p-values per interval</th><th>μ (ML)</th><th>τ² (ML)</th><th>weights</th><th>log-lik.</th></tr></thead><tbody id="ml-body"></tbody></table></div>
   </section>
 </main>
 <footer>
