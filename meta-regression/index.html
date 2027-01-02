@@ -819,6 +819,13 @@
         var zA1 = ls.alpha[1] / ls.alphaSE[1], pA1 = 2 * (1 - _pnorm(Math.abs(zA1)));
         parts.push(statCard("LS α₁ (log τ² slope)", lsEdge ? lsEdgeTxt : fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " (SE " + fmtEst(ls.alphaSE[1], 4, ls.alphaSE[1]) + ")"));
         if (lsEdge) extras.push("Location-scale model: the fitted τ² is 0 in " + ls.zeroTau2 + " of " + ls.k + " studies. With log τ² = α₀ + α₁·x a τ² of 0 has no finite α, so α₀, α₁, their standard errors and the Wald test are not shown (R stops at arbitrary large values there). The location coefficients, the τ² range and the likelihood-ratio test are still valid; the likelihood-ratio p-value is approximate at this boundary.");
+        // Interior maximum on a direction that stays flat out to τ² = 0: say that the SE and the Wald p do not measure precision.
+        var lsOpen = !lsEdge && ls.alphaOpen && ls.alphaOpen[1] ? ls.alphaOpen[1] : null;
+        if (lsOpen && (lsOpen.lower || lsOpen.upper)) {
+          var lsSide = lsOpen.lower && lsOpen.upper ? "either direction" : (lsOpen.lower ? "minus infinity" : "plus infinity");
+          var lsDrop = lsOpen.lower && lsOpen.upper ? Math.max(lsOpen.dropLower, lsOpen.dropUpper) : (lsOpen.lower ? lsOpen.dropLower : lsOpen.dropUpper);
+          extras.push("Location-scale model: α₁ = " + fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " is a maximum of the likelihood, but the likelihood is almost flat from there to " + lsSide + ": moving α₁ all the way (with α₀ re-fitted) lowers 2·logLik by only " + fmt(Math.max(0, lsDrop), 3) + ", less than the 3.84 of a 95% interval. The data therefore cannot tell this α₁ from a τ² of 0 at one end of x; the 95% profile-likelihood interval has no limit on that side, and the standard error and the Wald p-value shown do not measure precision. Read the likelihood-ratio test and the τ² range instead.");
+        }
         // Likelihood ratio first, Wald second: power and type I error of both in validation/location-scale-lrt/RESULTS.md.
         var lrt = window.AlmLocationScale.scaleTest(yi, vi, Xd, Zd, ls);
         parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", " + pEq(chiSqUpper(lrt.LRT, 1))));
