@@ -13,6 +13,8 @@
     var out = [], cur = "", q = false, wasQuoted = false, i, ch;
     for (i = 0; i < line.length; i++) {
       ch = line[i];
+      // text after a closing quote ("4"5) is not part of the quoted value: false, not the 45 it used to become
+      if (!q && wasQuoted && ch !== delim && ch.trim() !== "") return false;
       if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
       else if (ch === '"' && cur.trim() === "") { q = true; wasQuoted = true; cur = ""; }
       else if (ch === delim) { out.push(wasQuoted ? cur : cur.trim()); cur = ""; wasQuoted = false; }
@@ -85,6 +87,7 @@
     for (var r = start; r < lines.length; r++) {
       var L = lines[r], f = splitLine(L.text, delim);
       var bad = function (why) { res.issues.push("line " + L.n + ": " + why); };
+      if (f === false) { bad("text after a closing quote (a quoted field must be followed by the separator)"); continue; }
       if (!f) { bad("unterminated quote"); continue; }
       while (f.length > map.length && f[f.length - 1] === "") f.pop();     // trailing separators
       if (f.length > map.length) {
