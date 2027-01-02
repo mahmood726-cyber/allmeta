@@ -87,6 +87,7 @@
     o.push('<div class="mast"><span>Ahmadmeta</span><span>Analysis report' + (bi.version ? " &middot; " + esc(bi.version) : "") + '</span></div>');
     o.push('<p class="kick">' + esc(c.kicker || "Meta-analysis") + '</p><h1>' + esc(c.title) + '</h1>');
     o.push('<p class="meta">' + (c.when ? esc(c.when) + ' &middot; ' : '') + 'Made in the reader\'s browser by Ahmadmeta, page &ldquo;' + esc(c.pageName || c.title) + '&rdquo;' + (bi.version ? ', version ' + esc(bi.version) : '') + '. The data stayed on the computer that made this file, which makes no network request. The tables and figures below are copied as they appeared on the page, so the numbers are the page\'s own.</p>');
+    if (c.explorer) o.push(c.explorer.html);
     (c.sections || []).forEach(function (s) { o.push('<h2>' + esc(s.heading) + '</h2><div class="sec">' + s.html + '</div>'); });
     if (raw) o.push('<h2>Data as entered</h2><pre tabindex="0">' + esc(raw) + '</pre>');
     if (c.script) o.push('<h2>R script</h2><pre id="ahm-rscript" tabindex="0">' + esc(c.script) + '</pre>');
@@ -95,10 +96,22 @@
     o.push('<h2>Provenance</h2><p class="note">Made by Ahmadmeta' + (bi.version ? ' ' + esc(bi.version) : '') + (bi.sha && !/^0+$/.test(bi.sha) ? ', commit ' + esc(bi.sha) : '') + (bi.url ? ' (' + esc(bi.url) + ')' : '') + '. Automatic checks and wording are aids; they do not assess risk of bias or whether the studies are comparable.</p>');
     o.push('<p class="note">SHA-256 of the data as entered:<br><span class="stamp" id="ahm-hash">' + esc(hash) + '</span><br><span class="stamp">Stored when made: <span id="ahm-hash-want">' + esc(hash) + '</span></span> <span class="stamp" id="ahm-hash-ok"></span></p></main>');
     o.push('<script type="application/json" id="ahm-raw">' + ER.jsonSafe(raw) + '</script>');
-    o.push('<script>' + PAGE_SCRIPT + '</script></body></html>');
+    if (c.explorer) o.push('<script type="application/json" id="ahm-data">' + ER.jsonSafe(c.explorer.P) + '</script>');
+    o.push('<script>' + PAGE_SCRIPT + '</script>' + (c.explorer ? '<script>' + ER.SCRIPT + '</script>' : '') + '</body></html>');
     return o.join("\n");
   }
 
+  // Studies as the pages' shared bus holds them ({label, est, se}, est on the analysis scale) -> the Analyse-style explorer.
+  function explorerFor(o) {
+    var A = global.AlmAnalyse, Rp = global.AlmReport; if (!A || typeof o.studies !== "function") return null;
+    try {
+      var g = o.studies(); if (!g || !g.studies || g.studies.length < 2) return null;
+      var fx = { type: "effect", measure: g.measure, scale: g.scale || "identity", dropped: [], studies: g.studies.map(function (s, i) { return { label: String(s.label), yi: s.est, vi: s.se * s.se, row: i + 1, zero: false, doubleZero: false, group: null }; }) };
+      var an = A.analyse(fx, {}), P = ER.payload({ fx: fx, an: an, A: A, measureName: g.measureName || g.measure });
+      P.embedded = true; P.models[0].label = P.models[0].label.replace("(the analysis on the page)", "(default for this view)"); P.app = { name: "Ahmadmeta", page: o.title || "", version: (global.AlmBuildInfo || {}).version || "" };
+      return { P: P, html: "<p class=\"note\">The plots below pool this page's per-study effects with a standard random-effects model (default) so you can explore them; the page's own estimates are in the tables further down.</p>" + ER.explorerHtml(P, Rp && Rp.forestSvg ? Rp.forestSvg(fx, an) : "") };
+    } catch (e) { return null; }
+  }
   function $$(x) { return typeof x === "string" ? global.document.querySelector(x) : x; }
   function sha256(text) {
     if (global.crypto && global.crypto.subtle && global.TextEncoder) return global.crypto.subtle.digest("SHA-256", new global.TextEncoder().encode(text)).then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }, function () { return ""; });
@@ -144,7 +157,7 @@
         });
         var dataText = typeof o.data === "function" ? o.data() : ($$(o.data) ? $$(o.data).value : "");
         sha256(String(dataText || "").replace(/\r\n?/g, "\n")).then(function (hash) {
-          var html = buildDocument({ title: o.title || d.title, pageName: o.title || d.title, kicker: o.kicker, sections: secs, data: dataText, script: script, dataHash: hash, buildInfo: global.AlmBuildInfo, when: new Date().toISOString().slice(0, 10) });
+          var html = buildDocument({ explorer: explorerFor(o), title: o.title || d.title, pageName: o.title || d.title, kicker: o.kicker, sections: secs, data: dataText, script: script, dataHash: hash, buildInfo: global.AlmBuildInfo, when: new Date().toISOString().slice(0, 10) });
           download(html, (o.file || "analysis-report") + ".html");
           note.textContent = "Report written: one offline file with the page's tables and figures, your data and the R script. Keep it with your paper's data (for example on Zenodo).";
         });
@@ -160,7 +173,7 @@
   // Pages can attach without an inline script: <script src=... data-title data-data data-rbutton data-file>.
   var cur = global.document && global.document.currentScript;
   if (cur && cur.getAttribute("data-title")) {
-    var go = function () { attach({ title: cur.getAttribute("data-title"), data: cur.getAttribute("data-data"), rButton: cur.getAttribute("data-rbutton") || null, after: cur.getAttribute("data-rbutton") || null, file: cur.getAttribute("data-file") || "analysis-report" }); };
+    var go = function () { attach({ studies: cur.getAttribute("data-studies") ? function () { var f = global[cur.getAttribute("data-studies")]; var m = cur.getAttribute("data-measure") ? global.document.querySelector(cur.getAttribute("data-measure")) : null, mv = m ? m.value : cur.getAttribute("data-measure-label") || "effect"; return f ? { studies: f(), measure: mv, scale: cur.getAttribute("data-scale") || (/^(OR|RR|HR|IRR)$/.test(mv) ? "log" : "identity") } : null; } : null, title: cur.getAttribute("data-title"), data: cur.getAttribute("data-data"), rButton: cur.getAttribute("data-rbutton") || null, after: cur.getAttribute("data-rbutton") || null, file: cur.getAttribute("data-file") || "analysis-report" }); };
     if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", go); else go();
   }
   if (typeof module !== "undefined" && module.exports) module.exports = api;
