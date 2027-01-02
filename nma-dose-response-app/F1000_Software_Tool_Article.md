@@ -98,7 +98,7 @@ All analytic states are controlled through explicit user-configurable parameters
 | Benchmark scope | netmeta: studies=4, comparisons=15; dosresmeta treatments=3. | bench/benchmark_r_packages_results_combined.json |
 | Cross-check scope | 4 treatment-model scenarios matched between JS and R benchmark outputs. | bench/benchmark_js_results.json; bench/benchmark_r_results.json |
 | Observed differences | max \|target diff\|=7.77e-16; max \|AIC diff\|=12.9; max \|AUC diff\|=2.39. | bench/benchmark_js_results.json; bench/benchmark_r_results.json |
-| Run status | Benchmark execution completed; netmeta error=None, dosresmeta error=None. | bench/benchmark_r_packages_results_combined.json |
+| Run status | Benchmark execution completed; netmeta error=None, dosresmeta error=None. dosresmeta returned warnings: "convergence not reached" for quadratic fits (and for spline fits on the real-data benchmarks), so those references are unconverged. | bench/benchmark_r_packages_results_combined.json |
 <!-- R_VALIDATION_TABLE_END -->
 ### Core functionality exposed in the interface
 - Interactive data ingestion and validation controls

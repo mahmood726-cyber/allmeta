@@ -28,6 +28,18 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    /* phones: grid items and fieldsets may shrink below their content; wide tables scroll inside their panel */
+    @media (max-width: 1000px) {
+      main > * { min-width: 0; }
+      .panel { overflow-x: auto; }
+      fieldset { min-width: 0; }
+    }
+    /* axis row on phones: the name goes on its own line; the inputs share the rest without covering "max" or "log" */
+    @media (max-width: 600px) {
+      .alm-axis .alm-axis-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+      .alm-axis .alm-axis-row > :first-child { grid-column: 1 / -1; }
+      .alm-axis .alm-axis-row input[type=number] { width: 100%; min-width: 0; box-sizing: border-box; }
+    }
     main > * { min-width: 0; }
     #summary, #cluster-loo { overflow-x: auto; max-width: 100%; }
     .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }

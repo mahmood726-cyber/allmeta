@@ -67,7 +67,7 @@ test('bundle, dist and min: BF10 is the mean Bayes factor of the effect models o
   for (const y of [[.3, .1, -.1, .2, .35, .05, -.05, .25], [.5, .3, .4, .2, .6, .1, .3, .4], [.1, -.1, .05, -.05, .1, 0, -.1, .02]]) {
     const r = robma(y, V8), nul = r.models.find((m) => m.name === 'Null (no effect)'), eff = r.models.filter((m) => m.hasEffect), none = r.models.filter((m) => !m.hasEffect);
     const bf = (m) => Math.exp((nul.bic - m.bic) / 2), b = eff.map(bf), fe = feBF(y, V8), want = mean(b) / mean(none.map(bf));
-    assert.equal(eff.length, 6); assert.equal(none.length, 2);
+    assert.equal(eff.length, 4); assert.equal(none.length, 2); // without the selection engine (not loaded here) there is no selection entry (#2710)
     assert.equal(new Set(r.models.map((m) => (m.weight / bf(m)).toPrecision(9))).size, 1, 'equal prior weights');
     assert.ok(Math.abs(b[eff.findIndex((m) => /^FE/.test(m.name))] / fe - 1) < 1e-9, 'closed form of the FE model');
     assert.ok(Math.abs(r.bf10 / want - 1) < 1e-9, `${r.bf10}, expected ${want}`);
@@ -77,14 +77,16 @@ test('bundle, dist and min: BF10 is the mean Bayes factor of the effect models o
     assert.equal(robma(y, V8, { priorH0: 0.2 }).bf10, r.bf10, 'a Bayes factor does not depend on the prior of H0');
   }
 });
-// R: metaBMA 0.6.9 inclusion(logml, include = effect models), logml = -BIC / 2 of the eight models of this page (webR, R 4.5.1).
+// R: metaBMA 0.6.9 inclusion(logml, include = effect models), logml = -BIC / 2 of the models of this page (webR, R 4.5.1), gave
+// 10.5028, 12.8939 and 1.14919 with the two selection entries that #2710 took out (they were not likelihoods). The values below are
+// the same inclusion factor from the six fits that stay; those fits are unchanged.
 // Before the prior odds were counted the page gave 31.5083, 38.6816 and 3.44756.
 test('BF10 equals the inclusion Bayes factor of metaBMA on the demo data sets', () => {
   const robma = served();
   const sets = [
-    ['SGLT2_ACM', [-0.20223491722553177, -0.07413054815017084, -0.06739831125951579, -0.11114279788131043, -0.1304143234987949], [0.007629289769856017, 0.00901965105875003, 0.004676593694537318, 0.0053134145950846645, 0.04044311573512411], 10.5028],
-    ['BCG', [-0.9386941408703926, -1.6661907290265492, -1.3862943611198908, -1.4564435493129837, -0.21914108567543256, -0.6821480407370766], [0.3571249522536287, 0.208132393657186, 0.43341307814992025, 0.020314412973197363, 0.05195177731712027, 0.008360691438392735], 12.8939],
-    ['eight studies', [.3, .1, -.1, .2, .35, .05, -.05, .25], V8, 1.14919]
+    ['SGLT2_ACM', [-0.20223491722553177, -0.07413054815017084, -0.06739831125951579, -0.11114279788131043, -0.1304143234987949], [0.007629289769856017, 0.00901965105875003, 0.004676593694537318, 0.0053134145950846645, 0.04044311573512411], 14.5117293],
+    ['BCG', [-0.9386941408703926, -1.6661907290265492, -1.3862943611198908, -1.4564435493129837, -0.21914108567543256, -0.6821480407370766], [0.3571249522536287, 0.208132393657186, 0.43341307814992025, 0.020314412973197363, 0.05195177731712027, 0.008360691438392735], 17.5370869],
+    ['eight studies', [.3, .1, -.1, .2, .35, .05, -.05, .25], V8, 1.6110069]
   ];
   for (const [name, y, v, want] of sets) assert.ok(Math.abs(robma(y, v).bf10 / want - 1) < 1e-5, `${name}: ${robma(y, v).bf10}, expected ${want}`);
 });

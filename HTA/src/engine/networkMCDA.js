@@ -119,6 +119,43 @@ function normalizeWeights(weights) {
     return out;
 }
 
+/**
+ * Lower-triangular factor L (L L' = C) of a covariance matrix that may be singular: a treatment with no uncertainty
+ * (the NMA reference) has a zero row and column. Throws when C is not symmetric or not positive semi-definite.
+ */
+function choleskySemi(C, label) {
+    const n = C.length;
+    let scale = 0;
+    for (let i = 0; i < n; i++) {
+        if (!Array.isArray(C[i]) || C[i].length !== n) throw new Error(`Covariance for criterion "${label}" must be a square matrix in the order of treatments (${n} x ${n})`);
+        for (let j = 0; j < n; j++) {
+            if (typeof C[i][j] !== 'number' || !isFinite(C[i][j])) throw new Error(`Covariance for criterion "${label}" has a non-finite entry at [${i}][${j}]`);
+        }
+        scale = Math.max(scale, Math.abs(C[i][i]));
+    }
+    const tol = 1e-10 * (scale || 1);
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
+        if (Math.abs(C[i][j] - C[j][i]) > tol) throw new Error(`Covariance for criterion "${label}" is not symmetric at [${i}][${j}]`);
+    }
+    const L = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let j = 0; j < n; j++) {
+        let d = C[j][j];
+        for (let k = 0; k < j; k++) d -= L[j][k] * L[j][k];
+        if (d < -tol) throw new Error(`Covariance for criterion "${label}" is not positive semi-definite`);
+        const root = d > tol ? Math.sqrt(d) : 0;
+        L[j][j] = root;
+        for (let i = j + 1; i < n; i++) {
+            let t = C[i][j];
+            for (let k = 0; k < j; k++) t -= L[i][k] * L[j][k];
+            if (root === 0) {
+                if (Math.abs(t) > Math.sqrt(tol * Math.max(Math.abs(C[i][i]), tol))) throw new Error(`Covariance for criterion "${label}" is not positive semi-definite`);
+                L[i][j] = 0;
+            } else L[i][j] = t / root;
+        }
+    }
+    return L;
+}
+
 // ============ ENGINE ============
 
 class NetworkMCDAEngine {
@@ -224,11 +261,18 @@ class NetworkMCDAEngine {
 
     /**
      * Probabilistic ranking: sample from NMA posteriors, compute MCDA, count rank frequencies.
-     * @param {Object} nmaResults - NMA results with effects and uncertainty (SE)
+     * @param {Object} nmaResults - NMA results with effects and uncertainty (SE), and optionally
+     *   covariance: { [criterion]: matrix in the order of nmaResults.treatments } (the NMA's variance-covariance
+     *   matrix of the effects against the reference, with a zero row and column for the reference).
+     *   Effects against a common reference are correlated: they share the reference's uncertainty. With a covariance
+     *   matrix the effects of a criterion are drawn jointly, and the rank probabilities do not depend on which
+     *   treatment the NMA used as reference. Without one each effect is drawn on its own from N(effect, SE), which
+     *   treats the reference as known exactly: the same network reported against another reference then gives
+     *   other rank probabilities. The result says which was done (independentCriteria, warnings).
      * @param {Array} criteriaConfig - Criteria definitions
      * @param {Object} weights - Criterion weights
      * @param {number} [nSim=10000] - Number of simulations
-     * @returns {Object} {treatments: [{name, rankProb, meanRank, bestProb}]}
+     * @returns {Object} {treatments: [{name, rankProb, meanRank, bestProb}], independentCriteria, warnings}
      */
     probabilisticRanking(nmaResults, criteriaConfig, weights, nSim = 10000) {
         if (!PCG32Ref) throw new Error('PCG32 required for probabilistic ranking');
@@ -239,6 +283,18 @@ class NetworkMCDAEngine {
         const rng = new PCG32Ref(this.seed);
 
         const uncertainty = nmaResults.uncertainty || {};
+        const covariance = nmaResults.covariance || {};
+        const chol = {};
+        const independentCriteria = [];
+        for (const c of criteriaConfig) {
+            if (covariance[c.name] !== undefined && covariance[c.name] !== null) {
+                if (!Array.isArray(covariance[c.name]) || covariance[c.name].length !== nTx) throw new Error(`Covariance for criterion "${c.name}" must be a square matrix in the order of treatments (${nTx} x ${nTx})`);
+                chol[c.name] = choleskySemi(covariance[c.name], c.name);
+            } else {
+                const nUncertain = treatments.filter(tx => uncertainty[c.name] && uncertainty[c.name][tx] > 0).length;
+                if (nUncertain >= 2) independentCriteria.push(c.name);
+            }
+        }
 
         // Rank counts: rankCounts[txIdx][rankIdx]
         const rankCounts = treatments.map(() => new Array(nTx).fill(0));
@@ -248,6 +304,16 @@ class NetworkMCDAEngine {
             const sampledEffects = {};
             for (const c of criteriaConfig) {
                 sampledEffects[c.name] = {};
+                if (chol[c.name]) {
+                    // joint draw: effect + L z
+                    const L = chol[c.name], z = treatments.map(() => rng.normal(0, 1));
+                    treatments.forEach((tx, i) => {
+                        let v = nmaResults.effects[c.name][tx];
+                        for (let k = 0; k <= i; k++) v += L[i][k] * z[k];
+                        sampledEffects[c.name][tx] = v;
+                    });
+                    continue;
+                }
                 for (const tx of treatments) {
                     const mean = nmaResults.effects[c.name][tx];
                     const se = (uncertainty[c.name] && uncertainty[c.name][tx] !== undefined)
@@ -300,7 +366,10 @@ class NetworkMCDAEngine {
             return { name: tx, rankProb, meanRank, bestProb };
         });
 
-        return { treatments: results };
+        const warnings = independentCriteria.length
+            ? [`Effects on ${independentCriteria.map(n => '"' + n + '"').join(', ')} were drawn independently from their standard errors (no covariance matrix given). Effects against a common reference are correlated, so these rank probabilities depend on which treatment the NMA used as reference. Pass nmaResults.covariance to draw them jointly.`]
+            : [];
+        return { treatments: results, independentCriteria, warnings };
     }
 
     /**
@@ -354,10 +423,16 @@ class NetworkMCDAEngine {
                 }
             }
 
+            // keep the joint distribution of the other criteria; the eliminated one has none
+            const modifiedCovariance = {};
+            for (const c of criteriaConfig) {
+                if (c.name !== criterion.name && nmaResults.covariance && nmaResults.covariance[c.name]) modifiedCovariance[c.name] = nmaResults.covariance[c.name];
+            }
             const modifiedNMA = {
                 treatments: nmaResults.treatments,
                 effects: nmaResults.effects,
-                uncertainty: modifiedUncertainty
+                uncertainty: modifiedUncertainty,
+                covariance: modifiedCovariance
             };
 
             const modRanking = this.probabilisticRanking(modifiedNMA, criteriaConfig, weights, nSim);
