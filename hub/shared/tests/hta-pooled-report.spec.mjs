@@ -35,6 +35,13 @@ test('report: same figures as the page and the hand-off, carries the R script, a
   // the results block as drawn is in it (the CEAC svg too)
   expect(html).toContain('<svg');
   expect(html).not.toContain('<button');
+  // and it reads well on its own: field names on one line, inputs under their labels, no cards that are only instructions
+  const rep = await page.context().newPage(); await rep.setContent(html);
+  const row = await rep.locator('th', { hasText: /^icer_per_qaly$/ }).boundingBox(); expect(row.width).toBeGreaterThan(150); expect(row.height).toBeLessThan(45);
+  await expect(rep.locator('th', { hasText: '(pm-ratio)' })).toContainText('Pooled ratio');
+  await expect(rep.locator('th', { hasText: '(pm-t-p0)' })).toHaveCount(0);   // an input of a model type not in use
+  await expect(rep.getByText('Copy it and paste it')).toHaveCount(0);
+  await rep.close();
   // an edit with no new run: the figures are gone from the page and no report is made
   await page.fill('#pm-hi', '0.95');
   await expect(page.locator('#pm-results')).toBeHidden();
