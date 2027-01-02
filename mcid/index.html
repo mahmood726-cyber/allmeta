@@ -96,6 +96,7 @@
       <table id="tbl">
         <thead><tr><th>Method</th><th>Value</th><th>Rationale</th></tr></thead>
         <tbody id="tbody"></tbody>
+        <tfoot id="mcid-foot"></tfoot>
       </table>
       <h2 style="margin-top:0.7rem">Visual scale</h2>
       <svg id="plot" viewBox="0 0 600 260" role="img" aria-label="Scale showing MCID and NI-margin estimates"></svg>
@@ -143,6 +144,7 @@
       if (refused) {
         _lastMcid = null;
         document.getElementById("tbody").innerHTML = `<tr><td colspan="3" role="status">Not computed: ${refused}</td></tr>`;
+        document.getElementById("mcid-foot").innerHTML = "";
         document.getElementById("plot").innerHTML = "";
         return;
       }
@@ -184,7 +186,8 @@
         if (hist < 0) notes.push(`The historical effect is negative, so the non-inferiority margin (${((1 - frac) * hist).toFixed(2)}) has the same sign: it is the largest loss allowed in that direction.`);
         notes.push("The non-inferiority margin treats the historical effect as a difference. For a ratio measure (odds, risk or hazard ratio) enter its logarithm and exponentiate the margin; a ratio typed as it stands gives a wrong margin.");
       }
-      if (notes.length) __tbodyParts.push(`<tr id="mcid-notes"><td colspan="3" role="note">${notes.map(n => "Note: " + n).join("<br>")}</td></tr>`);
+      // In the table foot, not the body: every body row is one threshold, and the methods panel reads them as such.
+      document.getElementById("mcid-foot").innerHTML = notes.length ? `<tr id="mcid-notes"><td colspan="3" role="note">${notes.map(n => "Note: " + n).join("<br>")}</td></tr>` : "";
       drawScale(rows);
       tbody.innerHTML = __tbodyParts.join("");
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
@@ -253,6 +256,7 @@
         if (!_lastMcid) return;
         _lastMcid = null;
         document.getElementById("tbody").innerHTML = '<tr><td colspan="3" role="status">Inputs changed: press Estimate.</td></tr>';
+        document.getElementById("mcid-foot").innerHTML = "";
         document.getElementById("plot").innerHTML = "";
       });
     });

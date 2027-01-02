@@ -14,7 +14,7 @@ function page(vals) {
   const all = Object.assign({ 'd-sd': 12, 'd-sem': 5, 'a-somewhat': 6.5, 'a-none': 0.5, 'ni-hist': 8, 'ni-frac': 0.5 }, vals);
   for (const [k, v] of Object.entries(all)) p.el(k).value = String(v);
   p.fire('btn-run');
-  return { out: text(p.el('tbody').innerHTML), last: p.ctx.__almLastMcid() };
+  return { body: p.el('tbody').innerHTML, out: text(p.el('tbody').innerHTML + ' ' + p.el('mcid-foot').innerHTML), last: p.ctx.__almLastMcid() };
 }
 const val = (t, re) => t.last.thresholds.find(r => re.test(r.method)).value;
 
@@ -50,6 +50,9 @@ test('the margin row says the historical effect is read as a difference; a negat
 test('default entries: no sign or SEM note, seven thresholds unchanged', () => {
   const t = page({});
   assert.equal(t.last.n_thresholds, 7);
+  // the notes sit in the table foot: each body row stays one threshold (the methods panel reads them so)
+  assert.equal((t.body.match(/<tr/g) || []).length, 7);
+  assert.doesNotMatch(t.body, /Note:/);
   assert.doesNotMatch(t.out, /anchor difference is negative|larger than the baseline SD|historical effect is negative/);
   assert.equal(val(t, /Anchor/), 6); assert.equal(val(t, /NI margin/), 4);
 });
