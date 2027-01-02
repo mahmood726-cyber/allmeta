@@ -1,0 +1,80 @@
+"claim","pkg","page","R","tol","diff","agree"
+"arm 1 max |time diff| page vs IPDfromKM","IPDfromKM",0,0,1e-09,0,TRUE
+"arm 2 max |time diff| page vs IPDfromKM","IPDfromKM",0,0,1e-09,0,TRUE
+"arm1 N","IPDfromKM",213,213,0,0,TRUE
+"arm1 events","IPDfromKM",134,134,0,0,TRUE
+"arm2 N","IPDfromKM",211,211,0,0,TRUE
+"arm2 events","IPDfromKM",110,110,0,0,TRUE
+"arm1 median","survival::survfit",14.8,14.8,0.05,0,TRUE
+"arm1 median lcl","survival::survfit",11.7,11.7,0.05,0,TRUE
+"arm1 median ucl","survival::survfit",23.1,23.1,0.05,0,TRUE
+"arm2 median","survival::survfit",25.4,25.4,0.05,0,TRUE
+"arm2 median lcl","survival::survfit",15.6,15.6,0.05,0,TRUE
+"arm2 median ucl not reached (NA=1)","survival::survfit",1,1,0,0,TRUE
+"arm1 median (survfit on page IPD)","survival::survfit",14.8,14.8,0.05,0,TRUE
+"arm2 median (survfit on page IPD)","survival::survfit",25.4,25.4,0.05,0,TRUE
+"arm1 median lcl (page IPD)","survival::survfit",11.7,11.7,0.05,0,TRUE
+"arm1 median ucl (page IPD)","survival::survfit",23.1,23.1,0.05,0,TRUE
+"arm2 median lcl (page IPD)","survival::survfit",15.6,15.6,0.05,0,TRUE
+"HR (R IPD)","survival::coxph",0.717,0.716939519668357,5e-04,6.04803316431868e-05,TRUE
+"HR lcl (R IPD)","coxph",0.557,0.557056724633327,5e-04,5.67246333269544e-05,TRUE
+"HR ucl (R IPD)","coxph",0.923,0.922710833803554,5e-04,0.000289166196445811,TRUE
+"log HR (R IPD)","coxph",-0.333,-0.332763793867319,5e-04,0.000236206132681438,TRUE
+"SE log HR (R IPD)","coxph",0.129,0.12873930990875,5e-04,0.000260690091250265,TRUE
+"Wald p (R IPD)","coxph",0.0097,0.00974389541044209,5e-05,4.38954104420922e-05,TRUE
+"score p (R IPD)","coxph",0.0094,0.0094127935508085,5e-05,1.27935508084966e-05,TRUE
+"logrank chisq (R IPD)","survival::survdiff",6.748,6.74832802452129,5e-04,0.000328024521292214,TRUE
+"logrank p (R IPD)","survdiff",0.0094,0.00938355772631561,5e-05,1.64422736843948e-05,TRUE
+"observed arm1 (R IPD)","survdiff",134,134,0,0,TRUE
+"observed arm2 (R IPD)","survdiff",110,110,0,0,TRUE
+"expected arm1 (R IPD)","survdiff",113.8,113.832170613226,0.05,0.0321706132260715,TRUE
+"expected arm2 (R IPD)","survdiff",130.2,130.167829386774,0.05,0.0321706132260715,TRUE
+"HR (page IPD)","survival::coxph",0.717,0.716939519668357,5e-04,6.04803316431868e-05,TRUE
+"HR lcl (page IPD)","coxph",0.557,0.557056724633327,5e-04,5.67246333269544e-05,TRUE
+"HR ucl (page IPD)","coxph",0.923,0.922710833803554,5e-04,0.000289166196445811,TRUE
+"log HR (page IPD)","coxph",-0.333,-0.332763793867319,5e-04,0.000236206132681438,TRUE
+"SE log HR (page IPD)","coxph",0.129,0.12873930990875,5e-04,0.000260690091250265,TRUE
+"Wald p (page IPD)","coxph",0.0097,0.00974389541044209,5e-05,4.38954104420922e-05,TRUE
+"score p (page IPD)","coxph",0.0094,0.0094127935508085,5e-05,1.27935508084966e-05,TRUE
+"logrank chisq (page IPD)","survival::survdiff",6.748,6.74832802452129,5e-04,0.000328024521292214,TRUE
+"logrank p (page IPD)","survdiff",0.0094,0.00938355772631561,5e-05,1.64422736843948e-05,TRUE
+"observed arm1 (page IPD)","survdiff",134,134,0,0,TRUE
+"observed arm2 (page IPD)","survdiff",110,110,0,0,TRUE
+"expected arm1 (page IPD)","survdiff",113.8,113.832170613226,0.05,0.0321706132260715,TRUE
+"expected arm2 (page IPD)","survdiff",130.2,130.167829386774,0.05,0.0321706132260715,TRUE
+"RMST diff tau=24","survRM2::rmst2",1.899,1.89860103952806,5e-04,0.00039896047193988,TRUE
+"RMST diff SE tau=24","survRM2::rmst2",0.839,0.838559072658945,5e-04,0.000440927341055386,TRUE
+"RMST diff tau=36","survRM2::rmst2",3.298,3.29822746322163,5e-04,0.000227463221632362,TRUE
+"RMST diff SE tau=36","survRM2::rmst2",1.369,1.36852414699906,5e-04,0.000475853000944326,TRUE
+"RMST diff tau=40","survRM2::rmst2",3.822,3.82197559137798,5e-04,2.44086220186901e-05,TRUE
+"RMST diff SE tau=40","survRM2::rmst2",1.548,1.54804829567946,5e-04,4.82956794549683e-05,TRUE
+"arm1 RMST tau=40","survRM2::rmst2",20.539,20.5389903276155,5e-04,9.67238451465846e-06,TRUE
+"arm1 RMST SE tau=40","rmst2",1.096,1.09572187476931,5e-04,0.00027812523068893,TRUE
+"arm2 RMST tau=40","rmst2",24.361,24.3609659189935,5e-04,3.40810065324604e-05,TRUE
+"arm2 RMST SE tau=40","rmst2",1.094,1.09354794083666,5e-04,0.000452059163343677,TRUE
+"rmst-ma REML pooled","metafor::rma",1.083,1.08304944844917,5e-04,4.94484491666558e-05,TRUE
+"rmst-ma REML CI lb","metafor",0.739,0.738621021085435,5e-04,0.000378978914564621,TRUE
+"rmst-ma REML CI ub","metafor",1.427,1.4274778758129,5e-04,0.000477875812897821,TRUE
+"rmst-ma REML tau2","metafor",0,6.10733333550431e-06,5e-05,6.10733333550431e-06,TRUE
+"rmst-ma REML PI lb (t_{k-1})","manual t_{k-1}",0.631,0.631271247152531,5e-04,0.000271247152530574,TRUE
+"rmst-ma REML PI ub (t_{k-1})","manual t_{k-1}",1.535,1.5348276497458,5e-04,0.000172350254197262,TRUE
+"rmst-ma FE pooled","metafor::rma",1.083,1.08304718004381,5e-04,4.71800438111014e-05,TRUE
+"rmst-ma FE CI lb","metafor",0.739,0.738625948138622,5e-04,0.000374051861377622,TRUE
+"rmst-ma FE CI ub","metafor",1.427,1.427468411949,5e-04,0.000468411948999714,TRUE
+"rmst-ma FE I2 (%)","metafor",10.9,10.854141069821,0.05,0.045858930178996,TRUE
+"rmst-ma DL pooled","metafor::rma",1.091,1.09106122809058,5e-04,6.12280905780693e-05,TRUE
+"rmst-ma DL CI lb","metafor",0.72,0.72042417377725,5e-04,0.000424173777249681,TRUE
+"rmst-ma DL CI ub","metafor",1.462,1.46169828240391,5e-04,0.000301717596093543,TRUE
+"rmst-ma DL tau2","metafor",0.0238,0.0238352631792661,5e-05,3.52631792661026e-05,TRUE
+"rmst-ma DL PI lb (t_{k-1})","manual t_{k-1}",0.464,0.463525438972638,5e-04,0.000474561027362153,TRUE
+"rmst-ma DL PI ub (t_{k-1})","manual t_{k-1}",1.719,1.71859701720852,5e-04,0.000402982791481987,TRUE
+"rmst-ma PM pooled","metafor::rma",1.094,1.09376657997007,5e-04,0.000233420029933429,TRUE
+"rmst-ma PM CI lb","metafor",0.714,0.713860128925826,5e-04,0.000139871074174236,TRUE
+"rmst-ma PM CI ub","metafor",1.474,1.47367303101431,5e-04,0.0003269689856924,TRUE
+"rmst-ma PM tau2","metafor",0.033,0.0330031228688667,5e-05,3.12286886666041e-06,TRUE
+"rmst-ma PM PI lb (t_{k-1})","manual t_{k-1}",0.411,0.410869351483109,5e-04,0.000130648516890763,TRUE
+"rmst-ma PM PI ub (t_{k-1})","manual t_{k-1}",1.777,1.77666380845702,5e-04,0.000336191542975817,TRUE
+"rmst-ma PM I2 (%)","metafor",14.4,14.4267185331486,0.05,0.0267185331485837,TRUE
+"rmst-ma REML pooled (full precision)","metafor",1.08304718,1.08304718004391,1e-05,4.3912207203789e-11,TRUE
+"rmst-ma REML SE (full)","metafor",0.1757283474,0.175728347368757,1e-05,3.12425640913716e-11,TRUE
+"rmst-ma REML stored-comment pooled","metafor",1.08304945,1.08304718004391,1e-05,2.2699560877637e-06,TRUE
