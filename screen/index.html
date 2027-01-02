@@ -748,6 +748,7 @@
         mergedSources: Array.isArray(r.mergedSources) ? r.mergedSources.map(function (s) { return clean(s, 40); }).filter(Boolean) : null,
         keywords: Array.isArray(r.keywords) ? r.keywords.map(function (k) { return clean(k, 120); }).filter(Boolean) : [],
         source: clean(r.source, 40) || "import",
+        searchImported: r.searchImported === true,
         r1: r.r1 && typeof r.r1 === "object" ? { d: dec(r.r1.d), reason: r.r1.reason || "" } : { d: "", reason: "" },
         r2: r.r2 && typeof r.r2 === "object" ? { d: dec(r.r2.d), reason: r.r2.reason || "" } : { d: "", reason: "" },
         resolved: dec(r.resolved),
@@ -1613,12 +1614,31 @@
       var c=W.flow(S);
       if(S.mode==="dual" && S.blind){workflowMessage("Turn off blind mode before exporting team counts.");return;}
       if(!c.identified || c.pendingScreen || c.pendingFull){workflowMessage("Finish title/abstract and full-text screening before publishing PRISMA counts. Pending work is never counted as excluded.");return;}
-      var payload={db:c.identified,reg:0,removed:c.duplicates,removedBreakdown:"Duplicates confirmed by the reviewer in Screen",
+      var allCounts = c;
+      var citationRecords = S.records.filter(function (r) { return r.source === "Citation searching"; });
+      var other = W.flow(Object.assign({}, S, {records:citationRecords}));
+      if (citationRecords.length) c = W.flow(Object.assign({}, S, {records:S.records.filter(function (r) { return r.source !== "Citation searching"; })}));
+      var sources = Object.assign({}, S.perSource || {});
+      S.records.filter(function (r) { return !r.searchImported; }).forEach(function (r) { sources[r.source || "import"] = (sources[r.source || "import"] || 0) + 1; });
+      var citations = sources["Citation searching"] || 0, reg = sources["CT.gov"] || 0;
+      var total = Object.values(sources).reduce(function (a, b) { return a + b; }, 0);
+      var citationRemoved = (S.dupsRemovedBySource || {})["Citation searching"] || 0;
+      var removed = (S.dupsRemovedInSearch || 0) - citationRemoved;
+      var payload={db:total ? total-reg-citations : c.identified,reg:reg,removed:c.duplicates+removed,
+        perSource:sources,dupsRemovedInSearch:S.dupsRemovedInSearch || 0,
+        removedBreakdown:removed+" duplicates removed in Search; "+c.duplicates+" confirmed in Screen",
         screened:c.screened,excludedScreen:c.excludedScreen,sought:c.sought,notRetrieved:c.notRetrieved,assessed:c.assessed,
         excludedEligible:c.excludedFull,excludedBreakdown:Object.keys(c.reasons).map(function(k){return k+" (n="+c.reasons[k]+")";}).join("; "),
-        studies:c.included,reports:c.included,title:S.title || "Screen"};
+        studies:allCounts.included,reports:allCounts.included,title:S.title || "Screen",
+        citations:citations,otherSought:citationRecords.length ? other.sought : 0,
+        otherNotRetrieved:citationRecords.length ? other.notRetrieved : 0,otherAssessed:citationRecords.length ? other.assessed : 0,
+        otherExcluded:citationRecords.length ? other.excludedFull : 0,
+        otherExcludedBreakdown:citationRecords.length ? Object.keys(other.reasons).map(function(k){return k+" (n="+other.reasons[k]+")";}).join("; ") : ""};
       var open=dupsToCheck().length;
       var openText=open ? open+" possible duplicate pair(s) have not been checked, so both records of each are counted as screened. ":"";
+      if (citations) openText += "Citation searching is in the other-methods column. " + citationRemoved + " citation duplicates were removed in Search; " + other.duplicates + " in Screen; " + other.excludedScreen + " excluded at title/abstract. Reconcile these in the other-methods log. ";
+      try { if ((localStorage.getItem(PRISMA_FLOW_KEY) || sessionStorage.getItem(PRISMA_FLOW_KEY)) && !confirm("Replace existing PRISMA Flow counts, including any hand-entered numbers?")) return; }
+      catch (e) { workflowMessage("Could not check existing PRISMA counts: " + e.message); return; }
       try{localStorage.setItem(PRISMA_FLOW_KEY,JSON.stringify(payload));workflowMessage(openText+"PRISMA counts saved. Counts are reports; reconcile multiple reports of the same study in PRISMA Flow before publication.");}
       catch(e){
         // The saved Screen project can fill the localStorage quota (a 2,000-record import uses ~90% of it),
@@ -1850,7 +1870,18 @@
         if (!raw) { toast("No Search results found (sr-records-v1). Run the Search app and 'Send to Screen'."); return; }
         var p = JSON.parse(raw);
         if (!p || !Array.isArray(p.records) || !p.records.length) { toast("sr-records-v1 has no records."); return; }
-        addRecords(p.records.map(normalizeImported));
+        // Preserve fetched counts before Search dedup, separately from records imported later.
+        var perSource = p.perSource || {}, removed = p.dupsRemovedInSearch || 0, bySource = p.dupsRemovedBySource || {};
+        function validCount(n) { return Number.isSafeInteger(n) && n >= 0; }
+        if (!validCount(removed) || Object.values(perSource).some(function (n) { return !validCount(n); }) || Object.values(bySource).some(function (n) { return !validCount(n); })) throw Error("Invalid Search provenance counts.");
+        if (!p.perSource) p.records.forEach(function (r) { var src = r.source || "import"; perSource[src] = (perSource[src] || 0) + 1; });
+        if (Object.values(perSource).reduce(function (a, b) { return a + b; }, 0) !== p.records.length + removed) throw Error("Search provenance counts do not match its records and removals.");
+        S.perSource = S.perSource || {};
+        S.dupsRemovedBySource = S.dupsRemovedBySource || {};
+        Object.keys(perSource).forEach(function (k) { S.perSource[k] = (S.perSource[k] || 0) + perSource[k]; });
+        Object.keys(bySource).forEach(function (k) { S.dupsRemovedBySource[k] = (S.dupsRemovedBySource[k] || 0) + bySource[k]; });
+        S.dupsRemovedInSearch = (S.dupsRemovedInSearch || 0) + removed;
+        addRecords(p.records.map(function (r) { return normalizeImported(Object.assign({}, r, {searchImported:true})); }));
         if (p.query && !S.title) { S.title = clean(p.query, 200); $("f-title").value = S.title; save(); }
         // Pull screening terms from the Design protocol (sr-project-v1), if present and not yet set.
         try {
@@ -1862,6 +1893,7 @@
             rescoreAll(); save(); render();
           }
         } catch (e2) {}
+        if (save()) localStorage.removeItem(SR_RECORDS_KEY);
       } catch (e) { toast("Could not import from Search: " + e.message); }
     }
 

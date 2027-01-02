@@ -255,6 +255,7 @@
           tag1: normTag(parts[2] || ""),
           tag2: normTag(parts[3] || ""),
           stage: normStage(parts[4] || ""),
+          stageExplicit: !!(parts[4] || "").trim(),
           reason: (parts.slice(5).join(", ") || "").trim()
         };
         // A value outside the closed lists used to move the record to a wrong PRISMA box with nothing said.
@@ -286,7 +287,7 @@
       // The previous version tallied each box independently (and a dead if/else
       // counted an include at the title/abstract stage the same as one at full
       // text), so "included" could exceed "assessed". Funnel-by-position fixes
-      // that. effectiveTag never returns "" (blank+blank -> "maybe"), so there
+      // that. Explicit title/abstract includes (or files containing full text) await full-text assessment. effectiveTag never returns "" (blank+blank -> "maybe"), so there
       // is no genuine "undecided" state; it is kept at 0 for the render shape.
       // "full text not ..." (with a space, as main read it) is not retrieved except the two clear exclusions,
       // "not a/an <design>" and "not (written) in English". Main did not read "full-text"/"fulltext" at all, so
@@ -295,7 +296,8 @@
       // ("not possible to obtain outcome data" is about data in a retrieved report: an exclusion, as on main).
       const notRetrievedRe = /not retriev|unobtainable|full text not\b(?!\s+(an?|(written\s+)?in\s+english)\b)|full-?text not\s+(obtain|avail|found|access|locat|provided|yet\s+(obtain|avail|found|access|locat|provided|received|supplied|sent|retriev|returned|held)|received|supplied|sent|retriev|possible\s+to\s+(obtain|retriev|get|access|locat|find|acquir|sourc)\w*(?=\s*($|[.;,(]|\s((the|a|an|any|this)\s+)?(full|text|report|paper|article|publication|manuscript|copy|pdf|it|from|through|via|by|online|despite|after)\b))|returned|held)/i;
       let identified = 0, duplicates = 0, excludedScreen = 0, pendingScreen = 0,
-          notRetrieved = 0, excludedFull = 0, included = 0, pendingFull = 0;
+          notRetrieved = 0, excludedFull = 0, included = 0, pendingFull = 0, pendingRetrieval = 0;
+      const hasFullText = records.some(r => r.stage === "full_text");
       for (const r of records) {
         identified += 1;
         const t = effectiveTag(r);
@@ -304,8 +306,10 @@
         if (r.stage !== "full_text") {
           if (t === "exclude") { excludedScreen += 1; continue; } // excluded at screening
           if (t === "maybe")   { pendingScreen += 1; continue; }  // screening unresolved -> not advanced
-          // include @ title/abstract: a single-stage screen's final include;
-          // advances through the funnel below (so single-stage still counts it).
+          // Title/abstract inclusion seeks full text; it is not a full-text assessment.
+          if (hasFullText || (r.stageExplicit ?? !!r.stage)) pendingRetrieval += 1;
+          else included += 1; // No stage supplied: completed single-stage screening.
+          continue;
         }
         // Advanced past screening = "sought for retrieval" (full-text-stage
         // records, plus include-tagged title/abstract records).
@@ -317,11 +321,11 @@
       }
       const screened = identified - duplicates;
       const sought = screened - excludedScreen - pendingScreen;   // = number advanced
-      const assessed = sought - notRetrieved;                     // = excludedFull + included + pendingFull
+      const assessed = sought - notRetrieved - pendingRetrieval;                     // = excludedFull + included + pendingFull
       return {
         identified, duplicates, screened, excludedScreen,
         sought, notRetrieved, assessed, excludedFull, included,
-        maybe: pendingScreen + pendingFull, undecided: 0
+        maybe: pendingScreen + pendingFull, pendingRetrieval, undecided: 0
       };
     }
 
@@ -420,6 +424,7 @@
         '<div class="label">Maybe / undecided</div><div class="value">' + (c.maybe + c.undecided) + '</div>',
         '<div class="label">Reports sought</div><div class="value">' + c.sought + '</div>',
         '<div class="label">Reports not retrieved</div><div class="value">' + c.notRetrieved + '</div>',
+        '<div class="label">Awaiting full-text assessment</div><div class="value">' + c.pendingRetrieval + '</div>',
         '<div class="label">Reports assessed</div><div class="value">' + c.assessed + '</div>',
         '<div class="label">Reports excluded with reasons</div><div class="value">' + c.excludedFull + '</div>',
         '<div class="label" style="font-weight:700;color:var(--accent)">Studies included</div><div class="value" style="color:var(--accent)">' + c.included + '</div>',
@@ -427,6 +432,7 @@
       ].join("");
 
       const shown = parsed.warnings.concat(parsed.notes || []);
+      if (c.pendingRetrieval) shown.push(c.pendingRetrieval + " record(s) awaiting full-text assessment; these are not counted as assessed or included.");
       if (shown.length) {
         warnEl.innerHTML = "<strong>Notes</strong><ul>"+shown.map(w=>"<li>"+escapeHtml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
@@ -448,6 +454,8 @@
       const parsed = parseRecords(state.data);
       if (blocked(parsed)) return;
       const c = computeCounts(parsed.records);
+      if (c.maybe) { alert(c.maybe + " unresolved record(s). Resolve blank or conflicting decisions before pushing PRISMA counts."); return; }
+      if (c.pendingRetrieval) { alert(c.pendingRetrieval + " record(s) still need full-text assessment. Update their stage and decision before pushing PRISMA counts."); return; }
       // Build a prisma-flow-v1 payload. The prisma-flow app writes its own
       // state under the same key; we match its field shape.
       const payload = {
@@ -467,6 +475,7 @@
         title: "From PRISMA screening (" + new Date().toISOString().slice(0, 10) + ")"
       };
       try {
+        if (localStorage.getItem(PRISMA_FLOW_KEY) && !confirm("Replace existing PRISMA Flow counts, including any hand-entered numbers?")) return;
         localStorage.setItem(PRISMA_FLOW_KEY, JSON.stringify(payload));
         alert("Pushed counts to PRISMA Flow. Open ../prisma-flow/index.html to render the diagram.");
       } catch (e) {
@@ -504,7 +513,7 @@
       const parsed = parseRecords(readState().data);
       if (blocked(parsed)) return;
       const header = "id,title,tag1,tag2,stage,reason";
-      const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stage, r.reason]
+      const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stageExplicit === false ? "" : r.stage, r.reason]
         .map(v => { let s = String(v||""); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(","));
       const csv = [header].concat(rows).join("\n");
       downloadBlob(new Blob([csv], {type:"text/csv;charset=utf-8"}), "prisma-screen.csv");
@@ -530,7 +539,7 @@
           const p = JSON.parse(r.result);
           if (p && Array.isArray(p.records)) {
             const header = "id, title, tag1, tag2, stage, reason";
-            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
+            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stageExplicit === false ? "" : rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
             replaceData([header].concat(rows).join("\n"), "Records replaced by the imported file.");
           }
         } catch(e) { alert("Could not parse JSON: "+e.message); }

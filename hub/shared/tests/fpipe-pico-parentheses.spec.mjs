@@ -14,6 +14,7 @@ test('PICO Boolean skeleton keeps parenthesised synonyms together and balanced',
   await page.fill('#I', 'aspirin (ASA, acetylsalicylic acid) or clopidogrel');
   await page.fill('#C', 'placebo');
   await page.fill('#O', 'stroke; myocardial infarction (MI, heart attack)');
+  await page.check('#optional-co');   // comparison and outcome are left out of the search unless asked for
   const bool = await page.locator('#bool').innerText();
   expect(depthOk(bool), 'unbalanced parentheses in:\n' + bool).toBe(true);
   expect(bool).toContain('"aspirin (ASA, acetylsalicylic acid)" OR clopidogrel');
@@ -34,6 +35,7 @@ test('"or" inside a word does not split it, and an unclosed bracket does not sto
   await page.fill('#P', 'tumor size or doctor visits');
   await page.fill('#I', 'factor VIII concentrate, SGLT2 inhibitor');
   await page.fill('#C', 'aspirin (ASA or warfarin');
+  await page.check('#optional-co');   // comparison and outcome are left out of the search unless asked for
   const bool = await page.locator('#bool').innerText();
   expect(bool).toContain('("tumor size" OR "doctor visits")');
   expect(bool).toContain('("factor VIII concentrate" OR "SGLT2 inhibitor")');

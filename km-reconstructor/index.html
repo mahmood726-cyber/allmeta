@@ -205,6 +205,8 @@
           const g = commaSplit();
           if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
         }
+        if (what === "At-risk table" && f.some(x => x.includes("%")))
+          throw new Error(what + " line " + (i + 1) + ": percent is not allowed; supply time and an at-risk count.");
         const v = asNum(f);
         // Only the first line may be a heading. A later line with no number ("NA, NA", "-, -", ".") is a missing point and is named, not skipped.
         const MISSING_TOKENS = /^(na|n\/a|nan|null|none|missing|nd|\.+|-+|\?+)$/i;

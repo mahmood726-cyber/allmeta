@@ -973,11 +973,11 @@ class BeginnerMode {
         for (let i = 0; i < count; i++) {
             rows += `
                 <tr>
-                    <td><input type="text" placeholder="Study ${i + 1}" data-col="study"></td>
-                    <td><input type="number" step="any" placeholder="0.00" data-col="effect"></td>
-                    <td><input type="number" step="any" placeholder="0.00" data-col="se"></td>
-                    <td><input type="number" placeholder="2024" data-col="year"></td>
-                    <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()">X</button></td>
+                    <td><input type="text" placeholder="Study ${i + 1}" data-col="study" aria-label="Study name"></td>
+                    <td><input type="number" step="any" placeholder="0.00" data-col="effect" aria-label="Effect size"></td>
+                    <td><input type="number" step="any" placeholder="0.00" data-col="se" aria-label="Standard error"></td>
+                    <td><input type="number" placeholder="2024" data-col="year" aria-label="Year (optional)"></td>
+                    <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()" aria-label="Remove this row">X</button></td>
                 </tr>
             `;
         }
@@ -1118,11 +1118,11 @@ class BeginnerMode {
             parsed.rows.forEach(cols => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><input type="text" value="${esc(cols[0])}" data-col="study"></td>
-                    <td><input type="number" step="any" value="${esc(cols[1])}" data-col="effect"></td>
-                    <td><input type="number" step="any" value="${esc(cols[2])}" data-col="se"></td>
-                    <td><input type="number" value="${esc(cols[3])}" data-col="year"></td>
-                    <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()">X</button></td>
+                    <td><input type="text" value="${esc(cols[0])}" data-col="study" aria-label="Study name"></td>
+                    <td><input type="number" step="any" value="${esc(cols[1])}" data-col="effect" aria-label="Effect size"></td>
+                    <td><input type="number" step="any" value="${esc(cols[2])}" data-col="se" aria-label="Standard error"></td>
+                    <td><input type="number" value="${esc(cols[3])}" data-col="year" aria-label="Year (optional)"></td>
+                    <td><button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()" aria-label="Remove this row">X</button></td>
                 `;
                 tbody.appendChild(tr);
             });
