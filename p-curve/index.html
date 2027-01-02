@@ -928,6 +928,66 @@ Replication 4, -0.05, 0.05, r</textarea>
       return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used, bounds };
     }
 
+    // ---- The same four Stouffer statistics without the app's numerical floor ----
+    // The app 4.x code (copied above) bounds pp-values to [2.2e-16, 1 - 2.2e-16] and, in the t family, takes the
+    // non-central t upper tail as 1 - lower (R's pnt, AS 243, good to about 1e-12). A p-value below about 1e-9
+    // therefore gets a pp33 set by rounding, not by the data. Here the tail is the integral
+    // P(T > x) = E_s[ PhiBar(x s - ncp) ], s = sqrt(chi2_df / df) (positive integrand, 400 x 20-point Gauss-Legendre
+    // panels around its peak), and Phi^-1(1 - ratio) is the upper normal quantile of the ratio, unbounded.
+    const _GLX = [0.0765265211334973, 0.2277858511416451, 0.3737060887154195, 0.5108670019508271, 0.6360536807265150, 0.7463319064601508, 0.8391169718222188, 0.9122344282513259, 0.9639719272779138, 0.9931285991850949];
+    const _GLW = [0.1527533871307258, 0.1491729864726037, 0.1420961093183820, 0.1316886384491766, 0.1181945319615184, 0.1019301198172404, 0.0832767415767048, 0.0626720483341091, 0.0406014298003869, 0.0176140071391521];
+    function logNctUpperExact(x, df, d) {      // log P(T > x), integrating over u = log s
+      const lc = Math.log(2) + (df / 2) * Math.log(df / 2) - _lngamma(df / 2);
+      const lf = (u) => { const sv = Math.exp(u); return lc + df * u - df * sv * sv / 2 + pnormR(x * sv - d, false, true); };
+      let lo = -745, hi = Math.log(1e3);
+      for (let i = 0; i < 120; i++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (lf(m1) < lf(m2)) lo = m1; else hi = m2; }
+      const up = (lo + hi) / 2, lp = lf(up);
+      let a = up, b = up;
+      while (a > -745 && lf(a) > lp - 110) a -= 0.05;
+      while (b < 8 && lf(b) > lp - 110) b += 0.05;
+      const N = 120; let tot = 0;
+      for (let i = 0; i < N; i++) {
+        const c = a + (b - a) * (i + 0.5) / N, h = (b - a) / (2 * N);
+        for (let j = 0; j < 10; j++) tot += _GLW[j] * h * (Math.exp(lf(c - h * _GLX[j]) - lp) + Math.exp(lf(c + h * _GLX[j]) - lp));
+      }
+      return lp + Math.log(tot);
+    }
+    // z with log PhiBar(z) = lr (Newton on the log tail; works where the tail itself underflows).
+    function zUpperFromLog(lr) {
+      if (lr > Math.log(0.5)) return qnormR(Math.exp(lr), false);
+      let z = Math.sqrt(-2 * lr);
+      for (let i = 0; i < 60; i++) {
+        const g = pnormR(z, false, true) - lr, slope = -Math.exp(-0.5 * z * z - M_LN_SQRT_2PI - pnormR(z, false, true));
+        const zn = z - g / slope;
+        if (Math.abs(zn - z) <= 1e-14 * Math.abs(z)) { z = zn; break; }
+        z = zn;
+      }
+      return z;
+    }
+    // ratio S(obs)/S(crit) is "on the floor" when 1 - ratio is within 1e-6 of 1 (t: tail error 1e-12 relative to ratio) .
+    function exactTails(raw, half, fam, testType, dfVal, ncp, den05, den025, A) {
+      const zLow = (v) => qnormR(v, true);
+      const st = (z) => z.reduce((s, v) => s + v, 0) / Math.sqrt(z.length);
+      const lse = (p1, p2) => Math.max(p1, p2) + Math.log1p(Math.exp(-Math.abs(p1 - p2)));
+      const logS2 = testType === "t"
+        ? (x) => lse(logNctUpperExact(x, dfVal, ncp), logNctUpperExact(x, dfVal, -ncp))
+        : (x) => lse(pnormR(x - ncp, false, true), pnormR(-x - ncp, true, true));
+      let smallest = Infinity; const memo = new Map();
+      const flat = (arr, den, pp) => arr.map((p, i) => {
+        if (pp[i] < 1 - 1e-6 && p >= 1e-8) return zLow(pp[i]);   // the app's value is accurate here
+        if (p < smallest) smallest = p;
+        if (!memo.has(p)) memo.set(p, logS2(fam.crit(p)));
+        return zUpperFromLog(memo.get(p) - Math.log(den));
+      });
+      const skew = (arr, mult) => arr.map((p) => { if (mult * p < PP_EPS && p < smallest) smallest = p; return zLow(mult * p); });
+      const out = {
+        skew_full_z: st(skew(raw, 20)), skew_half_z: half.length ? st(skew(half, 40)) : NaN,
+        flat_full_z: st(flat(raw, den05, A.pp_flat_full)), flat_half_z: half.length ? st(flat(half, den025, A.pp_flat_half)) : NaN,
+      };
+      out.smallest_p_on_floor = Number.isFinite(smallest) ? smallest : null;
+      return out;
+    }
+
     function analyze(raw, testType, dfVal) {
       const k = raw.length;
       const half = raw.filter(p => p < 0.025), kh = half.length;
@@ -951,6 +1011,8 @@ Replication 4, -0.05, 0.05, r</textarea>
       R.flat_full_z = stouffer(R.pp_flat_full); R.flat_full_p = pnormR(R.flat_full_z);
       R.pp_flat_half = half.map(p => pbound(1 - fam.S2(fam.crit(p), ncp) / den025));
       R.flat_half_z = kh ? stouffer(R.pp_flat_half) : NaN; R.flat_half_p = kh ? pnormR(R.flat_half_z) : NaN;
+      // the same statistics without the app's numerical floor (reported beside the app's values when they differ)
+      R.exact_tails = exactTails(raw, half, fam, testType, dfVal, ncp, den05, den025, R);
       // plot data (app 4.x binning and expected 33%-power curve)
       const ps = raw.map(p => Math.ceil(p * 100) / 100);
       R.plot_observed = [0.01, 0.02, 0.03, 0.04, 0.05].map(b => ps.filter(v => v === b).length / k * 100);
@@ -1065,6 +1127,10 @@ Replication 4, -0.05, 0.05, r</textarea>
       };
       rows.push(flatRow("Flatness (full, vs 33% power)", A.k, A.flat_full_z, A.flat_full_p, "flat_full_z", "flat_full_p"));
       rows.push(flatRow("Flatness (half, p&lt;.025, vs 33% power)", A.k_half, A.flat_half_z, A.flat_half_p, "flat_half_z", "flat_half_p"));
+      // Visible note when the app's numerical floor moves a displayed Z (2 decimals).
+      const X = A.exact_tails, moved = [["Right-skew (full, Stouffer)", "skew_full_z"], ["Right-skew (half)", "skew_half_z"], ["Flatness (full)", "flat_full_z"], ["Flatness (half)", "flat_half_z"]]
+        .filter(q => Number.isFinite(A[q[1]]) && Number.isFinite(X[q[1]]) && Math.abs(A[q[1]] - X[q[1]]) >= 0.005);
+      if (moved.length) rows.push(`<tr><td colspan="4" class="hint" data-q="exact_tails_note"><strong>Numerical floor reached.</strong> The Z values above follow the p-curve app 4.x code, which bounds each pp-value to [2.2e-16, 1 &minus; 2.2e-16] and, for t, takes the non-central t tail as 1 &minus; lower (good to about 1e-12). With a p-value as small as ${X.smallest_p_on_floor === null ? "these" : X.smallest_p_on_floor.toExponential(1)} the result is set by that floor. Computed without it: ${moved.map(q => `${q[0]} Z = ${fmt(X[q[1]], 2)}, p ${pnormR(X[q[1]]) < 0.001 ? "&lt; 0.001" : "= " + fmt(pnormR(X[q[1]]), 3)} (app: ${fmt(A[q[1]], 2)})`).join("; ")}. The app's values are kept above so that the table matches the app and the R script.</td></tr>`);
       document.getElementById("tests-body").innerHTML = rows.join("");
 
       document.getElementById("pu-body").innerHTML = `
