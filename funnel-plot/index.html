@@ -510,7 +510,9 @@
         parts.push(statCard("Trim-and-fill k₀", tf.k0 + " imputed (" + tf.side + ")"));
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
-      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"
+      if (tf && studies.length < 10) parts.push(statCard("Trim-and-fill caution", "Unreliable with fewer than 10 studies; imputed studies do not establish or remove publication bias."));
+      if (lfk && studies.length >= 5 && studies.length < 10) parts.push(statCard("LFK caution", "Interpret cautiously with fewer than 10 studies."));
+      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + (studies.length < 5 ? "verdict withheld: k<5" : lfk.interpretation) + ")"
         + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
       // Tied effects with different SEs: the trim-and-fill result can depend on the order of those rows (as in
@@ -561,7 +563,7 @@
       if (list.length === 0) { /* no parse warnings */ }
       // Add low-k power note
       const k = parseStudies(document.getElementById("f-data").value).studies.length;
-      if (k > 0 && k < 10) extra.push("k = " + k + " — Egger's regression is under-powered for k<10.");
+      if (k > 0 && k < 10) extra.push("k = " + k + " — Egger's regression is under-powered for k<10; trim-and-fill and LFK are also unreliable with few studies. The LFK verdict is withheld for k<5.");
       const all = list.concat(extra);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; return; }
       warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + "</li>").join("") + "</ul>";

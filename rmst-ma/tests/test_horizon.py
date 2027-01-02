@@ -1,4 +1,4 @@
-"""rmst-ma: optional per-trial horizon column. The horizon is only checked and shown; it never enters the pooling.
+"""rmst-ma: optional per-trial horizon column. Mixed horizons block pooling.
 parse() and horizonCheck() are taken verbatim from rmst-ma/index.html and run under Node."""
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def test_differing_horizons_warn_and_name_trials():
     r = _run(HDR + "A, 1.2, 0.4, 24\nB, 0.8, 0.5, 36\nC, 1, 0.3, 36")
     hc = r["hc"]
     assert hc["status"] == "differ" and "24 (A)" in hc["text"] and "36 (B, C)" in hc["text"]
-    assert "do not change" in hc["text"]
+    assert "Pooling is refused" in hc["text"]
 
 
 def test_missing_horizon_warns():

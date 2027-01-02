@@ -32,6 +32,6 @@ test('funnel-plot renders the H012 index in both the stat card and Doi plot', ()
     storage: { 'funnel-plot-v1': JSON.stringify({ data, center: 'fe', nullVal: '0', title: 'H012', effect: 'Effect' }) },
   });
   close(p.ctx._almLastLFK().lfk, ref.lfk, 'page LFK');
-  assert.match(text(p.el('stats-wrap').innerHTML), /LFK index 20\.62 \(major asymmetry\)/);
+  assert.match(text(p.el('stats-wrap').innerHTML), /LFK index 20\.62 \(verdict withheld: k<5\)/);
   assert.match(text(p.el('doi-host').innerHTML), /LFK = 20\.62/);
 });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Mantel-Haenszel and Peto one-step pooling of 2×2 tables for rare events. No continuity correction needed.">
+  <meta name="description" content="Mantel-Haenszel and Peto one-step pooling of 2×2 tables for rare events. Pooled estimates use raw counts; MH heterogeneity Q uses a zero-cell correction.">
   <meta name="color-scheme" content="light dark">
   <title>MH / Peto pooling</title>
   <style>
@@ -112,7 +112,7 @@
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>MH / Peto pooling</h1>
-    <p>For rare events, inverse-variance pooling on log-OR is biased. Mantel-Haenszel (fixed-effect) and Peto one-step odds ratio avoid continuity correction and perform well when event rates are low (&lt; 1%).</p>
+    <p>Mantel-Haenszel (fixed-effect) and Peto one-step odds ratio pool raw counts without a continuity correction. The MH heterogeneity Q calculation adds 0.5 to tables with a zero cell. Peto is most suitable for rare events, balanced arms and effects close to no effect.</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -181,6 +181,7 @@ StudyE, 4, 600, 10, 600</textarea>
       </div>
       <p class="note" id="het-note">Q uses the per-study estimates with 0.5 added to every cell of a table that has a zero, keeping tables with no events (or events in every participant) in both groups: rma.mh(&hellip;, add = c(0.5, 0), to = c("only0", "none"), drop00 = c(FALSE, FALSE), correct = FALSE). These are not metafor's defaults: rma.mh with its defaults (drop00 = TRUE, correct = TRUE) gives the same pooled estimate but leaves those tables out of Q, so Q, I&sup2; and H&sup2; differ when such a table is present, and it continuity-corrects the Cochran-Mantel-Haenszel test. The Peto Q leaves out tables with no events in either group, or events in every participant. The Cochran-Mantel-Haenszel test is uncorrected (correct = FALSE). Tarone's test and the Breslow-Day test use the tables in which the fitted count is defined.</p>
       <p class="note" id="zero-note"></p>
+      <p class="note" id="peto-note" role="status"></p>
       <h2 style="margin-top:0.9rem">Rare-event conventions (sensitivity)</h2>
       <div class="table-wrap">
       <table id="conv">
@@ -828,7 +829,7 @@ StudyE, 4, 600, 10, 600</textarea>
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _lastResults = null;
       ['pooled-body', 'per-body', 'forest', 'labbe', 'het-body', 'assoc-body', 'conv-body'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
-      ['k-note', 'estimability-note', 'zero-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      ['k-note', 'estimability-note', 'zero-note', 'peto-note', 'conv-note'].forEach(function (id) { document.getElementById(id).textContent = ''; });
       (function (n) { n.textContent = ''; n.hidden = true; })(document.getElementById('rd-range-note'));
       clearLoo('');
     }
@@ -880,6 +881,14 @@ StudyE, 4, 600, 10, 600</textarea>
       return 'the estimate is undefined for these tables';
     }
 
+    function petoCaution(rows, mh, pe) {
+      var notes = [];
+      if (rows.some(r => Math.max(r.n1, r.n2) / Math.min(r.n1, r.n2) > 1.5))
+        notes.push("An arm-size ratio exceeds 1.5 in at least one study; Peto can be unreliable with unbalanced arms.");
+      if (mh && pe && mh.est > 0 && Math.abs(pe.est / mh.est - 1) > 0.10)
+        notes.push("Peto and MH odds ratios differ by more than 10% relative to MH; interpret Peto cautiously.");
+      return notes.join(" ");
+    }
     function run() {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var parsed = parseInput(document.getElementById('src').value);
@@ -901,6 +910,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       clearLoo(_lastLoo ? 'The analysis was re-run: press Run leave-one-out again for the current tables.' : '');
       var res = analyse(rows, measure), pooled = [], undefinedMethods = [];
+      document.getElementById("peto-note").textContent = measure === "OR" ? petoCaution(rows, res.mh, res.peto) : "";
       if (res.mh) pooled.push(Object.assign({ name: 'MH ' + measure }, res.mh)); else undefinedMethods.push('MH ' + measure);
       if (measure === 'OR') { if (res.peto) pooled.push(Object.assign({ name: 'Peto OR' }, res.peto)); else undefinedMethods.push('Peto OR'); }
 

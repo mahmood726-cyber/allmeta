@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import B from '../../shared/dta-bivariate.js';
+import '../../shared/upper-tail.js';
+import T from '../../shared/threshold-screen.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const example = JSON.parse(html.match(/const EXAMPLE = ("[^\r\n]+");/)[1]);
@@ -17,7 +19,7 @@ function excerpt(start, end) {
 // example is a UI fixture, not clinical evidence or an independent R reference.
 function run(data, cov = '') {
   const state = { data, cov, method: 'reml', cc: 'all' };
-  const context = vm.createContext({ window: { AlmDTABivariate: B }, readState: () => state });
+  const context = vm.createContext({ window: { AlmDTABivariate: B, AlmThresholdScreen: T }, readState: () => state });
   vm.runInContext(excerpt('    const COUNT_FIELDS =', '    function escapeXml(') +
     excerpt('    // Results accessor for results-export', '    function readState()'), context);
   return {

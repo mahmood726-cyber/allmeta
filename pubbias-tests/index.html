@@ -654,6 +654,9 @@
     // studies; Sterne et al. (BMJ 2011;343:d4002) recommend at least 10. For 5 <= k < 10 (k < 5 is refused) every
     // verdict carries this suffix instead of a plain "evidence of bias"/"no evidence"; '' for k >= 10.
     // Labels only: no statistic changes.
+    function binaryCaveat() {
+      return "Binary outcomes: with log-OR effects, the standardised effect and its precision are intrinsically correlated, inflating Egger false positives. PET, PEESE and conditional PET-PEESE share this concern; trim-and-fill is also an exploratory sensitivity analysis, not a correction proven to remove bias. Use Peters or Harbord for binary-outcome asymmetry testing.";
+    }
     function smallK(k) {
       return k < 10 ? ' — but only k = ' + k + ' studies: asymmetry tests are unreliable with fewer than 10 studies (Sterne 2011)' : '';
     }
@@ -1334,7 +1337,7 @@
         var cls = t.refused ? 'bad' : undefinedTest ? 'undefined' : t.p < 0.05 ? 'bad' : 'ok';
         var verdict = t.refused ? 'refused: ' + t.refused.replace(/</g, '&lt;') : undefinedTest ? 'undefined'
           : smallK(rows.length) ? (t.p < 0.05 ? 'p &lt; 0.05' : 'p &#8805; 0.05') + smallK(rows.length)
-          : t.p < 0.05 ? 'evidence of bias' : 'no evidence';
+          : t.p < 0.05 ? 'evidence of small-study effects' : 'no evidence of small-study effects detected (this does not show there is no bias)';
         body.innerHTML += '<tr><td><code>' + t.name + '</code></td><td>' + fmt(t.statistic, 3) + '</td><td>' + fmtP(t.p) + '</td><td>' + t.applicable + '</td><td><span class="chip ' + cls + '">' + verdict + '</span></td></tr>';
       }
       // Egger-on-binary caveat: for binary (log-OR) outcomes the standardised
@@ -1343,7 +1346,7 @@
       // Peters' (and Harbord's) tests were designed to remove that artefact — point
       // the user at them rather than Egger when the outcome is binary.
       if (fmt_ === 'binary') {
-        body.innerHTML += '<tr><td colspan="5" style="color:var(--warn);font-size:0.82rem;border-top:1px dashed var(--border)"><strong>&#9888; Egger unreliable for binary outcomes:</strong> with log-OR effects the standardised effect and its precision are intrinsically correlated, inflating Egger\'s false-positive rate. Use <strong>Peters\'</strong> test (or Harbord\'s) for binary outcomes instead.</td></tr>';
+        body.innerHTML += '<tr><td colspan="5" style="color:var(--warn);font-size:0.82rem;border-top:1px dashed var(--border)">' + binaryCaveat() + '</td></tr>';
       }
       // Trim-and-fill summary row
       body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + smallK(rows.length) + '</span></td></tr>';
@@ -1605,7 +1608,7 @@
       parseTESE: parseTESE, trimFill: trimFill, trimFillTied: trimFillTied, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
       petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp, equalPrecision: equalPrecision, selUnitCheck: selUnitCheck,
-      remlUnitCheck: remlUnitCheck, remlUnitNote: remlUnitNote,
+      remlUnitCheck: remlUnitCheck, remlUnitNote: remlUnitNote, smallK: smallK, binaryCaveat: binaryCaveat,
     };
 
     // ---- events ----

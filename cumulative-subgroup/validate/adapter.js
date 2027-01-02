@@ -371,7 +371,7 @@ function compareConfig(c, r, a, check) {
   check('export_overall_tau2', ex.overall_tau2, r.overall.tau2, 'tau2');
   for (const [q, t] of [['mu', 'mu'], ['lo', 'lo'], ['hi', 'hi'], ['pi_lo', 'piLo'], ['pi_hi', 'piHi']]) check('export_overall_' + q, ex['overall_' + q], oref[t], 'rel');
   check('export_Q_bw', ex.Q_bw, bref.Q_bw, 'rel'); check('export_df_bw', ex.df_bw, r.df_bw, 'exact');
-  check('export_I2_bw', finite(ex.I2_bw) ? ex.I2_bw / 100 : ex.I2_bw, bref.I2_bw / 100, 'abs'); check('export_pQ', nanNull(ex.pQ), bref.pQ, 'abs');
+  check('export_I2_bw', finite(ex.I2_bw) ? ex.I2_bw / 100 : ex.I2_bw, bref.I2_bw / 100, 'abs'); check('export_pQ', ex.pQ === '<1e-300' && sub.pQ === 0 ? 0 : nanNull(ex.pQ), bref.pQ, 'abs'); // the export writes a p that underflows as text
   check('heading', headingOk('subgroup'), true, 'exact');
   check('summary_cards', cardsOk(cardsExpected('subgroup', a)), true, 'exact');
   check('status_messages', statusOk([]), true, 'exact');

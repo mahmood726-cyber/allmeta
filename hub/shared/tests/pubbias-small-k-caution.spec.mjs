@@ -91,8 +91,8 @@ test('C1 k = 10 control: labels unchanged, no caution', async ({ page }) => {
   expect(d.begg.p).toBeLessThan(0.05);
   await runTESE(page, asText(d));
   const res = await expectStatsMatchR(page, d);
-  await expect(row(page, 'Egger (generic)').locator('.chip')).toHaveText('evidence of bias');
-  await expect(row(page, 'Begg-Mazumdar').locator('.chip')).toHaveText('evidence of bias');
+  await expect(row(page, 'Egger (generic)').locator('.chip')).toHaveText('evidence of small-study effects');
+  await expect(row(page, 'Begg-Mazumdar').locator('.chip')).toHaveText('evidence of small-study effects');
   await expect(page.locator('#body')).not.toContainText('Sterne');
   await expect(page.locator('#body')).not.toContainText('fewer than 10 studies');
   expect(res.small_k_caution).toBe(false);

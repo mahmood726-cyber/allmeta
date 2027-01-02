@@ -23,7 +23,7 @@ const CP = [[0.7081573109, 0.8733444479, 0.7377736354, 0.8531055118],
 const MADA_AUC = 0.9088861674;
 
 function run(data) {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js', 'shared/upper-tail.js', 'shared/threshold-screen.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data, title: 't' });
   return p;
 }

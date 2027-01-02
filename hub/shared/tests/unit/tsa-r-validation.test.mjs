@@ -20,7 +20,7 @@ function page(c) {
 function load(c) {
   const state = { data: c.yi.map((y, i) => `S${i + 1}, ${y}, ${c.sei[i]}`).join('\n'), risMode: 'auto', delta: String(c.delta),
     alpha: String(c.alpha), power: String(c.power), risManual: '', diversity: String(c.D), title: c.set };
-  return loadPage('tsa/index.html', { shared: ['shared/sequential-ma.js'], pick: s => s.includes('__almTsaCompute'), storage: { 'tsa-v1': JSON.stringify(state) } });
+  return loadPage('tsa/index.html', { shared: ['shared/sequential-ma.js', 'shared/upper-tail.js'], pick: s => s.includes('__almTsaCompute'), storage: { 'tsa-v1': JSON.stringify(state) } });
 }
 const hook = c => page(c).ctx.__almTsaCompute({ alpha: c.alpha, power: c.power, delta: c.delta, D: c.D,
   studies: c.yi.map((y, i) => ({ label: 'S' + (i + 1), est: y, se: c.sei[i] })), tGrid: [] });

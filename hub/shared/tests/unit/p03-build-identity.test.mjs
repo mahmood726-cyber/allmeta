@@ -51,6 +51,7 @@ function harness({ stamp = 'loaded', method = 'reml' } = {}) {
   });
   if (stamp === 'loaded') vm.runInContext(buildSource, context);
   else if (stamp !== null) context.window.AlmBuildInfo = stamp;
+  for (const f of ['shared/upper-tail.js', 'shared/threshold-screen.js']) vm.runInContext(read(f), context);
   vm.runInContext(analysis + '\n' + serializer, context);
   vm.runInContext(exportSource + '\n' + wiring, context);
   return {

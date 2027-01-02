@@ -83,7 +83,7 @@ test('HSROC: a correlation stuck at 1.000 is not called a threshold effect', asy
   await page.locator('#btn-run').click();
   await page.waitForTimeout(1500);
   const t = await page.locator('body').innerText();
-  expect(t).toContain('not evidence of a threshold effect');
+  expect(t).toContain('does not establish a threshold effect');
   expect(t).not.toContain('threshold effect likely');
 });
 test('HSROC: identical studies show 0.000, not -0.000', async ({ page }) => {

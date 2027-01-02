@@ -36,7 +36,7 @@ test('transitivity: a first line that is a trial is reported, a header is not', 
 });
 
 test('tsa: a negative target effect is refused with the reason', () => {
-  const p = loadPage('tsa/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js'] });
+  const p = loadPage('tsa/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js', 'shared/upper-tail.js'] });
   const set = d => {
     for (const [k, v] of Object.entries({ 'f-data': 'A, -0.3, 0.1\nB, -0.2, 0.1', 'f-delta': d, 'f-alpha': '0.05', 'f-power': '0.8', 'f-ris-mode': 'auto', 'f-diversity': '1', 'f-model': 'FE' })) p.el(k).value = v;
     p.fire('f-delta', 'input'); return p.el('warn-banner').innerHTML;
@@ -55,7 +55,7 @@ test('km-reconstructor: "survival, time" columns are refused, a normal curve is 
 });
 
 test('tsa: one render solves the boundaries once, not once for the numbers and again for the plot', () => {
-  const p = loadPage('tsa/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js'] });
+  const p = loadPage('tsa/index.html', { shared: ['shared/ma-core.js', 'shared/sequential-ma.js', 'shared/upper-tail.js'] });
   const S = p.ctx.AlmSequentialMA, solve = S.computeBoundary; let n = 0;
   S.computeBoundary = (...a) => { n++; return solve(...a); };
   for (const [k, v] of Object.entries({ 'f-data': 'A, -0.3, 0.2\nB, -0.2, 0.2\nC, -0.25, 0.2', 'f-delta': '0.29', 'f-alpha': '0.05', 'f-power': '0.8', 'f-ris-mode': 'auto', 'f-diversity': '1', 'f-model': 'FE' })) p.el(k).value = v;

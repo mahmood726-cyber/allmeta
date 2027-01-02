@@ -23,6 +23,7 @@
     main > * { min-width: 0; }
     .table-scroll { overflow-x: auto; max-width: 100%; }
     .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #f-ci { max-width:100%; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.2rem; }
     h2 { font-size:1.05rem; margin:0 0 .6rem; }
     textarea { width:100%; min-height:11rem; font-family:ui-monospace,Consolas,monospace; font-size:.82rem; background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.5rem; }
@@ -51,12 +52,15 @@
 <main id="main">
   <section class="panel">
     <h2>Studies</h2>
-    <label>One row per trial: <code>label, RMST difference, SE</code> &mdash; exactly three comma-separated fields, decimal points (same time units, same horizon τ*). Optional: start with the header row <code>label, RMST difference, SE, horizon</code> and add each trial's horizon as a fourth column; the page then warns if horizons differ or are missing (it never changes the pooled numbers). Quote a label that contains a comma.
+    <label>One row per trial: <code>label, RMST difference, SE</code> &mdash; exactly three comma-separated fields, decimal points (same time units, same horizon τ*). Optional: start with the header row <code>label, RMST difference, SE, horizon</code> and add each trial's horizon as a fourth column; the page refuses pooling if horizons differ and warns if horizons are missing. Quote a label that contains a comma.
       <textarea id="f-data" spellcheck="false" aria-label="Study data" aria-describedby="parse-notes"></textarea>
     </label>
     <div id="parse-notes" class="note" role="status" aria-live="polite" hidden style="margin-top:.4rem;color:#9a3b1b"></div>
     <label style="margin-top:.6rem">Model
       <select id="f-method" aria-label="Model"><option value="REML" selected>Random-effects (REML)</option><option value="PM">Random-effects (PM)</option><option value="DL">Random-effects (DL)</option><option value="FE">Fixed-effect</option></select>
+    </label>
+    <label>95% confidence interval
+      <select id="f-ci" aria-label="Confidence interval"><option value="z" selected>Wald (z)</option><option value="knha">Knapp-Hartung (variance floor; t, k-1 df; random effects)</option></select>
     </label>
     <div id="horizon-note" class="note" role="status" aria-live="polite" hidden style="margin-top:.4rem"></div>
     <p class="note" style="margin-top:.5rem">Inverse-variance pooling on the RMST-difference scale via the audited ma-core; 95% prediction interval (t<sub>k−1</sub>, Cochrane v6.5). State τ* (the horizon) in the report — RMST is only comparable across trials at the same τ*.</p>
@@ -72,7 +76,7 @@
   </section>
 </main>
 <footer>
-  Inverse-variance random/fixed-effect pooling of RMST differences via <code>shared/ma-core.js</code> (DL/PM/REML τ², Wald 95% CI). The estimate, SE, CI, τ² and I² follow <code>metafor::rma(yi = rmst_diff, sei, method)</code> (z test); agreement is checked on the example to 4&ndash;5 decimals (<code>rmst-ma-parity.spec.mjs</code>) and per analysis at display precision by <em>Check in R</em> below. The 95% prediction interval uses t(k−1) (Cochrane Handbook v6.5), not the normal quantile of metafor&rsquo;s <code>predict()</code> default. RMST methodology: Royston &amp; Parmar 2013, <em>BMC Med Res Methodol</em> 13:152; pooling per Weir et al. 2018, <em>Stat Med</em> 37:2105. Pool differences (not ratios); always report the horizon τ*.
+  Inverse-variance random/fixed-effect pooling of RMST differences via <code>shared/ma-core.js</code> (DL/PM/REML τ², Wald or Knapp-Hartung 95% CI). The estimate, SE, CI, τ² and I² follow <code>metafor::rma(yi = rmst_diff, sei, method)</code> (z test by default; test = "knha" with variance factor max(1, Q/(k-1)) for the Knapp-Hartung option); agreement for the default is checked on the example to 4&ndash;5 decimals (<code>rmst-ma-parity.spec.mjs</code>) and per analysis at display precision by <em>Check in R</em> below. The 95% prediction interval uses t(k−1) (Cochrane Handbook v6.5), not the normal quantile of metafor&rsquo;s <code>predict()</code> default. RMST methodology: Royston &amp; Parmar 2013, <em>BMC Med Res Methodol</em> 13:152; pooling per Weir et al. 2018, <em>Stat Med</em> 37:2105. Pool differences (not ratios); always report the horizon τ*.
 </footer>
 <script>
   (function () {
@@ -173,22 +177,22 @@
         var v = se * se;
         if (!(isFinite(v) && v > 0)) { refuse("SE " + p[2] + " squared is outside the numerical range; rescale the time units"); return; }
         var row = { label: label, diff: diff, se: se, v: v };
-        if (hcol) row.horizon = hz;   // only with the horizon column; never used in pooling
+        if (hcol) row.horizon = hz;   // only with the horizon column; checked before pooling
         rows.push(row);
       });
       if (badHeading) rows.length = 0;   // nothing is pooled from a table whose own heading says the columns are not what this page reads
       return rows;
     }
 
-    // Checks the optional horizon column. Display only: no pooled number depends on it.
+    // Refuse mixed horizons; missing horizons remain an explicit assumption.
     function horizonCheck(rows) {
       if (!rows.length || !rows.some(function (r) { return "horizon" in r; }))
-        return { status: "none", text: "No horizon column, so the page cannot check that every trial uses the same horizon. To check it, add a header row \"label, RMST difference, SE, horizon\" and a fourth column." };
+        return { status: "none", text: "No horizon column: pooling assumes tau* is common across trials; this cannot be checked. To check it, add a header row \"label, RMST difference, SE, horizon\" and a fourth column." };
       var miss = rows.filter(function (r) { return r.horizon == null; }).map(function (r) { return r.label; });
       var groups = {}, order = [];
       rows.forEach(function (r) { if (r.horizon == null) return; var k = String(r.horizon); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(r.label); });
       var list = order.map(function (k) { return k + " (" + groups[k].join(", ") + ")"; }).join("; ");
-      if (order.length > 1) return { status: "differ", text: "Horizons differ: " + list + ". RMST differences at different horizons are not on the same scale; restrict to one horizon before pooling. The pooled numbers do not change with the horizon column." + (miss.length ? " Missing for: " + miss.join(", ") + "." : "") };
+      if (order.length > 1) return { status: "differ", text: "Horizons differ: " + list + ". RMST differences at different horizons are not on the same scale; restrict to one horizon before pooling. Pooling is refused until all supplied horizons agree." + (miss.length ? " Missing for: " + miss.join(", ") + "." : "") };
       if (miss.length) return { status: "missing", text: "Horizon missing for: " + miss.join(", ") + ". The page cannot check that these trials use the horizon of the others" + (order.length ? " (" + order[0] + ")" : "") + "." };
       return { status: "same", text: "All " + rows.length + " trials use the same horizon, " + order[0] + "." };
     }
@@ -197,6 +201,7 @@
     // Acklam quantile (qnorm(0.975) 1.58e-9 high; it is a dependency of emailed papers), so the page recomputes
     // the displayed 95% CI from ma-core's mu and se: it then equals R's mu +/- qnorm(0.975) * se (P37).
     function pooledLimits(r) {
+      if (r.knha) return r; // Preserve the engine's HKSJ standard error and t(k-1) interval.
       var lim = window.AlmRmstQnorm.waldLimits(r.mu, r.se, 0.95);
       r.ciLo = lim.lo; r.ciHi = lim.hi;
       return r;
@@ -214,10 +219,12 @@
       var hc = horizonCheck(rows), hn = document.getElementById("horizon-note");
       hn.hidden = !rows.length; hn.textContent = hc.text; hn.style.color = (hc.status === "differ" || hc.status === "missing") ? "#9a3b1b" : "";
       var method = document.getElementById("f-method").value;
+      var knha = document.getElementById("f-ci").value === "knha" && method !== "FE";
       var head = document.getElementById("headline"), body = document.getElementById("res-body");
+      if (hc.status === "differ") { head.textContent = "Cannot pool: horizons differ. Restrict the input to a common horizon."; body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; return; }
       if (rows.length < 2) { head.textContent = "Enter at least 2 trials."; body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; _rstate = null; return; }
       var r;
-      try { r = pooledLimits(window.AlmMaCore.pool(rows.map(function (s) { return s.diff; }), rows.map(function (s) { return s.v; }), { method: method, pi: true })); }
+      try { r = pooledLimits(window.AlmMaCore.pool(rows.map(function (s) { return s.diff; }), rows.map(function (s) { return s.v; }), { method: method, knha: knha, knhaFloor: true, pi: true })); }
       catch (e) {
         // A failed fit must not leave the PREVIOUS analysis on screen as if it were this one.
         head.textContent = "Pooling failed for these inputs: " + (e && e.message || String(e)); body.innerHTML = ""; document.getElementById("forest-host").innerHTML = "";
@@ -228,17 +235,17 @@
         return;
       }
       var w = rows.map(function (s) { return 1 / (s.v + r.tau2); }), sw = w.reduce(function (a, b) { return a + b; }, 0);
-      head.innerHTML = "k = " + rows.length + " · pooled RMST difference = <strong>" + fmt(r.mu) + "</strong> [" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]"
+      head.innerHTML = (rows.length < 5 ? "<p>k&lt;5: CI likely too narrow; interpret cautiously even with Knapp-Hartung.</p>" : "") + "<p>95% CI: " + (knha ? "Knapp-Hartung (t, " + (rows.length-1) + " df)" : "Wald (z)") + ".</p>k = " + rows.length + " · pooled RMST difference = <strong>" + fmt(r.mu) + "</strong> [" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]"
         + " · τ² = " + fmt(r.tau2, 4) + " · I² = " + fmt(r.I2, 1) + "%"
         + (r.piLo != null ? " · 95% PI [" + fmt(r.piLo) + ", " + fmt(r.piHi) + "]" : "");
       body.innerHTML = rows.map(function (s, i) {
         return "<tr><td>" + esc(s.label) + "</td><td>" + fmt(s.diff) + "</td><td>" + fmt(s.se) + "</td><td>[" + fmt(s.diff - Z975 * s.se) + ", " + fmt(s.diff + Z975 * s.se) + "]</td><td>" + fmt(100 * w[i] / sw, 1) + "%</td></tr>";
       }).join("") + "<tr style='font-weight:600;background:var(--accent-soft)'><td>Pooled</td><td>" + fmt(r.mu) + "</td><td>" + fmt(r.se) + "</td><td>[" + fmt(r.ciLo) + ", " + fmt(r.ciHi) + "]</td><td>100%</td></tr>";
       document.getElementById("forest-host").innerHTML = forest(rows, r);
-      _rstate = { method: method, rows: rows.map(function (s) { return { label: s.label, diff: s.diff, se: s.se }; }),
+      _rstate = { method: method, test: knha ? "knha" : "z", rows: rows.map(function (s) { return { label: s.label, diff: s.diff, se: s.se }; }),
         page: { mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, weights: w.map(function (x) { return 100 * x / sw; }) } };
-      _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
-      if (hc.status !== "none") _last.horizonCheck = { status: hc.status, text: hc.text };
+      _last = { _schema: "rmst-ma-results-v1", k: rows.length, method: method, test: knha ? "knha" : "z", mu: r.mu, se: r.se, ciLo: r.ciLo, ciHi: r.ciHi, tau2: r.tau2, I2: r.I2, piLo: r.piLo, piHi: r.piHi, studies: rows.map(function (s) { var o = { label: s.label, diff: s.diff, se: s.se }; if ("horizon" in s) o.horizon = s.horizon; return o; }) };
+      _last.horizonCheck = { status: hc.status, text: hc.text };
       if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, {rejected:rejected, horizon:hc});
     }
 
@@ -274,6 +281,7 @@
     document.getElementById("f-data").value = EXAMPLE;
     document.getElementById("f-data").addEventListener("input", run);
     document.getElementById("f-method").addEventListener("change", run);
+    document.getElementById("f-ci").addEventListener("change", run);
     run();
     (function () { function rdy(f) { document.readyState !== "loading" ? f() : document.addEventListener("DOMContentLoaded", f); }
       rdy(function () { if (window.AlmRmstRCheck) AlmRmstRCheck.attach({ mount: "#rcheck-mount", filename: "rmst-ma-r-check.R", getState: function () { return _rstate; } }); });

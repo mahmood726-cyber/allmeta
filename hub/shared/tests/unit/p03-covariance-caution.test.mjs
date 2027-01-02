@@ -11,6 +11,7 @@ assert.ok(app, 'the real dta-sroc application script must be present');
 const engine = read('../../../../shared/dta-bivariate.js');
 const exporter = read('../../results-export.js');
 const lifecycle = read('../../analysis-lifecycle.js');
+const tail = read('../../../../shared/upper-tail.js'), screen = read('../../../../shared/threshold-screen.js');
 const caution = method => `The ${method === 'mm' ? 'method of moments' : 'variance components'} estimate of the between-study covariance was not positive definite and was truncated (as mada does).`;
 const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -66,7 +67,7 @@ function loadApp(method = 'mm') {
     alm: { csvUpload() {}, axisControls() {}, plotExport() {}, resetUndo() {}, tooltips() {}, urlState }
   });
   context.window = context;
-  for (const [source, filename] of [[engine, 'dta-bivariate.js'], [exporter, 'results-export.js'], [lifecycle, 'analysis-lifecycle.js'], [app, 'dta-sroc/index.html']]) {
+  for (const [source, filename] of [[engine, 'dta-bivariate.js'], [tail, 'upper-tail.js'], [screen, 'threshold-screen.js'], [exporter, 'results-export.js'], [lifecycle, 'analysis-lifecycle.js'], [app, 'dta-sroc/index.html']]) {
     vm.runInContext(source, context, { filename });
   }
   return {
