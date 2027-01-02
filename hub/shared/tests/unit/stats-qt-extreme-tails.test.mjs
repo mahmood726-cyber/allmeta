@@ -29,7 +29,7 @@ test('pchisqUpper gives the upper tail without 1 - p cancellation', () => {
   assert.equal(typeof S.pchisqUpper, 'function');
   for (const [x, df, , up] of CHI) assert.ok(rel(S.pchisqUpper(x, df), up) < 1e-9, `pchisqUpper(${x}, ${df}) = ${S.pchisqUpper(x, df)}, R ${up}`);
   assert.equal(S.pchisqUpper(0, 3), 1);
-  assert.ok(Number.isNaN(S.pchisqUpper(-1, 3)));
+  assert.equal(S.pchisqUpper(-1, 3), 1)   // as R: pchisq(-1, 3, lower.tail = FALSE) is 1;
 });
 const QT = [
   [1e-10, 1, -3183098861.8379064], [1e-10, 2.5, -8765.4377713645972], [1e-10, 30, -9.377489780407144],

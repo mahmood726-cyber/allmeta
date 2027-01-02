@@ -43,8 +43,9 @@ test('summaries of PSA draws equal R (mean, sd, type-7 percentiles, P(CE), quadr
     close(r.ci_lower_qalys, s.qE[0], s.id + ' q2.5 dE'); close(r.ci_upper_qalys, s.qE[1], s.id + ' q97.5 dE');
     s.wtp.forEach((w, i) => assert.equal(e.computeProbCE(s.dC, s.dE, w), s.pce[i], `${s.id} P(CE) at ${w}`));
     const q = e.computeQuadrants(s.dC, s.dE);
-    // page keys: NE more effective/more costly, NW more effective/less costly, SE less effective/more costly, SW
-    assert.deepEqual([q.NE, q.NW, q.SE, q.SW], s.quad, s.id + ' quadrants');
+    // R vector order: (dE>=0,dC>=0), (dE>=0,dC<0), (dE<0,dC>=0), (dE<0,dC<0). On the plane (effect east, cost north)
+    // those are NE, SE (dominant), NW (dominated), SW.
+    assert.deepEqual([q.NE, q.SE, q.NW, q.SW], s.quad, s.id + ' quadrants');
   }
   console.log('summary: 60 draw sets, max rel diff', max);
 });

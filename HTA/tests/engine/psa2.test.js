@@ -780,14 +780,14 @@ describe('PSAEngine - computeQuadrants', () => {
         expect(q.SW).toBe(0);
     });
 
-    test('all NW quadrant (dominant)', () => {
+    test('all SE quadrant (dominant: more effective, less costly)', () => {
         const q = engine.computeQuadrants([-100, -200], [0.1, 0.2]);
-        expect(q.NW).toBe(1);
+        expect(q.SE).toBe(1);
     });
 
-    test('all SE quadrant (dominated)', () => {
+    test('all NW quadrant (dominated: less effective, more costly)', () => {
         const q = engine.computeQuadrants([100, 200], [-0.1, -0.2]);
-        expect(q.SE).toBe(1);
+        expect(q.NW).toBe(1);
     });
 
     test('all SW quadrant', () => {

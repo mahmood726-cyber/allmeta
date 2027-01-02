@@ -101,6 +101,8 @@
     function run(spec, draw, wtps, engine) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
+        var nn = draw ? PM().firstNonNumber([draw]) : null;   // a present draw value that is not a number is refused here too, by name
+        if (nn) return { errors: ['The draw has a value that is not a number for "' + nn.key + '"; it is not replaced by the typed value.'], reason: 'nonnumber', nonNumber: nn };
         var pt = point(spec, draw), r = evaluate(engine || buildEngine(), pt);
         var dC = r.intervention.cost - r.comparator.cost, dQ = r.intervention.qaly - r.comparator.qaly;
         if (!isNum(dC) || !isNum(dQ)) return { errors: ['The model gave a value that is not a number; check the inputs.'] };
@@ -132,7 +134,16 @@
     function psa(spec, n, seed, wtps, kind) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
-        var engine = buildEngine(), draws = sample(spec, n, seed, kind), dC = [], dQ = [], bad = 0, i, r;
+        return psaDraws(spec, sample(spec, n, seed, kind), wtps);
+    }
+
+    /** The run on ready-made draws. A draw value that is not a number refuses the whole run, naming the input. */
+    function psaDraws(spec, draws, wtps) {
+        var errs = validate(spec);
+        if (errs.length) return { errors: errs };
+        var nn = PM().firstNonNumber(draws);
+        if (nn) return { errors: [PM().nonNumberMessage(nn, draws.length)], skipped: 0, nonNumber: nn };
+        var engine = buildEngine(), dC = [], dQ = [], bad = 0, i, r;
         for (i = 0; i < draws.length; i++) {
             r = run(spec, draws[i], [], engine);
             // A draw that is not a number is never skipped: dropping them would keep only the draws that happen to be finite, and the
@@ -158,7 +169,7 @@
         return h;
     }
 
-    var api = { validate: validate, run: run, sample: sample, psa: psa, handoff: handoff, buildEngine: buildEngine, MAX_TIME_FRAME: MAX_TIME_FRAME };
+    var api = { validate: validate, run: run, sample: sample, psa: psa, psaDraws: psaDraws, handoff: handoff, buildEngine: buildEngine, MAX_TIME_FRAME: MAX_TIME_FRAME };
     if (typeof window !== 'undefined') window.PooledTree = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.PooledTree = api;

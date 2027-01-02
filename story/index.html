@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+  <meta name="description" content="Thirteen trials of the BCG vaccine, explained one step at a time: how a meta-analysis pools them, why they disagree, and what happens when you remove a trial. Every number is computed in your browser.">
+  <title>Thirteen trials, one answer? — Ahmadmeta</title>
+  <link rel="stylesheet" href="../shared/editorial.css">
+  <link rel="stylesheet" href="story.css">
+  <meta name="theme-color" content="#ffffff">
+</head>
+<body class="story">
+  <div class="story-bar"><a href="../">Ahmadmeta</a><span>Worked example</span></div>
+  <header class="story-head">
+    <p class="kicker">Meta-analysis, explained</p>
+    <h1>Thirteen trials, one answer?</h1>
+    <p class="deck">Between 1948 and 1980, researchers tested the BCG vaccine against tuberculosis in thirteen trials. Some found it protected people. One found nothing. Scroll to see how a meta-analysis turns thirteen results into one, and where that answer stops being simple.</p>
+    <p class="byline">Data: Berkey et al. 1995, as in R's <code>metadat</code> package · Computed live in your browser with the same REML code as Analyse my data</p>
+  </header>
+
+  <main class="scrolly" id="scrolly">
+    <div class="sticky-wrap">
+      <figure class="chart" id="chart-wrap">
+        <div class="chart-title" id="chart-title">Risk of tuberculosis in vaccinated vs unvaccinated groups</div>
+        <div class="chart-sub" id="chart-sub">Risk ratio, log scale. Below 1 means fewer cases among the vaccinated.</div>
+        <svg id="chart" role="img" aria-labelledby="chart-title chart-sub" viewBox="0 0 640 440"></svg>
+        <div class="legend" id="legend" aria-hidden="true"></div>
+      </figure>
+    </div>
+    <div class="steps" id="steps">
+      <section class="beat" data-step="0"><div class="card"><h2>The question</h2><p>Does a vaccine made in 1921 stop tuberculosis? Thirteen trials tried to find out. Each one compared tuberculosis cases among vaccinated and unvaccinated people. Here they are, one row per trial.</p></div></section>
+      <section class="beat" data-step="1"><div class="card"><h2>Each trial gives one number</h2><p>The dot on each row is the <b>risk ratio</b>: the risk of tuberculosis in the vaccinated divided by the risk in the unvaccinated. A ratio of <b>1</b> means no difference. A ratio of <b>0.5</b> means half the risk.</p><p>Most dots sit to the left of 1. The vaccine seems to help. But not everywhere.</p></div></section>
+      <section class="beat" data-step="2"><div class="card"><h2>But every number is uncertain</h2><p>Each line is a <b>95% interval</b>: the range of ratios the trial's data can reasonably support. Short lines belong to big, precise trials. Long lines belong to small ones.</p><p>Look at the line on <b id="t-madras">TPT Madras 1980</b>. It is short and it sits right on 1. A very large trial found <i>no protection at all</i>.</p></div></section>
+      <section class="beat" data-step="3"><div class="card"><h2>Precise trials count for more</h2><p>A meta-analysis is a weighted average. The size of each square now shows how much weight that trial carries. The largest weight belongs to <b id="t-big">…</b>, with <b id="t-bigw">…</b>% of the total.</p><p>Weights depend on precision, and also on how much the trials disagree with each other, which comes next.</p></div></section>
+      <section class="beat" data-step="4"><div class="card"><h2>Pooling: one answer</h2><p>Averaging the thirteen trials, with a random-effects model (REML), gives the diamond: a pooled risk ratio of <b id="t-rr">…</b> (95% interval <span id="t-ci">…</span>).</p><p>In plain words: <b>on average, the vaccine was associated with roughly <span id="t-cut">…</span>% fewer tuberculosis cases.</b> The interval does not include 1.</p></div></section>
+      <section class="beat" data-step="5"><div class="card"><h2>But the trials do not agree</h2><p>Look at how far the dots are spread. <b>I²</b>, the share of the spread that is real disagreement rather than chance, is <b id="t-i2">…</b>%. That is very high.</p><p>The grey bar is the <b>prediction interval</b>, <span id="t-pi">…</span>. It is where the effect in a <i>new</i> setting might fall. It crosses 1: in some places the vaccine may do little.</p><p class="note">The diamond answers "what is the average?" The grey bar answers "what should I expect next time?" They are different questions.</p></div></section>
+      <section class="beat" data-step="6"><div class="card"><h2>A clue: distance from the equator</h2><p>Now the rows slide into order of the latitude where each trial was run, and the dots are coloured by it. Trials far from the equator (dark) all sit to the left, with large protection. Trials nearer the equator (light) are more mixed: most sit closer to 1, with exceptions.</p><p>This is a pattern in these thirteen trials, not proof of a cause. Analyse my data's meta-regression can test it.</p></div></section>
+      <section class="beat" data-step="7"><div class="card"><h2>Now you try</h2><p><b>Click a trial</b> to leave it out and watch the diamond move. Leave out the biggest trials, or the ones near the equator. Click again to put one back.</p><p>Notice how much, or how little, the answer moves. That is worth knowing before you trust a single number. The diamond now shows <b id="t-live">…</b>.</p><p><button type="button" id="reset" class="primary">Put all trials back</button></p></div></section>
+      <section class="beat" data-step="8"><div class="card"><h2>Try it with your own data</h2><p>Analyse my data does every step you just saw: it reads your spreadsheet, checks it, pools it, draws this chart, explains the result in plain English and writes the methods paragraph and the R script, with the numbers checked against R.</p><p><a class="cta" href="../analyse-my-data/?example=binary-bcg&amp;tour=1">Open this example in Analyse my data</a> · <a href="../analyse-my-data/">Use my own data</a></p></div></section>
+    </div>
+  </main>
+
+  <section class="story-foot">
+    <details><summary>The numbers behind the chart</summary><div class="tablewrap"><table id="numtable"></table></div></details>
+    <p class="hint">Risk ratios come from each trial's own counts (R's <code>metafor::escalc</code>). The pooled value uses the random-effects REML model without further adjustment; it matches R's <code>metafor::rma</code> on this data. The pattern with latitude is descriptive.</p>
+  </section>
+
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/canonical-datasets.js"></script>
+  <script src="story.js"></script>
+</body>
+</html>

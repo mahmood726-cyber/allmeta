@@ -1036,16 +1036,18 @@ gammaCDF(x, shape) {
             const c = incCosts[i];
             const q = incQalys[i];
 
+            // Cost-effectiveness plane: effect on the x axis (east = more effective), cost on the y axis
+            // (north = more costly), as in ui/outputFormat.js. The two off-diagonal labels used to be swapped.
             if (q >= 0 && c >= 0) ne++;      // NE: more effective, more costly
-            else if (q >= 0 && c < 0) nw++;  // NW: more effective, less costly (dominant)
-            else if (q < 0 && c >= 0) se++;  // SE: less effective, more costly (dominated)
+            else if (q >= 0 && c < 0) se++;  // SE: more effective, less costly (dominant)
+            else if (q < 0 && c >= 0) nw++;  // NW: less effective, more costly (dominated)
             else sw++;                        // SW: less effective, less costly
         }
 
         return {
             NE: ne / n,  // More effective, more costly
-            NW: nw / n,  // Dominant
-            SE: se / n,  // Dominated
+            NW: nw / n,  // Dominated
+            SE: se / n,  // Dominant
             SW: sw / n   // Less effective, less costly
         };
     }

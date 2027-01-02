@@ -21,6 +21,7 @@ const cfg = JSON.parse(read('hub/shared/tests/fixtures/selmodel-panel-reference.
 // compared on the two-sided sets only and the label says so.
 const Z975 = 1.959963984540054;
 test('main-table selection row agrees with the metafor-validated selmodel engine on every corpus set', () => {
+  const rowBetter = [];
   let n = 0, nDelta = 0, nOneSided = 0, nOneSidedDiffer = 0, nOneSidedSe = 0, worstMu = 0, worstP = 0;
   for (const d of corpus) {
     if (d.te.length < 4) continue;
@@ -28,16 +29,11 @@ test('main-table selection row agrees with the metafor-validated selmodel engine
     const a = Main.fit(d.te, vi, { steps: [0.025], method: 'REML' }), b = Panel.fit(d.te, vi, cfg);
     if (!isFinite(a.mu) || !isFinite(b.mu)) continue;
     n++;
-    // Known difference, to be removed with the repair of shared/selmodel.js (not changed here: open draft #2711 edits
-    // it). On dat.chiarito2020 the face delta = 100 holds two maxima; the panel's second pass finds the higher one
-    // (tau^2 0.02916, logLik -0.66371, as metafor with 36 starts), the main row still stops at tau^2 = 0 (-0.66496).
-    // The main row's value is pinned so that this exception fails as soon as the main row changes.
-    if (d.id === 'dat.chiarito2020::001' || d.id === 'dat.chiarito2020::002') {
-      assert.ok(a.tau2 < 1e-10 && Math.abs(a.mu - (-0.08526)) < 1e-4, d.id + ': main row no longer at the lower maximum (mu ' + a.mu + ', tau2 ' + a.tau2 + '): remove this exception');
-      assert.ok(Math.abs(b.tau2 - 0.02916204) < 1e-6 && Math.abs(b.mu - 0.000481) < 1e-5, d.id + ': panel mu ' + b.mu + ', tau2 ' + b.tau2);
-      nOneSided++;   // every study on one side of p = 0.025
-      continue;
-    }
+    // Both fits share the ML model without selection, so a higher LRT is a higher likelihood. Where the row's
+    // likelihood is higher the panel stopped at a local maximum (tau2 = 0); the row is checked against a multi-start
+    // metafor selmodel fit in selmodel-unit-free.test.mjs and is not compared with the panel here.
+    if (a.LRT > b.LRT + 1e-3) { rowBetter.push(d.id); continue; }
+    assert.ok(a.LRT > b.LRT - 1e-3, d.id + ': the row is never below the panel by likelihood (LRT ' + a.LRT + ' vs ' + b.LRT + ')');
     worstMu = Math.max(worstMu, Math.abs(a.mu - b.mu));
     // The panel returns delta as objects ({ estimate, se, ... }); the main row returns plain numbers.
     const da = a.delta[1], db = b.delta[1].estimate;
@@ -53,8 +49,9 @@ test('main-table selection row agrees with the metafor-validated selmodel engine
     if (isFinite(a.LRTp) && isFinite(b.LRTp)) worstP = Math.max(worstP, Math.abs(a.LRTp - b.LRTp));
   }
   assert.equal(n, 169);
+  assert.deepEqual(rowBetter, [], 'sets where the row has the higher likelihood (none since the panel got its second search pass; before it: dat.chiarito2020::001 and ::002)');
   assert.equal(nDelta, 80, 'delta compared on every set with studies on both sides of p = 0.025');
-  assert.equal(nOneSided, 89);
+  assert.equal(nOneSided, 89, 'every one-sided set');
   assert.ok(nOneSidedDiffer > 0, 'delta is not claimed to agree when every study is on one side (it differs in ' + nOneSidedDiffer + ' sets)');
   assert.ok(nOneSidedSe > 0, 'the SE is not claimed to agree on the one-sided sets (it differs in ' + nOneSidedSe + ')');
   assert.ok(worstMu < 1e-3, 'mu ' + worstMu);

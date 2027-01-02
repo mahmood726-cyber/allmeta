@@ -309,12 +309,17 @@
       var vc = vcFit(ctx); Psi = vc.Psi; g = vc.gls; converged = vc.converged; niter = vc.niter; negeigen = vc.negeigen;
     }
     var coef = g.coef, vcov = vcovOf(g), df = 2 * p + 3, names = opts.covariateNames || [];
+    // mada sets the log-likelihood's df to 2p + 3 for every method (reitsma.default), also for "fixed", where no
+    // between-study covariance is estimated. df, AIC and BIC keep mada's figures (pinned by the parity corpus);
+    // dfModel, AICmodel and BICmodel count the parameters the model has: 2p for "fixed", 2p + 3 otherwise.
+    var dfModel = method === "fixed" ? 2 * p : df;
     var sumJac = st.reduce(function (a, s) { return a + s.logJac; }, 0);
     var logLik = isFinite(ll) ? ll + sumJac : null; // mada adds the log-Jacobian of the logit transform
     var out = {
       method: method, correctionControl: opts.correctionControl || "all", correction: opts.correction == null ? 0.5 : +opts.correction,
       k: k, p: p, coef: coef, vcov: vcov, Psi: Psi, Sigma: Psi, logLik: logLik, df: df,
       AIC: logLik == null ? null : -2 * logLik + 2 * df, BIC: logLik == null ? null : -2 * logLik + Math.log(2 * k) * df,
+      dfModel: dfModel, AICmodel: logLik == null ? null : -2 * logLik + 2 * dfModel, BICmodel: logLik == null ? null : -2 * logLik + Math.log(2 * k) * dfModel,
       converged: converged, niter: niter, negeigen: negeigen, metaRegression: p > 1,
       coefTable: coef.map(function (b, i) {
         var se = Math.sqrt(vcov[i][i]), z = b / se, j = i % p;
@@ -342,6 +347,27 @@
       });
       var random = method !== "fixed" && Psi[0][0] > 0 && Psi[1][1] > 0;
       out.corRandom = random ? Psi[0][1] / Math.sqrt(Psi[0][0] * Psi[1][1]) : null;
+      // A between-study variance estimated as zero comes out of the optimiser as rounding noise (1e-10 .. 1e-19).
+      // This is common with few studies (about a third of simulated sets of 6 studies with no true heterogeneity),
+      // not only for identical studies. "Zero" = below one millionth of the mean within-study variance of that logit.
+      // The numbers are kept (mada computes the same ratio) and the fit is flagged so that pages can say what holds:
+      //   both zero: the SROC slope sqrt(Psi11/Psi22) is 0/0, so curve, HSROC beta and AUC are noise;
+      //   one zero (the other clearly above zero, > 1e-3 of its mean within-study variance): the line is practically
+      //     flat (sensitivity) or vertical (FPR); the AUC is the area under it and is stable, only beta has no
+      //     finite value. A second variance that is only just above the zero threshold is still noise -> "both".
+      var meanS = [0, 1].map(function (j) { var t = 0; st.forEach(function (q) { t += q.S[j][j]; }); return t / st.length; });
+      var relPsi = [Psi[0][0] / meanS[0], Psi[1][1] / meanS[1]];
+      out.srocUnidentified = random && (relPsi[0] < 1e-6 || relPsi[1] < 1e-6);
+      out.srocZeroVariance = !out.srocUnidentified ? null
+        : relPsi[0] < 1e-6 && relPsi[1] > 1e-3 ? "sensitivity" : relPsi[1] < 1e-6 && relPsi[0] > 1e-3 ? "fpr" : "both";
+      // Plain text for the pages ("" when nothing is flagged).
+      out.srocNote = !out.srocZeroVariance ? "" : out.srocZeroVariance === "both"
+        ? "Both between-study variances are estimated as zero (to rounding). This is common with few studies even when the studies differ, so it does not mean that the studies are identical. The slope of the SROC curve is the ratio of the two between-study standard deviations, here zero divided by zero: the curve, its shape β and the AUC are not identified from the data. The values shown come from rounding noise in the two estimates and can change with small changes in the data. Report the summary point only."
+        : "The between-study variance of logit " + (out.srocZeroVariance === "sensitivity" ? "sensitivity" : "false-positive rate")
+          + " is estimated as zero (to rounding). This is common with few studies and does not mean that the studies have the same "
+          + (out.srocZeroVariance === "sensitivity" ? "sensitivity" : "specificity") + ". The SROC curve is then practically a "
+          + (out.srocZeroVariance === "sensitivity" ? "flat line at the pooled sensitivity" : "vertical line at the pooled false-positive rate")
+          + ". The AUC shown is the area under that line and is not rounding noise, but the shape β has no finite value: the number shown only reflects how close to zero the estimate stopped. Do not read the curve as a threshold trade-off; report the summary point.";
       out.hsroc = random ? hsrocCoef(out) : null;
       if (random) { // Rutter–Gatsonis SROC (mada default): logit Se = Λ·exp(−β/2) + exp(−β)·logit FPR
         out.srocSlope = Math.exp(-out.hsroc.beta); out.srocIntercept = out.hsroc.Lambda * Math.exp(-out.hsroc.beta / 2);
