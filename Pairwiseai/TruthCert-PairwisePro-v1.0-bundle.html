@@ -19942,6 +19942,7 @@ function robustBayesianMA(e, t, n = {}) {
       name: "Null (no effect)",
       theta: 0,
       se: 0,
+      ll: nullLikelihood(e, t),
       bic: -2 * nullLikelihood(e, t),
       hasBias: !1,
       hasEffect: !1

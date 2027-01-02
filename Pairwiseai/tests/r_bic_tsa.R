@@ -91,7 +91,7 @@ for (nm in names(cases$bic)) {
              "FE (no bias)" = list(theta = unname(coef(fe)), se = fe$se, ll = as.numeric(logLik(fe))),
              "PET" = list(theta = unname(coef(pet)[1]), se = pet$se[1], ll = as.numeric(logLik(pet))),
              "PEESE" = list(theta = unname(coef(peese)[1]), se = peese$se[1], ll = as.numeric(logLik(peese))))
-  sel <- tryCatch(selmodel(re, type = "stepfun", steps = c(0.05, 0.10, 1), delta = c(1, 0.75, 0.6), alternative = "two.sided"), error = function(e) e)
+  sel <- tryCatch(selmodel(re, type = "stepfun", steps = c(0.05, 0.10, 1), delta = c(1, 0.75, 0.6), alternative = "two.sided", control = list(optimizer = "nlminb", rel.tol = 1e-12, x.tol = 1e-12, iter.max = 5000, eval.max = 5000)), error = function(e) e)
   if (!inherits(sel, "error")) mf[["Selection"]] <- list(theta = unname(coef(sel)[1]), se = sel$se[1], ll = as.numeric(logLik(sel)))
   else mf[["Selection"]] <- list(error = conditionMessage(sel))
   out$bic_metafor[[nm]] <- mf
@@ -111,21 +111,24 @@ for (nm in names(page$tsa)) {
       gsBound1(theta = 0, I = ext, a = rep(-20, length(ext)), probhi = diff(c(0, sfLDOF(0.025, ext)$spend)), tol = 1e-6, r = r)$b }) else qnorm(0.975)
   idx <- match(round(tm_all, 12), round(grid, 12)); idx[tm_all >= 1 - 1e-12] <- K
   gsb <- gs[idx]
-  spend <- sfLDOF(0.025, grid)$spend                      # cumulative one-sided spend at the grid looks
+  # exact-tail Lan-DeMets spend: gsDesign's sfLDOF computes 2 * (1 - pnorm(x)), which is exactly 0 once x > 8.3 (spend < 1e-16)
+  spend_exact <- function(t) ifelse(t >= 1, 0.025, 2 * pnorm(qnorm(1 - 0.025 / 2) / sqrt(pmin(t, 1)), lower.tail = FALSE))
+  spend <- spend_exact(grid)                              # cumulative one-sided spend at the grid looks
   first_exact <- qnorm(spend[1], lower.tail = FALSE)      # first look: exact normal quantile of its spend
+  # the same gsDesign bound routine on a fine Jennison-Turnbull grid (r = 72) and exact-tail spend
+  gs_fine <- tryCatch(gsBound1(theta = 0, I = ext, a = rep(-20, length(ext)), probhi = diff(c(0, spend_exact(ext))), tol = 1e-9, r = 72)$b[idx],
+                      error = function(e) rep(NA_real_, length(idx)))
   # exact calibration: crossing probability at each look under the page's own boundaries (fine integration grid)
   bpage <- page$tsa[[nm]]$upper[match(grid, round(tm_all, 12))]
-  cum <- NULL
-  if (length(grid) > 1) {
-    pr <- gsProbability(k = length(grid), theta = 0, n.I = grid, a = -bpage, b = bpage, r = max(r, 72))
-    cum <- cumsum(pr$upper$prob[, 1])
-  } else cum <- pnorm(bpage, lower.tail = FALSE)
-  rp <- NULL
+  cross <- function(b) if (length(grid) > 1) cumsum(gsProbability(k = length(grid), theta = 0, n.I = grid, a = -b, b = b, r = max(r, 72))$upper$prob[, 1]) else pnorm(b, lower.tail = FALSE)
+  cum <- cross(bpage)
+  rp <- NULL; cum_rp <- NULL
   if (requireNamespace("rpact", quietly = TRUE) && length(ext) > 1) {
     rp <- tryCatch(rpact::getDesignGroupSequential(typeOfDesign = "asOF", informationRates = ext, sided = 1, alpha = 0.025, tolerance = 1e-10)$criticalValues[idx],
                    error = function(e) { message("rpact failed for ", nm, ": ", conditionMessage(e)); NULL })
+    if (!is.null(rp)) { brp <- rp[match(grid, round(tm_all, 12))]; cum_rp <- if (all(is.finite(brp))) cross(brp) else NULL }
   }
-  out$tsa[[nm]] <- list(gs_source = gs_source, gsDesign = gsb, rpact = rp, first_exact = first_exact, grid = grid,
+  out$tsa[[nm]] <- list(gs_source = gs_source, gsDesign = gsb, gs_fine = gs_fine, rpact = rp, crossing_cum_rpact = cum_rp, first_exact = first_exact, grid = grid,
                         expected_cum_spend = spend, crossing_cum = cum, page_bound_on_grid = bpage)
 }
 write_json(out, args[3], digits = NA, auto_unbox = TRUE, null = "null")
