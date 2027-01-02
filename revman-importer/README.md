@@ -10,18 +10,20 @@ Live: https://mahmood726-cyber.github.io/allmeta/revman-importer/
 
 ## When to use
 
-- **Category:** Screening & Extraction
-- **Data shape:** standalone (no `ma-studies` bus integration).
-- **Purpose:** Cochrane .rm5 / .rm6 → bus.
+Open a local RevMan .rm5 or .rm6 file, inspect its comparisons, and select an outcome to send to another tool.
 
-## Cite as
+## Shared data
 
-Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX citations covering both the Ahmadmeta release and the relevant method paper(s).
+The page writes the selected outcome to the `ma-comparisons-v1` browser store using `MaComparisons.write`. It sends supported arm-level counts or means; generic inverse-variance and O-E/variance outcomes are not sent. The page reports skipped rows and other outcomes that were not sent.
 
-## Reproducibility
+## Checks
 
-- Receipts and JSON exports include `producedBy` (app version, git SHA, build timestamp) — see `shared/build-info.js`.
-- For apps with a parity-checked engine, `shared/specs/` contains the R-reference test vectors. Run `python -m pytest tests/` for the full suite.
-- Click **📝 Verify in R** to open a Shinylive R session with the current data pre-loaded for independent re-computation (where supported).
+Offline README and file-workflow regression checks, from the repository root:
+
+```sh
+node --test hub/shared/tests/unit/r3d-file-workflows.test.mjs
+```
+
+This command checks the documented bus integration against the page source; it does not exercise RevMan file parsing in a browser.
 
 <!-- ALM-AUTO-README-END -->
