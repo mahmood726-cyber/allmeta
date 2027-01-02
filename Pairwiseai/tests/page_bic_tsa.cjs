@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const P = require('./page_closure.cjs');
 const file = process.argv[3] === 'app' ? P.APP : P.BUNDLE;
-const page = P.loadFrom(file, ['robustBayesianMA', 'trialSequentialAnalysis'], ['robustBayesianMA', 'trialSequentialAnalysis']);
+const page = P.loadFrom(file, ['robustBayesianMA', 'trialSequentialAnalysis', 'sequentialMetaAnalysis'], ['robustBayesianMA', 'trialSequentialAnalysis', 'sequentialMetaAnalysis']);
 const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'bic_tsa_cases.json'), 'utf8'));
 const out = { bic: {}, tsa: {} };
 for (const [name, d] of Object.entries(cases.bic)) {
@@ -19,6 +19,11 @@ const pooled = (() => { const w = studies.map((x) => 1 / x.vi), W = w.reduce((a,
 for (const [name, delta] of [['ris_not_reached', null], ['early_looks', 0.4 * pooled], ['ris_passed', 2.5 * pooled]]) {
   const r = page.trialSequentialAnalysis(studies, 0.05, 0.2, delta);
   out.tsa[name] = { alpha: 0.05, delta: r.delta, RIS: r.RIS, timing: r.cumulative.map((x) => x.informationFraction), upper: r.cumulative.map((x) => x.upperBoundary), z: r.cumulative.map((x) => x.z), r: r.boundaryGridR, conclusion: r.conclusion };
+}
+// Sequential meta-analysis panel: same boundary, so it goes through the same comparison (timing = information fraction, capped at 1 by R side)
+for (const [name, c] of Object.entries(cases.seq || {})) {
+  const r = page.sequentialMetaAnalysis(c.yi, c.vi, null, { alpha: c.alpha, beta: c.beta, expectedEffect: c.expectedEffect });
+  out.tsa['seq_' + name] = { alpha: c.alpha, RIS: r.informationSize, timing: r.cumulative.map((x) => x.infoFraction), upper: r.cumulative.map((x) => x.upperBoundary), z: r.cumulative.map((x) => x.z), r: r.boundaryGridR, conclusion: r.conclusion.type };
 }
 fs.writeFileSync(process.argv[2], JSON.stringify(out, null, 1));
 console.log('wrote', process.argv[2]);

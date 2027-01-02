@@ -1,10 +1,13 @@
-name: Pairwise Pro BIC model averaging and TSA boundaries against R
+name: Pairwise Pro BIC model averaging, TSA and sequential-analysis boundaries against R
 
 on:
   pull_request:
     paths:
       - 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'
       - 'Pairwiseai/app.js'
+      - 'Pairwiseai/app.min.js'
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html'
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html'
       - 'Pairwiseai/tests/**'
       - 'shared/gsdesign.js'
       - '.github/workflows/pairwise-bic-tsa-r.yml'
@@ -38,7 +41,7 @@ jobs:
             any::rappdirs
       - name: Unit tests (fail before the fix, pass after)
         run: |
-          node --test Pairwiseai/tests/tsa_bic_fixes.test.cjs
+          node --test Pairwiseai/tests/tsa_bic_fixes.test.cjs Pairwiseai/tests/seq_and_variants.test.cjs
           python3 -m pip install --quiet pytest
           python3 -m pytest -q Pairwiseai/tests/test_robma_worker.py
       - name: Page results (bundle) on the synthetic cases

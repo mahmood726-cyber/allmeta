@@ -51,11 +51,10 @@ test('Pairwise Pro (served engine, expert_upgrade_additions.js): no "strong evid
   assert.equal(bad.length, 0, `${bad.length} of 8: ` + JSON.stringify(bad));
 });
 
-test('Pairwise Pro / TruthCert legacy worker (Pairwiseai/app.js): no "Strong evidence for effect" on heterogeneous null data', () => {
-  const line = read('Pairwiseai/app.js').split('\n').find((l) => l.includes('new Blob(["\\n        // Statistical functions needed by RoBMA'));
-  const src = JSON.parse(line.match(/new Blob\(\[("(?:[^"\\]|\\.)*")\]/)[1]), out = [];
-  const sb = { self: { postMessage: (x) => out.push(x) }, Math, console }; vm.createContext(sb); vm.runInContext(src, sb);
-  const bad = NULLHET.map((d, j) => { out.length = 0; sb.self.onmessage({ data: { yi: d.y, vi: d.se.map((x) => x * x) } }); const r = out.find((x) => x.type === 'result').data; return { seed: 2001 + j, pEffect: r.pEffect, bf10: r.bf10, text: r.interpretation }; }).filter((r) => r.pEffect > 0.95);
+test('Pairwise Pro / TruthCert main-thread engine (Pairwiseai/app.js robustBayesianMA, the "Run RoBMA" button): no "Strong evidence for effect" on heterogeneous null data', () => {
+  // the web worker that used to be a second copy of this engine no longer exists
+  const page = createRequire(import.meta.url)(path.join(ROOT, 'Pairwiseai/tests/page_closure.cjs')).loadFrom(path.join(ROOT, 'Pairwiseai/app.js'), ['robustBayesianMA'], ['robustBayesianMA']);
+  const bad = NULLHET.map((d, j) => { const r = page.robustBayesianMA(d.y, d.se.map((x) => x * x)); return { seed: 2001 + j, pEffect: r.pEffect, bf10: r.bf10, text: r.interpretation }; }).filter((r) => r.pEffect > 0.95 || /Strong evidence/.test(r.text));
   assert.equal(bad.length, 0, `${bad.length} of 8: ` + JSON.stringify(bad));
 });
 

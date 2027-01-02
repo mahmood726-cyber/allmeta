@@ -99,6 +99,7 @@ for (nm in names(cases$bic)) {
 
 # ---- trial sequential boundaries ----------------------------------------------------------------------------
 for (nm in names(page$tsa)) {
+  a1 <- page$tsa[[nm]]$alpha / 2   # one-sided level: half of the page's two-sided alpha
   tm_all <- pmin(page$tsa[[nm]]$timing, 1); r <- page$tsa[[nm]]$r; if (is.null(r)) r <- 18
   grid <- unique(round(tm_all, 12)); grid[grid >= 1 - 1e-12] <- 1; grid <- unique(grid)
   K <- length(grid); ext <- if (grid[K] < 1) c(grid, 1) else grid
@@ -106,13 +107,13 @@ for (nm in names(page$tsa)) {
   # "f() values at end points not of opposite sign" (nothing is spent there, so the design IS the fixed design). The bounds do not
   # depend on the sizing, so in that case the same package's own bound routine gsBound1() (what gsDesign() calls) is used.
   gs_source <- "gsDesign()"
-  gs <- if (length(ext) > 1) tryCatch(gsDesign(k = length(ext), test.type = 2, alpha = 0.025, beta = 0.1, timing = ext, sfu = sfLDOF, r = r)$upper$bound,
+  gs <- if (length(ext) > 1) tryCatch(gsDesign(k = length(ext), test.type = 2, alpha = a1, beta = 0.1, timing = ext, sfu = sfLDOF, r = r)$upper$bound,
     error = function(e) { gs_source <<- paste0("gsBound1() (gsDesign() stopped: ", conditionMessage(e), ")")
-      gsBound1(theta = 0, I = ext, a = rep(-20, length(ext)), probhi = diff(c(0, sfLDOF(0.025, ext)$spend)), tol = 1e-6, r = r)$b }) else qnorm(0.975)
+      gsBound1(theta = 0, I = ext, a = rep(-20, length(ext)), probhi = diff(c(0, sfLDOF(a1, ext)$spend)), tol = 1e-6, r = r)$b }) else qnorm(1 - a1)
   idx <- match(round(tm_all, 12), round(grid, 12)); idx[tm_all >= 1 - 1e-12] <- K
   gsb <- gs[idx]
   # exact-tail Lan-DeMets spend: gsDesign's sfLDOF computes 2 * (1 - pnorm(x)), which is exactly 0 once x > 8.3 (spend < 1e-16)
-  spend_exact <- function(t) ifelse(t >= 1, 0.025, 2 * pnorm(qnorm(1 - 0.025 / 2) / sqrt(pmin(t, 1)), lower.tail = FALSE))
+  spend_exact <- function(t) ifelse(t >= 1, a1, 2 * pnorm(qnorm(1 - a1 / 2) / sqrt(pmin(t, 1)), lower.tail = FALSE))
   spend <- spend_exact(grid)                              # cumulative one-sided spend at the grid looks
   first_exact <- qnorm(spend[1], lower.tail = FALSE)      # first look: exact normal quantile of its spend
   # the same gsDesign bound routine on a fine Jennison-Turnbull grid (r = 72) and exact-tail spend
@@ -124,7 +125,7 @@ for (nm in names(page$tsa)) {
   cum <- cross(bpage)
   rp <- NULL; cum_rp <- NULL
   if (requireNamespace("rpact", quietly = TRUE) && length(ext) > 1) {
-    rp <- tryCatch(rpact::getDesignGroupSequential(typeOfDesign = "asOF", informationRates = ext, sided = 1, alpha = 0.025, tolerance = 1e-10)$criticalValues[idx],
+    rp <- tryCatch(rpact::getDesignGroupSequential(typeOfDesign = "asOF", informationRates = ext, sided = 1, alpha = a1, tolerance = 1e-10)$criticalValues[idx],
                    error = function(e) { message("rpact failed for ", nm, ": ", conditionMessage(e)); NULL })
     if (!is.null(rp)) { brp <- rp[match(grid, round(tm_all, 12))]; cum_rp <- if (all(is.finite(brp))) cross(brp) else NULL }
   }

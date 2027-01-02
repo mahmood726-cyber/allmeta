@@ -21792,16 +21792,21 @@ function sequentialMetaAnalysis(yi, vi, names = null, options = {}) {
   let conclusionStudy = null;
   let conclusionType = null;
 
-  // O'Brien-Fleming boundaries
-  const obfBoundary = (info, maxInfo) => {
-    const infoFrac = info / maxInfo;
-    return qnorm(1 - alpha / 2) / Math.sqrt(infoFrac);
-  };
-
   // Calculate information size (required studies for 80% power)
   const avgVar = vi.reduce((a, b) => a + b, 0) / k;
   const requiredInfo = Math.pow(qnorm(1 - alpha / 2) + qnorm(1 - beta), 2) / (delta * delta);
   const informationSize = Math.ceil(requiredInfo * avgVar);
+
+  // Efficacy boundaries: calibrated Lan-DeMets O'Brien-Fleming alpha spending (the gsDesign engine, same as the trial
+  // sequential analysis panel), one look per study at its information fraction. z(1 - alpha/2) / sqrt(information fraction)
+  // is not calibrated: its chance of ever crossing is not alpha, and beyond fraction 1 it falls below the fixed-sample 1.96.
+  const fractions = [];
+  let runningInfo = 0;
+  for (let i = 0; i < k; i++) {
+    runningInfo += 1 / vi[i];
+    fractions.push(runningInfo / (informationSize / avgVar));
+  }
+  const upperBoundaries = tsaEfficacyBoundaries(fractions, alpha);
 
   for (let i = 0; i < k; i++) {
     const currentYi = yi.slice(0, i + 1);
@@ -21820,7 +21825,7 @@ function sequentialMetaAnalysis(yi, vi, names = null, options = {}) {
     const infoFraction = currentInfo / (informationSize / avgVar);
 
     // Monitoring boundaries
-    const upperBoundary = obfBoundary(infoFraction, 1);
+    const upperBoundary = upperBoundaries[i];
     const lowerBoundary = -upperBoundary;
     const futilityBoundary = delta * Math.sqrt(currentInfo) * 0.5; // Simplified
 
@@ -21861,6 +21866,7 @@ function sequentialMetaAnalysis(yi, vi, names = null, options = {}) {
     k,
     informationSize,
     informationFractionAchieved: cumulative[k - 1].infoFraction,
+    boundaryGridR: upperBoundaries.gridR,
     cumulative,
     conclusion: {
       reached: conclusionReached,

@@ -15,7 +15,8 @@ function blockEnd(src, open) {
 }
 function index(src) {
   const defs = new Map();
-  const re = /^(?:function\s+([A-Za-z_$][\w$]*)\s*\(|const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\(?\s*function|\{))/gm;
+  // a definition starts a line, or follows `;` / `}` (the minified variants hold many top-level functions on one line)
+  const re = /(?:^|(?<=[;}]))function\s+([A-Za-z_$][\w$]*)\s*\(|^const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\(?\s*function|\{)/gm;
   let m;
   while ((m = re.exec(src))) {
     const name = m[1] || m[2];
@@ -48,5 +49,6 @@ exports.embeddedEngine = (file) => {
   return src.slice(src.indexOf('\n', a) + 1, b).replace(/\n$/, '');
 };
 exports.loadFrom = (file, roots, exportNames) =>
-  new Function('updateRoBMAProgress', exports.embeddedEngine(file) + '\n' + closure(file, roots, { updateRoBMAProgress: 1 }) + '\nreturn {' + exportNames.join(',') + '};')(() => {});
+  // AlmTail is the shared upper-tail engine the pages load with <script src="../shared/upper-tail.js">
+  new Function('updateRoBMAProgress', 'AlmTail', exports.embeddedEngine(file) + '\n' + closure(file, roots, { updateRoBMAProgress: 1 }) + '\nreturn {' + exportNames.join(',') + '};')(() => {}, require('../../shared/upper-tail.js'));
 exports.load = (roots, exportNames) => exports.loadFrom(BUNDLE, roots, exportNames);
