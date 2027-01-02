@@ -251,6 +251,8 @@ const NO_FREE_TEXT = {
   'reverse-bayes/io.js': 'validated numbers and fixed text',
   'rve-meta/index.html': 'saves the text built by shared/rve-extras.js',
   'hub/shared/csv-upload.js': 'the fixed sample file',
+  'shared/editorial-report.js': 'the guard is in the script the report file carries (run in tests/editorial_report.test.cjs)',
+  'shared/editorial-report-page.js': 'the guard is in the script the report file carries (run in tests/editorial_report.test.cjs)',
 };
 // Pages that save the text built by their page-kit.js, or whose guard is in an open pull request.
 const VIA_KIT = /^(crossed-ma\/(index\.html|struct-panel\.js)|(dta-glmm|exact-rare-events|missing-outcome-ma|prediction-interval-ma|prediction-model-ma|rate-glmm)\/index\.html)$/;

@@ -114,7 +114,12 @@ S2, biomarker+, -0.70, 0.028</textarea>
         first = false;
         if (parts.length < 4) { errors.push("line " + (i + 1) + ": expected study, subgroup, yi, vi (" + parts.length + " field" + (parts.length === 1 ? "" : "s") + ")"); continue; }
         var okY = NUM.test(parts[2]), okV = NUM.test(parts[3]);
-        if (isFirst && isName(parts[2]) && isName(parts[3])) continue;   // header
+        if (isFirst && isName(parts[2]) && isName(parts[3])) {   // header
+          // The fourth column is read as a variance. A heading that names a standard error, SD or interval width says the numbers are not variances.
+          var h4 = parts[3].toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (/^(se|sei|sey|sete|stderr|stderror|standarderror|sd|stddev|standarddeviation|ciwidth|width|halfwidth|cihalfwidth)$/.test(h4)) errors.push("line " + (i + 1) + ": the fourth column is headed \"" + parts[3] + "\" but this page reads a variance (vi). Square a standard error (se x se) before pasting it here.");
+          continue;
+        }
         if (!parts[0] || !parts[1]) { errors.push("line " + (i + 1) + ": no " + (!parts[0] ? "study" : "subgroup") + " label"); continue; }
         if (!okY || !okV) { errors.push("line " + (i + 1) + ": " + (!okY ? "yi \"" + parts[2] + "\"" : "vi \"" + parts[3] + "\"") + " is not a number"); continue; }
         var yi = Number(parts[2]), vi = Number(parts[3]);

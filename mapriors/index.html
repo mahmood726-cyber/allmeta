@@ -73,7 +73,8 @@ table.dt input {
   width:100%; border:none; background:transparent; color: var(--text);
   font-family: var(--mono); font-size:0.82rem; padding:2px;
 }
-table.dt input:focus { outline:none; background: var(--accent-light); }
+table.dt input:focus { background: var(--accent-light); }
+table.dt input:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 table.dt input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: -2px; }
 .tbl-ctrl { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
 .section-title {
@@ -306,6 +307,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
 <script src="../shared/build-info.js"></script>
 </head>
 <body>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:relative;display:inline-block;margin:10px 0 0 12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <div class="sr-only" aria-live="polite" id="liveStatus"></div>
 <header role="banner">
@@ -4659,7 +4661,7 @@ updateSlider=function(){let val=Number(document.getElementById('wSlider').value)
 const quickExportRCode=exportRCode,quickExportReport=exportReport,quickRegulatoryReport=generateRegulatoryReport;
 function engineDownload(name,text,type){let url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 exportRCode=function(){if(!mapResult?.engine)return quickExportRCode();engineDownload('map_prior_rbest.R',MAPEngine.exportR(mapResult.settings,mapResult.w_vague,MAPEngine.summary(mapResult.mixture).mean),'text/plain');};
-exportReport=function(){if(!mapResult?.engine)return quickExportReport();const r=mapResult;let csv='distribution,mean,sd,lower,upper,moment_ess,morita,elir\n';for(const[name,m]of[['MAP',r.mixture],['Robust',r.robustMixture]]){let s=MAPEngine.summary(m),a=(1-r.confLevel)/2;csv+=[name,s.mean,s.sd,MAPEngine.qmix(m,a),MAPEngine.qmix(m,1-a),...['moment','morita','elir'].map(method=>MAPEngine.ess(m,method))].join(',')+'\n';}csv+='\nfamily,w,a,b,m,s\n';for(const m of[r.mixture,r.robustMixture])for(const c of m.comps)csv+=[m.family,c.w,c.a??'',c.b??'',c.m??'',c.s??''].join(',')+'\n';engineDownload('map_prior_results.csv',csv,'text/csv');};
+exportReport=function(){if(!mapResult?.engine)return quickExportReport();const r=mapResult;let csv='section,name,mean,sd,lower,upper,moment_ess,morita,elir,w,a,b,m,s\n';for(const[name,m]of[['MAP',r.mixture],['Robust',r.robustMixture]]){let s=MAPEngine.summary(m),a=(1-r.confLevel)/2;csv+=['summary',name,s.mean,s.sd,MAPEngine.qmix(m,a),MAPEngine.qmix(m,1-a),...['moment','morita','elir'].map(method=>MAPEngine.ess(m,method)),'','','','',''].join(',')+'\n';}for(const[name,m]of[['MAP',r.mixture],['Robust',r.robustMixture]])for(const c of m.comps)csv+=['component',name+' ('+m.family+')','','','','','','','',c.w,c.a??'',c.b??'',c.m??'',c.s??''].join(',')+'\n';engineDownload('map_prior_results.csv',csv,'text/csv');};
 generateRegulatoryReport=function(){if(!mapResult?.engine)return quickRegulatoryReport();const r=mapResult;let html='<!doctype html><meta charset="utf-8"><title>MAP prior model report</title><h1>MAP prior model report</h1>'+engineSummaryHTML()+engineESSHTML()+'<h2>Historical studies</h2><pre>'+escapeHtml(JSON.stringify(studies,null,2))+'</pre><h2>Mixture components</h2><pre>'+escapeHtml(JSON.stringify({MAP:r.mixture,robust:r.robustMixture},null,2))+'</pre><h2>Supplementary design tools (normal approximations)</h2>'+document.getElementById('comparisonContent').innerHTML+document.getElementById('sampleSizeContent').innerHTML+'<h2>R appendix: same data and priors</h2><pre>'+escapeHtml(MAPEngine.exportR(r.settings,r.w_vague,MAPEngine.summary(r.mixture).mean))+'</pre>';engineDownload('map_prior_report.html',html,'text/html');};
 const engineOriginalSync=sync;
 sync=function(){if(engineWorker){engineWorker.terminate();engineWorker=null;document.getElementById('runBtn').textContent='Derive MAP Prior';}engineOriginalSync();ocWorkerAbort=true;engineCache=null;mapResult=null;document.getElementById('results').style.display='none';};

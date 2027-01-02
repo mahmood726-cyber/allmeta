@@ -639,7 +639,7 @@
     // and takes the weight of the combined estimate. Found by the 31 Dec 2026 sweep (an Excel summary line under the data). A warning, not a refusal:
     // it names the row and says what to do; the analysis is unchanged.
     if (m.label !== undefined && type !== "network" && type !== "dose-response") {
-      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
+      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies(\s+(combined|together|pooled))?|total\s+(general|geral|global)|gesamt(ergebnis|summe)?|summe|somme|suma|totale|totaal|totalt|all\s+trials(\s+(combined|together|pooled))?|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
       var sumRows = [];
       rows.forEach(function (r, i) { var l = String(r[m.label] == null ? "" : r[m.label]).trim(); if (l && l.length <= 40 && SUMMARY.test(l)) sumRows.push(i + 1); });
       if (sumRows.length) add("warn", "SUMMARY_ROW", "Row" + (sumRows.length > 1 ? "s " : " ") + sumRows.join(", ") + " (\"" + String(rows[sumRows[0] - 1][m.label]).trim() + "\") looks like a total or pooled result, not a study. It is analysed as a study, so every study would be counted twice. Delete the row if it is a summary line.", sumRows);
@@ -736,6 +736,15 @@
       var badse = [];
       each(function (r, i) { if (m.se !== undefined) { if (!(g(r, "se") > 0)) badse.push(i + 1); } else if (m.vi !== undefined) { if (!(g(r, "vi") > 0)) badse.push(i + 1); } });
       if (badse.length) add("error", "SE_NOT_POSITIVE", "A standard error (or variance) of zero, negative or missing in row" + (badse.length > 1 ? "s " : " ") + badse.join(", ") + ".", badse);
+      // A variance under an SE heading cannot be told from a small SE by value. A variance is the square of the SE, so with typical effects (0.1 to 1)
+      // and SEs (0.1 to 0.5) reading it as an SE makes every study look very precise: the median |effect| / "SE" is far above what independent
+      // studies give. A notice only (the analysis is unchanged, nothing is refused): on 15 published datasets and 5 stored paper tables it never fired
+      // on a table as given, and fired on 4 of the 15 when their SE column was replaced by its square, so it is a partial check, not a test. Single-group
+      // results do reach it as given (6 of 7 published sets tried in metafor: log odds of an event, rates, means, reliabilities), so it is information, not a warning.
+      if (m.se !== undefined && !badse.length) {
+        var zs = []; each(function (r) { var e = g(r, "est"), se = g(r, "se"); if (isFinite(e) && se > 0) zs.push(Math.abs(e) / se); });
+        if (zs.length >= 5) { var zm = median(zs); if (zm > 6) add("info", "SE_MAY_BE_VARIANCE", "The typical effect is " + zm.toFixed(1) + " times its standard error (median over " + zs.length + " studies). That is common for single-group results (a prevalence, a rate, a mean, a reliability) but unusual when two groups are compared. If column '" + table.headers[m.se] + "' holds variances, not standard errors (SE = square root of the variance), the weights and the summary are wrong. Nothing was changed."); }
+      }
     }
     if (type === "effect-se" || type === "effect-ci") {
       var sc = sideCols(table, m), kinds = Object.create(null);

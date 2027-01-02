@@ -123,7 +123,7 @@
     window._almLastCorrMA = function () { return _last; };
 
     function parse(text) {
-      var rows = [], bad = [], first = true, NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+      var rows = [], bad = [], dropped = [], first = true, NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
       String(text || "").split(/\r?\n/).forEach(function (line, li) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
         var p = t.split(/\s*,\s*/), isFirst = first; first = false;
@@ -131,6 +131,7 @@
         // The heading row is read: this page takes label, r, n in that order, and the last two fields only.
         if (isFirst && !NUMX.test(p[p.length - 1]) && !NUMX.test(p[p.length - 2])) {
           if (/^(n|size|sample\s*size|total)$/i.test(p[p.length - 2].trim()) && /^(r|cor|corr|correlation|rho)$/i.test(p[p.length - 1].trim())) bad.push({ line: li + 1, text: t, reason: "the headings put n before r, but this page reads label, r, n in that order" });
+          else if (/^(z|zr|fisher'?s?[\s_.-]*z|z[\s_.-]*score|fisher)$/i.test(p[p.length - 2].trim())) bad.push({ line: li + 1, text: t, reason: "has a column headed \u201c" + p[p.length - 2].trim() + "\u201d: this page reads r (the correlation) and takes the Fisher transformation itself, so a Fisher z would be transformed twice. Give r." });
           return;
         }
         // A number before r that is not a year ("A, 0.25, 0.1, 100": a column inserted before n) moves r: the row is named, not read.
@@ -139,10 +140,13 @@
         if (!p[p.length - 1].trim() || !p[p.length - 2].trim()) return;
         var n = Number(p[p.length - 1]), r = Number(p[p.length - 2]);
         var label = p.slice(0, p.length - 2).join(", ") || ("Study " + (rows.length + 1));
-        if (!isFinite(r) || !isFinite(n) || r <= -1 || r >= 1 || n <= 3) return;
+        // A row that cannot be used is left out as before (the pinned replays pin the displayed text, so it is NOT shown); collected in rows.dropped for a later decision: 80 for 80%, 1 or -1, a cell with text, n of 3 or less.
+        if (!isFinite(r) || !isFinite(n)) { dropped.push({ line: li + 1, text: t, reason: "an r or an n that is not a plain number" }); return; }
+        if (r <= -1 || r >= 1) { dropped.push({ line: li + 1, text: t, reason: "r = " + r + ", outside -1 to 1 (a percentage is not a correlation: give 0.80 for 80%)" }); return; }
+        if (n <= 3) { dropped.push({ line: li + 1, text: t, reason: "n = " + n + "; the Fisher transformation needs n above 3" }); return; }
         rows.push({ label: label, r: r, n: n, z: Math.atanh(r), v: 1 / (n - 3) });
       });
-      rows.bad = bad;
+      rows.bad = bad; rows.dropped = dropped;
       return rows;
     }
 

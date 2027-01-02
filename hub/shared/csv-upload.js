@@ -279,8 +279,19 @@
 
     // Repeated raw headers reuse a descriptor; reject any repeated destination
     // before row assignment can silently overwrite an earlier cell.
-    var destinations = new Set();
+    var destinations = new Set(), seenNorm = Object.create(null);
     for (hi = 0; hi < rawHeaders.length; hi++) {
+      // "Std err" and " STD  ERR " are the same heading spelt twice: only the first is read and the second was dropped with no word. Said, not refused: the
+      // pages that own their duplicate-column message (mh-peto) refuse it themselves.
+      // "n" and "n (%)", "D+" and "D-" are different headings. The one named as unread is the one that fills no column of the page (an exact name wins over an
+      // earlier variant of it, so it is not always the second).
+      var nh = String(rawHeaders[hi]).toLowerCase().replace(/%/g, 'pct').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+      var prior = nh ? seenNorm[nh] : undefined;
+      if (prior !== undefined && prior !== rawHeaders[hi]) {
+        var priorRead = columns.indexOf(headerMap[prior]) >= 0, thisRead = columns.indexOf(headerMap[rawHeaders[hi]]) >= 0;
+        if (priorRead !== thisRead) warnings.push('Headings "' + prior + '" and "' + rawHeaders[hi] + '" are the same heading spelt differently. "' + (thisRead ? prior : rawHeaders[hi]) + '" is NOT read; check which one holds the numbers you mean.');
+        if (thisRead) seenNorm[nh] = rawHeaders[hi];
+      } else if (nh) seenNorm[nh] = rawHeaders[hi];
       var destination = headerMap[rawHeaders[hi]].name;
       if (destinations.has(destination)) {
         warnings.push('CSV rejected: duplicate or ambiguous header "' + rawHeaders[hi] +
@@ -352,7 +363,7 @@
     return { headers: rawHeaders, rows: rows, warnings: warnings };
   }
 
-  const _STYLE = `.alm-csv{display:grid;gap:.6rem;font:13px/1.4 system-ui,sans-serif}.alm-csv-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.alm-csv input[type=file]{font:inherit}.alm-csv textarea{min-height:6rem;width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;padding:.4rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-csv button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;font:inherit}.alm-csv details summary{cursor:pointer;font-weight:600}.alm-csv [data-section=warnings]{color:#b45309;font-size:12px}.alm-csv [data-section=warnings]:empty{display:none}.alm-csv table{border-collapse:collapse;font-size:12px;margin-top:.4rem}.alm-csv th,.alm-csv td{padding:.2rem .4rem;border:1px solid var(--border,#e2e8f0);text-align:left}@media (prefers-color-scheme:dark){.alm-csv textarea{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv [data-section=warnings]{color:#e0a85e}.alm-csv th,.alm-csv td{border-color:var(--border,#3a4048)}}`;
+  const _STYLE = `.alm-csv{display:grid;gap:.6rem;font:13px/1.4 system-ui,sans-serif}.alm-csv-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.alm-csv input[type=file]{font:inherit;min-height:24px}.alm-csv textarea{min-height:6rem;width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;padding:.4rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-csv button{min-height:24px;padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;font:inherit}.alm-csv details summary{cursor:pointer;font-weight:600}.alm-csv [data-section=warnings]{color:#b45309;font-size:12px}.alm-csv [data-section=warnings]:empty{display:none}.alm-csv table{border-collapse:collapse;font-size:12px;margin-top:.4rem}.alm-csv th,.alm-csv td{padding:.2rem .4rem;border:1px solid var(--border,#e2e8f0);text-align:left}@media (prefers-color-scheme:dark){.alm-csv textarea{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv [data-section=warnings]{color:#e0a85e}.alm-csv th,.alm-csv td{border-color:var(--border,#3a4048)}}`;
   let _stylesInjected = false;
   function _ensureStyle() {
     if (_stylesInjected) return;

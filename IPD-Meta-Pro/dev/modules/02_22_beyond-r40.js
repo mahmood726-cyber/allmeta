@@ -1970,265 +1970,200 @@ const BeyondR40 = {
 
 
 
-    // Gap Method B: Piecewise Poisson one-stage survival IPD-MA
+    // Gap Method B: Piecewise Poisson survival IPD-MA (piecewise-exponential model within each study, then random-effects pooling)
 
     // Reference: Crowther et al. (2012) BMC Medical Research Methodology
 
     piecewisePoissonIPDMA: function(ipdData, timeVar, eventVar, treatmentVar, studyVar, nIntervals = 8) {
-
         if (!ipdData || ipdData.length < 50) return { error: "Need survival IPD with at least 50 rows" };
-
         if (!timeVar || !eventVar || !treatmentVar || !studyVar) {
-
             return { error: "Need time, event, treatment, and study variable names" };
-
         }
-
         const asNum = function(v) {
-
             const n = Number(v);
-
             return Number.isFinite(n) ? n : null;
-
         };
-
         const asEvent = function(v) {
-
             const n = Number(v);
-
             if (Number.isFinite(n)) return n > 0 ? 1 : 0;
-
             if (typeof v === 'string') {
-
                 const s = v.trim().toLowerCase();
-
                 if (['1', 'yes', 'true', 'event', 'death'].includes(s)) return 1;
-
             }
-
             return 0;
-
         };
-
         const asTrt = function(v) {
-
             const n = Number(v);
-
             if (Number.isFinite(n)) return n > 0 ? 1 : 0;
-
             if (typeof v === 'string') {
-
                 const s = v.trim().toLowerCase();
-
                 if (['1', 'yes', 'true', 'treated', 'treatment', 'active'].includes(s)) return 1;
-
                 if (['0', 'no', 'false', 'control', 'placebo'].includes(s)) return 0;
-
             }
-
             return null;
-
         };
-
         const quantile = function(arr, q) {
-
             if (!arr.length) return null;
-
             const x = [...arr].sort((a, b) => a - b);
-
             const pos = Math.min(x.length - 1, Math.max(0, q * (x.length - 1)));
-
             const lo = Math.floor(pos);
-
             const hi = Math.ceil(pos);
-
             if (lo === hi) return x[lo];
-
             const w = pos - lo;
-
             return x[lo] * (1 - w) + x[hi] * w;
-
         };
-
-
 
         const cleaned = ipdData.map(function(r) {
-
             const t = asNum(r[timeVar]);
-
             const e = asEvent(r[eventVar]);
-
             const trt = asTrt(r[treatmentVar]);
-
             const sid = r[studyVar];
-
             if (t === null || t <= 0 || trt === null || sid === null || sid === undefined || sid === '') return null;
-
             return { time: t, event: e, trt: trt, study: sid };
-
         }).filter(Boolean);
-
         if (cleaned.length < 30) return { error: "Insufficient complete survival rows after filtering" };
 
-
-
         const tau = quantile(cleaned.map(r => r.time), 0.95);
-
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine survival horizon (tau)" };
-
         const m = Math.max(3, Math.min(20, Math.round(nIntervals)));
-
         const width = tau / m;
 
         const byStudy = {};
-
         cleaned.forEach(function(r) {
-
             if (!byStudy[r.study]) byStudy[r.study] = [];
-
             byStudy[r.study].push(r);
-
         });
 
+        // Within each study: piecewise-exponential (Poisson) model, log rate = interval effect + logHR * treatment,
+        // offset log person-time. The interval effects are profiled out, which leaves
+        //   l(b) = sum_j [ d1_j * b - (d0_j + d1_j) * log(pt0_j + exp(b) * pt1_j) ],
+        // the same estimate and standard error as R glm(events ~ treatment + factor(interval) + offset(log(pt)), poisson).
+        // (Before 2027-01 the intervals were summed away and the value was the crude ratio of the two overall rates with
+        // 0.5 added to both arms, whatever the number of intervals.)
         const studies = [];
-
+        const excluded = [];
         Object.keys(byStudy).forEach((sid) => {
-
             const rows = byStudy[sid];
-
-            const stats = {
-
-                0: { events: 0, pt: 0, n: 0 },
-
-                1: { events: 0, pt: 0, n: 0 }
-
-            };
-
+            const ev = [new Array(m).fill(0), new Array(m).fill(0)];
+            const pt = [new Array(m).fill(0), new Array(m).fill(0)];
+            const nArm = [0, 0];
             rows.forEach((r) => {
-
                 const trt = r.trt;
-
-                stats[trt].n += 1;
-
+                nArm[trt] += 1;
                 const tObs = Math.min(r.time, tau);
-
                 for (let j = 0; j < m; j++) {
-
                     const start = j * width;
-
-                    const end = (j + 1) * width;
-
+                    const end = j === m - 1 ? tau : (j + 1) * width;
                     const expTime = Math.max(0, Math.min(tObs, end) - start);
-
-                    if (expTime > 0) stats[trt].pt += expTime;
-
-                    if (r.event === 1 && r.time <= tau && r.time > start && r.time <= end) stats[trt].events += 1;
-
+                    if (expTime > 0) pt[trt][j] += expTime;
                 }
-
+                if (r.event === 1 && r.time <= tau) {
+                    const j = Math.min(m - 1, Math.max(0, Math.ceil(r.time / width) - 1));
+                    ev[trt][j] += 1;
+                }
             });
-
-            if (stats[1].n < 5 || stats[0].n < 5 || stats[1].pt <= 0 || stats[0].pt <= 0) return;
-
-            const e1 = stats[1].events + 0.5;
-
-            const e0 = stats[0].events + 0.5;
-
-            const yi = Math.log(e1 / stats[1].pt) - Math.log(e0 / stats[0].pt);
-
-            const vi = 1 / e1 + 1 / e0;
-
+            const sum = (a) => a.reduce((x, y) => x + y, 0);
+            const e1tot = sum(ev[1]), e0tot = sum(ev[0]), pt1tot = sum(pt[1]), pt0tot = sum(pt[0]);
+            if (nArm[1] < 5 || nArm[0] < 5 || pt1tot <= 0 || pt0tot <= 0) return;
+            if (e1tot + e0tot === 0) {
+                excluded.push({ study: sid, reason: "no events in either arm before the horizon" });
+                return;
+            }
+            let yi, vi, continuityCorrected = false;
+            // informative intervals: events, and person-time in both arms
+            const use = [];
+            for (let j = 0; j < m; j++) if (ev[0][j] + ev[1][j] > 0 && pt[0][j] > 0 && pt[1][j] > 0) use.push(j);
+            const d1 = use.reduce((a, j) => a + ev[1][j], 0), d0 = use.reduce((a, j) => a + ev[0][j], 0);
+            if (d1 > 0 && d0 > 0) {
+                let b = Math.log((d1 / use.reduce((a, j) => a + pt[1][j], 0)) / (d0 / use.reduce((a, j) => a + pt[0][j], 0)));
+                let info = 0, ok = false;
+                for (let it = 0; it < 100; it++) {
+                    let score = d1; info = 0;
+                    for (const j of use) {
+                        const dj = ev[0][j] + ev[1][j];
+                        const p = 1 / (1 + pt[0][j] / (Math.exp(b) * pt[1][j]));
+                        score -= dj * p;
+                        info += dj * p * (1 - p);
+                    }
+                    if (!(info > 0)) break;
+                    const step = Math.max(-2, Math.min(2, score / info));
+                    b += step;
+                    if (Math.abs(step) < 1e-12) { ok = true; break; }
+                }
+                if (ok) {
+                    info = 0;
+                    for (const j of use) {
+                        const p = 1 / (1 + pt[0][j] / (Math.exp(b) * pt[1][j]));
+                        info += (ev[0][j] + ev[1][j]) * p * (1 - p);
+                    }
+                    yi = b; vi = 1 / info;
+                }
+            }
+            if (!Number.isFinite(yi) || !Number.isFinite(vi) || !(vi > 0)) {
+                // one arm without events (the maximum-likelihood log hazard ratio is infinite), or no interval with
+                // both arms: ratio of the two overall rates with 0.5 added to both arms, flagged in the study row
+                const e1 = e1tot + 0.5, e0 = e0tot + 0.5;
+                yi = Math.log(e1 / pt1tot) - Math.log(e0 / pt0tot);
+                vi = 1 / e1 + 1 / e0;
+                continuityCorrected = true;
+            }
             if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi <= 0) return;
-
             studies.push({
-
                 study: sid,
-
                 yi: yi,
-
                 vi: vi,
-
                 hr: Math.exp(yi),
-
                 n: rows.length,
-
-                pt_treated: stats[1].pt,
-
-                pt_control: stats[0].pt,
-
-                events_treated: stats[1].events,
-
-                events_control: stats[0].events
-
+                pt_treated: pt1tot,
+                pt_control: pt0tot,
+                events_treated: e1tot,
+                events_control: e0tot,
+                continuityCorrected: continuityCorrected
             });
-
         });
 
         if (studies.length < 2) return { error: "Need at least 2 studies with analyzable treatment/control person-time" };
 
-
-
         const pooled = this._runRE(studies);
-
         const pooledHR = Math.exp(pooled.estimate);
+        const nCorrected = studies.filter(s => s.continuityCorrected).length;
 
         return {
-
-            method: "Piecewise Poisson One-Stage Survival IPD-MA (study-level pooled log rates)",
-
+            method: "Piecewise Poisson Survival IPD-MA (two-stage: piecewise-exponential model within each study, random-effects pooling)",
             nStudies: studies.length,
-
             nPatients: cleaned.length,
-
             intervals: m,
-
             tau: tau,
-
             pooled: {
-
                 logHR: pooled.estimate,
-
                 HR: pooledHR,
-
                 se: pooled.se,
-
                 ci: {
-
                     lower: Math.exp(pooled.estimate - getConfZ() * pooled.se),
-
                     upper: Math.exp(pooled.estimate + getConfZ() * pooled.se)
-
                 },
-
                 tau2: pooled.tau2,
-
                 I2: pooled.I2
-
             },
-
             studySummaries: studies.map(s => ({
-
                 study: s.study,
-
                 hr: s.hr,
-
+                logHR: s.yi,
+                se: Math.sqrt(s.vi),
                 eventsTreated: s.events_treated,
-
                 eventsControl: s.events_control,
-
                 personTimeTreated: s.pt_treated,
-
-                personTimeControl: s.pt_control
-
+                personTimeControl: s.pt_control,
+                continuityCorrected: s.continuityCorrected
             })),
-
+            excludedStudies: excluded,
+            notes: [
+                "Each study's log hazard ratio comes from a Poisson model with a separate baseline rate in each of the " + m + " intervals up to the horizon; the studies are then pooled with a random-effects model. It is a two-stage analysis, not a one-stage mixed model."
+            ].concat(nCorrected ? [nCorrected + " study(ies) had no events in one arm (or no interval with both arms): their value is the ratio of the overall rates with 0.5 added to both arms."] : [])
+             .concat(excluded.length ? [excluded.length + " study(ies) with no events in either arm were left out."] : []),
             reference: "Crowther MJ, Riley RD, Staessen JA, et al. (2012). Individual patient data meta-analysis using Poisson regression models. BMC Medical Research Methodology, 12, 34."
-
         };
-
     },
-
-
 
     // Gap Method C: RMST IPD meta-analysis from raw survival IPD
 

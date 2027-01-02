@@ -1,0 +1,349 @@
+{
+  "fixtures": [
+    {
+      "name": "review_three",
+      "targets": 3,
+      "maxError": 4.440892098500626e-16,
+      "pass": true
+    },
+    {
+      "name": "review_four",
+      "targets": 6,
+      "maxError": 1.1102230246251565e-15,
+      "pass": true
+    },
+    {
+      "name": "review_five",
+      "targets": 10,
+      "maxError": 1.1102230246251565e-15,
+      "pass": true
+    },
+    {
+      "name": "review_repeat_design",
+      "targets": 6,
+      "maxError": 7.771561172376096e-16,
+      "pass": true
+    },
+    {
+      "name": "review_shared_pair",
+      "targets": 3,
+      "maxError": 4.440892098500626e-16,
+      "pass": true
+    },
+    {
+      "name": "review_multiarm_star",
+      "targets": 28,
+      "maxError": 2.6645352591003757e-15,
+      "pass": true
+    },
+    {
+      "name": "review_tree",
+      "targets": 10,
+      "maxError": 2.6645352591003757e-15,
+      "pass": true
+    },
+    {
+      "name": "review_inconsistent_loop",
+      "targets": 3,
+      "maxError": 1.6653345369377348e-16,
+      "pass": true
+    },
+    {
+      "name": "review_re_multiarm",
+      "targets": 10,
+      "maxError": 2.6645352591003757e-15,
+      "pass": true
+    },
+    {
+      "name": "review_two",
+      "targets": 1,
+      "maxError": 6.661338147750939e-16,
+      "pass": true
+    }
+  ],
+  "numerics": [
+    {
+      "name": "scale=0.000001, outcomes=false, explicit=false",
+      "pass": true
+    },
+    {
+      "name": "scale=0.000001, outcomes=false, explicit=true",
+      "pass": true
+    },
+    {
+      "name": "scale=0.000001, outcomes=true, explicit=false",
+      "pass": true
+    },
+    {
+      "name": "scale=0.000001, outcomes=true, explicit=true",
+      "pass": true
+    },
+    {
+      "name": "scale=1000000, outcomes=false, explicit=false",
+      "pass": true
+    },
+    {
+      "name": "scale=1000000, outcomes=false, explicit=true",
+      "pass": true
+    },
+    {
+      "name": "scale=1000000, outcomes=true, explicit=false",
+      "pass": true
+    },
+    {
+      "name": "scale=1000000, outcomes=true, explicit=true",
+      "pass": true
+    },
+    {
+      "name": "correlation=1-0.0001",
+      "pass": true,
+      "estimateError": 7.929212841872868e-13,
+      "varianceError": 1.2609271266006417e-16
+    },
+    {
+      "name": "correlation=1-0.000001",
+      "pass": true,
+      "estimateError": 1.519617764955683e-11,
+      "varianceError": 4.164268078586317e-17
+    },
+    {
+      "name": "correlation=1-1e-8",
+      "pass": true,
+      "expectedRefusal": true,
+      "error": "Ill-conditioned covariance/information matrix: cannot certify numerical precision; check near-dependent contrasts and covariance precision. No ridge or rank truncation applied"
+    },
+    {
+      "name": "correlation=1-1e-10",
+      "pass": true,
+      "expectedRefusal": true,
+      "error": "Ill-conditioned covariance/information matrix: cannot certify numerical precision; check near-dependent contrasts and covariance precision. No ridge or rank truncation applied"
+    },
+    {
+      "name": "correlation=1-1e-12",
+      "pass": true,
+      "expectedRefusal": true,
+      "error": "Ill-conditioned covariance/information matrix: cannot certify numerical precision; check near-dependent contrasts and covariance precision. No ridge or rank truncation applied"
+    },
+    {
+      "name": "correlation=1-1e-14",
+      "pass": true,
+      "expectedRefusal": true,
+      "error": "Singular or ill-conditioned covariance/information matrix"
+    },
+    {
+      "name": "correlation=1-0",
+      "pass": true,
+      "expectedRefusal": true,
+      "error": "Singular or ill-conditioned covariance/information matrix"
+    },
+    {
+      "name": "mixed SE 1e-6 and 1e6, T=2",
+      "pass": true
+    },
+    {
+      "name": "prototype study IDs + deep freeze",
+      "pass": true
+    },
+    {
+      "name": "50 treatments, 200 studies, new multiarm network",
+      "pass": true,
+      "fitMs": 38.00380000000041,
+      "totalMs": 13314.5198,
+      "targets": 1225,
+      "rows": 502
+    }
+  ],
+  "sweep": {
+    "arm": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 1500,
+      "circulation": 0,
+      "otherErrors": {},
+      "networksWithCirculation": 0,
+      "maxDirectChange": 8.992806499463768e-15,
+      "pathChanges": 8,
+      "compared": 1500
+    },
+    "published": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 1500,
+      "circulation": 0,
+      "otherErrors": {},
+      "networksWithCirculation": 0,
+      "maxDirectChange": 7.66053886991358e-15,
+      "pathChanges": 5,
+      "compared": 1500
+    },
+    "re": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 1500,
+      "circulation": 0,
+      "otherErrors": {},
+      "networksWithCirculation": 0,
+      "maxDirectChange": 1.199040866595169e-14,
+      "pathChanges": 4,
+      "compared": 1500
+    },
+    "positive": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 784,
+      "circulation": 716,
+      "otherErrors": {},
+      "networksWithCirculation": 93,
+      "maxDirectChange": 8.881784197001252e-15,
+      "pathChanges": 2,
+      "compared": 784,
+      "example": {
+        "name": "positive_0",
+        "a": "A",
+        "b": "B"
+      }
+    },
+    "general": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 349,
+      "circulation": 1151,
+      "otherErrors": {},
+      "networksWithCirculation": 98,
+      "maxDirectChange": 1.2323475573339238e-14,
+      "pathChanges": 1,
+      "compared": 349,
+      "example": {
+        "name": "general_0",
+        "a": "A",
+        "b": "B"
+      }
+    },
+    "ties": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 1500,
+      "circulation": 0,
+      "otherErrors": {},
+      "networksWithCirculation": 0,
+      "maxDirectChange": 3.552713678800501e-15,
+      "pathChanges": 139,
+      "compared": 1500
+    },
+    "rounded": {
+      "networks": 100,
+      "targets": 1500,
+      "success": 1500,
+      "circulation": 0,
+      "otherErrors": {},
+      "networksWithCirculation": 0,
+      "maxDirectChange": 1.2434497875801753e-14,
+      "pathChanges": 4,
+      "compared": 1500
+    }
+  },
+  "netmeta": {
+    "targets": 217,
+    "maxError": 1.0076939283010233e-12,
+    "maxRatioError": 8.324896327849274e-12,
+    "oldDifferences": [
+      {
+        "fixture": "paper",
+        "a": "A",
+        "b": "B",
+        "canonical": 0.866666666666667,
+        "netsplit": 0.933333333333333
+      },
+      {
+        "fixture": "paper",
+        "a": "A",
+        "b": "C",
+        "canonical": 0.8666666666666667,
+        "netsplit": 0.933333333333333
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "A",
+        "b": "B",
+        "canonical": 0.46910755148741445,
+        "netsplit": 0.548158934886624
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "A",
+        "b": "C",
+        "canonical": 0.7173913043478257,
+        "netsplit": 0.744851258581236
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "B",
+        "b": "C",
+        "canonical": 0.9035087719298247,
+        "netsplit": 0.938888888888889
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "B",
+        "b": "D",
+        "canonical": 0.861174675819985,
+        "netsplit": 0.916704805491991
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "B",
+        "b": "E",
+        "canonical": 0.5625476735316555,
+        "netsplit": 0.596941959642188
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "C",
+        "b": "D",
+        "canonical": 0.5942028985507246,
+        "netsplit": 0.656114924993644
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "C",
+        "b": "E",
+        "canonical": 0.43478260869565205,
+        "netsplit": 0.489702517162471
+      },
+      {
+        "fixture": "multiarm34",
+        "a": "D",
+        "b": "E",
+        "canonical": 0.654462242562929,
+        "netsplit": 0.695143656242055
+      },
+      {
+        "fixture": "near_singular",
+        "a": "A",
+        "b": "B",
+        "canonical": 0.6666711110623751,
+        "netsplit": 0.666674444316891
+      },
+      {
+        "fixture": "near_singular",
+        "a": "A",
+        "b": "C",
+        "canonical": 0.666671111062375,
+        "netsplit": 0.666674444316891
+      }
+    ]
+  },
+  "gamma": {
+    "points": 4805,
+    "maxAbsolute": 2.4041879598257765e-13,
+    "maxRelative": 5.872749184801421e-13,
+    "worst": {
+      "df": 585,
+      "q": 1170,
+      "actual": 2.426225538467095e-41,
+      "expected": 2.42622553846567e-41
+    },
+    "df0": null
+  },
+  "seed": 260421994
+}

@@ -215,9 +215,11 @@
       "verylow": "⊕○○○ Very low",
       // GRADE certainty is a reviewer judgement, never a default: a row nobody has rated
       // (a loaded pooled result, a new outcome) is "Not assessed" until a level is chosen.
+      "rerate": "Re-rate certainty",
       "notassessed": "Not assessed"
     };
     const CERT_CLASS = {
+      "rerate": "grade-moderate",
       "high": "grade-high", "moderate": "grade-moderate",
       "low": "grade-low", "verylow": "grade-verylow", "notassessed": "grade-notassessed"
     };
@@ -281,7 +283,7 @@
 
     function emptyOutcome() {
       return { outcome:"", followup:"", assumed:"", corresponding:"", effectType:"RR", effect:"", ciLo:"", ciHi:"", participants:"", studies:"", certainty:"notassessed", comments:"",
-        grade: { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false } };
+        grade: { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false } };
     }
     // A saved or imported file may hold null, a number or a string where an outcome
     // belongs, or an outcome with no "grade" object. Keep only plain objects and fill
@@ -410,7 +412,7 @@
     function correspondingRisk(o) { return correspondingRiskDetail(o).text; }
     // GRADE 5-domain compute. Returns { level, label, rationale }.
     function gradeCompute(g) {
-      if (!g) return null;
+      if (!g || ["rob", "inc", "ind", "imp", "pub"].some(k => ![0, 1, 2].includes(g[k]))) return { level:"notassessed", label:"Not assessed", rationale:"Assess all five domains before applying certainty." };
       const startScore = g.design === "obs" ? 2 : 4; // RCT=high(4), Obs=low(2). NRSI per GRADE Handbook.
       const downgrades = (g.rob|0) + (g.inc|0) + (g.ind|0) + (g.imp|0) + (g.pub|0); // each 0/-1/-2 stored as positive penalty
       const totalDown = -downgrades;
@@ -457,8 +459,11 @@
           r[el.dataset.field] = el.value || "";
         });
         // Preserve wizard state (radios/checkboxes are not [data-field]).
-        if (state && state.outcomes && state.outcomes[i] && state.outcomes[i].grade) {
-          r.grade = state.outcomes[i].grade;
+        if (state && state.outcomes && state.outcomes[i]) {
+          const prior = state.outcomes[i];
+          if (prior.grade) r.grade = prior.grade;
+          if (prior.prevCertainty) r.prevCertainty = prior.prevCertainty;
+          if (prior.illustrative && stillExample(r)) r.illustrative = true;
         }
         out.push(r);
       });
@@ -504,6 +509,7 @@
         '<div class="grade-cert-row">',
         '  <label><span class="lbl">Certainty</span><select data-field="certainty" aria-label="Certainty">',
         '    <option value="notassessed"' + (!CERT_LABEL[o.certainty] || o.certainty==="notassessed"?' selected':'') + '>Not assessed</option>',
+        '    <option value="rerate"' + (o.certainty==="rerate"?' selected':'') + '>Re-rate certainty</option>',
         '    <option value="high"' + (o.certainty==="high"?' selected':'') + '>High</option>',
         '    <option value="moderate"' + (o.certainty==="moderate"?' selected':'') + '>Moderate</option>',
         '    <option value="low"' + (o.certainty==="low"?' selected':'') + '>Low</option>',
@@ -521,11 +527,11 @@
     }
 
     function renderWizardPanel(o, idx) {
-      const g = o.grade || { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+      const g = o.grade || { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
       // AV6-01: name= ties radios into a native browser radiogroup so DOM-level
       // mutual exclusion holds without relying on the JS handler.
       const radio = (name, val, current, label) => {
-        const checked = (current|0) === (val|0) ? " checked" : "";
+        const checked = String(current) === String(val) ? " checked" : "";
         const groupName = "grade-" + name + "-" + idx;
         return '<label><input type="radio" name="' + groupName + '" data-grade="' + name + '" data-idx="' + idx + '" value="' + val + '"' + checked + ' aria-label="' + label + '"> ' + label + '</label>';
       };
@@ -534,7 +540,7 @@
         const groupName = "grade-design-" + idx;
         return '<label><input type="radio" name="' + groupName + '" data-grade="design" data-idx="' + idx + '" value="' + val + '"' + checked + ' aria-label="' + label + '"> ' + label + '</label>';
       };
-      const upgradeEnabled = g.design === "obs" && (g.rob|0)+(g.inc|0)+(g.ind|0)+(g.imp|0)+(g.pub|0) === 0;
+      const upgradeEnabled = g.design === "obs" && ["rob", "inc", "ind", "imp", "pub"].every(k => g[k] === 0);
       const aux = g.aux || {};
       const auxField = (k, lab) => '<label style="display:inline-block;margin:0 0.6rem 0.3rem 0;">' + lab + ' <input type="text" inputmode="decimal" size="6" data-aux="' + k + '" data-idx="' + idx + '" value="' + escapeHtml(aux[k] == null ? "" : String(aux[k])) + '" aria-label="' + lab + ' (consistency check, optional)"></label>';
       const computed = gradeCompute(g);
@@ -551,6 +557,7 @@
         '  <fieldset>',
         '    <legend>Risk of bias</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("rob", "unrated", g.rob == null ? "unrated" : g.rob, "Not assessed"),
         '      ' + radio("rob", 0, g.rob, "Not serious"),
         '      ' + radio("rob", 1, g.rob, "Serious (−1)"),
         '      ' + radio("rob", 2, g.rob, "Very serious (−2)"),
@@ -559,6 +566,7 @@
         '  <fieldset>',
         '    <legend>Inconsistency</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("inc", "unrated", g.inc == null ? "unrated" : g.inc, "Not assessed"),
         '      ' + radio("inc", 0, g.inc, "Not serious"),
         '      ' + radio("inc", 1, g.inc, "Serious (−1)"),
         '      ' + radio("inc", 2, g.inc, "Very serious (−2)"),
@@ -567,6 +575,7 @@
         '  <fieldset>',
         '    <legend>Indirectness</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("ind", "unrated", g.ind == null ? "unrated" : g.ind, "Not assessed"),
         '      ' + radio("ind", 0, g.ind, "Not serious"),
         '      ' + radio("ind", 1, g.ind, "Serious (−1)"),
         '      ' + radio("ind", 2, g.ind, "Very serious (−2)"),
@@ -575,6 +584,7 @@
         '  <fieldset>',
         '    <legend>Imprecision</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("imp", "unrated", g.imp == null ? "unrated" : g.imp, "Not assessed"),
         '      ' + radio("imp", 0, g.imp, "Not serious"),
         '      ' + radio("imp", 1, g.imp, "Serious (−1)"),
         '      ' + radio("imp", 2, g.imp, "Very serious (−2)"),
@@ -583,6 +593,7 @@
         '  <fieldset>',
         '    <legend>Publication bias</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("pub", "unrated", g.pub == null ? "unrated" : g.pub, "Not assessed"),
         '      ' + radio("pub", 0, g.pub, "Undetected"),
         '      ' + radio("pub", 1, g.pub, "Strongly suspected (−1)"),
         '      ' + radio("pub", 2, g.pub, "Very strongly suspected (−2)"),
@@ -645,7 +656,7 @@
       const o = state.outcomes[idx];
       if (!o) return;
       const g = o.grade;
-      const upgradeEnabled = g.design === "obs" && (g.rob|0)+(g.inc|0)+(g.ind|0)+(g.imp|0)+(g.pub|0) === 0;
+      const upgradeEnabled = g.design === "obs" && ["rob", "inc", "ind", "imp", "pub"].every(k => g[k] === 0);
       const upRow = document.querySelector('#wizard-' + idx + ' .upgrade-row');
       if (upRow) {
         upRow.dataset.enabled = upgradeEnabled ? "true" : "false";
@@ -667,7 +678,7 @@
     function renderForm() {
       outcomesWrap.innerHTML = "";
       state.outcomes.forEach((o, i) => {
-        if (!o.grade) o.grade = { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+        if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
         outcomesWrap.appendChild(renderOutcomeRow(o, i));
       });
       // Attach per-row input listener
@@ -716,7 +727,7 @@
           const idx = parseInt(el.dataset.idx, 10);
           const o = state.outcomes[idx];
           if (!o) return;
-          if (!o.grade) o.grade = { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+          if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
           o.grade.aux = Object.assign({}, o.grade.aux || {});
           o.grade.aux[el.dataset.aux] = el.value;
           refreshConsistency(idx);
@@ -730,24 +741,13 @@
           const field = el.dataset.grade;
           const o = state.outcomes[idx];
           if (!o) return;
-          if (!o.grade) o.grade = { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+          if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
           if (el.type === "checkbox") {
             o.grade[field] = el.checked;
           } else if (field === "design") {
             o.grade.design = el.value;
           } else {
-            o.grade[field] = parseInt(el.value, 10) || 0;
-          }
-          // D1-P1-07: live-sync the wizard-computed certainty into the outcome
-          // and the visible <select aria-label="Input"> + SoF preview, so the wizard preview and
-          // exported table never disagree. "Apply to outcome" still commits
-          // the rationale text into Comments.
-          const c = gradeCompute(o.grade);
-          o.certainty = c.level;
-          const row = outcomesWrap.children[idx];
-          if (row) {
-            const certSel = row.querySelector('[data-field="certainty"]');
-            if (certSel) certSel.value = o.certainty;
+            o.grade[field] = el.value === "unrated" ? null : parseInt(el.value, 10);
           }
           refreshWizardPreview(idx);
           renderPreview();
@@ -760,6 +760,7 @@
           const o = state.outcomes[idx];
           if (!o) return;
           const c = gradeCompute(o.grade);
+          if (c.level === "notassessed") return;
           o.certainty = c.level;
           const existing = (o.comments || "").replace(/\s*\[GRADE wizard:[\s\S]*?\]\s*$/u, "").trim();
           o.comments = (existing ? existing + " " : "") + "[GRADE wizard: " + c.rationale + "]";
@@ -815,7 +816,7 @@
           '<td class="num">' + escapeHtml(o.corresponding) + '</td>',
           '<td class="num">' + effectString(o) + '</td>',
           '<td class="num">' + escapeHtml(o.participants) + nStudies + '</td>',
-          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span></td>',
+          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span>' + (o.certainty === "rerate" && o.prevCertainty ? '<br><small>Previous certainty: ' + escapeHtml(CERT_LABEL[o.prevCertainty] || o.prevCertainty) + '</small>' : '') + '</td>',
           '<td>' + escapeHtml(o.comments) + '</td>',
           '</tr>'
         ].join("");
@@ -829,6 +830,7 @@
 
       const html = [
         '<div class="sof-wrap">',
+        isIllustrative() ? '<p><strong>ILLUSTRATIVE - do not cite.</strong></p>' : '',
         h.title ? '<h3 class="sof-title">' + escapeHtml(h.title) + '</h3>' : '',
         subtitleBits.length ? '<p class="sof-subtitle">' + subtitleBits.join(" &middot; ") + '</p>' : '',
         '<table class="sof">',
@@ -866,15 +868,21 @@
 
     // The label stays while any example outcome is on screen (also on the first visit and after a reload), and goes once
     // the reader's own outcomes have replaced them.
+    // An example outcome stays labelled while its name or its effect and interval are still those of the example.
+    function stillExample(o) {
+      return EXAMPLE_STATE.outcomes.some(e => o.outcome === e.outcome || ["effect", "ciLo", "ciHi"].every(k => o[k] === e[k]));
+    }
+    function isIllustrative() {
+      return state.outcomes.some(o => (o.illustrative && stillExample(o)) || EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k])));
+    }
     function showExampleNote() {
-      const same = (o, e) => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k]);
-      document.getElementById("example-note").hidden = !state.outcomes.some(o => EXAMPLE_STATE.outcomes.some(e => same(o, e)));
+      document.getElementById("example-note").hidden = !isIllustrative();
     }
 
     function persist() {
       showExampleNote();
       try {
-        const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes });
+        const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes, illustrative: isIllustrative() });
         localStorage.setItem(LS_KEY, JSON.stringify(snapshot));
       } catch (e) {}
     }
@@ -934,7 +942,7 @@
       downloadBlob(blob, "sof-" + slugify(h.title, "table") + ".html");
     }
     function onDownloadJson() {
-      const snapshot = Object.assign({ _schema:"grade-sof-v1", _savedAt:new Date().toISOString() }, readHeader(), { outcomes: state.outcomes });
+      const snapshot = Object.assign({ _schema:"grade-sof-v1", _savedAt:new Date().toISOString() }, readHeader(), { outcomes: state.outcomes, illustrative: isIllustrative() });
       downloadBlob(new Blob([JSON.stringify(snapshot, null, 2)], {type:"application/json"}),
                    "sof-" + slugify(snapshot.title, "state") + ".json");
     }
@@ -1008,11 +1016,7 @@
       if (state.outcomes.length === 1 && !state.outcomes[0].outcome && !state.outcomes[0].effect) {
         state.outcomes = [];
       }
-      // Merge by outcome name: a loaded outcome whose name matches an existing row
-      // refreshes just the POOLED NUMBERS (effect, CI, type, studies, participants)
-      // and PRESERVES the user's GRADE assessment on that row (certainty, the
-      // 5-domain wizard state, comments, follow-up, baseline/corresponding risk).
-      // Re-pushing an updated pool should not wipe manual GRADE work. New names append.
+      // Refresh pooled numbers and absolute risk; the changed evidence needs certainty re-rating.
       for (const o of incoming) {
         const idx = o.outcome ? state.outcomes.findIndex(x => x.outcome === o.outcome) : -1;
         if (idx >= 0) {
@@ -1020,7 +1024,10 @@
           ex.effect = o.effect; ex.ciLo = o.ciLo; ex.ciHi = o.ciHi;
           if (o.effectType) ex.effectType = o.effectType;  // an unnamed measure keeps the user's choice
           ex.studies = o.studies;
-          if (o.participants) ex.participants = o.participants;
+          if (o.participants !== "") ex.participants = o.participants;
+          ex.corresponding = correspondingRisk(ex) || "";
+          if (ex.certainty !== "rerate") ex.prevCertainty = ex.certainty;
+          ex.certainty = "rerate";
         } else {
           state.outcomes.push(o);
         }
@@ -1053,6 +1060,7 @@
     }
     function onExample() {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
+      state.outcomes.forEach(o => { o.illustrative = true; });
       render();
     }
 
@@ -1123,6 +1131,7 @@
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = saved[k] || "";
     } else {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
+      state.outcomes.forEach(o => { o.illustrative = true; });
     }
 
     // Pure-compute hook for behavioural tests (deterministic GRADE

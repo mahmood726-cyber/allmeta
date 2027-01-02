@@ -11,7 +11,7 @@
  */
 
 // Invalidate cache-first scripts together when the synthesis contracts change.
-const CACHE_NAME = 'hta-pro-v1.0.8-approved-set';
+const CACHE_NAME = 'hta-pro-v1.0.10-rpackage-bench';
 const RUNTIME_CACHE = 'hta-pro-runtime-v1.0.0';
 
 // Core files to cache on install
@@ -31,6 +31,9 @@ const PRECACHE_URLS = [
   './src/engine/nmaThreshold.js',
   './src/engine/metaMethods.js',
   './src/engine/nma.js',
+  './src/engine/pooledModel.js',
+  './src/engine/niceReferenceCase.js',
+  './src/ui/pooledModelUI.js',
   './src/ui/app.js',
   './src/ui/advancedSynthesis.js',
   './src/ui/methodLabels.js',
