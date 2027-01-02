@@ -1,0 +1,4 @@
+NET k=26 n=10 seratio=0.1818
+NETIMPACT_SECONDS 374.5
+RESULT Senn2013 common values=1170 wrong1e-6=0 maxdiff=3.064e-14
+RESULT Senn2013 random values=1170 wrong1e-6=0 maxdiff=4.219e-15

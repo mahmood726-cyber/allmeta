@@ -9,6 +9,8 @@
 #alm-nmadisp #nd-contribtable thead th { position: sticky; top: 0; background: var(--panel, #fff); }
 #alm-nmadisp svg { max-width: 100%; height: auto; }
 @media (max-width: 640px) { #alm-nmadisp .nd-controls { grid-template-columns: 1fr; } }
+/* WebKit counts a select's long option text as page overflow at phone width; paint containment keeps it inside the select. */
+#alm-nmadisp .nd-controls select { contain: paint; }
 #alm-nmadisp p.hint { color: var(--muted, #555); font-size: 0.8rem; margin: 0.3rem 0 0.6rem; }
 /* nma/netheat-panel.js: decomposition tables */
 #alm-netheat table td, #alm-netheat table th { padding: 0.2rem 0.5rem; }
