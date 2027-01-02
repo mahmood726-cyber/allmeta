@@ -77,6 +77,17 @@ function loadExampleData(type) {
 
  APP.data = data;
 
+ // IPD-Fed: the example defines its outcome type; the post-load auto-mapper (ipd80AutoMapVariables) uses this
+ // declaration while this exact data is loaded instead of re-inferring the type from column names (which turned the
+ // depression examples, continuous hamd_change with a derived 0/1 "remission" column, into binary remission).
+ APP.declaredOutcome = { outcomeType: outcomeType, source: 'example_dataset:' + type, fingerprint: (typeof computeCurrentDataFingerprint === 'function') ? computeCurrentDataFingerprint() : null };
+
+ // IPD-Left2: columns of this example that are all computed from the same endpoint (one of them is the outcome, the
+ // others are derived from it); ipdOutcomeDerivedColumns keeps them out of covariate lists while this data is loaded.
+ var outcomeFamilies = { continuous: ['hamd_endpoint', 'hamd_change', 'remission', 'response_50pct'], network_antidepressants: ['hamd_endpoint', 'hamd_change', 'remission'] };
+
+ if (outcomeFamilies[type] && data[0]) APP.declaredOutcome.outcomeFamily = outcomeFamilies[type].filter(function(c) { return c in data[0]; });
+
  APP.variables = detectVariableTypes(data, Object.keys(data[0]));
 
  displayData();

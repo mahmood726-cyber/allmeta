@@ -2175,6 +2175,17 @@ function configureOCSliders() {
 // ============================================================
 let ocWorkerAbort = false;
 
+// The decision threshold is a probability: 0.975, not 97.5 or "97.5%". parseFloat read "45%" as 45, no draw can exceed it, and the run
+// reported 0% power with no message. An empty box keeps the 0.975 default; anything else must be a number strictly between 0 and 1.
+function ocThreshold() {
+  const raw = String(document.getElementById('ocThreshold').value).trim();
+  if (raw === '') return 0.975;
+  const v = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(raw) ? Number(raw) : NaN;
+  if (isFinite(v) && v > 0 && v < 1) return v;
+  document.getElementById('ocStatus').textContent = 'Decision threshold "' + raw + '" is not a probability. Enter a number between 0 and 1 (for example 0.975), not a percentage. Nothing was run.';
+  return null;
+}
+
 function runOCSimulation() {
   if (!mapResult) return;
   ocWorkerAbort = false;
@@ -2186,8 +2197,8 @@ function runOCSimulation() {
   const nTrt = isFinite(nTrtRaw) ? nTrtRaw : 50;
   const nSimRaw = parseInt(document.getElementById('ocNSim').value);
   const nSim = Math.min(5000, Math.max(100, isFinite(nSimRaw) ? nSimRaw : 1000));
-  const threshRaw = parseFloat(document.getElementById('ocThreshold').value);
-  const threshold = isFinite(threshRaw) ? threshRaw : 0.975;
+  const threshold = ocThreshold();
+  if (threshold === null) return;
 
   let trueCtrl, trueEffect;
   if (isBin) {
@@ -2482,8 +2493,8 @@ function runPowerCurve() {
   const nTrt = isFinite(nTrtR2) ? nTrtR2 : 50;
   const nSimR2 = parseInt(document.getElementById('ocNSim').value);
   const nSimPerPt = Math.min(2000, Math.max(200, isFinite(nSimR2) ? nSimR2 : 1000));
-  const threshR2 = parseFloat(document.getElementById('ocThreshold').value);
-  const threshold = isFinite(threshR2) ? threshR2 : 0.975;
+  const threshold = ocThreshold();
+  if (threshold === null) return;
 
   let trueCtrl;
   if (isBin) {

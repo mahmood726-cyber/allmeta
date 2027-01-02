@@ -58,7 +58,7 @@ const CollaborationSystem = {
 
  if (url) {
 
- h += '<p><b>Shareable Link:</b></p><input id="shareUrl" value="'+url+'" style="width:100%;padding:0.5rem" readonly>';
+ h += '<p><b>Shareable Link:</b></p><input id="shareUrl" value="'+url+'" style="width:100%;padding:0.5rem" readonly aria-label="Share Analysis">';
 
  h += '<button class="btn btn-primary" style="margin-top:0.5rem" onclick="navigator.clipboard.writeText(document.getElementById(\'shareUrl\').value);alert(\'Copied!\')">Copy</button>';
 
@@ -332,7 +332,7 @@ const CollaborationSystem = {
 
  h += '<p>'+i.full+'</p>';
 
- h += '<h4 style="margin-top:1.5rem">Draft Abstract</h4><textarea id="absText" style="width:100%;height:70px;padding:0.5rem" readonly>'+ab+'</textarea>';
+ h += '<h4 style="margin-top:1.5rem">Draft Abstract</h4><textarea id="absText" style="width:100%;height:70px;padding:0.5rem" readonly aria-label="Summary">'+ab+'</textarea>';
 
  h += '<button class="btn btn-secondary" style="margin-top:0.5rem" onclick="navigator.clipboard.writeText(document.getElementById(\'absText\').value)">Copy</button>';
 
@@ -488,7 +488,7 @@ const CollaborationSystem = {
 
  const petZ = petReg.intercept / petReg.seIntercept;
 
- const petP = 2 * (1 - this.normalCDF(Math.abs(petZ)));
+ const petP = 2 * AlmTail.pnormUpper(Math.abs(petZ));
 
  const usePeese = petP < 0.10;
 
@@ -546,7 +546,7 @@ const CollaborationSystem = {
 
  const zScores = effects.map((e, i) => e / ses[i]);
 
- const pValues = zScores.map(z => 1 - this.normalCDF(z));
+ const pValues = zScores.map(z => AlmTail.pnormUpper(z));
 
 
 
@@ -898,19 +898,19 @@ const CollaborationSystem = {
 
  html += '<div style="display:grid;gap:1rem">';
 
- html += '<div><label>Effect Measure:</label><select id="evalMeasure" style="width:100%;padding:0.5rem;margin-top:0.25rem">';
+ html += '<div><label>Effect Measure:</label><select id="evalMeasure" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Effect Measure:">';
 
  html += '<option value="rr">Risk Ratio / Hazard Ratio</option><option value="or">Odds Ratio</option><option value="smd">Standardized Mean Difference</option></select></div>';
 
- html += '<div><label>Effect Estimate:</label><input id="evalEffect" type="number" step="0.01" value="1.5" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<div><label>Effect Estimate:</label><input id="evalEffect" type="number" step="0.01" value="1.5" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Effect Estimate:"></div>';
 
  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">';
 
- html += '<div><label>CI Lower:</label><input id="evalLower" type="number" step="0.01" value="1.2" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<div><label>CI Lower:</label><input id="evalLower" type="number" step="0.01" value="1.2" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="CI Lower:"></div>';
 
- html += '<div><label>CI Upper:</label><input id="evalUpper" type="number" step="0.01" value="1.9" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div></div>';
+ html += '<div><label>CI Upper:</label><input id="evalUpper" type="number" step="0.01" value="1.9" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="CI Upper:"></div></div>';
 
- html += '<div id="evalPrevalence" style="display:none"><label>Outcome Prevalence (for OR):</label><input id="evalPrev" type="number" step="0.01" value="0.1" min="0" max="1" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<div id="evalPrevalence" style="display:none"><label>Outcome Prevalence (for OR):</label><input id="evalPrev" type="number" step="0.01" value="0.1" min="0" max="1" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Outcome Prevalence (for OR):"></div>';
 
  html += '<button class="btn btn-primary" onclick="EValueCalculator.calculate()">Calculate E-Value</button>';
 
@@ -1092,7 +1092,7 @@ const CollaborationSystem = {
 
  var z = diff / seDiff;
 
- var p = 2 * (1 - this.normalCDF(Math.abs(z)));
+ var p = 2 * AlmTail.pnormUpper(Math.abs(z));
 
  return { difference: diff, se: seDiff, z: z, p: p };
 
@@ -1144,7 +1144,7 @@ const CollaborationSystem = {
 
  html += '<p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1rem">Enter comma-separated p-values:</p>';
 
- html += '<input id="multPValues" type="text" placeholder="0.03, 0.15, 0.04, 0.008" style="width:100%;padding:0.5rem">';
+ html += '<input id="multPValues" type="text" placeholder="0.03, 0.15, 0.04, 0.008" style="width:100%;padding:0.5rem" aria-label="Enter P-Values from Subgroup Analyses">';
 
  html += '<button class="btn btn-primary" style="margin-top:1rem" onclick="MultiplicityAdjustment.calculate()">Calculate Adjusted P-Values</button>';
 
@@ -1414,7 +1414,7 @@ const CollaborationSystem = {
 
  html += '<label style="display:flex;align-items:center;cursor:pointer">';
 
- html += '<input type="checkbox" id="' + q.id + '" style="margin-right:0.75rem">';
+ html += '<input type="checkbox" id="' + q.id + '" style="margin-right:0.75rem" aria-label="html += q.q + &#x27;">';
 
  html += q.q + '</label></div>';
 
@@ -1590,7 +1590,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-top:1.5rem">';
 
- html += '<label><input type="checkbox" id="dontShowProtocol" style="margin-right:0.5rem">Don\'t show this reminder again</label>';
+ html += '<label><input type="checkbox" id="dontShowProtocol" style="margin-right:0.5rem" aria-label="Don\&#x27;t show this reminder again">Don\'t show this reminder again</label>';
 
  html += '</div>';
 
@@ -1660,7 +1660,7 @@ const CollaborationSystem = {
 
  html += '<div class="modal-body">';
 
- html += '<textarea style="width:100%;height:400px;font-family:monospace;font-size:0.85rem;padding:1rem" readonly>' + template + '</textarea>';
+ html += '<textarea style="width:100%;height:400px;font-family:monospace;font-size:0.85rem;padding:1rem" readonly aria-label="Protocol Template">' + template + '</textarea>';
 
  html += '<button class="btn btn-secondary" style="margin-top:1rem" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Copy Template</button>';
 
@@ -1722,7 +1722,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:1rem"><label><strong>Data Availability Type:</strong></label>';
 
- html += '<select id="dataAvailType" style="width:100%;padding:0.5rem;margin-top:0.25rem" onchange="DataAvailabilityGenerator.updateTemplate()">';
+ html += '<select id="dataAvailType" style="width:100%;padding:0.5rem;margin-top:0.25rem" onchange="DataAvailabilityGenerator.updateTemplate()" aria-label="Data Avail Type">';
 
  html += '<option value="fullOpen">Fully Open Access</option>';
 
@@ -1740,7 +1740,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:1rem"><label><strong>Statement:</strong></label>';
 
- html += '<textarea id="dataAvailStatement" style="width:100%;height:150px;padding:0.5rem;margin-top:0.25rem">' + this.templates.fullOpen + '</textarea></div>';
+ html += '<textarea id="dataAvailStatement" style="width:100%;height:150px;padding:0.5rem;margin-top:0.25rem" aria-label="Data Avail Statement">' + this.templates.fullOpen + '</textarea></div>';
 
 
 
@@ -1840,7 +1840,7 @@ const CollaborationSystem = {
 
  var z = adjusted / se;
 
- var p = 2 * (1 - this.normalCDF(Math.abs(z)));
+ var p = 2 * AlmTail.pnormUpper(Math.abs(z));
 
  return {
 
@@ -1882,7 +1882,7 @@ const CollaborationSystem = {
 
  var z = adj / se;
 
- var p = 2 * (1 - this.normalCDF(Math.abs(z)));
+ var p = 2 * AlmTail.pnormUpper(Math.abs(z));
 
  if (p >= 0.05) {
 
@@ -1964,11 +1964,11 @@ const CollaborationSystem = {
 
  html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem">';
 
- html += '<div><label>Effect estimate:</label><input id="missingEffect" type="number" step="0.01" value="0.5" style="width:100%;padding:0.5rem"></div>';
+ html += '<div><label>Effect estimate:</label><input id="missingEffect" type="number" step="0.01" value="0.5" style="width:100%;padding:0.5rem" aria-label="Effect estimate:"></div>';
 
- html += '<div><label>Standard error:</label><input id="missingSE" type="number" step="0.01" value="0.15" style="width:100%;padding:0.5rem"></div>';
+ html += '<div><label>Standard error:</label><input id="missingSE" type="number" step="0.01" value="0.15" style="width:100%;padding:0.5rem" aria-label="Standard error:"></div>';
 
- html += '<div><label>Delta (shift):</label><input id="missingDelta" type="number" step="0.05" value="-0.2" style="width:100%;padding:0.5rem"></div>';
+ html += '<div><label>Delta (shift):</label><input id="missingDelta" type="number" step="0.05" value="-0.2" style="width:100%;padding:0.5rem" aria-label="Delta (shift):"></div>';
 
  html += '</div>';
 
@@ -2124,9 +2124,9 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:1rem">';
 
- html += '<label><input type="radio" name="hasCOI" value="no" checked onchange="ConflictOfInterest.toggleDetails(false)"> No conflicts of interest to declare</label><br>';
+ html += '<label><input type="radio" name="hasCOI" value="no" checked onchange="ConflictOfInterest.toggleDetails(false)" aria-label="No conflicts of interest to declare"> No conflicts of interest to declare</label><br>';
 
- html += '<label><input type="radio" name="hasCOI" value="yes" onchange="ConflictOfInterest.toggleDetails(true)"> Potential conflicts to disclose</label>';
+ html += '<label><input type="radio" name="hasCOI" value="yes" onchange="ConflictOfInterest.toggleDetails(true)" aria-label="Potential conflicts to disclose"> Potential conflicts to disclose</label>';
 
  html += '</div>';
 
@@ -2138,13 +2138,13 @@ const CollaborationSystem = {
 
  this.categories.forEach(function(cat, i) {
 
- html += '<label style="display:block;margin:0.25rem 0"><input type="checkbox" id="coi' + i + '"> ' + cat + '</label>';
+ html += '<label style="display:block;margin:0.25rem 0"><input type="checkbox" id="coi' + i + '" aria-label="&#x27; + cat + &#x27;"> ' + cat + '</label>';
 
  });
 
  html += '<div style="margin-top:1rem"><label><strong>Details:</strong></label>';
 
- html += '<textarea id="coiText" style="width:100%;height:80px;padding:0.5rem;margin-top:0.25rem" placeholder="Describe specific conflicts..."></textarea></div>';
+ html += '<textarea id="coiText" style="width:100%;height:80px;padding:0.5rem;margin-top:0.25rem" placeholder="Describe specific conflicts..." aria-label="Check all that apply:"></textarea></div>';
 
  html += '</div>';
 
@@ -2208,7 +2208,7 @@ const CollaborationSystem = {
 
  html += '<h4>COI Statement</h4>';
 
- html += '<textarea style="width:100%;height:100px;padding:0.5rem;margin-top:0.5rem" readonly>' + statement + '</textarea>';
+ html += '<textarea style="width:100%;height:100px;padding:0.5rem;margin-top:0.5rem" readonly aria-label="COI Statement">' + statement + '</textarea>';
 
  html += '<button class="btn btn-secondary" style="margin-top:0.5rem" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Copy</button>';
 
@@ -2326,7 +2326,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:1.5rem"><label><strong>Comparison:</strong></label>';
 
- html += '<input id="cinemaComparison" type="text" placeholder="e.g., Treatment A vs Treatment B" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<input id="cinemaComparison" type="text" placeholder="e.g., Treatment A vs Treatment B" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Cinema Comparison"></div>';
 
 
 
@@ -2346,7 +2346,7 @@ const CollaborationSystem = {
 
  for (var i = 0; i < 3; i++) {
 
- html += '<td style="text-align:center"><input type="radio" name="' + key + '" value="' + i + '"' + (i === 0 ? ' checked' : '') + '></td>';
+ html += '<td style="text-align:center"><input type="radio" name="' + key + '" value="' + i + '"' + (i === 0 ? ' checked' : '') + ' aria-label="&#x27; + key + &#x27;"></td>';
 
  }
 
@@ -2512,7 +2512,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:1rem"><label><strong>Authors (comma-separated):</strong></label>';
 
- html += '<input id="creditAuthors" type="text" placeholder="Smith J, Jones A, Williams B" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<input id="creditAuthors" type="text" placeholder="Smith J, Jones A, Williams B" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Credit Authors"></div>';
 
 
 
@@ -2524,7 +2524,7 @@ const CollaborationSystem = {
 
  html += '<div style="margin-bottom:0.75rem"><label><strong>' + role + ':</strong></label>';
 
- html += '<input id="credit' + i + '" type="text" placeholder="Author initials (e.g., JS, AJ)" style="width:100%;padding:0.5rem;margin-top:0.25rem"></div>';
+ html += '<input id="credit' + i + '" type="text" placeholder="Author initials (e.g., JS, AJ)" style="width:100%;padding:0.5rem;margin-top:0.25rem" aria-label="Select roles for each contribution:"></div>';
 
  });
 
@@ -2684,9 +2684,13 @@ const ModalManager = {
 
  closeAll: function() {
 
+  // A static overlay of the page's own markup (data-persistent: #helpModal, which holds the Statistical
+  // Validation / Verify-in-R panel) is hidden, never removed: removing it made the panel unreachable until
+  // reload after any ModalManager dialog (Method Guide, results dialogs; review of PR #639).
   document.querySelectorAll('.modal-overlay').forEach(m => {
 
-   m.remove();
+   if (m.hasAttribute('data-persistent')) m.classList.remove('active');
+   else m.remove();
 
   });
 

@@ -213,3 +213,17 @@ test('HTA legacy aggregate APIs refuse under-resolved inputs and preserve ordina
   assert.ok(Math.abs(old-stable)<1e-9);
  }
 });
+
+// IPD-Meta-Pro/dev/modules is rebuilt from the shipped page (dev/tests/modules_match_shipped.test.cjs keeps them equal), so the page cases above
+// cover the modules too; the separate per-module cases pinned the old, out-of-date module layout and were removed. What remains to check is that
+// every dominant-weight fix marker of the page is also in the modules.
+test('IPD-Meta-Pro modules carry every dominant-weight fix marker the page carries', () => {
+  const manifestPath = 'IPD-Meta-Pro/dev/modules/manifest.json';
+  if (!existsSync(sourcePath(manifestPath))) return;   // sparse checkout without the modules
+  const order = JSON.parse(read(manifestPath)).order;
+  const modules = order.map((f) => read('IPD-Meta-Pro/dev/modules/' + f)).join('\n');
+  const page = read('IPD-Meta-Pro/ipd-meta-pro.html');
+  const ids = [...new Set([...page.matchAll(/dl-scale:([0-9a-f]+)/g)].map((m) => m[1]))];
+  assert.ok(ids.length >= 24, 'markers in the page: ' + ids.length);
+  for (const id of ids) assert.ok(modules.includes('dl-scale:' + id), 'module text lacks the marker ' + id);
+});

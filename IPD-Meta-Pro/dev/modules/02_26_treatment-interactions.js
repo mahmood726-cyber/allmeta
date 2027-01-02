@@ -29,7 +29,7 @@ var TreatmentInteraction = (function() {
     }
 
     function pFromZ(z) {
-        return 2 * (1 - ((typeof Stats !== 'undefined') ? Stats.normalCDF(Math.abs(z)) : 0.5));
+        return 2 * AlmTail.pnormUpper(Math.abs(z));
     }
 
     // DerSimonian-Laird random effects for array of {yi, vi}
@@ -60,7 +60,7 @@ var TreatmentInteraction = (function() {
         var est = w.reduce(function(a, wi, i) { return a + wi * studies[i].yi; }, 0) / sumW;
         var Q = w.reduce(function(a, wi, i) { return a + wi * Math.pow(studies[i].yi - est, 2); }, 0);
         var k = studies.length;
-        var C = /* dl-scale:76debf4689 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+        var C = /* dl-scale:55e1a48d93 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
         var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
         var wStar = studies.map(function(s) { return 1 / (s.vi + tau2); });
         var sumWStar = wStar.reduce(function(a, b) { return a + b; }, 0);
@@ -190,7 +190,7 @@ var TreatmentInteraction = (function() {
             Q_interaction = wSub.reduce(function(a, w, i) { return a + w * Math.pow(validSGs[i].estimate - pooledAll, 2); }, 0);
         }
         var df_interaction = Math.max(1, validSGs.length - 1);
-        var p_interaction = 1 - ((typeof Stats !== 'undefined') ? Stats.chiSquareCDF(Q_interaction, df_interaction) : 0);
+        var p_interaction = AlmTail.pchisqUpper(Q_interaction, df_interaction);
 
         return {
             method: 'Subgroup Treatment Effect Analysis',
@@ -277,7 +277,7 @@ var TreatmentInteraction = (function() {
                 ipdForGLMM,
                 'outcome', 'treatment', 'study_id',
                 ['cov_within', 'cov_interaction', 'cov_between'],
-                { maxIter: options.maxIter || 50 }
+                { maxIter: options.maxIter || 500 }
             );
 
             if (result && !result.error) {

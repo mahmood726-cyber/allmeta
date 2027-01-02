@@ -42,7 +42,7 @@ const BeyondR40 = {
 
         const df = k - 1;
 
-        const C = /* dl-scale:4094a3c3af */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const C = /* dl-scale:0a9993f741 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
@@ -391,7 +391,7 @@ const BeyondR40 = {
 
                 proportion: withinProp * 100,
 
-                pValue: 1 - jStat.chisquare.cdf(withinQ, withinDF),
+                pValue: AlmTail.pchisqUpper(withinQ, withinDF),
 
                 byGroup: withinResults
 
@@ -405,7 +405,7 @@ const BeyondR40 = {
 
                 proportion: betweenProp * 100,
 
-                pValue: 1 - jStat.chisquare.cdf(betweenQ, betweenDF)
+                pValue: AlmTail.pchisqUpper(betweenQ, betweenDF)
 
             },
 
@@ -521,7 +521,7 @@ const BeyondR40 = {
 
         // Comparison with additive (random effects) model
 
-        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:94ed040f3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
+        const tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:43a4e7ce3a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 
@@ -573,35 +573,27 @@ const BeyondR40 = {
 
     // Reference: Jackson & Turner (2017) Research Synthesis Methods
 
-    heterogeneityPower: function(effectSize, se, tau2, k, alpha = 0.05) {
+    // se: random-effects SE of the pooled effect (tau2 already in it); seNoHet: its SE with tau2 = 0.
 
-        // Power for detecting effect accounting for heterogeneity
-
-        const totalVar = se * se + tau2 / k;
-
-        const z = effectSize / Math.sqrt(totalVar);
+    heterogeneityPower: function(effectSize, se, tau2, k, alpha = 0.05, seNoHet = se) {
 
         const zCrit = jStat.normal.inv(1 - alpha / 2, 0, 1);
 
+        const powerAt = s => AlmTail.pnormUpper(zCrit - Math.abs(effectSize) / s) + AlmTail.pnormUpper(zCrit + Math.abs(effectSize) / s);
 
+        const power = powerAt(se);
 
-        // Power using non-central normal approximation
-
-        const power = 1 - jStat.normal.cdf(zCrit - z, 0, 1) + jStat.normal.cdf(-zCrit - z, 0, 1);
-
-
-
-        // Power if no heterogeneity
-
-        const powerNoHet = 1 - jStat.normal.cdf(zCrit - effectSize / se, 0, 1);
+        const powerNoHet = powerAt(seNoHet);
 
 
 
-        // Studies needed for 80% power
+        // Studies like these needed: the SE shrinks with the square root of their number
 
-        const studiesFor80 = this._studiesForPower(effectSize, se, tau2, 0.80, alpha);
+        const need = p => effectSize === 0 ? 'not reachable' : Math.ceil(k * Math.pow((zCrit + jStat.normal.inv(p, 0, 1)) * se / effectSize, 2));
 
-        const studiesFor90 = this._studiesForPower(effectSize, se, tau2, 0.90, alpha);
+        const studiesFor80 = need(0.80);
+
+        const studiesFor90 = need(0.90);
 
 
 
@@ -623,11 +615,7 @@ const BeyondR40 = {
 
             heterogeneityImpact: {
 
-                tau2: tau2,
-
-                I2: tau2 / (tau2 + se * se) * 100,
-
-                effectiveN: k / (1 + tau2 / (se * se))
+                tau2: tau2
 
             },
 
@@ -1910,7 +1898,7 @@ const BeyondR40 = {
         const meanAICLinear = diagnostics.reduce((s, d) => s + d.aicLinear, 0) / diagnostics.length;
         const aicGain = meanAICLinear - meanAICSpline;
         const zCurv = pooledSplineCurv.estimate / Math.max(1e-12, pooledSplineCurv.se);
-        const pCurv = 2 * (1 - jStat.normal.cdf(Math.abs(zCurv), 0, 1));
+        const pCurv = 2 * AlmTail.pnormUpper(Math.abs(zCurv));
 
         return {
             method: "Penalized Spline One-Stage Interaction IPD-MA",
@@ -2666,7 +2654,7 @@ const BeyondR40 = {
 
         const zT = tate / Math.max(seT, 1e-8);
 
-        const pT = 2 * (1 - jStat.normal.cdf(Math.abs(zT), 0, 1));
+        const pT = 2 * AlmTail.pnormUpper(Math.abs(zT));
 
 
 
@@ -3117,7 +3105,7 @@ const BeyondR40 = {
                     interaction.estimate - getConfZ() * interaction.se,
                     interaction.estimate + getConfZ() * interaction.se
                 ],
-                pValue: 2 * (1 - jStat.normal.cdf(Math.abs(interaction.estimate / Math.max(1e-12, interaction.se)), 0, 1)),
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(interaction.estimate / Math.max(1e-12, interaction.se))),
                 betweenImputationVar: interaction.betweenVar
             } : null,
             uncertaintyDiagnostics: {
@@ -3383,7 +3371,7 @@ const BeyondR40 = {
             const ciLow = adjusted - z * baseSE;
             const ciHigh = adjusted + z * baseSE;
             const zScore = adjusted / Math.max(1e-12, baseSE);
-            const p = 2 * (1 - jStat.normal.cdf(Math.abs(zScore), 0, 1));
+            const p = 2 * AlmTail.pnormUpper(Math.abs(zScore));
             return {
                 delta: delta,
                 adjustedTATE: adjusted,
@@ -3583,6 +3571,10 @@ const BeyondR40 = {
 
     threeParamSelectionModel: function(studies, steps = [0.025, 0.05]) {
 
+        // The code below is not a selection-model likelihood (metafor selmodel gives other numbers).
+
+        return { error: 'Not computed. This page does not yet fit the selection model. In R, use metafor: selmodel(fit, type="stepfun", steps=0.025).' };
+
         const k = studies.length;
 
         if (k < 5) return { error: "Need at least 5 studies for selection model" };
@@ -3609,7 +3601,7 @@ const BeyondR40 = {
 
             const z = s.yi / Math.sqrt(s.vi);
 
-            return 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+            return 2 * AlmTail.pnormUpper(Math.abs(z));
 
         });
 
@@ -3763,7 +3755,7 @@ const BeyondR40 = {
 
         const reBIC = -2 * reLL + 2 * Math.log(k);
 
-        const selBIC = -2 * selLL + 3 * Math.log(k);
+        const selBIC = selResult.error ? Infinity : -2 * selLL + 3 * Math.log(k);
 
 
 
@@ -3809,7 +3801,9 @@ const BeyondR40 = {
 
                 estimate: avgEst,
 
-                posteriorProbabilities: posteriorProbs
+                posteriorProbabilities: posteriorProbs,
+
+                note: selResult.error ? 'The selection model was not fitted, so it has no weight.' : undefined
 
             },
 
@@ -4094,7 +4088,7 @@ const BeyondR40 = {
 
             study: s.study,
 
-            pValue: 2 * (1 - jStat.normal.cdf(Math.abs(s.yi / Math.sqrt(s.vi)), 0, 1)),
+            pValue: 2 * AlmTail.pnormUpper(Math.abs(s.yi / Math.sqrt(s.vi))),
 
             significant: Math.abs(s.yi / Math.sqrt(s.vi)) > getConfZ()
 
@@ -4673,6 +4667,13 @@ const BeyondR40 = {
 
 
         if (!ipdStudies || !adStudies) return { error: "Need both IPD and AD studies" };
+        // each trial once: a trial in both lists (or listed twice) would be counted as independent evidence
+        const overlap = ipdPublishedOverlap(ipdStudies.map(s => s.study), adStudies.map(s => ({ study: s.study })));
+        const badVar = [...ipdStudies, ...adStudies].filter(s => !(Number.isFinite(Number(s.vi)) && Number(s.vi) > 0)).map(s => String(s.study).trim());
+        if (badVar.length) overlap.problems.push('no usable standard error for ' + badVar.join(', ') + ' (it must be a positive number)');
+        if (overlap.problems.length) return { error: 'Not computed: ' + overlap.problems.join('; ') + '.' };
+        // metafor rma pools k = 1 (the trial itself, tau2 0, I2 0); only an empty set has nothing to pool
+        if (ipdStudies.length + adStudies.length < 1) return { error: 'Not computed: no studies to combine.' };
 
 
 
@@ -4691,8 +4692,8 @@ const BeyondR40 = {
         // Combined analysis
 
         const tau2 = this._estimateTau2REML(allStudies);
-
-        const combinedResult = this._runRE(allStudies);
+        // _runRE returns estimate 0, se 0 for one study (pre-existing, shared by ~20 methods); one study is its own estimate
+        const combinedResult = k === 1 ? { estimate: Number(allStudies[0].yi), se: Math.sqrt(Number(allStudies[0].vi)), tau2: 0, I2: 0 } : this._runRE(allStudies);
 
 
 
@@ -5096,7 +5097,7 @@ const BeyondR40 = {
 
         // DL tau2
 
-        const C = /* dl-scale:99a51e0c62 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const C = /* dl-scale:41bdd428fd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
         const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
@@ -5138,7 +5139,7 @@ const BeyondR40 = {
 
             heterogeneity: {
 
-                Q: Q, df: df, pValue: 1 - jStat.chisquare.cdf(Q, df),
+                Q: Q, df: df, pValue: AlmTail.pchisqUpper(Q, df),
 
                 tau2: tau2,
 
@@ -5593,11 +5594,11 @@ const BeyondR40 = {
 
                     if (typeof Stats === 'object' && Stats && typeof Stats.chiSquareCDF === 'function') {
 
-                        fisherP = 1 - Stats.chiSquareCDF(fisherChiSq, fisherDf);
+                        fisherP = AlmTail.pchisqUpper(fisherChiSq, fisherDf);
 
                     } else if (typeof jStat !== 'undefined' && jStat && jStat.chisquare && typeof jStat.chisquare.cdf === 'function') {
 
-                        fisherP = 1 - jStat.chisquare.cdf(fisherChiSq, fisherDf);
+                        fisherP = AlmTail.pchisqUpper(fisherChiSq, fisherDf);
 
                     }
 
@@ -5984,7 +5985,7 @@ const BeyondR40 = {
 
                     const z = diff / seDiff;
 
-                    const p = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+                    const p = 2 * AlmTail.pnormUpper(Math.abs(z));
 
 
 
@@ -6052,7 +6053,7 @@ const BeyondR40 = {
 
         const qInconsistency = comparisons.reduce((s, c) => s + c.zStatistic * c.zStatistic, 0);
 
-        const globalP = 1 - jStat.chisquare.cdf(qInconsistency, comparisons.length);
+        const globalP = AlmTail.pchisqUpper(qInconsistency, comparisons.length);
 
 
 
@@ -6277,7 +6278,7 @@ const BeyondR40 = {
 
         // Current detectable effect
 
-        const currentPower = 1 - jStat.normal.cdf(zAlpha - Math.abs(effect.estimate) / effect.se, 0, 1);
+        const currentPower = AlmTail.pnormUpper(zAlpha - Math.abs(effect.estimate) / effect.se);
 
 
 
@@ -6352,6 +6353,14 @@ const BeyondR40 = {
     automatedGRADE: function(results, studyCharacteristics = {}) {
 
         if (!results) return { error: "Need analysis results" };
+
+        // Risk of bias and indirectness are the reviewer's judgements; never fill in "Low" for them.
+
+        if (studyCharacteristics.highRiskOfBias === undefined || studyCharacteristics.indirectness === undefined) {
+
+            return { error: 'Not rated. GRADE needs your own ratings of risk of bias and indirectness, and the page does not have them here. Use the GRADE panel.' };
+
+        }
 
 
 
@@ -6627,7 +6636,7 @@ const BeyondR40 = {
     fragilityIndex: function(studies, threshold = 0.05) {
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
         const pooled = this._runRE(studies);
-        const pValue = 2 * (1 - jStat.normal.cdf(Math.abs(pooled.estimate / pooled.se), 0, 1));
+        const pValue = 2 * AlmTail.pnormUpper(Math.abs(pooled.estimate / pooled.se));
         return this._effectShiftSearch(studies, threshold, pooled, pValue);
     },
 
@@ -6643,7 +6652,7 @@ const BeyondR40 = {
                 const test = JSON.parse(JSON.stringify(modified));
                 test[i].yi += shift;
                 const r = this._runRE(test);
-                const testP = 2 * (1 - jStat.normal.cdf(Math.abs(r.estimate / r.se), 0, 1));
+                const testP = 2 * AlmTail.pnormUpper(Math.abs(r.estimate / r.se));
                 if (significant ? testP > bestP : testP < bestP) { bestP = testP; best = i; }
             });
             if (best < 0) break;
@@ -6683,6 +6692,8 @@ const BeyondR40 = {
 
     trialSequentialAnalysis: function(studies, targetEffect, alpha = 0.05, power = 0.80, heterogeneityCorrection = true) {
 
+        if (!(Math.abs(targetEffect) > 0)) return { error: 'Not computed. This needs the effect size the trials should be able to find, and the page does not ask for it.' };
+
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
 
 
@@ -6715,7 +6726,7 @@ const BeyondR40 = {
 
             const z = cumResult.estimate / cumResult.se;
 
-            const p = 2 * (1 - jStat.normal.cdf(Math.abs(z), 0, 1));
+            const p = 2 * AlmTail.pnormUpper(Math.abs(z));
 
 
 
@@ -6813,7 +6824,7 @@ const BeyondR40 = {
 
             // Conditional power < 20% futility
 
-            const conditionalPower = 1 - jStat.normal.cdf(zAlpha - c.z * Math.sqrt(RIS / c.information - 1), 0, 1);
+            const conditionalPower = AlmTail.pnormUpper(zAlpha - c.z * Math.sqrt(RIS / c.information - 1));
 
             return {
 
@@ -6911,7 +6922,11 @@ const BeyondR40 = {
 
         const feResult = this._runFE(studies);
 
-        const reResult = this._runRE(studies);
+        // BIC needs the maximum likelihood fit, with tau2 estimated again when the mean is held at 0.
+
+        const reResult = this._mlFit(studies, null);
+
+        const reNull = this._mlFit(studies, 0);
 
 
 
@@ -6923,8 +6938,9 @@ const BeyondR40 = {
 
         const reLL = this._logLikelihood(studies, reResult.estimate, reResult.tau2);
 
-        const nullLL = this._logLikelihood(studies, 0, 0); // No effect with heterogeneity: mean 0, tau2 by maximum likelihood. H0_RE used the tau2 = 0 likelihood, so heterogeneous studies centred on zero could only be explained by an effect.
-        const nullRE = (() => { const self = this, g = (t) => self._logLikelihood(studies, 0, t); let hi = 0, lo = Infinity; studies.forEach((st) => { const v = st.vi ?? (st.se ?? st.sei) ** 2; hi = Math.max(hi, st.yi * st.yi, v); lo = Math.min(lo, v); }); let t = 0; if (hi > 0 && Number.isFinite(lo) && lo > 0) { const a0 = Math.log(lo * 1e-6), b0 = Math.log(4 * hi), n = 200; let bu = a0, bf = -Infinity; for (let j = 0; j <= n; j++) { const u = a0 + (b0 - a0) * j / n, q = g(Math.exp(u)); if (q > bf) { bf = q; bu = u; } } let a = bu - (b0 - a0) / n, b = bu + (b0 - a0) / n; for (let it = 0; it < 80; it++) { const c = a + (b - a) / 3, d = b - (b - a) / 3; if (g(Math.exp(c)) < g(Math.exp(d))) a = c; else b = d; } const tt = Math.exp((a + b) / 2); if (g(tt) > g(0)) t = tt; } return { tau2: t, ll: g(t) }; })();
+        const nullLL = this._logLikelihood(studies, 0, 0);
+
+        const reNullLL = this._logLikelihood(studies, 0, reNull.tau2);
 
 
 
@@ -6936,7 +6952,7 @@ const BeyondR40 = {
 
             H1_FE: { ll: feLL, params: 1, description: "Effect, Fixed Effect" },
 
-            H0_RE: { ll: nullRE.ll, tau2: nullRE.tau2, params: 1, description: "Null, Random Effects" },
+            H0_RE: { ll: reNullLL, params: 1, description: "Null, Random Effects" },
 
             H1_RE: { ll: reLL, params: 2, description: "Effect, Random Effects" }
 
@@ -7131,7 +7147,8 @@ const BeyondR40 = {
         if (!studies || studies.length < 2) return 0;
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) return 0;
 
         if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
@@ -7145,7 +7162,7 @@ const BeyondR40 = {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEst = effects.reduce((s, yi, i) => s + weights[i] * yi, 0) / sumW;
         const Q = effects.reduce((s, yi, i) => s + weights[i] * Math.pow(yi - fixedEst, 2), 0);
-        const C = /* dl-scale:36e8962adf */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const C = /* dl-scale:39a2bbd004 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
         return (C > 0) ? Math.max(0, (Q - (effects.length - 1)) / C) : 0;
 
     },
@@ -7153,59 +7170,14 @@ const BeyondR40 = {
 
 
     _qProfileTau2CI: function(studies, tau2, alpha) {
-
-        const k = studies.length;
-
-        const chiLower = jStat.chisquare.inv(1 - alpha / 2, k - 1);
-
-        const chiUpper = jStat.chisquare.inv(alpha / 2, k - 1);
-
-
-
-        // Search for tau2 bounds using Q-profile
-
-        const findTau2 = (targetQ) => {
-
-            let low = 0, high = tau2 * 10 + 1;
-
-            for (let iter = 0; iter < 50; iter++) {
-
-                const mid = (low + high) / 2;
-
-                const w = studies.map(s => 1 / (s.vi + mid));
-
-                const sumW = w.reduce((a, b) => a + b, 0);
-
-                const est = studies.reduce((s, st, i) => s + w[i] * st.yi, 0) / sumW;
-
-                const Q = studies.reduce((s, st, i) => s + w[i] * Math.pow(st.yi - est, 2), 0);
-
-
-
-                if (Q > targetQ) low = mid;
-
-                else high = mid;
-
-
-
-                if (Math.abs(Q - targetQ) < 0.001) break;
-
-            }
-
-            return (low + high) / 2;
-
-        };
-
-
-
-        return {
-
-            lower: Math.max(0, findTau2(chiLower)),
-
-            upper: findTau2(chiUpper)
-
-        };
-
+        // IPD-Follow fix: was its own bisection on [0, 10 tau2 + 1] that stopped at |Q - target| < 0.001
+        // (dat.normand1999 upper 2942.3, metafor 2889.5; a homogeneous set gave 4.4e-16, metafor 0). Now the
+        // generalized-Q roots on metafor's search range (I2ConfidenceIntervals.qProfile, as confint.rma.uni);
+        // NaN bounds where the Q-profile is not defined.
+        const yi = studies.map(s => Number(s.yi)), vi = studies.map(s => Number(s.vi));
+        const r = I2ConfidenceIntervals.qProfile(NaN, studies.length - 1, tau2, vi, alpha, yi);
+        if (!r || r.method !== 'Q-profile (Viechtbauer 2007)') return { lower: NaN, upper: NaN };
+        return { lower: r.tau2_lower, upper: r.tau2_upper, lowerAtLimit: !!r.tau2_lower_at_limit, upperAtLimit: !!r.tau2_upper_at_limit };
     },
 
 
@@ -7231,7 +7203,8 @@ const BeyondR40 = {
         if (!studies || studies.length < 2) return { estimate: 0, se: 0, tau2: 0, I2: 0 };
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) {
             return { estimate: 0, se: 0, tau2: 0, I2: 0 };
         }
@@ -7261,6 +7234,46 @@ const BeyondR40 = {
 
         return { estimate, se, tau2, I2 };
 
+    },
+
+
+
+    // Maximum likelihood tau2, with the mean held at mu, or estimated when mu is null.
+
+    // The profile likelihood in tau2 can have several peaks (a trial with vi 1e-12 next to one with 0.025 gives one at
+    // tau2 2.4e-11 and one at 0.196); a coarse grid with one refined cell found the lower one. Here: a dense scan over
+    // log tau2 from 1e-8 min(vi) to 1e4 (var(y) + max vi), every local maximum refined (golden section on log tau2),
+    // tau2 = 0 as a candidate, and the highest logL kept.
+    _mlFit: function(studies, mu) {
+        const mean = t => mu !== null ? mu : studies.reduce((s, x) => s + x.yi / (x.vi + t), 0) / studies.reduce((s, x) => s + 1 / (x.vi + t), 0);
+        const ll = t => this._logLikelihood(studies, mean(t), t);
+        const k = studies.length, vs = studies.map(s => s.vi).filter(v => v > 0 && Number.isFinite(v));
+        const vmin = vs.length ? Math.min(...vs) : 1, vmax = vs.length ? Math.max(...vs) : 1;
+        const my = studies.reduce((s, x) => s + x.yi, 0) / k;
+        const vy = k > 1 ? studies.reduce((s, x) => s + (x.yi - my) * (x.yi - my), 0) / (k - 1) : 0;
+        const spread = mu !== null ? Math.max(vy, studies.reduce((s, x) => s + (x.yi - mu) * (x.yi - mu), 0) / k) : vy;
+        const lo = Math.log(1e-8 * vmin), hi = Math.log(1e4 * (spread + vmax)), N = 4000;
+        const xs = [], ls = [];
+        for (let i = 0; i <= N; i++) { xs.push(lo + (hi - lo) * i / N); ls.push(ll(Math.exp(xs[i]))); }
+        let bestT = 0, bestL = ll(0);
+        const consider = t => { const l = ll(t); if (l > bestL) { bestL = l; bestT = t; } };
+        const golden = (a, b) => {
+            const g = (Math.sqrt(5) - 1) / 2;
+            let c = b - g * (b - a), d = a + g * (b - a), fc = ll(Math.exp(c)), fd = ll(Math.exp(d));
+            for (let it = 0; it < 200 && b - a > 1e-13 * (1 + Math.abs(a)); it++) {
+                if (fc < fd) { a = c; c = d; fc = fd; d = a + g * (b - a); fd = ll(Math.exp(d)); }
+                else { b = d; d = c; fd = fc; c = b - g * (b - a); fc = ll(Math.exp(c)); }
+            }
+            return Math.exp((a + b) / 2);
+        };
+        for (let i = 0; i <= N; i++) {
+            const left = i === 0 ? -Infinity : ls[i - 1], right = i === N ? -Infinity : ls[i + 1];
+            if (ls[i] >= left && ls[i] >= right) {
+                consider(Math.exp(xs[i]));
+                consider(golden(xs[Math.max(0, i - 1)], xs[Math.min(N, i + 1)]));
+            }
+        }
+        return { estimate: mean(bestT), tau2: bestT };
     },
 
 
@@ -7351,9 +7364,9 @@ const BeyondR40 = {
 
             slopeSE,
 
-            interceptPValue: 2 * (1 - jStat.studentt.cdf(Math.abs(interceptT), n - 2)),
+            interceptPValue: 2 * AlmTail.ptUpper(Math.abs(interceptT), n - 2),
 
-            slopePValue: 2 * (1 - jStat.studentt.cdf(Math.abs(slopeT), n - 2))
+            slopePValue: 2 * AlmTail.ptUpper(Math.abs(slopeT), n - 2)
 
         };
 
@@ -7413,7 +7426,7 @@ const BeyondR40 = {
 
             slopeSE,
 
-            slopePValue: 2 * (1 - jStat.studentt.cdf(Math.abs(slopeT), n - 2))
+            slopePValue: 2 * AlmTail.ptUpper(Math.abs(slopeT), n - 2)
 
         };
 
@@ -7481,7 +7494,7 @@ const BeyondR40 = {
 
             const totalVar = se * se + tau2 / k;
 
-            const power = 1 - jStat.normal.cdf(zAlpha - effect / Math.sqrt(totalVar), 0, 1);
+            const power = AlmTail.pnormUpper(zAlpha - effect / Math.sqrt(totalVar));
 
             if (power >= targetPower) return k;
 
@@ -7753,7 +7766,7 @@ const BeyondR40 = {
 
             df: 8,
 
-            pValue: 1 - jStat.chisquare.cdf(chiSq, 8)
+            pValue: AlmTail.pchisqUpper(chiSq, 8)
 
         };
 
@@ -7957,7 +7970,7 @@ function getBeyondR40MethodAvailability() {
             const vi = Number(s.variance);
             if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi <= 0) return false;
             const z = Math.abs(yi / Math.sqrt(vi));
-            const p = 2 * (1 - normCdf(z));
+            const p = 2 * AlmTail.pnormUpper(z);
             return Number.isFinite(p) && p < 0.05;
         }).length
         : 0;
@@ -8476,6 +8489,9 @@ function runBeyondR40(method) {
         }
         for (let i = 0; i < keys.length; i++) {
             const k = keys[i];
+            // never an identifier (patient_id, record, a different integer on every row): with no preferred name
+            // this returned the first numeric column, patient_id (dev/tests/auto_map_identifier_columns.test.cjs)
+            if (typeof ipd80IsIdentifierField === 'function' && ipd80IsIdentifierField(k, data)) continue;
             const vals = data.slice(0, 200).map(r => Number(r[k])).filter(v => Number.isFinite(v));
             if (vals.length >= Math.min(20, Math.max(5, Math.floor(data.length * 0.1)))) return k;
         }
@@ -8712,13 +8728,14 @@ function runBeyondR40(method) {
                 (function() {
                     const pooled = (APP.results && APP.results.pooled) ? APP.results.pooled : {};
                     const effectSize = Number(pooled.effect ?? pooled.pooled ?? pooled.estimate ?? ((studies && studies.length) ? studies.reduce((s, x) => s + x.yi, 0) / studies.length : 0));
-                    const se = Number(pooled.se ?? pooled.standardError ?? ((studies && studies.length) ? Math.sqrt(studies.reduce((s, x) => s + x.vi, 0) / studies.length) : 0.25));
                     const tau2 = Number(pooled.tau2 ?? pooled.tauSquared ?? 0);
+                    const seAt = (t) => Math.sqrt(1 / (studies || []).reduce((s, x) => s + 1 / (x.vi + t), 0));
+                    const se = seAt(Number.isFinite(tau2) ? tau2 : 0);
                     if (!Number.isFinite(effectSize) || !Number.isFinite(se) || se <= 0) {
                         result = { error: 'Could not infer pooled effect and SE for heterogeneity-adjusted power.' };
                         return;
                     }
-                    result = BeyondR40.heterogeneityPower(effectSize, se, Number.isFinite(tau2) ? tau2 : 0, Math.max(2, (studies || []).length), 0.05);
+                    result = BeyondR40.heterogeneityPower(effectSize, se, Number.isFinite(tau2) ? tau2 : 0, Math.max(2, (studies || []).length), 0.05, seAt(0));
                 })();
 
                 break;
@@ -8832,16 +8849,19 @@ function runBeyondR40(method) {
                         result = { error: 'Run meta-analysis first to generate study-level effects.' };
                         return;
                     }
-                    let ipdStudies = studies.filter((_, i) => i % 2 === 0).map((s) => ({ study: s.study, yi: s.yi, vi: s.vi }));
-                    let adStudies = studies.filter((_, i) => i % 2 === 1).map((s) => ({ study: s.study, yi: s.yi, vi: s.vi }));
+                    const adStudies = (APP.aggregateData || []).map((s) => ({ study: s.study, yi: s.effect, vi: s.variance }));
                     if (!adStudies.length) {
-                        adStudies = ipdStudies.slice(0, Math.max(1, Math.floor(ipdStudies.length / 2))).map((s, i) => ({
-                            study: String(s.study) + '_AD',
-                            yi: s.yi + ((i % 2 === 0) ? 0.03 : -0.03),
-                            vi: s.vi * 1.15
-                        }));
+                        result = { error: 'Not computed. Every study here has patient data. First add published studies with "Add Published Data".' };
+                        return;
                     }
-                    result = BeyondR40.ipdADSynthesis(ipdStudies, adStudies);
+                    const check = ipdPublishedOverlap(studies.map(s => s.study), APP.aggregateData || []);
+                    check.problems.push(...ipdPublishedEntryProblems(APP.aggregateData, ipdFittedMeasure(APP.analysisSettings)));
+                    if (check.problems.length) {
+                        result = { error: 'Not computed: ' + check.problems.join('; ') + '.' };
+                        return;
+                    }
+                    const ipdKept = studies.filter(s => !check.replacedKeys.has(ipdStudyKey(s.study)));
+                    result = BeyondR40.ipdADSynthesis(ipdKept, adStudies);
                 })();
 
                 break;
@@ -8854,7 +8874,7 @@ function runBeyondR40(method) {
                         result = { error: 'Could not infer observed/predicted/study inputs for calibration hierarchy.' };
                         return;
                     }
-                    result = BeyondR40.calibrationHierarchy(cal.observed, cal.predicted, cal.studyGroups);
+                    result = { error: 'Not computed. Calibration needs predicted risks from a real model. This page has none.' };
                 })();
 
                 break;
@@ -9003,7 +9023,7 @@ function runBeyondR40(method) {
 
             case 'trialSequentialAnalysis':
 
-                result = BeyondR40.trialSequentialAnalysis(studies, 0.3);
+                result = BeyondR40.trialSequentialAnalysis(studies);
 
                 break;
 
@@ -9029,7 +9049,7 @@ function runBeyondR40(method) {
 
             case 'generatePseudoIPD':
 
-                result = BeyondR40.generatePseudoIPD({ n: 100, mean: 0.5, sd: 1.2, study: "Example" });
+                result = { error: 'Not computed. This page has no form for the published mean, SD and group sizes, so it would have to make them up.' };
 
                 break;
 
@@ -10977,6 +10997,74 @@ function ipd80LooksBinaryField(field) {
     return p.binaryLikeRate >= 0.95;
 }
 
+// An identifier column is never an outcome or an automatically chosen covariate. User path (Lee 2004 acupoint PONV
+// upload: patient_id, study_id, treatment, nausea, age, female): no column name contains an outcome keyword, so the
+// continuous branch of ipd80AutoMapVariables took the first numeric column that was not study/treatment/time/year,
+// patient_id, and the post-upload booster pooled a mean difference of patient numbers
+// (dev/tests/auto_map_identifier_columns.test.cjs).
+// By name: id / patient / subject / record / row / serial ..., a name ending in _id, or an id-like head (patient,
+// subject, record, participant, ...) followed by no / num / number / code / key. Not any name ending in code / no /
+// num: response_code, status_code, event_no are outcomes (review of #644: response_code (0/1) was dropped and the
+// continuous baseline_score was mapped and run). Name only; ipd80IsIdentifierByName also keeps a 0/1 column.
+function ipd80IsIdentifierName(field) {
+    const tokens = String(field || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const norm = tokens.join('');
+    if (!norm) return false;
+    const whole = ['id', 'ids', 'uid', 'uuid', 'pid', 'ptid', 'usubjid', 'subjid', 'mrn', 'row', 'rowid', 'rownum', 'rowno',
+        'index', 'idx', 'serial', 'seq', 'patient', 'patients', 'subject', 'subjects', 'participant', 'participants', 'record',
+        'records', 'case', 'caseid'];
+    if (whole.includes(norm)) return true;
+    const last = tokens[tokens.length - 1];
+    if (tokens.length > 1 && ['id', 'ids', 'uid', 'uuid'].includes(last)) return true;
+    const head = tokens.slice(0, -1).join('');
+    if (tokens.length > 1 && ['no', 'nr', 'num', 'number', 'code', 'key'].includes(last) &&
+        /^(id|patient|subject|subj|participant|record|case|person|pt|study|trial|site|center|centre|row)$/.test(head)) return true;
+    return /^(patient|subject|subj|participant|record|case|person|pt|study|trial|site|center|centre)(id|no|nr|num|number|code|key)$/.test(norm);
+}
+// Identifier by name, unless the column holds at most two distinct values (a 0/1 column such as "case" is an outcome
+// or a covariate, never an identifier by its name alone).
+function ipd80IsIdentifierByName(field, dataRows) {
+    if (!ipd80IsIdentifierName(field)) return false;
+    const rows = Array.isArray(dataRows) ? dataRows : (Array.isArray(APP.data) ? APP.data : []);
+    const limit = Math.min(rows.length, 12000);
+    const seen = new Set();
+    for (let i = 0; i < limit; i++) {
+        const v = rows[i] ? rows[i][field] : undefined;
+        if (v == null || v === '') continue;
+        seen.add(String(v).trim().toLowerCase());
+        if (seen.size > 2) return true;
+    }
+    return seen.size === 0;
+}
+// By name, or by its values: a column with a different integer (or text) value on every one of at least 20 rows.
+function ipd80IsIdentifierField(field, dataRows) {
+    if (ipd80IsIdentifierName(field)) return ipd80IsIdentifierByName(field, dataRows);
+    const rows = Array.isArray(dataRows) ? dataRows : (Array.isArray(APP.data) ? APP.data : []);
+    const limit = Math.min(rows.length, 12000);
+    const seen = new Set();
+    let nonMissing = 0;
+    for (let i = 0; i < limit; i++) {
+        const v = rows[i] ? rows[i][field] : undefined;
+        if (v == null || v === '') continue;
+        nonMissing += 1;
+        const n = Number(v);
+        if (Number.isFinite(n) && !Number.isInteger(n)) return false;   // a measured (non-integer) value is not an id
+        const key = String(v).trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+    }
+    return nonMissing >= 20;
+}
+// Column names that are patient characteristics (covariates), not outcomes: used only when no column is named as an
+// outcome, to see whether exactly one candidate outcome column is left.
+function ipd80LooksCovariateName(field) {
+    const tokens = String(field || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const words = ['age', 'sex', 'female', 'male', 'gender', 'bmi', 'weight', 'height', 'race', 'ethnicity', 'ethnic',
+        'smoker', 'smoking', 'site', 'centre', 'center', 'country', 'region', 'baseline', 'year', 'dob', 'education',
+        'married', 'employed', 'diabetes', 'hypertension'];
+    return tokens.some(function(t) { return words.includes(t) || t.indexOf('baseline') === 0; });
+}
+
 function ipd80PickField(columns, patterns, avoidPatterns, options) {
     const pats = (patterns || []).map(ipd80NormalizeFieldName).filter(Boolean);
     const avoids = (avoidPatterns || []).map(ipd80NormalizeFieldName).filter(Boolean);
@@ -11032,6 +11120,21 @@ function ipd80PickTreatmentField(columns) {
     });
 }
 
+// Records a value the user picked by hand on a mapping control (its onchange), so auto-map can tell it from one set by
+// code. Tied to the data loaded at the time: a choice made for another file does not count for this one.
+function ipd80DataFingerprintOrEmpty() {
+    try { return typeof computeCurrentDataFingerprint === 'function' ? String(computeCurrentDataFingerprint()) : ''; } catch (e) { return ''; }
+}
+function ipd80NoteUserSelect(selectId, value) {
+    if (!selectId) return;
+    APP.ipd80UserSelected = APP.ipd80UserSelected || {};
+    APP.ipd80UserSelected[selectId] = { value: value, fingerprint: ipd80DataFingerprintOrEmpty() };
+}
+function ipd80UserSelectedValue(selectId) {
+    const rec = APP.ipd80UserSelected ? APP.ipd80UserSelected[selectId] : null;
+    return rec && rec.fingerprint === ipd80DataFingerprintOrEmpty() ? rec.value : undefined;
+}
+
 function ipd80SetSelectValue(selectId, value) {
     const el = document.getElementById(selectId);
     if (!el || !value) return false;
@@ -11057,7 +11160,8 @@ function ipd80GetCurrentVars() {
     };
 }
 
-function ipd80InferOutcomeType(columns) {
+function ipd80InferOutcomeType(allColumns) {
+    const columns = (allColumns || []).filter(function(c) { return !ipd80IsIdentifierByName(c); });
     const timeCandidate = ipd80PickField(columns,
         ['time_months', 'followup', 'follow_up', 'survival_time', 'os_time', 'pfs_time', 'time'],
         ['study_year', 'year', 'days_from_randomization']
@@ -11089,7 +11193,11 @@ function ipd80AutoMapVariables(options) {
         return { pass: false, missing: ['columns'] };
     }
 
-    const outcome = ipd80InferOutcomeType(columns);
+    // IPD-Fed: an outcome type declared by the loaded example (for this exact data) is used; otherwise inferred.
+    const decl = APP.declaredOutcome;
+    const declaredOk = !!(decl && decl.outcomeType && decl.fingerprint && typeof computeCurrentDataFingerprint === 'function' &&
+        decl.fingerprint === computeCurrentDataFingerprint());
+    let outcome = declaredOk ? decl.outcomeType : ipd80InferOutcomeType(columns);
     const outcomeEl = document.getElementById('outcomeType');
     if (outcomeEl && outcomeEl.value !== outcome) {
         outcomeEl.value = outcome;
@@ -11108,41 +11216,64 @@ function ipd80AutoMapVariables(options) {
         return ipd80FieldProfile(col, 3000).numericMostly;
     });
 
+    // Outcome candidates never include an identifier column (ipd80IsIdentifierByName).
+    const outcomeCols = columns.filter(function(col) { return !ipd80IsIdentifierByName(col); });
     let timeVar = '';
     let eventVar = '';
+    // false when no column is named as the outcome: the booster then does not run an analysis by itself
+    let outcomeConfident = true;
+    let outcomeGuess = '';
     if (outcome === 'survival') {
         timeVar = ipd80PickField(columns,
             ['time_months', 'time', 'followup', 'follow_up', 'survival_time', 'os_time', 'pfs_time'],
             ['study_year', 'year', 'enroll', 'calendar']
         );
-        eventVar = ipd80PickField(columns,
+        eventVar = ipd80PickField(outcomeCols,
             ['event', 'status', 'death', 'mortality', 'failure', 'recurrence'],
             ['study_year', 'year', 'time']
         );
+        outcomeConfident = !!(timeVar && eventVar);
     } else if (outcome === 'binary') {
-        eventVar = ipd80PickField(columns,
+        eventVar = ipd80PickField(outcomeCols,
             ['event', 'outcome', 'response', 'mortality', 'mace', 'status', 'remission'],
             ['study_year', 'year', 'time']
         );
         if (eventVar && !ipd80LooksBinaryField(eventVar)) {
-            const binaryCandidates = columns.filter(ipd80LooksBinaryField);
+            const binaryCandidates = outcomeCols.filter(ipd80LooksBinaryField);
             eventVar = ipd80PickField(binaryCandidates,
                 ['event', 'outcome', 'response', 'mortality', 'mace', 'status', 'remission'],
                 ['study_year', 'year', 'time']
             ) || eventVar;
         }
+        outcomeConfident = !!eventVar;
     } else {
-        eventVar = ipd80PickField(numericCols,
+        eventVar = ipd80PickField(numericCols.filter(function(col) { return !ipd80IsIdentifierByName(col); }),
             ['change', 'delta', 'endpoint', 'outcome', 'score', 'value', 'measure'],
             ['study', 'trial', 'treatment', 'arm', 'group', 'time', 'year'],
             { numericOnly: true }
         );
         if (!eventVar) {
-            eventVar = numericCols.find(function(col) {
+            // No column is named as an outcome. This used to take the first numeric column that was not
+            // study/treatment/time/year (patient_id in the user's file). Now: a suggestion only when exactly one
+            // column is left after removing identifiers (by name or by a different integer on every row), the study
+            // and treatment columns and patient characteristics; never confident, so nothing is run by itself.
+            outcomeConfident = false;
+            const left = numericCols.filter(function(col) {
                 const n = ipd80NormalizeFieldName(col);
-                return !(n.includes('study') || n.includes('trial') || n.includes('treatment') ||
-                    n.includes('arm') || n.includes('group') || n.includes('time') || n.includes('year'));
-            }) || '';
+                if (col === studyVar || col === treatmentVar) return false;
+                if (n.includes('study') || n.includes('trial') || n.includes('treatment') ||
+                    n.includes('arm') || n.includes('group') || n.includes('time') || n.includes('year')) return false;
+                return !ipd80IsIdentifierField(col) && !ipd80LooksCovariateName(col);
+            });
+            eventVar = left.length === 1 ? left[0] : '';
+            outcomeGuess = eventVar;
+            if (eventVar && !declaredOk && ipd80LooksBinaryField(eventVar)) {
+                outcome = 'binary';
+                if (outcomeEl && outcomeEl.value !== outcome) {
+                    outcomeEl.value = outcome;
+                    if (typeof updateOutcomeVars === 'function') updateOutcomeVars();
+                }
+            }
         }
     }
 
@@ -11157,7 +11288,26 @@ function ipd80AutoMapVariables(options) {
     ipd80SetSelectValue('varStudy', mapped.varStudy);
     ipd80SetSelectValue('varTreatment', mapped.varTreatment);
     if (outcome === 'survival') ipd80SetSelectValue('varTime', mapped.varTime);
-    ipd80SetSelectValue('varEvent', mapped.varEvent);
+    // A column the user picked by hand on the Event control for the data now loaded (ipd80NoteUserSelect, with the data
+    // fingerprint) and still showing there is never overwritten by a suggestion, and its record is kept: Fast Path and
+    // the SOP lock call this, and used to revert the user's correction and then lock it
+    // (dev/tests/auto_map_identifier_columns.test.cjs). The user's pick is the mapping, and it is confirmed.
+    const userEventNow = ipd80UserSelectedValue('varEvent');
+    const eventElNow = document.getElementById('varEvent');
+    if (userEventNow && eventElNow && eventElNow.value === userEventNow) {
+        mapped.varEvent = userEventNow;
+        outcomeConfident = true;
+    } else {
+        ipd80SetSelectValue('varEvent', mapped.varEvent);
+    }
+    if (!mapped.varEvent) {
+        // nothing identified: an identifier left on the outcome control by code (e.g. pre-selected on upload) is
+        // cleared to "-- Select --", so a Run cannot analyse it. A column the user chose by hand (ipd80NoteUserSelect,
+        // the control's onchange) is never cleared, whatever it looks like: Fast Path and the SOP lock call this too.
+        const evEl = document.getElementById('varEvent');
+        const userValue = ipd80UserSelectedValue('varEvent');
+        if (evEl && evEl.value && evEl.value !== userValue && ipd80IsIdentifierField(evEl.value)) evEl.value = '';
+    }
 
     const required = outcome === 'survival'
         ? ['varStudy', 'varTreatment', 'varTime', 'varEvent']
@@ -11167,6 +11317,9 @@ function ipd80AutoMapVariables(options) {
         pass: missing.length === 0,
         generatedAt: new Date().toISOString(),
         outcomeType: outcome,
+        outcomeTypeSource: declaredOk ? ('declared by ' + decl.source) : 'inferred from column names',
+        outcomeConfident: outcomeConfident,
+        outcomeGuess: outcomeGuess,
         mapped: mapped,
         required: required,
         missing: missing,
@@ -11472,6 +11625,12 @@ function runIPD80FastPath() {
         showNotification('IPD80 Fast Path stopped: incomplete variable mapping', 'warning');
         return;
     }
+    if (mapReport.outcomeConfident === false) {
+        // no column is named as the outcome: a suggested column is not analysed without the user confirming it
+        ipd80UpdatePanelStatus('map', 'warn', 'Outcome not identified from column names');
+        showNotification('IPD80 Fast Path stopped: no column is named as the outcome. Check the Event/Outcome column mapping, then press Run Analysis.', 'warning');
+        return;
+    }
     ipd80UpdatePanelStatus('map', 'pass', 'Auto-mapping complete');
 
     const qcReport = runStrictPreAnalysisQCGate({ silent: true, mode: 'fast_path' });
@@ -11525,7 +11684,7 @@ function showIPD80FastPathPanel() {
       </div>
       <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
         <label class="checkbox-item" style="margin:0;">
-          <input id="ipd80StrictToggle" type="checkbox" ${strictOn ? 'checked' : ''} onchange="ipd80ToggleStrictMode(this.checked)">
+          <input id="ipd80StrictToggle" type="checkbox" ${strictOn ? 'checked' : ''} onchange="ipd80ToggleStrictMode(this.checked)" aria-label="Ipd80Strict Toggle">
           Strict pre-analysis QC gate
         </label>
         <button class="btn btn-secondary" onclick="ipd80PanelRunQC()">Run QC now</button>
@@ -12451,7 +12610,7 @@ function showIPDAutomationSpecModal() {
         <strong>Automation API:</strong> script-first JSON spec runner for reproducible IPD workflows.
       </div>
       <label class="form-label">Automation Spec (JSON)</label>
-      <textarea id="ipdAutomationSpecInput" class="form-textarea" style="min-height:300px;font-family:Consolas,Monaco,monospace;">${initialSpec}</textarea>
+      <textarea id="ipdAutomationSpecInput" class="form-textarea" style="min-height:300px;font-family:Consolas,Monaco,monospace;" aria-label="Automation Spec (JSON)">${initialSpec}</textarea>
       <div id="ipdAutomationSpecStatus" style="font-size:0.9rem;color:var(--text-muted);">Ready.</div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
         <button class="btn btn-secondary" onclick="ipdAutomationValidateFromModal()">Validate Spec</button>
@@ -12903,33 +13062,33 @@ function showIndependentSignoffModal() {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.6rem;">
         <div>
           <label class="form-label">Reviewer Name</label>
-          <input id="indSignoffReviewer" class="form-input" placeholder="e.g., Dr Jane Smith">
+          <input id="indSignoffReviewer" class="form-input" placeholder="e.g., Dr Jane Smith" aria-label="Reviewer Name">
         </div>
         <div>
           <label class="form-label">Reviewer Email</label>
-          <input id="indSignoffEmail" class="form-input" placeholder="e.g., reviewer@org.edu">
+          <input id="indSignoffEmail" class="form-input" placeholder="e.g., reviewer@org.edu" aria-label="Reviewer Email">
         </div>
         <div>
           <label class="form-label">Organization</label>
-          <input id="indSignoffOrg" class="form-input" placeholder="e.g., Independent Methods Board">
+          <input id="indSignoffOrg" class="form-input" placeholder="e.g., Independent Methods Board" aria-label="Organization">
         </div>
         <div>
           <label class="form-label">Reviewer Role</label>
-          <input id="indSignoffRole" class="form-input" placeholder="e.g., External Statistical Reviewer">
+          <input id="indSignoffRole" class="form-input" placeholder="e.g., External Statistical Reviewer" aria-label="Reviewer Role">
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.6rem;">
         <div>
           <label class="form-label">Affiliation (optional)</label>
-          <input id="indSignoffAffiliation" class="form-input" placeholder="e.g., Regulatory Science Unit">
+          <input id="indSignoffAffiliation" class="form-input" placeholder="e.g., Regulatory Science Unit" aria-label="Affiliation (optional)">
         </div>
         <div>
           <label class="form-label">Date</label>
-          <input id="indSignoffDate" type="date" class="form-input" value="${defaultDate}">
+          <input id="indSignoffDate" type="date" class="form-input" value="${defaultDate}" aria-label="Date">
         </div>
         <div>
           <label class="form-label">Decision</label>
-          <select id="indSignoffDecision" class="form-select">
+          <select id="indSignoffDecision" class="form-select" aria-label="Decision">
             <option value="agree">Agree</option>
             <option value="agree_with_notes">Agree with notes</option>
             <option value="not_yet_agree">Not yet agree</option>
@@ -12937,7 +13096,7 @@ function showIndependentSignoffModal() {
         </div>
         <div>
           <label class="form-label">Comments (optional)</label>
-          <textarea id="indSignoffComments" class="form-textarea" style="min-height:64px;" placeholder="Optional notes"></textarea>
+          <textarea id="indSignoffComments" class="form-textarea" style="min-height:64px;" placeholder="Optional notes" aria-label="Comments (optional)"></textarea>
         </div>
       </div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">

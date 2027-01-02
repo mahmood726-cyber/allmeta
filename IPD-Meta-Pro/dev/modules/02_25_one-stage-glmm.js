@@ -170,7 +170,7 @@ var OneStageGLMM = (function() {
         var family = options.family || 'binomial';
         var linkName = options.link || (family === 'binomial' ? 'logit' : 'identity');
         var linkFn = LINKS[linkName] || LINKS.logit;
-        var maxOuterIter = options.maxIter || 50;
+        var maxOuterIter = options.maxIter || 500; // P60 fix (was 50)
         var outerTol = options.tolerance || 1e-6;
         var verbose = options.verbose || false;
 
@@ -338,6 +338,46 @@ var OneStageGLMM = (function() {
             }
         }
 
+        // P60 fix: the EM update for tau2 slows to a crawl when the likelihood is maximised at tau2 = 0.
+        // Test the boundary directly: at the GLM fit (b = 0) the working-model ML score for tau2 is
+        // 0.5 * sum_k [ (sum_i w_i r_i)^2 - sum_i w_i ] (r = working residual); if it is <= 0, tau2 = 0.
+        {
+            var bBeta = beta.slice(), bConv = false;
+            for (var bIt = 0; bIt < 100; bIt++) {
+                var bA = matCreate(p, p), bR = new Array(p).fill(0);
+                for (var bi = 0; bi < N; bi++) {
+                    var bEta = 0;
+                    for (var bl = 0; bl < p; bl++) bEta += X[bi][bl] * bBeta[bl];
+                    var bMu = linkFn.invLink(bEta);
+                    if (family === 'binomial') bMu = Math.max(1e-12, Math.min(1 - 1e-12, bMu));
+                    var bDm = linkFn.dmu(bMu), bW = bDm * bDm / Math.max(linkFn.variance(bMu), 1e-300);
+                    var bZ = bEta + (y[bi] - bMu) / bDm;
+                    for (var ba = 0; ba < p; ba++) { bR[ba] += X[bi][ba] * bW * bZ; for (var bc = 0; bc < p; bc++) bA[ba][bc] += X[bi][ba] * bW * X[bi][bc]; }
+                }
+                var bNew = cholSolve(bA, bR), bMax = 0;
+                for (var bd = 0; bd < p; bd++) bMax = Math.max(bMax, Math.abs(bNew[bd] - bBeta[bd]));
+                bBeta = bNew;
+                if (bMax < 1e-13) { bConv = true; break; }
+            }
+            var bS = new Array(K).fill(0), bSW = new Array(K).fill(0);
+            for (var bj = 0; bj < N; bj++) {
+                var bEta2 = 0;
+                for (var bl2 = 0; bl2 < p; bl2++) bEta2 += X[bj][bl2] * bBeta[bl2];
+                var bMu2 = linkFn.invLink(bEta2);
+                if (family === 'binomial') bMu2 = Math.max(1e-12, Math.min(1 - 1e-12, bMu2));
+                var bDm2 = linkFn.dmu(bMu2), bW2 = bDm2 * bDm2 / Math.max(linkFn.variance(bMu2), 1e-300);
+                bS[studyOf[bj]] += bW2 * (y[bj] - bMu2) / bDm2;
+                bSW[studyOf[bj]] += bW2;
+            }
+            var score0 = 0;
+            for (var bk = 0; bk < K; bk++) score0 += 0.5 * (bS[bk] * bS[bk] - bSW[bk]);
+            // the boundary is only a solution if the GLM itself converged (it does not under separation)
+            if (bConv && score0 <= 0) {
+                beta = bBeta; b = new Array(K).fill(0); tau2 = 0; converged = true;
+            }
+        }
+        tau2Inv = 1 / Math.max(tau2, 1e-10);
+
         // --- Compute standard errors from (X'WX)^{-1} ---
         // Recompute final W
         var Wfinal = new Array(N);
@@ -451,6 +491,8 @@ var OneStageGLMM = (function() {
         fitBinary: function(data, outcomeVar, treatmentVar, studyVar, covariates, options) {
             covariates = covariates || [];
             options = options || {};
+            const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covariates, true);
+            if (inputIssues.length) return { error: 'Binary one-stage refused: ' + inputIssues.join('; ') };
 
             // Clean and structure data
             var cleaned = [];
@@ -458,7 +500,7 @@ var OneStageGLMM = (function() {
                 var yRaw = d[outcomeVar];
                 var y = (yRaw === 1 || yRaw === '1' || yRaw === true) ? 1 : (yRaw === 0 || yRaw === '0' || yRaw === false) ? 0 : null;
                 if (y === null) return;
-                var t = (d[treatmentVar] === 1 || d[treatmentVar] === '1' || d[treatmentVar] === true) ? 1 : 0;
+                var t = parseBinary(d[treatmentVar]);
                 var sid = d[studyVar];
                 if (sid === null || sid === undefined || sid === '') return;
 
@@ -494,7 +536,7 @@ var OneStageGLMM = (function() {
             var fit = fitPQL(yArr, XArr, studyArr, {
                 family: 'binomial',
                 link: 'logit',
-                maxIter: options.maxIter || 50,
+                maxIter: options.maxIter || 500,
                 tolerance: options.tolerance || 1e-6
             });
 
@@ -509,16 +551,17 @@ var OneStageGLMM = (function() {
             var OR_lower = Math.exp(treatEffect - z * treatSE);
             var OR_upper = Math.exp(treatEffect + z * treatSE);
             var zStat = treatEffect / treatSE;
-            var pValue = 2 * (1 - (typeof Stats !== 'undefined' ? Stats.normalCDF(Math.abs(zStat)) : 0.5));
+            var pValue = 2 * AlmTail.pnormUpper(Math.abs(zStat));
 
             // I² for treatment effect heterogeneity
+            // P60 fix: the model has a common treatment effect; tau2 is the random-intercept (baseline-risk)
+            // variance, so it defines no I2 and no prediction interval for the treatment effect.
             var tau2 = fit.tau2;
-            var typicalSE2 = treatSE * treatSE;
-            var I2 = (tau2 + typicalSE2) > 0 ? Math.max(0, Math.min(100, 100 * tau2 / (tau2 + typicalSE2))) : 0;
+            var I2 = null;
 
             // Prediction interval on log-OR scale
-            var predLower = treatEffect - z * Math.sqrt(treatSE * treatSE + tau2);
-            var predUpper = treatEffect + z * Math.sqrt(treatSE * treatSE + tau2);
+            var predLower = null;
+            var predUpper = null;
 
             var result = {
                 method: 'One-Stage GLMM (PQL)',
@@ -544,8 +587,9 @@ var OneStageGLMM = (function() {
                     se: treatSE,
                     CI: [OR_lower, OR_upper],
                     CI_logScale: [treatEffect - z * treatSE, treatEffect + z * treatSE],
-                    predictionInterval: [Math.exp(predLower), Math.exp(predUpper)],
-                    predictionInterval_logScale: [predLower, predUpper],
+                    predictionInterval: null,
+                    predictionIntervalNote: 'Not defined: common treatment effect model (tau2 is the random-intercept variance).',
+                    predictionInterval_logScale: null,
                     zStat: zStat,
                     pValue: pValue
                 },
@@ -586,7 +630,7 @@ var OneStageGLMM = (function() {
                         var intBeta = fit.beta[intIdx];
                         var intSE = fit.se[intIdx];
                         var intZ = intBeta / intSE;
-                        var intP = 2 * (1 - (typeof Stats !== 'undefined' ? Stats.normalCDF(Math.abs(intZ)) : 0.5));
+                        var intP = 2 * AlmTail.pnormUpper(Math.abs(intZ));
                         interactionResults.push({
                             covariate: covariates[ci],
                             beta: intBeta,
@@ -692,7 +736,7 @@ var OneStageGLMM = (function() {
                         treatEffect + z * Math.sqrt(treatSE * treatSE + fit.tau2)
                     ],
                     zStat: treatEffect / treatSE,
-                    pValue: 2 * (1 - (typeof Stats !== 'undefined' ? Stats.normalCDF(Math.abs(treatEffect / treatSE)) : 0.5))
+                    pValue: 2 * AlmTail.pnormUpper(Math.abs(treatEffect / treatSE))
                 },
                 randomEffects: {
                     tau2: fit.tau2,
@@ -711,7 +755,7 @@ var OneStageGLMM = (function() {
                 SE: treatSE,
                 CI_lower: treatEffect - z * treatSE,
                 CI_upper: treatEffect + z * treatSE,
-                p_value: 2 * (1 - (typeof Stats !== 'undefined' ? Stats.normalCDF(Math.abs(treatEffect / treatSE)) : 0.5)),
+                p_value: 2 * AlmTail.pnormUpper(Math.abs(treatEffect / treatSE)),
                 tau2: fit.tau2,
                 I2: fit.tau2 > 0 ? Math.max(0, Math.min(100, 100 * fit.tau2 / (fit.tau2 + treatSE * treatSE))) : 0
             };

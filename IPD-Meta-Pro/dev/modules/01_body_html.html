@@ -1,3 +1,5 @@
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
+
 
 
     
@@ -157,6 +159,8 @@
                     <button class="dropdown-item" onclick="HelpSystem.showTutorials()">Interactive Tutorials</button>
 
                     <button class="dropdown-item" onclick="HelpSystem.showFeatureGuide()">&#x2B50; Feature Guide</button>
+
+                    <button class="dropdown-item" id="helpMenuVerifyInR" onclick="openValidationPanel()" title="Check this page's numbers against R: run the analysis in WebR, or download an R script that prints page value, R value and MATCH / MISMATCH">&#x2714;&#xFE0F; Statistical Validation (Verify in R)</button>
 
                     <div class="dropdown-divider"></div>
 
@@ -470,7 +474,7 @@
 
                             <label class="form-label">Event/Outcome Variable</label>
 
-                            <select class="form-select" id="varEvent" aria-label="Event/Outcome Variable"></select>
+                            <select class="form-select" id="varEvent" aria-label="Event/Outcome Variable" onchange="ipd80NoteUserSelect('varEvent', this.value)"></select>
 
                         </div>
 
@@ -564,7 +568,7 @@
 
                                 <option value="FE">Fixed Effect (Inverse Variance)</option>
 
-                                <option value="REML">REML (Restricted Maximum Likelihood)</option>
+                                <option value="REML" selected>REML (Restricted Maximum Likelihood)</option>
 
                                 <option value="DL">DerSimonian-Laird</option>
 
@@ -887,7 +891,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkNodes">4</div>
+                            <div class="stat-value" id="networkNodes">-</div>
 
                             <div class="stat-label">Treatments</div>
 
@@ -895,7 +899,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkEdges">6</div>
+                            <div class="stat-value" id="networkEdges">-</div>
 
                             <div class="stat-label">Comparisons</div>
 
@@ -1007,7 +1011,7 @@
 
                             <div class="stat-box">
 
-                                <div class="stat-value" id="pooledEffect">0.72</div>
+                                <div class="stat-value" id="pooledEffect">—</div>
 
                                 <div class="stat-label">Pooled HR</div>
 
@@ -1015,7 +1019,7 @@
 
                             <div class="stat-box">
 
-                                <div class="stat-value" id="pooledCI">0.58-0.89</div>
+                                <div class="stat-value" id="pooledCI">—</div>
 
                                 <div class="stat-label">95% CI</div>
 
@@ -1023,7 +1027,7 @@
 
                             <div class="stat-box">
 
-                                <div class="stat-value significant" id="pooledP">0.002</div>
+                                <div class="stat-value significant" id="pooledP">—</div>
 
                                 <div class="stat-label">P-value</div>
 
@@ -1031,7 +1035,7 @@
 
                             <div class="stat-box">
 
-                                <div class="stat-value" id="pooledI2">45%</div>
+                                <div class="stat-value" id="pooledI2">—</div>
 
                                 <div class="stat-label">I-squared</div>
 
@@ -1139,7 +1143,7 @@
 
                             <div class="card-title-icon">K</div>
 
-                            Treatment Ranking (SUCRA/P-Score)
+                            Treatment ranking — computed probabilities
 
                         </div>
 
@@ -1151,17 +1155,17 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value">Treatment A</div>
+                            <div class="stat-value" id="ipdRankFirst">—</div>
 
-                            <div class="stat-label">Best Treatment</div>
+                            <div class="stat-label">First by selected numerical direction</div>
 
                         </div>
 
                         <div class="stat-box">
 
-                            <div class="stat-value">87.3%</div>
+                            <div class="stat-value" id="ipdRankSucra">—</div>
 
-                            <div class="stat-label">Best SUCRA</div>
+                            <div class="stat-label">Highest SUCRA</div>
 
                         </div>
 
@@ -1169,7 +1173,10 @@
 
 
 
-                    <div class="data-table-container">
+                    <p id="ipdRankingStatus" role="status">Run an eligible network analysis to obtain rank probabilities.</p>
+<label for="ipdRankDirection">Numerical ranking direction</label>
+<select id="ipdRankDirection" class="form-select"><option value="higher">Larger fitted effect first</option><option value="lower">Smaller fitted effect first</option></select>
+<div class="data-table-container">
 
                         <table class="results-table" id="rankingTable">
 
@@ -1181,13 +1188,13 @@
 
                                     <th scope="col">SUCRA</th>
 
-                                    <th scope="col">P-Score</th>
+
 
                                     <th scope="col">Mean Rank</th>
 
-                                    <th scope="col">P(Best)</th>
+                                    <th scope="col">P(Rank 1)</th>
 
-                                    <th scope="col">P(Worst)</th>
+                                    <th scope="col">P(Last rank)</th>
 
                                 </tr>
 
@@ -1267,7 +1274,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="hetI2">45.2%</div>
+                            <div class="stat-value" id="hetI2">—</div>
 
                             <div class="stat-label">I-squared</div>
 
@@ -1275,7 +1282,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="hetTau2">0.0234</div>
+                            <div class="stat-value" id="hetTau2">—</div>
 
                             <div class="stat-label">Tau-squared</div>
 
@@ -1283,7 +1290,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="hetH2">1.82</div>
+                            <div class="stat-value" id="hetH2">—</div>
 
                             <div class="stat-label">H-squared</div>
 
@@ -1291,9 +1298,9 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="hetQ">18.24</div>
+                            <div class="stat-value" id="hetQ">—</div>
 
-                            <div class="stat-label">Q (p=0.032)</div>
+                            <div class="stat-label">Q (p-value)</div>
 
                         </div>
 
@@ -1301,10 +1308,8 @@
 
 
 
-                    <div class="alert alert-warning">
-
-                        <strong>Interpretation:</strong> Moderate heterogeneity detected (I² = 45.2%). Consider exploring sources through subgroup analysis or meta-regression.
-
+                    <div class="alert alert-info" id="ipdHetInterpretation" role="status">
+                        Run an analysis to assess heterogeneity. No example statistics are used here.
                     </div>
 
 
@@ -1317,13 +1322,13 @@
 
                             <p style="font-size: 0.9rem; color: var(--text-secondary);">
 
-                                95% PI: <strong>0.45 to 1.15</strong>
+                                <span id="ipdPredictionInterval">Run a random-effects analysis to estimate a prediction interval.</span>
 
                             </p>
 
                             <p style="font-size: 0.8rem; color: var(--text-muted);">
 
-                                Range of true effects expected in 95% of similar studies
+                                Prediction intervals depend on the fitted model and its assumptions.
 
                             </p>
 
@@ -1335,7 +1340,7 @@
 
                             <p style="font-size: 0.9rem; color: var(--text-secondary);">
 
-                                Tau = <strong>0.153</strong> (95% CI: 0.08-0.31)
+                                <span id="ipdTauSummary">Run an analysis to estimate between-study variation.</span>
 
                             </p>
 
@@ -1487,7 +1492,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value badge-success" id="globalConsistency">CONSISTENT</div>
+                            <div class="stat-value" id="globalConsistency">Not computed</div>
 
                             <div class="stat-label">Global Test</div>
 
@@ -1495,7 +1500,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyQ">5.23</div>
+                            <div class="stat-value" id="consistencyQ">Not computed</div>
 
                             <div class="stat-label">Q Inconsistency</div>
 
@@ -1503,7 +1508,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyP">0.387</div>
+                            <div class="stat-value" id="consistencyP">Not computed</div>
 
                             <div class="stat-label">P-value</div>
 
@@ -1713,7 +1718,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMean">0.71</div>
+                            <div class="stat-value" id="bayesMean">-</div>
 
                             <div class="stat-label">Posterior Mean</div>
 
@@ -1721,7 +1726,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMedian">0.70</div>
+                            <div class="stat-value" id="bayesMedian">-</div>
 
                             <div class="stat-label">Posterior Median</div>
 
@@ -1729,7 +1734,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesCrI">0.54-0.91</div>
+                            <div class="stat-value" id="bayesCrI">-</div>
 
                             <div class="stat-label">95% CrI</div>
 
@@ -1737,7 +1742,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesProb">98.2%</div>
+                            <div class="stat-value" id="bayesProb">-</div>
 
                             <div class="stat-label">P(HR < 1)</div>
 
@@ -1751,7 +1756,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesDIC">234.5</div>
+                            <div class="stat-value" id="bayesDIC">Not computed</div>
 
                             <div class="stat-label">DIC</div>
 
@@ -1759,7 +1764,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesRhat">1.002</div>
+                            <div class="stat-value" id="bayesRhat">-</div>
 
                             <div class="stat-label">R-hat (convergence)</div>
 
@@ -1779,7 +1784,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesESS">4521</div>
+                            <div class="stat-value" id="bayesESS">-</div>
 
                             <div class="stat-label">Effective Sample Size</div>
 
@@ -1787,7 +1792,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesGeweke">0.42</div>
+                            <div class="stat-value" id="bayesGeweke">-</div>
 
                             <div class="stat-label">Geweke z-score</div>
 
@@ -1877,15 +1882,15 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="eggerZ">1.82</div>
+                            <div class="stat-value" id="eggerZ">—</div>
 
-                            <div class="stat-label">Egger\'s Z</div>
+                            <div class="stat-label">Egger’s t</div>
 
                         </div>
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="eggerP">0.069</div>
+                            <div class="stat-value" id="eggerP">—</div>
 
                             <div class="stat-label">Egger P-value</div>
 
@@ -1893,7 +1898,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="beggZ">1.45</div>
+                            <div class="stat-value" id="beggZ">—</div>
 
                             <div class="stat-label">Begg\'s Z</div>
 
@@ -1901,7 +1906,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="beggP">0.147</div>
+                            <div class="stat-value" id="beggP">—</div>
 
                             <div class="stat-label">Begg P-value</div>
 
@@ -1911,12 +1916,8 @@
 
 
 
-                    <div class="alert alert-info">
-
-                        No significant evidence of publication bias detected (Egger p = 0.069, Begg p = 0.147).
-
-                        However, tests have limited power with fewer than 10 studies.
-
+                    <div class="alert alert-info" id="ipdBiasInterpretation" role="status">
+                        Run an analysis to calculate funnel-asymmetry diagnostics.
                     </div>
 
                 </div>
@@ -1967,9 +1968,9 @@
 
                             <p style="font-size: 0.85rem;">
 
-                                <strong>Imputed studies:</strong> <span id="imputedStudies">2</span><br>
+                                <strong>Imputed studies:</strong> <span id="imputedStudies">—</span><br>
 
-                                <strong>Adjusted effect:</strong> <span id="adjustedEffect">0.76 (0.61-0.95)</span>
+                                <strong>Adjusted effect:</strong> <span id="adjustedEffect">—</span>
 
                             </p>
 
@@ -2093,9 +2094,9 @@
 
                             <select class="form-select" id="metaregType" aria-label="Regression Type">
 
-                                <option value="mixed">Mixed-Effects (Random slopes)</option>
+                                <option value="mixed">Mixed effects (allows for leftover differences between trials)</option>
 
-                                <option value="fixed">Fixed-Effect slopes</option>
+                                <option value="fixed">Fixed effects</option>
 
                             </select>
 
@@ -2125,7 +2126,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregR2">34.2%</div>
+                            <div class="stat-value" id="metaregR2">-</div>
 
                             <div class="stat-label">R-squared</div>
 
@@ -2133,7 +2134,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregTau2">0.0156</div>
+                            <div class="stat-value" id="metaregTau2">-</div>
 
                             <div class="stat-label">Residual Tau²</div>
 
@@ -2141,9 +2142,9 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregQM">8.45</div>
+                            <div class="stat-value" id="metaregQM">-</div>
 
-                            <div class="stat-label">QM (p=0.015)</div>
+                            <div class="stat-label">QM (p value)</div>
 
                         </div>
 
@@ -2211,7 +2212,7 @@
 
     
 
-    <div class="modal-overlay" id="helpModal">
+    <div class="modal-overlay" id="helpModal" data-persistent="true">
 
         <div class="modal" style="max-width: 900px; max-height: 90vh;">
 
@@ -2306,157 +2307,32 @@
 
                     <p style="margin-bottom: 1rem; color: var(--text-secondary);">
 
-                        Reference R code for reproducing benchmark checks against metafor. Rerun it before claiming current-build parity.
+                        R code that recomputes the page's own results with metafor (the version installed where you run it) and prints page vs R with MATCH / MISMATCH. It is generated from the page when this tab is opened: the BCG benchmark always, and the last analysis run on this page when there is one.
 
                     </p>
+
+                    <div style="margin-bottom: 1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--accent-warning); border-radius: 8px;">
+                        <label for="rValidationIncludeIPD" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer;"><input type="checkbox" id="rValidationIncludeIPD" checked onchange="ipdRefreshRValidationCode()" style="width: 1.1rem; height: 1.1rem;">Include patient data so R can recheck each study's estimate</label>
+                        <div style="margin-top: 0.35rem; font-size: 0.85rem; color: var(--text-secondary);">Checked, the script embeds the patient-level rows of the last analysis, so R recomputes each study's estimate (Cox log hazard ratio, log odds ratio or mean difference) and its SE from them. Share such a script only where that data may be shared. Unchecked, R rechecks only the pooling of the page's per-study estimates.</div>
+                    </div>
 
                     <div class="code-block" style="max-height: 400px; overflow: auto;">
 
 <pre id="rValidationCode" style="margin: 0; white-space: pre-wrap;">#!/usr/bin/env Rscript
-
-# Reference Benchmark Script: IPD Meta-Analysis Pro vs archived R metafor 4.8-0 checks
-
-
-
-library(metafor)
-
-library(jsonlite)
-
-
-
-cat("========================================================================\n")
-
-cat("     STATISTICAL BENCHMARK: IPD Meta-Analysis Pro vs R metafor\n")
-
-cat("========================================================================\n\n")
-
-
-
-# DATASET 1: BCG Vaccine Trials (Standard Reference)
-
-cat("BCG Vaccine Trials (13 studies, Log Risk Ratio)\n")
-
-cat("------------------------------------------------------------------------\n\n")
-
-
-
-dat_bcg <- escalc(measure="RR", ai=tpos, bi=tneg, ci=cpos, di=cneg, data=dat.bcg)
-
-
-
-# Run all estimation methods
-
-fe_bcg <- rma(yi, vi, data=dat_bcg, method="FE")
-
-dl_bcg <- rma(yi, vi, data=dat_bcg, method="DL")
-
-reml_bcg <- rma(yi, vi, data=dat_bcg, method="REML")
-
-pm_bcg <- rma(yi, vi, data=dat_bcg, method="PM")
-
-sj_bcg <- rma(yi, vi, data=dat_bcg, method="SJ")
-
-hksj_bcg <- rma(yi, vi, data=dat_bcg, method="DL", test="knha")
-
-
-
-# Additional statistics
-
-pi_bcg <- predict(dl_bcg)  # Prediction interval
-
-egger_bcg <- regtest(dl_bcg, model="lm")  # Egger\'s test
-
-
-
-# Print results
-
-cat("Method                  | Pooled    | SE        | tau2      | I2\n")
-
-cat("------------------------|-----------|-----------|-----------|--------\n")
-
-cat(sprintf("Fixed Effect            | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(fe_bcg), fe_bcg$se, 0, 0))
-
-cat(sprintf("DerSimonian-Laird       | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(dl_bcg), dl_bcg$se, dl_bcg$tau2, dl_bcg$I2))
-
-cat(sprintf("REML                    | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(reml_bcg), reml_bcg$se, reml_bcg$tau2, reml_bcg$I2))
-
-cat(sprintf("Paule-Mandel            | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(pm_bcg), pm_bcg$se, pm_bcg$tau2, pm_bcg$I2))
-
-cat(sprintf("Sidik-Jonkman           | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(sj_bcg), sj_bcg$se, sj_bcg$tau2, sj_bcg$I2))
-
-cat(sprintf("DL + HKSJ               | %9.6f | %9.6f | %9.6f | %6.2f%%\n",
-
-    coef(hksj_bcg), hksj_bcg$se, hksj_bcg$tau2, hksj_bcg$I2))
-
-
-
-cat("\nAdditional Statistics:\n")
-
-cat(sprintf("  Q statistic:          %.4f (df=%d, p=%.2e)\n",
-
-    dl_bcg$QE, dl_bcg$k-1, dl_bcg$QEp))
-
-cat(sprintf("  H2 statistic:         %.4f\n", dl_bcg$H2))
-
-cat(sprintf("  Prediction interval:  [%.4f, %.4f]\n",
-
-    pi_bcg$pi.lb, pi_bcg$pi.ub))
-
-cat(sprintf("  Egger test p-value:   %.4f\n", egger_bcg$pval))
-
-
-
-# Numerical precision tests
-
-cat("\n------------------------------------------------------------------------\n")
-
-cat("NUMERICAL PRECISION TESTS\n")
-
-cat("------------------------------------------------------------------------\n\n")
-
-
-
-cat("Normal Distribution:\n")
-
-cat(sprintf("  pnorm(0)     = %.10f (expected: 0.5)\n", pnorm(0)))
-
-cat(sprintf("  pnorm(1.96)  = %.10f (expected: 0.9750021)\n", pnorm(1.96)))
-
-cat(sprintf("  qnorm(0.975) = %.10f (expected: 1.959964)\n", qnorm(0.975)))
-
-
-
-cat("\nt-Distribution:\n")
-
-cat(sprintf("  qt(0.975, df=12) = %.10f\n", qt(0.975, 12)))
-
-
-
-cat("\nChi-Square Distribution:\n")
-
-cat(sprintf("  qchisq(0.95, df=12) = %.10f\n", qchisq(0.95, 12)))
-
-
-
-cat("\n========================================================================\n")
-
-cat("                         VALIDATION COMPLETE\n")
-
-cat("========================================================================\n")</pre>
+# IPD Meta-Analysis Pro: R check script (static copy).
+# This copy is shown only when the page's JavaScript has not run, and it does not compare anything with the
+# page's results. With JavaScript, opening this tab replaces it with a script that embeds the page's own
+# numbers, recomputes them with the metafor installed where you run it, and prints page vs R with a
+# tolerance and MATCH / MISMATCH.
+suppressPackageStartupMessages(library(metafor))
+cat("metafor version used by this run:", as.character(packageVersion("metafor")), "
+")
+cat("This static copy does not compare anything with the page's results.
+")</pre>
 
                     </div>
 
-                    <button class="btn btn-primary" onclick="copyValidationCode()" style="margin-top: 1rem;">
+                    <button class="btn btn-primary" id="copyRValidationCodeBtn" onclick="copyValidationCode()" style="margin-top: 1rem;">
 
                         Copy R Code
 

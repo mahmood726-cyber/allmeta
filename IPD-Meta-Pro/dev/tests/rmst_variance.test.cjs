@@ -17,7 +17,8 @@ const page = read('ipd-meta-pro.html');
 
 for (const [label, records] of [['page', page], ['module', read('dev/modules/02_01_math-utils.js')]]) {
   test('restricted mean and its SE equal R: ' + label, () => {
-    const usable = label === 'page' ? fn(page, 'ipdTimeIsUsable') : '';
+    // the module now equals the page (dev/tests/modules_match_shipped.test.cjs), so it needs the same helper the page uses
+    const usable = fn(page, 'ipdTimeIsUsable');
     const rmst = new Function(usable + fn(page, 'calculateKaplanMeier') + fn(records, 'computeRMSTFromRecords') + 'return computeRMSTFromRecords;')();
     for (const [key, [mean, se]] of Object.entries(R)) {
       const [study, trt] = key.split(' ');

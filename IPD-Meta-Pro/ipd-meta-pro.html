@@ -64369,6 +64369,19 @@ function ipdRiskReadPercent(v) {
     return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
+// The scale the Effect and SE columns of an export are on, named for a re-import (ratio measures are analysed on the log scale, so the estimates are log ratios).
+function ipdExportMeasure() {
+    let m = '';
+    try { m = String((typeof ipdSettingsOfShownResults === 'function' ? ipdSettingsOfShownResults().effectMeasure : (APP.config || {}).effectMeasure) || ''); } catch (e) { m = String((APP.config || {}).effectMeasure || ''); }
+    return ({ HR: 'log HR', OR: 'log OR', RR: 'log RR', RD: 'RD', MD: 'MD', SMD: 'SMD' })[m] || '';
+}
+
+// The box is in percent. A value below 1 (0.45) is usually a fraction typed into a percent box, and it predicts for a 0.45% baseline risk.
+function ipdRiskScaleNote(v) {
+    const p = ipdRiskReadPercent(v);
+    return p > 0 && p < 1 ? 'Baseline risk was read as ' + p + '% (this box is in percent). If you meant ' + Number((p * 100).toPrecision(6)) + '%, type ' + Number((p * 100).toPrecision(6)) + '.' : '';
+}
+
 function runRiskPrediction() {
 
     const patientData = {
@@ -64387,6 +64400,8 @@ function runRiskPrediction() {
 
 
 
+    const riskScaleNote = ipdRiskScaleNote(document.getElementById('predBaseline')?.value);
+    if (riskScaleNote) showNotification(riskScaleNote, 'warning');
     // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
     const result = IndividualRiskPredictor.predict(patientData, APP.results, ipdSettingsOfShownResults());
 
@@ -98746,7 +98761,8 @@ function exportAllFormats() {
 
  var num = toNumberOrNull(value);
 
- return num === null ? '' : num.toFixed(digits);
+ // 'full': the columns a re-import reads (Effect, SE) keep ten significant digits; four decimals turned an SE of 0.00123 into 0.0012 (a 3% SE change, 6% in the weight).
+ return num === null ? '' : (digits === 'full' ? String(Number(num.toPrecision(10))) : num.toFixed(digits));
 
  };
 
@@ -98754,7 +98770,7 @@ function exportAllFormats() {
 
  var NL = String.fromCharCode(10);
 
- var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value' + NL;
+ var csv = 'Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure' + NL;
 
  (APP.results.studies || []).forEach(function(s) {
 
@@ -98766,9 +98782,9 @@ function exportAllFormats() {
 
  s.events ?? '',
 
- fixedOrBlank(s.effect, 4),
+ fixedOrBlank(s.effect, 'full'),
 
- fixedOrBlank(s.se, 4),
+ fixedOrBlank(s.se, 'full'),
 
  fixedOrBlank(s.lower, 4),
 
@@ -98776,7 +98792,9 @@ function exportAllFormats() {
 
  fixedOrBlank(s.weight, 4),
 
- fixedOrBlank(s.p, 6)
+ fixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]) + NL;
 
@@ -98800,7 +98818,9 @@ function exportAllFormats() {
 
  '1',
 
- fixedOrBlank(pooledP, 6)
+ fixedOrBlank(pooledP, 6),
+
+ ''
 
  ]);
 
@@ -99014,11 +99034,12 @@ function exportResults(format) {
 
  const num = toNumberOrNull(value);
 
- return num === null ? '' : num.toFixed(digits);
+ // 'full': the columns a re-import reads (Effect, SE) keep ten significant digits; four decimals turned an SE of 0.00123 into 0.0012 (a 3% SE change, 6% in the weight).
+ return num === null ? '' : (digits === 'full' ? String(Number(num.toPrecision(10))) : num.toFixed(digits));
 
  };
 
- const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value'];
+ const rows = ['Study,N,Events,Effect,SE,Lower,Upper,Weight,P-value,Measure'];
 
  rows.push(...APP.results.studies.map(function(s) {
 
@@ -99030,9 +99051,9 @@ function exportResults(format) {
 
  s.events,
 
- toFixedOrBlank(s.effect, 4),
+ toFixedOrBlank(s.effect, 'full'),
 
- toFixedOrBlank(s.se, 4),
+ toFixedOrBlank(s.se, 'full'),
 
  toFixedOrBlank(s.lower, 4),
 
@@ -99040,7 +99061,9 @@ function exportResults(format) {
 
  toFixedOrBlank(s.weight, 4),
 
- toFixedOrBlank(s.p, 6)
+ toFixedOrBlank(s.p, 6),
+
+ ipdExportMeasure()
 
  ]);
 
@@ -99049,7 +99072,7 @@ function exportResults(format) {
  if ((APP.results.excludedStudies || []).length) {
   rows[0] += ',Status,Reason';
   for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
-  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', 'Excluded', s.reason])));
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', '', 'Excluded', s.reason])));
  }
 
  const csv = rows.join(NL);

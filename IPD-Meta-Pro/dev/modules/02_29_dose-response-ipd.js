@@ -15,7 +15,7 @@ var DoseResponseIPD = (function() {
     }
     function getZ() { return (typeof getConfZ === 'function') ? getConfZ() : 1.96; }
     function normCDF(x) { return (typeof Stats !== 'undefined') ? Stats.normalCDF(x) : 0.5; }
-    function pFromZ(z) { return 2 * (1 - normCDF(Math.abs(z))); }
+    function pFromZ(z) { return 2 * AlmTail.pnormUpper(Math.abs(z)); }
 
     // ── Weighted Least Squares ──────────────────────────────────
     function fitWLS(y, X, weights) {
@@ -197,7 +197,7 @@ var DoseResponseIPD = (function() {
                     (nonlinearBest.fit.rss / Math.max(1, N - nonlinearBest.fit.p));
                 // Approximate p-value from F distribution via chi-squared
                 var chiSq = fStat * dfDiff;
-                nonlinearityP = 1 - ((typeof Stats !== 'undefined') ? Stats.chiSquareCDF(chiSq, dfDiff) : 0);
+                nonlinearityP = AlmTail.pchisqUpper(chiSq, dfDiff);
             }
         }
 

@@ -192,6 +192,24 @@ function showAdvancedFeaturesMenu() {
 
 
 
+function higginsThompsonI2CI(Q, k, confLevel) {
+ // IPD-More fix: test-based CI for H and I^2 of Higgins & Thompson (Stat Med 2002;21:1539), exactly as
+ // meta (meta:::calcH / isquared, the lower.I2 / upper.I2 of metagen): ln H = ln(max(sqrt(Q / (k - 1)), 1))
+ // with SE 0.5 (ln Q - ln(k - 1)) / (sqrt(2Q) - sqrt(2k - 3)) if Q > k, else
+ // sqrt(1 / (2 (k - 2)) (1 - 1 / (3 (k - 2)^2))); I^2 = (H^2 - 1) / H^2 with H bounds floored at 1.
+ // Not defined (null, NA in meta) for k = 2 with Q <= 2, or k < 2. Returns percentages.
+ confLevel = confLevel || 0.95;
+ var z = MathUtils.normQuantile(1 - (1 - confLevel) / 2);
+ var H = k > 1 ? Math.sqrt(Q / (k - 1)) : NaN;
+ var se = NaN;
+ if (Q > k) { if (k >= 2) se = 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3)); }
+ else if (k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * Math.pow(k - 2, 2))));
+ if (!(Number.isFinite(H) && Number.isFinite(se))) return { lower: null, upper: null };
+ var lnH = Math.log(Math.max(H, 1));
+ var t = function (h) { return (h * h - 1) / (h * h) * 100; };
+ return { lower: t(Math.max(Math.exp(lnH - z * se), 1)), upper: t(Math.max(Math.exp(lnH + z * se), 1)) };
+ }
+
 function calculateI2WithCI(Q, k, confLevel) {
 
  confLevel = confLevel || 0.95;
@@ -200,35 +218,18 @@ function calculateI2WithCI(Q, k, confLevel) {
 
 
 
- var I2 = Math.max(0, (Q - df) / Q) * 100;
+ // IPD-Small fix: on 0 df (k = 1) (Q - df) / Q was 100% for any Q > 0 (Q is rounding noise there) and NaN for
+ // Q = 0. I^2 is not estimable from one study (meta: I2 = NA, lower.I2 = upper.I2 = NA); report null.
+ var I2 = df > 0 ? Math.max(0, (Q - df) / Q) * 100 : null;
 
 
 
- var alpha = 1 - confLevel;
-
- var z = jStat.normal.inv(1 - alpha/2, 0, 1);
-
-
-
- if (Q > k) {
-
- var B = 0.5 * (Math.log(Q) - Math.log(df)) / (Math.sqrt(2*Q) - Math.sqrt(2*df - 1));
-
- var L = Math.exp(0.5 * (Math.log(Q - df) - z * B));
-
- var U = Math.exp(0.5 * (Math.log(Q - df) + z * B));
-
- var I2Lower = Math.max(0, ((L*L) / (L*L + df)) * 100);
-
- var I2Upper = Math.min(100, ((U*U) / (U*U + df)) * 100);
-
- } else {
-
- var I2Lower = 0;
-
- var I2Upper = Math.max(0, ((jStat.chisquare.inv(1 - alpha/2, df) - df) / jStat.chisquare.inv(1 - alpha/2, df)) * 100);
-
- }
+ // IPD-More fix: the interval was exp(0.5 ln(Q - df) -/+ z B) used as H (Q = 25, k = 8: 64.2-78.7%; meta
+ // 42.5-86.4%) and, for Q <= k, the 0.975 chi-square quantile in place of Q. It is now Higgins &
+ // Thompson's test-based interval as meta computes it (higginsThompsonI2CI).
+ var ht = higginsThompsonI2CI(Q, k, confLevel);
+ var I2Lower = ht.lower;
+ var I2Upper = ht.upper;
 
 
 
@@ -244,9 +245,10 @@ function calculateI2WithCI(Q, k, confLevel) {
 
  df: df,
 
- pValue: 1 - jStat.chisquare.cdf(Q, df),
+ // IPD-Follow: 0 df (k = 1) keeps p = 1 as metafor QEp; Q there is rounding noise and pchisqUpper(Q > 0, 0) = 0
+ pValue: df > 0 ? AlmTail.pchisqUpper(Q, df) : 1,
 
- interpretation: interpretI2(I2),
+ interpretation: I2 === null ? "I2 not estimable (k = 1)" : interpretI2(I2),
 
  reference: "Higgins JPT, Thompson SG. Stat Med 2002;21:1539-1558"
 
@@ -426,7 +428,7 @@ function poolRandomEffects(effects, variances) {
 
 
 
- var C = /* dl-scale:80b3f9f6d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+ var C = /* dl-scale:0de879aedb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
  var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
@@ -688,7 +690,7 @@ function weightedRegression(x, y, weights) {
 
  var tInt = intercept / seIntercept;
 
- var pIntercept = 2 * (1 - jStat.studentt.cdf(Math.abs(tInt), n - 2));
+ var pIntercept = 2 * AlmTail.ptUpper(Math.abs(tInt), n - 2);
 
 
 
@@ -1707,60 +1709,92 @@ function calculateResiduals(effects, variances, pooledEffect, tau2) {
 
 
 function calculateShapiroWilk(x) {
-
-
-
+ // IPD-More fix: W was the Shapiro-Francia-type correlation with Blom scores, computed on the input in the
+ // order given (unsorted input: survival example effects W = 0.0151, R shapiro.test 0.9512), and the
+ // p-value a four-step lookup (0.5 / 0.1 / 0.05 / 0.01). This is now Royston's algorithm AS R94 as R's
+ // shapiro.test (src/library/stats/src/swilk.c): finite values sorted, coefficients from qnorm with
+ // Royston's polynomial corrections, W as the squared correlation, the exact p for n = 3 and Royston's
+ // normalising transformations for n = 4 .. 11 and n >= 12 (upper normal tail).
+ // Input as R: missing values (null / NaN) dropped (complete.cases); an infinite value gives W = NaN.
+ x = (x || []).filter(function (v) { return typeof v === 'number' && !Number.isNaN(v); }).slice().sort(function (p, q) { return p - q; });
  var n = x.length;
-
  if (n < 3 || n > 5000) {
-
  return { W: null, pValue: null, note: "Sample size outside valid range (3-5000)" };
-
  }
-
-
-
- var mean = x.reduce(function(a, b) { return a + b; }, 0) / n;
-
- var ss = x.reduce(function(sum, xi) { return sum + Math.pow(xi - mean, 2); }, 0);
-
-
-
- var a = [];
-
- for (var i = 0; i < n; i++) {
-
- a.push(jStat.normal.inv((i + 1 - 0.375) / (n + 0.25), 0, 1));
-
+ if (!x.every(Number.isFinite)) {
+ return { W: NaN, pValue: NaN, note: "Non-finite values: W is not defined" };
  }
-
- var sumA2 = a.reduce(function(sum, ai) { return sum + ai * ai; }, 0);
-
-
-
- var b = 0;
-
- for (var i = 0; i < Math.floor(n/2); i++) {
-
- b += a[n - 1 - i] * (x[n - 1 - i] - x[i]);
-
+ var range = x[n - 1] - x[0];
+ if (range === 0) {
+ return { W: null, pValue: null, note: "All values are identical" };
  }
-
-
-
- var W = (b * b) / (sumA2 * ss);
-
-
-
- var pValue = W > 0.95 ? 0.5 : W > 0.9 ? 0.1 : W > 0.85 ? 0.05 : 0.01;
-
-
-
+ if (range < 1e-10) {   // as R: rescale tiny ranges
+ x = x.map(function (v) { return v / range; });
+ range = x[n - 1] - x[0];
+ }
+ var poly = function (cc, xv) {   // cc[0] + cc[1] x + ... (swilk.c poly)
+ var r = cc[0];
+ if (cc.length > 1) { var pp = xv * cc[cc.length - 1]; for (var j = cc.length - 2; j > 0; j--) pp = (pp + cc[j]) * xv; r += pp; }
+ return r;
+ };
+ var nn2 = Math.floor(n / 2), an = n, i;
+ var a = new Array(nn2 + 1);   // 1-based, as swilk.c
+ if (n === 3) {
+ a[1] = Math.SQRT1_2;
+ } else {
+ var an25 = an + 0.25, summ2 = 0;
+ for (i = 1; i <= nn2; i++) { a[i] = MathUtils.normQuantile((i - 0.375) / an25); summ2 += a[i] * a[i]; }
+ summ2 *= 2;
+ var ssumm2 = Math.sqrt(summ2), rsn = 1 / Math.sqrt(an);
+ var a1 = poly([0, 0.221157, -0.147981, -2.07119, 4.434685, -2.706056], rsn) - a[1] / ssumm2;
+ var i1, fac;
+ if (n > 5) {
+ i1 = 3;
+ var a2 = -a[2] / ssumm2 + poly([0, 0.042981, -0.293762, -1.752461, 5.682633, -3.582633], rsn);
+ fac = Math.sqrt((summ2 - 2 * (a[1] * a[1]) - 2 * (a[2] * a[2])) / (1 - 2 * (a1 * a1) - 2 * (a2 * a2)));
+ a[2] = a2;
+ } else {
+ i1 = 2;
+ fac = Math.sqrt((summ2 - 2 * (a[1] * a[1])) / (1 - 2 * (a1 * a1)));
+ }
+ a[1] = a1;
+ for (i = i1; i <= nn2; i++) a[i] /= -fac;
+ }
+ // W as the squared correlation between the scaled order statistics and the coefficients (swilk.c)
+ var sa = 0, sx = 0, j;
+ var coef = function (ii, jj) { return ii !== jj ? Math.sign(ii - jj) * a[1 + Math.min(ii, jj)] : 0; };
+ for (i = 0, j = n - 1; i < n; i++, j--) { sa += coef(i, j); sx += x[i] / range; }
+ sa /= n; sx /= n;
+ var ssa = 0, ssx = 0, sax = 0;
+ for (i = 0, j = n - 1; i < n; i++, j--) {
+ var asa = coef(i, j) - sa, xsx = x[i] / range - sx;
+ ssa += asa * asa; ssx += xsx * xsx; sax += asa * xsx;
+ }
+ var ssassx = Math.sqrt(ssa * ssx);
+ var w1 = (ssassx - sax) * (ssassx + sax) / (ssa * ssx);
+ var W = 1 - w1;
+ var pValue;
+ if (n === 3) {
+ pValue = Math.max(0, 1.90985931710274 * (Math.asin(Math.sqrt(W)) - 1.04719755119660));
+ } else {
+ var y = Math.log(w1), m, sd;
+ if (n <= 11) {
+ var gamma = poly([-2.273, 0.459], an);
+ if (y >= gamma) pValue = 1e-99;
+ else {
+ y = -Math.log(gamma - y);
+ m = poly([0.544, -0.39978, 0.025054, -6.714e-4], an);
+ sd = Math.exp(poly([1.3822, -0.77857, 0.062767, -0.0020322], an));
+ }
+ } else {
+ var lx = Math.log(an);
+ m = poly([-1.5861, -0.31082, -0.083751, 0.0038915], lx);
+ sd = Math.exp(poly([-0.4803, -0.082676, 0.0030302], lx));
+ }
+ if (pValue === undefined) pValue = AlmTail.pnormUpper((y - m) / sd);
+ }
  return { W: W, pValue: pValue, interpretation: pValue > 0.05 ? "Residuals appear normally distributed" : "Evidence of non-normality in residuals" };
-
  }
-
-
 
 function kFoldCrossValidation(data, modelFn, k, metric) {
  if (typeof SeededRNG !== 'undefined') SeededRNG.patchMathRandom(58);
@@ -2294,6 +2328,7 @@ function exportProtocol() {
  var html = '<div class="analysis-results">';
 
  html += '<h3>Simulation Validation Results</h3>';
+ return html + '<p>Not computed. This page has not run these simulations.</p></div>';
 
  html += '<p><em>Performance of statistical methods under controlled conditions</em></p>';
 
@@ -2527,7 +2562,7 @@ function recalculatePooled(results, method) {
 
 
 
- var C = /* dl-scale:98585c8918 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
+ var C = /* dl-scale:906458ecf4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
  var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
 
@@ -2557,7 +2592,7 @@ function recalculatePooled(results, method) {
 
  results.pooled.z = results.pooled.effect / results.pooled.se;
 
- results.pooled.p = 2 * (1 - jStat.normal.cdf(Math.abs(results.pooled.z), 0, 1));
+ results.pooled.p = 2 * AlmTail.pnormUpper(Math.abs(results.pooled.z));
 
 
 
@@ -2581,7 +2616,7 @@ function displaySensitivityDashboard() {
 
  var dashboard = createSensitivityDashboard(APP.results);
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
 
 
@@ -4155,7 +4190,7 @@ function communicateUncertainty(results, config) {
 
  uncertainty.probabilityBenefit = jStat.normal.cdf(0, effect, se);
 
- uncertainty.probabilityHarm = 1 - uncertainty.probabilityBenefit;
+ uncertainty.probabilityHarm = AlmTail.pnormUpper((0 - effect) / se);
 
  } else {
 
@@ -4303,9 +4338,9 @@ function displayUncertaintyReport() {
 
 
 
- var unc = communicateUncertainty(APP.results, APP.config);
+ var unc = communicateUncertainty(APP.results, ipdSettingsOfShownResults());
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
 
 
@@ -4377,7 +4412,7 @@ function displayUncertaintyReport() {
 
  html += '<label class="form-label">Enter baseline risk to see natural frequency framing:</label>';
 
- html += '<input type="number" class="form-input" id="baselineRiskInput" placeholder="e.g., 0.15 for 15%" step="0.01" min="0" max="1">';
+ html += '<input type="number" class="form-input" id="baselineRiskInput" placeholder="e.g., 0.15 for 15%" step="0.01" min="0" max="1" aria-label="Enter baseline risk to see natural frequency framing:">';
 
  html += '<button class="btn btn-secondary" onclick="updateNaturalFrequency()" style="margin-top:0.5rem;">Calculate</button>';
 
@@ -4615,7 +4650,7 @@ function showICEMANAssessment() {
 
  html += '<label class="checkbox-item" style="display:block; margin:0.5rem 0;">';
 
- html += '<input type="radio" name="iceman_' + i + '" value="' + j + '"> ' + opt;
+ html += '<input type="radio" name="iceman_' + i + '" value="' + j + '" aria-label="html += &#x27;"> ' + opt;
 
  html += '</label>';
 
@@ -5039,7 +5074,7 @@ function showRiskOfBiasAssessment() {
 
  html += '<td>';
 
- html += '<select class="form-select" style="width:80px;padding:0.25rem;" id="rob_' + i + '_' + j + '" onchange="updateRoBSummary()">';
+ html += '<select class="form-select" style="width:80px;padding:0.25rem;" id="rob_' + i + '_' + j + '" onchange="updateRoBSummary()" aria-label="Rob &#x27; + i + &#x27; &#x27; + j + &#x27;">';
 
  html += '<option value="">-</option>';
 
@@ -5455,7 +5490,7 @@ function showMIDAssessment() {
 
  html += '<h4>Select Outcome Scale</h4>';
 
- html += '<select class="form-select" id="midScaleSelect" onchange="updateMIDAssessment()" style="max-width:400px;">';
+ html += '<select class="form-select" id="midScaleSelect" onchange="updateMIDAssessment()" style="max-width:400px;" aria-label="Select Outcome Scale">';
 
  html += '<option value="">-- Select outcome scale --</option>';
 
@@ -5477,7 +5512,7 @@ function showMIDAssessment() {
 
  html += '<label class="form-label">Enter custom MID value:</label>';
 
- html += '<input type="number" class="form-input" id="customMIDValue" step="0.1" style="max-width:200px;">';
+ html += '<input type="number" class="form-input" id="customMIDValue" step="0.1" style="max-width:200px;" aria-label="Enter custom MID value:">';
 
  html += '</div>';
 
@@ -5557,7 +5592,7 @@ function updateMIDAssessment() {
 
  APP.results.pooled.se,
 
- APP.config.effectMeasure,
+ ipdSettingsOfShownResults().effectMeasure,
 
  scale
 
@@ -5705,7 +5740,7 @@ function updateMIDAssessment() {
 
  html += '<div style="min-width:80px;">';
 
- html += '<select class="form-select" style="width:75px;padding:0.25rem;" id="prisma_' + item.num + '">';
+ html += '<select class="form-select" style="width:75px;padding:0.25rem;" id="prisma_' + item.num + '" aria-label="&#x27; + section + &#x27;">';
 
  html += '<option value="">-</option>';
 
@@ -6009,7 +6044,7 @@ function showQualityWeightingOptions() {
 
  html += '<td>' + (s.weight * 100).toFixed(1) + '%</td>';
 
- html += '<td><input type="number" class="form-input" id="quality_' + i + '" value="1" min="0" max="1" step="0.1" style="width:80px;"></td>';
+ html += '<td><input type="number" class="form-input" id="quality_' + i + '" value="1" min="0" max="1" step="0.1" style="width:80px;" aria-label="Quality &#x27; + i + &#x27;"></td>';
 
  html += '</tr>';
 
@@ -6023,7 +6058,7 @@ function showQualityWeightingOptions() {
 
  html += '<label class="form-label">Weighting Method:</label>';
 
- html += '<select class="form-select" id="qualityMethod" style="max-width:400px;">';
+ html += '<select class="form-select" id="qualityMethod" style="max-width:400px;" aria-label="Weighting Method:">';
 
  html += '<option value="variance_quality">Multiply IV weights by quality score</option>';
 
@@ -6069,7 +6104,7 @@ function applyQualityWeighting() {
 
 
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
  var originalPooled = isRatio ? Math.exp(APP.results.pooled.effect) : APP.results.pooled.effect;
 
