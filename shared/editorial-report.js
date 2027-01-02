@@ -328,7 +328,7 @@
     o.push('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><title>' + esc(title) + '</title><style>' + CSS + '</style></head><body><main>');
     o.push('<div class="mast"><span>Ahmadmeta</span><span>Analysis report' + (bi.version ? " &middot; " + esc(bi.version) + (bi.shortSha && bi.shortSha !== "0000000" ? " (" + esc(bi.shortSha) + ")" : "") : "") + '</span></div>');
     o.push('<p class="kick">Meta-analysis</p><h1>' + esc(title) + '</h1>');
-    o.push('<p class="dek">' + esc(P.counts) + '; random effects, ' + esc(an.method) + (an.knha ? ', Hartung-Knapp interval' : '') + '.</p>');
+    o.push('<p class="dek">' + esc(P.counts) + '; random effects, ' + esc(an.method) + (an.knha ? ', Hartung-Knapp interval (variance factor at least 1)' : '') + '.</p>');
     o.push('<p class="meta">' + (c.when ? esc(c.when) + ' &middot; ' : '') + 'Made in the reader\'s browser by Ahmadmeta, Analyse my data' + (bi.version ? ', version ' + esc(bi.version) : '') + '. The data stayed on the computer that made this file. This file makes no network request, and the data, the results and the R script are inside it.</p>');
     o.push('<div class="big" aria-live="polite"><span id="ahm-pool">' + esc(P.pooled.str) + '</span><small id="ahm-pool-sub">Pooled ' + esc(P.measure) + ', all ' + P.k + ' studies</small></div>');
     (c.interpretation || []).forEach(function (t) { o.push('<p>' + esc(t) + '</p>'); });

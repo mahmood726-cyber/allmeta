@@ -27,7 +27,7 @@ const TABLES = {
   orci: { text: 'study,OR,lower,upper\nS1,0.8,0.5,1.3\nS2,1.4,0.9,2.2\nS3,0.6,0.7,1.1\nS4,0.9,0,1.5\nS5,0.7,0.5,0.98\nS6,1.1,0.6,2.0', bad: ['S3', 'S4'] },
 };
 function run(name) {
-  const table = A.parseTable(TABLES[name].text), det = A.detect(table), fx = A.toEffects(table, det, {}), an = A.analyse(fx, {});
+  const table = A.parseTable(TABLES[name].text), det = A.detect(table), fx = A.toEffects(table, det, {}), an = A.analyse(fx, { knhaFloor: false }); // the R reference is the plain test = "knha"
   return { table, det, fx, an, script: A.rCheckScript(table, det, fx, an) };
 }
 

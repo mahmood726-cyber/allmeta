@@ -57,7 +57,7 @@
     log.push(ctx.when + "  bundle written by Ahmadmeta " + (ctx.buildInfo && ctx.buildInfo.version) + " (build " + (ctx.buildInfo && ctx.buildInfo.shortSha) + ")");
     var files = {
       "data.txt": ctx.text,
-      "settings.json": JSON.stringify({ page: "analyse-my-data", measure: ctx.measure || null, method: ctx.an.method, knha: ctx.an.knha, tolerance: TOL }, null, 2),
+      "settings.json": JSON.stringify({ page: "analyse-my-data", measure: ctx.measure || null, method: ctx.an.method, knha: ctx.an.knha, knhaFloor: !!ctx.an.knha, tolerance: TOL }, null, 2),
       "log.txt": log.join("\n") + "\n",
       "results.json": JSON.stringify(summary(ctx.an), null, 2),
       "analysis.R": ctx.script
@@ -89,7 +89,7 @@
       var t = A.parseTable(dec.decode(files["data.txt"])), d = A.detect(t);
       if (!d.type || ["dta", "network", "dose-response"].indexOf(d.type) >= 0) { res.lines.push("The bundled data is not a pooled data type this page analyses (" + d.type + ")."); res.numberProblems.push("data type"); return res; }
       var fx = A.toEffects(t, d, { measure: st.measure || undefined }), an;
-      try { an = A.analyse(fx, { method: st.method, knha: st.knha }); } catch (e) { res.numberProblems.push("analysis failed: " + e.message); res.lines.push("Re-running failed: " + e.message); return res; }
+      try { an = A.analyse(fx, { method: st.method, knha: st.knha, knhaFloor: st.knhaFloor === true /* bundles saved before the floor do not name it */ }); } catch (e) { res.numberProblems.push("analysis failed: " + e.message); res.lines.push("Re-running failed: " + e.message); return res; }
       NUMS.forEach(function (k) { var a = an[k], b = stored[k]; if (!(Math.abs(a - b) <= TOL * Math.max(1, Math.abs(b)))) res.numberProblems.push(k + ": stored " + b + ", recomputed " + a); });
       res.lines.push(res.numberProblems.length ? "Re-running the analysis from data.txt gives different numbers: " + res.numberProblems.join("; ") : "Re-running the analysis from data.txt reproduces " + NUMS.length + " stored numbers (k, pooled estimate, SE, tau-squared, I-squared, Q) to 1e-9.");
       res.written = man.written; res.tool = man.tool; res.ok = !res.hashProblems.length && !res.numberProblems.length; return res;

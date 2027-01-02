@@ -53,7 +53,7 @@ const cases = {
 };
 function near(a,b,tol,label) {assert.ok(Number.isFinite(a) && Math.abs(a-b)<=tol,`${label}: ${a} vs R ${b}`);}
 for(const [name,make] of Object.entries(cases)) test(`${name}: stored metafor effects 1e-6 and REML/HK fit 1e-4 (absolute)`,()=>{
-  const q=make(), e=fx(q), ref=R[name], fit=A.analyse(e,{});
+  const q=make(), e=fx(q), ref=R[name], fit=A.analyse(e,{knhaFloor:false});
   assert.equal(e.studies.length,ref.yi.length);
   e.studies.forEach((s,i)=>{near(s.yi,ref.yi[i],1e-6,`${name} yi ${i}`);near(s.vi,ref.vi[i],1e-6,`${name} vi ${i}`);});
   for(const key of ['mu','se','lo','hi','tau2','I2','Q']) near(fit[key],ref[key],1e-4,`${name} ${key}`);

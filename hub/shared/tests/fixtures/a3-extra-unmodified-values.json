@@ -2,8 +2,8 @@
   "unique": {
     "quick": {
       "mu": 0.3865253350171364,
-      "lo": 0.1551302058221038,
-      "hi": 0.617920464212169,
+      "lo": 0.1383719248598003,
+      "hi": 0.6346787451744724,
       "tau2": 0.027795483309411347,
       "I2": 31.907810900587847
     },
@@ -16,9 +16,9 @@
       "prediction lower": -0.0705968600677575,
       "prediction upper": 0.8436475301020303
     },
-    "numericBytes": "81d0f10c175c90a532e71887e8bd8f569c11c1735d366ac9500ea14a2d871b06",
-    "quickR": "c43b011df9efb54176f588d75867369c0ac64f02b8a95e6cb0a46b08c729fe74",
-    "quickCheckR": "7e74cf97b591f1a8e410dca2e5ba537a41db938e1c383780a1b040655c4362dd",
+    "numericBytes": "0f983f9901ab4664519eda6ff1640ab979863a4d077cf60d1487b83cd3dd3d4b",
+    "quickR": "473a7ea2b7fbcd144e456185080fcb2c9cc13dd14a38a860c9b810e6455e0eb0",
+    "quickCheckR": "5be0a7b71f8e9759f8b9098c8fa2ce0bb1d904f1ebbf58d210ed7c7278248acd",
     "planR": "05be0e107e129ad380c5bf3998de0f0e38fd27171ddf1fc49e4ce5b9b8e5fdb7",
     "planCheckR": "d64920be4be3bdc0f2e5f491d75f1e4cbf532448dbccacd5c6da2c90d25bfe9f",
     "csv": [
@@ -36,7 +36,7 @@
       ]
     ]
   },
-  "uniqueWords": "4ff3fd75a11c1e2cf6216a51c187cff8adc4de16f9025dacb44dee7abb12cdea",
+  "uniqueWords": "3b11d4ec8d34e453e3a6f1d4614dc932904d18e22712d7561618e153f5c5da55",
   "groupedNumbers": "12e436512815689e0299a72486ef671a35690ce7fea32ce4069bd5b59de1db3e",
   "groupedCsv": [
     [

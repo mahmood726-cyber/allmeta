@@ -42,7 +42,7 @@ test('prepared effects and variances agree with stored metafor to 1e-6',()=>{
   for(const [t,ref] of cases) {assert.equal(t.prepared.studies.length,ref.yi.length);t.prepared.studies.forEach((s,i)=>{for(const k of ['yi','vi']) assert.ok(Math.abs(s[k]-ref[k][i])<=1e-6,`${t.prepared.measure} ${k}: ${s[k]} vs ${ref[k][i]}`);});}
 });
 test('four-cell effects agree with metafor 1e-6; REML fit 1e-4',()=>{
-  const t=read(F.cells,{kind:'binary-cells',label:'study',ev1:'tpos',none1:'tneg',ev0:'cpos',none0:'cneg'},[{column:'sex',value:'combined'}]),fx=A.toEffects(t,A.detect(t),{}),fit=A.analyse(fx,{});
+  const t=read(F.cells,{kind:'binary-cells',label:'study',ev1:'tpos',none1:'tneg',ev0:'cpos',none0:'cneg'},[{column:'sex',value:'combined'}]),fx=A.toEffects(t,A.detect(t),{}),fit=A.analyse(fx,{knhaFloor:false});
   fx.studies.forEach((s,i)=>{for(const k of ['yi','vi']) assert.ok(Math.abs(s[k]-R.cells[k][i])<=1e-6);});
   for(const k of ['mu','se','lo','hi','tau2','I2','Q']) assert.ok(Math.abs(fit[k]-R.cells[k])<=1e-4,k);
 });

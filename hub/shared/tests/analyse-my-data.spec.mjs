@@ -225,7 +225,7 @@ test('several effects per study and few studies: the safeguard tables appear and
   await page.locator('#data').fill(data); await page.locator('#go').click();
   await expect(page.locator('#cluster-check')).toContainText('cluster-robust');
   await expect(page.locator('#cluster-check tbody tr')).toHaveCount(4);
-  await expect(page.locator('#out')).toContainText('0.258 (95% CI 0.156 to 0.360)');
+  await expect(page.locator('#out')).toContainText('0.258 (95% CI 0.099 to 0.417)'); // rma(test = "adhoc"); plain Hartung-Knapp gives 0.156 to 0.360;
   await page.locator('#data').fill('study,yi,sei\nA,0.30,0.20\nB,0.10,0.18\nC,0.50,0.25\nD,0.20,0.15');
   await page.locator('#go').click();
   await expect(page.locator('#few-studies')).toContainText('Hartung-Knapp');

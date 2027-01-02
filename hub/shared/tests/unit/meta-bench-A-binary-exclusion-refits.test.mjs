@@ -117,7 +117,7 @@ test('analyse-my-data: binary input with zero cells equals rma(measure, counts, 
       const r = ref[m], tag = `set ${s.id} ${m}`; if (r.err) continue;
       const fx = Ama.toEffects(table, det, { measure: m });
       assert.equal(fx.studies.length, r.k, tag + ': every table is used, double-zero ones included (metafor drop00 = FALSE)'); assert.equal(fx.dropped.length, 0);
-      const a = Ama.analyse(fx, {});
+      const a = Ama.analyse(fx, { knhaFloor: false }); // the R reference is the plain test = "knha"; the floor has its own test (r6-analyse-floor)
       near(a.mu, r.b, 1e-7, tag + ' estimate'); near(a.se, r.se, 1e-6, tag + ' SE'); near(a.lo, r.lb, 1e-6, tag + ' lower'); near(a.hi, r.ub, 1e-6, tag + ' upper'); near(a.tau2, r.tau2, 1e-6, tag + ' tau2'); near(a.Q, r.QE, 1e-8, tag + ' Q'); n++;
     }
   }

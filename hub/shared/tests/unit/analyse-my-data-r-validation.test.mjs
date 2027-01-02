@@ -40,7 +40,7 @@ test('pooled estimate, SE, CI, tau2, I2, Q and prediction interval equal rma / p
     const t = A.parseTable(csv(c)), fx = A.toEffects(t, A.detect(t), ['binary', 'continuous'].includes(c.type) ? { measure: c.measure } : {});
     for (const f of c.fits) {
       if (f.failed) { skipped++; continue; }   // metafor itself did not converge (listed in the next test)
-      const an = A.analyse(fx, { method: f.method, knha: f.knha });
+      const an = A.analyse(fx, { method: f.method, knha: f.knha, knhaFloor: false });
       const chk = (name, got, want, tol) => { assert.ok(near(got, want, tol), `${c.id} ${f.method}${f.knha ? '+HK' : ''} ${name}: page ${got} vs R ${want}`); worst = Math.max(worst, Math.abs(got - want) / Math.max(1, Math.abs(want))); n++; };
       chk('mu', an.mu, f.mu, T.fit); chk('se', an.se, f.se, T.fit); chk('lo', an.lo, f.lo, T.fit); chk('hi', an.hi, f.hi, T.fit);
       chk('tau2', an.tau2, f.tau2, T.fit); chk('I2', an.I2, f.I2, 1e-3); chk('Q', an.Q, f.Q, T.fit);

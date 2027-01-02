@@ -10,7 +10,7 @@
   var EST = [['REML', 'Restricted maximum likelihood (REML)'], ['DL', 'DerSimonian-Laird'], ['PM', 'Paule-Mandel'], ['ML', 'Maximum likelihood'], ['HE', 'Hedges'], ['HS', 'Hunter-Schmidt'], ['SJ', 'Sidik-Jonkman']];
   var CI = [['z', 'Usual z interval'], ['hk', 'Hartung-Knapp'], ['hkf', 'Hartung-Knapp, variance factor at least 1']];
   // Settings a paper may have used, to set both menus at once. Labelled as possibilities, never as a claim about any paper.
-  var PRESETS = [['', 'Choose what the paper may have used'], ['DL|z', 'DerSimonian-Laird with the usual interval (RevMan inverse variance, many older reviews)'], ['REML|z', 'REML with the usual interval (metafor default)'], ['REML|hk', 'REML with Hartung-Knapp (this page\'s default)'], ['DL|hk', 'DerSimonian-Laird with Hartung-Knapp'], ['PM|z', 'Paule-Mandel with the usual interval']];
+  var PRESETS = [['', 'Choose what the paper may have used'], ['DL|z', 'DerSimonian-Laird with the usual interval (RevMan inverse variance, many older reviews)'], ['REML|z', 'REML with the usual interval (metafor default)'], ['REML|hkf', 'REML with Hartung-Knapp, variance factor at least 1 (this page\'s default)'], ['REML|hk', 'REML with Hartung-Knapp, as metafor reports it'], ['DL|hk', 'DerSimonian-Laird with Hartung-Knapp'], ['PM|z', 'Paule-Mandel with the usual interval']];
   // With few studies Hartung-Knapp uses a t distribution on k-1 degrees of freedom, which is why such intervals look very wide. The q below 1 case is handled by the dashboard caution.
   function fewNote(r) {
     if (!r || !r.chosen || r.chosen.error || r.ci === 'z' || r.k >= 5) return null;

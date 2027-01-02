@@ -10,7 +10,7 @@ const KEYS=['mu','lo','hi','tau2'], bcg=X['binary-bcg'].text;
 
 test('shares equal metafor averaged over every order of the changes (17 changes, 5 cases, 4 quantities)',()=>{
   let n=0;
-  for(const c of CASES){const r=W.compare(c.old,c.now,{measure:c.measure}); assert.equal(r.exact,true); assert.equal(r.changes.length,Object.keys(REF[c.name]).length,c.name);
+  for(const c of CASES){const r=W.compare(c.old,c.now,{measure:c.measure,analyse:{knhaFloor:false}}); /* the stored shares use metafor's plain test = "knha" */ assert.equal(r.exact,true); assert.equal(r.changes.length,Object.keys(REF[c.name]).length,c.name);
     for(const ch of r.changes) for(const k of KEYS){const want=REF[c.name][ch.study][k]; assert.ok(Math.abs(ch.share[k]-want)<=1e-6*Math.max(1,Math.abs(want)),`${c.name} ${ch.study} ${k}: ${ch.share[k]} vs ${want}`); n++;}}
   assert.equal(n,68);
 });

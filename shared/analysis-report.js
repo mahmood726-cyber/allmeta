@@ -67,7 +67,7 @@
     if (c.when) o.push('<p class="note">' + esc(c.when) + '</p>');
     o.push('<p class="note">Made in your browser by Ahmadmeta (Analyse my data). The data never left your computer. This file contains no scripts and loads nothing from the internet.</p>');
     o.push('<h2>Result</h2><p><b>Pooled ' + esc(c.measureName || fx.measure || "effect") + ': ' + fmt(an.shown.est) + ' (95% CI ' + fmt(an.shown.lo) + ' to ' + fmt(an.shown.hi) + ')</b></p>');
-    o.push('<p>' + esc(A.countText(fx.studies)) + '; random effects, ' + esc(an.method) + (an.knha ? ", Hartung-Knapp interval" : "") + (an.shown.pi ? "; 95% prediction interval " + fmt(an.shown.pi.lo) + " to " + fmt(an.shown.pi.hi) : "") + '; I-squared ' + fmt(an.I2) + '%, tau-squared ' + fmt(an.tau2) + '.</p>');
+    o.push('<p>' + esc(A.countText(fx.studies)) + '; random effects, ' + esc(an.method) + (an.knha ? ", Hartung-Knapp interval (variance factor at least 1)" : "") + (an.shown.pi ? "; 95% prediction interval " + fmt(an.shown.pi.lo) + " to " + fmt(an.shown.pi.hi) : "") + '; I-squared ' + fmt(an.I2) + '%, tau-squared ' + fmt(an.tau2) + '.</p>');
     if (A.independenceText(fx.studies)) o.push("<p>" + esc(A.independenceText(fx.studies)) + "</p>");
     (c.interpretation || []).forEach(function (t) { o.push('<p>' + esc(t) + '</p>'); });
     o.push('<h2>Forest plot</h2>' + forestSvg(fx, an));

@@ -79,7 +79,7 @@
     if (fs && !cc) {
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
       q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
-      var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp (shown above)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
+      var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp, unfloored (as metafor reports it)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1; shown above)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
       if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", A.piText(fs.pi, sc === "log" ? 1 : sc === "logit" ? null : 0)]);
       q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
       fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
@@ -163,7 +163,7 @@
   function renderMethods(fx, an, verified, mt, notes, cols, extra) {
     if (!window.AlmMethodsText) { mt.textContent = A.methodsText(fx, an, { verified: !!verified, columns: cols, notes: extra }); return; }
     var r = window.AlmMethodsText.write({ k: an.k, countText: A.countText(fx.studies), independence: A.independenceText(fx.studies), measure: ({ OR: "OR", RR: "RR", RD: "RD", HR: "HR", SMD: "SMD", MD: "MD", ZCOR: "ZCOR", PLO: "PLO" })[fx.measure] || "GEN", scale: fx.scale === "log" ? "log" : "identity",
-      model: "random", estimator: an.method, ci: an.knha ? "hksj" : "wald", prediction: !!an.pi, heterogeneity: true,
+      model: "random", estimator: an.method, ci: an.knha ? "hksj-floor" : "wald", prediction: !!an.pi, heterogeneity: true,
       zeroCells: { countText: A.independenceText(fx.studies) ? A.countText(fx.studies.filter(function (s) { return s.zero; })) : undefined, studies: fx.studies.filter(function (s) { return s.zero; }).length, correction: 0.5, onlyZero: true },
       excluded: fx.dropped.map(function (d) { return d.label; }), software: { name: "the Ahmadmeta 'Analyse my data' page" }, rVerified: verified || undefined,
       result: { estimate: an.mu, lo: an.lo, hi: an.hi, tau2: an.tau2, I2: an.I2, onLogScale: fx.scale === "log", backTransform: fx.scale === "fisher" ? "fisher" : fx.scale === "logit" ? "logit" : undefined, piLo: an.pi ? an.pi.lo : null, piHi: an.pi ? an.pi.hi : null } });
@@ -356,7 +356,7 @@
     var p3 = panel("Recommended analysis", 3);
     p3.appendChild(el("p", "big", rec.primary.label)); p3.appendChild(el("p", null, rec.primary.why));
     rec.cautions.forEach(function (c) { p3.appendChild(msg("warn", c)); });
-    var kept = V.keep({ text: text, table: table, det: det, fx: fx, design: window.AlmPlan.design(table, det, measure), result: an && an.shown, model: an && { common: false, est: an.method, ci: an.knha ? "hk" : "z" } });
+    var kept = V.keep({ text: text, table: table, det: det, fx: fx, design: window.AlmPlan.design(table, det, measure), result: an && an.shown, model: an && { common: false, est: an.method, ci: an.knha ? "floor" : "z" } });
     var links = el("div", "links"); links.appendChild(el("span", "hint", "Open in: "));
     [rec.primary].concat(rec.also).forEach(function (r, i) {
       var a = el("a", i === 0 ? "btn primary" : "btn", r.label); var mine = kept && !BUS_PAGES[r.page] && window.AlmReview.fill(r.page, kept);
@@ -374,7 +374,7 @@
     var p4 = panel("Result", 4), S = an.shown;
     var fp = A.figures(S.lo, S.hi, fx.scale === "logit" ? undefined : fx.scale === "log" ? 1 : 0);
     p4.appendChild(el("p", "big", "Pooled " + A.shortName(fx) + ": " + fp(S.est) + " (95% CI " + fp(S.lo) + " to " + fp(S.hi) + ")"));
-    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
+    p4.appendChild(el("p", "hint", A.countText(fx.studies) + "; random effects, " + an.method + (an.knha ? ", Hartung-Knapp interval (variance factor at least 1)" : "") + (S.pi ? "; 95% prediction interval " + A.piText(S.pi, fx.scale === "log" ? 1 : fx.scale === "logit" ? null : 0) : "") + "; I-squared " + fmt(an.I2) + "%, tau-squared " + (an.tau2 > 0 && an.tau2 < 0.0005 ? an.tau2.toPrecision(2) : fmt(an.tau2))));
     var dependence = window.AlmPlanUI.dependenceHint(fx.studies); if (dependence) p4.appendChild(dependence);
     p4.id = "forest-step";
     if (window.AlmPlanFigures) { // the forest plot: one square per study (size = weight), the pooled diamond last
