@@ -57,7 +57,8 @@ const near = (a, b) => finite(a) && finite(b) && Math.abs(a - b) <= 1e-9;
 const attr = (el, n) => el && el.hasAttribute(n) ? Number(el.getAttribute(n)) : NaN;
 function points(el) { return el && el.hasAttribute('points') ? el.getAttribute('points').trim().split(/\s+/).map(s => s.split(',').map(Number)) : []; }
 function svgRoot() { return document.querySelector('#svg-host svg'); }
-function svgTexts(svg) { return svg ? [...svg.querySelectorAll('text')].map(t => t.textContent) : []; }
+// A shortened label carries its full text in a child <title> tooltip: count only the text nodes.
+function svgTexts(svg) { return svg ? [...svg.querySelectorAll('text')].map(t => [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')) : []; }
 
 // Cumulative plot. check(quantity, app, expected, kind) records one comparison.
 function cumulativePlot(series, title, user, check) {
@@ -146,7 +147,7 @@ function subgroupPlot(sub, title, user, check) {
   check('plot_diamond_count', dia.length, 4, 'exact');
   diaExp.forEach((e, j) => { check('plot_diamond_x', dia[j] ? dia[j][0] : NaN, e[0], 'abs'); check('plot_diamond_y', dia[j] ? dia[j][1] : NaN, e[1], 'abs'); });
   const ticks = niceTicks(xLo, xHi, 6);
-  const texts = (title ? [title] : []).concat(['Subgroup (k)', 'Pooled [95% CI]'], ...groups.map(g => [g.name + ' (k=' + g.k + ')', pooledText(g)]),
+  const texts = (title ? [title] : []).concat(['Subgroup (k)', 'Pooled [95% CI]'], ...groups.map(g => [window.__almFitLabelPlain(g.name, L - 16 - 40, 12) + ' (k=' + g.k + ')', pooledText(g)]),
     ['All (k=' + o.k + ')', pooledText(o)], ticks.map(tickLabel), ['Effect', 'Between-subgroup Q = ' + fmt(sub.Q_bw, 2) + ' (df=' + sub.df_bw + '), p ' + (sub.pQ < 0.001 ? '< 0.001' : '= ' + fmt(sub.pQ, 3)) + '   |   I² diff = ' + fmt(sub.I2_bw, 1) + '%']);
   check('plot_text', JSON.stringify(svgTexts(svg)), JSON.stringify(texts), 'exact');
   let ok = !!svg && svg.getAttribute('viewBox') === '0 0 900 ' + H && !svg.hasAttribute('data-axis-refusal');
