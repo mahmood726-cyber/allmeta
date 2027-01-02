@@ -397,7 +397,7 @@
       rows.push(obj);
     }
 
-    return { headers: rawHeaders, rows: rows, warnings: warnings };
+    return { headers: rawHeaders, rows: rows, warnings: warnings, matched: Array.from(destinations) };
   }
 
   const _STYLE = `.alm-csv{display:grid;gap:.6rem;font:13px/1.4 system-ui,sans-serif}.alm-csv-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.alm-csv input[type=file]{font:inherit;min-height:24px}.alm-csv textarea{min-height:6rem;width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;padding:.4rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-csv button{min-height:24px;padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;font:inherit}.alm-csv details summary{cursor:pointer;font-weight:600}.alm-csv [data-section=warnings]{color:#b45309;font-size:12px}.alm-csv [data-section=warnings]:empty{display:none}.alm-csv table{border-collapse:collapse;font-size:12px;margin-top:.4rem}.alm-csv th,.alm-csv td{padding:.2rem .4rem;border:1px solid var(--border,#e2e8f0);text-align:left}@media (prefers-color-scheme:dark){.alm-csv textarea{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv [data-section=warnings]{color:#e0a85e}.alm-csv th,.alm-csv td{border-color:var(--border,#3a4048)}}`;
@@ -475,6 +475,17 @@
         const msg = 'Nothing was loaded and the studies already on the page were kept.';
         warnEl.textContent = (warnEl.textContent ? warnEl.textContent + '\n' : '') + String.fromCharCode(8226) + ' ' + msg;
         return;
+      }
+      // Rows came back but no heading names any column the page needs ('foo,bar' over numbers): the page would replace its studies with rows
+      // it cannot read, often with no message. Name the headings and what was expected, and keep the old data.
+      if (opts.handlesNoRows !== true && result && Array.isArray(result.rows) && result.rows.length > 0 && Array.isArray(result.matched)) {
+        const need = columns.filter(c => c.required && (c.type === 'float' || c.type === 'int'));
+        if (need.length && !need.some(c => result.matched.indexOf(c.name) >= 0)) {
+          const found = (result.headers || []).map(h => '"' + h + '"').join(', ');
+          const msg = 'None of the headings (' + found + ') is a column this page reads. It expects ' + columns.map(c => '"' + c.name + '"').join(', ') + '. Nothing was loaded and the studies already on the page were kept.';
+          warnEl.textContent = (warnEl.textContent ? warnEl.textContent + '\n' : '') + String.fromCharCode(8226) + ' ' + msg;
+          return;
+        }
       }
       onParse(result);
     }
