@@ -145,7 +145,10 @@
         renderSuggest();
         return;
       }
-      var denom = Math.max(ident, incl + miss);
+      // An empty "identified" box is unknown, not zero: the denominator then silently becomes included + unavailable, which changes the linkage rate.
+      var identBlank = document.getElementById("n-ident").value.trim() === "";
+      var denom = Math.max(ident, incl + miss), basis = identBlank ? "Studies identified was left blank, so the denominator is included + unavailable (" + (incl + miss) + "). Enter the identified count for the rate to mean what it says."
+        : ident < incl + miss ? "Studies identified (" + ident + ") is below included + unavailable (" + (incl + miss) + "); the larger number is used as the denominator." : "";
       // No studies counted: a 0.0% linkage rate and 0.0% missing are not results (they do not even add to 100%).
       if (!(denom > 0)) {
         document.getElementById("denom-out").innerHTML = "<div class='metric'><span class='bench'>Not computed: enter the number of studies identified or included.</span></div>";
@@ -159,8 +162,9 @@
       var c = cls(missingFrac, 0.15, 0.36);
       document.getElementById("denom-out").innerHTML =
         "<div class='metric'><span class='stat " + c + "'>" + pct(linkage) + "</span><span class='bench'>linkage rate (included ÷ denominator " + denom + ")</span></div>"
-        + "<div class='metric'><span class='bench'>" + pct(missingFrac) + " of the evidence base is missing from the synthesis · benchmark publication rate ≈ 63.6%</span></div>";
-      window.__denom = { identified: ident, included: incl, unavailable: miss, denominator: denom, linkageRate: linkage, missingFraction: missingFrac };
+        + "<div class='metric'><span class='bench'>" + pct(missingFrac) + " of the evidence base is missing from the synthesis · benchmark publication rate ≈ 63.6%</span></div>"
+        + (basis ? "<div class='metric'><span class='bench' data-denominator-basis>" + basis + "</span></div>" : "");
+      window.__denom = { denominatorBasis: basis, identified: ident, included: incl, unavailable: miss, denominator: denom, linkageRate: linkage, missingFraction: missingFrac };
       renderSuggest();
     }
 
