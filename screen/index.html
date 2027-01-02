@@ -1934,16 +1934,17 @@
       var next=validatedProject(p);
       S=next; unreadableSavedData=null;$("btn-recover").hidden=true;invalidateRanking();rescoreAll();var note=releasedText();pushStateToSetup();save();render();return note;
     }
+    function almDecodeText(buf){var b=new Uint8Array(buf);if(b.length>=2&&b[0]===255&&b[1]===254)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===254&&b[1]===255)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("windows-1252").decode(b);}}
     function onFile(file) {
       var rd=new FileReader();rd.onload=function(){try{
-        var text=String(rd.result), p=null;
+        var text=almDecodeText(rd.result), p=null;
         if(/^[\s\uFEFF]*[\[{]/.test(text))p=JSON.parse(text.replace(/^\uFEFF/,""));
         var project=p && p._schema==="sr-bundle-v1" ? p.screen:p;
         if(project && project._schema===LS_KEY){
           if(S.records.length && !confirm("Replace this browser's project with the backup? Export the current project first if you need to keep it."))return;
           var note=restoreProject(project);workflowMessage("Project restored in memory, including stage decisions and history. Check the save status; retrain ranking when needed."+note);
         }else addRecords(detectAndParse(text,file.name));
-      }catch(e){workflowMessage("Import failed: "+e.message);}};rd.readAsText(file);
+      }catch(e){workflowMessage("Import failed: "+e.message);}};rd.readAsArrayBuffer(file);
     }
 
     // ---- wire up ----
