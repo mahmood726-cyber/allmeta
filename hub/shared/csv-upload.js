@@ -313,6 +313,17 @@
     // and ignored, but only when it cannot be a shifted row. It is a shifted row when that column
     // is filled in some rows and empty in others ("Jones 1999,0.1,0.2," then "Smith, 2001,0.2,0.1"),
     // or when it holds a number (every row shifted pushes the last number column into it).
+    // A second table pasted under a blank line, with its own heading row (often in another column
+    // order): its rows would be read under the first table's headings, so values land in the wrong columns.
+    var _hset = {}; rawHeaders.forEach(function (h) { if (h) _hset[_norm(h)] = 1; });
+    for (var _ri = 2; _ri < matrix.length; _ri++) {
+      if (!matrix[_ri - 1].every(function (c) { return String(c).trim() === ''; })) continue;
+      var _cells = matrix[_ri].filter(function (c) { return String(c).trim() !== ''; });
+      if (_cells.length >= 2 && _cells.every(function (c) { return _hset[_norm(c)]; })) {
+        warnings.push('CSV rejected: a second table starts on line ' + (_ri + 1) + ' (' + _cells.join(', ') + '), after a blank line. Its rows would be read under the first table\'s headings, which can put values in the wrong columns. Paste one table at a time.');
+        return { headers: rawHeaders, rows: [], warnings: warnings };
+      }
+    }
     var width = rawHeaders.length;
     while (width > 0 && rawHeaders[width - 1] === '') width--;
     var full = rawHeaders.length;
