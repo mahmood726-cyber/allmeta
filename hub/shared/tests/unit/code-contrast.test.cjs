@@ -22,7 +22,7 @@ test('every code element has WCAG contrast >= 4.5 in dark and light schemes', as
   catch { browser = await chromium.launch({ channel: 'msedge', timeout: 30000 }); }
   const results = [];
   try {
-    const files = execFileSync('rg', ['--files', '-g', '*.html'], { cwd: root, encoding: 'utf8' }).trim().split(/\r?\n/).sort();
+    const files = execFileSync('git', ['ls-files', '*.html'], { cwd: root, encoding: 'utf8' }).trim().split(/\r?\n/).filter(f => fs.existsSync(path.join(root, f))).sort();
     for (const scheme of ['dark', 'light']) {
       const context = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce', serviceWorkers: 'block' });
       await context.route('**/*', route => /^(file:|data:|blob:)/.test(route.request().url()) ? route.continue() : route.abort());
