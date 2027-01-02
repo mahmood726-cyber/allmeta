@@ -268,7 +268,7 @@
         "long <- data.frame(study = rep(dat$study, each = 2), sens = rep(c(1, 0), nrow(dat)), spec = rep(c(0, 1), nrow(dat)),",
         "  true = c(rbind(dat$TP, dat$TN)), n = c(rbind(dat$TP + dat$FN, dat$FP + dat$TN)))",
         "long <- long[long$n > 0, ]",
-        (oneGroup ? "# Some studies report one group only. lme4 then stops (\"number of observations < number of random effects\")\n# unless this check is switched off; the model is still identified.\n" : "") +
+        (oneGroup ? "# Some studies report one group only. lme4 then stops (\"number of observations < number of random effects\")\n# unless this check is switched off; the model is still identified (at least one study reports both groups).\n" : "") +
         "# tolPwrss tightens lme4's inner (PIRLS) tolerance from its default 1e-7; at the default glmer stops slightly short of the\n# Laplace optimum (the page's log-likelihood is the higher one, and lme4's own objective agrees once tolPwrss is 1e-10 or smaller).\n" +
         "fit <- glmer(cbind(true, n - true) ~ 0 + sens + spec + (0 + sens + spec | study), data = long, family = binomial" + ",\n  control = glmerControl(" + (oneGroup ? "check.nobs.vs.nRE = \"ignore\", " : "") + "tolPwrss = 1e-10))",
         "summary(fit)", "plogis(fixef(fit))                       # summary sensitivity and specificity",

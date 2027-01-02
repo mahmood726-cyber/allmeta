@@ -385,13 +385,15 @@
 
   function check(studies) {
     if (!studies || !studies.length) fail("No studies.");
-    var nd = 0, nh = 0;
+    var nd = 0, nh = 0, nBoth = 0;
     studies.forEach(function (s, i) {
       ["tp", "fn", "fp", "tn"].forEach(function (key) { if (!isCount(s[key])) fail("Study " + (i + 1) + ": " + key.toUpperCase() + " must be a whole number of 0 or more."); });
       if (s.tp + s.fn + s.fp + s.tn === 0) fail("Study " + (i + 1) + ": all four cells are 0.");
-      if (s.tp + s.fn > 0) nd++; if (s.fp + s.tn > 0) nh++;
+      if (s.tp + s.fn > 0) nd++; if (s.fp + s.tn > 0) nh++; if (s.tp + s.fn > 0 && s.fp + s.tn > 0) nBoth++;
     });
     if (nd < 2 || nh < 2) fail("At least two studies with diseased participants and two with non-diseased participants are needed.");
+    // the between-study correlation is informed only by studies that report both groups; with none, the likelihood is flat in it
+    if (nBoth < 1) fail("At least one study must report both diseased and non-diseased participants: the correlation between sensitivity and specificity is not identified when every study reports only one group.");
     // complete separation: a modelled outcome with no successes or no failures in every study has no finite estimate (glmer refuses: "Response is constant")
     var sTP = 0, sFN = 0, sTN = 0, sFP = 0;
     studies.forEach(function (s) { sTP += s.tp; sFN += s.fn; sTN += s.tn; sFP += s.fp; });
