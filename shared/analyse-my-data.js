@@ -857,7 +857,7 @@
     var noInfo = uninformative(fx); if (noInfo) throw new RangeError(noInfo);
     var yi = fx.studies.map(function (s) { return s.yi; }), vi = fx.studies.map(function (s) { return s.vi; });
     var knha = k >= 2 && opts.knha !== false, method = opts.method || "REML";
-    var fit = C.pool(yi, vi, { method: method, knha: knha });
+    var fit = C.pool(yi, vi, { method: method, knha: knha, knhaFloor: knha && opts.knhaFloor !== false });   // never narrower than the fixed-effect-style interval, as forest-plot, GRADE and the journal page
     var pi = k >= 3 ? C.predictionInterval({ mu: fit.mu, se: fit.se, tau2: fit.tau2, k: k }) : null;
     var sc = fx.scale;
     return { k: k, method: method, knha: knha, mu: fit.mu, se: fit.se, lo: fit.ciLo, hi: fit.ciHi, tau2: fit.tau2, I2: fit.I2, Q: fit.Q,
@@ -996,7 +996,7 @@
     var varianceScale = fx.studies.reduce(function (s, r) { return Math.max(s, r.vi, Math.pow(r.yi - mean, 2)); }, 0);
     var convergence = 1e-10 * varianceScale;
     var use = fx.studies.map(function (s) { return s.row - 1; }), sub = function (role) { return rv(use.map(function (i) { return num(rows[i][m[role]]); })); };
-    L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
+    L.push("# Analyse my data: R script for the analysis shown on the page", "# R reference: metafor::rma (REML, Hartung-Knapp, variance factor floored at 1) . Run with Rscript --vanilla <this file>", "suppressPackageStartupMessages(library(metafor))");
     if (independenceText(fx.studies)) L.push("# " + countText(fx.studies) + ". " + independenceText(fx.studies));
     if (columnsUsed(table, det)) L.push("# Columns read from the table: " + columnsUsed(table, det) + ". Check these are the columns you meant; running this script does not check that.");
     var rn = reportNotes(table, det); L.push("# " + rn.text.replace(/\s*\n\s*/g, " "));
@@ -1008,7 +1008,11 @@
     else if (det.type === "proportion") { L.push("xi <- " + sub("events") + "; ni <- " + sub("total")); call = 'rma(measure = "PLO", xi = xi, ni = ni, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '", add = 1/2, to = "only0")'; }
     else { L.push("yi <- " + rv(fx.studies.map(function (s) { return s.yi; })) + "   # analysis scale" + (fx.scale === "log" ? " (log)" : ""), "vi <- " + rv(fx.studies.map(function (s) { return s.vi; }))); call = 'rma(yi = yi, vi = vi, slab = lab, method = "' + an.method + '", control = list(threshold = 1e-8, maxiter = 1000), test = "' + (an.knha ? "knha" : "z") + '")'; }
     call = call.replace("threshold = 1e-8, maxiter = 1000", "threshold = " + convergence + ", tol = " + convergence + ", maxiter = 10000");
-    L.push("res <- " + call, "print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
+    L.push("res <- " + call);
+    if (an.knha) L.push("# Hartung-Knapp interval, never narrower than the fixed-effect-style (z) interval: the variance factor is at least 1, as the page does.",
+      "resz <- update(res, test = \"z\")", "hk_factor <- max(1, (res$se / resz$se)^2)", "se_f <- resz$se * sqrt(hk_factor)", "crit_f <- qt(.975, res$k - 1)",
+      "res$se <- se_f; res$vb <- matrix(se_f^2, 1, 1); res$ci.lb <- as.numeric(res$b) - crit_f * se_f; res$ci.ub <- as.numeric(res$b) + crit_f * se_f");
+    L.push("print(res)", "predict(res" + (fx.scale === "log" ? ", transf = exp" : fx.scale === "fisher" ? ", transf = transf.ztor" : fx.scale === "logit" ? ", transf = transf.ilogit" : "") + ")", "forest(res" + (fx.scale === "log" ? ", atransf = exp" : "") + ")");
     var moderators = global.AlmModerators || (typeof require !== "undefined" ? require("./analyse-moderators.js") : null);
     return L.join("\n") + "\n" + (moderators ? moderators.rScript(table, det, fx) : "");
   }

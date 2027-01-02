@@ -33,7 +33,7 @@ test('analyse-my-data: study limits beyond 1 are named; the numbers are unchange
   const note = A.rangeNote(fx, an);
   assert.match(note, /A upper limit 1\.06/); assert.match(note, /B upper limit 1\.0[34]/); assert.match(note, /C upper limit 1\.01/);
   assert.match(note, /between -1 and 1/); assert.match(note, /not truncated/);
-  assert.doesNotMatch(note, /pooled/);   // pooled 0.801 to 0.980 is inside
+  assert.match(note, /pooled upper limit 1\.0[67]/);   // the never-narrower-than-fixed-effect interval (phi floored at 1) reaches past 1; the unfloored 0.801 to 0.980 did not
 });
 
 test('analyse-my-data: no note when every limit is possible, for other measures, or on the mirrored side it names the lower limit', () => {

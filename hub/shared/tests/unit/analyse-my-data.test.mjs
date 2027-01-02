@@ -166,7 +166,7 @@ test('few studies: caution given, funnel page not suggested below 10 studies',()
 });
 test('analysis equals ma-core REML + Hartung-Knapp, with t(k-1) prediction interval, and needs 2 studies',()=>{
   const {fx}=run('effect-se'), an=A.analyse(fx,{});
-  const f=core.pool(fx.studies.map(s=>s.yi),fx.studies.map(s=>s.vi),{method:'REML',knha:true}), pi=core.predictionInterval({mu:f.mu,se:f.se,tau2:f.tau2,k:6});
+  const f=core.pool(fx.studies.map(s=>s.yi),fx.studies.map(s=>s.vi),{method:'REML',knha:true,knhaFloor:true}), pi=core.predictionInterval({mu:f.mu,se:f.se,tau2:f.tau2,k:6});
   assert.equal(an.lo,f.ciLo); assert.equal(an.hi,f.ciHi); assert.equal(an.pi.lo,pi.lo);
   assert.throws(()=>A.analyse({studies:[fx.studies[0]],scale:'identity'},{}),RangeError);
 });

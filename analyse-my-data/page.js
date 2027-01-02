@@ -79,7 +79,7 @@
     if (fs && !cc) {
       var q = panel("Few studies: how much the interval depends on the method"); q.id = "few-studies";
       q.appendChild(el("p", "hint", "With " + fs.k + " studies the choice of interval matters. The same data, " + fs.method + " between-study variance:"));
-      var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp (shown above)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
+      var r2 = [["Usual z interval", fmt(fs.wald.est), ci(fs.wald)], ["Hartung-Knapp, unfloored (as metafor reports it)", fmt(fs.hk.est), ci(fs.hk)], ["Hartung-Knapp, never narrower than the fixed-effect-style interval (variance factor at least 1; shown above)", fmt(fs.hkFloor.est), ci(fs.hkFloor)]];
       if (fs.pi) r2.push(["95% prediction interval for a new study (t distribution)", "-", A.piText(fs.pi, sc === "log" ? 1 : sc === "logit" ? null : 0)]);
       q.appendChild(tbl(["Interval", "Pooled", "95% interval"], r2, "Intervals for few studies"));
       fs.notes.forEach(function (n) { q.appendChild(msg("warn", n)); });
