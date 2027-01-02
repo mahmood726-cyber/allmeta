@@ -1,0 +1,66 @@
+name: Pairwiseai Copas / selection / CRVE vs R
+
+# Synthetic, seeded inputs only (validation/pairwise-copas-sel/gen_data.py). No Cochrane data, keys or private files.
+'on':
+  pull_request:
+    paths:
+      - 'validation/pairwise-copas-sel/**'
+      - '.github/workflows/validation-pairwise-copas-sel.yml'
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'
+      - 'shared/copas-core.js'
+      - 'shared/selmodel.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pw-copas-sel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::metafor
+            any::meta
+            any::metasens
+            any::clubSandwich
+            any::jsonlite
+          dependencies: '"hard"'
+          cache-version: pw-copas-sel-v1
+      - name: Page node tests (must pass before the R comparison)
+        run: |
+          set -euo pipefail
+          for f in Pairwiseai/tests/*.test.cjs validation/pairwise-copas-sel/tests/*.test.cjs; do [ ! -f "$f" ] || node --test "$f"; done
+      - name: Compare with R
+        working-directory: validation/pairwise-copas-sel
+        run: |
+          set -euo pipefail
+          python3 gen_data.py in.json
+          Rscript r_engine.R in.json r.json
+          node page_engine.cjs in.json page.json r.json
+          node hub_engine.cjs in.json hub.json
+          python3 compare.py in.json page.json r.json hub.json | tee compare.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pairwise-copas-sel
+          path: |
+            validation/pairwise-copas-sel/*.json
+            validation/pairwise-copas-sel/compare.txt
