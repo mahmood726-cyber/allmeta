@@ -878,7 +878,7 @@
       if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t);
       return parseCSV(t);
     }
-    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
+    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; if (/^\uFEFF?\s*"?id"?,"?title"?,"?year"?,"?first_author"?,.*"?measure"?,"?effect"?,"?ci_low"?/i.test(String(rd.result).split(/\r?\n/)[0])) { toast("This is Extract's own results table (Export CSV). It holds the extracted effects, not the abstracts, so importing it here would throw the effects away. Use Export JSON to restore a session, or send this table to Analyse my data."); return; } var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
 
     // Our own "Export JSON" holds the extraction and the reviewer's edits: restore it, do not re-extract.
     function restoreExport(text) {
