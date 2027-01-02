@@ -17,6 +17,7 @@ add('dashboard-two', 'shared/review-dashboard-core.js', 24, 'a', 'No for k=2: wa
     .15 + core._qt(.975, 1) / Math.sqrt(2)));
 add('analyse', 'shared/analyse-my-data.js', 711, 'a', 'Yes: analyse-my-data/page.js:67 contrasts ordinary and floored HK', low,
   () => hk(moduleAt('shared/analyse-my-data.js').analyse({ studies, scale: 'identity', measure: 'MD' }, { method: 'DL', knha: true }).hi));
+cases.at(-1).followsRule = true;   // decided: the page's interval now uses a variance factor of at least 1
 add('missing-outcome', 'shared/missing-outcome.js', 329, 'a', 'No: page names HK but does not state no floor', low,
   () => hk(moduleAt('shared/missing-outcome.js').pool(y.map(te => ({ te, se: 1 })), { tau2Method: 'DL', hk: true }).random.upper));
 add('prediction-model-hk', 'shared/prediction-model.js', 172, 'a', 'No: page names HK/rma without stating no floor', low,
