@@ -98,8 +98,10 @@
     /** Parameters of one set of inputs (a deterministic point or one PSA draw). */
     function point(spec, draw) {
         var d = draw || {};
-        var ratio = Math.exp(isNum(d.logEffect) ? d.logEffect : spec.effect.logEst);
-        var g = function (k, fallback) { return isNum(d[k]) ? d[k] : fallback; };
+        var ratio = Math.exp(Object.prototype.hasOwnProperty.call(d, 'logEffect') ? d.logEffect : spec.effect.logEst);
+        // A value that is PRESENT in the draw is used as it is: a draw value that is not a number must never be read as the typed value (it would
+        // report a run the draws did not make). It flows through to the run, which refuses, and psa refuses first with the input's name.
+        var g = function (k, fallback) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : fallback; };
         var p0 = g('pEvent', spec.baseline.pEvent);
         var common = { dBg: g('dBg', spec.baseline.dBg), dProg: g('dProg', spec.baseline.dProg),
             cProg: g('cProg', spec.costs.prog), uWell: g('uWell', spec.utilities.well), uProg: g('uProg', spec.utilities.prog) };
@@ -113,15 +115,17 @@
     function run(spec, draw, wtps) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
+        var nn = draw ? firstNonNumber([draw]) : null;   // a present draw value that is not a number is refused here too, by name, whoever calls run
+        if (nn) return { errors: ['The draw has a value that is not a number for "' + nn.key + '"; it is not replaced by the typed value.'], reason: 'nonnumber', nonNumber: nn };
         var pt = point(spec, draw);
         // A draw far out in the effect's harmful tail can ask for more progression than there are people left after deaths. It is
         // held at that most, not dropped: dropping only the harmful draws would flatter the new treatment.
         var capped = !!draw && pt.comp.pe + pt.comp.dBg <= 1 && pt.inter.dBg <= 1 && pt.inter.pe + pt.inter.dBg > 1;
         if (capped) pt.inter.pe = 1 - pt.inter.dBg;
-        else if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'] };
+        else if (pt.comp.pe + pt.comp.dBg > 1 || pt.inter.pe + pt.inter.dBg > 1) return { errors: ['Progression plus background death exceeds 1 in a cycle.'], reason: 'progression' };
         var a = runArm(pt.inter, spec.settings), b = runArm(pt.comp, spec.settings);
         var dC = a.cost - b.cost, dQ = a.qaly - b.qaly;
-        if (!isNum(dC) || !isNum(dQ)) return { errors: ['The model gave a value that is not a number; check the inputs.'] };
+        if (!isNum(dC) || !isNum(dQ)) return { errors: ['The model gave a value that is not a number; check the inputs.'], reason: 'nonnumber' };
         var out = { errors: [], capped: capped, intervention: a, comparator: b, incrementalCost: dC, incrementalQaly: dQ, ratio: pt.ratio,
             pEventIntervention: pt.inter.pe, pEventComparator: pt.comp.pe, icer: dQ !== 0 ? dC / dQ : null, nmb: {} };
         (wtps || []).forEach(function (w) { out.nmb[w] = w * dQ - dC; });
@@ -193,14 +197,35 @@
     function psa(spec, n, seed, wtps, kind) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
-        var draws = sample(spec, n, seed, kind), dC = [], dQ = [], skipped = 0, capped = 0;
+        return psaDraws(spec, sample(spec, n, seed, kind), wtps);
+    }
+
+    /** First draw value that is present but not a finite number: { index, key } or null. Shared by the Markov, tree and survival runs. */
+    function firstNonNumber(draws) {
+        var i, k, d, keys;
+        for (i = 0; i < draws.length; i++) { d = draws[i]; if (d === null || d === undefined) continue; keys = Object.getOwnPropertyNames(d); for (k = 0; k < keys.length; k++) if (!isNum(d[keys[k]])) return { index: i, key: keys[k] }; }
+        return null;
+    }
+    function nonNumberMessage(b, total) {
+        return 'Probabilistic draw ' + (b.index + 1) + ' of ' + total + ' has a value that is not a number for "' + b.key + '" (a standard error too large to draw from, or an input that overflows), so the analysis is not reported. Draws are never replaced by the typed value or left out for this. Check the standard errors and the costs.';
+    }
+
+    /** The run on ready-made draws (so it can be tested with draws of any kind). A draw value that is not a number refuses the whole run. */
+    function psaDraws(spec, draws, wtps) {
+        var errs = validate(spec);
+        if (errs.length) return { errors: errs };
+        var bad = firstNonNumber(draws);
+        if (bad) return { errors: [nonNumberMessage(bad, draws.length)], skipped: 0, nonNumber: bad };
+        var dC = [], dQ = [], skipped = 0, capped = 0, nonNum = 0;
         draws.forEach(function (d) {
             var r = run(spec, d, []);
-            if (r.errors && r.errors.length) { skipped++; return; }
+            // only the structural case is skipped (and counted); any other failure (a value that is not a number, an overflow) refuses the run
+            if (r.errors && r.errors.length) { if (r.reason === 'progression') { skipped++; return; } nonNum++; return; }
             if (r.capped) capped++;
             dC.push(r.incrementalCost); dQ.push(r.incrementalQaly);
         });
-        if (dC.length === 0) return { errors: ['Every probabilistic draw was rejected (progression plus background death above 1, or a value that is not a number), so there is nothing to summarise.'], skipped: skipped };
+        if (nonNum > 0) return { errors: [nonNum + ' of ' + draws.length + ' probabilistic draws gave a value that is not a number (too large to calculate), so the analysis is not reported. Draws are never replaced by the typed value or left out for this. Check the standard errors and the costs.'], skipped: skipped };
+        if (dC.length === 0) return { errors: ['Every probabilistic draw was rejected (progression plus background death above 1), so there is nothing to summarise.'], skipped: skipped };
         var s = summarise(dC, dQ, wtps);
         s.skipped = skipped; s.capped = capped; s.draws = draws; s.dC = dC; s.dQ = dQ; s.errors = [];
         return s;
@@ -267,7 +292,7 @@
         return (Math.log(hi) - Math.log(lo)) / (2 * q);
     }
 
-    var api = { drawEffect: drawEffect, makeRng: makeRng, betaFrom: betaFrom, gammaFrom: gammaFrom, isNum: isNum, qt: qt, seFromInterval: seFromInterval, applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
+    var api = { drawEffect: drawEffect, makeRng: makeRng, betaFrom: betaFrom, gammaFrom: gammaFrom, isNum: isNum, qt: qt, seFromInterval: seFromInterval, applyEffect: applyEffect, validate: validate, run: run, runArm: runArm, sample: sample, summarise: summarise, psa: psa, psaDraws: psaDraws, firstNonNumber: firstNonNumber, nonNumberMessage: nonNumberMessage, handoff: handoff, MEASURES: MEASURES, COUNTING: COUNTING };
     if (typeof window !== 'undefined') window.PooledModel = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.PooledModel = api;
