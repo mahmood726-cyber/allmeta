@@ -2706,6 +2706,28 @@
     const legacySelection = typeof window.selectionModel === 'function' ? window.selectionModel : null;
     window.selectionModelLegacy = legacySelection;
     window.selectionModel = function (yi, vi, type) {
+      // The step model shown on the Bias panel is the fixed-weight maximum-likelihood fit (Vevea & Woods 2005) that the page
+      // already checks against metafor::selmodel (veveaHedgesSelection, moderate selection: weights 1 / 0.75 / 0.6 for two-sided
+      // p below 0.05, 0.05 to 0.10, above 0.10). The earlier figure was an inverse-weighted mean with weights read off the
+      // observed p-value counts: it is not a selection-model fit, its standard error shrank as studies were up-weighted
+      // (smaller than the unadjusted one in 87 of 96 test sets) and it moved the estimate by more than one standard error
+      // in 41 of 96, including sets with no selection at all.
+      if (type !== 'beta' && typeof window.veveaHedgesSelection === 'function') {
+        const f = window.veveaHedgesSelection(yi, vi, 'moderate');
+        if (f && f.available) {
+          const u = f.unadjusted, a = f.adjusted;
+          return {
+            type: 'step', fixedWeights: true, method: f.method,
+            unadjusted: { theta: u.theta, se: u.se, ci_lower: u.theta - 1.959963984540054 * u.se, ci_upper: u.theta + 1.959963984540054 * u.se, tau2: u.tau2, estimator: 'ML' },
+            adjusted: { theta: a.theta, se: a.se, ci_lower: a.ci_lower, ci_upper: a.ci_upper, tau2: a.tau2 },
+            selectionWeights: [{ lower: 0, upper: 0.05, weight: 1 }, { lower: 0.05, upper: 0.1, weight: 0.75 }, { lower: 0.1, upper: 1, weight: 0.6 }],
+            changePct: 100 * (u.theta - a.theta) / Math.max(Math.abs(u.theta), 1e-8),
+            interpretation: f.interpretation
+          };
+        }
+        return { type: 'step', fixedWeights: true, unadjusted: {}, adjusted: {}, selectionWeights: [], changePct: undefined,
+          interpretation: 'Step selection model not available' + (f && f.reason ? ': ' + f.reason : '.') };
+      }
       try {
         return tcEnhancedSelectionModel(yi, vi, type, {
           tau2Method: tcSafeAppState() && tcSafeAppState().settings ? tcSafeAppState().settings.tau2Method : 'REML'

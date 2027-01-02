@@ -256,7 +256,11 @@
     run: function (c, o) {
       var base = MA().pool(c.y, c.v, { method: "ML" }), s = o.favour === "less" || (o.favour === "auto" && base.mu < 0) ? -1 : 1, y = c.y.map(function (x) { return s * x; }), sig = y.filter(function (x, i) { return x / Math.sqrt(c.v[i]) > Z; }).length;
       if (sig < 1 || sig > c.k - 1) throw new Error("Every study is on the same side of p = 0.05 (in the favoured direction), so the model cannot be fitted.");
-      var f = dep("AlmSelModel", "selmodel.js").fit(y, c.v, { steps: [0.025] }), d = f.delta[1]; if (!isFinite(f.se)) throw new Error("The model did not settle on an answer for these studies.");
+      // The search in selmodel.js takes steps in the unit of the effects and its standard error comes from finite differences with a
+      // fixed smallest step, so it is run in the data's own unit (effects and standard errors divided by the median standard error)
+      // and carried back: the same studies entered in another unit then give the same answer (pubbias-tests shows this fit in its note).
+      var ses = c.v.map(Math.sqrt).sort(function (a, b) { return a - b; }), unit = ses[(ses.length - 1) >> 1]; if (!(unit > 0) || !isFinite(unit)) unit = 1;
+      var f = dep("AlmSelModel", "selmodel.js").fit(y.map(function (x) { return x / unit; }), c.v.map(function (x) { return x / (unit * unit); }), { steps: [0.025] }), d = f.delta[1]; f.mu *= unit; f.se *= unit; f.tau2 *= unit * unit; if (!isFinite(f.se)) throw new Error("The model did not settle on an answer for these studies.");
       if (d > 50 || d < 0.01) throw new Error("The estimated chance of publication ran to its limit, so the model gives no usable answer for these studies.");
       var e = { mu: s * f.mu, lo: s * f.mu - Z * f.se, hi: s * f.mu + Z * f.se };
       return { est: [{ label: "Selection model", mu: e.mu, lo: e.lo, hi: e.hi }], sign: s, nums: { estimate: e.mu, "standard error": f.se, "relative chance of publication": d, "p of selection": f.LRTp }, warn: sig < 4 || c.k - sig < 4 ? ["Only " + plural(Math.min(sig, c.k - sig), c.plan.design.countText ? "effect row" : "study") + (Math.min(sig, c.k - sig) === 1 ? " is" : " are") + " on one side of p = 0.05, so this is unstable."] : [],
