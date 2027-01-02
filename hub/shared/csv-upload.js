@@ -466,6 +466,16 @@
       if (note && result && Array.isArray(result.warnings)) result.warnings.push(note);
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
+      // No study rows (empty file, heading row only, blank paste): most pages turn that into an empty table and clear the
+      // studies already loaded. Say so and leave the page alone, unless the page words its own refusal (handlesNoRows).
+      // A file with data under its heading that was refused still reaches the page: gosh and influence then clear the old
+      // results and show their own refusal beside the analysis.
+      const noData = String(text).split(/\r\n|\r|\n/).filter(line => /[^\s\uFEFF]/.test(line)).length <= 1;
+      if (opts.handlesNoRows !== true && noData && result && Array.isArray(result.rows) && result.rows.length === 0) {
+        const msg = 'Nothing was loaded and the studies already on the page were kept.';
+        warnEl.textContent = (warnEl.textContent ? warnEl.textContent + '\n' : '') + String.fromCharCode(8226) + ' ' + msg;
+        return;
+      }
       onParse(result);
     }
     fileInput.addEventListener('change', () => {
@@ -485,6 +495,13 @@
     // loaded a second time. Forget the last file when the chooser opens; until then its name stays visible beside the button.
     fileInput.addEventListener('click', () => { fileInput.value = ''; });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
+      // An empty box used to reach most pages as an empty table, wiping the rows already loaded with no message.
+      // A page that explains an empty paste itself opts in with handlesEmptyPaste: true.
+      if (opts.handlesEmptyPaste !== true && opts.handlesNoRows !== true && !/\S/.test(ta.value)) {
+        warnEl.textContent = String.fromCharCode(8226) + ' The paste box is empty, so nothing was parsed. The data already on the page was left as it was.';
+        warnEl.style.whiteSpace = 'pre-wrap';
+        return;
+      }
       _emit(ta.value);
     });
     target.querySelector('[data-action="sample"]').addEventListener('click', () => {

@@ -19,8 +19,7 @@ for (const [name,csv] of [
   ['fuzzy header', 'study,yi,vx\nA,0.1,0.04\nB,0.2,0.04'],
   ['extra header', 'study,yi,vi,other\nA,0.1,0.04,a\nB,0.2,0.04,b'],
   ['comment-like label', 'study,yi,vi\n#Omitted,0.1,0.04\nB,0.2,0.04'],
-  ['embedded line break', 'study,yi,vi\n"Trial\nA",0.1,0.04\nB,0.2,0.04'],
-  ['empty dataset', 'study,yi,vi']
+  ['embedded line break', 'study,yi,vi\n"Trial\nA",0.1,0.04\nB,0.2,0.04']
 ]) test('Forest CSV import is atomic: ' + name, async ({ page }) => {
   await open(page);
   await paste(page,csv);
@@ -33,6 +32,16 @@ for (const [name,csv] of [
   await expect(page.locator('#f-data')).toHaveValue(VALID);
   expect(await count(page)).toBe(3);
 });
+
+// A heading row alone, or a blank box, holds no upload that the old forest could be mistaken for: the studies stay, and the widget says so.
+for (const [name,csv] of [['heading row alone', 'study,yi,vi'], ['blank box', '  \n']])
+  test('Forest CSV import with no data keeps the loaded studies: ' + name, async ({ page }) => {
+    await open(page);
+    await paste(page,csv);
+    await expect(page.locator('#alm-csv-mount [data-section="warnings"]')).toContainText(/were kept|left as it was/);
+    await expect(page.locator('#f-data')).toHaveValue(VALID);
+    expect(await count(page)).toBe(3);
+  });
 
 test('Forest file import keeps quoted labels and full precision in valid analyses', async ({ page }) => {
   await open(page);
