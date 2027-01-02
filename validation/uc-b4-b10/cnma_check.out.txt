@@ -1,0 +1,53 @@
+R version 4.6.0 (2026-04-24 ucrt) | netmeta 3.6.1 
+Warning message:
+No treatment contains the component separator '+'. 
+Warning message:
+No treatment contains the component separator '+'. 
+Warning message:
+No treatment contains the component separator '+'. 
+(3) capital-letter data + inactive="a" (the printed call): ran; max |diff| of random component effects vs inactive="A" fit: 0 
+       quantity             page                R         absdiff   tol   ok
+   common b est  1.997625049e-01  1.997625049e-01 2.498001805e-16 1e-09 TRUE
+    common b se  1.259807412e-01  1.259807412e-01 2.775557562e-17 1e-09 TRUE
+ common b lower -4.715521072e-02 -4.715521072e-02 2.498001805e-16 1e-09 TRUE
+ common b upper  4.466802205e-01  4.466802205e-01 2.220446049e-16 1e-09 TRUE
+     common b p  1.128166689e-01  1.128166689e-01 1.387778781e-16 1e-09 TRUE
+   common c est  6.524277907e-01  6.524277907e-01 6.661338148e-16 1e-09 TRUE
+    common c se  5.895001972e-02  5.895001972e-02 2.775557562e-17 1e-09 TRUE
+ common c lower  5.368878751e-01  5.368878751e-01 6.661338148e-16 1e-09 TRUE
+ common c upper  7.679677062e-01  7.679677062e-01 6.661338148e-16 1e-09 TRUE
+     common c p  1.804151468e-28  1.804151468e-28 1.121038771e-41 1e-09 TRUE
+   common d est  7.168193144e-01  7.168193144e-01 5.551115123e-16 1e-09 TRUE
+    common d se  1.879173493e-01  1.879173493e-01 2.775557562e-17 1e-09 TRUE
+ common d lower  3.485080777e-01  3.485080777e-01 6.106226635e-16 1e-09 TRUE
+ common d upper  1.085130551e+00  1.085130551e+00 4.440892099e-16 1e-09 TRUE
+     common d p  1.364336954e-04  1.364336954e-04 1.328147661e-18 1e-09 TRUE
+   random b est  4.162377049e-01  4.162377049e-01 1.110223025e-16 1e-09 TRUE
+    random b se  3.681021952e-01  3.681021952e-01 1.110223025e-16 1e-09 TRUE
+ random b lower -3.052293403e-01 -3.052293403e-01 1.110223025e-16 1e-09 TRUE
+ random b upper  1.137704750e+00  1.137704750e+00 0.000000000e+00 1e-09 TRUE
+     random b p  2.581532988e-01  2.581532988e-01 3.330669074e-16 1e-09 TRUE
+   random c est  7.334060234e-01  7.334060234e-01 2.220446049e-16 1e-09 TRUE
+    random c se  2.189236440e-01  2.189236440e-01 2.775557562e-17 1e-09 TRUE
+ random c lower  3.043235658e-01  3.043235658e-01 5.551115123e-17 1e-09 TRUE
+ random c upper  1.162488481e+00  1.162488481e+00 4.440892099e-16 1e-09 TRUE
+     random c p  8.079581522e-04  8.079581522e-04 1.084202172e-19 1e-09 TRUE
+   random d est  9.022982080e-01  9.022982080e-01 3.330669074e-16 1e-09 TRUE
+    random d se  4.115865072e-01  4.115865072e-01 1.110223025e-16 1e-09 TRUE
+ random d lower  9.560347745e-02  9.560347745e-02 3.330669074e-16 1e-09 TRUE
+ random d upper  1.708992939e+00  1.708992939e+00 4.440892099e-16 1e-09 TRUE
+     random d p  2.836186536e-02  2.836186536e-02 3.469446952e-18 1e-09 TRUE
+     Q.additive  2.026188712e+02  2.026188712e+02 0.000000000e+00 1e-09 TRUE
+  df.Q.additive  2.300000000e+01  2.300000000e+01 0.000000000e+00 0e+00 TRUE
+           tau2  5.988752589e-01  5.988752589e-01 0.000000000e+00 1e-09 TRUE
+             I2  8.864863877e-01  8.864863877e-01 0.000000000e+00 1e-09 TRUE
+     Q.standard  2.026188712e+02  2.026188712e+02 2.842170943e-14 1e-09 TRUE
+  df.Q.standard  2.300000000e+01  2.300000000e+01 0.000000000e+00 0e+00 TRUE
+         Q.diff  0.000000000e+00  0.000000000e+00 0.000000000e+00 1e-09 TRUE
+              k  2.400000000e+01  2.400000000e+01 0.000000000e+00 0e+00 TRUE
+              m  2.800000000e+01  2.800000000e+01 0.000000000e+00 0e+00 TRUE
+              n  4.000000000e+00  4.000000000e+00 0.000000000e+00 0e+00 TRUE
+              d  8.000000000e+00  8.000000000e+00 0.000000000e+00 0e+00 TRUE
+              c  3.000000000e+00  3.000000000e+00 0.000000000e+00 0e+00 TRUE
+AGREE 42/42  max abs diff = 2.84e-14
+capital-label fit vs lower-case fit, max |diff| in random component effects: 0 ; names: B,C,D 

@@ -1,0 +1,31 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 
+metafor s2w = 1  (>= 1: knha; < 1: floor -> t)
+                quantity              page                 R           absdiff
+      transported effect  -1.7378249824513  -1.7378249824514 1.40554234918e-13
+          transported SE   2.6074478321241   2.6074478321241 2.22044604925e-15
+    transported CI lower  -8.1180199841179  -8.1180199841182 2.30926389122e-13
+    transported CI upper   4.6423700192154   4.6423700192153 5.06261699229e-14
+   trials' mean modifier  36.2567797852293  36.2567797852293 0.00000000000e+00
+          effect at mean  -8.7549223309875  -8.7549223309877 1.93622895495e-13
+ effect at mean CI lower -12.1340223176299 -12.1340223176301 2.68229882749e-13
+ effect at mean CI upper  -5.3758223443452  -5.3758223443453 1.21680443499e-13
+                   slope  -1.3348661414833  -1.3348661414833 1.02140518266e-14
+                slope SE   0.4207372721838   0.4207372721838 1.11022302463e-16
+                 slope p   0.0192532568723   0.0192532568723 5.82867087928e-16
+                    tau2  14.6420116690910  14.6420116690909 1.24344978758e-14
+   ok
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+ TRUE
+AGREE 12/12 (tolerance 1e-8 relative to max(1,|R|))

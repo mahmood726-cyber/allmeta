@@ -1,0 +1,73 @@
+{
+ "source": "# illustrative example - hypothetical trials, not real baseline data\ntrial, node, Baseline BMI, HbA1c (%), Mean age\nTrial A1, semaglutide-wk, 37.9, 5.7, 46\nTrial A2, semaglutide-wk, 38.0, 5.8, 46\nTrial B1, tirzepatide, 38.0, 5.7, 45\nTrial B2, tirzepatide, 38.0, 5.9, 46\nTrial C1 (T2D), semaglutide-oral, 33.0, 7.8, 57\nTrial C2 (T2D), semaglutide-oral, 32.0, 8.1, 58",
+ "repSource": "# modifier, trial mean, target mean, target SD\nMean age (yr), 49, 49.5, 12\nMean BMI (kg/m2), 36.5, 36.0, 5\n% with diabetes, 20, 26, 12\n% female, 70, 52, 8",
+ "transit": [
+  {
+   "name": "Baseline BMI",
+   "nodeMeans": {
+    "semaglutide-wk": 37.95,
+    "tirzepatide": 38,
+    "semaglutide-oral": 32.5
+   },
+   "spread": 3.1610915836147497,
+   "cv": 0.08744375058408713,
+   "status": "ok"
+  },
+  {
+   "name": "HbA1c (%)",
+   "nodeMeans": {
+    "semaglutide-wk": 5.75,
+    "tirzepatide": 5.800000000000001,
+    "semaglutide-oral": 7.949999999999999
+   },
+   "spread": 1.2559856687080464,
+   "cv": 0.19322856441662253,
+   "status": "flag"
+  },
+  {
+   "name": "Mean age",
+   "nodeMeans": {
+    "semaglutide-wk": 46,
+    "tirzepatide": 45.5,
+    "semaglutide-oral": 57.5
+   },
+   "spread": 6.788470618138767,
+   "cv": 0.13668061647259264,
+   "status": "ok"
+  }
+ ],
+ "rep": [
+  {
+   "name": "Mean age (yr)",
+   "trialMean": 49,
+   "targetMean": 49.5,
+   "diff": -0.5,
+   "stdDiff": -0.041666666666666664,
+   "status": "ok"
+  },
+  {
+   "name": "Mean BMI (kg/m2)",
+   "trialMean": 36.5,
+   "targetMean": 36,
+   "diff": 0.5,
+   "stdDiff": 0.1,
+   "status": "ok"
+  },
+  {
+   "name": "% with diabetes",
+   "trialMean": 20,
+   "targetMean": 26,
+   "diff": -6,
+   "stdDiff": -0.5,
+   "status": "ok"
+  },
+  {
+   "name": "% female",
+   "trialMean": 70,
+   "targetMean": 52,
+   "diff": 18,
+   "stdDiff": 2.25,
+   "status": "flag"
+  }
+ ]
+}
