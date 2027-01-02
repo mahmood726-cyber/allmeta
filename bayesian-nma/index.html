@@ -59,6 +59,7 @@
   <script src="../shared/ma-comparisons-v1.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -126,6 +127,13 @@ A, B, -0.32, 0.08</textarea>
     // [B6] A row that is not read exactly is refused by line number, and run() analyses nothing
     // while any row is refused (parseFloat read "A, B, -0,32, 0,08" as effect -0, SE 32, read
     // "-0.32x" as -0.32, dropped unreadable rows silently, and analysed "B, B" as A vs B).
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network. Found by the 1 Jan 2027 sweep.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parse(text) {
       // Declared inside parse() so the parser is self-contained.
       var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -180,6 +188,7 @@ A, B, -0.32, 0.08</textarea>
       // "#Drug, A, -0.9," beside a valid "#Drug, A, -0.3, 0.1" is a contrast with a missing value, not a comment.
       const named = new Set(); rows.forEach(r => { named.add(r.A); named.add(r.B); });
       hashed.forEach(h => { if (named.has(h.name)) errors.push({ line: h.line, reason: h.reason }); });
+      { const sim = similarNames(rows.flatMap(r => [r.A, r.B])); if (sim.length) errors.push({ line: 1, reason: "Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment." }); }
       errors.sort((x, y) => x.line - y.line);
       return { rows, errors, warnings };
     }

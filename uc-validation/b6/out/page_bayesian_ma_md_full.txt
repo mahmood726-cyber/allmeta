@@ -1,0 +1,27 @@
+Full Bayesian fit, integrated over tau. Tau prior: half-normal(scale 10). Effect prior: flat (improper uniform). k = 9.
+
+Marginal posterior summaries
+Quantity	Mode	Median	Mean	SD	95% equal-tailed CrI	95% shortest CrI
+tau (heterogeneity SD)	20.0919	20.887	21.2825	4.17836	14.2573 to 30.5456	13.644 to 29.6475
+mu (overall effect)	-14.5383	-14.6663	-14.7281	7.49562	-29.7692 to -0.0160815	-29.6771 to 0.073985
+theta new (posterior predictive)	-14.5218	-14.6616	-14.7281	22.9475	-60.5332 to 30.7292	-60.4399 to 30.8218
+Shrinkage estimates (posterior of each study's own effect)
+Study	y	SE	Median	Mean	SD	95% equal-tailed CrI	95% shortest CrI
+St1	-20	6.36459	-19.5118	-19.5151	6.108	-31.4971 to -7.55178	-31.4907 to -7.54545
+St2	-2	1.44244	-2.06445	-2.06443	1.43939	-4.88553 to 0.756785	-4.88557 to 0.756744
+St3	-55	3.96212	-53.4972	-53.4983	3.94142	-61.2266 to -45.7766	-61.2242 to -45.7743
+St4	-71	12.2565	-56.0621	-56.1788	11.5041	-79.0397 to -33.9805	-78.8026 to -33.7527
+St5	-4	4.16025	-4.43346	-4.43241	4.08725	-12.4405 to 3.58154	-12.4425 to 3.57949
+St6	1	1.08044	0.955115	0.955123	1.0792	-1.16005 to 3.07034	-1.16007 to 3.07032
+St7	11	9.72569	6.21288	6.25529	8.98825	-11.2451 to 23.9933	-11.3246 to 23.9125
+St8	-10	2.51215	-10.0705	-10.0704	2.49522	-14.9608 to -5.17972	-14.961 to -5.17984
+St9	7	4.45447	5.99403	5.99657	4.377	-2.57504 to 14.5825	-2.58004 to 14.5775
+Bayes factors (H0 : H1) and marginal likelihood
+Quantity	Value
+BF for tau = 0 (flat effect prior: see note below)	4.020e-43
+log BF for tau = 0 (flat effect prior: see note below)	-97.6199
+BF for mu = 0 (needs a proper effect prior)	n/a
+log BF for mu = 0 (needs a proper effect prior)	n/a
+log marginal likelihood (needs a proper effect prior)	n/a
+
+Note on the Bayes factor for tau = 0: the effect prior is flat (improper), so this Bayes factor depends on the improper prior's arbitrary constant cancelling between tau = 0 and tau > 0. bayesmeta does not report it (NA) under an improper effect prior. Use a proper normal effect prior for a Bayes factor that does not rest on this cancellation.

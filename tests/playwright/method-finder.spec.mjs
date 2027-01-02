@@ -47,7 +47,7 @@ test('finder walk: pairwise binary common heterogeneity → forest-plot recommen
   await page.waitForSelector('.reco-item');
   // Forest-plot must appear as a recommendation
   const recoLinks = await page.locator('.reco-link').allTextContents();
-  expect(recoLinks).toContain('forest-plot →');
+  expect(recoLinks).toContain('Forest Plot Viewer →');   // the hub's name for forest-plot
 });
 
 test('hub homepage exposes a link to the finder', async ({ page }) => {

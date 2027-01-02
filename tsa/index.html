@@ -85,6 +85,7 @@
   <script src="../shared/autosave.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/sequential-ma.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
   <script src="../shared/upper-tail.js"></script>
 </head>
 <body>
@@ -362,6 +363,7 @@
       let bLooks;
       try { bLooks = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
       catch (e) { bLooks = series.map(() => NaN); }   // reported by render(); plot the data without a boundary
+      for (let i = 1; i < bLooks.length; i++) if (!isFinite(bLooks[i])) bLooks[i] = bLooks[i - 1];   // t >= 1: final boundary
 
       const parts = [];
       parts.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
@@ -476,17 +478,20 @@
 
           rState.model = model;
           if (model === "DL") Object.assign(rState.page, { tau2: cur.tau2, D2: cur.D2 });
-          // The first look at t >= 1 spends all alpha; subsequent looks have no monitoring boundary.
+          // Boundary at the current look; once the information has passed the RIS (t >= 1) all alpha is spent, and
+          // later looks are compared with the final boundary (the boundary of the first look with t >= 1).
           let bAll = null;
           try { bAll = ldBoundaries(series.map(s => s.cumInfo / ris), alpha); }
           catch (e) { boundaryError = "Monitoring boundary not computed: " + e.message + "."; }
           if (bAll) {
           const exhausted = series.slice(0, -1).some(s => s.cumInfo >= ris);
-          const bnd = exhausted ? Infinity : bAll[bAll.length - 1];
-          if (exhausted) boundaryError = "Monitoring alpha is exhausted: the first look at or beyond the RIS ended monitoring; later looks are not evaluated for a new crossing.";
-          parts.push(statCard("OF boundary (now)", isFinite(bnd) ? "±" + fmt(bnd, 2) : "Not available"));
-          const crossed = !isFinite(bnd) ? "Not evaluated" : Math.abs(cur.z) > bnd ? "Yes" : "No";
-          parts.push(statCard("Crossed?", crossed + "<br><small>" + crossingCaution(parsed.studies, model) + "</small>"));
+          let bnd = bAll[bAll.length - 1];
+          for (let i = bAll.length - 1; !isFinite(bnd) && i > 0; i--) bnd = bAll[i - 1];
+          parts.push(statCard("OF boundary (now)", "±" + fmt(bnd, 2)));
+          const crossed = Math.abs(cur.z) > bnd ? "Yes" : "No";
+          parts.push(statCard("Crossed?", crossed));
+          const caution = crossingCaution(parsed.studies, model) + (exhausted ? " The required information was already reached at an earlier trial, which used up all of alpha; the last trial is compared with that final boundary, not tested at a new one." : "");
+          parts.push(statCard("About crossing", caution.charAt(0).toUpperCase() + caution.slice(1)));
           // TSA-adjusted confidence interval (TSA program; RTSA inference()): estimate +/- the monitoring
           // boundary at the current look times the SE, on the analysis scale like the naive interval above.
           if (isFinite(bnd)) parts.push(statCard("TSA-adjusted CI", "[" + fmt(cur.cumMu - bnd * cur.cumSE, 3) + ", " + fmt(cur.cumMu + bnd * cur.cumSE, 3) + "]"));

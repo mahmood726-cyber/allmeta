@@ -12,18 +12,26 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Ahmadmeta — open tools for evidence synthesis</title>
   <link rel="stylesheet" href="./hub/styles.css">
+  <link rel="stylesheet" href="./shared/editorial.css">
   <!-- PWA: manifest + icons + theme so users can install the hub as a
        standalone app. Service worker is already registered below; the
        install banner appears once the user engages with the page. -->
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./shared/icon.svg">
   <link rel="apple-touch-icon" href="./shared/icon.svg">
-  <meta name="theme-color" content="#2c5e8a">
+  <meta name="theme-color" content="#ffffff">
 </head>
 <body>
   <a class="skip-link" href="#search-input">Skip to search</a>
   <a class="skip-link" href="#project-grid">Skip to tool list</a>
   <div class="page-shell">
+    <div class="masthead">
+      <div class="masthead-top"><span>Free &amp; open source</span><span>Evidence synthesis in your browser</span><time id="mast-date"></time></div>
+      <p class="masthead-name"><a href="./">Ahmadmeta</a></p>
+      <nav class="masthead-nav" aria-label="Sections">
+        <a href="./analyse-my-data/">Analyse my data</a><a href="./story/">Worked example</a><a href="./workflow/">Workflows</a><a href="./checked-against-r/">Checked against R</a><a href="./courses/">Courses</a><a href="#catalog">All tools</a>
+      </nav>
+    </div>
     <header class="hero">
       <div class="hero-copy">
         <p class="eyebrow">Ahmadmeta · formerly AllMeta</p>
@@ -55,7 +63,9 @@
           <strong class="route-title">See a worked example</strong>
           <span class="route-copy">13 BCG vaccine trials, from data to forest plot and methods text, with the numbers set beside R's metafor.</span>
         </a>
-        <p class="other-ways">Other ways in:
+        <div class="hub-drop" id="hub-drop">Have a spreadsheet? Drop it here (.xlsx, .csv, RevMan) or <label for="hub-file">choose a file</label>. It opens in Analyse my data and stays on your device.<input type="file" id="hub-file" accept=".xlsx,.xlsm,.rm5,.rm6,.revman,.zip,.xml,.csv,.tsv,.txt" hidden><span id="hub-drop-note" role="status"></span></div>
+        <p class="other-ways">Other ways in: <a href="./story/">read the worked example as a scrolling story</a>
+          ·
           <a href="./workflow/">running a whole review (pick a workflow)</a>
           · <a href="#search-input" id="front-door-search">I know the method (search all tools)</a>
           (not sure which method? Try the Method finder below)
@@ -169,6 +179,8 @@
   <script src="./shared/app-flow.js"></script>
   <script src="./shared/citation.js"></script>
   <script src="./hub/app.js"></script>
+  <script src="./hub/drop.js"></script>
+  <script>(function(){var t=document.getElementById("mast-date");if(t){var d=new Date();t.dateTime=d.toISOString().slice(0,10);t.textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}})();</script>
 
   <!-- Cycle 6.1: service-worker registration + polite Shinylive prefetch. -->
   <script>

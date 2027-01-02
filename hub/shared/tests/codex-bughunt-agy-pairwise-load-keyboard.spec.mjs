@@ -8,6 +8,10 @@ test('Load project control is reachable and activatable by keyboard', async ({ p
   await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => ({ tag: document.activeElement.tagName, text: document.activeElement.textContent.trim() }));
   expect(focused).toEqual({ tag: 'BUTTON', text: 'Load' });
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
-  expect(chooser).toBeTruthy();
+  // The chooser listener switches file-chooser interception on asynchronously. Pressing Enter in the same tick lost the event
+  // about half the time (measured 5 of 12 runs missed it, with the page in the identical state), so the key waits a moment.
+  const chooserPromise = page.waitForEvent('filechooser');
+  await page.waitForTimeout(250);
+  await page.keyboard.press('Enter');
+  expect(await chooserPromise).toBeTruthy();
 });

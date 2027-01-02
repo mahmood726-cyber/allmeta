@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.7 shared UX modules — wired per RETROFIT_AUDIT.md:
        wired: csv-upload, chart-download, axis-controls, results-export, url-state, reset-undo, tooltips -->
+  <script src="../shared/input-guard.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/chart-download.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
@@ -100,6 +101,7 @@
   <script src="../shared/methods-panel.js"></script>
   <script src="../shared/methods-panel-state.js"></script>
   <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -259,8 +261,11 @@
         // A header names columns: no field is a number, and est and SE are not empty or missing-value
         // tokens ("A,NA,NA" is a study with missing values, skipped as on main; round 9). The SE
         // column must also be named like one: "A,unknown,unknown" is a bad study, not three columns.
+        // A first row whose cells are all words and whose columns 2 and 3 carry a recognised role (variance, SD, limits, ratio, SE, estimate) is a heading too,
+        // so it is read by the checks below instead of being skipped as a bad row while its columns are pooled by position (found by the 1 Jan 2027 sweep).
+        const ROLEISH = c => !!((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && ["se", "variance", "sd", "limit", "ratio", "effect"].indexOf((typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(c)) >= 0);
         if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f)) &&
-            SE_RE.test(p[2])) header = i;
+            (SE_RE.test(p[2]) || p.slice(1).some(ROLEISH))) header = i;
         break;
       }
       // The headings are read, not just skipped: an SD or variance in the SE column, or a spread named in the estimate column, would be pooled as the numbers they are not.
@@ -268,7 +273,9 @@
         const hp = rows[header], SDN = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i, VARN = /^(var|variance|vi|v|se\s*\^?2|se2|squared\s*se)$/i, SEN = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i;
         const why = SDN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
           : VARN.test(String(hp[2]).trim()) ? "the third column (\"" + hp[2] + "\") is a variance; this page needs the standard error (its square root)"
-          : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order" : "";
+          : (SDN.test(String(hp[1]).trim()) || VARN.test(String(hp[1]).trim()) || SEN.test(String(hp[1]).trim())) ? "the second column (\"" + hp[1] + "\") is named as a spread, not an effect estimate; this page reads label, estimate, SE in that order"
+          : ((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && (typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(hp[1]) === "ratio") ? "the second column (\"" + hp[1] + "\") is a ratio on its natural scale; this page pools on the log scale: give the log of the ratio and the SE of that log"
+          : ((typeof window !== "undefined" ? window.AlmInputGuard : undefined) && hp.some(c => (typeof window !== "undefined" ? window.AlmInputGuard : undefined).roleOf(c) === "limit")) ? "a column holds confidence limits; this page needs an estimate and its standard error, not limits" : "";
         if (why) return { studies: [], warnings: ["Input refused, nothing was computed. The heading row says " + why + "."] };
       }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
@@ -2473,5 +2480,6 @@
 })();
 </script>
 <script src="../shared/review-path.js" data-page="cumulative-subgroup"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Cumulative and subgroup meta-analysis" data-data="#f-data" data-rbutton="#btn-rscript" data-file="cumulative-subgroup-report"></script>
 </body>
 </html>

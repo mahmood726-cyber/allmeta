@@ -233,7 +233,8 @@
       ["dichotomousOutcomes", "continuousOutcomes", "nonPoolableOutcomes"].forEach(function (k) { (Array.isArray(oc[k]) ? oc[k] : []).slice(0, 5000).forEach(function (o) { if (o && typeof o === "object") rate(o, importance(o.importanceLevel) >= 7); }); });
       (Array.isArray(oc.dichotomousOutcomes) ? oc.dichotomousOutcomes : []).slice(0, 200).forEach(function (o) {
         if (!o || typeof o !== "object") return;
-        var name = plain(o.outcome, 200), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
+        var name = plain(o.outcome, 200), fu = plain(o.timeFrame || o.interventionStudyFollowUp || o.comparatorFollowUp, 60), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
+        if (fu && name.toLowerCase().indexOf(fu.toLowerCase()) < 0) name += " (" + fu + ")";
         var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel), crit = imp >= 7;
         var f = PER1000[str(o.comparatorEffectType)], ce = nnum(o.comparatorEffect), base = f && ce >= 0 && ce * f <= 1000 ? Math.round(ce * f * 1000) / 1000 : "";
         var say = (name || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (crit ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "");
@@ -286,7 +287,7 @@
   }
 
   // A ratio or a risk typed by the reader. "0,75" (decimal comma) is refused, not read as 75; "1,000" is a thousand.
-  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
+  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)([eE][+-]?\d{1,3})?$/.test(t) ? parseFloat(t) : NaN; }
   function num(x) { var v = parseFloat(str(x).replace(/,/g, "")); return isFinite(v) ? v : NaN; }
   // Copy facts only. Judgements stay empty except the certainty row, which restates the certainty the SoF table already holds.
   function fromSof(snap, index) {
@@ -304,6 +305,8 @@
   }
   // The HTA fields this page keeps: plain values, plus the list of findings the HTA page attached.
   var HTA_KEYS = ["icer_per_qaly", "incremental_cost", "incremental_qaly", "nmb_at_20k", "nmb_at_25k", "nmb_at_30k", "nmb_at_35k", "prob_ce_20k", "prob_ce_25k", "prob_ce_30k", "prob_ce_35k", "budget_impact_year1", "discount_rate", "horizon_years", "model_type"];
+  // A probability of cost-effectiveness is a fraction (0.55). A value above 1 up to 100 is read as a percent (55 means 55%); anything else is shown as sent.
+  function probFrac(v) { return v > 1 && v <= 100 ? v / 100 : v; }
   function keepHta(o) {
     var r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r;
     HTA_KEYS.forEach(function (k) { if (o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") r[k] = o[k]; });
@@ -331,7 +334,7 @@
         if (at >= 0) { rows[at] = Object.assign({}, rows[at], v); updated++; }
         else if (rows.length >= 50) left++;
         else { rows.push({ outcome: nm, kind: "", effectType: m, effect: v.effect, ciLo: v.ciLo, ciHi: v.ciHi, baseline: "" }); added++; }
-      } else texts.push((nm || "Pooled result") + ": " + (m || (r.scale === "ratio" ? "ratio, type not stated," : "effect, measure not stated,")) + " " + v.effect + " (95% CI " + v.ciLo + " to " + v.ciHi + ")" + (r.k ? ", " + r.k + (r.k === 1 ? " study" : " studies") : "") + ". Not an RR, OR or HR, so no figure per 1,000 is worked out here.");
+      } else texts.push((nm || "Pooled result") + ": " + (m || (r.scale === "ratio" ? "ratio, type not stated," : "effect, measure not stated,")) + " " + v.effect + " (CI " + v.ciLo + " to " + v.ciHi + "; level not passed on)" + (r.k ? ", " + r.k + (r.k === 1 ? " study" : " studies") : "") + ". Not an RR, OR or HR, so no figure per 1,000 is worked out here.");
     });
     return { outcomes: rows, texts: texts, added: added, updated: updated, left: left };
   }
@@ -350,7 +353,7 @@
     if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
     if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
     ["20k", "25k", "30k", "35k"].forEach(function (w) { var n = w.replace("k", ",000"); if (f("nmb_at_" + w) !== null) parts.push("net monetary benefit " + f("nmb_at_" + w) + " at " + n + " per QALY"); });
-    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_" + w) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(probFrac(f("prob_ce_" + w)) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
     if (str(h.model_type)) parts.push("model: " + str(h.model_type));
     if (f("discount_rate") !== null) parts.push("discount rate " + f("discount_rate"));
     if (f("horizon_years") !== null) parts.push("horizon " + f("horizon_years") + " years");
@@ -373,9 +376,16 @@
   function absolute(type, est, lo, hi, baselinePer1000) {
     var per = typed(baselinePer1000), b = per / 1000, e = typed(est), l = typed(lo), h = typed(hi);
     if (["RR", "OR", "HR"].indexOf(type) < 0 || !(b > 0 && b < 1) || !isFinite(e) || !isFinite(l) || !isFinite(h) || !(l > 0) || l > e || e > h) return null;   // an estimate outside its own interval is a typing slip
-    var f = function (x) { return Math.round((riskFrom(type, x, b) - b) * 1000 * 10) / 10; };
+    // One decimal per 1,000, as before. A rare event (a baseline of 0.05 per 1,000, as in a guideline that counts per 100,000) would
+    // then show a halving as "0 (0 to 0)": when the estimate's difference is not zero but rounds to it, enough decimals are kept
+    // to show two digits of it (at most six).
+    var raw = function (x) { return (riskFrom(type, x, b) - b) * 1000; }, de = Math.abs(raw(e)), dp = 1;
+    if (de > 0 && de < 0.05) dp = Math.min(6, 1 + Math.ceil(-Math.log(de) / Math.LN10));
+    // Below 1 per 1,000 the decimals also follow the baseline itself: 0.1 per 1,000 at RR 0.4 is 0.06 fewer, not "0.1 fewer, so 0 would".
+    if (per < 1) dp = Math.max(dp, Math.min(6, 1 + Math.ceil(-Math.log(per) / Math.LN10 - 1e-9)));
+    var q = Math.pow(10, dp), f = function (x) { return Math.round(raw(x) * q) / q; };
     var crosses = l <= 1 && h >= 1;
-    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
+    return { baseline: per, diff: f(e), diffLo: f(l), diffHi: f(h), dp: dp, crosses: crosses, touches: crosses && (l === 1 || h === 1), capped: type === "RR" && b * h > 1 };
   }
   // One sentence for one outcome. kind "harm": the event is bad, so fewer events is a desirable effect; "benefit": the event is
   // good; anything else: not said yet, and the sentence does not call the effect desirable or undesirable.
@@ -420,7 +430,7 @@
   // "In plain words": one sentence per outcome for readers who do not read tables. Says nothing when the absolute effect cannot be computed.
   function plainLine(o, state) {
     var a = absolute(str(o.effectType), o.effect, o.ciLo, o.ciHi, o.baseline); if (!a) return "";
-    var r1 = function (x) { return Math.round(Math.max(0, Math.min(1000, x)) * 10) / 10; };
+    var r1 = function (x) { var q = Math.pow(10, a.dp || 1); return Math.round(Math.max(0, Math.min(1000, x)) * q) / q; };
     var name = str(o.outcome).trim() || "this outcome", iv = str(state && state.intervention).trim() || "the intervention", cmp = str(state && state.comparator).trim() || "the comparison";
     var s = "Out of 1,000 people, about " + a.baseline + " would have " + name + " with " + cmp + ". With " + iv + ", about " + r1(a.baseline + a.diff) + " would (" + (a.diff === 0 ? "no change" : Math.abs(a.diff) + (a.diff < 0 ? " fewer" : " more")) + "; it could be " + r1(a.baseline + a.diffLo) + " to " + r1(a.baseline + a.diffHi) + (a.crosses ? ", which includes no difference" : "") + ")." + (a.capped ? " The risk ratio would take the risk above 1,000 per 1,000 at this baseline, so the numbers stop at 1,000; check the baseline." : "");
     return s;
@@ -497,7 +507,7 @@
   function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
   function label(id, v) { var op = optOf(id, v); return op ? op.label : "Not judged"; }
   // Markdown: user text may not carry raw HTML or break a table cell.
-  function md(x) { return str(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
+  function md(x) { return str(x).replace(/\\/g, "\\\\").replace(/!\[/g, "!\\[").replace(/\]\(/g, "]\\(").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " "); }
   function toMarkdown(state) {
     var L = [], r = state.rec || {}, rt = recOf(r.type);
     L.push("# " + (md(state.title) || "Evidence to Decision"), "");

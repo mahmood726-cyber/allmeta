@@ -2692,6 +2692,11 @@ cat("This static copy does not compare anything with the page's results.
     if (t === -Infinity) return 1;
     var at = Math.abs(t);
     if (at === 0) return 0.5;
+    // Very large df: the incomplete beta with a = df / 2 loses accuracy from about df = 1e10 (14% at
+    // pt(2, 1e16), a factor 4.6 at pt(6, 1e100), a factor 1e197 at pt(30, 1e20), against R 4.5.1). Use
+    // Wallace's (1959) normal transform z = (8 df + 1) / (8 df + 3) * sqrt(df * log(1 + t^2 / df)) there:
+    // within 2e-10 of R for df >= 1e7 and |t| <= 30, 1e-13 or better from 1e9 (reference JSON in tests/unit).
+    if (df > 1e7) { var zw = (8 * df + 1) / (8 * df + 3) * Math.sqrt(df * Math.log1p(t * t / df)); return pnormUpper(t < 0 ? -zw : zw); }
     // x = df / (df + t^2) = r^2 / (1 + r^2), y = 1 - x = 1 / (1 + r^2), r = sqrt(df) / |t|
     var r = Math.sqrt(df) / at, r2 = r * r;
     var x, y, lx, ly;
@@ -2717,6 +2722,16 @@ cat("This static copy does not compare anything with the page's results.
       return gammaPQ(df2 / 2, df2 / (2 * f))[0];   // pchisq(df2 / f, df2, lower.tail = TRUE)
     }
     if (df2 === Infinity) return pchisqUpper(f * df1, df1);
+    // Very large df2: the incomplete-beta route loses digits (rel 7e-7 at df2 = 1e10, 2e-5 at 1e12,
+    // 3e-2 at 1e15). F = (chi2_df1 / df1) / V with V = chi2_df2 / df2, E V = 1, var V = 2 / df2, so
+    // P(F > f) = E Q(x V) = Q(x) + x^2 Q''(x) / df2 + O(df2^-2), x = df1 f, Q the chi-square(df1) upper tail
+    // and Q''(x) = -g(x) ((df1/2 - 1) / x - 1/2), g its density.
+    if (df2 >= 1e10) {
+      var xq = f * df1, aq = df1 / 2;
+      var gq = Math.exp((aq - 1) * Math.log(xq) - xq / 2 - aq * Math.LN2 - lgamma(aq));
+      var pq = pchisqUpper(xq, df1) - (xq * xq * gq / df2) * ((aq - 1) / xq - 0.5);
+      return pq < 0 ? 0 : pq > 1 ? 1 : pq;
+    }
     // P(F > f) = I_x(df2/2, df1/2), x = df2 / (df2 + df1 f), y = df1 f / (df2 + df1 f)
     var u = df1 * f / df2;           // y / x
     var x, y, lx, ly;
@@ -13694,22 +13709,14 @@ function runPatternMixtureModel(data, deltaValues) {
 
 
 
+ // Tipping point: the shift delta at which the combined mean is exactly 0, i.e. the sign of the effect flips.
+ // combinedMean(delta) = observedMean + delta * nMiss / nTotal is linear in delta, so it has a closed form; the previous
+ // scan started at -2 and stopped at the FIRST grid value already on the far side, returning -2 (or +2) whenever the
+ // true tipping point lay anywhere inside (-2, 0) (or (0, 2)). Searched over the same range [-2, 2].
  var tippingPoint = null;
-
- for (var delta = -2; delta <= 2; delta += 0.01) {
-
- var imputedMissing = observedMean + delta;
-
- var combinedMean = (observed.length * observedMean + missing.length * imputedMissing) / data.length;
-
- if (Math.abs(combinedMean) < 0.001 || (tippingPoint === null && combinedMean * observedMean < 0)) {
-
- tippingPoint = delta;
-
- break;
-
- }
-
+ if (missing.length > 0 && observed.length > 0) {
+ var tipDelta = -observedMean * (observed.length + missing.length) / missing.length;
+ if (isFinite(tipDelta) && Math.abs(tipDelta) <= 2) tippingPoint = tipDelta;
  }
 
 
@@ -13728,7 +13735,7 @@ function runPatternMixtureModel(data, deltaValues) {
 
  tippingPoint: tippingPoint,
 
- interpretation: tippingPoint ?
+ interpretation: tippingPoint !== null ?
 
  "Conclusion would change if missing outcomes differ by " + tippingPoint.toFixed(2) + " from observed" :
 
@@ -16693,7 +16700,15 @@ function convertEffectSizes(effect, seEffect, fromType, toType, baseline) {
 
  result.converted = Math.log(OR);
 
- result.convertedSE = seEffect * Math.abs((1 - baseline) / Math.pow(1 - baseline * RR, 2));
+ // log scale in, log scale out: d log(OR) / d log(RR) = 1 / (1 - baseline * RR). (Was dOR/dRR, the natural-scale slope.)
+ result.convertedSE = seEffect / Math.abs(1 - baseline * RR);
+
+ // baseline * RR of 1 or more: the treated risk would be 100% or above, so there is no odds ratio (and no SE; it used to come back finite).
+ if (!(baseline * RR < 1)) {
+ result.converted = NaN;
+ result.convertedSE = NaN;
+ result.note = "Not computed: baseline risk " + baseline + " times RR " + RR.toFixed(3) + " gives a treated risk of 100% or more, so there is no odds ratio.";
+ }
 
  }
 
@@ -32333,6 +32348,24 @@ const Statistics = {
 
 
 
+ priorScaleCaution: (effects, variances, options = {}) => {
+ // The priors are in the units of the outcome and are not rescaled to the data. Returns plain text ('' when
+ // neither prior is small against the data). The fit itself is not changed.
+ const { priorMuMean = 0, priorMuSD = 10, priorTauType = 'halfnormal', priorTauScale = 1 } = options;
+ const e = (effects || []).filter(Number.isFinite);
+ if (!e.length || !(priorMuSD > 0) || !(priorTauScale > 0)) return '';
+ const fmt = (x) => Number(x.toPrecision(3)).toString();
+ const far = Math.max(...e.map((x) => Math.abs(x - priorMuMean)));
+ const mean = e.reduce((a, b) => a + b, 0) / e.length;
+ const spread = e.length > 1 ? Math.sqrt(e.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (e.length - 1)) : 0;
+ const parts = [];
+ if (far > 2 * priorMuSD) parts.push('The effect prior is Normal(' + fmt(priorMuMean) + ', SD ' + fmt(priorMuSD) + ') and the study estimates lie up to ' + fmt(far) + ' from its centre, so it pulls the pooled estimate towards ' + fmt(priorMuMean) + '.');
+ const tauLimit = String(priorTauType).toLowerCase() === 'uniform' ? priorTauScale : 3 * priorTauScale;
+ if (spread > tauLimit) parts.push('The heterogeneity prior (' + priorTauType + ', scale ' + fmt(priorTauScale) + ') is small against the spread of the study estimates (SD ' + fmt(spread) + '), so it holds the between-study SD down.');
+ if (!parts.length) return '';
+ return 'Caution: the priors are in the units of the outcome and are not rescaled to the data. ' + parts.join(' ') + ' The numbers shown are the posterior under these priors and can differ clearly from the random-effects estimate. Raise the prior SD, or analyse the outcome on a standardised scale.';
+ },
+
  logTauPrior: (tau, type, scale) => {
 
  if (tau < 0) return -Infinity;
@@ -36944,7 +36977,7 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
   if ((P.length > 400 || Q.length > 400) && !separated(sub(P), sub(Q))) return false;
   return separated(P, Q);
  };
- // within-study treatment-arm difference of a column, pooled by inverse variance: |z|
+ // within-study treatment-arm difference of a column, stratified by study with a pooled within-arm variance: |z|
  let armMap = null;
  const zs = {};
  const armZ = c => {
@@ -36956,17 +36989,19 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
    if (!armMap || armMap.error) return NaN;
    const V = colVals(c), by = new Map();
    rows.forEach((d, i) => { if (!Number.isFinite(V[i])) return; const k = d[cfg.studyVar]; if (!by.has(k)) by.set(k, []); by.get(k).push(d); });
-   let sw = 0, swd = 0;
+   // one within-arm variance pooled over all studies, weights n1 n0 / (n1 + n0). Per-study variances (inverse-variance
+   // weights) let a very small study whose arms happen to hold almost equal values dominate, so that a balanced baseline
+   // column looked changed by the treatment and was left out.
+   let sw = 0, swd = 0, ss = 0, df = 0;
    by.forEach(sd => {
     const g = ipdSplitBinaryArms(sd, cfg.treatmentVar, armMap);
     const a = g.treat1.map(d => d[c]), b = g.treat0.map(d => d[c]);
-    if (a.length < 2 || b.length < 2) return;
-    const m = x => x.reduce((s, v) => s + v, 0) / x.length, vr = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0) / (x.length - 1); };
-    const vv = vr(a) / a.length + vr(b) / b.length;
-    if (!(vv > 0)) return;
-    sw += 1 / vv; swd += (m(a) - m(b)) / vv;
+    if (!a.length || !b.length) return;
+    const m = x => x.reduce((s, v) => s + v, 0) / x.length, sq = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0); };
+    const w = a.length * b.length / (a.length + b.length);
+    sw += w; swd += w * (m(a) - m(b)); ss += sq(a) + sq(b); df += a.length + b.length - 2;
    });
-   if (sw > 0) zs[c] = Math.abs(swd / Math.sqrt(sw));
+   if (sw > 0 && df > 0 && ss > 0) zs[c] = Math.abs(swd) / Math.sqrt(sw * ss / df);
   } catch (e) { zs[c] = NaN; }
   return zs[c];
  };
@@ -37158,6 +37193,8 @@ function ipdMainInputIssues(rows, cfg) {
   }
  });
  if (cfg.outcomeType === 'survival' && !cfg.timeVar) issues.push('choose the time column');
+ // This app reads 1 as the event. A column named like a censoring flag usually holds 1 for 'censored', which would reverse every event and censoring.
+ if (cfg.outcomeType === 'survival' && cfg.eventVar && /cens/i.test(String(cfg.eventVar)) && !/event|status|death|dead|fail/i.test(String(cfg.eventVar))) issues.push('the event column "' + cfg.eventVar + '" is named like a censoring flag. This app reads 1 as the event and 0 as censored; if 1 means censored here, recode the column (event = 1 - ' + cfg.eventVar + ') before importing');
  return issues.length > 8 ? issues.slice(0, 8).concat('and ' + (issues.length - 8) + ' more rows') : issues;
 }
 
@@ -37669,7 +37706,7 @@ function qProfilePanelValues(effects, variances, tau2Point, alpha) {
  const r = I2ConfidenceIntervals.qProfile(NaN, effects.length - 1, tau2Point, variances, alpha, effects);
  if (!r || r.method !== 'Q-profile (Viechtbauer 2007)' || !Number.isFinite(r.vt)) return null;
  const vt = r.vt;
- return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, typicalVar: vt,
+ return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, tau2LowerAtLimit: !!r.tau2_lower_at_limit, tau2UpperAtLimit: !!r.tau2_upper_at_limit, typicalVar: vt,
    i2Point: 100 * tau2Point / (tau2Point + vt), i2Lower: r.lower, i2Upper: r.upper };
 }
 
@@ -37734,6 +37771,12 @@ function computeQProfile() {
  return;
  }
  const { tau2Lower, tau2Upper, typicalVar, i2Point, i2Lower, i2Upper } = qp;
+ // ">" marks a limit that is the end of the search range, not a root (as metafor prints it)
+ const gtLo = qp.tau2LowerAtLimit ? '&gt;' : '';
+ const gtUp = qp.tau2UpperAtLimit ? '&gt;' : '';
+ const limitNote = (qp.tau2LowerAtLimit || qp.tau2UpperAtLimit)
+   ? '<p style="margin-top:0.5rem;color:var(--text-secondary);font-size:0.85rem;">&gt; marks a limit that is the end of the search range for τ² (the larger of 100 and 10 times the estimate), not a solution: the true limit is larger. This happens with very few studies or with outcomes measured in large numbers.</p>'
+   : '';
 
 
 
@@ -37783,7 +37826,7 @@ function computeQProfile() {
 
      <td>${tau2Point.toFixed(4)}</td>
 
-     <td>[${tau2Lower.toFixed(4)}, ${tau2Upper.toFixed(4)}]</td>
+     <td>[${gtLo}${tau2Lower.toFixed(4)}, ${gtUp}${tau2Upper.toFixed(4)}]</td>
 
    </tr>
 
@@ -37793,7 +37836,7 @@ function computeQProfile() {
 
      <td>${Math.sqrt(tau2Point).toFixed(4)}</td>
 
-     <td>[${Math.sqrt(tau2Lower).toFixed(4)}, ${Math.sqrt(tau2Upper).toFixed(4)}]</td>
+     <td>[${gtLo}${Math.sqrt(tau2Lower).toFixed(4)}, ${gtUp}${Math.sqrt(tau2Upper).toFixed(4)}]</td>
 
    </tr>
 
@@ -37803,11 +37846,12 @@ function computeQProfile() {
 
      <td>${Math.max(0, i2Point).toFixed(1)}%</td>
 
-     <td>[${Math.max(0, i2Lower).toFixed(1)}%, ${Math.min(100, i2Upper).toFixed(1)}%]</td>
+     <td>[${gtLo}${Math.max(0, i2Lower).toFixed(1)}%, ${gtUp}${Math.min(100, i2Upper).toFixed(1)}%]</td>
 
    </tr>
 
  </table>
+ ${limitNote}
 
  </div>
 
@@ -38572,6 +38616,12 @@ function runBayesian() {
  noteEl.className = 'alert ' + noteClass;
 
  noteEl.innerHTML = noteText;
+ { // prior-unit caution (plain text, own element so the convergence note is untouched)
+ let cautionEl = document.getElementById('bayesPriorUnitCaution');
+ if (!cautionEl) { cautionEl = document.createElement('div'); cautionEl.id = 'bayesPriorUnitCaution'; cautionEl.className = 'alert alert-warning'; cautionEl.setAttribute('role', 'status'); noteEl.insertAdjacentElement('afterend', cautionEl); }
+ const cautionText = BayesianMCMC.priorScaleCaution(effects, variances, options);
+ cautionEl.textContent = cautionText; cautionEl.style.display = cautionText ? '' : 'none';
+ }
 
 
 
@@ -40847,7 +40897,25 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  if (!usable) return null;
 
- for (var d = 0; d < p; d++) XtWX[d][d] += 1e-8;
+ // Work on X'WX divided by its mean diagonal, so that the ridge and the solver's pivot checks are
+
+ // relative to the data. Absolute constants here made the fit depend on the unit of the outcome.
+
+ var wScale = 0;
+
+ for (var d0 = 0; d0 < p; d0++) wScale += XtWX[d0][d0] / p;
+
+ if (!(wScale > 0) || !Number.isFinite(wScale)) return null;
+
+ for (var r0 = 0; r0 < p; r0++) {
+
+ XtWy[r0] /= wScale;
+
+ for (var c0 = 0; c0 < p; c0++) XtWX[r0][c0] /= wScale;
+
+ }
+
+ for (var d = 0; d < p; d++) XtWX[d][d] += 1e-12;
 
  var beta;
 
@@ -40858,6 +40926,8 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
  beta = solveLinearSystem(XtWX.map(function(row) { return row.slice(); }), XtWy.slice());
 
  vcov = MatrixUtils.inverse(XtWX.map(function(row) { return row.slice(); }));
+
+ vcov = vcov.map(function(row) { return row.map(function(v) { return v / wScale; }); });
 
  } catch (e) {
 
@@ -40901,9 +40971,9 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  effect: effect,
 
- se: Math.sqrt(Math.max(varAB, 1e-12)),
+ se: Math.sqrt(Math.max(varAB, 0)),
 
- variance: Math.max(varAB, 1e-12)
+ variance: Math.max(varAB, 0)
 
  };
 
@@ -41073,7 +41143,8 @@ function buildNetworkFromData() {
  var sumW = 0;
  var sumWY = 0;
  rows.forEach(function(r) {
- const w = 1 / Math.max(r.variance, 1e-12);
+ if (!(r.variance > 0) || !Number.isFinite(r.variance)) return;
+ const w = 1 / r.variance;
  const effectAB = (r.treatment1 === a && r.treatment2 === b) ? r.effect : -r.effect;
  sumW += w;
  sumWY += w * effectAB;
@@ -42051,120 +42122,146 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
 
  }
 
+ // Gamma shared frailty Cox model: hazard_ij(t) = z_j * h0(t) * exp(beta * x_ij), z_j ~ Gamma(mean 1, variance theta), one
+ // baseline hazard for all studies (Breslow, so Breslow handling of ties). For a given theta the marginal likelihood
+ // (frailties integrated out) is maximised by EM; theta is then chosen by that profile likelihood. As theta -> 0 the
+ // marginal log-likelihood tends to the Cox partial log-likelihood minus the number of events, so "no frailty" is
+ // compared on the same scale and theta = 0 is returned when nothing is gained. This is the model of R
+ // coxph(Surv(time, event) ~ treatment + frailty(study, distribution = "gamma")), apart from R's Efron ties.
+ // (Before 2027-01 the score here had a wrong-signed second derivative and used the raw time as the cumulative
+ // hazard; every fit was then judged unstable and replaced by a Cox model that ignores the studies, with theta = 0.)
  function estimateSharedFrailty(times, events, treatment, studyIds) {
-
  var n = times.length;
  var studies = [];
  var studyMap = {};
  studyIds.forEach(function(s) {
- if (!studyMap[s]) {
+ if (!Object.prototype.hasOwnProperty.call(studyMap, s)) {
  studyMap[s] = studies.length;
  studies.push(s);
  }
  });
  var K = studies.length;
- var beta = [0];
- var theta = 1.0;
- var frailties = new Array(K).fill(1);
- var hessian = [[-1]];
- var iter = 0;
- var converged = false;
- var maxIter = 50;
- var tol = 1e-6;
-
- for (iter = 0; iter < maxIter; iter++) {
- var prevBeta = beta.slice();
- var prevTheta = theta;
-
- for (var k = 0; k < K; k++) {
- var sumHaz = 0;
- var nEvents = 0;
-
- for (var i = 0; i < n; i++) {
- if (studyMap[studyIds[i]] !== k) continue;
- var eta = beta[0] * treatment[i];
- var expEta = Math.exp(Math.min(700, eta));
- sumHaz += expEta * times[i];
- nEvents += events[i];
+ var ord = [];
+ for (var o = 0; o < n; o++) ord.push(o);
+ ord.sort(function(a, b) { return times[b] - times[a]; });
+ var T = ord.map(function(i) { return times[i]; });
+ var E = ord.map(function(i) { return events[i]; });
+ var X = ord.map(function(i) { return treatment[i]; });
+ var S = ord.map(function(i) { return studyMap[studyIds[i]]; });
+ var D = new Array(K).fill(0);
+ var totalEvents = 0;
+ for (var q = 0; q < n; q++) { D[S[q]] += E[q]; totalEvents += E[q]; }
+ var lgam = function(x) {
+ var s = 0;
+ while (x < 12) { s -= Math.log(x); x += 1; }
+ var i2 = 1 / (x * x);
+ return s + (x - 0.5) * Math.log(x) - x + 0.9189385332046727 + (1 / 12 - (1 / 360 - (1 / 1260 - i2 / 1680) * i2) * i2) / x;
+ };
+ // Cox fit with a fixed log-frailty offset per study (times sorted descending; risk set grows as we go).
+ // fixedBeta: keep beta where it is (used for the standard error).
+ var coxOffset = function(logz, b0, fixedBeta) {
+ var b = b0, ll = 0, info = 0, i, j, m2, e;
+ for (var it = 0; it < 60; it++) {
+ var U = 0, S0 = 0, S1 = 0;
+ info = 0; ll = 0; i = 0;
+ while (i < n) {
+ j = i;
+ while (j < n && T[j] === T[i]) { e = Math.exp(logz[S[j]] + b * X[j]); S0 += e; S1 += e * X[j]; j++; }
+ for (m2 = i; m2 < j; m2++) if (E[m2]) {
+ var pbar = S1 / S0;
+ U += X[m2] - pbar; info += pbar * (1 - pbar); ll += logz[S[m2]] + b * X[m2] - Math.log(S0);
  }
-
- frailties[k] = (nEvents + 1 / theta) / Math.max(sumHaz + 1 / theta, 1e-12);
+ i = j;
  }
-
- var gradient = [0];
- hessian = [[0]];
- var order = [];
- for (var o = 0; o < n; o++) order.push(o);
- order.sort(function(a, b) { return times[b] - times[a]; });
-
- var S0 = 0;
- var S1 = [0];
-
- order.forEach(function(i) {
- var k = studyMap[studyIds[i]];
- var z = frailties[k];
- var xi = [treatment[i]];
- var eta = beta[0] * xi[0];
- var expEta = z * Math.exp(Math.min(700, eta));
-
- S0 += expEta;
- S1[0] += expEta * xi[0];
-
- if (events[i] === 1) {
- gradient[0] += xi[0] - (S1[0] / Math.max(S0, 1e-12));
- hessian[0][0] -= (S0 * expEta * xi[0] * xi[0] - S1[0] * S1[0]) / Math.max(S0 * S0, 1e-12);
+ if (fixedBeta || !(info > 0)) break;
+ var step = Math.max(-1, Math.min(1, U / info));
+ b += step;
+ if (Math.abs(step) < 1e-11) break;
  }
- });
-
- if (Math.abs(hessian[0][0]) > 1e-10) beta[0] -= gradient[0] / hessian[0][0];
-
- var sumLogZ = 0;
- var sumZ = 0;
- for (var k2 = 0; k2 < K; k2++) {
- sumLogZ += Math.log(Math.max(frailties[k2], 1e-12));
- sumZ += frailties[k2];
+ // Breslow cumulative baseline hazard, and each study's sum of H0(t_i) * exp(b * x_i)
+ var Lam = new Array(K).fill(0), blocks = [], S0b = 0;
+ i = 0;
+ while (i < n) {
+ j = i; var d = 0;
+ while (j < n && T[j] === T[i]) { S0b += Math.exp(logz[S[j]] + b * X[j]); d += E[j]; j++; }
+ blocks.push([i, j, d, S0b]); i = j;
  }
- theta = Math.max(0.01, K / Math.max(sumZ - K - sumLogZ, 1e-12));
-
- var maxDiff = Math.max(Math.abs(beta[0] - prevBeta[0]), Math.abs(theta - prevTheta));
- if (maxDiff < tol) {
- converged = true;
- break;
+ var cum = 0;
+ for (var bq = blocks.length - 1; bq >= 0; bq--) {
+ cum += blocks[bq][2] / blocks[bq][3];
+ for (m2 = blocks[bq][0]; m2 < blocks[bq][1]; m2++) Lam[S[m2]] += cum * Math.exp(b * X[m2]);
+ }
+ return { beta: b, info: info, ll: ll, Lam: Lam };
+ };
+ // EM for a fixed theta; returns the marginal log-likelihood at its maximum over beta (or at a fixed beta) and h0
+ var fitTheta = function(theta, start, b0, fixedBeta) {
+ var logz = start ? start.slice() : new Array(K).fill(0), b = b0 || 0, prev = -Infinity, ll = 0, f = null, it, k, m2;
+ for (it = 0; it < 5000; it++) {
+ f = coxOffset(logz, b, fixedBeta);
+ b = f.beta; ll = f.ll;
+ for (m2 = 0; m2 < n; m2++) if (E[m2]) ll -= logz[S[m2]];
+ for (k = 0; k < K; k++) ll += -(D[k] + 1 / theta) * Math.log(1 + theta * f.Lam[k]) + lgam(D[k] + 1 / theta) - lgam(1 / theta) + D[k] * Math.log(theta);
+ for (k = 0; k < K; k++) logz[k] = Math.log((D[k] + 1 / theta) / (f.Lam[k] + 1 / theta));
+ if (Math.abs(ll - prev) < 1e-9) break;
+ prev = ll;
+ }
+ return { ll: ll, beta: b, info: f.info, logz: logz, iterations: it + 1, converged: it < 5000 };
+ };
+ var zero = new Array(K).fill(0);
+ var cox0 = coxOffset(zero, 0, false);
+ var ll0 = cox0.ll - totalEvents;
+ var best = null, warm = null, evals = 0;
+ var at = function(logTheta) { var r = fitTheta(Math.exp(logTheta), warm, best ? best.beta : cox0.beta, false); warm = r.logz; evals++; r.lt = logTheta; return r; };
+ if (K >= 2 && totalEvents > 0 && Number.isFinite(cox0.beta)) {
+ for (var g = -7.5; g <= 3.01; g += 0.75) { var r0 = at(g); if (Number.isFinite(r0.ll) && (!best || r0.ll > best.ll)) best = r0; }
+ if (best) {
+ var a = best.lt - 0.75, b2 = best.lt + 0.75, gr = (Math.sqrt(5) - 1) / 2;
+ var c = b2 - gr * (b2 - a), d2 = a + gr * (b2 - a), fc = at(c), fd = at(d2);
+ for (var gi = 0; gi < 34; gi++) {
+ if (fc.ll > fd.ll) { b2 = d2; d2 = c; fd = fc; c = b2 - gr * (b2 - a); fc = at(c); }
+ else { a = c; c = d2; fc = fd; d2 = a + gr * (b2 - a); fd = at(d2); }
+ }
+ var top = fc.ll > fd.ll ? fc : fd;
+ if (Number.isFinite(top.ll) && top.ll > best.ll) best = top;
  }
  }
-
- var se = Math.abs(hessian[0][0]) > 1e-10 ? Math.sqrt(Math.max(-1 / hessian[0][0], 1e-12)) : NaN;
- var logHR = beta[0];
+ var theta = 0, logHR = cox0.beta, se = cox0.info > 0 ? Math.sqrt(1 / cox0.info) : NaN, logLik = ll0, frailties = new Array(K).fill(1), converged = Number.isFinite(cox0.beta);
+ if (best && Number.isFinite(best.ll) && best.ll > ll0 + 1e-8 && Math.exp(best.lt) >= 2e-4) {
+ theta = Math.exp(best.lt); logHR = best.beta; logLik = best.ll; converged = best.converged;
+ frailties = best.logz.map(function(v) { return Math.exp(v); });
+ // standard error: curvature in beta of the marginal log-likelihood (baseline hazard re-maximised), theta held at its estimate
+ var h = 1e-3 * Math.max(1, Math.abs(logHR));
+ var up = fitTheta(theta, best.logz, logHR + h, true), dn = fitTheta(theta, best.logz, logHR - h, true);
+ var curv = -(up.ll - 2 * best.ll + dn.ll) / (h * h);
+ se = curv > 0 ? Math.sqrt(1 / curv) : NaN;
+ }
  var HR = Math.exp(logHR);
- var HR_lower = Math.exp(logHR - getConfZ() * se);
- var HR_upper = Math.exp(logHR + getConfZ() * se);
  var zStat = se > 0 ? (logHR / se) : 0;
- var pValue = 2 * AlmTail.pnormUpper(Math.abs(zStat));
-
  return {
- method: 'Shared Frailty Cox Model',
+ method: theta > 0 ? 'Shared Frailty Cox Model (gamma frailty, marginal likelihood by EM, Breslow ties)'
+ : 'Shared Frailty Cox Model (frailty variance estimated as 0: Cox model, Breslow ties)',
  treatment: {
  logHR: logHR,
  HR: HR,
  se: se,
- CI: [HR_lower, HR_upper],
- pValue: pValue
+ CI: [Math.exp(logHR - getConfZ() * se), Math.exp(logHR + getConfZ() * se)],
+ pValue: 2 * AlmTail.pnormUpper(Math.abs(zStat))
  },
  frailty: {
  theta: theta,
  variance: theta,
+ logLik: logLik,
+ logLikNoFrailty: ll0,
  studyFrailties: frailties.map(function(z, idx) {
  return { study: studies[idx], frailty: z };
  })
  },
  convergence: {
  converged: converged,
- iterations: iter + 1
+ iterations: evals
  }
  };
-
  }
-
  var result = estimateSharedFrailty(
  cleaned.map(function(d) { return Number(d[timeVar]); }),
  cleaned.map(function(d) { return Number(d[eventVar]) > 0 ? 1 : 0; }),
@@ -42182,7 +42279,9 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
  result.treatment.HR < 0.01 ||
  result.treatment.se < 1e-5;
 
- if (unstableFrailty && typeof SurvivalAnalysis === 'object' && typeof SurvivalAnalysis.coxPH === 'function') {
+ // frailty variance estimated as 0: the model is the Cox model, fitted with the page's own Cox routine (Efron ties, as R)
+ var zeroFrailty = !unstableFrailty && result.frailty && result.frailty.theta === 0;
+ if ((unstableFrailty || zeroFrailty) && typeof SurvivalAnalysis === 'object' && typeof SurvivalAnalysis.coxPH === 'function') {
  try {
  var coxFit = SurvivalAnalysis.coxPH(
  cleaned.map(function(d) { return Number(d[timeVar]); }),
@@ -42194,7 +42293,7 @@ function fitFrailtyModel(data, timeVar, eventVar, treatmentVar, clusterVar) {
  var lower = Math.exp(beta - getConfZ() * se);
  var upper = Math.exp(beta + getConfZ() * se);
  result = {
- method: 'Shared Frailty Cox Model (Cox PH fallback)',
+ method: zeroFrailty ? 'Shared Frailty Cox Model (frailty variance estimated as 0: Cox model)' : 'Shared Frailty Cox Model (Cox PH fallback)',
  treatment: {
  logHR: beta,
  HR: Math.exp(beta),
@@ -49796,6 +49895,10 @@ function runPatientClustering() {
  };
  const bound = crit => !(Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax)) ? NaN :
  q0 < crit ? 0 : (qMax > crit ? t2max : root(crit));
+ // A limit that is the end of the search range is not a root: flag it (metafor prints such a limit with ">")
+ const atLimit = crit => Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax) && !(q0 < crit) && qMax > crit;
+ const tau2_lower_at_limit = atLimit(critU);
+ const tau2_upper_at_limit = atLimit(critL);
  const tau2_lower = bound(critU);
  const tau2_upper = bound(critL);
 
@@ -49817,6 +49920,8 @@ function runPatientClustering() {
  tau2_lower: tau2_lower,
 
  tau2_upper: tau2_upper,
+ tau2_lower_at_limit: tau2_lower_at_limit,
+ tau2_upper_at_limit: tau2_upper_at_limit,
 
  vt: vt,
 
@@ -49958,7 +50063,7 @@ function runPatientClustering() {
 
  html += '<tr><td>Q-profile</td>';
 
- html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : qCI.lower.toFixed(1) + '–' + qCI.upper.toFixed(1) + '%') + ')</td>';
+ html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : (qCI.tau2_lower_at_limit ? '&gt;' : '') + qCI.lower.toFixed(1) + '–' + (qCI.tau2_upper_at_limit ? '&gt;' : '') + qCI.upper.toFixed(1) + '%') + ')</td>';
 
  html += '<td>Viechtbauer 2007</td></tr>';
 
@@ -51777,25 +51882,22 @@ const AdvancedBayesian = {
 
     // Bayes Factor calculation
 
-    bayesFactor: function(mcmcNull, mcmcAlt, priorOdds) {
-
+    bayesFactor: function(mcmcNull, mcmcAlt, priorOdds, prior) {
         priorOdds = priorOdds || 1;
 
-
-
-        // Savage-Dickey density ratio approximation
-
-        const nullDensity = Stats.normalPDF(0, mcmcAlt.muMean, mcmcAlt.muSD);
-
-        const priorDensity = Stats.normalPDF(0, 0, 10); // prior at null
-
-
+        // Savage-Dickey density ratio with a normal approximation to the posterior. prior = the options given to runMCMC
+        // (priorMuMean, priorMuSD): the ratio is meaningless without the prior that was used, so there is no default.
+        const post = (mcmcAlt && mcmcAlt.mu) || { mean: mcmcAlt && mcmcAlt.muMean, sd: mcmcAlt && mcmcAlt.muSD };
+        const priorMean = prior && prior.priorMuMean !== undefined ? prior.priorMuMean : 0;
+        if (!prior || !(prior.priorMuSD > 0) || !Number.isFinite(priorMean) || !Number.isFinite(post.mean) || !(post.sd > 0)) {
+            return { BF10: null, BF01: null, logBF10: null, posteriorOdds: null,
+                error: "Bayes factor not available: it needs the posterior mean and SD, and the prior mean and SD that were used" };
+        }
+        const nullDensity = Stats.normalPDF(0, post.mean, post.sd);
+        const priorDensity = Stats.normalPDF(0, priorMean, prior.priorMuSD);
 
         const bf10 = priorDensity / nullDensity;
-
         const bf01 = 1 / bf10;
-
-
 
         let interpretation;
 
@@ -59483,11 +59585,18 @@ function runPatternMixture() {
 
 
 
-        result.forEach(r => {
+        // runPatternMixtureModel returns an object, not an array: result.forEach threw a TypeError on every call, and its
+        // rows carry pooledEffect and ci, not effect / ci_lower / ci_upper. It also needs rows flagged observed true/false;
+        // the study-level results have no such flag, so refuse with a reason instead of printing NaN.
+        if (!result || !(result.nObserved >= 2) || !(result.nMissing >= 1)) {
+            showNotification('Pattern mixture needs rows with an observed (true/false) flag, at least 2 observed and 1 missing; the study-level results have none.', 'warning');
+            return;
+        }
+        result.sensitivityResults.forEach(r => {
 
-            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.effect.toFixed(4) + '</td>' +
+            html += '<tr><td>' + r.delta.toFixed(2) + '</td><td>' + r.pooledEffect.toFixed(4) + '</td>' +
 
-                '<td>' + r.ci_lower.toFixed(4) + ' - ' + r.ci_upper.toFixed(4) + '</td></tr>';
+                '<td>' + r.ci[0].toFixed(4) + ' - ' + r.ci[1].toFixed(4) + '</td></tr>';
 
         });
 
@@ -61943,6 +62052,10 @@ function runMASEMAnalysis() {
         const paths = result.paths;
 
         const effects = result.effects;
+        // The limits use getConfZ(), i.e. the confidence level of the last main analysis: head the column with that level
+        // (it was a fixed "95% CI" over a 90% or 99% interval).
+        const ciLevel = (typeof APP !== 'undefined' && APP.config && APP.config.confLevel) ? APP.config.confLevel : 0.95;
+        const ciPct = Number((ciLevel * 100).toFixed(1));
 
 
 
@@ -62037,7 +62150,7 @@ function runMASEMAnalysis() {
 
                 <table class="results-table" style="margin-bottom:1rem;">
 
-                    <tr><th>Effect</th><th>Estimate</th><th>95% CI</th><th>p-value</th></tr>
+                    <tr><th>Effect</th><th>Estimate</th><th>${ciPct}% CI</th><th>p-value</th></tr>
 
                     <tr>
 
@@ -80961,265 +81074,200 @@ function displayValidationResults(results) {
 
 
 
-    // Gap Method B: Piecewise Poisson one-stage survival IPD-MA
+    // Gap Method B: Piecewise Poisson survival IPD-MA (piecewise-exponential model within each study, then random-effects pooling)
 
     // Reference: Crowther et al. (2012) BMC Medical Research Methodology
 
     piecewisePoissonIPDMA: function(ipdData, timeVar, eventVar, treatmentVar, studyVar, nIntervals = 8) {
-
         if (!ipdData || ipdData.length < 50) return { error: "Need survival IPD with at least 50 rows" };
-
         if (!timeVar || !eventVar || !treatmentVar || !studyVar) {
-
             return { error: "Need time, event, treatment, and study variable names" };
-
         }
-
         const asNum = function(v) {
-
             const n = Number(v);
-
             return Number.isFinite(n) ? n : null;
-
         };
-
         const asEvent = function(v) {
-
             const n = Number(v);
-
             if (Number.isFinite(n)) return n > 0 ? 1 : 0;
-
             if (typeof v === 'string') {
-
                 const s = v.trim().toLowerCase();
-
                 if (['1', 'yes', 'true', 'event', 'death'].includes(s)) return 1;
-
             }
-
             return 0;
-
         };
-
         const asTrt = function(v) {
-
             const n = Number(v);
-
             if (Number.isFinite(n)) return n > 0 ? 1 : 0;
-
             if (typeof v === 'string') {
-
                 const s = v.trim().toLowerCase();
-
                 if (['1', 'yes', 'true', 'treated', 'treatment', 'active'].includes(s)) return 1;
-
                 if (['0', 'no', 'false', 'control', 'placebo'].includes(s)) return 0;
-
             }
-
             return null;
-
         };
-
         const quantile = function(arr, q) {
-
             if (!arr.length) return null;
-
             const x = [...arr].sort((a, b) => a - b);
-
             const pos = Math.min(x.length - 1, Math.max(0, q * (x.length - 1)));
-
             const lo = Math.floor(pos);
-
             const hi = Math.ceil(pos);
-
             if (lo === hi) return x[lo];
-
             const w = pos - lo;
-
             return x[lo] * (1 - w) + x[hi] * w;
-
         };
-
-
 
         const cleaned = ipdData.map(function(r) {
-
             const t = asNum(r[timeVar]);
-
             const e = asEvent(r[eventVar]);
-
             const trt = asTrt(r[treatmentVar]);
-
             const sid = r[studyVar];
-
             if (t === null || t <= 0 || trt === null || sid === null || sid === undefined || sid === '') return null;
-
             return { time: t, event: e, trt: trt, study: sid };
-
         }).filter(Boolean);
-
         if (cleaned.length < 30) return { error: "Insufficient complete survival rows after filtering" };
 
-
-
         const tau = quantile(cleaned.map(r => r.time), 0.95);
-
         if (!tau || !Number.isFinite(tau) || tau <= 0) return { error: "Failed to determine survival horizon (tau)" };
-
         const m = Math.max(3, Math.min(20, Math.round(nIntervals)));
-
         const width = tau / m;
 
         const byStudy = {};
-
         cleaned.forEach(function(r) {
-
             if (!byStudy[r.study]) byStudy[r.study] = [];
-
             byStudy[r.study].push(r);
-
         });
 
+        // Within each study: piecewise-exponential (Poisson) model, log rate = interval effect + logHR * treatment,
+        // offset log person-time. The interval effects are profiled out, which leaves
+        //   l(b) = sum_j [ d1_j * b - (d0_j + d1_j) * log(pt0_j + exp(b) * pt1_j) ],
+        // the same estimate and standard error as R glm(events ~ treatment + factor(interval) + offset(log(pt)), poisson).
+        // (Before 2027-01 the intervals were summed away and the value was the crude ratio of the two overall rates with
+        // 0.5 added to both arms, whatever the number of intervals.)
         const studies = [];
-
+        const excluded = [];
         Object.keys(byStudy).forEach((sid) => {
-
             const rows = byStudy[sid];
-
-            const stats = {
-
-                0: { events: 0, pt: 0, n: 0 },
-
-                1: { events: 0, pt: 0, n: 0 }
-
-            };
-
+            const ev = [new Array(m).fill(0), new Array(m).fill(0)];
+            const pt = [new Array(m).fill(0), new Array(m).fill(0)];
+            const nArm = [0, 0];
             rows.forEach((r) => {
-
                 const trt = r.trt;
-
-                stats[trt].n += 1;
-
+                nArm[trt] += 1;
                 const tObs = Math.min(r.time, tau);
-
                 for (let j = 0; j < m; j++) {
-
                     const start = j * width;
-
-                    const end = (j + 1) * width;
-
+                    const end = j === m - 1 ? tau : (j + 1) * width;
                     const expTime = Math.max(0, Math.min(tObs, end) - start);
-
-                    if (expTime > 0) stats[trt].pt += expTime;
-
-                    if (r.event === 1 && r.time <= tau && r.time > start && r.time <= end) stats[trt].events += 1;
-
+                    if (expTime > 0) pt[trt][j] += expTime;
                 }
-
+                if (r.event === 1 && r.time <= tau) {
+                    const j = Math.min(m - 1, Math.max(0, Math.ceil(r.time / width) - 1));
+                    ev[trt][j] += 1;
+                }
             });
-
-            if (stats[1].n < 5 || stats[0].n < 5 || stats[1].pt <= 0 || stats[0].pt <= 0) return;
-
-            const e1 = stats[1].events + 0.5;
-
-            const e0 = stats[0].events + 0.5;
-
-            const yi = Math.log(e1 / stats[1].pt) - Math.log(e0 / stats[0].pt);
-
-            const vi = 1 / e1 + 1 / e0;
-
+            const sum = (a) => a.reduce((x, y) => x + y, 0);
+            const e1tot = sum(ev[1]), e0tot = sum(ev[0]), pt1tot = sum(pt[1]), pt0tot = sum(pt[0]);
+            if (nArm[1] < 5 || nArm[0] < 5 || pt1tot <= 0 || pt0tot <= 0) return;
+            if (e1tot + e0tot === 0) {
+                excluded.push({ study: sid, reason: "no events in either arm before the horizon" });
+                return;
+            }
+            let yi, vi, continuityCorrected = false;
+            // informative intervals: events, and person-time in both arms
+            const use = [];
+            for (let j = 0; j < m; j++) if (ev[0][j] + ev[1][j] > 0 && pt[0][j] > 0 && pt[1][j] > 0) use.push(j);
+            const d1 = use.reduce((a, j) => a + ev[1][j], 0), d0 = use.reduce((a, j) => a + ev[0][j], 0);
+            if (d1 > 0 && d0 > 0) {
+                let b = Math.log((d1 / use.reduce((a, j) => a + pt[1][j], 0)) / (d0 / use.reduce((a, j) => a + pt[0][j], 0)));
+                let info = 0, ok = false;
+                for (let it = 0; it < 100; it++) {
+                    let score = d1; info = 0;
+                    for (const j of use) {
+                        const dj = ev[0][j] + ev[1][j];
+                        const p = 1 / (1 + pt[0][j] / (Math.exp(b) * pt[1][j]));
+                        score -= dj * p;
+                        info += dj * p * (1 - p);
+                    }
+                    if (!(info > 0)) break;
+                    const step = Math.max(-2, Math.min(2, score / info));
+                    b += step;
+                    if (Math.abs(step) < 1e-12) { ok = true; break; }
+                }
+                if (ok) {
+                    info = 0;
+                    for (const j of use) {
+                        const p = 1 / (1 + pt[0][j] / (Math.exp(b) * pt[1][j]));
+                        info += (ev[0][j] + ev[1][j]) * p * (1 - p);
+                    }
+                    yi = b; vi = 1 / info;
+                }
+            }
+            if (!Number.isFinite(yi) || !Number.isFinite(vi) || !(vi > 0)) {
+                // one arm without events (the maximum-likelihood log hazard ratio is infinite), or no interval with
+                // both arms: ratio of the two overall rates with 0.5 added to both arms, flagged in the study row
+                const e1 = e1tot + 0.5, e0 = e0tot + 0.5;
+                yi = Math.log(e1 / pt1tot) - Math.log(e0 / pt0tot);
+                vi = 1 / e1 + 1 / e0;
+                continuityCorrected = true;
+            }
             if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi <= 0) return;
-
             studies.push({
-
                 study: sid,
-
                 yi: yi,
-
                 vi: vi,
-
                 hr: Math.exp(yi),
-
                 n: rows.length,
-
-                pt_treated: stats[1].pt,
-
-                pt_control: stats[0].pt,
-
-                events_treated: stats[1].events,
-
-                events_control: stats[0].events
-
+                pt_treated: pt1tot,
+                pt_control: pt0tot,
+                events_treated: e1tot,
+                events_control: e0tot,
+                continuityCorrected: continuityCorrected
             });
-
         });
 
         if (studies.length < 2) return { error: "Need at least 2 studies with analyzable treatment/control person-time" };
 
-
-
         const pooled = this._runRE(studies);
-
         const pooledHR = Math.exp(pooled.estimate);
+        const nCorrected = studies.filter(s => s.continuityCorrected).length;
 
         return {
-
-            method: "Piecewise Poisson One-Stage Survival IPD-MA (study-level pooled log rates)",
-
+            method: "Piecewise Poisson Survival IPD-MA (two-stage: piecewise-exponential model within each study, random-effects pooling)",
             nStudies: studies.length,
-
             nPatients: cleaned.length,
-
             intervals: m,
-
             tau: tau,
-
             pooled: {
-
                 logHR: pooled.estimate,
-
                 HR: pooledHR,
-
                 se: pooled.se,
-
                 ci: {
-
                     lower: Math.exp(pooled.estimate - getConfZ() * pooled.se),
-
                     upper: Math.exp(pooled.estimate + getConfZ() * pooled.se)
-
                 },
-
                 tau2: pooled.tau2,
-
                 I2: pooled.I2
-
             },
-
             studySummaries: studies.map(s => ({
-
                 study: s.study,
-
                 hr: s.hr,
-
+                logHR: s.yi,
+                se: Math.sqrt(s.vi),
                 eventsTreated: s.events_treated,
-
                 eventsControl: s.events_control,
-
                 personTimeTreated: s.pt_treated,
-
-                personTimeControl: s.pt_control
-
+                personTimeControl: s.pt_control,
+                continuityCorrected: s.continuityCorrected
             })),
-
+            excludedStudies: excluded,
+            notes: [
+                "Each study's log hazard ratio comes from a Poisson model with a separate baseline rate in each of the " + m + " intervals up to the horizon; the studies are then pooled with a random-effects model. It is a two-stage analysis, not a one-stage mixed model."
+            ].concat(nCorrected ? [nCorrected + " study(ies) had no events in one arm (or no interval with both arms): their value is the ratio of the overall rates with 0.5 added to both arms."] : [])
+             .concat(excluded.length ? [excluded.length + " study(ies) with no events in either arm were left out."] : []),
             reference: "Crowther MJ, Riley RD, Staessen JA, et al. (2012). Individual patient data meta-analysis using Poisson regression models. BMC Medical Research Methodology, 12, 34."
-
         };
-
     },
-
-
 
     // Gap Method C: RMST IPD meta-analysis from raw survival IPD
 
@@ -86233,7 +86281,7 @@ function displayValidationResults(results) {
         const yi = studies.map(s => Number(s.yi)), vi = studies.map(s => Number(s.vi));
         const r = I2ConfidenceIntervals.qProfile(NaN, studies.length - 1, tau2, vi, alpha, yi);
         if (!r || r.method !== 'Q-profile (Viechtbauer 2007)') return { lower: NaN, upper: NaN };
-        return { lower: r.tau2_lower, upper: r.tau2_upper };
+        return { lower: r.tau2_lower, upper: r.tau2_upper, lowerAtLimit: !!r.tau2_lower_at_limit, upperAtLimit: !!r.tau2_upper_at_limit };
     },
 
 
@@ -96249,6 +96297,54 @@ var FrailtySurvival = (function() {
     // Separate baseline hazard per stratum, common treatment effect
     // h_ij(t) = h_0s(t) * exp(X_ij'β) where s = stratum
 
+    // Efron-tie partial likelihood contribution of one stratum (the default of survival::coxph): adds the score to
+    // grad (when given) and the Hessian to H. Risk sets are built over the DISTINCT times, so the result does not
+    // depend on the order in which tied rows were entered.
+    function efronStratum(sData, beta, p, grad, H) {
+        var rows = sData.slice().sort(function(a, b2) { return b2.time - a.time; });
+        var R = 0, S1 = new Array(p).fill(0), S2 = [];
+        for (var r0 = 0; r0 < p; r0++) S2.push(new Array(p).fill(0));
+        var i = 0;
+        while (i < rows.length) {
+            var j = i; while (j < rows.length && rows[j].time === rows[i].time) j++;
+            var m = 0, sd = 0, sd1 = new Array(p).fill(0), sd2 = [];
+            for (var r1 = 0; r1 < p; r1++) sd2.push(new Array(p).fill(0));
+            var xsum = new Array(p).fill(0);
+            for (var q = i; q < j; q++) {
+                var xi = [rows[q].trt].concat(rows[q].covs);
+                var lp = 0; for (var a = 0; a < p; a++) lp += xi[a] * beta[a];
+                var e = Math.exp(Math.min(lp, 500));
+                R += e;
+                for (var a1 = 0; a1 < p; a1++) {
+                    S1[a1] += xi[a1] * e;
+                    for (var b1 = 0; b1 < p; b1++) S2[a1][b1] += xi[a1] * xi[b1] * e;
+                }
+                if (rows[q].event === 1) {
+                    m++; sd += e;
+                    for (var a2 = 0; a2 < p; a2++) {
+                        xsum[a2] += xi[a2]; sd1[a2] += xi[a2] * e;
+                        for (var b2 = 0; b2 < p; b2++) sd2[a2][b2] += xi[a2] * xi[b2] * e;
+                    }
+                }
+            }
+            for (var k = 0; k < m; k++) {
+                var c = k / m, Rk = R - c * sd;
+                if (!(Rk > 0)) continue;
+                for (var a3 = 0; a3 < p; a3++) {
+                    var s1k = S1[a3] - c * sd1[a3];
+                    if (grad) grad[a3] -= s1k / Rk;
+                    for (var b3 = 0; b3 < p; b3++) {
+                        var s1kb = S1[b3] - c * sd1[b3];
+                        H[a3][b3] -= (S2[a3][b3] - c * sd2[a3][b3]) / Rk - (s1k * s1kb) / (Rk * Rk);
+                    }
+                }
+            }
+            if (grad) for (var a4 = 0; a4 < p; a4++) grad[a4] += xsum[a4];
+            i = j;
+        }
+    }
+
+
     function fitStratifiedCox(data, timeVar, eventVar, treatmentVar, stratumVar, covariateVars, options) {
         options = options || {};
         covariateVars = covariateVars || [];
@@ -96293,40 +96389,7 @@ var FrailtySurvival = (function() {
             var H = new Array(p);
             for (var r = 0; r < p; r++) { H[r] = new Array(p).fill(0); }
 
-            stratumLabels.forEach(function(sLabel) {
-                var sData = strata[sLabel];
-                // Sort by decreasing time
-                sData.sort(function(a, b2) { return b2.time - a.time; });
-
-                var riskExpSum = 0;
-                var s1 = new Array(p).fill(0);
-                var s2 = new Array(p);
-                for (var r2 = 0; r2 < p; r2++) s2[r2] = new Array(p).fill(0);
-
-                for (var i = 0; i < sData.length; i++) {
-                    var xi = [sData[i].trt];
-                    for (var c2 = 0; c2 < covariateVars.length; c2++) xi.push(sData[i].covs[c2]);
-
-                    var lp = 0;
-                    for (var j = 0; j < p; j++) lp += xi[j] * beta[j];
-                    var eHat = Math.exp(Math.min(lp, 500));
-
-                    riskExpSum += eHat;
-                    for (var j2 = 0; j2 < p; j2++) {
-                        s1[j2] += xi[j2] * eHat;
-                        for (var k = 0; k < p; k++) s2[j2][k] += xi[j2] * xi[k] * eHat;
-                    }
-
-                    if (sData[i].event === 1 && riskExpSum > 0) {
-                        for (var j3 = 0; j3 < p; j3++) {
-                            grad[j3] += xi[j3] - s1[j3] / riskExpSum;
-                            for (var k2 = 0; k2 < p; k2++) {
-                                H[j3][k2] -= s2[j3][k2] / riskExpSum - (s1[j3] * s1[k2]) / (riskExpSum * riskExpSum);
-                            }
-                        }
-                    }
-                }
-            });
+            stratumLabels.forEach(function(sLabel) { efronStratum(strata[sLabel], beta, p, grad, H); });
 
             // Solve -H * delta = grad
             var negH2 = H.map(function(row, r) {
@@ -96349,33 +96412,7 @@ var FrailtySurvival = (function() {
         var Hfinal = new Array(p);
         for (var r3 = 0; r3 < p; r3++) Hfinal[r3] = new Array(p).fill(0);
 
-        stratumLabels.forEach(function(sLabel) {
-            var sData = strata[sLabel];
-            sData.sort(function(a, b2) { return b2.time - a.time; });
-            var riskExpSum = 0, s1 = new Array(p).fill(0);
-            var s2 = new Array(p);
-            for (var r4 = 0; r4 < p; r4++) s2[r4] = new Array(p).fill(0);
-
-            for (var i = 0; i < sData.length; i++) {
-                var xi = [sData[i].trt];
-                for (var c3 = 0; c3 < covariateVars.length; c3++) xi.push(sData[i].covs[c3]);
-                var lp = 0;
-                for (var j = 0; j < p; j++) lp += xi[j] * beta[j];
-                var eHat = Math.exp(Math.min(lp, 500));
-                riskExpSum += eHat;
-                for (var j2 = 0; j2 < p; j2++) {
-                    s1[j2] += xi[j2] * eHat;
-                    for (var k = 0; k < p; k++) s2[j2][k] += xi[j2] * xi[k] * eHat;
-                }
-                if (sData[i].event === 1 && riskExpSum > 0) {
-                    for (var j3 = 0; j3 < p; j3++) {
-                        for (var k2 = 0; k2 < p; k2++) {
-                            Hfinal[j3][k2] -= s2[j3][k2] / riskExpSum - (s1[j3] * s1[k2]) / (riskExpSum * riskExpSum);
-                        }
-                    }
-                }
-            }
-        });
+        stratumLabels.forEach(function(sLabel) { efronStratum(strata[sLabel], beta, p, null, Hfinal); });
 
         var negHfinal = Hfinal.map(function(row, r) {
             return row.map(function(v, c) { return -v + (r === c ? 1e-10 : 0); });
@@ -96391,7 +96428,7 @@ var FrailtySurvival = (function() {
 
         return {
             method: 'Stratified Cox Proportional Hazards',
-            equivalent: 'R: coxph(Surv(time, event) ~ treatment + strata(study))',
+            equivalent: 'R: coxph(Surv(time, event) ~ treatment + strata(study)) (Efron ties, the coxph default)',
             nPatients: cleaned.length,
             nEvents: cleaned.filter(function(r) { return r.event === 1; }).length,
             nStrata: stratumLabels.length,

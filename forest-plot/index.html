@@ -116,6 +116,7 @@
   <script src="../shared/methods-text.js"></script>
   <script src="../shared/methods-panel.js"></script>
   <script src="henmi-copas.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -615,8 +616,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     }
 
     function parseStudies(text) {
+      const MAX_ROWS = 20000;
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
+      // Above about 65,000 rows the plot code overflows the call stack (measured in Chromium); 20,000 keeps a wide margin and a plot that still draws in seconds.
+      let rowCount = 0;
+      for (let i = 0; i < lines.length; i++) { const t = lines[i].trim(); if (t && t[0] !== "#") rowCount++; }
+      if (rowCount - 1 > MAX_ROWS) return { studies: [], warnings: ["Analysis blocked: this table has " + (rowCount - 1).toLocaleString("en-US") + " rows; this page handles at most " + MAX_ROWS.toLocaleString("en-US") + " studies. Reduce the table (a forest plot of that many rows could not be read anyway)."] };
       // Headings and trailing columns are read by shared/input-guard.js, except for the page's own extended header (label, est, se, subgroup, n...).
       const firstLine = lines.find(l => l.trim() && l.trim()[0] !== "#") || "";
       if (typeof window !== "undefined" && window.AlmInputGuard && !/^[^,\t]*[,\t]\s*(estimate|est|effect|yi)\s*[,\t]\s*(se|sei|standard[ _-]?error)\s*[,\t]/i.test(firstLine)) {
@@ -2234,5 +2240,6 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
 })();
 </script>
 <script src="../shared/review-path.js" data-page="forest-plot"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Forest plot viewer" data-data="#f-data" data-file="forest-plot-report"></script>
 </body>
 </html>

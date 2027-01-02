@@ -23,6 +23,7 @@
     main > * { min-width: 0; }
     .table-scroll { overflow-x: auto; max-width: 100%; }
     .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #f-ci { max-width:100%; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.2rem; }
     h2 { font-size:1.05rem; margin:0 0 .6rem; }
     textarea { width:100%; min-height:11rem; font-family:ui-monospace,Consolas,monospace; font-size:.82rem; background:var(--input-bg); color:var(--ink); border:1px solid var(--border); border-radius:6px; padding:.5rem; }
@@ -129,6 +130,12 @@
             : SDN.test(h2) ? "the third column (\"" + h2 + "\") is a standard deviation, not a standard error (SE = SD / sqrt(n))"
             : VARN.test(h2) ? "the third column (\"" + h2 + "\") is a variance: this page needs the standard error (its square root)"
             : (SDN.test(h1) || VARN.test(h1)) ? "the second column (\"" + h1 + "\") is named as a spread, not an RMST difference" : "";
+          // A time unit named in both headings must be the same one ("rmst_months, se_years" pools an SE in the wrong unit).
+          if (!badHeading) {
+            var unitOf = function (t) { var m = /(day|week|month|year|\bmo\b|\byr)/i.exec(t); return m ? (/^mo$/i.test(m[1]) ? "month" : /^yr$/i.test(m[1]) ? "year" : m[1].toLowerCase()) : ""; };
+            var u1 = unitOf(h1), u2 = unitOf(h2);
+            if (u1 && u2 && u1 !== u2) badHeading = "the difference is in " + u1 + "s but the SE is in " + u2 + "s (\"" + h1 + "\", \"" + h2 + "\"); give both in the same time unit";
+          }
           if (badHeading) refuse("the heading row says " + badHeading + ", so no row was read");
           return;
         }

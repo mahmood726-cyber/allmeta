@@ -53,6 +53,7 @@
       mergedSources: Array.isArray(r.mergedSources) ? r.mergedSources.map(function (s) { return clean(s, 40); }).filter(Boolean) : null,
       keywords: Array.isArray(r.keywords) ? r.keywords.map(function (k) { return clean(k, 120); }).filter(Boolean) : [],
       source: clean(r.source, 40) || "import",
+      searchImported: r.searchImported === true,
       r1: r.r1 && typeof r.r1 === "object" ? { d: r.r1.d || "", reason: r.r1.reason || "" } : { d: "", reason: "" },
       r2: r.r2 && typeof r.r2 === "object" ? { d: r.r2.d || "", reason: r.r2.reason || "" } : { d: "", reason: "" },
       resolved: r.resolved || "",

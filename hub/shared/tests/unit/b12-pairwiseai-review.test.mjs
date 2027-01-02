@@ -531,13 +531,13 @@ each(VERDICT.filter(f => f !== `${P}bundle.html`), 'B18 no verdict for a measure
   }
 });
 each(VERDICT, 'B18 the verdict section of the report', f => {
-  const c = page(f, ['generateVerdictReportSection']);
+  const c = page(f, ['generateVerdictReportSection'], { escapeHtml: String });
   Object.assign(c.AppState, { verdict: { verdict: 'STABLE', tier: 'A', severity: { total: 2, triggers: [{ trigger: 'Low fragility', points: 1 }, { trigger: 'PI crosses null', points: 1 }] } },
-    threatLedger: [{ name: 'Heterogeneity', status: 'red', detail: 'I2 = 80%' }, { name: 'Influence', status: 'green' }, { name: 'OIS', status: 'amber' }], grade: { certainty: 'Low', domains: {} } });
+    threatLedger: [{ name: 'Heterogeneity', status: 'red', detail: 'I2 = 80%' }, { name: 'Influence', status: 'green' }, { name: 'OIS', status: 'amber', detail: '400 of 900' }], grade: { certainty: 'Low', domains: {} } });
   const h = text(c.generateVerdictReportSection());
-  assert.match(h, /Low fragility, PI crosses null/);
-  assert.match(h, /1 passed, 1 failed .*out of 3/);
-  assert.match(h, /Heterogeneity: I2 = 80%/);
+  assert.match(h, /Low fragility \(1\), PI crosses null \(1\)/);
+  assert.match(h, /1 passed, 1 with a warning, 1 failed, 0 not assessed, out of 3/);
+  assert.match(h, /Heterogeneity \(failed\): I2 = 80%.*OIS \(warning\): 400 of 900/s);
   assert.match(h, /Overall Certainty: Low/);
   assert.doesNotMatch(h, /object Object|undefined/);
 });
@@ -896,7 +896,7 @@ each(FULL, 'B27 GRADE and the report judge the interval chosen for inference (HK
   assert.doesNotMatch(grade(off), /Confidence interval crosses null/);
   // (raw HTML: "p=<0.001" would read as a tag to text())
   const report = r => c.generateResultsSection(r, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard').replace(/\s+/g, ' ');
-  assert.match(report(on), /MD = -0\.20(<\/strong>)? \(95% CI: -0\.45 to 0\.05; p=0\.0742\), which did not reach statistical significance/);
+  assert.match(report(on), /MD = -0\.20(<\/strong>)? \(95% CI \(Hartung-Knapp\): -0\.45 to 0\.05; p=0\.0742\), which did not reach statistical significance/);
   assert.match(report(off), /MD = -0\.20(<\/strong>)? \(95% CI: -0\.31 to -0\.09; p=<0\.001\), indicating a statistically significant/);
 });
 // The old engine: its GRADE table, report, forest diamond, export and verdict read the same interval.

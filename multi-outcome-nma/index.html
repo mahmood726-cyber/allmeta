@@ -54,6 +54,7 @@
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -119,7 +120,27 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
     function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
     function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    // A row whose effect/SE cells (everything after the two treatments) are ALL bare integers, in a multiple of four
+    // cells, can also be read with a decimal comma inside every number: "-0,30, 0,10" is the cells -0 | 30 | 0 | 10,
+    // valid as two outcomes (effect -0, SE 30; effect 0, SE 10) and so never refused. Pairs of an integer and a digit
+    // string are the shape a decimal comma leaves behind; "NA" cells and any value with a point rule it out.
+    function decimalCommaReading(cells) {
+      if (cells.length < 4 || cells.length % 4 !== 0) return false;
+      for (var j = 0; j < cells.length; j += 2) {
+        if (!/^[+-]?\d+$/.test(cells[j]) || !/^\d+$/.test(cells[j + 1])) return false;
+        // Every second number would then be a standard error: "10, 1, -10, 1" as 10.1 and SE -10.1 is no reading at all.
+        if (j % 4 === 2 && !(parseFloat(cells[j] + "." + cells[j + 1]) > 0)) return false;
+      }
+      return true;
+    }
     // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parse(text) {
       var rows = [], K = null, seen = 0, warn = null;
       var lines = text.split(/\r?\n/);
@@ -136,6 +157,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
         if (nOutcomes !== K) return bad(i, "it has " + nOutcomes + " outcomes but the first row has " + K + ". Use NA for a missing outcome.");
+        if (decimalCommaReading(parts.slice(3))) return bad(i, "its numbers read as integers (a comma inside a number? \"-0,30, 0,10\" splits into the cells -0, 30, 0 and 10, which would be read as two outcomes). Use a decimal point (-0.30, 0.10); if the values really are integers, write them as 2.0 and 1.0.");
         var studyId = parts[0], trtA = parts[1], trtB = parts[2];
         if (!studyId || !trtA || !trtB) return bad(i, "a study or treatment name is missing.");
         if (trtA === trtB) return bad(i, "the two treatments are the same.");
@@ -152,6 +174,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         if (!anyObserved) continue;
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
       }
+      var sim = similarNames(rows.reduce(function (a, r) { return a.concat([r.trtA, r.trtB]); }, [])); if (sim.length) return { rows: [], K: 0, error: "Nothing was calculated. "+"Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment." };
       return { rows: rows, K: K || 0, warn: warn };
     }
 

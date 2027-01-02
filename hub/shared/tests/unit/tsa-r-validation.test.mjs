@@ -98,11 +98,6 @@ test('rendered page: RIS, information, Z, pooled estimate, naive CI, boundary in
     assert.ok(rel(g.z, c.z[k - 1]) < 1e-12 && rel(g.mu, c.cumMu[k - 1]) < 1e-12, c.set);
     const sc = Math.abs(c.cumSE[k - 1]);
     assert.ok(Math.abs(g.lo - c.naive_lo) < 1e-12 * sc + 1e-15 * Math.abs(c.naive_lo) && Math.abs(g.hi - c.naive_hi) < 1e-12 * sc + 1e-15 * Math.abs(c.naive_hi), c.set + ' naive CI');
-    if (c.t.slice(0, -1).some(t => t >= 1)) {
-      assert.equal(g.bnd, null); assert.equal(g.crossed, null);
-      assert.equal(g.tlo, null); assert.equal(g.thi, null);
-      n++; continue; // Monitoring ended; the fixture's carried-forward boundary is not a new look.
-    }
     assert.ok(Math.abs(g.bnd - c.bnd_now) < 1e-6, `${c.set}: boundary now ${g.bnd} vs ${c.bnd_now}`);
     assert.equal(g.crossed, Math.abs(c.z[k - 1]) > c.bnd_now, c.set + ' crossed');
     assert.ok(Math.abs(g.tlo - c.adj_lo) < 1.1e-6 * sc && Math.abs(g.thi - c.adj_hi) < 1.1e-6 * sc, c.set + ' TSA-adjusted CI');

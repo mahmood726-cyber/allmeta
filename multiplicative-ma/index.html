@@ -61,6 +61,7 @@
   <script src="../shared/methods-panel.js"></script>
   <script src="../shared/methods-panel-state.js"></script>
   <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -167,9 +168,11 @@
         document.getElementById("interp").textContent = ""; return;
       }
       var ratio = document.getElementById("scale").value === "exp";
+      // A value that rounds to zero must not print as "-0.000" (a minus sign on nothing).
+      var nz = function (t) { return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; };
       var tx = function (v) { return ratio ? Math.exp(v) : v; };
       // exp() can overflow a finite analysis-scale value to Infinity: show a dash, never "Infinity".
-      var f = function (v) { return (v == null || !isFinite(v) || !isFinite(tx(v))) ? "—" : tx(v).toFixed(3); };
+      var f = function (v) { return (v == null || !isFinite(v) || !isFinite(tx(v))) ? "—" : nz(tx(v).toFixed(3)); };
       // Only estimates and limits are exponentiated; SEs (and tau^2, phi) stay on the analysis scale.
       document.querySelector("thead th:nth-child(3)").textContent = ratio ? "SE (analysis scale)" : "SE";
       // The engines throw on inputs outside their numerical range (e.g. SEs whose squares underflow to 0):
@@ -213,7 +216,7 @@
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
       if (reDetails && det) {
         // Numbers only (no user text) go into this markup.
-        var g = function (v, d) { return (v == null || !isFinite(v)) ? "—" : v.toFixed(d); };
+        var g = function (v, d) { return (v == null || !isFinite(v)) ? "—" : nz(v.toFixed(d)); };
         det.innerHTML = "<table aria-label='Random-effects details'><thead><tr><th colspan='2'>Random-effects details ("
           + reMethod + ", " + RE.TEST_NAME[reTest] + " interval)</th></tr></thead><tbody>"
           + "<tr><td>τ² (τ)</td><td>" + g(rx.tau2, 4) + " (" + g(Math.sqrt(rx.tau2), 4) + ")</td></tr>"
@@ -260,5 +263,6 @@
 <script src="../shared/upper-tail.js"></script>
 <script src="user-weights.js"></script>
 <script src="user-weights-ui.js"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Multiplicative-heterogeneity meta-analysis (UWLS)" data-data="#data" data-file="multiplicative-ma-report"></script>
 </body>
 </html>

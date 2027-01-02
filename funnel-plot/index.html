@@ -96,6 +96,7 @@
   <script src="../shared/methods-panel.js"></script>
   <script src="../shared/methods-panel-state.js"></script>
   <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -223,7 +224,8 @@
         const est = parseFloat(parts[parts.length - 2]);
         const se = parseFloat(parts[parts.length - 1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Only a heading (words, no digits) is skipped unread; "NA" or a corrupted value in the first rows is named like any other bad row.
+          if (studies.length === 0 && i < 3 && !/\d/.test(parts[parts.length - 2] + parts[parts.length - 1]) && !/^(na|n\/a|nan|inf|-inf|#div\/0!|#n\/a)$/i.test(parts[parts.length - 2].trim())) continue;
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }

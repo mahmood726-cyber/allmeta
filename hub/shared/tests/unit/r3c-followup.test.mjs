@@ -46,13 +46,12 @@ function tsa(data,alpha='.05') {
   const state={data:data.split('\n').map((r,i)=>`S${i},${r}`).join('\n'),alpha,model:'FE',risMode:'manual',risManual:'1',diversity:'1',power:'.8',delta:'.2'};
   return loadPage('tsa/index.html',{shared:['shared/sequential-ma.js','shared/upper-tail.js'],pick:s=>s.includes('__almTsaCompute'),storage:{'tsa-v1':JSON.stringify(state)}});
 }
-test('3: TSA does not reuse the boundary after the first look reaches RIS',()=>{
+test('3: TSA says when alpha was already spent at an earlier look, and keeps the final boundary (TSA program, RTSA inference())',()=>{
   const first=tsa('0,1');assert.equal(first.ctx.__almTsaRState().page.crossed,false);
   const p=tsa('0,1\n4,1');
-  assert.equal(p.ctx.__almTsaRState().page.crossed,null);
-  assert.equal(p.ctx.__almTsaRState().page.bnd,null);
-  assert.match(text(p.el('stats-wrap').innerHTML),/Crossed\? Not evaluated/);
-  assert.match(text(p.el('warn-banner').innerHTML),/exhausted/i);
+  assert.ok(Math.abs(p.ctx.__almTsaRState().page.bnd-first.ctx.__almTsaRState().page.bnd)<1e-9);
+  assert.match(text(p.el('stats-wrap').innerHTML),/used up all of alpha/);
+  assert.doesNotMatch(text(first.el('stats-wrap').innerHTML),/used up all of alpha/);
   assert.equal(tsa('4,1').ctx.__almTsaRState().page.crossed,true);
 });
 for(const alpha of ['0','-0.1','0.5','1','NaN','','0.05junk']) test(`3: TSA refuses invalid alpha ${JSON.stringify(alpha)}`,()=>{

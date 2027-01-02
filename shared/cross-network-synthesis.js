@@ -106,7 +106,8 @@
     var contrastOrder = [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (!r.contrast || !isFinite(r.yi) || !isFinite(r.vi) || r.vi <= 0) continue;
+      // typeof: the global isFinite() coerces, so a null/""/true effect was pooled as 0 or 1.
+      if (!r.contrast || typeof r.yi !== "number" || !isFinite(r.yi) || typeof r.vi !== "number" || !isFinite(r.vi) || r.vi <= 0) continue;
       var design = (r.design || "rct").toLowerCase();
       if (design !== "rct" && design !== "ipd" && design !== "obs") continue;
       if (!byContrast[r.contrast]) {

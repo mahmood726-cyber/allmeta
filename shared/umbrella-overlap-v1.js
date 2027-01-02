@@ -128,7 +128,12 @@
     return order.filter(function (k) { return by[k].length > 1; }).map(function (k) { return by[k]; });
   }
 
-  var api = { overlap: overlap, classifyGroove: classifyGroove, parseReviews: parseReviews, lookAlikes: lookAlikes };
+  function duplicateLabels(reviews) {
+    var seen = new Set(), duplicates = new Set();
+    reviews.forEach(function (r) { if (r.label && seen.has(r.label)) duplicates.add(r.label); seen.add(r.label); });
+    return Array.from(duplicates).map(function (label) { return 'Duplicate review label: ' + label + '. These rows are counted as separate reviews; check their labels.'; });
+  }
+  var api = { overlap: overlap, classifyGroove: classifyGroove, parseReviews: parseReviews, lookAlikes: lookAlikes, duplicateLabels: duplicateLabels };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmUmbrellaOverlap = api;
 })(typeof window !== "undefined" ? window : globalThis);

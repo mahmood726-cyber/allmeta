@@ -80,6 +80,7 @@
 <script src="../shared/heterogeneity-ci.js"></script>
 <script src="../shared/ma-pooled-v1.js"></script>
   <script src="../shared/autosave.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -535,8 +536,11 @@
         for (const id of ["tile-forest-stat", "tile-funnel-stat", "tile-het-stat", "tile-tsa-stat"]) document.getElementById(id).textContent = "";
       }
 
-      if (parsed.warnings.length) {
-        warnEl.innerHTML = "<strong>Notes</strong><ul>"+parsed.warnings.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
+      // A null value that is not a number (a decimal comma, text) drew no reference line and said nothing.
+      const allNotes = parsed.warnings.slice();
+      if (Number.isNaN(nullValue(state.nullVal))) allNotes.push("Null value \u201c" + String(state.nullVal).trim() + "\u201d is not a number (use a decimal point): no reference line is drawn.");
+      if (allNotes.length) {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>"+allNotes.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
       } else {
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";

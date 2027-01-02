@@ -1,0 +1,201 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "voi": "1.0.3",
+  "cases": [
+    {
+      "name": "markov_hr_confidence",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 10000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 30000,
+          "evpi": 0.850941928819789,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 351.862521482361,
+          "evppiReg": 50.4657326512921,
+          "evppiSo": 55.1506764153295,
+          "voiGam": 62.0594866270962,
+          "voiSo": 55.1506764153295
+        },
+        {
+          "wtp": 100000,
+          "evpi": 3119.79005129561,
+          "evppiReg": 2578.25997762129,
+          "evppiSo": 2566.22456211954,
+          "voiGam": 2576.93703177372,
+          "voiSo": 2566.22456211954
+        }
+      ]
+    },
+    {
+      "name": "markov_hr_hartung_knapp_prediction",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 10000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0.640756458348175,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 30000,
+          "evpi": 32.4733664837325,
+          "evppiReg": 1.38514109347171,
+          "evppiSo": 0,
+          "voiGam": 2.71622163137443,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 852.671410605881,
+          "evppiReg": 590.668221123642,
+          "evppiSo": 606.336025679561,
+          "voiGam": 572.936073640918,
+          "voiSo": 606.336025679561
+        },
+        {
+          "wtp": 100000,
+          "evpi": 8619.72845571912,
+          "evppiReg": 8271.38980836369,
+          "evppiSo": 8318.63065677566,
+          "voiGam": 8387.957757463,
+          "voiSo": 8318.63065677566
+        }
+      ]
+    },
+    {
+      "name": "markov_or_wide_effect_small_other_uncertainty",
+      "df": 5,
+      "blocks": 50,
+      "results": [
+        {
+          "wtp": 0,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 10000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 20000,
+          "evpi": 0,
+          "evppiReg": 0,
+          "evppiSo": 0,
+          "voiGam": 0,
+          "voiSo": 0
+        },
+        {
+          "wtp": 30000,
+          "evpi": 0,
+          "evppiReg": 0.221931784517655,
+          "evppiSo": 0,
+          "voiGam": 0.248088323722667,
+          "voiSo": 0
+        },
+        {
+          "wtp": 50000,
+          "evpi": 1697.36612353698,
+          "evppiReg": 1658.67260785409,
+          "evppiSo": 1652.53461696768,
+          "voiGam": 1658.01029544679,
+          "voiSo": 1652.53461696768
+        },
+        {
+          "wtp": 100000,
+          "evpi": 3511.94207006467,
+          "evppiReg": 3504.94612622587,
+          "evppiSo": 3495.57945397089,
+          "voiGam": 3504.40511723333,
+          "voiSo": 3495.57945397089
+        }
+      ]
+    }
+  ],
+  "gold": {
+    "n": 20000,
+    "inner": 256,
+    "a": 0.2,
+    "b": 1.5,
+    "residualSD": 0.8,
+    "exact": 0.503724784653449,
+    "estimates": {
+      "nested": 0.513079200772141,
+      "regression": 0.512659089328609,
+      "block": 0.512473022658128
+    },
+    "relativeErrors": {
+      "nested": 0.0185704900844365,
+      "regression": 0.0177364802117219,
+      "block": 0.017367098604642
+    }
+  },
+  "gamComparison": {
+    "denominator": "voiGam",
+    "eligibility": "voiGam > 0.01 * evpi",
+    "eligible": 8,
+    "maxRelativeDifference": 0.490048574287064,
+    "within5Percent": false
+  },
+  "counts": {
+    "PASS": 61,
+    "FAIL": 0,
+    "SKIP": 0
+  }
+}

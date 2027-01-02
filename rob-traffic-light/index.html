@@ -59,7 +59,7 @@
     .legend-key i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid #15181d; }
     .preview-wrap { position: sticky; top: 1rem; }
     .preview-wrap svg { width: 100%; height: auto; background: #fff; display: block; border-radius: 6px; }
-    .warn-banner { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--warn-soft);
+    .warn-banner { overflow-wrap: anywhere; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--warn-soft);
                    color: var(--warn); border: 1px solid var(--warn); border-radius: 6px; font-size: 0.82rem; display: none; }
     .warn-banner.is-visible { display: block; }
     .footer-note { margin: 0; color: var(--muted); font-size: 0.78rem; text-align: right;
@@ -67,6 +67,7 @@
     .file-input-hidden { display: none; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>

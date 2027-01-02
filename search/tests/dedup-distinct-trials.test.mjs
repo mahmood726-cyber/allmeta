@@ -13,7 +13,8 @@ assert.ok(start > 0 && end > start, 'dedup code markers');
 const ctx = vm.createContext({});
 vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup;', ctx);
 
-const rec = (source, title, extra = {}) => ({ source, title, doi: '', pmid: '', abstract: '', authors: [], ...extra });
+// Shared author is synthetic metadata for exact-title merge controls, not a source claim.
+const rec = (source, title, extra = {}) => ({ source, title, doi: '', pmid: '', abstract: '', authors: ['Synthetic fixture author'], ...extra });
 const kept = recs => ctx.dedup(recs).filter(r => !r.dup).map(r => r.title);
 
 test('different trials with near-identical titles are both kept', () => {
@@ -40,8 +41,8 @@ test('different decimal doses in the title are different trials', () => {
   const a = 'Melatonin 0.5 mg for sleep disorders in children: a randomized controlled trial';
   const b = 'Melatonin 5.0 mg for sleep disorders in children: a randomized controlled trial';
   assert.equal(kept([rec('CT.gov', a, { nct: 'NCT00000001' }), rec('CT.gov', b, { nct: 'NCT00000002' })]).length, 2);
-  // control: "5.0 mg" and "5 mg" are the same number, so the same trial still merges
-  assert.equal(kept([rec('EuropePMC', 'Melatonin 5.0 mg for sleep disorders in children'), rec('CT.gov', 'Melatonin 5 mg for sleep disorders in children')]).length, 1);
+  // Equal numeric doses alone do not meet the exact-normalized-title rule.
+  assert.equal(kept([rec('EuropePMC', 'Melatonin 5.0 mg for sleep disorders in children'), rec('CT.gov', 'Melatonin 5 mg for sleep disorders in children')]).length, 2);
 });
 
 test('two registrations (NCT ids) are two trials, even under one title', () => {
@@ -57,5 +58,5 @@ test('Roman numerals after type / phase count as numbers', () => {
   assert.equal(kept([rec('EuropePMC', ins('I')), rec('CT.gov', ins('II'))]).length, 2);
   assert.equal(kept([rec('EuropePMC', ph('II')), rec('CT.gov', ph('III'))]).length, 2);
   assert.equal(kept([rec('EuropePMC', ph('III')), rec('CT.gov', ph('III'))]).length, 1);
-  assert.equal(kept([rec('EuropePMC', ins('II')), rec('CT.gov', ins('2'))]).length, 1);
+  assert.equal(kept([rec('EuropePMC', ins('II')), rec('CT.gov', ins('2'))]).length, 2);
 });

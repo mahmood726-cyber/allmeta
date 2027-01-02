@@ -56,6 +56,7 @@
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -205,6 +206,8 @@
           const g = commaSplit();
           if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
         }
+        if (what === "At-risk table" && f.some(x => x.includes("%")))
+          throw new Error(what + " line " + (i + 1) + ": percent is not allowed; supply time and an at-risk count.");
         const v = asNum(f);
         // Only the first line may be a heading. A later line with no number ("NA, NA", "-, -", ".") is a missing point and is named, not skipped.
         const MISSING_TOKENS = /^(na|n\/a|nan|null|none|missing|nd|\.+|-+|\?+)$/i;
@@ -231,6 +234,9 @@
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
       const raw = parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      // A click just left of the axis is normal in a digitised curve (IPDfromKM's own example starts at -0.512 of 60); only a clearly negative time is refused.
+      const last = Math.max(...raw.map(p => p.t)), neg = raw.find(p => p.t < 0 && !(-p.t <= 0.05 * last));
+      if (neg) throw new Error("the curve has a negative time (" + neg.t + "). Follow-up time starts at 0; a negative time is dropped by the reconstruction, so the counts would be wrong. Remove it or shift the time axis");
       if (columnsSwapped(raw)) throw new Error("the curve looks like \"survival, time\": the first column runs from 1 downwards while the second starts at 0 and rises. Write each line as \"time, survival\"");
       return raw;
     }
@@ -243,6 +249,18 @@
       if (sel === "1") return 1;
       if (sel === "100") return 100;
       return raw.some(p => p.s > 1.5) ? 100 : 1;
+    }
+    // The first line of each table may name a time unit ("time_months", "years"). The two tables must use the same one: a curve in months
+    // with an at-risk table in years reconstructs a different trial with no message.
+    function headingUnit(text) {
+      const first = String(text == null ? "" : text).split(/\r?\n/).map(l => l.trim()).filter(l => l && l[0] !== "#")[0] || "";
+      if (/\d/.test(first.split(/[,;\t]/)[0] || "")) return "";
+      const m = /(day|week|month|year|\bmo\b|\byr)/i.exec(first.split(/[,;\t]/)[0] || "");
+      return m ? (/^mo$/i.test(m[1]) ? "month" : /^yr$/i.test(m[1]) ? "year" : m[1].toLowerCase()) : "";
+    }
+    function checkUnits(curveText, riskText) {
+      const a = headingUnit(curveText), b = headingUnit(riskText);
+      if (a && b && a !== b) throw new Error("the curve heading names " + a + "s but the at-risk heading names " + b + "s. Give both tables in the same time unit");
     }
     function parseCurve(text) {
       const raw = parsePairsRaw(text), maxy = curveScale(raw);
@@ -431,6 +449,7 @@
         // a line that cannot be read unambiguously is refused here, like any other unusable input
         eff = effectiveCurve();
         curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
+        checkUnits(document.getElementById("curve").value, document.getElementById("risk").value);
         risk = parseRisk(document.getElementById("risk").value);
         renderTier(eff.src, risk.length >= 2);
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
@@ -528,6 +547,7 @@
         median_survival: medianSurvival(km), median_ci_lower: Number.isFinite(ci[0]) ? ci[0] : null,
         median_ci_upper: Number.isFinite(ci[1]) ? ci[1] : null, n_risk_intervals: risk.length,
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
+      _lastCurvePts = curve.map(p => ({ t: p.t, s: p.s }));   // not in the export: read by setArm for the reading-tolerance bound
       const cautions = kmCautions({ method, risk, te, ipd, raw, maxy, calib });
       _lastKM.cautions = cautions; window.__almKmLast.cautions = cautions.slice();
       if (cautEl && cautions.length) { cautEl.style.display = ""; cautEl.textContent = "Check before use: " + cautions.join(" "); }
@@ -566,6 +586,26 @@
           "your last point is time " + lastIn.t + ", survival " + fmt(lastIn.s, 3) + ", but the reconstruction stops at time " + lastKept.time +
           ", survival " + fmt(lastKept.surv, 3) + " (a large final fall is treated as a stray click). The events of that fall are missing; " +
           "add a point just after it, or check the curve.");
+        // M2: a flat end of the curve (no fall after the last event) is dropped by the same clean-up: no caution above, but the
+        // reconstructed times stop early and RMST or any horizon between that time and your last point is then refused
+        else if (lastKept.time < lastIn.t) out.push("The reconstruction stops at time " + lastKept.time + " although your last curve point is at time " +
+          lastIn.t + " (IPDfromKM's clean-up drops the flat end of the curve). Reconstructed times end at " + lastKept.time + ", so a horizon beyond it " +
+          "(for example for RMST) is not supported by the reconstruction; the numbers are as IPDfromKM gives them.");
+      }
+      // K4: the number censored after the last at-risk time is guessed before the curve is read there. When that guess
+      // uses up everyone still at risk, nobody is left for the final fall of the curve, so its events are missing and the
+      // reconstructed curve ends above the one entered; stated when the gap is above 0.05 (round four: 3 of 200 simulated arms, ending 0.12 to 0.18 too high)
+      {
+        const lastKept = prep.dat[prep.dat.length - 1], prevKept = prep.dat.length > 1 ? prep.dat[prep.dat.length - 2] : null;
+        const atEnd = o.ipd.filter(r => r.time >= lastKept.time).length;
+        if (prevKept && lastKept.surv < prevKept.surv - 1e-12 && atEnd === 0) {
+          const times = [...new Set(o.ipd.filter(r => r.event === 1).map(r => r.time))].sort((x, y) => x - y);
+          let sEnd = 1; for (const t of times) { const Y = o.ipd.filter(r => r.time >= t).length, d = o.ipd.filter(r => r.event === 1 && r.time === t).length; sEnd *= 1 - d / Y; }
+          if (sEnd > lastKept.surv + 0.05) out.push("Your curve ends at time " + lastKept.time + " with survival " + fmt(lastKept.surv, 3) +
+            ", but the reconstructed curve ends at survival " + fmt(sEnd, 3) + ": the number censored after the last at-risk time is guessed first, " +
+            "and here that guess uses up everyone still at risk before the final fall, so the events of that fall are missing " +
+            "(the numbers are as IPDfromKM gives them). Add an at-risk time nearer the end of the curve, or give the total of events.");
+        }
       }
       // K2: censoring after the last at-risk time = (mean censored per earlier interval) x (time left) / (width of the
       // LAST table interval only), so with unevenly spaced at-risk times the result depends on that one width
@@ -580,7 +620,7 @@
       }
       return out;
     }
-    var _lastKM = null;
+    var _lastKM = null, _lastCurvePts = null;
     // results export: the current reconstruction, plus the two-arm comparison when both arms are set
     window.__almLastKM = function () { return (_lastKM && CMP.result) ? Object.assign({}, _lastKM, { two_arm: CMP.result }) : _lastKM; };
 
@@ -593,10 +633,11 @@
         if (out) out.textContent = "No current reconstruction to store as arm " + (k + 1) + ": fix the inputs and press Reconstruct.";
         return;
       }
-      CMP.arms[k] = { ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
+      CMP.arms[k] = { curve: (_lastCurvePts || []).map(p => ({ t: p.t, s: p.s })), ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
       renderCompare();
     }
     window.__almKmArms = function () { return CMP.arms.map(function (a) { return a && a.ipd; }); };   // read by rmst-panel.js
+    window.__almKmArmCurves = function () { return CMP.arms.map(function (a) { return a && a.curve; }); };   // digitised points of each stored arm (0..1 scale), read by rmst-panel.js
     function clearArms() { CMP.arms = [null, null]; renderCompare(); }
     function p4(x) { return !Number.isFinite(x) ? "—" : (x < 1e-4 ? x.toExponential(2) : x.toFixed(4)); }
     function renderCompare() {
@@ -682,6 +723,7 @@
     // accuracy from reconstructed data).
     // method: "guyot" (default, the page's default) or "heuristic"
     window.__almKM = function (curveText, riskText, totEvents, method) {
+      checkUnits(curveText, riskText);
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
@@ -734,9 +776,11 @@
     });
     run();
   </script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="curve-source curve anchors risk surv-scale km-method tot-events km-calibrate" data-results="km-plot"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-verify.js"></script>
 <script src="rmst-diff.js"></script>
+<script src="km-envelope.js"></script>
 <script src="rmst-panel.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>

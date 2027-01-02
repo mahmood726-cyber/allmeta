@@ -22,7 +22,7 @@ function dta(data) {
   const ctx = vm.createContext({ document: { getElementById }, localStorage: { setItem() {} }, matchMedia: () => ({ matches: false }) });
   ctx.window = ctx;
   ctx.alm = { analysisLifecycle: render => render };
-  vm.runInContext(readFileSync(new URL('shared/dta-bivariate.js', root), 'utf8'), ctx);
+  for (const f of ['dta-bivariate', 'upper-tail', 'threshold-screen']) vm.runInContext(readFileSync(new URL(`shared/${f}.js`, root), 'utf8'), ctx);
   const html = readFileSync(new URL('dta-sroc/index.html', root), 'utf8');
   const start = html.indexOf('(function () {'), end = html.indexOf('    // Initial load', start);
   assert.ok(start >= 0 && end > start, 'page script boundaries exist');
@@ -33,32 +33,31 @@ function dta(data) {
   return r;
 }
 function hsroc(data) {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js', 'shared/upper-tail.js', 'shared/threshold-screen.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data, title: 't' });
-  return { rho: p.ctx.__almResults().rho, row: text(p.el('summary-wrap').innerHTML).match(/Corr\(logit Se, logit FPR\).*?Diagnostic OR/)[0] };
+  return { rho: p.ctx.__almResults().rho, row: text(p.el('summary-wrap').innerHTML).match(/(?:Between-study|Empirical) correlation \(.*?Diagnostic OR/)[0] };
 }
 
 test('dta-sroc: a strong negative correlation is not flagged as a threshold effect', () => {
   const r = dta(ACCURACY);
   assert.ok(r.rho < -0.6, `rho ${r.rho}`);
-  assert.doesNotMatch(r.notes, /threshold effect likely/);
-  assert.doesNotMatch(r.cards, /Spearman ρ \(threshold\) -\d\.\d+ *⚠/);
+  assert.doesNotMatch(r.notes, /consistent with a threshold effect/);
+  assert.match(r.notes, /does not establish a threshold effect/);
 });
 test('dta-sroc: a strong positive correlation is flagged', () => {
   const r = dta(THRESHOLD);
   assert.ok(r.rho > 0.6, `rho ${r.rho}`);
-  assert.match(r.notes, /threshold effect likely/);
-  assert.match(r.cards, /Spearman ρ \(threshold\) \d\.\d+ ⚠/);
+  assert.match(r.notes, /consistent with a threshold effect/); // exact permutation p = 2/6!
 });
 test('hsroc: a strong negative correlation is not called a threshold effect', () => {
   const r = hsroc(ACCURACY);
   assert.ok(r.rho < -0.6, `rho ${r.rho}`);
-  assert.match(r.row, /not a threshold effect|not what a threshold effect gives/); // at rho = -1.000 the page says the value is at its edge
+  assert.doesNotMatch(r.row, /consistent with a threshold effect/);
+  assert.match(r.row, /does not establish a threshold effect/);
   assert.doesNotMatch(r.row, /\|ρ\|/);
 });
 test('hsroc: a strong positive correlation is called a threshold effect', () => {
   const r = hsroc(THRESHOLD);
   assert.ok(r.rho > 0.6, `rho ${r.rho}`);
-  // this small set gives rho = 1.000, the edge of its range, where the page no longer says "likely" (see the HSROC edge-case spec)
-  assert.match(r.row, /threshold effect likely|edge of its range/);
+  assert.match(r.row, /consistent with a threshold effect/); // from the Spearman screen, not from the fitted correlation
 });

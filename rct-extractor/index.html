@@ -84,6 +84,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -150,7 +151,7 @@
 
     <section class="panel">
       <h2>Extractions</h2>
-      <div id="native-note" role="status" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; border-left:3px solid var(--ok,#34d399); background:rgba(52,211,153,0.08); border-radius:0 8px 8px 0; font-size:0.8rem; color:#a7f3d0">
+      <div id="native-note" role="status" style="display:none; margin-bottom:0.6rem; padding:0.5rem 0.7rem; border-left:3px solid var(--ok,#34d399); background:rgba(52,211,153,0.08); border-radius:0 8px 8px 0; font-size:0.8rem; color:var(--ink)">
         <strong>Browser-native extraction</strong> — these rows were extracted offline in your browser (a JS port of the <code>rct-extractor-v2</code> pattern families), no Python backend needed. Rows are tagged <code>browser-regex</code>.
       </div>
       <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Extractions table"><table id="res-table">
