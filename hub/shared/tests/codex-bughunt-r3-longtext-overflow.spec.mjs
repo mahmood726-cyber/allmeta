@@ -35,6 +35,9 @@ test('inspect-sr: a long trial name', async ({ page }) => {
   await page.goto('/inspect-sr/index.html');
   await page.locator('#trial-name').fill(LONG);
   await fits(page);
+  // the panels hold wide content by themselves, also when WebKit skips the wrap on the first paint
+  await page.addStyleTag({ content: '#trial-sel{max-width:none!important;width:max-content!important} td{overflow-wrap:normal!important}' });
+  await fits(page);
 });
 test('pico: a long unbroken population term', async ({ page }) => {
   await page.goto('/pico/index.html');
