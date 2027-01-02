@@ -615,8 +615,13 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     }
 
     function parseStudies(text) {
+      const MAX_ROWS = 20000;
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
+      // Above about 65,000 rows the plot code overflows the call stack (measured in Chromium); 20,000 keeps a wide margin and a plot that still draws in seconds.
+      let rowCount = 0;
+      for (let i = 0; i < lines.length; i++) { const t = lines[i].trim(); if (t && t[0] !== "#") rowCount++; }
+      if (rowCount - 1 > MAX_ROWS) return { studies: [], warnings: ["Analysis blocked: this table has " + (rowCount - 1).toLocaleString("en-US") + " rows; this page handles at most " + MAX_ROWS.toLocaleString("en-US") + " studies. Reduce the table (a forest plot of that many rows could not be read anyway)."] };
       // Headings and trailing columns are read by shared/input-guard.js, except for the page's own extended header (label, est, se, subgroup, n...).
       const firstLine = lines.find(l => l.trim() && l.trim()[0] !== "#") || "";
       if (typeof window !== "undefined" && window.AlmInputGuard && !/^[^,\t]*[,\t]\s*(estimate|est|effect|yi)\s*[,\t]\s*(se|sei|standard[ _-]?error)\s*[,\t]/i.test(firstLine)) {
