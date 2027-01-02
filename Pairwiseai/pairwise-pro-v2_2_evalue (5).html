@@ -9285,8 +9285,7 @@
         eventsChanged++;
         
         // Recalculate meta-analysis
-        const processed = calculateEffectSizes(modifiedStudies, AppState.settings.dataType, 
-          AppState.settings.measure, AppState.settings.continuityCorrection);
+        const processed = convertToEffectSizes(modifiedStudies,AppState.settings.effectMeasure||"OR");
         const validProcessed = processed.filter(s => s.yi !== null);
         
         if (validProcessed.length < 2) break;
