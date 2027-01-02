@@ -24,7 +24,7 @@ const sameAsRef = (fit, tB, label) => {
     close(p.logHR, ref.pooled[r].logHR, `${label} pooled log-HR ${t}`);
     close(p.se, ref.pooled[r].se, `${label} pooled SE ${t}`);
   }
-  assert.deepEqual(fit.warnings, [], `${label}: no warning`);
+  assert.deepEqual(fit.warnings.filter(w => !/differs between intervals/.test(w)), [], `${label}: no warning`);   // the interval-HR caution is new and data-dependent
   assert.equal(fit.intervalIds.length, 2, `${label}: two intervals`);
 };
 const NAMES = ['constructor', 'toString', 'valueOf', 'hasOwnProperty'];
