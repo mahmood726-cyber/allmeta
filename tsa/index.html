@@ -472,7 +472,7 @@
           if (bAll) {
           let bnd = bAll[bAll.length - 1];
           for (let i = bAll.length - 1; !isFinite(bnd) && i > 0; i--) bnd = bAll[i - 1];
-          parts.push(statCard("OF boundary (now)", "±" + fmt(bnd, 2)));
+          parts.push(statCard("OF boundary (now)", isFinite(bnd) ? "±" + fmt(bnd, 2) : "not reached (too wide to compute)"));
           const crossed = Math.abs(cur.z) > bnd ? "Yes" : "No";
           parts.push(statCard("Crossed?", crossed));
           // TSA-adjusted confidence interval (TSA program; RTSA inference()): estimate +/- the monitoring
