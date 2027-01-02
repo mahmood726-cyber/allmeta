@@ -22,7 +22,14 @@ test('plant P04-R7: analyse refuses overflowing Q for both CI methods', () => {
   for (const randomCi of ['classic', 't-dist']) rangeRefusal(NM.analyse(rowsOf([1e200, -1e200]), { randomCi }));
 });
 test('plant P04-R7: GLS refuses an overflowing weighted effect sum', () => {
-  rangeRefusal(NM.fit(rowsOf([1e308, 1e308])));
+  rangeRefusal(NM.fit(rowsOf([1e308, -1e308])));
+});
+test('control P04-R7: two equal effects of 1e308 have a representable answer, and it is the one given', () => {
+  // The weighted sum 2e308 is never formed: GLS is centred on an observed contrast first. Inverse-variance mean 1e308, SE sqrt(1/2).
+  const r = NM.fit(rowsOf([1e308, 1e308]));
+  assert.equal(r.ok, true, r.error);
+  assert.equal(Math.abs(r.d.find(v => v !== 0)), 1e308);
+  assert.ok(Math.abs(Math.sqrt(Math.max(...r.cov.flat())) - Math.SQRT1_2) < 1e-12);
 });
 test('plant P04-R7: GLS refuses overflow when squaring finite SEs', () => {
   rangeRefusal(NM.fit(rowsOf([1, 2], 1e200)));

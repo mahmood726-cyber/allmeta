@@ -81,13 +81,17 @@ test('continuous, equal arms: total N equals RTSA ris() NF exactly; n per arm ma
 });
 
 test('page table: I2- and D2-adjusted total N equal RTSA ris() NR_I2 / NR_D2 exactly', () => {
-  let n = 0;
+  // Diversity is never below I2 (Wetterslev 2009), so the page refuses those grid points; RTSA ris() computes them unchecked.
+  let n = 0, refused = 0;
   for (const c of FIX.cases.filter(c => c.ratio === 1)) {
     const p = page();
     const set = { outcome: c.outcome, alpha: c.alpha, power: c.power, ratio: 1, i2: c.i2 * 100, d2: c.d2 * 100,
       p0: c.p0 ?? 0.2, rrr: c.rrr ?? 0.25, md: c.md ?? 0.5, 'sd-c': c.sd ?? 1, 'binary-method': 'pooled' };
     for (const [k, v] of Object.entries(set)) p.el(k).value = String(v);
     p.fire('btn-run');
+    if (c.d2 < c.i2) {
+      assert.match(p.el('tbl-body').innerHTML, /Not computed: D² must be at least I²/); refused++; continue;
+    }
     const rows = [...p.el('tbl-body').innerHTML.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
       .map(m => [...m[1].matchAll(/<td>([^<]*)<\/td>/g)].map(x => x[1]));
     assert.equal(rows.length, 3, p.el('tbl-body').innerHTML);
@@ -96,5 +100,5 @@ test('page table: I2- and D2-adjusted total N equal RTSA ris() NR_I2 / NR_D2 exa
     assert.equal(Number(rows[2][1]), c.rtsa_NR_D2, 'D2 row ' + JSON.stringify(c));
     n++;
   }
-  assert.equal(n, 375);
+  assert.equal(n + refused, 375); assert.ok(n > refused, `${n} compared, ${refused} refused`);
 });
