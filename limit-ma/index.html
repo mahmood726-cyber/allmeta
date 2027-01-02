@@ -920,6 +920,7 @@
     // ---- module init ----
     window.alm.csvUpload({
       target: '#alm-csv-mount',
+      handlesNoRows: true, // the page words its own refusal for an empty table
       columns: [
         { name: 'yi',    required: true,  type: 'float',  example: '0.55' },
         { name: 'sei',   required: true,  type: 'float',  example: '0.08' },
