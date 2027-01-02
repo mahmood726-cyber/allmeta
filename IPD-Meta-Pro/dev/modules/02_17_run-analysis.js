@@ -533,7 +533,7 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
   if ((P.length > 400 || Q.length > 400) && !separated(sub(P), sub(Q))) return false;
   return separated(P, Q);
  };
- // within-study treatment-arm difference of a column, pooled by inverse variance: |z|
+ // within-study treatment-arm difference of a column, stratified by study with a pooled within-arm variance: |z|
  let armMap = null;
  const zs = {};
  const armZ = c => {
@@ -545,17 +545,19 @@ function ipdOutcomeDerivedColumns(rows, cfg) {
    if (!armMap || armMap.error) return NaN;
    const V = colVals(c), by = new Map();
    rows.forEach((d, i) => { if (!Number.isFinite(V[i])) return; const k = d[cfg.studyVar]; if (!by.has(k)) by.set(k, []); by.get(k).push(d); });
-   let sw = 0, swd = 0;
+   // one within-arm variance pooled over all studies, weights n1 n0 / (n1 + n0). Per-study variances (inverse-variance
+   // weights) let a very small study whose arms happen to hold almost equal values dominate, so that a balanced baseline
+   // column looked changed by the treatment and was left out.
+   let sw = 0, swd = 0, ss = 0, df = 0;
    by.forEach(sd => {
     const g = ipdSplitBinaryArms(sd, cfg.treatmentVar, armMap);
     const a = g.treat1.map(d => d[c]), b = g.treat0.map(d => d[c]);
-    if (a.length < 2 || b.length < 2) return;
-    const m = x => x.reduce((s, v) => s + v, 0) / x.length, vr = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0) / (x.length - 1); };
-    const vv = vr(a) / a.length + vr(b) / b.length;
-    if (!(vv > 0)) return;
-    sw += 1 / vv; swd += (m(a) - m(b)) / vv;
+    if (!a.length || !b.length) return;
+    const m = x => x.reduce((s, v) => s + v, 0) / x.length, sq = x => { const mm = m(x); return x.reduce((s, q) => s + (q - mm) * (q - mm), 0); };
+    const w = a.length * b.length / (a.length + b.length);
+    sw += w; swd += w * (m(a) - m(b)); ss += sq(a) + sq(b); df += a.length + b.length - 2;
    });
-   if (sw > 0) zs[c] = Math.abs(swd / Math.sqrt(sw));
+   if (sw > 0 && df > 0 && ss > 0) zs[c] = Math.abs(swd) / Math.sqrt(sw * ss / df);
   } catch (e) { zs[c] = NaN; }
   return zs[c];
  };
@@ -1260,7 +1262,7 @@ function qProfilePanelValues(effects, variances, tau2Point, alpha) {
  const r = I2ConfidenceIntervals.qProfile(NaN, effects.length - 1, tau2Point, variances, alpha, effects);
  if (!r || r.method !== 'Q-profile (Viechtbauer 2007)' || !Number.isFinite(r.vt)) return null;
  const vt = r.vt;
- return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, typicalVar: vt,
+ return { tau2Lower: r.tau2_lower, tau2Upper: r.tau2_upper, tau2LowerAtLimit: !!r.tau2_lower_at_limit, tau2UpperAtLimit: !!r.tau2_upper_at_limit, typicalVar: vt,
    i2Point: 100 * tau2Point / (tau2Point + vt), i2Lower: r.lower, i2Upper: r.upper };
 }
 
@@ -1325,6 +1327,12 @@ function computeQProfile() {
  return;
  }
  const { tau2Lower, tau2Upper, typicalVar, i2Point, i2Lower, i2Upper } = qp;
+ // ">" marks a limit that is the end of the search range, not a root (as metafor prints it)
+ const gtLo = qp.tau2LowerAtLimit ? '&gt;' : '';
+ const gtUp = qp.tau2UpperAtLimit ? '&gt;' : '';
+ const limitNote = (qp.tau2LowerAtLimit || qp.tau2UpperAtLimit)
+   ? '<p style="margin-top:0.5rem;color:var(--text-secondary);font-size:0.85rem;">&gt; marks a limit that is the end of the search range for τ² (the larger of 100 and 10 times the estimate), not a solution: the true limit is larger. This happens with very few studies or with outcomes measured in large numbers.</p>'
+   : '';
 
 
 
@@ -1374,7 +1382,7 @@ function computeQProfile() {
 
      <td>${tau2Point.toFixed(4)}</td>
 
-     <td>[${tau2Lower.toFixed(4)}, ${tau2Upper.toFixed(4)}]</td>
+     <td>[${gtLo}${tau2Lower.toFixed(4)}, ${gtUp}${tau2Upper.toFixed(4)}]</td>
 
    </tr>
 
@@ -1384,7 +1392,7 @@ function computeQProfile() {
 
      <td>${Math.sqrt(tau2Point).toFixed(4)}</td>
 
-     <td>[${Math.sqrt(tau2Lower).toFixed(4)}, ${Math.sqrt(tau2Upper).toFixed(4)}]</td>
+     <td>[${gtLo}${Math.sqrt(tau2Lower).toFixed(4)}, ${gtUp}${Math.sqrt(tau2Upper).toFixed(4)}]</td>
 
    </tr>
 
@@ -1394,11 +1402,12 @@ function computeQProfile() {
 
      <td>${Math.max(0, i2Point).toFixed(1)}%</td>
 
-     <td>[${Math.max(0, i2Lower).toFixed(1)}%, ${Math.min(100, i2Upper).toFixed(1)}%]</td>
+     <td>[${gtLo}${Math.max(0, i2Lower).toFixed(1)}%, ${gtUp}${Math.min(100, i2Upper).toFixed(1)}%]</td>
 
    </tr>
 
  </table>
+ ${limitNote}
 
  </div>
 

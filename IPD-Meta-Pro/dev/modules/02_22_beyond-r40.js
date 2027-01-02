@@ -7177,7 +7177,7 @@ const BeyondR40 = {
         const yi = studies.map(s => Number(s.yi)), vi = studies.map(s => Number(s.vi));
         const r = I2ConfidenceIntervals.qProfile(NaN, studies.length - 1, tau2, vi, alpha, yi);
         if (!r || r.method !== 'Q-profile (Viechtbauer 2007)') return { lower: NaN, upper: NaN };
-        return { lower: r.tau2_lower, upper: r.tau2_upper };
+        return { lower: r.tau2_lower, upper: r.tau2_upper, lowerAtLimit: !!r.tau2_lower_at_limit, upperAtLimit: !!r.tau2_upper_at_limit };
     },
 
 

@@ -8816,6 +8816,10 @@ function runPatientClustering() {
  };
  const bound = crit => !(Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax)) ? NaN :
  q0 < crit ? 0 : (qMax > crit ? t2max : root(crit));
+ // A limit that is the end of the search range is not a root: flag it (metafor prints such a limit with ">")
+ const atLimit = crit => Number.isFinite(crit) && Number.isFinite(q0) && Number.isFinite(qMax) && !(q0 < crit) && qMax > crit;
+ const tau2_lower_at_limit = atLimit(critU);
+ const tau2_upper_at_limit = atLimit(critL);
  const tau2_lower = bound(critU);
  const tau2_upper = bound(critL);
 
@@ -8837,6 +8841,8 @@ function runPatientClustering() {
  tau2_lower: tau2_lower,
 
  tau2_upper: tau2_upper,
+ tau2_lower_at_limit: tau2_lower_at_limit,
+ tau2_upper_at_limit: tau2_upper_at_limit,
 
  vt: vt,
 
@@ -8978,7 +8984,7 @@ function runPatientClustering() {
 
  html += '<tr><td>Q-profile</td>';
 
- html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : qCI.lower.toFixed(1) + '–' + qCI.upper.toFixed(1) + '%') + ')</td>';
+ html += '<td>' + I2.toFixed(1) + '% (' + (qCI.method.indexOf('Q-profile') !== 0 ? 'not available: needs study effects' : (qCI.tau2_lower_at_limit ? '&gt;' : '') + qCI.lower.toFixed(1) + '–' + (qCI.tau2_upper_at_limit ? '&gt;' : '') + qCI.upper.toFixed(1) + '%') + ')</td>';
 
  html += '<td>Viechtbauer 2007</td></tr>';
 
