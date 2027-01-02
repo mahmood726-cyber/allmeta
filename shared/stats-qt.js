@@ -137,7 +137,7 @@
     if (p === 0.5) return 0;
     if (!(df > 0)) return NaN;
     if (df === Infinity) return qnorm(p);
-    if (df === 1) return Math.tan(Math.PI * (p - 0.5));
+    if (df === 1) return p < 0.5 ? -1 / Math.tan(Math.PI * p) : 1 / Math.tan(Math.PI * (1 - p));   // tan(pi (p - 1/2)) without the p - 1/2 rounding
     if (df === 2) {
       var alpha = 4 * p * (1 - p);
       return Math.sign(2 * p - 1) * Math.sqrt(2 / alpha - 2);
@@ -166,29 +166,30 @@
       y = ((1 / (((df + 6) / (df * y) - 0.089 * d - 0.822) * (df + 2) * 3) + 0.5 / (df + 4)) * y - 1)
           * (df + 1) / (df + 2) + 1 / y;
     }
-    var target = p > 0.5 ? p : 1 - p;    // upper-tail prob in (0.5, 1)
+    // Solve on the small side: pt(-t) = min(p, 1 - p). pt of a negative t is the tail itself, so a small p keeps
+    // all its digits (solving pt(t) = 1 - p lost them below p of about 1e-10).
+    var tail = p > 0.5 ? 1 - p : p;
     var t0 = Math.sqrt(df * y);
-    if (!(t0 > 0) || !isFinite(t0)) t0 = Math.abs(qnorm(target));
-    // Safeguarded Newton-bisection on the monotone pt(.,df). A bare Hill+single-
-    // Newton step overshoots catastrophically at small df / extreme tails (the
-    // step is unbounded when the density is tiny), so keep a bracket [lo,hi] and
-    // fall back to bisection whenever a Newton step would leave it. Always
-    // converges; standard cases still hit ~1e-13 in a few iterations.
+    if (!(t0 > 0) || !isFinite(t0)) t0 = Math.abs(qnorm(tail));
+    if (!(t0 > 0) || !isFinite(t0)) t0 = 1;
+    // Safeguarded Newton-bisection on the monotone pt(-t, df). A bare Hill+single-Newton step overshoots at small
+    // df / extreme tails (the step is unbounded when the density is tiny), so keep a bracket [lo,hi] and fall back
+    // to bisection (geometric when the bracket spans more than a factor 4) whenever a Newton step would leave it.
     var lo = 0, hi = t0 > 1 ? t0 : 1;
-    while (pt(hi, df) < target && hi < 1e300) hi *= 2;
-    var t = (t0 > lo && t0 < hi) ? t0 : 0.5 * (lo + hi);
-    for (var _i = 0; _i < 80; _i++) {
-      var f = pt(t, df) - target;
-      if (f > 0) hi = t; else lo = t;
+    while (pt(-hi, df) > tail && hi < 1e300) { lo = hi; hi *= 4; }
+    var t = (t0 > lo && t0 < hi) ? t0 : (lo > 0 ? Math.sqrt(lo * hi) : 0.5 * (lo + hi));
+    for (var _i = 0; _i < 400; _i++) {
+      var f = pt(-t, df) - tail;            // > 0: t too small
+      if (f > 0) lo = t; else hi = t;
       // log of Gamma((df+1)/2) / Gamma(df/2): its asymptotic series above 4e5 df, where the two
       // log-gammas no longer subtract accurately.
       var lgr = df > 4e5 ? 0.5 * Math.log(df / 2) - 1 / (4 * df)
                          : _logGamma((df + 1) / 2) - _logGamma(df / 2);
       var dens = Math.exp(lgr - 0.5 * Math.log(df * Math.PI)
                           - ((df + 1) / 2) * Math.log1p(t * t / df));
-      var tn = dens > 1e-300 ? t - f / dens : NaN;
-      if (!(tn > lo && tn < hi) || !isFinite(tn)) tn = 0.5 * (lo + hi);    // bisect
-      if (Math.abs(tn - t) <= 1e-13 * (Math.abs(t) + 1e-13)) { t = tn; break; }
+      var tn = dens > 0 ? t + f / dens : NaN;
+      if (!(tn > lo && tn < hi) || !isFinite(tn)) tn = (lo > 0 && hi > 4 * lo) ? Math.sqrt(lo * hi) : 0.5 * (lo + hi);
+      if (Math.abs(tn - t) <= 1e-14 * Math.abs(t)) { t = tn; break; }
       t = tn;
     }
     return p > 0.5 ? t : -t;
@@ -240,8 +241,10 @@
   function _gammap(a, x) { return _gammapq(a, x)[0]; }
   function _gammaq(a, x) { return _gammapq(a, x)[1]; }
   function pchisq(x, df) { return _gammap(df / 2, x / 2); }
+  // Upper tail P(chi-square_df > x), computed directly (no 1 - pchisq cancellation).
+  function pchisqUpper(x, df) { return _gammapq(df / 2, x / 2)[1]; }
 
-  var api = { qnorm: qnorm, qt: qt, pt: pt, pchisq: pchisq };
+  var api = { qnorm: qnorm, qt: qt, pt: pt, pchisq: pchisq, pchisqUpper: pchisqUpper };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmStats = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -175,6 +175,7 @@ class NetworkMetaAnalysis {
      * Reference: Lu & Ades (2006), Dias et al. (2013) NICE TSD 2
      */
     calculateContrasts(data, outcomeType) {
+        this.excludedStudies = [];
         const contrasts = [];
         const studyContrasts = new Map(); // Group contrasts by study for covariance
 
@@ -182,6 +183,17 @@ class NetworkMetaAnalysis {
             const studyArms = data.filter(d => d.study === study);
 
             if (studyArms.length < 2) continue;
+
+            // A study with no event in any arm (or an event in every patient of every arm) says nothing about an odds
+            // ratio. With the 0.5 increment its "effect" would be the ratio of the arm sizes alone, log((n2 + 0.5)/(n1 + 0.5)),
+            // with weight 1/4: enough to move a sparse network by a third of a standard error. It is left out, as
+            // meta::pairwise() and netmeta do by default (allstudies = FALSE), and named in excludedStudies.
+            if (outcomeType === 'binary' &&
+                (studyArms.every(a => a.events === 0) || studyArms.every(a => a.events === a.n))) {
+                this.excludedStudies.push({ study, reason: studyArms.every(a => a.events === 0)
+                    ? 'no events in any arm' : 'events in every patient of every arm' });
+                continue;
+            }
 
             // Use first arm as baseline for multi-arm studies
             const baseline = studyArms[0];
@@ -476,6 +488,17 @@ class NetworkMetaAnalysis {
     }
 
     /**
+     * Why the network is not connected. A study left out because it carries no information (no events in
+     * any arm, or events in everyone) may have been the only link to a treatment: say so, by name.
+     */
+    notConnectedMessage(tail) {
+        const left = this.excludedStudies || [];
+        return 'Network is not fully connected' + (left.length
+            ? ' once the studies that carry no information are left out (' + left.map(x => x.study + ': ' + x.reason).join('; ') + ').'
+            : '.') + ' ' + tail;
+    }
+
+    /**
      * Check if network is connected (DFS)
      */
     checkConnectivity(adjMatrix) {
@@ -503,7 +526,7 @@ class NetworkMetaAnalysis {
      */
     async run(progressCallback = null) {
         if (!this.network.isConnected) {
-            throw new Error('Network is not fully connected. Cannot perform NMA.');
+            throw new Error(this.notConnectedMessage('Cannot perform NMA.'));
         }
 
         const startTime = performance.now();
@@ -1005,6 +1028,7 @@ class NetworkMetaAnalysis {
      * Frequentist NMA using graph-theoretical approach (Rücker method)
      */
     runFrequentistNMA() {
+        if (this.network && !this.network.isConnected) throw new Error(this.notConnectedMessage('Cannot perform NMA.'));
         const X = this.network.designMatrix;
         const y = this.contrasts.map(c => c.effect);
         const V = this.contrasts.map(c => c.variance);
@@ -1125,6 +1149,7 @@ class NetworkMetaAnalysis {
             requestedModel: this.options.model,
             fittedTauSquared: 0,
             heterogeneityEstimateUsedInFit: false,
+            excludedStudies: (this.excludedStudies || []).slice(),
             varCov: varD  // Variance-covariance matrix for P-score calculation
         };
     }

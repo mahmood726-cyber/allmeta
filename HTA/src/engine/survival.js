@@ -1457,7 +1457,8 @@ class RoystonParmarSpline {
         // Nelder-Mead optimization
         const lognorm = new LogNormalDistribution();
         const result = lognorm.nelderMead(
-            (p) => -this.evalLogLikelihood(events, p),
+            // inadmissible coefficients get a large finite value: the simplex sort cannot order Infinity - Infinity
+            (p) => { const ll = this.evalLogLikelihood(events, p); return Number.isFinite(ll) ? -ll : 1e300; },
             this.gammas,
             { maxIterations, tolerance }
         );
@@ -1476,17 +1477,22 @@ class RoystonParmarSpline {
         const oldGammas = this.gammas;
         this.gammas = gammas;
 
+        // A spline whose hazard is not positive at an observed event time is not a survival model: its
+        // likelihood is zero. The term used to be skipped instead, so such coefficients scored better than
+        // any admissible fit (an event's log hazard is usually negative) and the search ended there, with
+        // survival of 1 at every time and a log-likelihood near 0.
         let ll = 0;
         for (const e of events) {
             if (e.events > 0) {
                 const h = this.hazard(e.time);
-                if (h > 0) ll += e.events * Math.log(h);
+                if (!(h > 0)) { ll = -Infinity; break; }
+                ll += e.events * Math.log(h);
             }
             ll -= (e.events + e.censored) * this.cumHazard(e.time);
         }
 
         this.gammas = oldGammas;
-        return ll;
+        return Number.isNaN(ll) ? -Infinity : ll;
     }
 
     calculateLogLikelihood(events) {

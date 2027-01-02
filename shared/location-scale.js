@@ -246,9 +246,35 @@
     // (dat.raudenbush1985 on weeks: alpha -1.92, -1.68, SEs 1.46, 1.42, as metafor). It is the boundary only when alpha also
     // has no usable standard error (not a number, or above 1000: the likelihood is flat in that direction). Judged on the standardised
     // moderators, so that the answer is the same whether x is typed in weeks, days or thousands.
+    // Open sides. An interior maximum can still sit on a direction that is flat all the way to tau2 = 0: moving a
+    // scale slope to minus (or plus) infinity, with the other scale coefficients re-fitted, then lowers 2 logLik by
+    // less than 3.84, so the 95% profile-likelihood interval has no limit on that side and the Wald SE describes
+    // nothing (dat.laopaiboon2015 on diag.ab: alpha1 -4.08, SE 11.1, 2 x drop to -infinity 0.004). Reported per
+    // scale coefficient as { lower, upper, dropLower, dropUpper } (null for the intercept); fit.boundary is unchanged.
+    var alphaOpen = alpha.map(function () { return null; });
+    if (hasIntercept && opts.openSides !== false) for (j = 0; j < q; j++) {
+      if (isIntercept[j]) continue;
+      var zs = Zs.map(function (z) { return z[j]; }), zsSorted = zs.slice().sort(function (a2, b2) { return a2 - b2; });
+      var res = { lower: false, upper: false, dropLower: null, dropUpper: null };
+      [-1, 1].forEach(function (side) {
+        var anchor = side < 0 ? zsSorted[0] : zsSorted[k - 1], gap = Infinity, ii;
+        for (ii = 0; ii < k; ii++) { var dz = Math.abs(zs[ii] - anchor); if (dz > 1e-9 && dz < gap) gap = dz; }
+        if (!isFinite(gap)) return;
+        var far = side * 60 / gap, start = as.slice();
+        // keep log tau2 of the anchor studies where the fit put it; the rest go to tau2 = 0
+        start[interceptIdx] = as[interceptIdx] + (as[j] - far) * anchor;
+        var free = []; for (ii = 0; ii < q; ii++) if (ii !== j) free.push(ii);
+        var objJ = function (x) { var al = start.slice(); free.forEach(function (c, t) { al[c] = x[t]; }); al[j] = far; return obj(al); };
+        var r1 = _nelderMead(objJ, free.map(function (c) { return start[c]; }), 0.4, 800);
+        r1 = _nelderMead(objJ, r1.x, 0.02, 600);
+        var drop = 2 * (r1.f - opt.f);
+        if (side < 0) { res.dropLower = drop; res.lower = drop < 3.841458820694124; } else { res.dropUpper = drop; res.upper = drop < 3.841458820694124; }
+      });
+      alphaOpen[j] = res;
+    }
     var noSE = !HsInv || HsInv.some(function (row, jj) { return !(isFinite(row[jj]) && row[jj] > 0 && row[jj] < 1e6); });
     return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q,
-      zeroTau2: zeroTau2, boundary: zeroTau2 > 0 && noSE };
+      zeroTau2: zeroTau2, boundary: zeroTau2 > 0 && noSE, alphaOpen: alphaOpen };
   }
 
   // Likelihood-ratio test of all scale slopes: twice the gain in ML log-likelihood of `full` (a fit() result

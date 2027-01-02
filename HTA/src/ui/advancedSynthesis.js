@@ -295,7 +295,7 @@ class HTAAdvancedSynthesis {
         this.text('nma-n-treatments', fit.network.nodes.length); this.text('nma-n-studies', new Set(fit.data.map(d => d.study)).size);
         this.text('nma-n-comparisons', fit.network.edges.length); this.text('nma-connected', 'Yes');
         this.text('nma-i2', this.fmt(r.I2) + '%'); this.text('nma-tau2', '0 (fixed-effect fit)'); this.text('nma-q', this.fmt(r.Q)); this.text('nma-q-pvalue', r.df > 0 ? this.fmt(r.pValueQ) : 'Not estimable (df = 0)');
-        this.text('nma-heterogeneity-note', `Residual Q has ${r.df} degrees of freedom. The engine's diagnostic τ² (${this.fmt(r.tauSquared)}) is not used in fixed-effect weights. Node splitting is not validated in this panel.`);
+        this.text('nma-heterogeneity-note', `Residual Q has ${r.df} degrees of freedom. The engine's diagnostic τ² (${this.fmt(r.tauSquared)}) is not used in fixed-effect weights. Node splitting is not validated in this panel.${(r.excludedStudies && r.excludedStudies.length) ? ' Left out of the fit, as R\'s netmeta does by default: ' + r.excludedStudies.map(x => x.study + ' (' + x.reason + ')').join(', ') + '.' : ''}`);
         this.tableBody('nma-sucra-body', fit.scores.map((d, i) => [i + 1, d.treatment, this.fmt(d.pScore) + '%']));
         this.tableBody('nma-consistency-body', [['Node splitting unavailable in this validated workflow', '—', '—', '—', '—', '—']]);
         this.tableBody('nma-study-results-body', r.effects.map(e => [e.treatment, r.reference, this.fmt(e.mean), this.interval(e), this.fmt(e.se), this.fmt(e.pValue)]));
