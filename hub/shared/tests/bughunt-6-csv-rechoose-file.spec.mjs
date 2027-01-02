@@ -11,14 +11,15 @@ test('the shared CSV upload lets the same file be chosen again after it was read
   const input = page.locator('.alm-csv input[type=file]').first();
   const dir = mkdtempSync(join(tmpdir(), 'csv6-'));
   const f = join(dir, 'studies.csv');
-  writeFileSync(f, 'study,yi,sei\nA,0.1,0.1\nB,0.2,0.12\nC,0.15,0.09\n');
-  let changes = 0;
+  writeFileSync(f, 'study,yi,vi\nA,0.1,0.1\nB,0.2,0.12\nC,0.15,0.09\n');
   await input.evaluate(el => { window.__chg = 0; el.addEventListener('change', () => { window.__chg++; }); });
-  await input.setInputFiles(f);
-  await expect.poll(() => input.evaluate(el => el.value)).toBe('');
-  writeFileSync(f, 'study,yi,sei\nA,0.1,0.1\nB,0.2,0.12\nC,0.15,0.09\nD,0.3,0.1\n');
-  await input.setInputFiles(f);
-  changes = await page.evaluate(() => window.__chg);
-  expect(changes).toBe(2);
-  await expect.poll(() => input.evaluate(el => el.value)).toBe('');
+  const choose = async () => { const [fc] = await Promise.all([page.waitForEvent('filechooser'), input.click()]); await fc.setFiles(f); };
+  await choose();
+  await expect.poll(() => page.evaluate(() => window.__chg)).toBe(1);
+  expect(await input.evaluate(el => el.files[0].name)).toBe('studies.csv');   // the name stays visible after loading
+  await expect(page.locator('#src')).toHaveValue(/C/);
+  writeFileSync(f, 'study,yi,vi\nA,0.1,0.1\nB,0.2,0.12\nC,0.15,0.09\nD,0.3,0.1\n');
+  await choose();
+  await expect.poll(() => page.evaluate(() => window.__chg)).toBe(2);
+  await expect(page.locator('#src')).toHaveValue(/0\.3/);   // the corrected file is the one on the page
 });
