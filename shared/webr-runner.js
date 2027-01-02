@@ -342,6 +342,9 @@
     var el = document.getElementById("alm-webr-status");
     if (el) el.textContent = s;
   }
+  function _escHtml(x) {
+    return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
   function _setOutput(html) {
     var el = document.getElementById("alm-webr-output");
     if (el) el.innerHTML = html;
@@ -378,7 +381,7 @@
           var jsRes = typeof opts.getJsResult === "function" ? opts.getJsResult() : null;
           if (!res.ok) {
             _setStatus("Error.");
-            _setOutput('<strong style="color:#a00">' + (res.error || "Unknown error") + '</strong>');
+            _setOutput('<strong style="color:#a00">' + _escHtml(res.error || "Unknown error") + '</strong>');
             return;
           }
           // Compute + store the concordance so the app's TruthCert receipt can
@@ -423,7 +426,7 @@
           _setOutput(rows);
         }, function (err) {
           _setStatus("Error.");
-          _setOutput('<strong style="color:#a00">' + (err.message || String(err)) + '</strong>');
+          _setOutput('<strong style="color:#a00">' + _escHtml(err.message || String(err)) + '</strong>');
         });
     });
     return true;
