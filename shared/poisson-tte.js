@@ -13,7 +13,9 @@
 (function (global) {
   'use strict';
   function zq(p) { let lo = -10, hi = 10; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (0.5 * (1 + erf(m / Math.SQRT2)) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
-  function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+  // erf to about 1e-14 (Taylor series below 2.5, continued fraction of erfc above). The 1.5e-7 polynomial used before moved the
+  // normal quantile in the 7th digit (1.9599628 for 1.9599640), which showed in the limits printed to 9 decimals.
+  function erf(x) { const a = Math.abs(x); if (a < 2.5) { let s = a, t = a; for (let n = 1; n < 300; n++) { t *= -a * a / n; const d = t / (2 * n + 1); s += d; if (Math.abs(d) < 1e-17 * Math.abs(s)) break; } return Math.sign(x) * 1.1283791670955126 * s; } let f = 0; for (let k = 80; k >= 1; k--) f = (k / 2) / (a + f); return Math.sign(x) * (1 - Math.exp(-a * a) / (1.7724538509055159 * (a + f))); }
   function prep(studies, weighted) {
     if (!Array.isArray(studies) || studies.length < 2) throw new RangeError('poissonTTE: need at least 2 studies');
     const rows = [];

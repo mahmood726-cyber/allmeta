@@ -274,6 +274,18 @@
   }
   function badWidth(table) { var o = {}; (table.widthErrors || []).forEach(function (w) { o[w.row] = w; }); return o; }
   function norm(h) { return String(h).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  // Extract and RCT-extractor exports carry the scale in a column ("measure"/"type": HR, MD) and the interval level in another ("ci_level": 90); the heading of the
+  // estimate column ("estimate", "effect") says nothing. Found by the 1 Jan 2027 sweep: an HR export was read as a difference and every 90% interval as a 95% one.
+  function sideCols(table, m) {
+    var used = Object.keys(m).map(function (k) { return m[k]; }), out = { measure: -1, level: -1 };
+    table.headers.forEach(function (h, j) { var n = norm(h); if (used.indexOf(j) >= 0) return;
+      if (out.measure < 0 && /^(measure|type|effecttype|effectmeasure|outcomemeasure)$/.test(n)) out.measure = j;
+      if (out.level < 0 && /^(cilevel|ciconfidence|confidencelevel|levelci)$/.test(n)) out.level = j; });
+    return out;
+  }
+  // The measure a cell names, or "" for any other text: a column headed "type" can hold "surgical" and "medical".
+  var MEASURE_NAMES = { oddsratio: "or", or: "or", riskratio: "rr", relativerisk: "rr", rr: "rr", hazardratio: "hr", hr: "hr", rateratio: "irr", irr: "irr", ratio: "ratio", riskdifference: "rd", rd: "rd", ard: "rd", meandifference: "md", md: "md", standardizedmeandifference: "smd", standardisedmeandifference: "smd", smd: "smd" };
+  function measureInCell(x) { var n = norm(x === undefined || x === null ? "" : x); return Object.prototype.hasOwnProperty.call(MEASURE_NAMES, n) ? MEASURE_NAMES[n] : ""; }
   function num(x) { if (x === undefined || x === null) return NaN; var s = String(x).trim(); if (s === "" || /^(na|n\/a|nan|\.|-)$/i.test(s)) return NaN; return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN; }
 
   // ---------- column roles ----------
@@ -623,7 +635,7 @@
     // and takes the weight of the combined estimate. Found by the 31 Dec 2026 sweep (an Excel summary line under the data). A warning, not a refusal:
     // it names the row and says what to do; the analysis is unchanged.
     if (m.label !== undefined && type !== "network" && type !== "dose-response") {
-      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
+      var SUMMARY = /^(grand\s+total|sub-?total|total|overall|pooled|summary|combined|all\s+studies(\s+(combined|together|pooled))?|total\s+(general|geral|global)|gesamt(ergebnis|summe)?|summe|somme|suma|totale|totaal|totalt|all\s+trials(\s+(combined|together|pooled))?|random[- ]effects?|fixed[- ]effects?|common[- ]effect|meta-?analysis|weighted\s+(mean|average))(\s*[:(\-].*|\s+(effect|estimate|result|ma|model|rr|or|hr|smd|md))?\s*$/i;
       var sumRows = [];
       rows.forEach(function (r, i) { var l = String(r[m.label] == null ? "" : r[m.label]).trim(); if (l && l.length <= 40 && SUMMARY.test(l)) sumRows.push(i + 1); });
       if (sumRows.length) add("warn", "SUMMARY_ROW", "Row" + (sumRows.length > 1 ? "s " : " ") + sumRows.join(", ") + " (\"" + String(rows[sumRows[0] - 1][m.label]).trim() + "\") looks like a total or pooled result, not a study. It is analysed as a study, so every study would be counted twice. Delete the row if it is a summary line.", sumRows);
@@ -675,8 +687,9 @@
     function g(r, role) { return num(r[m[role]]); }
     if (type === "binary" || type === "proportion" || type === "dta") {
       var evTot = type === "binary" ? [["ev1", "n1"], ["ev0", "n0"]] : type === "proportion" ? [["events", "total"]] : [];
-      var impossible = [], neg = [], frac = [], zeros = 0;
+      var impossible = [], neg = [], frac = [], zeros = 0, rowsChecked = 0, rowsNoInfo = 0;
       each(function (r, i) {
+        if (type === "binary") { var e1 = g(r, "ev1"), t1 = g(r, "n1"), e0 = g(r, "ev0"), t0 = g(r, "n0"); if (!isNaN(e1 + t1 + e0 + t0)) { rowsChecked++; if ((e1 === 0 && e0 === 0) || (e1 === t1 && e0 === t0)) rowsNoInfo++; } }
         evTot.forEach(function (p) {
           var e = g(r, p[0]), n = g(r, p[1]);
           if (isNaN(e) || isNaN(n)) return;
@@ -689,7 +702,8 @@
       if (impossible.length) add("error", "EVENTS_GT_TOTAL", "More events than participants in row" + (impossible.length > 1 ? "s " : " ") + Array.from(new Set(impossible)).join(", ") + ".", impossible);
       if (neg.length) add("error", "NEGATIVE_COUNT", "A negative count or a total of zero in row" + (neg.length > 1 ? "s " : " ") + Array.from(new Set(neg)).join(", ") + ".", neg);
       if (frac.length) add("warn", "FRACTIONAL_COUNT", "Counts with decimals in row" + (frac.length > 1 ? "s " : " ") + Array.from(new Set(frac)).join(", ") + ": counts of people should be whole numbers; they were used as entered.", frac);
-      if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
+      if (zeros && type === "binary" && rowsChecked > 0 && rowsNoInfo === rowsChecked) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events), and every study has none in both arms, so a 0.5 continuity correction cannot give a pooled relative effect. Use the rare-events page for the risk difference or an exact method.");
+      else if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
     }
     if (type === "continuous") {
       var zeroSd = [], badsd = [], badn = [];
@@ -730,6 +744,12 @@
         if (zs.length >= 5) { var zm = median(zs); if (zm > 6) add("info", "SE_MAY_BE_VARIANCE", "The typical effect is " + zm.toFixed(1) + " times its standard error (median over " + zs.length + " studies). That is common for single-group results (a prevalence, a rate, a mean, a reliability) but unusual when two groups are compared. If column '" + table.headers[m.se] + "' holds variances, not standard errors (SE = square root of the variance), the weights and the summary are wrong. Nothing was changed."); }
       }
     }
+    if (type === "effect-se" || type === "effect-ci") {
+      var sc = sideCols(table, m), kinds = Object.create(null);
+      if (sc.measure >= 0) each(function (r) { var v = measureInCell(r[sc.measure]); if (v) kinds[v] = 1; });
+      var kl = Object.keys(kinds);
+      if (kl.length > 1) add("error", "MIXED_MEASURES", "The column \u2018" + table.headers[sc.measure] + "\u2019 holds more than one measure (" + kl.join(", ").toUpperCase() + "). Their estimates are not on one scale and cannot be pooled together. Keep the rows of one measure.");
+    }
     if (type === "effect-ci") {
       var badci = [];
       each(function (r, i) { var e = g(r, "est"), l = g(r, "lo"), h = g(r, "hi"); if (!(l <= e && e <= h) || l === h) badci.push(i + 1); });
@@ -759,6 +779,9 @@
   function toEffects(table, det, opts) {
     opts = opts || {}; var m = det.mapping, type = det.type, studies = [], dropped = [], measure, scale = "identity", wide = badWidth(table);
     function g(r, role) { return num(r[m[role]]); }
+    var side = sideCols(table, m), RATIO_VALUE = /^(or|rr|hr|irr|ratio)$/;
+    // The interval level a row declares (ci_level 90); 95 when the column is absent or empty. A level outside 50-100 is not read.
+    function zLevel(r) { var lv = side.level >= 0 ? Number(String(r[side.level] || "").replace(/%$/, "")) : NaN; if (!isFinite(lv) || lv === 95) return Z975; var C = core(); return lv > 50 && lv < 100 && C && C._qnorm ? C._qnorm(0.5 + lv / 200) : Z975; }
     table.rows.forEach(function (r, i) {
       if (wide[i + 1]) { dropped.push({ label: m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), row: i + 1, reason: "Wrong number of fields." }); return; }
       var label = m.label !== undefined && r[m.label] ? r[m.label] : "Study " + (i + 1), yi, vi, ok = true, extra = {}, reason;
@@ -788,6 +811,9 @@
         var est = g(r, "est"), hdr = norm(det.effectIs || table.headers[m.est]);
         var ratio = RATIO_NAME.test(hdr);
         var isLog = /^(log|ln)/.test(hdr);
+        // The measure column decides only where the heading and the user leave the scale open: a heading such as logHR, yi (metafor: already a log) or a
+        // scale the user chose wins, or a log ratio would be logged twice.
+        if (!ratio && !isLog && !det.effectIs && !/^(yi|te|smd|md|rd|b|beta|coef|coefficient|difference|meandifference|riskdifference)$/.test(hdr) && side.measure >= 0 && RATIO_VALUE.test(measureInCell(r[side.measure]))) ratio = true;
         measure = opts.measure || (ratio ? (/^(or|oddsratio)$/.test(hdr) ? "OR" : /^(rr|riskratio)$/.test(hdr) ? "RR" : /^(hr|hazardratio)$/.test(hdr) ? "HR" : "ratio") : isLog ? (det.effectIs && { logor: "OR", logrr: "RR", loghr: "HR" }[hdr]) || "ratio" : "effect"); scale = (ratio || isLog) ? "log" : "identity";
         if(det.derivedMeasure) measure=det.derivedMeasure;
         if (type === "effect-se") {
@@ -798,8 +824,8 @@
         } else {
           var lo = g(r, "lo"), hi = g(r, "hi");
           if (!isFinite(est) || !isFinite(lo) || !isFinite(hi) || hi <= lo || !(lo <= est && est <= hi)) ok = false;
-          else if (ratio) { if (lo <= 0) ok = false; else { yi = Math.log(est); var sx = (Math.log(hi) - Math.log(lo)) / (2 * Z975); vi = sx * sx; } }
-          else { yi = est; var sy = (hi - lo) / (2 * Z975); vi = sy * sy; }
+          else if (ratio) { if (lo <= 0) ok = false; else { yi = Math.log(est); var sx = (Math.log(hi) - Math.log(lo)) / (2 * zLevel(r)); vi = sx * sx; } }
+          else { yi = est; var sy = (hi - lo) / (2 * zLevel(r)); vi = sy * sy; }
         }
       } else ok = false;
       if (ok && isFinite(yi) && vi > 0 && isFinite(vi)) studies.push(extra.pn === undefined ? { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null } : { label: label, yi: yi, vi: vi, row: i + 1, zero: !!extra.zero, doubleZero: !!extra.doubleZero, group: null, px: extra.px, pn: extra.pn }); // px, pn: events and total of a proportion, for the as-published panel

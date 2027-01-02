@@ -93,6 +93,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -288,6 +289,7 @@
         <thead><tr><th scope="col">k.suspect</th><th scope="col">maxbias</th><th scope="col">Estimate</th><th scope="col">CI</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
         <tbody id="orb-common"></tbody>
       </table>
+      <div id="orb-common-note" class="note" role="note" hidden></div>
       <h3>Random effects model</h3>
       <table>
         <thead><tr><th scope="col">k.suspect</th><th scope="col">maxbias</th><th scope="col">Estimate</th><th scope="col">CI</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
@@ -1331,7 +1333,9 @@
 
     function restore(snap) {
       if (!snap) return;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src    !== undefined) document.getElementById('src').value      = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       runDeferred();
     }
 

@@ -1537,7 +1537,9 @@
       var payload = res.signed ? res.receipt : res.bundle;
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = (state.title ? state.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "review") + ".reviewbundle.json";
+      var slug = (state.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "review";
+      var now = new Date(), date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+      a.download = slug + "-" + date + ".reviewbundle.json";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       showVerify(res.signed
@@ -1552,6 +1554,14 @@
         var obj; try { obj = JSON.parse(r.result); } catch (e) { showVerify({ ok: false, error: "not JSON: " + e.message }); return; }
         var v = await window.AlmReviewBundle.verify(obj, {});
         showVerify(v);
+        if (v.ok && v.chainValid && (!v.signed || v.signatureValid)) {
+          var bundle = obj.extra || obj;
+          var stages = bundle.stages.filter(function (s) { return s && STAGES.some(function (st) { return st.id === s.id; }) && s.output != null; });
+          if (stages.length && window.confirm("Restore " + stages.length + " stage outputs from this bundle? This replaces those stages and the project title; other stages are kept.")) {
+            if (typeof bundle.title === "string") { state.title = bundle.title; document.getElementById("proj-title").value = state.title; }
+            stages.forEach(function (s) { captureStage(s.id, new Blob([JSON.stringify(s.output)], { type: "application/json" })); });
+          }
+        }
       };
       r.readAsText(f);
       this.value = "";

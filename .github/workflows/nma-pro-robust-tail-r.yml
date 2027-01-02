@@ -1,0 +1,58 @@
+name: NMA Pro robust t-RE NMA against an independent Student-t IRLS in R
+
+on:
+  pull_request:
+    paths:
+      - 'nma-pro-v2/nma-pro-v8.0.html'
+      - 'nma-pro-v2/tests/robust_tail/**'
+      - '.github/workflows/nma-pro-robust-tail-r.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  robust-tail-r:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install jsonlite
+        run: Rscript -e 'install.packages("jsonlite")'
+      - name: Synthetic networks are reproducible
+        working-directory: nma-pro-v2/tests/robust_tail
+        run: |
+          python3 make_networks.py
+          git diff --exit-code networks.json
+      - name: Page vs independent JavaScript IRLS (1e-6)
+        working-directory: nma-pro-v2/tests/robust_tail
+        run: node --test robust_tail_irls.test.cjs
+      - name: Page robust fit on the networks
+        working-directory: nma-pro-v2/tests/robust_tail
+        run: node page_robust.cjs > "$RUNNER_TEMP/page.json"
+      - name: Independent Student-t IRLS in R
+        working-directory: nma-pro-v2/tests/robust_tail
+        run: Rscript irls_reference.R networks.json "$RUNNER_TEMP/r.json"
+      - name: Compare page and R at 1e-6 absolute (every row printed)
+        working-directory: nma-pro-v2/tests/robust_tail
+        run: python3 compare.py "$RUNNER_TEMP/page.json" "$RUNNER_TEMP/r.json" | tee "$RUNNER_TEMP/compare.txt"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robust-tail-r-comparison
+          path: |
+            ${{ runner.temp }}/page.json
+            ${{ runner.temp }}/r.json
+            ${{ runner.temp }}/compare.txt

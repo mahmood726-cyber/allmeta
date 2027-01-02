@@ -73,6 +73,7 @@
   <script src="../shared/methods-panel.js"></script>
   <script src="../shared/methods-panel-state.js"></script>
   <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -258,7 +259,7 @@
         var r = rows[i], lo = r.est - Z975 * r.se, hi = r.est + Z975 * r.se;
         var disp = scale === 'log' ? {est:Math.exp(r.est),lo:Math.exp(lo),hi:Math.exp(hi)}
                                    : {est:r.est,lo:lo,hi:hi};
-        var pShow = i === 2 ? fmt(p, 3) : '';
+        var pShow = i === 2 ? (p === 0 ? '&lt;1e-300' : fmt(p, 3)) : '';
         parts.push('<tr><td><code>' + escapeHTML(r.name) + '</code></td><td>' + fmt(disp.est) +
           '</td><td>' + fmt(r.se) + '</td><td>[' + fmt(disp.lo) + ', ' + fmt(disp.hi) +
           ']</td><td>' + pShow + '</td></tr>');

@@ -1,0 +1,10 @@
+Warning messages:
+1: package 'metafor' was built under R version 4.6.1 
+2: package 'bayesmeta' was built under R version 4.6.2 
+delta 0.01 eps 1e-04 : tau mean 0.9630899529  mu median -0.5352107459 mean -0.5369781707 sd 0.3442585375  eq-tailed -1.229924199 0.1468055442  predictive(theta) sd 1.057379062 
+delta 0.001 eps 1e-06 : tau mean 0.9630899529  mu median -0.5352721682 mean -0.5370050317 sd 0.3438487612  eq-tailed -1.228742025 0.1457402976  predictive(theta) sd 1.056046743 
+delta 1e-04 eps 1e-08 : tau mean 0.9630899529  mu median -0.5352780595 mean -0.5370074569 sd 0.3438007946  eq-tailed -1.228614506 0.1456248759  predictive(theta) sd 1.055890778 
+independent integrate: mu median -0.5352786939 mean -0.5370077107 sd 0.3437952776 eq-tailed -1.2286001416 0.1456118580
+MD HN(10): tau mean 21.28248802  mu median -14.66631544 mean -14.72806384 sd 7.495733527  eq-tailed -29.76952606 -0.0158709163 
+independent integrate MD: tau mean 21.22589966 mu mean -14.71347118 sd 7.493376236 median -14.64306597 eq -29.83847666 0.01273911
+stored base-R (bayes-full-reference.json): tau mean 21.28249 mu median -14.66633 mean -14.72806 SD 7.49562 eq -29.76924 -0.01608

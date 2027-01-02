@@ -45,6 +45,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/transitivity-v1.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -132,6 +133,13 @@
     }
     function trimCells(c, max) { c = c.slice(); while (c.length > max && c[c.length - 1] === "") c.pop(); return c; }
 
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parseTransit(text) {
       var lines = tableLines(text), problems = [];
       if (lines.length < 2) return { trials: [], modifiers: [], problems: problems };
@@ -150,6 +158,7 @@
         });
         trials.push({ trial: c[0], node: c[1], mods: mods });
       });
+      var sim = similarNames(trials.map(function (t) { return t.node; })); if (sim.length) problems.push("Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment.");
       modCols.forEach(function (mc, i) {
         var cells = lines.slice(1).map(function (ln) { return ln.c[i + 2] || ""; });
         if (cells.some(function (v) { return /%$/.test(v) && Number.isFinite(num(v)); }) && cells.some(function (v) {

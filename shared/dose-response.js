@@ -825,6 +825,8 @@
       if (["linear", "quadratic", "rcs", "fp"].indexOf(model) < 0) throw new DRError("unknown model " + model);
       if (["gl", "h", "indep"].indexOf(covariance) < 0) throw new DRError("unknown covariance " + covariance);
       if (proc === "2stage" ? ["reml", "ml", "mm", "fixed"].indexOf(method) < 0 : ["reml", "ml", "fixed"].indexOf(method) < 0) throw new DRError("method " + method + " is not available for the " + proc + " approach");
+      // A covariate asked for with the one-stage approach was dropped without a word; refuse instead.
+      if (opts.mod && proc !== "2stage") throw new DRError("meta-regression is available for the two-stage approach only; choose the two-stage approach or leave the covariate out");
       var S = [];
       studies.forEach(function (st) {
         var rows = st.rows, type = (rows[0] && rows[0].type) || opts.type || "cc";
@@ -898,6 +900,8 @@
         }
       });
       if (useMod && S.some(function (s) { return !isFinite(s.mod); })) throw new DRError("every study needs a numeric covariate value for meta-regression");
+      // One covariate value for all studies makes the meta-regression design singular (a raw Cholesky or least-squares error before).
+      if (useMod && S.every(function (s) { return +s.mod === +S[0].mod; })) throw new DRError("meta-regression needs a covariate that differs between studies (every study has covariate " + (+S[0].mod) + ")");
       out.k = S.length; out.nobs = S.reduce(function (a, s) { return a + s.nr.length; }, 0);
       out.studies = S.map(function (s) { return { id: s.id, type: s.type, refDose: s.refDose, nNonRef: s.nr.length, mod: s.mod }; });
       var res;
@@ -909,6 +913,9 @@
       else res = oneStage(S, q, method, maxiter, pmode);
       if (pmode && res.Psi) out.polish = pmode;
       for (var key in res) out[key] = res[key];
+      // Two studies and a covariate: as many coefficients as study estimates, so nothing is left to estimate Psi from.
+      // The numbers are left as dosresmeta gives them (REML stays at its starting value 0.001 I); the fit says so.
+      if (useMod && out.Psi && S.length * q - out.coef.length <= 0) out.warnings.push("This meta-regression has as many coefficients as study estimates (" + S.length + " studies, " + out.coef.length + " coefficients), so the between-study variance cannot be estimated: the value shown is not an estimate (with REML it is the optimiser's starting value 0.001, as in dosresmeta), and the standard errors and tests depend on it. Use the fixed-effect method or add studies.");
       if (out.converged === false) out.warnings.push(proc === "1stage"
         ? "The optimiser stopped at its iteration limit (" + maxiter + " likelihood evaluations, dosresmeta's default) before converging; dosresmeta reports the same warning."
         : "The optimiser stopped at its iteration limit before converging.");
@@ -969,7 +976,16 @@
     if (short.length) throw new DRError("A two-stage fit needs at least " + q + " non-reference dose levels in every study; too few in: " +
       short.map(function (s) { return s.id + " (" + s.nr.length + ")"; }).join(", ") + ". Use the one-stage approach, a simpler curve, or remove these studies.");
     var per = S.map(function (s) {
-      var g = glsfit([s.Xb], [s.y], [s.S]);
+      var g;
+      try { g = glsfit([s.Xb], [s.y], [s.S]); }
+      catch (e) {
+        // One study's own curve cannot be fitted: say which study and why (dosresmeta: "singular matrix 'a' in solve").
+        if (!(e instanceof DRError)) throw e;
+        if (/singular matrix/.test(e.message)) throw new DRError("study " + s.id + ": its doses cannot separate the " + q + " dose term" + (q > 1 ? "s" : "") +
+          " of this curve (doses equal to its reference dose " + s.refDose + ", or too few different doses). A two-stage fit needs every study's own curve." +
+          " Use the one-stage approach, a simpler curve, or remove this study.");
+        throw new DRError("study " + s.id + ": " + e.message);
+      }
       return { id: s.id, beta: g.coef, cov: vcovFromR(g.R) };
     });
     var pm = useMod ? 2 : 1, I = meye(q);
@@ -1020,6 +1036,14 @@
       }
     }
     Q.p = Q.Q.map(function (v, i) { return pchisqUpper(v, Q.df[i]); });
+    // Q.df and Q.p are dosresmeta 2.2.0's and are kept as they are. Its per-coefficient tests take
+    // df = studies - dose terms (audit register I023) and report p = 0 at 0 df (I024). mixmeta::qtest on
+    // the same study coefficients takes df = studies - predictors (1, or 2 with a covariate). For
+    // homogeneous studies E[Q_j] = k - sum_i w_ij Var(fitted_ij), which lies in [k - predictors, k), so
+    // the mixmeta df is the nearer one (exact when dose terms are uncorrelated within studies).
+    // No p-value is given without degrees of freedom.
+    Q.dfPredictors = Q.Q.map(function (_, i) { return i === 0 ? dfAll : S.length - pm; });
+    Q.pPredictors = Q.Q.map(function (v, i) { return Q.dfPredictors[i] > 0 ? pchisqUpper(v, Q.dfPredictors[i]) : null; });
     var I2 = Qall > 0 ? Math.max(0, (Qall - dfAll) / Qall) * 100 : 0;
     var npar = q * pm + (Psi ? q * (q + 1) / 2 : 0);
     return { coef: coef, vcov: vcov, Psi: Psi, logLik: logLik, aic: logLik == null ? null : -2 * logLik + 2 * npar, converged: converged, niter: niter,

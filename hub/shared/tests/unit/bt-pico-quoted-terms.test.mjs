@@ -17,6 +17,7 @@ test('quoted phrases keep one pair of quotes', async () => {
   await page.fill('#P', '"heart failure", HFrEF');
   await page.fill('#I', '\u201CSGLT2 inhibitor\u201D or \u201Cdapagliflozin\u201D');
   await page.fill('#C', 'standard care');
+  await page.check('#optional-co');
   assert.equal(await page.locator('#bool').innerText(),
     '("heart failure" OR HFrEF)\nAND\n("SGLT2 inhibitor" OR "dapagliflozin")\nAND\n("standard care")');
   await page.close();

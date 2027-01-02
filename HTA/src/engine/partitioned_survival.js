@@ -83,8 +83,9 @@ class PartitionedSurvivalEngine {
         const uProgressed = parameters.u_progressed ?? 0.7;
 
         // Treatment effect waning
-        const waningStart = parameters.waning_start_year || Infinity;
-        const waningDuration = parameters.waning_duration || 5;
+        // ?? (not ||): a start of 0 and a duration of 0 are settings, not missing entries
+        const waningStart = parameters.waning_start_year ?? Infinity;
+        const waningDuration = parameters.waning_duration ?? 5;
 
         // OS with the waning hazard ratio applied to the hazard. Also used for the median, RMST and landmark
         // survival in extrapolation_info, so they describe the same curve as the trace.

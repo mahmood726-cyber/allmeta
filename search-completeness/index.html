@@ -49,6 +49,7 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/search-completeness-v1.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -174,7 +175,11 @@
     function run() {
       window.__lastSC = null;
       var cl = parseCohort($("f-cohort").value);
-      var hits = parseIds($("f-hits").value, /\d{5,9}/g);
+      // A registry id typed into the PMID box ("NCT12345678") holds 8 digits that look like a PMID and would count as a publication found.
+      var hitsText = String($("f-hits").value || ""), regInHits = hitsText.match(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|IRCT|KCT|PACTR|TCTR|RBR|SLCTR|LBCTR|PMC)(?:-[A-Z]{2,5})?[\s:#\/-]*\d[\d\/-]*(?:[A-Z]\d+)?/gi) || [];
+      hitsText = hitsText.replace(/\b(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|IRCT|KCT|PACTR|TCTR|RBR|SLCTR|LBCTR|PMC)(?:-[A-Z]{2,5})?[\s:#\/-]*\d[\d\/-]*(?:[A-Z]\d+)?/gi, " ");
+      var hits = parseIds(hitsText, /\d{5,9}/g);
+      if (regInHits.length) cl.notes.push(regInHits.length + " registry or PMC id" + (regInHits.length > 1 ? "s were" : " was") + " found in the PMID box (" + regInHits.slice(0, 3).map(function (x) { return x.trim(); }).join(", ") + (regInHits.length > 3 ? ", ..." : "") + ") and left out: its digits are not PMIDs.");
       var ghosts = parseIds($("f-ghosts").value, /NCT\d{8}/gi).map(normId);
       var host = $("result");
       if (!cl.cohort.length) { host.innerHTML = '<p class="hint">Add at least one registry trial (NCT id).</p>' + notesHtml(cl.notes); $("per-trial").innerHTML = ""; return; }

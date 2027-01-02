@@ -25,6 +25,8 @@
     if (!global.AlmMaCore || rows.length < 1) return null;
     return global.AlmMaCore.pool(rows.map(function (r) { return r.est; }), rows.map(function (r) { return r.se * r.se; }), { method: "PM", pi: true });
   }
+  // A shift that rounds to zero is "0.00", not "-0.00".
+  function signed(x, dp) { var s = x.toFixed(dp); if (Number(s) === 0) return (0).toFixed(dp); return (x > 0 ? "+" : "") + s; }
   // piLo/piHi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5); null for k < 2.
   function summ(p, k) { return p ? { mu: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: k,
     piLo: p.piLo != null ? p.piLo : null, piHi: p.piHi != null ? p.piHi : null } : null; }
@@ -44,8 +46,9 @@
       if (label && labels.has(label)) warnings.push('Ghost label "' + label + '" also appears in the published studies. Check whether this is the same study; it is counted in both sets.');
     });
     if (published.length < 2) return { ok: false, error: "need ≥2 published studies" };
-    var pub = pool(published);
-    var complete = pool(published.concat(ghosts));
+    var pub, complete;
+    try { pub = pool(published); complete = pool(published.concat(ghosts)); }
+    catch (e) { return { ok: false, error: "The studies could not be pooled (" + (e && e.message ? e.message : e) + "); check for extremely large effects or SEs." }; }
     if (!pub) return { ok: false, error: "AlmMaCore (pooling engine) not loaded" };
 
     var hasGhostData = ghosts.length > 0;
@@ -71,13 +74,13 @@
         : "No observed ghosts; " + (eg ? "Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")" : NO_EGGER) + ". Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
     } else if (meaningfulShift) {
       classification = "measured-bias";
-      verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(dp) + " to " + complete.mu.toFixed(dp) + " (" + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
+      verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(dp) + " to " + complete.mu.toFixed(dp) + " (" + signed(measuredShift, dp) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
     } else if (eggerAsym) {
       classification = "spurious-asymmetry";
-      verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(dp) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
+      verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + signed(measuredShift, dp) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
     } else {
       classification = "no-bias";
-      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ")" + (eg ? " and Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")." : ". " + NO_EGGER + ".");
+      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + signed(measuredShift, dp) + ")" + (eg ? " and Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")." : ". " + NO_EGGER + ".");
     }
 
     return {
@@ -85,7 +88,7 @@
       warnings: warnings,
       published: summ(pub, published.length),
       complete: summ(complete, published.length + ghosts.length),
-      decimals: dp,
+      decimals: dp, shiftText: signed(measuredShift, dp),
       measuredShift: measuredShift, meaningfulShift: meaningfulShift, hasGhostData: hasGhostData,
       egger: eg ? { intercept: eg.intercept, p: eg.p, k: eg.k } : null, eggerAsymmetry: eggerAsym,
       classification: classification, verdict: verdict

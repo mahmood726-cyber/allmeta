@@ -1,0 +1,15 @@
+--- Test 5: EVPI Calculation ---
+  E[NMB_A]: 240031.76
+  E[NMB_B]: 259923.71
+  EVPI: 7773.42
+  Best treatment: B
+Registered S3 method overwritten by 'BCEA':
+  method     from
+  plot.evppi voi 
+  BCEA 2.4.83; node v24.15.0
+  PASS  EVPI BCEA vs psa.js EVPICalculator      7773.417436  (relative difference 1.8e-15)
+  PASS  EVPI BCEA vs expectedLoss.js            7773.417436  (relative difference 1.4e-13)
+  PASS  EVPI this script's own formula vs BCEA  7773.417436  (relative difference 3.4e-15)
+  PASS  negative controls: a 0.1% difference and a single changed draw both stop the script
+  Status: EVPI VERIFIED AGAINST BCEA AND THE PAGE ENGINES
+

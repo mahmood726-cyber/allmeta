@@ -33,7 +33,21 @@
 #           where m(tau), s2(tau) are the conjugate normal conditional mean
 #           and variance of mu given tau (closed form). bayesmeta's own grid
 #           value is printed as info.
-#   shrink  1e-4 relative; mode 1e-3 (optimize() default tolerance).
+#   shrink  mean, SD, median and 95% quantiles: 1e-4 relative.
+#   mode    modes of tau, mu and the predictive: 1e-3 (bayesmeta finds them with
+#           optimize() at its default ABSOLUTE tolerance of about 1.2e-4, so
+#           its modes drift for small-scale outcomes; 24 Dec 2026 audit of
+#           bayesmeta 3.5, finding 27).
+#   Shrinkage MODES are not compared: bayesmeta 3.5 searches each study's mode
+#           only between the 10% and 90% quantiles of the overall mean, so the
+#           value is wrong for a study outside that range (same audit, finding
+#           1; reproduced on pc2, R 4.6.0: y = 0,0,0,0,0,5 with SE 0.3 gives
+#           2.26 where the density peaks at 4.93; 16 of 29 in
+#           SidikJonkman2007). The number of bayesmeta shrinkage modes that
+#           differ from the fixture by more than 0.01 posterior SD is printed
+#           as information. The fixture's modes are checked against an
+#           independent R quadrature in
+#           hub/shared/tests/unit/bayesmeta-bench-a-bayesian-ma.test.mjs.
 #
 # Expected, not failures:
 #   * tau = 0 Bayes factor under a flat (improper) mu prior: bayesmeta returns
@@ -166,6 +180,11 @@ for (cs in fx$cases) {
     add("shrink", s$median, b$theta["median", i])
     add("shrink", s$lower, q(theta.p = 0.025, individual = i)); add("shrink", s$upper, q(theta.p = 0.975, individual = i))
   }
+  # shrinkage modes: information only (see header)
+  shm <- sapply(seq_along(r$shrink), function(i) (b$theta["mode", i] - val(r$shrink[[i]]$mode)) / val(r$shrink[[i]]$sd))
+  if (any(abs(shm) > 0.01, na.rm = TRUE))
+    info <- c(info, sprintf("shrinkage modes: %d of %d bayesmeta values differ from the fixture by > 0.01 posterior SD (max %.2f SD; not compared, see header)",
+                            sum(abs(shm) > 0.01, na.rm = TRUE), length(shm), max(abs(shm), na.rm = TRUE)))
   # Bayes factors (H0:H1) and marginal likelihood
   BF <- b$bayesfactor
   declined <- character(0)

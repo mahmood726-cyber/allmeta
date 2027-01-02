@@ -419,10 +419,44 @@
     _SEARCH_INDEX.set(project.path, h);
     return h;
   }
+  // Search text is compared in a plain form: no accents, Greek tau/chi spelled out, superscript 2 as 2, hyphens
+  // and underscores as spaces ("publication-bias" finds "publication bias", "tau2" finds the tau² pages).
+  function _plain(s) {
+    return String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\u03c4/g, "tau").replace(/\u03c7/g, "chi").replace(/\u03b9/g, "i").replace(/[-_\u2010-\u2015]+/g, " ");
+  }
+  // Words people use for a method that the pages spell another way. Each row is one set of equivalent terms: a query
+  // word that is in the set matches a page that has any of them. Single words only, in plain form.
+  const _SYNONYMS = [
+    ["tau", "tau2", "tausquared", "heterogeneity", "i2", "isquared"],
+    ["prevalence", "proportion", "proportions", "incidence"],
+    ["credible", "bayesian", "posterior", "prior"],
+    ["radial", "galbraith"],
+    ["labbe", "l'abbe"],
+    ["beginner", "newcomer", "tutorial", "help", "spreadsheet"],
+    ["trimfill", "trim"],
+    ["bibtex", "citation", "citations", "reference", "references"],
+    ["drawer", "bias"],
+    ["sucra", "ranking", "rankings"],
+  ];
+  const _SYN_OF = new Map();
+  _SYNONYMS.forEach((row) => row.forEach((t) => { if (!_SYN_OF.has(t)) _SYN_OF.set(t, []); _SYN_OF.get(t).push(row); }));
+  const _PLAIN_INDEX = new Map();
+  function _plainHaystack(project) {
+    if (!_PLAIN_INDEX.has(project.path)) _PLAIN_INDEX.set(project.path, _plain(_haystackFor(project)));
+    return _PLAIN_INDEX.get(project.path);
+  }
   function matchesSearch(project, query) {
     if (!query) return true;
-    const haystack = _haystackFor(project);
-    return query.split(/\s+/).every((token) => haystack.includes(token));
+    const haystack = _plainHaystack(project);
+    const words = _plain(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    return words.every((token) => {
+      if (haystack.includes(token)) return true;
+      // Only a word with no match of its own is widened, so a word that already finds pages is never diluted.
+      const rows = _SYN_OF.get(token.replace(/\s+/g, ""));
+      return !!rows && rows.some((row) => row.some((t) => haystack.includes(t)));
+    });
   }
 
   function makeTag(text) {
@@ -700,7 +734,12 @@
     if (!visible.length) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "No tools match the current search and filter. Try clearing one of them, or browse a workflow.";
+      empty.appendChild(document.createTextNode("No tools match the current search and filter. Try clearing one of them, or try the "));
+      [["./finder/", "Method finder"], ["./workflow/", "workflow picker"], ["./courses/", "courses"]].forEach((l, i) => {
+        if (i) empty.appendChild(document.createTextNode(i === 2 ? ", or the " : ", the "));
+        const a = document.createElement("a"); a.href = l[0]; a.textContent = l[1]; empty.appendChild(a);
+      });
+      empty.appendChild(document.createTextNode("."));
       grid.appendChild(empty);
     } else {
       const frag = document.createDocumentFragment();

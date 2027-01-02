@@ -56,6 +56,7 @@
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -205,6 +206,8 @@
           const g = commaSplit();
           if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
         }
+        if (what === "At-risk table" && f.some(x => x.includes("%")))
+          throw new Error(what + " line " + (i + 1) + ": percent is not allowed; supply time and an at-risk count.");
         const v = asNum(f);
         // Only the first line may be a heading. A later line with no number ("NA, NA", "-, -", ".") is a missing point and is named, not skipped.
         const MISSING_TOKENS = /^(na|n\/a|nan|null|none|missing|nd|\.+|-+|\?+)$/i;
@@ -231,6 +234,9 @@
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
       const raw = parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
+      // A click just left of the axis is normal in a digitised curve (IPDfromKM's own example starts at -0.512 of 60); only a clearly negative time is refused.
+      const last = Math.max(...raw.map(p => p.t)), neg = raw.find(p => p.t < 0 && !(-p.t <= 0.05 * last));
+      if (neg) throw new Error("the curve has a negative time (" + neg.t + "). Follow-up time starts at 0; a negative time is dropped by the reconstruction, so the counts would be wrong. Remove it or shift the time axis");
       if (columnsSwapped(raw)) throw new Error("the curve looks like \"survival, time\": the first column runs from 1 downwards while the second starts at 0 and rises. Write each line as \"time, survival\"");
       return raw;
     }
@@ -586,6 +592,21 @@
           lastIn.t + " (IPDfromKM's clean-up drops the flat end of the curve). Reconstructed times end at " + lastKept.time + ", so a horizon beyond it " +
           "(for example for RMST) is not supported by the reconstruction; the numbers are as IPDfromKM gives them.");
       }
+      // K4: the number censored after the last at-risk time is guessed before the curve is read there. When that guess
+      // uses up everyone still at risk, nobody is left for the final fall of the curve, so its events are missing and the
+      // reconstructed curve ends above the one entered; stated when the gap is above 0.05 (round four: 3 of 200 simulated arms, ending 0.12 to 0.18 too high)
+      {
+        const lastKept = prep.dat[prep.dat.length - 1], prevKept = prep.dat.length > 1 ? prep.dat[prep.dat.length - 2] : null;
+        const atEnd = o.ipd.filter(r => r.time >= lastKept.time).length;
+        if (prevKept && lastKept.surv < prevKept.surv - 1e-12 && atEnd === 0) {
+          const times = [...new Set(o.ipd.filter(r => r.event === 1).map(r => r.time))].sort((x, y) => x - y);
+          let sEnd = 1; for (const t of times) { const Y = o.ipd.filter(r => r.time >= t).length, d = o.ipd.filter(r => r.event === 1 && r.time === t).length; sEnd *= 1 - d / Y; }
+          if (sEnd > lastKept.surv + 0.05) out.push("Your curve ends at time " + lastKept.time + " with survival " + fmt(lastKept.surv, 3) +
+            ", but the reconstructed curve ends at survival " + fmt(sEnd, 3) + ": the number censored after the last at-risk time is guessed first, " +
+            "and here that guess uses up everyone still at risk before the final fall, so the events of that fall are missing " +
+            "(the numbers are as IPDfromKM gives them). Add an at-risk time nearer the end of the curve, or give the total of events.");
+        }
+      }
       // K2: censoring after the last at-risk time = (mean censored per earlier interval) x (time left) / (width of the
       // LAST table interval only), so with unevenly spaced at-risk times the result depends on that one width
       const rm = prep.riskmat;
@@ -755,6 +776,7 @@
     });
     run();
   </script>
+<script src="../shared/stale-note.js" data-run="btn-run" data-inputs="curve-source curve anchors risk surv-scale km-method tot-events km-calibrate" data-results="km-plot"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-verify.js"></script>
 <script src="rmst-diff.js"></script>

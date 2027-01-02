@@ -29,3 +29,18 @@ test('non-significant input has no FI',()=>{
  const ctx=load(), c=byId('null OR'), r=ctx.FragilityExact.exactFI(c.studies,c.options||{});
  assert.equal(r.greedyFI,null); assert.equal(r.exactFI,null);
 });
+test('a single change away from the null that removes significance is found (two studies, RR: minimum 1, not 2)',()=>{
+ const ctx=load(), studies=[{e1:8,n1:71,e0:8,n0:31},{e1:2,n1:21,e0:19,n0:40}];
+ for(const measure of ['RR']){
+  const r=ctx.FragilityExact.exactFI(studies,{measure,method:'DL'});
+  assert.equal(r.greedyFI,2); assert.equal(r.exactFI,1); assert.equal(r.towardNullFI,2); assert.ok(r.anyDirection.smaller);
+  const rows=studies.map(s=>({...s})); for(const m of r.modifications){rows[m.study-1][m.arm==='control'?'e0':'e1']+=m.dir*m.n;}
+  const o=r.options,p=ctx.FragilityParity.pool(rows,o),nv=Math.log(o.nullValue); assert.ok(p.lo<=nv&&nv<=p.hi);
+ }
+ const r2=ctx.FragilityExact.exactFI([{e1:8,n1:64,e0:7,n0:24},{e1:2,n1:19,e0:23,n0:45}],{measure:'OR',method:'DL'});
+ assert.equal(r2.exactFI,1);
+});
+test('when the either-direction search cannot finish, the result says so and keeps the toward-null minimum',()=>{
+ const ctx=load(), c=byId('heterogeneous RD'), r=ctx.FragilityExact.exactFI(c.studies,c.options||{},{maxEvals:45000});
+ assert.equal(r.exactFI,8); assert.equal(r.anyDirection.complete,false); assert.ok(r.anyDirection.searchedUpTo<7);
+});
