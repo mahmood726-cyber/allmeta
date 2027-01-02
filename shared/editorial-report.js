@@ -88,7 +88,7 @@
   function clientMain() {
     "use strict";
     var D = JSON.parse(document.getElementById("ahm-data").textContent), R = JSON.parse(document.getElementById("ahm-raw").textContent);
-    var NS = "http://www.w3.org/2000/svg", st = { model: 0, order: "entered", sel: -1, tab: "forest", pi: true, filter: "" };
+    var NS = "http://www.w3.org/2000/svg", st = { thick: false, model: 0, order: "entered", sel: -1, tab: "forest", pi: true, filter: "" };
     function $(i) { return document.getElementById(i); }
     function mk(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -137,7 +137,7 @@
       ix.forEach(function (i, rr) {
         var s = D.studies[i], y = top + rr * rh + rh / 2, g = mk("g", { class: cls(i), tabindex: 0, role: "button", "aria-label": s.label + ": " + s.estS + ", 95% CI " + s.ciS + ", weight " + m.wS[i] + "%. Press Enter to leave this study out." });
         g.appendChild(mk("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: "transparent" })); g.appendChild(mk("text", { x: 4, y: y + 4, "font-size": 12 }, s.label.length > 30 ? s.label.slice(0, 29) + "\u2026" : s.label));
-        g.appendChild(mk("line", { class: "ci", x1: X(s.tlo), x2: X(s.thi), y1: y, y2: y })); var sd = Math.min(16, 4 + 9 * Math.sqrt(m.w[i] / 100 * k) / 2); g.appendChild(mk("rect", { class: "sq", x: X(s.t) - sd / 2, y: y - sd / 2, width: sd, height: sd }));
+        g.appendChild(mk("line", { class: "ci", x1: X(s.tlo), x2: X(s.thi), y1: y, y2: y, "stroke-width": st.thick ? 1 + 5 * m.w[i] / 100 * k / 2 > 7 ? 7 : 1 + 5 * m.w[i] / 100 * k / 2 : 1 })); var sd = Math.min(16, 4 + 9 * Math.sqrt(m.w[i] / 100 * k) / 2); g.appendChild(mk("rect", { class: "sq", x: X(s.t) - sd / 2, y: y - sd / 2, width: sd, height: sd }));
         g.appendChild(mk("text", { x: L + PW + 10, y: y + 4, "font-size": 12 }, s.estS + " (" + s.ciS + ")")); bind(g, i, sInfo(i)); svg.appendChild(g);
       });
       var yp = top + k * rh + rh / 2 + 8, moved = st.sel >= 0 && c !== p;
@@ -150,14 +150,20 @@
     }
     function funnel(host) {
       var W = 480, H = 330, L = 56, Rr = 20, T = 20, B = 50, m = M(), ses = D.studies.map(function (s) { return s.se; }), mx = Math.max.apply(null, ses) * 1.05 || 1, mu = t(m.pooled.est);
-      var r = range(D.studies.map(function (s) { return s.t; }).concat([mu - 1.96 * mx, mu + 1.96 * mx])), lo = r[0], hi = r[1];
+      var r = range(D.studies.map(function (s) { return s.t; }).concat([mu - 1.96 * mx, mu + 1.96 * mx]).concat(D.nullT !== null ? [D.nullT - 1.7 * mx, D.nullT + 1.7 * mx] : [])), lo = r[0], hi = r[1];
       function X(v) { return L + (v - lo) / (hi - lo) * (W - L - Rr); } function Y(se) { return T + se / mx * (H - T - B); }
       var svg = svgBox(W, H, "Funnel plot");
-      svg.appendChild(mk("polygon", { points: X(mu) + "," + Y(0) + " " + X(mu - 1.96 * mx) + "," + Y(mx) + " " + X(mu + 1.96 * mx) + "," + Y(mx), fill: "var(--tint)", stroke: "var(--mut)" })); svg.appendChild(mk("line", { x1: X(mu), x2: X(mu), y1: Y(0), y2: Y(mx), stroke: "var(--red)" }));
+      if (D.nullT !== null) {
+        var tri = function (z) { return "M" + X(D.nullT) + "," + Y(0) + "L" + X(D.nullT - z * mx) + "," + Y(mx) + "L" + X(D.nullT + z * mx) + "," + Y(mx) + "Z"; }, box = "M" + L + "," + Y(0) + "L" + (W - Rr) + "," + Y(0) + "L" + (W - Rr) + "," + Y(mx) + "L" + L + "," + Y(mx) + "Z";
+        var cp = mk("clipPath", { id: "ahm-clip" }); cp.appendChild(mk("rect", { x: L, y: Y(0), width: W - Rr - L, height: Y(mx) - Y(0) })); svg.appendChild(cp);
+        [[box, 2.576, ".30"], [tri(2.576), 1.96, ".20"], [tri(1.96), 1.645, ".10"]].forEach(function (q) { svg.appendChild(mk("path", { d: q[0] + tri(q[1]), "clip-path": "url(#ahm-clip)", "fill-rule": "evenodd", fill: "var(--mut)", "fill-opacity": q[2] })); });
+        svg.appendChild(mk("line", { x1: X(D.nullT), x2: X(D.nullT), y1: Y(0), y2: Y(mx), class: "nl" }));
+      }
+      svg.appendChild(mk("polygon", { points: X(mu) + "," + Y(0) + " " + X(mu - 1.96 * mx) + "," + Y(mx) + " " + X(mu + 1.96 * mx) + "," + Y(mx), fill: "none", stroke: "var(--mut)" })); svg.appendChild(mk("line", { x1: X(mu), x2: X(mu), y1: Y(0), y2: Y(mx), stroke: "var(--red)" }));
       D.studies.forEach(function (s, i) { var g = mk("g", { class: cls(i), tabindex: 0, role: "button", "aria-label": s.label + ": " + s.estS }); g.appendChild(mk("circle", { class: "sq", cx: X(s.t), cy: Y(s.se), r: 5 })); bind(g, i, sInfo(i) + "<br>SE " + s.se.toFixed(3)); svg.appendChild(g); });
       svg.appendChild(mk("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "currentColor" })); svg.appendChild(mk("text", { x: 10, y: T + 10, "font-size": 11 }, "SE 0")); svg.appendChild(mk("text", { x: 6, y: H - B, "font-size": 11 }, "SE " + mx.toFixed(2)));
       axisX(svg, X, lo, hi, H - B, "Effect" + (D.scale === "log" ? " (log scale, labelled as ratios)" : ""), W); host.appendChild(svg);
-      cap("Each dot is a study; the funnel is the pooled value with limits of 1.96 standard errors. With fewer than 10 studies a funnel plot cannot reliably show small-study effects: read it as a picture, not a test.");
+      cap("Each dot is a study; the outline is the pooled value with limits of 1.96 standard errors. The grey bands mark statistical significance against no effect (contour-enhanced funnel plot): a study in the white centre has p above 0.10 on its own, then bands for p below 0.10, 0.05 and 0.01, darker outward. With fewer than 10 studies a funnel plot cannot reliably show small-study effects: read it as a picture, not a test.");
     }
     function trace(host, rows, label, head, capText) { // rows: [{label, a:{est,lo,hi,estS,ciS}, idx}] drawn as estimate with CI, reference = all-studies pooled
       var k = rows.length, L = 200, PW = 340, RW = 150, rh = 22, top = 34, W = L + PW + RW, H = top + k * rh + 60, m = M(), vals = [t(m.pooled.lo), t(m.pooled.hi)];
@@ -247,6 +253,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.addEventListener("click", function () { st.tab = b.getAttribute("data-tab"); draw(); }); });
     $("ahm-model").addEventListener("change", function (e) { st.model = +e.target.value; draw(); });
     $("ahm-order").addEventListener("change", function (e) { st.order = e.target.value; draw(); });
+    $("ahm-thick").addEventListener("change", function (e) { st.thick = e.target.checked; draw(); });
     $("ahm-pi").addEventListener("change", function (e) { st.pi = e.target.checked; draw(); });
     $("ahm-filter").addEventListener("input", function (e) { st.filter = e.target.value; draw(); $("ahm-filter").focus(); });
     $("ahm-dl-svg").addEventListener("click", function () { var s = $("ahm-plot").querySelector("svg"); if (!s) return; s = s.cloneNode(true); s.setAttribute("xmlns", NS); s.setAttribute("style", "font-family:sans-serif;color:#111"); dl("figure-" + st.tab + ".svg", '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(s).replace(/var\(--ink\)/g, "#111").replace(/var\(--tint\)/g, "#f3f3f0").replace(/var\(--mut\)/g, "#666").replace(/var\(--red\)/g, "#b3261e"), "image/svg+xml"); });
@@ -288,7 +295,7 @@
     o.push('<div class="big" aria-live="polite"><span id="ahm-pool">' + esc(P.pooled.str) + '</span><small id="ahm-pool-sub">Pooled ' + esc(P.measure) + ', all ' + P.k + ' studies</small></div>');
     (c.interpretation || []).forEach(function (t) { o.push('<p>' + esc(t) + '</p>'); });
     var opts = P.models.map(function (m, i) { return '<option value="' + i + '">' + esc(m.label) + '</option>'; }).join("");
-    o.push('<h2>Explore the analysis</h2><div class="ctl sans"><label>Model <select id="ahm-model">' + opts + '</select></label><span id="ahm-order-wrap"><label>Order <select id="ahm-order"><option value="entered">As entered</option><option value="effect">By effect</option><option value="weight">By weight</option><option value="precision">By precision</option></select></label></span><span id="ahm-pi-wrap"><label><input type="checkbox" id="ahm-pi" checked> Prediction interval</label></span><span id="ahm-filter-wrap" hidden><label>Filter rows <input type="search" id="ahm-filter"></label></span></div>');
+    o.push('<h2>Explore the analysis</h2><div class="ctl sans"><label>Model <select id="ahm-model">' + opts + '</select></label><span id="ahm-order-wrap"><label>Order <select id="ahm-order"><option value="entered">As entered</option><option value="effect">By effect</option><option value="weight">By weight</option><option value="precision">By precision</option></select></label></span><span id="ahm-pi-wrap"><label><input type="checkbox" id="ahm-pi" checked> Prediction interval</label> <label><input type="checkbox" id="ahm-thick"> Emphasise precise studies</label></span><span id="ahm-filter-wrap" hidden><label>Filter rows <input type="search" id="ahm-filter"></label></span></div>');
     o.push('<div class="tools sans" role="group" aria-label="Plots"><button type="button" data-tab="forest" aria-pressed="true">Forest</button><button type="button" data-tab="funnel" aria-pressed="false">Funnel</button><button type="button" data-tab="loo" aria-pressed="false">Leave-one-out</button><button type="button" data-tab="cumul" aria-pressed="false">Cumulative</button><button type="button" data-tab="baujat" aria-pressed="false">Baujat</button><button type="button" data-tab="galbraith" aria-pressed="false">Galbraith</button><button type="button" data-tab="data" aria-pressed="false">Inspect the data</button></div>');
     o.push('<div class="stats sans" id="ahm-stats"></div>');
     o.push('<figure><div id="ahm-plot">' + (Rep && Rep.forestSvg ? Rep.forestSvg(fx, an) : '') + '</div><figcaption id="ahm-cap"></figcaption><div class="tools sans" id="ahm-figtools"><button type="button" id="ahm-dl-svg">Save figure (.svg)</button><button type="button" id="ahm-dl-png">Save figure (.png)</button></div></figure>');
