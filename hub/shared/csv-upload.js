@@ -279,8 +279,19 @@
 
     // Repeated raw headers reuse a descriptor; reject any repeated destination
     // before row assignment can silently overwrite an earlier cell.
-    var destinations = new Set();
+    var destinations = new Set(), seenNorm = Object.create(null);
     for (hi = 0; hi < rawHeaders.length; hi++) {
+      // "Std err" and " STD  ERR " are the same heading spelt twice: only the first is read and the second was dropped with no word. Said, not refused: the
+      // pages that own their duplicate-column message (mh-peto) refuse it themselves.
+      // "n" and "n (%)", "D+" and "D-" are different headings. The one named as unread is the one that fills no column of the page (an exact name wins over an
+      // earlier variant of it, so it is not always the second).
+      var nh = String(rawHeaders[hi]).toLowerCase().replace(/%/g, 'pct').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+      var prior = nh ? seenNorm[nh] : undefined;
+      if (prior !== undefined && prior !== rawHeaders[hi]) {
+        var priorRead = columns.indexOf(headerMap[prior]) >= 0, thisRead = columns.indexOf(headerMap[rawHeaders[hi]]) >= 0;
+        if (priorRead !== thisRead) warnings.push('Headings "' + prior + '" and "' + rawHeaders[hi] + '" are the same heading spelt differently. "' + (thisRead ? prior : rawHeaders[hi]) + '" is NOT read; check which one holds the numbers you mean.');
+        if (thisRead) seenNorm[nh] = rawHeaders[hi];
+      } else if (nh) seenNorm[nh] = rawHeaders[hi];
       var destination = headerMap[rawHeaders[hi]].name;
       if (destinations.has(destination)) {
         warnings.push('CSV rejected: duplicate or ambiguous header "' + rawHeaders[hi] +
