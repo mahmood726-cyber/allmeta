@@ -3330,16 +3330,6 @@
     "function": "embedded worker DL"
   },
   {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
-    "line": 19171,
-    "old": "sumW - wi.reduce((s, w) => s + w * w, 0) / sumW",
-    "total": "sumW",
-    "weights": "wi",
-    "id": "d7475ee899",
-    "anchor": ", 0) / sumW;\\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\\n          const C = ",
-    "function": "embedded worker DL"
-  },
-  {
     "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html",
     "line": 2933,
     "old": "sumW - wi.reduce((sum, w) => sum + w * w, 0) / sumW",
@@ -3347,16 +3337,6 @@
     "weights": "wi",
     "id": "c8e9cab92d",
     "anchor": "n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\\n            const C = ",
-    "function": "embedded worker DL"
-  },
-  {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html",
-    "line": 2952,
-    "old": "sumW - wi.reduce((s, w) => s + w * w, 0) / sumW",
-    "total": "sumW",
-    "weights": "wi",
-    "id": "3fb14e4b79",
-    "anchor": ", 0) / sumW;\\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\\n          const C = ",
     "function": "embedded worker DL"
   },
   {
@@ -3370,16 +3350,6 @@
     "function": "embedded worker DL"
   },
   {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-min.html",
-    "line": 2952,
-    "old": "sumW - wi.reduce((s, w) => s + w * w, 0) / sumW",
-    "total": "sumW",
-    "weights": "wi",
-    "id": "241ff11757",
-    "anchor": ", 0) / sumW;\\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\\n          const C = ",
-    "function": "embedded worker DL"
-  },
-  {
     "file": "Pairwiseai/app.js",
     "line": 15097,
     "old": "sumW - wi.reduce((sum, w) => sum + w * w, 0) / sumW",
@@ -3390,16 +3360,6 @@
     "function": "embedded worker DL"
   },
   {
-    "file": "Pairwiseai/app.js",
-    "line": 16529,
-    "old": "sumW - wi.reduce((s, w) => s + w * w, 0) / sumW",
-    "total": "sumW",
-    "weights": "wi",
-    "id": "c9599c3867",
-    "anchor": ", 0) / sumW;\\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\\n          const C = ",
-    "function": "embedded worker DL"
-  },
-  {
     "file": "Pairwiseai/app.min.js",
     "line": 758,
     "old": "sumW - wi.reduce((sum, w) => sum + w * w, 0) / sumW",
@@ -3407,16 +3367,6 @@
     "weights": "wi",
     "id": "66546adf65",
     "anchor": "n            const Q = wi.reduce((sum, w, i) => sum + w * Math.pow(yi_sub[i] - theta_fe, 2), 0);\\n            const C = ",
-    "function": "embedded worker DL"
-  },
-  {
-    "file": "Pairwiseai/app.min.js",
-    "line": 777,
-    "old": "sumW - wi.reduce((s, w) => s + w * w, 0) / sumW",
-    "total": "sumW",
-    "weights": "wi",
-    "id": "29ee940e9b",
-    "anchor": ", 0) / sumW;\\n          const Q = wi.reduce((s, w, i) => s + w * Math.pow(yi[i] - thetaFE, 2), 0);\\n          const C = ",
     "function": "embedded worker DL"
   },
   {

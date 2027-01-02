@@ -90,26 +90,20 @@ test('BF10 equals the inclusion Bayes factor of metaBMA on the demo data sets', 
   ];
   for (const [name, y, v, want] of sets) assert.ok(Math.abs(robma(y, v).bf10 / want - 1) < 1e-5, `${name}: ${robma(y, v).bf10}, expected ${want}`);
 });
+// End of the function whose source starts at `start` (braces balanced; the fits in these functions hold no braces in strings).
+const functionEnd = (src, start) => { let d = 0; for (let k = src.indexOf('{', src.indexOf(')', start)); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return k + 1; } return -1; };
 // The pages' own copies run when expert_upgrade_additions.js does not load.
 const COPIES = ['app.js', 'app.min.js', ...['bundle', 'dist', 'min'].map((v) => `TruthCert-PairwisePro-v1.0-${v}.html`)];
 for (const p of COPIES) test(`${p}: the fallback model averaging divides by the prior odds as well`, () => {
   const s = read('Pairwiseai/' + p);
   // (1) robustBayesianMA with the fits replaced by given BICs. Bayes factors 1, 2, 3, 4, 5 (mean 3) against 1 and 2 (mean 1.5).
-  const i = s.indexOf('function robustBayesianMA(e,'), j = s.indexOf('function fitREModel(', i);
+  const i = s.indexOf('function robustBayesianMA('), j = functionEnd(s, i);
   assert.ok(i > 0 && j > i);
   const fit = (b) => () => ({ theta: 0, se: 1, bic: -2 * Math.log(b) }), ctx = { updateRoBMAProgress() {}, nullLikelihood: () => 0,
     nullHetModelRoBMA: () => ({ name: 'Null, heterogeneous', ...fit(2)(), hasBias: false, hasEffect: false }),
     fitREModel: fit(1), fitFEModel: fit(2), fitPETModel: fit(3), fitPEESEModel: fit(4), fitSelectionModelRoBMA: fit(5) };
   vm.runInNewContext(s.slice(i, j) + ';this.r = robustBayesianMA([0, 0], [1, 1])', ctx);
   assert.ok(Math.abs(ctx.r.bf10 - 2) < 1e-9, `${ctx.r.bf10}, expected 2`);
-  // (2) the worker: its source is one string literal inside the page
-  const a = s.indexOf('function robustBayesianMAWorker('), z = s.lastIndexOf('new Blob(["', a), src = s.slice(z).match(/^new Blob\(\[("(?:[^"\\]|\\.)*")\]/);
-  assert.ok(z > 0 && src);
-  const w = { self: { postMessage() {} } }, y = [.3, .1, -.1, .2, .35, .05, -.05, .25];
-  vm.runInNewContext(JSON.parse(src[1]) + ';this.f = robustBayesianMAWorker', w);
-  const r = w.f(y, V8), nul = r.models.find((m) => m.name === 'Null'), bf = (m) => Math.exp((nul.bic - m.bic) / 2), mean = (q) => q.reduce((c, x) => c + x, 0) / q.length;
-  const eff = r.models.filter((m) => m.hasEffect), none = r.models.filter((m) => !m.hasEffect), want = mean(eff.map(bf)) / mean(none.map(bf));
-  assert.equal(eff.length, 5); assert.equal(none.length, 2);
-  assert.ok(Math.abs(bf(eff.find((m) => /^FE/.test(m.name))) / feBF(y, V8) - 1) < 1e-9);
-  assert.ok(Math.abs(r.bf10 / want - 1) < 1e-9, `${r.bf10}, expected ${want}`);
+  // (2) the "Run RoBMA" web worker (a second, simplified copy of this function) no longer exists: the button calls robustBayesianMA above
+  assert.ok(!/robustBayesianMAWorker/.test(s), 'a worker copy of the model averaging is back');
 });

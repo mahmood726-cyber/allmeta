@@ -25,11 +25,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+// The "Run RoBMA" web worker (a separate simplified copy of the model averaging) no longer exists: the button calls robustBayesianMA
+// on the main thread. This loads that function, with everything it calls, from Pairwiseai/app.js.
+import { createRequire } from 'node:module';
 function worker() {
-  const line = fs.readFileSync(path.join(ROOT, 'Pairwiseai/app.js'), 'utf8').split('\n').find((l) => l.includes('new Blob(["\\n        // Statistical functions needed by RoBMA'));
-  const src = JSON.parse(line.match(/new Blob\(\[("(?:[^"\\]|\\.)*")\]/)[1]), out = [];
-  const sb = { self: { postMessage: (x) => out.push(x) }, Math, console }; vm.createContext(sb); vm.runInContext(src, sb);
-  return (y, se) => { out.length = 0; sb.self.onmessage({ data: { yi: y, vi: se.map((s) => s * s) } }); return out.find((x) => x.type === 'result').data; };
+  const P = createRequire(import.meta.url)(path.join(ROOT, 'Pairwiseai/tests/page_closure.cjs'));
+  const page = P.loadFrom(path.join(ROOT, 'Pairwiseai/app.js'), ['robustBayesianMA'], ['robustBayesianMA']);
+  return (y, se) => page.robustBayesianMA(y, se.map((q) => q * q));
 }
 function rng(seed) { let a = seed >>> 0; const u = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   return { u, n: () => { const x = u(), y = u(); return Math.sqrt(-2 * Math.log(x || 1e-300)) * Math.cos(2 * Math.PI * y); } }; }
@@ -60,7 +62,7 @@ test('the model-averaged effect scales with the units', () => {
 // bias models and the fixed-effect model must not move when the unit of the outcome changes (y and se x 100).
 function fns(file) {
   const s = fs.readFileSync(path.join(ROOT, file), 'utf8'), get = (name) => { const i = s.indexOf('function ' + name + '('); let d = 0, j = s.indexOf('{', i); for (let p = j; ; p++) { if (s[p] === '{') d++; else if (s[p] === '}' && --d === 0) return s.slice(i, p + 1); } };
-  const sb = { Math }; vm.createContext(sb); vm.runInContext(['fitFEModel', 'fitPETModel', 'fitPEESEModel'].map(get).join('\n') + ';this.F={fe:fitFEModel,pet:fitPETModel,peese:fitPEESEModel}', sb); return sb.F;
+  const sb = { Math }; vm.createContext(sb); vm.runInContext(['fitFEModel', 'fitPETModel', 'fitPEESEModel', 'roBMAMetaRegression'].filter((n) => s.includes('function ' + n + '(')).map(get).join('\n') + ';this.F={fe:fitFEModel,pet:fitPETModel,peese:fitPEESEModel}', sb); return sb.F;
 }
 for (const file of ['Pairwiseai/app.js', 'Pairwiseai/app.min.js', 'Truthcert1/app.min.js', 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-dist.html', 'Pairwiseai/TruthCert-PairwisePro-v1.0-min.html'])
   test(`${file}: PET and PEESE BIC differences from the fixed-effect model are unit-free`, () => {

@@ -31,16 +31,11 @@ for (let seed = 1; seed <= 27; seed++) {
   }
   sets.push({name: `simulation ${seed}`, y, v});
 }
-// The legacy fallback and Blob worker use five effect models and two null models.
-const appSource = read('Pairwiseai/app.js');
-const workerAt = appSource.indexOf('function robustBayesianMAWorker(');
-const blobAt = appSource.lastIndexOf('new Blob(["', workerAt);
-const literal = appSource.slice(blobAt).match(/^new Blob\(\[("(?:[^"\\]|\\.)*")\]/)[1];
-const worker = {self:{postMessage(){}}};
-vm.runInNewContext(JSON.parse(literal) + ';this.fit=robustBayesianMAWorker;',worker);
-for (const engine of ['fallback','worker']) for (const d of sets.slice(0,2)) sets.push({name:engine+' '+d.name,y:d.y,v:d.v,engine});
+// The legacy fallback (the page's own robustBayesianMA) uses five effect models and two null models. The Blob worker that was a
+// second copy of it no longer exists.
+for (const d of sets.slice(0,2)) sets.push({name:'fallback '+d.name,y:d.y,v:d.v,engine:'fallback'});
 for (const d of sets) {
-  const fit = d.engine === 'fallback' ? legacyFit : d.engine === 'worker' ? worker.fit : p.ctx.__robma;
+  const fit = d.engine === 'fallback' ? legacyFit : p.ctx.__robma;
   const r = fit(d.y, d.v);
   p.ctx.renderRoBMAResults(r);
   Object.assign(d, {bf10:r.bf10, models:r.models.map(m=>({bic:m.bic,hasEffect:m.hasEffect})), rendered:p.el('robmaResults').innerHTML});
