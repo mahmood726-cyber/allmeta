@@ -91,6 +91,8 @@
   <script src="../shared/fragility.js"></script>
   <script src="../shared/diagnostic-plots.js"></script>
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/analyse-my-data.js"></script>
+  <script src="../shared/analysis-report.js"></script>
   <script src="../shared/editorial-report.js"></script>
   <script src="../shared/editorial-report-page.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -1423,7 +1425,7 @@ StudyE, 4, 600, 10, 600</textarea>
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     });
 
-    if (window.AlmEditorialReportPage) window.AlmEditorialReportPage.attach({ title: 'MH / Peto pooling', results: ['#results'], data: '#src', rButton: '#btn-r-script', after: '#btn-r-script', file: 'mh-peto-report' });
+    if (window.AlmEditorialReportPage) window.AlmEditorialReportPage.attach({ studies: function () { var mv = document.getElementById('measure').value; return { studies: window.__mhPetoBusStudies ? window.__mhPetoBusStudies() : [], measure: mv, scale: /^(OR|RR)$/.test(mv) ? 'log' : 'identity' }; }, title: 'MH / Peto pooling', results: ['#results'], data: '#src', rButton: '#btn-r-script', after: '#btn-r-script', file: 'mh-peto-report' });
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
