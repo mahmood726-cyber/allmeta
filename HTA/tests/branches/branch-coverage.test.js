@@ -1807,16 +1807,16 @@ describe('PSA WTP resolution and stats branches', () => {
         expect(q.NE).toBe(1);
     });
 
-    test('computeQuadrants: NW quadrant (q >= 0, c < 0)', () => {
+    test('computeQuadrants: SE quadrant (q >= 0, c < 0)', () => {
         const psa = new PSAEngine({ seed: 42 });
         const q = psa.computeQuadrants([-100], [0.1]);
-        expect(q.NW).toBe(1);
+        expect(q.SE).toBe(1);
     });
 
-    test('computeQuadrants: SE quadrant (q < 0, c >= 0)', () => {
+    test('computeQuadrants: NW quadrant (q < 0, c >= 0)', () => {
         const psa = new PSAEngine({ seed: 42 });
         const q = psa.computeQuadrants([100], [-0.1]);
-        expect(q.SE).toBe(1);
+        expect(q.NW).toBe(1);
     });
 
     test('computeQuadrants: SW quadrant (q < 0, c < 0)', () => {

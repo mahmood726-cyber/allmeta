@@ -1,0 +1,121 @@
+name: Live R re-run of archived references (wave 2c panels)
+
+# Synthetic or public inputs only. Never put Cochrane data, keys or private files in this workflow.
+# Re-runs the committed R scripts of 22 panels in fresh R, prints every difference from the committed copies, and runs
+# each page's own tests on the fresh files. Runs on pull_request for its own paths (dispatch needs the file on main).
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'validation/wave2c/**'
+      - '.github/workflows/validation-wave2c.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-wave2c-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refs:
+    name: refs (leg ${{ matrix.leg }}, R ${{ matrix.r }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # A: the current toolchain (metafor held at 5.2.1, the version the committed spec-collapse and vibration-of-effects oracles require).
+          # B: the versions the older references were written with (R 4.5.1, metafor 4.8-0, meta 8.3-0).
+          - leg: A
+            r: '4.6.0'
+            pkgs: "metafor@5.2-1\nany::meta\nany::netmeta"
+          - leg: B
+            r: '4.5.1'
+            pkgs: "metafor@4.8-0\nmeta@8.3-0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python test tools
+        run: python -m pip install pytest numpy scipy
+      - name: System libraries for the R packages
+        run: sudo apt-get update && sudo apt-get install -y libglpk-dev libgmp-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # The committed oracles stop unless metafor is 5.2.1. Keep comments out of the packages block: each word is read as a package.
+          packages: |
+            ${{ matrix.pkgs }}
+            any::metadat
+            any::jsonlite
+            any::EValue
+            any::smaa
+            any::boot
+            any::numDeriv
+            any::digest
+            any::survival
+            any::bayesmeta
+            any::Hmisc
+            any::BenfordTests
+            any::benford.analysis
+          dependencies: '"hard"'
+          cache-version: wave2c-v2-${{ matrix.leg }}
+      - name: Package sources the scripts source directly, and ccaR (GitHub only)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/src" && cd "$RUNNER_TEMP/src"
+          Rscript -e 'download.packages(c("EValue","bayesmeta"), ".", repos="https://cloud.r-project.org", type="source")'
+          for f in EValue_*.tar.gz bayesmeta_*.tar.gz; do tar xzf "$f"; done
+          git clone --depth 1 https://github.com/thdiakon/ccaR.git ccaR
+          echo "EVALUE_SRC=$RUNNER_TEMP/src/EValue/R" >> "$GITHUB_ENV"
+          echo "BAYESMETA_SRC=$RUNNER_TEMP/src/bayesmeta/R" >> "$GITHUB_ENV"
+          echo "CCAR_SRC=$RUNNER_TEMP/src/ccaR" >> "$GITHUB_ENV"
+          echo "SMAA_RLIB=$(Rscript -e 'cat(.libPaths()[1])')" >> "$GITHUB_ENV"
+      - name: Versions
+        run: |
+          R --version | head -1
+          Rscript -e 'for (p in c("metafor","meta","metadat","EValue","smaa","netmeta","boot","bayesmeta","survival")) cat(p, if (requireNamespace(p, quietly = TRUE)) as.character(packageVersion(p)) else "not installed", "\n")'
+          node --version
+      - name: Re-run the references and the page tests
+        run: |
+          set -o pipefail
+          export LC_COLLATE=C
+          python validation/wave2c/run_refs.py --leg ${{ matrix.leg }} --out "$RUNNER_TEMP/wave2c" 2>&1 | tee "$RUNNER_TEMP/wave2c.log"
+      - name: Engines against R (Egger, trim-and-fill, specification grid, weighted-likelihood interval)
+        if: always()
+        run: |
+          set -o pipefail
+          d="$RUNNER_TEMP/engine"; mkdir -p "$d"
+          python validation/wave2c/engine_gen.py 120 20270101 "$d/inputs.json"
+          node validation/wave2c/engine_page.cjs "$d/inputs.json" "$d/page.json"
+          Rscript --vanilla validation/wave2c/engine_r.R "$d/inputs.json" "$d/r.json"
+          python validation/wave2c/engine_compare.py "$d/page.json" "$d/r.json" 2>&1 | tee "$RUNNER_TEMP/engine.log"
+      - name: Benford screen against BenfordTests and benford.analysis
+        if: always()
+        run: |
+          set -o pipefail
+          python validation/wave2c/benford_check.py "$RUNNER_TEMP/benford" 2>&1 | tee "$RUNNER_TEMP/benford.log"
+      - name: Job summary
+        if: always()
+        run: |
+          echo "### Leg ${{ matrix.leg }} (R ${{ matrix.r }})" >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/===== SUMMARY/,$p' "$RUNNER_TEMP/wave2c.log" >> "$GITHUB_STEP_SUMMARY" || true
+          tail -n 12 "$RUNNER_TEMP/engine.log" >> "$GITHUB_STEP_SUMMARY" || true
+          tail -n 8 "$RUNNER_TEMP/benford.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave2c-log-${{ matrix.leg }}
+          path: |
+            ${{ runner.temp }}/wave2c.log
+            ${{ runner.temp }}/engine.log
+            ${{ runner.temp }}/benford.log

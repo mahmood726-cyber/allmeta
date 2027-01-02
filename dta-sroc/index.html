@@ -36,7 +36,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:980px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > *, fieldset { min-width:0; } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -166,7 +166,7 @@
             <option value="">No covariate</option>
             <option value="last">Last column is a study-level covariate</option>
           </select>
-          <span class="hint">A numeric covariate enters as it is; text values are treated as categories, with the alphabetically first category as reference (as in R).</span>
+          <span class="hint">A numeric covariate enters as it is; text values are treated as categories; the reference is the first category in character-code order (capital letters sort before lower-case ones, as R does in the C locale) and is named under the coefficient table.</span>
         </label>
       </fieldset>
 
@@ -336,12 +336,14 @@
           method: b.method, mu_logit_se: r10(b.muLogitSe), mu_logit_fpr: r10(b.muLogitFPR),
           Psi: b.Psi.map(r => r.map(r10)), vcov: b.vcov.map(r => r.map(r10)),
           logLik: r10(b.logLik), AIC: r10(b.AIC), BIC: r10(b.BIC), converged: b.converged, negeigen: b.negeigen,
+          // df, AIC, BIC as mada prints them (5 parameters for every method); *_model count the parameters of the model (2 for fixed effect)
+          df: b.df, df_model: b.dfModel, AIC_model: r10(b.AICmodel), BIC_model: r10(b.BICmodel),
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
-        meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
+        meta_regression: mr ? { method: mr.method, reference_category: a.design && a.design.kind === "categorical" ? a.design.reference : null, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
           estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r10(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
         errors: a.errors,
         warnings: a.warnings,
@@ -461,7 +463,7 @@
       if (v.every(x => Number.isFinite(Number(x)))) return { X: v.map(x => [1, Number(x)]), names: ["(Intercept)", "covariate"], kind: "numeric" };
       const lev = Array.from(new Set(v)).sort();
       if (lev.length < 2) return { error: "the covariate has a single category" };
-      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev };
+      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev, reference: lev[0] };
     }
 
     // One analysis of the current state, shared by the display, the downloads and the results export.
@@ -624,7 +626,7 @@
 
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
-    function coefTableHtml(mr) {
+    function coefTableHtml(mr, design) {
       const f = (v, d) => fmt(v, d);
       const pv = p => p < 0.0001 ? "< 0.0001" : fmt(p, 4);
       let h = "<table class=\"coef\"><caption>Bivariate meta-regression (" + escapeXml(METHOD_LABEL[mr.method]) + "): coefficients on the logit scale</caption>";
@@ -632,7 +634,10 @@
       mr.coefTable.forEach(function (c) {
         h += "<tr><td>" + escapeXml(c.outcome) + "</td><td>" + escapeXml(c.term) + "</td><td>" + f(c.estimate, 3) + "</td><td>" + f(c.se, 3) + "</td><td>" + f(c.ci[0], 3) + " to " + f(c.ci[1], 3) + "</td><td>" + pv(c.p) + "</td></tr>";
       });
-      return h + "</tbody></table>";
+      h += "</tbody></table>";
+      // The intercept rows are the logits of one category: say which (the sort is by code unit, capitals first).
+      if (design && design.kind === "categorical") h += "<p class=\"hint\" id=\"metareg-reference\">Reference category: " + escapeXml(design.reference) + ". The (Intercept) rows are its logit sensitivity and logit FPR; each other row is the difference of that category from it.</p>";
+      return h;
     }
     function hsrocHtml(b) {
       const h = b.hsroc;
@@ -684,7 +689,7 @@
 
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
-      if (a.metareg) tables += coefTableHtml(a.metareg);
+      if (a.metareg) tables += coefTableHtml(a.metareg, a.design);
       statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + tables : "";
       const fh = document.getElementById("fagan-host"), dh = document.getElementById("deeks-host");
       if (fh) fh.innerHTML = b ? faganSvg(b) : "";
@@ -701,6 +706,10 @@
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
       if (b && b.method === "fixed") extras.push("Fixed-effect model: no between-study variance, so no SROC curve and the prediction region equals the confidence region.");
+      if (b && b.srocUnidentified) extras.push(b.srocNote);
+      // mada gives every fit df = 5 (reitsma.default), so its AIC and BIC for the fixed-effect model count three
+      // covariance parameters that were not estimated. The card keeps R's figure; the note gives the 2-parameter values.
+      if (b && b.method === "fixed" && b.AIC != null && b.dfModel !== b.df) extras.push("The AIC card (" + fmt(b.AIC, 2) + ") is the figure R prints: mada counts " + b.df + " parameters for every method. The fixed-effect model has " + b.dfModel + " parameters (the two means, no between-study covariance); with that count AIC " + fmt(b.AICmodel, 2) + " and BIC " + fmt(b.BICmodel, 2) + " (R prints BIC " + fmt(b.BIC, 2) + "). Use these when comparing with the ML fit; with mada's count the fixed-effect model can never have the lower AIC.");
       if (b && b.converged === false) extras.push("The " + METHOD_LABEL[b.method] + " estimation did not converge within 100 iterations; interpret with caution.");
       extras.push(...a.warnings);
       if (studies.length < 4) extras.push("The bivariate model needs at least 4 studies with valid TP, FP, FN and TN counts (currently " + studies.length + ")." + (studies.length ? " Any displayed means and plots describe the entered studies; no bivariate fit is available." : ""));

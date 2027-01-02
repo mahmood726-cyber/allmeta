@@ -1,0 +1,8 @@
+Warning message:
+package 'RBesT' was built under R version 4.6.2 
+RBesT 1.12.2 
+page: robust ESS moment 5.63037 morita 47.0483 elir 24.1897 | MAP ESS moment 24.2190 morita 55.2775 elir 34.6892 | MAP mean 0.258527
+Nc=2: MAP mean 0.2582 | MAP ESS moment 24.794 morita 56.718 elir 35.352 | robust ESS moment 5.652 morita 48.291 elir 24.672
+Nc=3: MAP mean 0.2581 | MAP ESS moment 24.507 morita 61.434 elir 35.801 | robust ESS moment 5.635 morita 52.427 elir 24.981
+Nc=4: MAP mean 0.2581 | MAP ESS moment 24.638 morita 94.092 elir 37.739 | robust ESS moment 5.641 morita 80.369 elir 26.536
+automixfit chose 4 components

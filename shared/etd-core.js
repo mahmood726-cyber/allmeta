@@ -233,7 +233,8 @@
       ["dichotomousOutcomes", "continuousOutcomes", "nonPoolableOutcomes"].forEach(function (k) { (Array.isArray(oc[k]) ? oc[k] : []).slice(0, 5000).forEach(function (o) { if (o && typeof o === "object") rate(o, importance(o.importanceLevel) >= 7); }); });
       (Array.isArray(oc.dichotomousOutcomes) ? oc.dichotomousOutcomes : []).slice(0, 200).forEach(function (o) {
         if (!o || typeof o !== "object") return;
-        var name = plain(o.outcome, 200), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
+        var name = plain(o.outcome, 200), fu = plain(o.timeFrame || o.interventionStudyFollowUp || o.comparatorFollowUp, 60), ty = str(o.relativeEffectType), e = nnum(o.relativeEffect), lo = nnum(o.relativeEffectConfidenceLow), hi = nnum(o.relativeEffectConfidenceHigh);
+        if (fu && name.toLowerCase().indexOf(fu.toLowerCase()) < 0) name += " (" + fu + ")";
         var q = own(QUALITY, str(o.qualityOfEvidenceLevel)), imp = importance(o.importanceLevel), crit = imp >= 7;
         var f = PER1000[str(o.comparatorEffectType)], ce = nnum(o.comparatorEffect), base = f && ce >= 0 && ce * f <= 1000 ? Math.round(ce * f * 1000) / 1000 : "";
         var say = (name || "Outcome") + (isFinite(imp) ? " (importance " + imp + "/9" + (crit ? ", critical" : "") + ")" : "") + (q ? ": certainty " + q : "");
@@ -286,7 +287,7 @@
   }
 
   // A ratio or a risk typed by the reader. "0,75" (decimal comma) is refused, not read as 75; "1,000" is a thousand.
-  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
+  function typed(x) { var t = str(x).trim(); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) && t.charAt(0) !== "0") t = t.replace(/,/g, ""); return /^(\d+\.?\d*|\.\d+)([eE][+-]?\d{1,3})?$/.test(t) ? parseFloat(t) : NaN; }
   function num(x) { var v = parseFloat(str(x).replace(/,/g, "")); return isFinite(v) ? v : NaN; }
   // Copy facts only. Judgements stay empty except the certainty row, which restates the certainty the SoF table already holds.
   function fromSof(snap, index) {
@@ -304,6 +305,8 @@
   }
   // The HTA fields this page keeps: plain values, plus the list of findings the HTA page attached.
   var HTA_KEYS = ["icer_per_qaly", "incremental_cost", "incremental_qaly", "nmb_at_20k", "nmb_at_25k", "nmb_at_30k", "nmb_at_35k", "prob_ce_20k", "prob_ce_25k", "prob_ce_30k", "prob_ce_35k", "budget_impact_year1", "discount_rate", "horizon_years", "model_type"];
+  // A probability of cost-effectiveness is a fraction (0.55). A value above 1 up to 100 is read as a percent (55 means 55%); anything else is shown as sent.
+  function probFrac(v) { return v > 1 && v <= 100 ? v / 100 : v; }
   function keepHta(o) {
     var r = {}; if (!o || typeof o !== "object" || Array.isArray(o)) return r;
     HTA_KEYS.forEach(function (k) { if (o[k] !== undefined && o[k] !== null && typeof o[k] !== "object") r[k] = o[k]; });
@@ -331,7 +334,7 @@
         if (at >= 0) { rows[at] = Object.assign({}, rows[at], v); updated++; }
         else if (rows.length >= 50) left++;
         else { rows.push({ outcome: nm, kind: "", effectType: m, effect: v.effect, ciLo: v.ciLo, ciHi: v.ciHi, baseline: "" }); added++; }
-      } else texts.push((nm || "Pooled result") + ": " + (m || (r.scale === "ratio" ? "ratio, type not stated," : "effect, measure not stated,")) + " " + v.effect + " (95% CI " + v.ciLo + " to " + v.ciHi + ")" + (r.k ? ", " + r.k + (r.k === 1 ? " study" : " studies") : "") + ". Not an RR, OR or HR, so no figure per 1,000 is worked out here.");
+      } else texts.push((nm || "Pooled result") + ": " + (m || (r.scale === "ratio" ? "ratio, type not stated," : "effect, measure not stated,")) + " " + v.effect + " (CI " + v.ciLo + " to " + v.ciHi + "; level not passed on)" + (r.k ? ", " + r.k + (r.k === 1 ? " study" : " studies") : "") + ". Not an RR, OR or HR, so no figure per 1,000 is worked out here.");
     });
     return { outcomes: rows, texts: texts, added: added, updated: updated, left: left };
   }
@@ -350,7 +353,7 @@
     if (f("incremental_cost") !== null) parts.push("incremental cost " + f("incremental_cost"));
     if (f("incremental_qaly") !== null) parts.push("incremental QALYs " + f("incremental_qaly"));
     ["20k", "25k", "30k", "35k"].forEach(function (w) { var n = w.replace("k", ",000"); if (f("nmb_at_" + w) !== null) parts.push("net monetary benefit " + f("nmb_at_" + w) + " at " + n + " per QALY"); });
-    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(f("prob_ce_" + w) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
+    ["20k", "25k", "30k", "35k"].forEach(function (w) { if (f("prob_ce_" + w) !== null) parts.push("probability cost-effective " + Math.round(probFrac(f("prob_ce_" + w)) * 1000) / 10 + "% at " + w.replace("k", ",000")); });
     if (str(h.model_type)) parts.push("model: " + str(h.model_type));
     if (f("discount_rate") !== null) parts.push("discount rate " + f("discount_rate"));
     if (f("horizon_years") !== null) parts.push("horizon " + f("horizon_years") + " years");
