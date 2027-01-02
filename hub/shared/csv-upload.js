@@ -485,6 +485,13 @@
     // loaded a second time. Forget the last file when the chooser opens; until then its name stays visible beside the button.
     fileInput.addEventListener('click', () => { fileInput.value = ''; });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
+      // An empty box used to reach most pages as an empty table, wiping the rows already loaded with no message.
+      // A page that explains an empty paste itself opts in with handlesEmptyPaste: true.
+      if (opts.handlesEmptyPaste !== true && !/\S/.test(ta.value)) {
+        warnEl.textContent = String.fromCharCode(8226) + ' The paste box is empty, so nothing was parsed. The data already on the page was left as it was.';
+        warnEl.style.whiteSpace = 'pre-wrap';
+        return;
+      }
       _emit(ta.value);
     });
     target.querySelector('[data-action="sample"]').addEventListener('click', () => {
