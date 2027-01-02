@@ -1,0 +1,107 @@
+name: Validation R robma and Pairwiseai misc (RoBMA, EValue, fragility, voi)
+
+# Synthetic / public inputs only. Never put Cochrane data, keys or private files in this workflow.
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'validation/r-misc/**'
+      - '.github/workflows/validation-r-robma-misc.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  robma:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [A, B]
+    env:
+      REPS: '5'
+      SAMPLE: '5000'
+      BURNIN: '1000'
+      CHAINS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q gfortran libblas-dev liblapack-dev libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev
+      - name: Build JAGS 5 from source (apt has 4.3.2; rjags 5-6 and RoBMA 5.0.0 need JAGS 5)
+        run: |
+          for v in 5.0.3 5.0.2 5.0.1 5.0.0; do
+            if curl -fsSL -o jags.tar.gz "https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Source/JAGS-$v.tar.gz/download"; then echo "JAGS $v"; break; fi
+          done
+          mkdir jags-src && tar xzf jags.tar.gz -C jags-src --strip-components=1
+          cd jags-src && ./configure --libdir=/usr/local/lib >/dev/null && make -j4 >/dev/null && sudo make install >/dev/null && sudo ldconfig
+          export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig; pkg-config --modversion jags
+      - name: Install R packages
+        env:
+          PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+        run: Rscript -e 'install.packages(c("rjags","RoBMA","bridgesampling","jsonlite")); stopifnot(requireNamespace("RoBMA"))'
+      - name: RoBMA 5.0.0 per-model marginal likelihoods (bridge sampling)
+        working-directory: validation/r-misc
+        run: Rscript robma_r.R ${{ matrix.dataset }} robma_r.json 2>&1 | tee robma_r.log
+      - name: Stage 1 result and models outside 3 x MCSE
+        id: flag
+        working-directory: validation/r-misc
+        run: |
+          node robma_compare.cjs robma_r.json || true
+          echo "only=$(node robma_compare.cjs robma_r.json --flag | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Stage 2, refit only those models with 10 fits of 20000 draws (the stage-1 MCSE rests on 5 fits)
+        if: steps.flag.outputs.only != ''
+        working-directory: validation/r-misc
+        env:
+          REPS: '10'
+          SAMPLE: '20000'
+          ONLY: ${{ steps.flag.outputs.only }}
+        run: Rscript robma_r.R ${{ matrix.dataset }} robma_refit.json 2>&1 | tee robma_refit.log
+      - name: Final comparison with the page (shared/robma-psma.js)
+        working-directory: validation/r-misc
+        run: node robma_compare.cjs robma_r.json robma_refit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robma-${{ matrix.dataset }}-${{ github.sha }}
+          path: |
+            validation/r-misc/robma_r.*
+            validation/r-misc/robma_refit.*
+
+  misc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev libssl-dev libxml2-dev libglpk-dev libicu-dev libfontconfig1-dev libfreetype-dev libpng-dev
+      - name: Install R packages
+        run: |
+          Rscript -e 'install.packages(c("EValue","voi","metafor","jsonlite"))'
+      - name: R and package versions
+        run: Rscript -e 'for (p in c("EValue","voi","metafor")) cat(p, as.character(packageVersion(p)), "\n")'
+      - name: E-value (Pairwiseai bundle vs EValue)
+        working-directory: validation/r-misc
+        run: Rscript evalue_r.R && node evalue_compare.cjs
+      - name: EVPI / EVPPI (Pairwiseai bundle vs voi)
+        if: always()
+        working-directory: validation/r-misc
+        run: Rscript evppi_r.R && node evppi_compare.cjs
+      - name: Fragility Index (Pairwiseai bundle vs independent metafor implementation)
+        if: always()
+        working-directory: validation/r-misc
+        run: Rscript fragility_r.R && node fragility_compare.cjs
