@@ -117,6 +117,10 @@
       header, .panel[aria-label="Input form"], .footer-note { display:none; }
       .layout { display:block; padding:0; }
       .panel.preview-wrap { position:static; border:none; padding:0; }
+      /* The table scrolls sideways on screen; on paper that clipped the certainty column. Let it wrap to the page width. */
+      .sof-wrap { overflow:visible; padding:0.4rem; }
+      table.sof { font-size:0.72rem; }
+      table.sof td.num, table.sof td.cert { white-space:normal; }
     }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">

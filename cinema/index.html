@@ -79,6 +79,7 @@
     #net-status.bad { color: var(--major); font-weight: 600; }
     .hint { font-size: 0.82rem; color: var(--muted); margin: 0.3rem 0; max-width: 100ch; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    @media print { #tbl { table-layout: fixed; width: 100%; } #tbl td select, #tbl td input, #tbl td textarea { width: 100% !important; max-width: 100% !important; box-sizing: border-box; } #tbl td.final { min-width: 0 !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <link rel="stylesheet" href="../shared/editorial.css">
