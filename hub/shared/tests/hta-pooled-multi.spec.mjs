@@ -158,3 +158,20 @@ test('several strategies: found in review - delimiter per line with quoted names
   }
   expect(errs).toEqual([]);
 });
+
+test('several strategies: a covariance matrix left over from the example, or not matching the typed intervals, is named; a matching one is not', async ({ page }) => {
+  const errs = watch(page); await open(page); await page.selectOption('#pm-model-type', 'multi');
+  await page.selectOption('#pm-direction', 'bad'); await page.fill('#pm-k', '6'); await page.fill('#pm-iter', '200');
+  const flags = async () => JSON.parse(await page.locator('#pm-handoff').inputValue()).nice_reference_case_flags;
+  await run(page); await expect(page.locator('#pm-results')).toBeVisible();
+  await expect(page.locator('#pm-bridge')).not.toContainText('CHECK THE COVARIANCE'); expect(await flags()).not.toContain('covariance_may_not_match_the_strategies');
+  // another network, same number of strategies, example matrix untouched: standard errors 0.040, 0.160 and 0.215
+  await page.fill('#pm-m-table', 'Placebo, 500, 50\nDrug X, 0.90, 0.832, 0.973, 6000, 600\nDrug Y, 0.60, 0.44, 0.82, 9000, 900\nDrug Z, 0.55, 0.36, 0.84, 20000, 2000');
+  await run(page);
+  await expect(page.locator('#pm-bridge')).toContainText('the matrix is still the example one');
+  await expect(page.locator('#pm-bridge')).toContainText('typed for Drug X (standard error 0.105 from the matrix, 0.040 from the limits).');
+  expect(await flags()).toContain('covariance_may_not_match_the_strategies');
+  await page.fill('#pm-m-cov', '0.0016, 0.0005, 0.0005\n0.0005, 0.0256, 0.0050\n0.0005, 0.0050, 0.0462'); await run(page);
+  await expect(page.locator('#pm-bridge')).toContainText('drawn jointly'); await expect(page.locator('#pm-bridge')).not.toContainText('CHECK THE COVARIANCE');
+  expect(errs).toEqual([]);
+});

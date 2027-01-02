@@ -18,7 +18,7 @@
     var TREE_IDS = ['pm-t-p0', 'pm-t-frame', 'pm-t-u', 'pm-t-loss', 'pm-t-c-int', 'pm-t-c-comp', 'pm-t-c-event', 'pm-t-c-none'];
     var PSM_IDS = ['pm-s-target', 'pm-s-pfs-dist', 'pm-s-pfs-rate', 'pm-s-pfs-scale', 'pm-s-pfs-shape', 'pm-s-os-dist', 'pm-s-os-rate', 'pm-s-os-scale', 'pm-s-os-shape', 'pm-s-c-int', 'pm-s-c-comp', 'pm-s-c-pfs', 'pm-s-c-prog', 'pm-s-c-death', 'pm-s-u-pfs', 'pm-s-u-prog', 'pm-s-horizon', 'pm-s-cycle', 'pm-s-counting', 'pm-s-dc', 'pm-s-dq'];
     var CYCLE = { m: 1 / 12, q: 0.25, y: 1 };
-    var MULTI_IDS = ['pm-m-table', 'pm-m-cov'];
+    var MULTI_IDS = ['pm-m-table', 'pm-m-cov'], multiStart = null;   // multiStart: the example table and matrix the page opens with
     function modelType() { var n = $('pm-model-type'); return n && (n.value === 'tree' || n.value === 'psm' || n.value === 'multi') ? n.value : 'markov'; }
     function snapshot(type) { return (type === 'tree' ? TREE_IDS : type === 'psm' ? PSM_IDS : type === 'multi' ? MARKOV_IDS.filter(function (id) { return id !== 'pm-c-int' && id !== 'pm-c-comp'; }).concat(MULTI_IDS) : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
     function showType() {
@@ -269,11 +269,17 @@
             if (cov.some(function (r) { return r.some(function (v) { return !isFinite(v); }); })) errs.push('The covariance matrix must be numbers only.');
         }
         if (errs.length) return { errors: errs };
+        // The draws use the matrix, not the limits. A matrix left over from another network, or typed in another order, has the right shape and would go unseen.
+        var mismatch = [];
+        if (cov && cov.length === strategies.length - 1 && cov.every(function (r) { return r.length === cov.length; })) strategies.slice(1).forEach(function (x, i) {
+            var s = Math.sqrt(cov[i][i]); if (!(s <= 1.25 * x.se && x.se <= 1.25 * s)) mismatch.push({ name: x.name, fromMatrix: s, fromLimits: x.se });
+        });
+        var stale = !!cov && !!multiStart && covText === multiStart.cov && $('pm-m-table').value !== multiStart.table;
         var base = readMarkovSpec({ measure: $('pm-measure').value, logEst: 0, se: 0 });
         var tau2 = num('pm-tau2'); if (!(tau2 >= 0)) tau2 = 0;
         var unc = Object.assign({}, base.uncertainty); delete unc.drugInt; delete unc.drugComp; unc.drug = strategies.map(function (x) { return x.drugSe; });
         return { errors: [], effect: { measure: $('pm-measure').value }, baseline: base.baseline, costs: { well: base.costs.well, prog: base.costs.prog }, utilities: base.utilities, settings: base.settings, uncertainty: unc,
-            strategies: strategies.map(function (x) { return { name: x.name, drug: x.drug, logEst: x.logEst, se: x.se }; }), cov: cov, effectExtra: { tau2: tau2, df: ci === 'hk' ? k - 1 : null } };
+            strategies: strategies.map(function (x) { return { name: x.name, drug: x.drug, logEst: x.logEst, se: x.se }; }), cov: cov, covMismatch: mismatch, covStale: stale, effectExtra: { tau2: tau2, df: ci === 'hk' ? k - 1 : null } };
     }
 
     function td(tr, t) { var c = document.createElement('td'); c.textContent = t; tr.appendChild(c); }
@@ -303,6 +309,8 @@
         var indep = !spec.cov;
         put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval, tau2 added to each contrast and half of it to each pair of contrasts' : 'confidence interval') + '). The ' + ({ HR: 'hazard', RR: 'risk', OR: 'odds' })[spec.effect.measure] + ' ratios are applied to the risk of progression in one year; the model (states, costs, utilities) is the same for every strategy and only the drug cost and the effect differ.'
             + (indep ? ' No covariance matrix was given, so the effects are drawn as independent; effects estimated against one reference are correlated, and this can change which strategy is best.' : ' The effects are drawn jointly from the covariance matrix given.')
+            + (spec.covStale ? ' CHECK THE COVARIANCE MATRIX: the strategies were changed but the matrix is still the example one.' : '')
+            + (spec.covMismatch.length ? ' CHECK THE COVARIANCE MATRIX: its diagonal does not match the intervals typed for ' + spec.covMismatch.map(function (x) { return x.name + ' (standard error ' + fmt(x.fromMatrix, 3) + ' from the matrix, ' + fmt(x.fromLimits, 3) + ' from the limits)'; }).join(', ') + '. The matrix is what was used; see that its rows are in the order of the strategies and that it belongs to this network.' : '')
             + (prob.capped ? ' In ' + prob.capped + ' draw(s) an effect was so harmful that the progression risk was held at the most possible (1 minus the risk of death).' : ''));
         var hi = prob.wtp.indexOf(30000);
         put('pm-m-note', 'Incremental analysis is on the means over the draws, as dampack::calculate_icers does it: strategies are ordered by cost; a strategy no better than a cheaper one is dominated; then strategies whose ICER is higher than that of the next, more effective one are removed (extended dominance). The CEAC is the share of draws in which each strategy has the highest net benefit; the CEAF is that share for the strategy with the highest net benefit on average. EVPI is the expected gain from knowing every uncertain input, per patient, across all strategies together. Limits: one shared model for all strategies; effects on progression only; the covariance between effects and other inputs is not modelled; at least 1,000 draws are needed for stable CEAF and EVPI near a threshold where strategies tie; with ' + n + ' draws, a probability has a Monte Carlo error of up to about ' + fmt(100 * 0.5 / Math.sqrt(n), 1) + ' percentage points.');
@@ -310,6 +318,7 @@
         var h = PooledMulti.handoff(spec, det, prob, {});
         var flags = ['effects_from_network_meta_analysis', 'several_strategies_shared_model', indep ? 'effects_assumed_independent' : 'effects_joint_from_covariance', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
         if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
+        if (spec.covStale || spec.covMismatch.length) flags.push('covariance_may_not_match_the_strategies');
         if (placeholders && placeholders.multi === snapshot('multi')) flags.push('placeholder_inputs_unchanged');
         var alive = 0; det.trace.forEach(function (t) { alive = Math.max(alive, 1 - t[t.length - 1][2]); });
         var bi = names.indexOf(h.intervention);
@@ -330,7 +339,7 @@
         return ['# Base-R re-run of the "Evidence to model" several-strategy result of the HTA page (deterministic part, yearly cycles).',
             'measure <- "' + s.effect.measure + '"; p0 <- ' + b.pEvent + '; dBg <- ' + b.dBg + '; dProg <- ' + b.dProg + '; cWell <- ' + s.costs.well + '; cProg <- ' + s.costs.prog + '; uWell <- ' + s.utilities.well + '; uProg <- ' + s.utilities.prog,
             'N <- ' + t.horizon + '; counting <- "' + t.counting + '"; rc <- ' + t.discountCosts + '; rq <- ' + t.discountQalys,
-            'nm <- ' + q(st.map(function (x) { return '"' + x.name.replace(/"/g, '') + '"'; })) + '; drug <- ' + q(st.map(function (x) { return x.drug; })) + '; logr <- ' + q(st.map(function (x) { return x.logEst; })),
+            'nm <- ' + q(st.map(function (x) { return '"' + x.name.replace(/["\\]/g, '') + '"'; })) + '; drug <- ' + q(st.map(function (x) { return x.drug; })) + '; logr <- ' + q(st.map(function (x) { return x.logEst; })),
             'ap <- function(r) { if (p0 <= 0) return(0); if (p0 >= 1) return(if (measure == "RR") min(1, r) else 1); switch(measure, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = { o <- p0 / (1 - p0) * r; if (is.infinite(o)) 1 else o / (1 + o) }) }',
             'pe <- pmin(sapply(logr, function(l) ap(exp(l))), 1 - dBg)',
             'w <- switch(counting, "life-table" = ifelse(0:N == 0 | 0:N == N, 0.5, 1), beginning = as.numeric(0:N < N), end = as.numeric(0:N >= 1))',
@@ -393,6 +402,7 @@
     function init() {
         if (!$('pm-run')) return;
         placeholders = { markov: snapshot('markov'), tree: snapshot('tree'), psm: snapshot('psm'), multi: snapshot('multi') };
+        multiStart = { table: $('pm-m-table').value, cov: $('pm-m-cov').value.trim() };
         showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
