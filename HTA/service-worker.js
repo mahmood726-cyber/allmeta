@@ -11,7 +11,7 @@
  */
 
 // Invalidate cache-first scripts together when the synthesis contracts change.
-const CACHE_NAME = 'hta-pro-v1.0.12-model-types';
+const CACHE_NAME = 'hta-pro-v1.0.13-model-report';
 const RUNTIME_CACHE = 'hta-pro-runtime-v1.0.0';
 
 // Core files to cache on install

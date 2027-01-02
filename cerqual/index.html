@@ -67,8 +67,10 @@
                        padding: 0.35rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
     svg { width: 100%; height: auto; display: block; margin-top: 0.7rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    @media print { #tbl { table-layout: fixed; width: 100%; } #tbl td select, #tbl td input, #tbl td textarea { width: 100% !important; max-width: 100% !important; box-sizing: border-box; } #tbl td.final { min-width: 0 !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -119,10 +121,11 @@
     </section>
   </main>
   <footer>
-    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page shows this derived value and also lets the reviewer record an override (a level plus a required reason) beside it; the table keeps the derived value, and the picture and the JSON export give the override, its reason and the derived value. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
+    Default rating uses <strong>worst-component anchoring</strong> — no numeric thresholds. Component levels are those of Lewin 2018: No or very minor / Minor / Moderate / Serious concerns. Unassessed components give "Not yet rated". All "No or very minor" or "Minor" → High; Moderate in any component → Moderate; Serious in any → Low (or Very low if serious in ≥2 components). This is a starting point, not the CERQual judgement: Lewin 2018 rates overall confidence by judgement, and minor concerns in several components can lower it (paper 2, Table 4, example B1: minor concerns in all four components &rarr; Moderate, where this default gives High). The page shows this derived value and also lets the reviewer record an override (a level plus a required reason) beside it; the table keeps the derived value, and the picture and the JSON export give the override, its reason and the derived value. <strong>Behaviourally verified:</strong> the worst-component anchoring (incl. the ≥2-serious → Very low rule and missing-component defaults) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/cerqual-behavior.spec.mjs</code>).
   </footer>
   <script>
     const LEVELS = [
+      ["unrated", "Not assessed", null],
       ["none", "No or very minor concerns", 0],   // Lewin 2018 component levels (papers 3-6)
       ["minor", "Minor concerns", 0],             // "minor concerns will not lower our confidence"
       ["mod", "Moderate concerns", 1],
@@ -141,6 +144,7 @@
       { finding: "Provider empathy builds trust", method: "minor", coherence: "none", adequacy: "minor", relevance: "minor" },
       { finding: "Information gaps reduce second-dose uptake", method: "ser", coherence: "mod", adequacy: "ser", relevance: "mod" },
     ];
+    DEFAULT_ROWS.forEach(r => { r.illustrative = true; });
     let ROWS = JSON.parse(JSON.stringify(DEFAULT_ROWS));
 
     // CERQual (Lewin 2018) uses holistic worst-domain reasoning rather than a numeric sum.
@@ -148,15 +152,17 @@
     // Reviewers should always justify the final confidence narratively.
     function worstLevel(r) {
       const order = ["none", "minor", "mod", "ser"];
+      if (COMPONENTS.some(c => !order.includes(r[c]))) return "unrated";
       let worst = 0;
       for (const c of COMPONENTS) {
-        const idx = order.indexOf(r[c] || "none");
+        const idx = order.indexOf(r[c]);
         if (idx > worst) worst = idx;
       }
       return order[worst];
     }
     function conf(r) {
       const w = worstLevel(r);
+      if (w === "unrated") return ["unrated", "Not yet rated"];
       // Start one step below High per worst component; serious → Very low
       if (w === "none") return ["high", "High"];
       if (w === "minor") return ["high", "High"];
@@ -170,7 +176,7 @@
     }
 
     const OV_LEVELS = [["", "No override (use derived)"], ["high", "High"], ["modc", "Moderate"], ["low", "Low"], ["vlow", "Very low"]];
-    const COMP_LEVELS = ["none", "minor", "mod", "ser"];
+    const COMP_LEVELS = ["unrated", "none", "minor", "mod", "ser"];
     function ovCell(r, i) {
       const o = r.override || { level: "", reason: "" };
       const missing = o.level && !String(o.reason || "").trim();
@@ -226,13 +232,14 @@
       }
       if (i === undefined || k !== "finding") return;
       ROWS[i][k] = e.target.value;
+      if (!DEFAULT_ROWS.some(d => d.finding === e.target.value)) ROWS[i].illustrative = false;   // the reader's own finding is not an example
       drawHeat();  // the heat-map row label follows the edit
     });
     document.getElementById("body").addEventListener("click", e => {
       if (e.target.dataset.del !== undefined) { ROWS.splice(Number(e.target.dataset.del), 1); render(); }
     });
     document.getElementById("btn-add").addEventListener("click", () => {
-      ROWS.push({ finding: `Finding ${ROWS.length + 1}`, method: "none", coherence: "none", adequacy: "none", relevance: "none" });
+      ROWS.push({ finding: `Finding ${ROWS.length + 1}`, method: "unrated", coherence: "unrated", adequacy: "unrated", relevance: "unrated" });
       render();
     });
     document.getElementById("btn-demo").addEventListener("click", () => { ROWS = JSON.parse(JSON.stringify(DEFAULT_ROWS)); render(); });
@@ -276,7 +283,7 @@
       const __svgParts = [""];
 
       const colors = { none: "var(--none)", minor: "var(--minor)", mod: "var(--mod)", ser: "var(--ser)" };
-      const cColors = { high: "var(--high)", modc: "var(--modc)", low: "var(--low)", vlow: "var(--vlow)" };
+      const cColors = { unrated: "var(--muted)", high: "var(--high)", modc: "var(--modc)", low: "var(--low)", vlow: "var(--vlow)" };
       const labels = { method: "Methodology", coherence: "Coherence", adequacy: "Adequacy", relevance: "Relevance" };
 
       COMPONENTS.forEach((c, i) => {
@@ -317,7 +324,7 @@
         exported: new Date().toISOString(),
         note: "Derived confidence is worst-component anchoring (a starting point). override, when present, is the reviewer's own judgement with the reason recorded.",
         findings: ROWS.map(r => {
-          const f = { finding: String(r.finding || ""), method: r.method, coherence: r.coherence, adequacy: r.adequacy, relevance: r.relevance, derived_confidence: conf(r)[1] };
+          const f = { illustrative: r.illustrative === true, finding: String(r.finding || ""), method: r.method, coherence: r.coherence, adequacy: r.adequacy, relevance: r.relevance, derived_confidence: conf(r)[1] };
           if (r.override && r.override.level) f.override = { level: r.override.level, level_label: OV_LEVELS.find(l => l[0] === r.override.level)[1], reason: String(r.override.reason || "").trim() };
           return f;
         }),
@@ -337,7 +344,7 @@
       for (let i = 0; i < d.findings.length; i++) {
         const f = d.findings[i], n = i + 1;
         if (!f || typeof f !== "object" || typeof f.finding !== "string") return { ok: false, error: "Finding " + n + ": missing finding text." };
-        const row = { finding: f.finding };
+        const row = { finding: f.finding, illustrative: f.illustrative === true };
         for (const c of COMPONENTS) {
           if (!COMP_LEVELS.includes(f[c])) return { ok: false, error: "Finding " + n + ": " + c + " must be one of " + COMP_LEVELS.join(", ") + "." };
           row[c] = f[c];

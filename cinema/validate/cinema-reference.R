@@ -4,6 +4,9 @@
 # on three networks shipped with netmeta. Writes cinema-reference.tsv (network, model, quantity, row, col, value).
 # Run: Rscript cinema-reference.R  (netmeta 3.4-0 was used; the version is written to the file)
 suppressMessages(library(netmeta))
+# netmeta orders treatment labels with sort(): the order of "NRI" and "NaSSa" depends on the locale (C: NRI first, en_US: NaSSa first), which
+# swapped the row and column of 7 comparisons of Linde2015 between the committed file (R 4.5.1, webR) and a run in a UTF-8 locale. Fix the order.
+invisible(Sys.setlocale("LC_COLLATE", "C"))
 out <- file("cinema-reference.tsv", "w")
 put <- function(net, model, q, row, col, v) cat(net, model, q, row, col, format(v, digits = 15), sep = "\t", file = out, "\n")
 cat("# netmeta", as.character(packageVersion("netmeta")), R.version.string, "\n", file = out)

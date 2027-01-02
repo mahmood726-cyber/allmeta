@@ -79,7 +79,8 @@ test('beta card: same answer in any unit', () => {
 
 test('RoBMA card: P(bias), P(effect) and the averaged estimate do not depend on the unit', () => {
   const ref = P.robustBayesianMA(Y, V, {});
-  close(Number(ref.pBias), 0.3424, 1e-4, 'P(bias) at c=1');
+  // 0.3424 until #2710: the selection entry was not a likelihood; it is now the fixed-weight maximum-likelihood fit.
+  close(Number(ref.pBias), 0.423835, 1e-5, 'P(bias) at c=1');
   for (const c of UNITS) {
     const r = P.robustBayesianMA(Y.map((y) => y * c), V.map((v) => v * c * c), {});
     close(Number(r.pBias), Number(ref.pBias), 1e-7, `P(bias) at c=${c}`);

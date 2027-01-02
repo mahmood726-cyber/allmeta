@@ -162,6 +162,10 @@ test('grade-sof: computed absolute risk, GRADE edit and effect edit agree with H
   assert.equal((await check()).corresponding, '82 per 1,000 (53 to 91)');
   await p.locator('[data-action="wizard-toggle"]').click();
   await p.locator('input[name="grade-rob-0"][value="1"]').check();
+  // The wizard only sets certainty once all five domains are assessed (a partial answer stays "not assessed").
+  assert.equal((await check()).certainty, 'high');
+  for (const d of ['inc', 'ind', 'imp', 'pub']) await p.locator(`input[name="grade-${d}-0"][value="0"]`).check();
+  await p.locator('[data-action="wizard-apply"]').click();
   assert.equal((await check()).certainty, 'moderate');
 }));
 

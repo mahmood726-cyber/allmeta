@@ -12,7 +12,7 @@ async function mediation(page) {
   await page.selectOption('#semExposure', 'treatment'); await page.selectOption('#semMediator', 'hamd_baseline');
   await page.selectOption('#semOutcome', 'hamd_endpoint'); await page.selectOption('#semStudy', 'study_id');
   await page.click('button[onclick="runMASEMAnalysis()"]');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => document.querySelectorAll('#masemResults th').length > 0);   // the overlay is new each time; a fixed 250 ms was too short in Firefox on GitHub
   return page.evaluate(() => {
     const host = document.getElementById('masemResults');
     const heads = [...host.querySelectorAll('th')].map((t) => t.innerText.trim());
