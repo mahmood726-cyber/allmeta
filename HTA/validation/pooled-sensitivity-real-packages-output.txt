@@ -1,0 +1,436 @@
+INFO R version 4.6.0 (2026-04-24 ucrt) dampack 1.0.2.1000 
+INFO NMB tolerances: relative 1e-9 OR absolute 1e-8; grid: 32 machine eps
+INFO relative error denominator: abs(JSON); exact zero uses 1e-8
+INFO installed tornado uses endpoint differences; incremental subset and
+ a common positive offset avoid its rel_diff >= 0 negative-value filter.
+INFO installed run_twsa_det uses one nsamp for both axes.
+INFO input MD5 66457d5eaaa0126309e30c6c16e45eb8 
+PASS HR_all_inputs base incremental NMB 
+PASS HR_all_inputs ratio comparator dampack OWSA grid 
+PASS HR_all_inputs ratio comparator dampack OWSA NMB 
+PASS HR_all_inputs ratio intervention dampack OWSA grid 
+PASS HR_all_inputs ratio intervention dampack OWSA NMB 
+PASS HR_all_inputs ratio incremental dampack OWSA grid 
+PASS HR_all_inputs ratio incremental dampack OWSA NMB 
+PASS HR_all_inputs ratio endpoint swing 
+PASS HR_all_inputs ratio 401-point sign-change count 
+PASS HR_all_inputs ratio stats::uniroot thresholds 
+PASS HR_all_inputs pEvent comparator dampack OWSA grid 
+PASS HR_all_inputs pEvent comparator dampack OWSA NMB 
+PASS HR_all_inputs pEvent intervention dampack OWSA grid 
+PASS HR_all_inputs pEvent intervention dampack OWSA NMB 
+PASS HR_all_inputs pEvent incremental dampack OWSA grid 
+PASS HR_all_inputs pEvent incremental dampack OWSA NMB 
+PASS HR_all_inputs pEvent endpoint swing 
+PASS HR_all_inputs pEvent 401-point sign-change count 
+PASS HR_all_inputs dBg comparator dampack OWSA grid 
+PASS HR_all_inputs dBg comparator dampack OWSA NMB 
+PASS HR_all_inputs dBg intervention dampack OWSA grid 
+PASS HR_all_inputs dBg intervention dampack OWSA NMB 
+PASS HR_all_inputs dBg incremental dampack OWSA grid 
+PASS HR_all_inputs dBg incremental dampack OWSA NMB 
+PASS HR_all_inputs dBg endpoint swing 
+PASS HR_all_inputs dBg 401-point sign-change count 
+PASS HR_all_inputs dProg comparator dampack OWSA grid 
+PASS HR_all_inputs dProg comparator dampack OWSA NMB 
+PASS HR_all_inputs dProg intervention dampack OWSA grid 
+PASS HR_all_inputs dProg intervention dampack OWSA NMB 
+PASS HR_all_inputs dProg incremental dampack OWSA grid 
+PASS HR_all_inputs dProg incremental dampack OWSA NMB 
+PASS HR_all_inputs dProg endpoint swing 
+PASS HR_all_inputs dProg 401-point sign-change count 
+PASS HR_all_inputs drugInt comparator dampack OWSA grid 
+PASS HR_all_inputs drugInt comparator dampack OWSA NMB 
+PASS HR_all_inputs drugInt intervention dampack OWSA grid 
+PASS HR_all_inputs drugInt intervention dampack OWSA NMB 
+PASS HR_all_inputs drugInt incremental dampack OWSA grid 
+PASS HR_all_inputs drugInt incremental dampack OWSA NMB 
+PASS HR_all_inputs drugInt endpoint swing 
+PASS HR_all_inputs drugInt 401-point sign-change count 
+PASS HR_all_inputs drugInt stats::uniroot thresholds 
+PASS HR_all_inputs drugComp comparator dampack OWSA grid 
+PASS HR_all_inputs drugComp comparator dampack OWSA NMB 
+PASS HR_all_inputs drugComp intervention dampack OWSA grid 
+PASS HR_all_inputs drugComp intervention dampack OWSA NMB 
+PASS HR_all_inputs drugComp incremental dampack OWSA grid 
+PASS HR_all_inputs drugComp incremental dampack OWSA NMB 
+PASS HR_all_inputs drugComp endpoint swing 
+PASS HR_all_inputs drugComp 401-point sign-change count 
+PASS HR_all_inputs cWell comparator dampack OWSA grid 
+PASS HR_all_inputs cWell comparator dampack OWSA NMB 
+PASS HR_all_inputs cWell intervention dampack OWSA grid 
+PASS HR_all_inputs cWell intervention dampack OWSA NMB 
+PASS HR_all_inputs cWell incremental dampack OWSA grid 
+PASS HR_all_inputs cWell incremental dampack OWSA NMB 
+PASS HR_all_inputs cWell endpoint swing 
+PASS HR_all_inputs cWell 401-point sign-change count 
+PASS HR_all_inputs cProg comparator dampack OWSA grid 
+PASS HR_all_inputs cProg comparator dampack OWSA NMB 
+PASS HR_all_inputs cProg intervention dampack OWSA grid 
+PASS HR_all_inputs cProg intervention dampack OWSA NMB 
+PASS HR_all_inputs cProg incremental dampack OWSA grid 
+PASS HR_all_inputs cProg incremental dampack OWSA NMB 
+PASS HR_all_inputs cProg endpoint swing 
+PASS HR_all_inputs cProg 401-point sign-change count 
+PASS HR_all_inputs uWell comparator dampack OWSA grid 
+PASS HR_all_inputs uWell comparator dampack OWSA NMB 
+PASS HR_all_inputs uWell intervention dampack OWSA grid 
+PASS HR_all_inputs uWell intervention dampack OWSA NMB 
+PASS HR_all_inputs uWell incremental dampack OWSA grid 
+PASS HR_all_inputs uWell incremental dampack OWSA NMB 
+PASS HR_all_inputs uWell endpoint swing 
+PASS HR_all_inputs uWell 401-point sign-change count 
+PASS HR_all_inputs uProg comparator dampack OWSA grid 
+PASS HR_all_inputs uProg comparator dampack OWSA NMB 
+PASS HR_all_inputs uProg intervention dampack OWSA grid 
+PASS HR_all_inputs uProg intervention dampack OWSA NMB 
+PASS HR_all_inputs uProg incremental dampack OWSA grid 
+PASS HR_all_inputs uProg incremental dampack OWSA NMB 
+PASS HR_all_inputs uProg endpoint swing 
+PASS HR_all_inputs uProg 401-point sign-change count 
+PASS HR_all_inputs dampack tornado order 
+INFO HR_all_inputs whole-grid range order: ratio,drugInt,pEvent,dBg,uWell,drugComp,cProg,uProg,dProg,cWell 
+PASS HR_all_inputs ratio drugInt base R (dampack twsa needs a square grid) incremental NMB cells 
+PASS HR_all_inputs ratio drugInt base R (dampack twsa needs a square grid) decision cells 
+PASS HR_all_inputs ratio drugInt base R (dampack twsa needs a square grid) shareAdopt 
+PASS HR_all_inputs pEvent uWell dampack TWSA axes 
+PASS HR_all_inputs pEvent uWell dampack TWSA incremental NMB cells 
+PASS HR_all_inputs pEvent uWell dampack TWSA decision cells 
+PASS HR_all_inputs pEvent uWell dampack TWSA shareAdopt 
+PASS RR_all_inputs base incremental NMB 
+PASS RR_all_inputs ratio comparator dampack OWSA grid 
+PASS RR_all_inputs ratio comparator dampack OWSA NMB 
+PASS RR_all_inputs ratio intervention dampack OWSA grid 
+PASS RR_all_inputs ratio intervention dampack OWSA NMB 
+PASS RR_all_inputs ratio incremental dampack OWSA grid 
+PASS RR_all_inputs ratio incremental dampack OWSA NMB 
+PASS RR_all_inputs ratio endpoint swing 
+PASS RR_all_inputs ratio 401-point sign-change count 
+PASS RR_all_inputs ratio stats::uniroot thresholds 
+PASS RR_all_inputs pEvent comparator dampack OWSA grid 
+PASS RR_all_inputs pEvent comparator dampack OWSA NMB 
+PASS RR_all_inputs pEvent intervention dampack OWSA grid 
+PASS RR_all_inputs pEvent intervention dampack OWSA NMB 
+PASS RR_all_inputs pEvent incremental dampack OWSA grid 
+PASS RR_all_inputs pEvent incremental dampack OWSA NMB 
+PASS RR_all_inputs pEvent endpoint swing 
+PASS RR_all_inputs pEvent 401-point sign-change count 
+PASS RR_all_inputs pEvent stats::uniroot thresholds 
+PASS RR_all_inputs dBg comparator dampack OWSA grid 
+PASS RR_all_inputs dBg comparator dampack OWSA NMB 
+PASS RR_all_inputs dBg intervention dampack OWSA grid 
+PASS RR_all_inputs dBg intervention dampack OWSA NMB 
+PASS RR_all_inputs dBg incremental dampack OWSA grid 
+PASS RR_all_inputs dBg incremental dampack OWSA NMB 
+PASS RR_all_inputs dBg endpoint swing 
+PASS RR_all_inputs dBg 401-point sign-change count 
+PASS RR_all_inputs dProg comparator dampack OWSA grid 
+PASS RR_all_inputs dProg comparator dampack OWSA NMB 
+PASS RR_all_inputs dProg intervention dampack OWSA grid 
+PASS RR_all_inputs dProg intervention dampack OWSA NMB 
+PASS RR_all_inputs dProg incremental dampack OWSA grid 
+PASS RR_all_inputs dProg incremental dampack OWSA NMB 
+PASS RR_all_inputs dProg endpoint swing 
+PASS RR_all_inputs dProg 401-point sign-change count 
+PASS RR_all_inputs drugInt comparator dampack OWSA grid 
+PASS RR_all_inputs drugInt comparator dampack OWSA NMB 
+PASS RR_all_inputs drugInt intervention dampack OWSA grid 
+PASS RR_all_inputs drugInt intervention dampack OWSA NMB 
+PASS RR_all_inputs drugInt incremental dampack OWSA grid 
+PASS RR_all_inputs drugInt incremental dampack OWSA NMB 
+PASS RR_all_inputs drugInt endpoint swing 
+PASS RR_all_inputs drugInt 401-point sign-change count 
+PASS RR_all_inputs drugInt stats::uniroot thresholds 
+PASS RR_all_inputs drugComp comparator dampack OWSA grid 
+PASS RR_all_inputs drugComp comparator dampack OWSA NMB 
+PASS RR_all_inputs drugComp intervention dampack OWSA grid 
+PASS RR_all_inputs drugComp intervention dampack OWSA NMB 
+PASS RR_all_inputs drugComp incremental dampack OWSA grid 
+PASS RR_all_inputs drugComp incremental dampack OWSA NMB 
+PASS RR_all_inputs drugComp endpoint swing 
+PASS RR_all_inputs drugComp 401-point sign-change count 
+PASS RR_all_inputs cWell comparator dampack OWSA grid 
+PASS RR_all_inputs cWell comparator dampack OWSA NMB 
+PASS RR_all_inputs cWell intervention dampack OWSA grid 
+PASS RR_all_inputs cWell intervention dampack OWSA NMB 
+PASS RR_all_inputs cWell incremental dampack OWSA grid 
+PASS RR_all_inputs cWell incremental dampack OWSA NMB 
+PASS RR_all_inputs cWell endpoint swing 
+PASS RR_all_inputs cWell 401-point sign-change count 
+PASS RR_all_inputs cProg comparator dampack OWSA grid 
+PASS RR_all_inputs cProg comparator dampack OWSA NMB 
+PASS RR_all_inputs cProg intervention dampack OWSA grid 
+PASS RR_all_inputs cProg intervention dampack OWSA NMB 
+PASS RR_all_inputs cProg incremental dampack OWSA grid 
+PASS RR_all_inputs cProg incremental dampack OWSA NMB 
+PASS RR_all_inputs cProg endpoint swing 
+PASS RR_all_inputs cProg 401-point sign-change count 
+PASS RR_all_inputs uWell comparator dampack OWSA grid 
+PASS RR_all_inputs uWell comparator dampack OWSA NMB 
+PASS RR_all_inputs uWell intervention dampack OWSA grid 
+PASS RR_all_inputs uWell intervention dampack OWSA NMB 
+PASS RR_all_inputs uWell incremental dampack OWSA grid 
+PASS RR_all_inputs uWell incremental dampack OWSA NMB 
+PASS RR_all_inputs uWell endpoint swing 
+PASS RR_all_inputs uWell 401-point sign-change count 
+PASS RR_all_inputs uWell stats::uniroot thresholds 
+PASS RR_all_inputs uProg comparator dampack OWSA grid 
+PASS RR_all_inputs uProg comparator dampack OWSA NMB 
+PASS RR_all_inputs uProg intervention dampack OWSA grid 
+PASS RR_all_inputs uProg intervention dampack OWSA NMB 
+PASS RR_all_inputs uProg incremental dampack OWSA grid 
+PASS RR_all_inputs uProg incremental dampack OWSA NMB 
+PASS RR_all_inputs uProg endpoint swing 
+PASS RR_all_inputs uProg 401-point sign-change count 
+PASS RR_all_inputs dampack tornado order 
+INFO RR_all_inputs whole-grid range order: drugInt,ratio,pEvent,cProg,drugComp,uProg,uWell,cWell,dBg,dProg 
+PASS RR_all_inputs cProg dProg base R (dampack twsa needs a square grid) incremental NMB cells 
+PASS RR_all_inputs cProg dProg base R (dampack twsa needs a square grid) decision cells 
+PASS RR_all_inputs cProg dProg base R (dampack twsa needs a square grid) shareAdopt 
+PASS RR_all_inputs drugComp cWell base R (dampack twsa needs a square grid) incremental NMB cells 
+PASS RR_all_inputs drugComp cWell base R (dampack twsa needs a square grid) decision cells 
+PASS RR_all_inputs drugComp cWell base R (dampack twsa needs a square grid) shareAdopt 
+PASS RR_all_inputs dBg pEvent base R (dampack twsa needs a square grid) incremental NMB cells 
+PASS RR_all_inputs dBg pEvent base R (dampack twsa needs a square grid) decision cells 
+PASS RR_all_inputs dBg pEvent base R (dampack twsa needs a square grid) shareAdopt 
+PASS OR_beginning base incremental NMB 
+PASS OR_beginning ratio comparator dampack OWSA grid 
+PASS OR_beginning ratio comparator dampack OWSA NMB 
+PASS OR_beginning ratio intervention dampack OWSA grid 
+PASS OR_beginning ratio intervention dampack OWSA NMB 
+PASS OR_beginning ratio incremental dampack OWSA grid 
+PASS OR_beginning ratio incremental dampack OWSA NMB 
+PASS OR_beginning ratio endpoint swing 
+PASS OR_beginning ratio 401-point sign-change count 
+PASS OR_beginning ratio stats::uniroot thresholds 
+PASS OR_beginning drugInt comparator dampack OWSA grid 
+PASS OR_beginning drugInt comparator dampack OWSA NMB 
+PASS OR_beginning drugInt intervention dampack OWSA grid 
+PASS OR_beginning drugInt intervention dampack OWSA NMB 
+PASS OR_beginning drugInt incremental dampack OWSA grid 
+PASS OR_beginning drugInt incremental dampack OWSA NMB 
+PASS OR_beginning drugInt endpoint swing 
+PASS OR_beginning drugInt 401-point sign-change count 
+PASS OR_beginning uProg comparator dampack OWSA grid 
+PASS OR_beginning uProg comparator dampack OWSA NMB 
+PASS OR_beginning uProg intervention dampack OWSA grid 
+PASS OR_beginning uProg intervention dampack OWSA NMB 
+PASS OR_beginning uProg incremental dampack OWSA grid 
+PASS OR_beginning uProg incremental dampack OWSA NMB 
+PASS OR_beginning uProg endpoint swing 
+PASS OR_beginning uProg 401-point sign-change count 
+PASS OR_beginning dampack tornado order 
+INFO OR_beginning whole-grid range order: ratio,drugInt,uProg 
+PASS zero_wtp base incremental NMB 
+PASS zero_wtp ratio comparator dampack OWSA grid 
+PASS zero_wtp ratio comparator dampack OWSA NMB 
+PASS zero_wtp ratio intervention dampack OWSA grid 
+PASS zero_wtp ratio intervention dampack OWSA NMB 
+PASS zero_wtp ratio incremental dampack OWSA grid 
+PASS zero_wtp ratio incremental dampack OWSA NMB 
+PASS zero_wtp ratio endpoint swing 
+PASS zero_wtp ratio 401-point sign-change count 
+PASS zero_wtp drugInt comparator dampack OWSA grid 
+PASS zero_wtp drugInt comparator dampack OWSA NMB 
+PASS zero_wtp drugInt intervention dampack OWSA grid 
+PASS zero_wtp drugInt intervention dampack OWSA NMB 
+PASS zero_wtp drugInt incremental dampack OWSA grid 
+PASS zero_wtp drugInt incremental dampack OWSA NMB 
+PASS zero_wtp drugInt endpoint swing 
+PASS zero_wtp drugInt 401-point sign-change count 
+PASS zero_wtp drugInt stats::uniroot thresholds 
+PASS zero_wtp cProg comparator dampack OWSA grid 
+PASS zero_wtp cProg comparator dampack OWSA NMB 
+PASS zero_wtp cProg intervention dampack OWSA grid 
+PASS zero_wtp cProg intervention dampack OWSA NMB 
+PASS zero_wtp cProg incremental dampack OWSA grid 
+PASS zero_wtp cProg incremental dampack OWSA NMB 
+PASS zero_wtp cProg endpoint swing 
+PASS zero_wtp cProg 401-point sign-change count 
+PASS zero_wtp cProg stats::uniroot thresholds 
+PASS zero_wtp dampack tornado order 
+INFO zero_wtp whole-grid range order: drugInt,cProg,ratio 
+PASS one_year_life_table base incremental NMB 
+PASS one_year_life_table ratio comparator dampack OWSA grid 
+PASS one_year_life_table ratio comparator dampack OWSA NMB 
+PASS one_year_life_table ratio intervention dampack OWSA grid 
+PASS one_year_life_table ratio intervention dampack OWSA NMB 
+PASS one_year_life_table ratio incremental dampack OWSA grid 
+PASS one_year_life_table ratio incremental dampack OWSA NMB 
+PASS one_year_life_table ratio endpoint swing 
+PASS one_year_life_table ratio 401-point sign-change count 
+PASS one_year_life_table drugInt comparator dampack OWSA grid 
+PASS one_year_life_table drugInt comparator dampack OWSA NMB 
+PASS one_year_life_table drugInt intervention dampack OWSA grid 
+PASS one_year_life_table drugInt intervention dampack OWSA NMB 
+PASS one_year_life_table drugInt incremental dampack OWSA grid 
+PASS one_year_life_table drugInt incremental dampack OWSA NMB 
+PASS one_year_life_table drugInt endpoint swing 
+PASS one_year_life_table drugInt 401-point sign-change count 
+PASS one_year_life_table drugInt stats::uniroot thresholds 
+PASS one_year_life_table uProg comparator dampack OWSA grid 
+PASS one_year_life_table uProg comparator dampack OWSA NMB 
+PASS one_year_life_table uProg intervention dampack OWSA grid 
+PASS one_year_life_table uProg intervention dampack OWSA NMB 
+PASS one_year_life_table uProg incremental dampack OWSA grid 
+PASS one_year_life_table uProg incremental dampack OWSA NMB 
+PASS one_year_life_table uProg endpoint swing 
+PASS one_year_life_table uProg 401-point sign-change count 
+PASS one_year_life_table dampack tornado order 
+INFO one_year_life_table whole-grid range order: drugInt,ratio,uProg 
+PASS one_year_end base incremental NMB 
+PASS one_year_end ratio comparator dampack OWSA grid 
+PASS one_year_end ratio comparator dampack OWSA NMB 
+PASS one_year_end ratio intervention dampack OWSA grid 
+PASS one_year_end ratio intervention dampack OWSA NMB 
+PASS one_year_end ratio incremental dampack OWSA grid 
+PASS one_year_end ratio incremental dampack OWSA NMB 
+PASS one_year_end ratio endpoint swing 
+PASS one_year_end ratio 401-point sign-change count 
+PASS one_year_end ratio stats::uniroot thresholds 
+PASS one_year_end pEvent comparator dampack OWSA grid 
+PASS one_year_end pEvent comparator dampack OWSA NMB 
+PASS one_year_end pEvent intervention dampack OWSA grid 
+PASS one_year_end pEvent intervention dampack OWSA NMB 
+PASS one_year_end pEvent incremental dampack OWSA grid 
+PASS one_year_end pEvent incremental dampack OWSA NMB 
+PASS one_year_end pEvent endpoint swing 
+PASS one_year_end pEvent 401-point sign-change count 
+PASS one_year_end pEvent stats::uniroot thresholds 
+PASS one_year_end drugInt comparator dampack OWSA grid 
+PASS one_year_end drugInt comparator dampack OWSA NMB 
+PASS one_year_end drugInt intervention dampack OWSA grid 
+PASS one_year_end drugInt intervention dampack OWSA NMB 
+PASS one_year_end drugInt incremental dampack OWSA grid 
+PASS one_year_end drugInt incremental dampack OWSA NMB 
+PASS one_year_end drugInt endpoint swing 
+PASS one_year_end drugInt 401-point sign-change count 
+PASS one_year_end drugInt stats::uniroot thresholds 
+PASS one_year_end dampack tornado order 
+INFO one_year_end whole-grid range order: drugInt,ratio,pEvent 
+PASS exact_scan_root_and_two_way_ties base incremental NMB 
+INFO exact_scan_root_and_two_way_ties dampack rejects original base: basecase has to be in between min and max ; single varied input uses lower-bound initialization, overwritten at every grid point
+PASS exact_scan_root_and_two_way_ties drugInt comparator dampack OWSA grid 
+PASS exact_scan_root_and_two_way_ties drugInt comparator dampack OWSA NMB 
+PASS exact_scan_root_and_two_way_ties drugInt intervention dampack OWSA grid 
+PASS exact_scan_root_and_two_way_ties drugInt intervention dampack OWSA NMB 
+PASS exact_scan_root_and_two_way_ties drugInt incremental dampack OWSA grid 
+PASS exact_scan_root_and_two_way_ties drugInt incremental dampack OWSA NMB 
+PASS exact_scan_root_and_two_way_ties drugInt endpoint swing 
+PASS exact_scan_root_and_two_way_ties drugInt 401-point sign-change count 
+PASS exact_scan_root_and_two_way_ties drugInt stats::uniroot thresholds 
+PASS exact_scan_root_and_two_way_ties dampack tornado order 
+INFO exact_scan_root_and_two_way_ties whole-grid range order: drugInt 
+PASS exact_scan_root_and_two_way_ties ratio drugInt base R (dampack twsa needs a square grid) incremental NMB cells 
+PASS exact_scan_root_and_two_way_ties ratio drugInt base R (dampack twsa needs a square grid) decision cells 
+PASS exact_scan_root_and_two_way_ties ratio drugInt base R (dampack twsa needs a square grid) shareAdopt 
+PASS interior_threshold_ratio base incremental NMB 
+PASS interior_threshold_ratio ratio comparator dampack OWSA grid 
+PASS interior_threshold_ratio ratio comparator dampack OWSA NMB 
+PASS interior_threshold_ratio ratio intervention dampack OWSA grid 
+PASS interior_threshold_ratio ratio intervention dampack OWSA NMB 
+PASS interior_threshold_ratio ratio incremental dampack OWSA grid 
+PASS interior_threshold_ratio ratio incremental dampack OWSA NMB 
+PASS interior_threshold_ratio ratio endpoint swing 
+PASS interior_threshold_ratio ratio 401-point sign-change count 
+PASS interior_threshold_ratio ratio stats::uniroot thresholds 
+PASS interior_threshold_ratio dampack tornado order 
+INFO interior_threshold_ratio whole-grid range order: ratio 
+PASS interior_threshold_pEvent base incremental NMB 
+PASS interior_threshold_pEvent pEvent comparator dampack OWSA grid 
+PASS interior_threshold_pEvent pEvent comparator dampack OWSA NMB 
+PASS interior_threshold_pEvent pEvent intervention dampack OWSA grid 
+PASS interior_threshold_pEvent pEvent intervention dampack OWSA NMB 
+PASS interior_threshold_pEvent pEvent incremental dampack OWSA grid 
+PASS interior_threshold_pEvent pEvent incremental dampack OWSA NMB 
+PASS interior_threshold_pEvent pEvent endpoint swing 
+PASS interior_threshold_pEvent pEvent 401-point sign-change count 
+PASS interior_threshold_pEvent pEvent stats::uniroot thresholds 
+PASS interior_threshold_pEvent dampack tornado order 
+INFO interior_threshold_pEvent whole-grid range order: pEvent 
+PASS interior_threshold_cProg base incremental NMB 
+PASS interior_threshold_cProg cProg comparator dampack OWSA grid 
+PASS interior_threshold_cProg cProg comparator dampack OWSA NMB 
+PASS interior_threshold_cProg cProg intervention dampack OWSA grid 
+PASS interior_threshold_cProg cProg intervention dampack OWSA NMB 
+PASS interior_threshold_cProg cProg incremental dampack OWSA grid 
+PASS interior_threshold_cProg cProg incremental dampack OWSA NMB 
+PASS interior_threshold_cProg cProg endpoint swing 
+PASS interior_threshold_cProg cProg 401-point sign-change count 
+PASS interior_threshold_cProg cProg stats::uniroot thresholds 
+PASS interior_threshold_cProg dampack tornado order 
+INFO interior_threshold_cProg whole-grid range order: cProg 
+PASS interior_threshold_uProg base incremental NMB 
+PASS interior_threshold_uProg uProg comparator dampack OWSA grid 
+PASS interior_threshold_uProg uProg comparator dampack OWSA NMB 
+PASS interior_threshold_uProg uProg intervention dampack OWSA grid 
+PASS interior_threshold_uProg uProg intervention dampack OWSA NMB 
+PASS interior_threshold_uProg uProg incremental dampack OWSA grid 
+PASS interior_threshold_uProg uProg incremental dampack OWSA NMB 
+PASS interior_threshold_uProg uProg endpoint swing 
+PASS interior_threshold_uProg uProg 401-point sign-change count 
+PASS interior_threshold_uProg uProg stats::uniroot thresholds 
+PASS interior_threshold_uProg dampack tornado order 
+INFO interior_threshold_uProg whole-grid range order: uProg 
+PASS drug_threshold_wtp_20000 base incremental NMB 
+PASS drug_threshold_wtp_20000 drugInt comparator dampack OWSA grid 
+PASS drug_threshold_wtp_20000 drugInt comparator dampack OWSA NMB 
+PASS drug_threshold_wtp_20000 drugInt intervention dampack OWSA grid 
+PASS drug_threshold_wtp_20000 drugInt intervention dampack OWSA NMB 
+PASS drug_threshold_wtp_20000 drugInt incremental dampack OWSA grid 
+PASS drug_threshold_wtp_20000 drugInt incremental dampack OWSA NMB 
+PASS drug_threshold_wtp_20000 drugInt endpoint swing 
+PASS drug_threshold_wtp_20000 drugInt 401-point sign-change count 
+PASS drug_threshold_wtp_20000 drugInt stats::uniroot thresholds 
+PASS drug_threshold_wtp_20000 dampack tornado order 
+INFO drug_threshold_wtp_20000 whole-grid range order: drugInt 
+PASS drug_threshold_wtp_100000 base incremental NMB 
+PASS drug_threshold_wtp_100000 drugInt comparator dampack OWSA grid 
+PASS drug_threshold_wtp_100000 drugInt comparator dampack OWSA NMB 
+PASS drug_threshold_wtp_100000 drugInt intervention dampack OWSA grid 
+PASS drug_threshold_wtp_100000 drugInt intervention dampack OWSA NMB 
+PASS drug_threshold_wtp_100000 drugInt incremental dampack OWSA grid 
+PASS drug_threshold_wtp_100000 drugInt incremental dampack OWSA NMB 
+PASS drug_threshold_wtp_100000 drugInt endpoint swing 
+PASS drug_threshold_wtp_100000 drugInt 401-point sign-change count 
+PASS drug_threshold_wtp_100000 drugInt stats::uniroot thresholds 
+PASS drug_threshold_wtp_100000 dampack tornado order 
+INFO drug_threshold_wtp_100000 whole-grid range order: drugInt 
+PASS no_threshold base incremental NMB 
+PASS no_threshold ratio comparator dampack OWSA grid 
+PASS no_threshold ratio comparator dampack OWSA NMB 
+PASS no_threshold ratio intervention dampack OWSA grid 
+PASS no_threshold ratio intervention dampack OWSA NMB 
+PASS no_threshold ratio incremental dampack OWSA grid 
+PASS no_threshold ratio incremental dampack OWSA NMB 
+PASS no_threshold ratio endpoint swing 
+PASS no_threshold ratio 401-point sign-change count 
+PASS no_threshold drugInt comparator dampack OWSA grid 
+PASS no_threshold drugInt comparator dampack OWSA NMB 
+PASS no_threshold drugInt intervention dampack OWSA grid 
+PASS no_threshold drugInt intervention dampack OWSA NMB 
+PASS no_threshold drugInt incremental dampack OWSA grid 
+PASS no_threshold drugInt incremental dampack OWSA NMB 
+PASS no_threshold drugInt endpoint swing 
+PASS no_threshold drugInt 401-point sign-change count 
+PASS no_threshold dampack tornado order 
+INFO no_threshold whole-grid range order: drugInt,ratio 
+PASS two_pEvent_thresholds base incremental NMB 
+PASS two_pEvent_thresholds pEvent comparator dampack OWSA grid 
+PASS two_pEvent_thresholds pEvent comparator dampack OWSA NMB 
+PASS two_pEvent_thresholds pEvent intervention dampack OWSA grid 
+PASS two_pEvent_thresholds pEvent intervention dampack OWSA NMB 
+PASS two_pEvent_thresholds pEvent incremental dampack OWSA grid 
+PASS two_pEvent_thresholds pEvent incremental dampack OWSA NMB 
+PASS two_pEvent_thresholds pEvent endpoint swing 
+PASS two_pEvent_thresholds pEvent 401-point sign-change count 
+PASS two_pEvent_thresholds pEvent stats::uniroot thresholds 
+PASS two_pEvent_thresholds dampack tornado order 
+INFO two_pEvent_thresholds whole-grid range order: pEvent 
+INFO NEGATIVE CONTROL expected NMB +1; shared OWSA/TWSA comparator: FAIL (expected) 
+PASS negative control detects tampered value 
+INFO NEGATIVE CONTROL swapped first two JSON tornado keys; order comparator: FAIL (expected) 
+PASS negative control detects tampered tornado order 
+INFO tornado agreement cases 15 of 15 
+INFO max relative differences OWSA 0.003095975232198143 TWSA 1.898238656032765e-13 
+PASS 408 FAIL 0 SKIP 0

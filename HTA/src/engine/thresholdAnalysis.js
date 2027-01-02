@@ -65,7 +65,10 @@ class ThresholdAnalysisEngine {
      * @param {number} wtp - willingness-to-pay threshold
      * @param {number} [steps=100] - number of evaluation points
      * @param {Object} [baseParams] - base parameter values to merge with the varied param (P1-5)
-     * @returns {Object} threshold analysis results
+     * @returns {Object} threshold analysis results. `threshold` is one crossing (the one the whole-range
+     *   bisection finds, else the lowest); `thresholds` lists every crossing between evaluation points, and
+     *   optimalBelow / optimalAbove describe the two sides of `threshold` only. Two crossings closer together
+     *   than one step are not seen.
      */
     oneway(modelFn, paramName, range, wtp, steps, baseParams) {
         steps = steps ?? DEFAULT_STEPS;
@@ -92,7 +95,22 @@ class ThresholdAnalysisEngine {
         }
 
         // Find threshold via bisection where NMB crosses zero
-        const thresholdResult = this.findBreakeven(modelFn, paramName, range, wtp, this.tolerance, baseParams);
+        let thresholdResult = this.findBreakeven(modelFn, paramName, range, wtp, this.tolerance, baseParams);
+
+        // Every crossing between neighbouring evaluation points, each refined by bisection. The search over
+        // the whole range sees only its two ends: a net benefit that crosses zero twice (same sign at both
+        // ends) was reported as "no threshold", one strategy optimal throughout, against the values above.
+        const thresholds = [];
+        for (let i = 0; i < steps; i++) {
+            if (nmbArr[i] === 0) { thresholds.push(values[i]); continue; }
+            if (nmbArr[i + 1] !== 0 && (nmbArr[i] >= 0) !== (nmbArr[i + 1] >= 0)) {
+                const root = this.findBreakeven(modelFn, paramName, [values[i], values[i + 1]], wtp, this.tolerance, baseParams);
+                if (root !== null) thresholds.push(root);
+            }
+        }
+        if (steps > 0 && nmbArr[steps] === 0) thresholds.push(values[steps]);
+        if (thresholdResult === null && thresholds.length) thresholdResult = thresholds[0];
+        if (thresholdResult !== null && !thresholds.length) thresholds.push(thresholdResult);
 
         // Determine optimal strategies above and below threshold
         let optimalBelow = null;
@@ -127,6 +145,8 @@ class ThresholdAnalysisEngine {
             nmb: nmbArr,
             icer: icerArr,
             threshold: thresholdResult,
+            thresholds,                                   // all crossings found, in ascending order
+            multipleThresholds: thresholds.length > 1,
             thresholdExists,
             optimalBelow,
             optimalAbove

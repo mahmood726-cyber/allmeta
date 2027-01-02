@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-31T14:17:11+00:00",
+  "fetched_at": "2027-01-02T13:16:28+00:00",
   "pubs": [
     {
       "date": "2027-03-01",
@@ -19,6 +19,14 @@
     },
     {
       "date": "2027-01-01",
+      "doi": "10.64911/p5jkgw03",
+      "id": "https://openalex.org/W7252468649",
+      "title": "Efficacy of Metformin plus Sodium Glucose Transporter-2 inhibitors (SGLT-2i) in Obese Type 2 diabetes patients",
+      "url": "https://openalex.org/W7252468649",
+      "venue": "Journal of Pak International Medical College"
+    },
+    {
+      "date": "2027-01-01",
       "doi": "10.5281/zenodo.25748190",
       "id": "https://openalex.org/W7255068110",
       "title": "COMPREHENSIVE RESEARCH REVIEW ARTICLE CARDIOVASCULAR PHARMACOLOGY & THERAPEUTICS",
@@ -32,6 +40,14 @@
       "title": "BIOMARKERS AND RECENT DEVELOPMENTS IN THE TREATMENT OF DIFFERENT DISEASES: A REVIEW",
       "url": "https://openalex.org/W7255223689",
       "venue": "Zenodo (CERN European Organization for Nuclear Research)"
+    },
+    {
+      "date": "2026-12-31",
+      "doi": "10.1080/0886022x.2026.2786261",
+      "id": "https://openalex.org/W7255423615",
+      "title": "Heart failure with preserved ejection fraction and chronic kidney disease: disentangling structural kidney injury, hemodynamic dysfunction, and cardiorenal-metabolic phenotypes",
+      "url": "https://openalex.org/W7255423615",
+      "venue": "Renal Failure"
     },
     {
       "date": "2026-12-30",
@@ -64,6 +80,22 @@
       "title": "Association between plasma aldosterone concentration and cardiovascular-kidney-metabolic syndrome stages 0\u20133 in hypertensive patients: a cohort study",
       "url": "https://openalex.org/W7252727513",
       "venue": "European journal of medical research"
+    },
+    {
+      "date": "2026-12-30",
+      "doi": "10.63149/j.pedint.206",
+      "id": "https://openalex.org/W7254844569",
+      "title": "Heart failure in the pediatric population",
+      "url": "https://openalex.org/W7254844569",
+      "venue": "Pediatr\u00eda Integral"
+    },
+    {
+      "date": "2026-12-30",
+      "doi": "10.63149/j.pedint.205",
+      "id": "https://openalex.org/W7254845135",
+      "title": "Insuficiencia cardiaca en poblaci\u00f3n pedi\u00e1trica",
+      "url": "https://openalex.org/W7254845135",
+      "venue": "Pediatr\u00eda Integral"
     },
     {
       "date": "2026-12-30",
@@ -112,6 +144,14 @@
       "title": "Finerenone across the cardiovascular-kidney-liver-metabolic spectrum: treating heart failure in the context of multimorbidity",
       "url": "https://openalex.org/W7255058915",
       "venue": "European Journal of Heart Failure"
+    },
+    {
+      "date": "2026-12-29",
+      "doi": "10.63501/jsqvb612",
+      "id": "https://openalex.org/W7255243497",
+      "title": "Coronary Artery Disease in Chronic Kidney Disease: Diagnostic Challenges, Revascularization Dilemmas, and Contemporary Cardioprotective Strategies",
+      "url": "https://openalex.org/W7255243497",
+      "venue": "INNOVAPATH"
     },
     {
       "date": "2026-12-28",
@@ -168,14 +208,6 @@
       "title": "Identification of the Col4a3 \u2212/\u2212 Mouse as a Model of Chronic Kidney Disease\u2013Associated Cachexia",
       "url": "https://openalex.org/W7221576717",
       "venue": "Journal of Cachexia, Sarcopenia and Muscle"
-    },
-    {
-      "date": "2026-12-27",
-      "doi": "10.64911/p5jkgw03",
-      "id": "https://openalex.org/W7252468649",
-      "title": "Efficacy of Metformin plus Sodium Glucose Transporter-2 inhibitors (SGLT-2i) in Obese Type 2 diabetes patients",
-      "url": "https://openalex.org/W7252468649",
-      "venue": "Journal of Pak International Medical College"
     },
     {
       "date": "2026-12-27",

@@ -72,6 +72,7 @@
     kbd { font-family:ui-monospace,monospace; background:var(--accent-soft); color:var(--accent); border:1px solid var(--border); border-radius:4px; padding:0 0.35rem; font-size:0.78rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -878,7 +879,8 @@
       if (/\.bib$/i.test(name || "") || AlmCitationImport.isBibtex(t)) return AlmCitationImport.parseBibtex(t);
       return parseCSV(t);
     }
-    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { if (restoreExport(String(rd.result))) return; var recs = detectAndParse(String(rd.result), file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsText(file); }
+    function almDecodeText(buf){var b=new Uint8Array(buf);if(b.length>=2&&b[0]===255&&b[1]===254)return new TextDecoder("utf-16le").decode(b.subarray(2));if(b.length>=2&&b[0]===254&&b[1]===255)return new TextDecoder("utf-16be").decode(b.subarray(2));try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return new TextDecoder("windows-1252").decode(b);}}
+    function onFile(file) { var rd = new FileReader(); rd.onload = function () { try { var txt = almDecodeText(rd.result); if (restoreExport(txt)) return; if (/^\uFEFF?\s*"?id"?,"?title"?,"?year"?,"?first_author"?,.*"?measure"?,"?effect"?,"?ci_low"?/i.test(txt.split(/\r?\n/)[0])) { toast("This is Extract's own results table (Export CSV). It holds the extracted effects, not the abstracts, so importing it here would throw the effects away. Use Export JSON to restore a session, or send this table to Analyse my data."); return; } var recs = detectAndParse(txt, file.name); if (!recs.length) { toast("No records found in that file."); return; } setRecords(recs); } catch (e) { toast("Import failed: " + e.message); } }; rd.readAsArrayBuffer(file); }
 
     // Our own "Export JSON" holds the extraction and the reviewer's edits: restore it, do not re-extract.
     function restoreExport(text) {

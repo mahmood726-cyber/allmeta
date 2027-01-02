@@ -142,7 +142,13 @@ class DiscreteEventSimulationEngine {
             case 'gompertz': {
                 const a = this.evaluateParameter(parameters.a, patient);
                 const b = this.evaluateParameter(parameters.b, patient);
-                return (1 / a) * Math.log1p(-(a / b) * Math.log1p(-u));
+                // S(t) = exp(-(b/a)(e^{at} - 1)). With a = 0 this is the exponential with rate b. With a < 0 the hazard
+                // falls and a share exp(b/a) never has the event: those draws are "never" (Infinity), not NaN
+                // (the logarithm of a negative number, which made every mean of the run NaN).
+                if (!(Math.abs(a) > 1e-12)) return -Math.log1p(-u) / b;
+                const arg = -(a / b) * Math.log1p(-u);
+                if (!(arg > -1)) return Infinity;
+                return (1 / a) * Math.log1p(arg);
             }
 
             case 'gamma': {
