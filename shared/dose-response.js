@@ -1000,6 +1000,8 @@
     } else {
       ctx.reml = method === "reml";
       var U0 = cholU(sumCross(ctx.X));
+      // A covariate that differs between studies only in its last digits is singular to rounding.
+      if (!U0) throw new DRError("the covariate barely differs between studies relative to its size, so meta-regression cannot be computed. Subtract the same number from every value (for example their mean), or untick meta-regression.");
       ctx.const = ctx.reml ? -0.5 * (nall - ctx.X[0][0].length) * LOG2PI + sumLogDiag(U0) : -0.5 * nall * LOG2PI;
       var exactTau = ctx.reml ? scalarRemlClosedForm(ctx) : null;
       if (exactTau !== null) {

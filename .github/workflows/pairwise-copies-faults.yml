@@ -1,0 +1,28 @@
+name: Pairwise AI copies faults (EVPPI, Fragility Index, HR CI)
+on:
+  pull_request:
+    paths:
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-*.html'
+      - 'Pairwiseai/app.js'
+      - 'Pairwiseai/app.min.js'
+      - 'Pairwiseai/pairwise-pro-v2_2_evalue (5).html'
+      - 'Truthcert1/app.min.js'
+      - 'Pairwiseai/tests/shipped_copies_faults.test.cjs'
+      - 'Pairwiseai/tests/r_rng.cjs'
+      - '.github/workflows/pairwise-copies-faults.yml'
+permissions:
+  contents: read
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax of the minified copies
+        run: |
+          node --check Pairwiseai/app.min.js
+          node --check Truthcert1/app.min.js
+      - name: Load every served copy and check EVPPI, Fragility Index and HR CI
+        run: node --test Pairwiseai/tests/shipped_copies_faults.test.cjs
