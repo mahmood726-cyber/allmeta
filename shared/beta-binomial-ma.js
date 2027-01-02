@@ -429,6 +429,8 @@
         // control before the treatment, or a total before the events, were assigned to the wrong arms with no error.
         var role = function (s) { var t = String(s).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z]+/g, " ").trim(), arm = /(^| )(c|ctrl|control|placebo|comparator|usual care)( |$)/.test(t) ? "C" : /(^| )(t|trt|treat|treated|treatment|experimental|intervention|active|drug)( |$)/.test(t) ? "T" : "", kind = /(^| )(n|total|size|sample|participants|randomi[sz]ed|patients)( |$)/.test(t) ? "n" : /(^| )(e|ev|events?|cases|deaths|responders?|successes)( |$)/.test(t) ? "e" : ""; return { arm: arm, kind: kind }; };
         var want = [["e", "T"], ["n", "T"], ["e", "C"], ["n", "C"]];
+        // a, b, c, d (or tp, fp, fn, tn) name the four cells of a 2x2 table: the second and fourth are non-events, not group sizes.
+        if (/^(a|b|c|d)i?$/i.test(parts[1]) && /^(a|b|c|d)i?$/i.test(parts[2]) && parts.slice(1).map(function (s) { return s.toLowerCase().charAt(0); }).join("") === "abcd") { errors.push("line " + (i + 1) + ": the headings a, b, c, d name the cells of a 2x2 table, but this page reads events and the group size for each arm. Give events_T, n_T, events_C, n_C (n_T = a + b, n_C = c + d)."); continue; }
         for (var hj = 1; hj < 5; hj++) {
           var rr = role(parts[hj]), w = want[hj - 1];
           if ((rr.arm && rr.arm !== w[1]) || (rr.kind && rr.kind !== w[0])) { errors.push("line " + (i + 1) + ": the heading \"" + parts[hj] + "\" is in column " + (hj + 1) + ", where this page reads " + (w[0] === "e" ? "events" : "the group size") + " of the " + (w[1] === "T" ? "treatment" : "control") + " arm. The order must be label, events_T, n_T, events_C, n_C; reorder the columns."); break; }

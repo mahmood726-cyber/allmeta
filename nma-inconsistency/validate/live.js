@@ -4,7 +4,7 @@
 'use strict';
 const a=window.AlmIncoValidationAdapter;
 const $=id=>document.getElementById(id);
-const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'—';
+const fmt=(v,d=3)=>Number.isFinite(v)?(Math.abs(v)<1e-12?0:v).toFixed(d):'—';
 function currentState() {
   const rows=window.parse($('src').value), reason=window.inputIssue(rows);
   if(reason) throw Error(reason);

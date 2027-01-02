@@ -404,9 +404,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const names = cells.map(c => c.toLowerCase().replace(/\s+/g, " ").trim());
       if (!CSV_HEADER_ALIASES.title.some(a => names.includes(a))) {
         // a header naming no title column but starting with an id column is still a header: read positionally
+        // ... unless its other cells are recognised headings of other columns: then the title column is missing or misspelt, and reading the
+        // next column as the title would compare authors as titles. Refused with the names, not read.
+        const other = Object.values(CSV_HEADER_ALIASES).flat().concat(["titel"]);
+        if (/^(id|record_?id)$/.test(names[0]) && names.slice(1).some(n => other.includes(n)))
+          throw new RangeError("The first row looks like a header (" + cells.join(", ") + ") but has no column named title. Rename the title column to \u201ctitle\u201d and run again.");
         return /^(id|record_?id)$/.test(names[0]) && names.length > 1
           ? { id: 0, title: 1, authors: 2, year: 3, journal: 4, doi: 5 } : null;
       }
+      names.forEach((n, j) => { if (n && names.indexOf(n) !== j && Object.values(CSV_HEADER_ALIASES).some(al => al.includes(n)))
+        throw new RangeError("The heading \u201c" + n + "\u201d is used by columns " + (names.indexOf(n) + 1) + " and " + (j + 1) + ", so it is not clear which to read. Rename or delete one and run again."); });
       const map = {};
       for (const [field, aliases] of Object.entries(CSV_HEADER_ALIASES)) {
         for (const a of aliases) {

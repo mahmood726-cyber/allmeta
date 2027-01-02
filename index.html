@@ -55,6 +55,7 @@
           <strong class="route-title">See a worked example</strong>
           <span class="route-copy">13 BCG vaccine trials, from data to forest plot and methods text, with the numbers set beside R's metafor.</span>
         </a>
+        <div class="hub-drop" id="hub-drop">Have a spreadsheet? Drop it here (.xlsx, .csv, RevMan) or <label for="hub-file">choose a file</label>. It opens in Analyse my data and stays on your device.<input type="file" id="hub-file" accept=".xlsx,.xlsm,.rm5,.rm6,.revman,.zip,.xml,.csv,.tsv,.txt" hidden><span id="hub-drop-note" role="status"></span></div>
         <p class="other-ways">Other ways in:
           <a href="./workflow/">running a whole review (pick a workflow)</a>
           · <a href="#search-input" id="front-door-search">I know the method (search all tools)</a>
@@ -169,6 +170,7 @@
   <script src="./shared/app-flow.js"></script>
   <script src="./shared/citation.js"></script>
   <script src="./hub/app.js"></script>
+  <script src="./hub/drop.js"></script>
 
   <!-- Cycle 6.1: service-worker registration + polite Shinylive prefetch. -->
   <script>

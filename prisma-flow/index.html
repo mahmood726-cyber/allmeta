@@ -64,7 +64,7 @@
       align-items: start;
     }
     @media (max-width: 980px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
     }
     .panel {
       background: var(--panel);
@@ -172,6 +172,7 @@
       display: none;
     }
     .warn-banner.is-visible { display: block; }
+    .warn-banner, #svg-host { overflow-wrap: anywhere; min-width: 0; }
     .warn-banner ul { margin: 0.25rem 0 0 1rem; padding: 0; }
     .footer-note {
       margin: 0;

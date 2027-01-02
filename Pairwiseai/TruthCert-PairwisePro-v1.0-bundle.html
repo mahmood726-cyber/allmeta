@@ -188,6 +188,9 @@
       from { transform: translateX(100%); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
     }
+    /* The controls row is about 1260 px wide and did not wrap: at 1280 px the Save, Undo, Redo and theme buttons were off the right edge. */
+    .app-header__inner { flex-wrap: wrap; }
+    .app-controls { flex-wrap: wrap; min-width: 0; }
     /* Mobile Responsiveness Improvements */
     @media (max-width: 768px) {
       .app-header__inner {

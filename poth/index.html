@@ -235,9 +235,10 @@
       // LIM-P23 F04: one row per treatment; a repeated name (supplied or generated) is two rows for one treatment.
       var seen = {};
       rows.forEach(function (r) {
-        if (Object.prototype.hasOwnProperty.call(seen, r.label)) {
-          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[r.label]);
-        } else seen[r.label] = r.line;
+        var key = String(r.label).replace(/\s+/g, " ").trim().toLowerCase();   // capitals and spaces do not make a second treatment
+        if (Object.prototype.hasOwnProperty.call(seen, key)) {
+          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[key] + " (names that differ only in capitals or spaces are one treatment)");
+        } else seen[key] = r.line;
       });
       errs = errs.filter(function (e, k) { return errs.indexOf(e) === k; });
       return { rows: rows, errs: errs, pct: anyPct, why: why, warn: warn, ambig: ambig, decimalMark: mode };
@@ -308,7 +309,10 @@
           // LIM-P23 F15: say when the displayed value is capped (shared/poth.js clamps to [0, 1]).
           + (r.s2 / r.s2max > 1 + 1e-12 ? " · uncapped POTH = " + (r.s2 / r.s2max).toFixed(3) + " > 1: these scores are more spread than any single ranking allows (rounded values?), so POTH is shown capped at 1" : "")
           // LIM-P23 F19: the table and POTH are rounded for display; order and band are not.
-          + " · values shown to 3 decimals; the order and the band use the unrounded values, and exact ties keep the input order</p>";
+          + " · values shown to 3 decimals; the order and the band use the unrounded values, and exact ties keep the input order</p>"
+          // A SUCRA is high for a treatment that is likely to be among the best, but which way of the outcome counts as "best" was fixed when those
+          // SUCRAs were computed, elsewhere. This page cannot see it, and POTH does not depend on it: replacing every score s by 1 - s gives the same POTH.
+          + "<p class='hint' data-direction-note>Direction: a higher SUCRA or P-score means more likely to be among the best, in the direction chosen when these scores were computed (for example, a lower or a higher outcome value counted as better). This page cannot see that choice, so it names no treatment as better or worse. POTH does not depend on it: reversing every score (s becomes 1 - s) gives the same POTH.</p>";
     }
 
     document.getElementById("btn-run").addEventListener("click", run);

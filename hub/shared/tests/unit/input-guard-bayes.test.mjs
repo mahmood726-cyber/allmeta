@@ -42,3 +42,10 @@ test("the three pages load the guard and call it before the reader", () => {
 test("multivariate-ma: a first row whose value cells are empty is an incomplete study, not a heading", () => {
   assert.equal(G.checkMv("missing,,,,,\na,.1,.2,.3,.4,0", "cov").length, 0);
 });
+test("multivariate-ma: a first study whose values are all NA is a study, not a heading; a real heading is still refused", () => {
+  for (const m of ["NA", "na", "N/A", "NaN", ".", "-", ""]) {
+    const first = ["S0", m, m, m, m, m].join(",");
+    assert.deepEqual(G.checkMv(first + "\nA,1,.1,2,.2,.01\nB,1.2,.1,2.1,.2,.01", "cov"), [], m);
+  }
+  assert.match(G.checkMv("study,v1,NA,y2,v2,cov\nA,.1,1,2,.2,.01", "cov")[0].reason, /not the columns/);
+});
