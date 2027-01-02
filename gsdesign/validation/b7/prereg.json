@@ -1,0 +1,44 @@
+{
+  "_amendment": "Before any comparison result had been seen, the futility grid was cut from 2 specs to 1 (rpact beta-spending fits take 0.5-7 s each, making the re-run test impractically long): expected_design_count 512 -> 384.",
+  "_comment": "PRE-DECLARED before the comparison was first run (see git history: this file is committed before run-page.cjs / compare.R). Changing a tolerance or the grid after seeing results must be a visible commit with a reason.",
+  "engine": "shared/gsdesign.js, driven through boundaries() exactly as gsdesign/index.html run() builds its options",
+  "comparators": ["gsDesign::gsDesign", "rpact::getDesignGroupSequential + getDesignCharacteristics"],
+  "efficacy_spending": [
+    {"id": "obf", "spend": "obf", "param": null},
+    {"id": "pocock", "spend": "pocock", "param": null},
+    {"id": "power1", "spend": "landemets", "param": 1},
+    {"id": "power2", "spend": "landemets", "param": 2},
+    {"id": "power3", "spend": "landemets", "param": 3},
+    {"id": "hsd-4", "spend": "hsd", "param": -4},
+    {"id": "hsd-2", "spend": "hsd", "param": -2},
+    {"id": "hsd1", "spend": "hsd", "param": 1}
+  ],
+  "futility_spending": [
+    {"id": "fobf", "spend": "obf", "param": null}
+  ],
+  "timings": [
+    [0.5, 1], [0.4, 1],
+    [0.3333333333333333, 0.6666666666666666, 1], [0.25, 0.6, 1],
+    [0.25, 0.5, 0.75, 1], [0.2, 0.4, 0.7, 1],
+    [0.2, 0.4, 0.6, 0.8, 1], [0.1, 0.3, 0.5, 0.8, 1]
+  ],
+  "families": [
+    {"id": "T1", "description": "one-sided, no futility (gsDesign test.type 1)", "alpha_one_sided": 0.025, "powers": [0.8, 0.9]},
+    {"id": "T2", "description": "two-sided symmetric total alpha 0.05 (test.type 2)", "alpha_total": 0.05, "powers": [0.8, 0.9]},
+    {"id": "T3", "description": "one-sided, binding beta-spending futility (test.type 3)", "alpha_one_sided": 0.025, "powers": [0.9]},
+    {"id": "T4", "description": "one-sided, non-binding beta-spending futility (test.type 4)", "alpha_one_sided": 0.025, "powers": [0.9]}
+  ],
+  "expected_design_count": 384,
+  "quantities_checked_per_design": "upper (efficacy) z bound at each look; lower (futility) z bound at each look for T3/T4; inflation factor (maximum information / fixed-design information)",
+  "tolerances": {
+    "bound_abs": 5e-5,
+    "inflation_abs": 5e-5,
+    "rationale": "half a unit of the page's own 4-decimal display (gsdesign/index.html toFixed(4)); both programs solve the same integral equations with independent numerical integrators, so exact equality is not expected"
+  },
+  "counting_rule": "one check = one quantity of one design against one comparator. A design the page refuses (throws) or the comparator cannot fit counts as a FAILED check for every quantity it would have produced, listed by name; it is never dropped from the denominator.",
+  "rpact_mapping": {
+    "efficacy": "obf->asOF, pocock->asP, landemets(power rho)->asKD with gammaA=rho, hsd->asHSD with gammaA=gamma",
+    "futility": "obf->bsOF, hsd->bsHSD gammaB; binding via bindingFutility",
+    "two_sided": "sided=2, alpha=0.05 (symmetric); page two-sided alpha is the total"
+  }
+}

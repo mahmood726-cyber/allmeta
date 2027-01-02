@@ -1,0 +1,11 @@
+{
+  "_comment": "PRE-DECLARED before the comparison was first run.",
+  "engine": "shared/benefit-risk-v1.js analyze(), the call benefit-risk/index.html makes",
+  "comparator": "smaa 0.3-4 (smaa.ranks, smaa.ra) on the value draws; the draws themselves are replayed in R from the page's documented generator (mulberry32 + Box-Muller, exact 32-bit arithmetic)",
+  "configurations": 40, "seed": 6001, "iterations": 4000,
+  "configuration_space": "treatments uniform 2..5, criteria uniform 2..5; means N(0,1)-scaled by criterion; each cell has an SE with probability 0.75 (else none); types benefit/harm at random; weights uniform(0,1); endpoints entered for a criterion with probability 0.3; page seed = configuration index",
+  "checks_per_configuration": "rank acceptability of every treatment at every rank (K x K, compared with smaa::smaa.ra); P(best) is the first column and is not counted twice; deterministic value (K) and deterministic rank (K) and EVPI (1) against base-R formulas (labelled 'base R', NOT attributed to smaa)",
+  "tolerance_abs": 1e-9,
+  "scope_statement": "The R side replays the page's own random draws, so this validates the value functions, weighting, ranking, tie handling and EVPI aggregation given identical draws. It does NOT validate that the generator samples the intended distribution, and smaa has no EVPI.",
+  "counting_rule": "one check = one number; a configuration the page refuses counts as FAILED for every number it would have produced."
+}

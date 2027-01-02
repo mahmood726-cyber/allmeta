@@ -1,0 +1,4098 @@
+{
+  "planted": false,
+  "tolerances": {
+    "boundaries": {
+      "RTSA": 0.0001,
+      "ldbounds": 0.0001,
+      "gsDesign": 1e-06
+    },
+    "cumulative_rel": 1e-08
+  },
+  "versions": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "RTSA": "0.2.2",
+    "ldbounds": "2.0.2",
+    "gsDesign": "4.0.0",
+    "metafor": "5.0.1"
+  },
+  "RTSA": {
+    "n_total": 286,
+    "n_match": 196,
+    "max_diff": 14.324769966051,
+    "mismatches": [
+      {
+        "id": "bnd-4",
+        "quantity": "look1",
+        "page": 3.608586192325,
+        "ref": 3.964392860202,
+        "diff": 0.355806667877,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look2",
+        "page": 3.188597154873,
+        "ref": 3.449900265691,
+        "diff": 0.2613031108178,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look3",
+        "page": 2.882955471286,
+        "ref": 3.071762000818,
+        "diff": 0.1888065295313,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look4",
+        "page": 2.367585050708,
+        "ref": 2.444559266087,
+        "diff": 0.07697421537893,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look5",
+        "page": 2.300377891738,
+        "ref": 2.329936632706,
+        "diff": 0.02955874096837,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look6",
+        "page": 2.183827304608,
+        "ref": 2.173103697836,
+        "diff": 0.01072360677279,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look7",
+        "page": 2.124759347443,
+        "ref": 2.085025077836,
+        "diff": 0.03973426960695,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look1",
+        "page": 3.838333501452,
+        "ref": 4.120261546443,
+        "diff": 0.2819280449903,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look2",
+        "page": 3.791764041537,
+        "ref": 4.046861546443,
+        "diff": 0.2550975049057,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look3",
+        "page": 2.242675937233,
+        "ref": 2.241758246443,
+        "diff": 0.0009176907906898,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look1",
+        "page": 5.090929664387,
+        "ref": 5.425389406601,
+        "diff": 0.3344597422136,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look2",
+        "page": 3.910347173274,
+        "ref": 4.103489744963,
+        "diff": 0.1931425716891,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look3",
+        "page": 3.401608830305,
+        "ref": 3.520386352468,
+        "diff": 0.1187775221638,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look4",
+        "page": 2.816229724417,
+        "ref": 2.846092156369,
+        "diff": 0.0298624319523,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look5",
+        "page": 2.643653889127,
+        "ref": 2.627829556369,
+        "diff": 0.01582433275725,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look1",
+        "page": 2.582379586347,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look2",
+        "page": 2.278343115468,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look4",
+        "page": 2.234810170605,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look5",
+        "page": 2.108859706654,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look6",
+        "page": 2.192302890754,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look7",
+        "page": 2.141924795832,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look8",
+        "page": 2.088555591765,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look1",
+        "page": 6.194892807769,
+        "ref": 20,
+        "diff": 13.805107192231,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look1",
+        "page": 2.846812867677,
+        "ref": 3.05334186441,
+        "diff": 0.2065289967325,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look2",
+        "page": 2.571348717778,
+        "ref": 2.689773904334,
+        "diff": 0.1184251865564,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look3",
+        "page": 2.134941064187,
+        "ref": 2.145084092809,
+        "diff": 0.01014302862152,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look4",
+        "page": 2.20755810003,
+        "ref": 2.208304800391,
+        "diff": 0.0007467003610415,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look5",
+        "page": 2.102547863461,
+        "ref": 2.066806500391,
+        "diff": 0.0357413630701,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 9.645461595731,
+        "ref": 20,
+        "diff": 10.354538404269,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 6.758083500813,
+        "ref": 20,
+        "diff": 13.241916499187,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look3",
+        "page": 3.238561432841,
+        "ref": 3.424901230206,
+        "diff": 0.1863397973655,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look4",
+        "page": 3.03719223757,
+        "ref": 3.167581507126,
+        "diff": 0.1303892695557,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look5",
+        "page": 3.004784065399,
+        "ref": 3.115013625421,
+        "diff": 0.1102295600223,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look6",
+        "page": 2.265035796082,
+        "ref": 2.254369325421,
+        "diff": 0.01066647066055,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 10.429228002976,
+        "ref": 20,
+        "diff": 9.570771997024,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look2",
+        "page": 5.47924781103,
+        "ref": 5.939352434729,
+        "diff": 0.4601046236995,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look3",
+        "page": 3.317104810128,
+        "ref": 3.431133656273,
+        "diff": 0.1140288461456,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look4",
+        "page": 3.273896533971,
+        "ref": 3.361313361185,
+        "diff": 0.08741682721446,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look5",
+        "page": 3.161718948698,
+        "ref": 3.22763913031,
+        "diff": 0.06592018161264,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look6",
+        "page": 2.60504211809,
+        "ref": 2.59499653031,
+        "diff": 0.01004558777989,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.279176452001,
+        "diff": 0.000178650945712,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-26",
+        "quantity": "look1",
+        "page": 6.595399356004,
+        "ref": 20,
+        "diff": 13.404600643996,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look1",
+        "page": 2.892955466385,
+        "ref": 3.109059150662,
+        "diff": 0.2161036842772,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look2",
+        "page": 2.555814750307,
+        "ref": 2.673733073196,
+        "diff": 0.1179183228883,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look3",
+        "page": 2.141129132128,
+        "ref": 2.152137932882,
+        "diff": 0.01100880075386,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look4",
+        "page": 2.092940212733,
+        "ref": 2.057916222882,
+        "diff": 0.03502398985191,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look1",
+        "page": 4.987055614246,
+        "ref": 5.435023847348,
+        "diff": 0.4479682331027,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 4.904273707829,
+        "ref": 5.326430786658,
+        "diff": 0.4221570788282,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look3",
+        "page": 3.326691027864,
+        "ref": 3.527474721058,
+        "diff": 0.2007836931945,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look4",
+        "page": 3.070089227123,
+        "ref": 3.208651493917,
+        "diff": 0.1385622667943,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look5",
+        "page": 2.813478646092,
+        "ref": 2.89936824403,
+        "diff": 0.08588959793732,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look6",
+        "page": 2.278520981546,
+        "ref": 2.26384224403,
+        "diff": 0.01467873751694,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 10.983373054528,
+        "ref": 20,
+        "diff": 9.016626945472,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look2",
+        "page": 5.675230033949,
+        "ref": 20,
+        "diff": 14.324769966051,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.063793790214,
+        "ref": 5.400468088109,
+        "diff": 0.3366742978951,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.552428370502,
+        "ref": 4.821544390222,
+        "diff": 0.2691160197199,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look5",
+        "page": 3.630294298855,
+        "ref": 3.785821936956,
+        "diff": 0.1555276381016,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look6",
+        "page": 2.579893364915,
+        "ref": 2.577705436956,
+        "diff": 0.00218792795846,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": 20,
+        "diff": 8.654507905685,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": 20,
+        "diff": 10.730131757435,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look1",
+        "page": 5.043820440931,
+        "ref": 5.650096672855,
+        "diff": 0.6062762319234,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 4.66939664679,
+        "ref": 5.205613859069,
+        "diff": 0.5362172122782,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look3",
+        "page": 4.16852726667,
+        "ref": 4.618987529579,
+        "diff": 0.4504602629095,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look4",
+        "page": 2.511947362531,
+        "ref": 2.645725042509,
+        "diff": 0.1337776799783,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look5",
+        "page": 2.323737326402,
+        "ref": 2.375217601005,
+        "diff": 0.05148027460256,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look6",
+        "page": 2.119739998648,
+        "ref": 2.104929242262,
+        "diff": 0.01481075638624,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look7",
+        "page": 2.129826146032,
+        "ref": 2.091424842262,
+        "diff": 0.0384013037702,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look1",
+        "page": 2.390702075401,
+        "ref": 2.421891171746,
+        "diff": 0.03118909634439,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look2",
+        "page": 2.335161371007,
+        "ref": 2.315084371746,
+        "diff": 0.02007699926115,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look1",
+        "page": 5.061359638862,
+        "ref": 5.39247609823,
+        "diff": 0.3311164593678,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look2",
+        "page": 3.396975804104,
+        "ref": 3.522117010224,
+        "diff": 0.1251412061197,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look3",
+        "page": 2.585221384279,
+        "ref": 2.580909710224,
+        "diff": 0.004311674055368,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": 5.360264208441,
+        "diff": 0.004246478639591,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look3",
+        "page": 2.160476282092,
+        "ref": 2.160601325238,
+        "diff": 0.0001250431460371,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look1",
+        "page": 3.943661352235,
+        "ref": 4.360631243338,
+        "diff": 0.4169698911035,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look2",
+        "page": 2.265254171566,
+        "ref": 2.341676573893,
+        "diff": 0.07642240232696,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look3",
+        "page": 2.33072447819,
+        "ref": 2.400145218061,
+        "diff": 0.06942073987042,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look4",
+        "page": 2.127210741668,
+        "ref": 2.121081945665,
+        "diff": 0.006128796003517,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look5",
+        "page": 2.11747190339,
+        "ref": 2.082030015665,
+        "diff": 0.03544188772512,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look1",
+        "page": 5.239554368964,
+        "ref": 5.722086861972,
+        "diff": 0.4825324930086,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 4.952593006044,
+        "ref": 5.391597375043,
+        "diff": 0.4390043689991,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look3",
+        "page": 3.019605227847,
+        "ref": 3.168612179621,
+        "diff": 0.1490069517739,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look4",
+        "page": 2.635355821741,
+        "ref": 2.695303502147,
+        "diff": 0.05994768040663,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look5",
+        "page": 2.429442836423,
+        "ref": 2.432211475033,
+        "diff": 0.002768638609238,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look6",
+        "page": 2.365526520932,
+        "ref": 2.338078975033,
+        "diff": 0.02744754589926,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look1",
+        "page": 5.581196045703,
+        "ref": 5.970072357236,
+        "diff": 0.3888763115334,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look2",
+        "page": 3.393957373277,
+        "ref": 3.51874323109,
+        "diff": 0.1247858578125,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look3",
+        "page": 3.131767210395,
+        "ref": 3.203601312888,
+        "diff": 0.07183410249346,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look4",
+        "page": 2.603240055012,
+        "ref": 2.593634812888,
+        "diff": 0.009605242123469,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  },
+  "ldbounds": {
+    "n_total": 286,
+    "n_match": 182,
+    "max_diff": 2.070873329104,
+    "mismatches": [
+      {
+        "id": "bnd-1",
+        "quantity": "look2",
+        "page": 4.249415054625,
+        "ref": 4.250875746975,
+        "diff": 0.001460692349852,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look3",
+        "page": 3.736051175592,
+        "ref": 3.73634762166,
+        "diff": 0.0002964460676349,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look4",
+        "page": 2.458383703833,
+        "ref": 2.45853848374,
+        "diff": 0.0001547799069845,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look1",
+        "page": 3.608586192325,
+        "ref": 3.964392860202,
+        "diff": 0.355806667877,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look2",
+        "page": 3.188597154873,
+        "ref": 3.449862952479,
+        "diff": 0.2612657976058,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look3",
+        "page": 2.882955471286,
+        "ref": 3.071708797603,
+        "diff": 0.1887533263168,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look4",
+        "page": 2.367585050708,
+        "ref": 2.444541095158,
+        "diff": 0.07695604445032,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look5",
+        "page": 2.300377891738,
+        "ref": 2.329922985384,
+        "diff": 0.02954509364595,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look6",
+        "page": 2.183827304608,
+        "ref": 2.173061690548,
+        "diff": 0.01076561406024,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look7",
+        "page": 2.124759347443,
+        "ref": 2.084975471063,
+        "diff": 0.03978387637983,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look1",
+        "page": 3.838333501452,
+        "ref": 4.120261546443,
+        "diff": 0.2819280449903,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look2",
+        "page": 3.791764041537,
+        "ref": 4.046725313711,
+        "diff": 0.2549612721735,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look3",
+        "page": 2.242675937233,
+        "ref": 2.241755188226,
+        "diff": 0.0009207490071188,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look1",
+        "page": 5.090929664387,
+        "ref": 5.425389406601,
+        "diff": 0.3344597422136,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look2",
+        "page": 3.910347173274,
+        "ref": 4.103078847265,
+        "diff": 0.1927316739903,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look3",
+        "page": 3.401608830305,
+        "ref": 3.520431271012,
+        "diff": 0.1188224407071,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look4",
+        "page": 2.816229724417,
+        "ref": 2.846082748769,
+        "diff": 0.02985302435174,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look5",
+        "page": 2.643653889127,
+        "ref": 2.627814034913,
+        "diff": 0.01583985421322,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": 2.446610896847,
+        "diff": 0.0004002452321963,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-8",
+        "quantity": "look2",
+        "page": 2.211062906222,
+        "ref": 2.211858424051,
+        "diff": 0.0007955178296397,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-9",
+        "quantity": "look6",
+        "page": 2.92545417802,
+        "ref": 2.925564548977,
+        "diff": 0.0001103709563819,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look6",
+        "page": 2.740086890097,
+        "ref": 2.740217222946,
+        "diff": 0.0001303328488009,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-12",
+        "quantity": "look2",
+        "page": 3.065459991431,
+        "ref": 3.065737321701,
+        "diff": 0.0002773302698498,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look2",
+        "page": 3.877002092463,
+        "ref": 3.877361439399,
+        "diff": 0.0003593469359453,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look1",
+        "page": 2.846812867677,
+        "ref": 3.05334186441,
+        "diff": 0.2065289967325,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look2",
+        "page": 2.571348717778,
+        "ref": 2.689710887013,
+        "diff": 0.118362169235,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look3",
+        "page": 2.134941064187,
+        "ref": 2.145048785621,
+        "diff": 0.01010772143401,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look4",
+        "page": 2.20755810003,
+        "ref": 2.20883426859,
+        "diff": 0.001276168560458,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look5",
+        "page": 2.102547863461,
+        "ref": 2.0667623617,
+        "diff": 0.03578550176103,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 9.645461595731,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 6.758083500813,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look3",
+        "page": 3.238561432841,
+        "ref": 3.424946966322,
+        "diff": 0.1863855334807,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look4",
+        "page": 3.03719223757,
+        "ref": 3.167541218792,
+        "diff": 0.1303489812219,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look5",
+        "page": 3.004784065399,
+        "ref": 3.115007607663,
+        "diff": 0.1102235422637,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look6",
+        "page": 2.265035796082,
+        "ref": 2.254359832284,
+        "diff": 0.01067596379753,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 10.429228002976,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look2",
+        "page": 5.47924781103,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look3",
+        "page": 3.317104810128,
+        "ref": 3.431224043758,
+        "diff": 0.1141192336298,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look4",
+        "page": 3.273896533971,
+        "ref": 3.361334043564,
+        "diff": 0.08743750959324,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look5",
+        "page": 3.161718948698,
+        "ref": 3.227489337187,
+        "diff": 0.06577038848887,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look6",
+        "page": 2.60504211809,
+        "ref": 2.594970967534,
+        "diff": 0.01007115055647,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look3",
+        "page": 2.678041185322,
+        "ref": 2.679817742359,
+        "diff": 0.001776557037299,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.282870522529,
+        "diff": 0.00387272147419,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look3",
+        "page": 2.930240263747,
+        "ref": 2.930519225228,
+        "diff": 0.0002789614804692,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-24",
+        "quantity": "look2",
+        "page": 2.8830698937,
+        "ref": 2.883193031064,
+        "diff": 0.0001231373640214,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look3",
+        "page": 2.768011077783,
+        "ref": 2.768329419882,
+        "diff": 0.0003183420981312,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look1",
+        "page": 2.892955466385,
+        "ref": 3.109059150662,
+        "diff": 0.2161036842772,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look2",
+        "page": 2.555814750307,
+        "ref": 2.673678083395,
+        "diff": 0.117863333088,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look3",
+        "page": 2.141129132128,
+        "ref": 2.152101744354,
+        "diff": 0.01097261222661,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look4",
+        "page": 2.092940212733,
+        "ref": 2.057893233846,
+        "diff": 0.03504697888719,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look1",
+        "page": 4.987055614246,
+        "ref": 5.435023847348,
+        "diff": 0.4479682331027,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 4.904273707829,
+        "ref": 5.305290974491,
+        "diff": 0.4010172666617,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look3",
+        "page": 3.326691027864,
+        "ref": 3.527391309642,
+        "diff": 0.2007002817784,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look4",
+        "page": 3.070089227123,
+        "ref": 3.208568290379,
+        "diff": 0.1384790632562,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look5",
+        "page": 2.813478646092,
+        "ref": 2.899308558293,
+        "diff": 0.08582991220096,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look6",
+        "page": 2.278520981546,
+        "ref": 2.263819407446,
+        "diff": 0.01470157410013,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 10.983373054528,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look2",
+        "page": 5.675230033949,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.063793790214,
+        "ref": 7.134667119318,
+        "diff": 2.070873329104,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.552428370502,
+        "ref": 4.820206658644,
+        "diff": 0.2677782881422,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look5",
+        "page": 3.630294298855,
+        "ref": 3.786118973313,
+        "diff": 0.1558246744584,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look6",
+        "page": 2.579893364915,
+        "ref": 2.577707829731,
+        "diff": 0.002185535183425,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look3",
+        "page": 2.50523040289,
+        "ref": 2.505368502817,
+        "diff": 0.0001380999268759,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look4",
+        "page": 2.55975616048,
+        "ref": 2.559858557669,
+        "diff": 0.0001023971884138,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-33",
+        "quantity": "look3",
+        "page": 3.094248873206,
+        "ref": 3.094374346982,
+        "diff": 0.000125473776015,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-34",
+        "quantity": "look2",
+        "page": 2.260005746028,
+        "ref": 2.260133026974,
+        "diff": 0.0001272809456614,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look5",
+        "page": 2.770140597537,
+        "ref": 2.770396876728,
+        "diff": 0.0002562791907503,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look1",
+        "page": 5.043820440931,
+        "ref": 5.650096672855,
+        "diff": 0.6062762319234,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 4.66939664679,
+        "ref": 5.2186445706,
+        "diff": 0.54924792381,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look3",
+        "page": 4.16852726667,
+        "ref": 4.617358673196,
+        "diff": 0.4488314065268,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look4",
+        "page": 2.511947362531,
+        "ref": 2.645727976466,
+        "diff": 0.1337806139348,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look5",
+        "page": 2.323737326402,
+        "ref": 2.375182365908,
+        "diff": 0.05144503950608,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look6",
+        "page": 2.119739998648,
+        "ref": 2.104882126154,
+        "diff": 0.01485787249402,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look7",
+        "page": 2.129826146032,
+        "ref": 2.091404158565,
+        "diff": 0.03842198746664,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look1",
+        "page": 2.390702075401,
+        "ref": 2.421891171746,
+        "diff": 0.03118909634439,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look2",
+        "page": 2.335161371007,
+        "ref": 2.315084064841,
+        "diff": 0.02007730616567,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look1",
+        "page": 5.061359638862,
+        "ref": 5.39247609823,
+        "diff": 0.3311164593678,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look2",
+        "page": 3.396975804104,
+        "ref": 3.522201113301,
+        "diff": 0.1252253091965,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look3",
+        "page": 2.585221384279,
+        "ref": 2.580901233106,
+        "diff": 0.004320151173432,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look4",
+        "page": 2.270497752274,
+        "ref": 2.271988203747,
+        "diff": 0.001490451472499,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look5",
+        "page": 2.336067976018,
+        "ref": 2.336394365345,
+        "diff": 0.00032638932701,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-47",
+        "quantity": "look2",
+        "page": 2.508059512706,
+        "ref": 2.508659077908,
+        "diff": 0.0005995652022284,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look1",
+        "page": 3.943661352235,
+        "ref": 4.360631243338,
+        "diff": 0.4169698911035,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look2",
+        "page": 2.265254171566,
+        "ref": 2.341679188864,
+        "diff": 0.07642501729878,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look3",
+        "page": 2.33072447819,
+        "ref": 2.402918473245,
+        "diff": 0.07219399505504,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look4",
+        "page": 2.127210741668,
+        "ref": 2.121032638557,
+        "diff": 0.006178103111588,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look5",
+        "page": 2.11747190339,
+        "ref": 2.081986245003,
+        "diff": 0.03548565838712,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look1",
+        "page": 5.239554368964,
+        "ref": 5.722086861972,
+        "diff": 0.4825324930086,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 4.952593006044,
+        "ref": 5.393198199278,
+        "diff": 0.4406051932346,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look3",
+        "page": 3.019605227847,
+        "ref": 3.168587787126,
+        "diff": 0.148982559279,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look4",
+        "page": 2.635355821741,
+        "ref": 2.695257164849,
+        "diff": 0.05990134310865,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look5",
+        "page": 2.429442836423,
+        "ref": 2.432175682518,
+        "diff": 0.00273284609415,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look6",
+        "page": 2.365526520932,
+        "ref": 2.338042886616,
+        "diff": 0.02748363431608,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look1",
+        "page": 5.581196045703,
+        "ref": 5.970072357236,
+        "diff": 0.3888763115334,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look2",
+        "page": 3.393957373277,
+        "ref": 3.518828682138,
+        "diff": 0.1248713088609,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look3",
+        "page": 3.131767210395,
+        "ref": 3.203533248321,
+        "diff": 0.07176603792573,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look4",
+        "page": 2.603240055012,
+        "ref": 2.593613199556,
+        "diff": 0.009626855455615,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-55",
+        "quantity": "look4",
+        "page": 2.381219403563,
+        "ref": 2.382556282799,
+        "diff": 0.001336879236446,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-57",
+        "quantity": "look2",
+        "page": 3.042411443605,
+        "ref": 3.043059913373,
+        "diff": 0.0006484697679174,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-59",
+        "quantity": "look2",
+        "page": 2.649701590847,
+        "ref": 2.650007885781,
+        "diff": 0.0003062949345565,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look6",
+        "page": 3.067338172821,
+        "ref": 3.067610634141,
+        "diff": 0.0002724613201179,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  },
+  "gsDesign": {
+    "n_total": 286,
+    "n_match": 170,
+    "max_diff": 0.6817567254637,
+    "mismatches": [
+      {
+        "id": "bnd-1",
+        "quantity": "look2",
+        "page": 4.249415054625,
+        "ref": 4.249435208007,
+        "diff": 2.015338182826e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look3",
+        "page": 3.736051175592,
+        "ref": 3.736054950488,
+        "diff": 3.774895925179e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look4",
+        "page": 3.273629290648,
+        "ref": 3.273628054845,
+        "diff": 1.235802982169e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look5",
+        "page": 2.667429552982,
+        "ref": 2.667427706707,
+        "diff": 1.846274743755e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look6",
+        "page": 2.510090351615,
+        "ref": 2.510089147691,
+        "diff": 1.20392380909e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look4",
+        "page": 2.458383703833,
+        "ref": 2.458380889061,
+        "diff": 2.814771927984e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look5",
+        "page": 2.308844659177,
+        "ref": 2.308845678275,
+        "diff": 1.019097660926e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look1",
+        "page": 3.608586192325,
+        "ref": 3.964392860202,
+        "diff": 0.355806667877,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look2",
+        "page": 3.188597154873,
+        "ref": 3.449899373888,
+        "diff": 0.2613022190152,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look3",
+        "page": 2.882955471286,
+        "ref": 3.071761641811,
+        "diff": 0.1888061705249,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look4",
+        "page": 2.367585050708,
+        "ref": 2.444559175463,
+        "diff": 0.07697412475447,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look5",
+        "page": 2.300377891738,
+        "ref": 2.329936600081,
+        "diff": 0.02955870834298,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look6",
+        "page": 2.183827304608,
+        "ref": 2.173103647077,
+        "diff": 0.01072365753166,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look7",
+        "page": 2.124759347443,
+        "ref": 2.085025003693,
+        "diff": 0.03973434374999,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look1",
+        "page": 3.838333501452,
+        "ref": 4.120261546443,
+        "diff": 0.2819280449903,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look2",
+        "page": 3.791764041537,
+        "ref": 4.046857823669,
+        "diff": 0.2550937821324,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look3",
+        "page": 2.242675937233,
+        "ref": 2.241757837449,
+        "diff": 0.0009180997842546,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look1",
+        "page": 5.090929664387,
+        "ref": 5.425389406601,
+        "diff": 0.3344597422136,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look2",
+        "page": 3.910347173274,
+        "ref": 4.103489602252,
+        "diff": 0.1931424289773,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look3",
+        "page": 3.401608830305,
+        "ref": 3.520384955436,
+        "diff": 0.1187761251312,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look4",
+        "page": 2.816229724417,
+        "ref": 2.846091426972,
+        "diff": 0.02986170255481,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look5",
+        "page": 2.643653889127,
+        "ref": 2.627829398189,
+        "diff": 0.01582449093781,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": 2.446209505028,
+        "diff": 1.146586879219e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-9",
+        "quantity": "look6",
+        "page": 2.92545417802,
+        "ref": 2.925445802941,
+        "diff": 8.375079583178e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look6",
+        "page": 2.740086890097,
+        "ref": 2.740084576819,
+        "diff": 2.313278315569e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look7",
+        "page": 2.747129429695,
+        "ref": 2.747130456556,
+        "diff": 1.026860720899e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look3",
+        "page": 2.929241968201,
+        "ref": 2.929240878018,
+        "diff": 1.090182501606e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look1",
+        "page": 2.846812867677,
+        "ref": 3.05334186441,
+        "diff": 0.2065289967325,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look2",
+        "page": 2.571348717778,
+        "ref": 2.689773893124,
+        "diff": 0.1184251753461,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look3",
+        "page": 2.134941064187,
+        "ref": 2.145084068221,
+        "diff": 0.01014300403382,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look4",
+        "page": 2.20755810003,
+        "ref": 2.208304782158,
+        "diff": 0.000746682128586,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look5",
+        "page": 2.102547863461,
+        "ref": 2.066806448258,
+        "diff": 0.03574141520267,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 9.645461595731,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 6.758083500813,
+        "ref": 7.439840226276,
+        "diff": 0.6817567254637,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look3",
+        "page": 3.238561432841,
+        "ref": 3.424901048262,
+        "diff": 0.1863396154207,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look4",
+        "page": 3.03719223757,
+        "ref": 3.167580596685,
+        "diff": 0.1303883591144,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look5",
+        "page": 3.004784065399,
+        "ref": 3.115013584233,
+        "diff": 0.1102295188339,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look6",
+        "page": 2.265035796082,
+        "ref": 2.254368618981,
+        "diff": 0.01066717710097,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 10.429228002976,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look2",
+        "page": 5.47924781103,
+        "ref": 5.85695476255,
+        "diff": 0.3777069515203,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look3",
+        "page": 3.317104810128,
+        "ref": 3.431132805037,
+        "diff": 0.1140279949088,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look4",
+        "page": 3.273896533971,
+        "ref": 3.361311683047,
+        "diff": 0.08741514907665,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look5",
+        "page": 3.161718948698,
+        "ref": 3.227638262453,
+        "diff": 0.06591931375488,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look6",
+        "page": 2.60504211809,
+        "ref": 2.594996409231,
+        "diff": 0.01004570885892,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look3",
+        "page": 2.678041185322,
+        "ref": 2.678116741374,
+        "diff": 7.555605191278e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.279176839064,
+        "diff": 0.0001790380092799,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look3",
+        "page": 2.930240263747,
+        "ref": 2.930237597404,
+        "diff": 2.666343669411e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look4",
+        "page": 2.951080124226,
+        "ref": 2.95108122705,
+        "diff": 1.102824277233e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look7",
+        "page": 2.863277427816,
+        "ref": 2.863268424874,
+        "diff": 9.002942476855e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look8",
+        "page": 2.769180273793,
+        "ref": 2.769181719728,
+        "diff": 1.445934334043e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look3",
+        "page": 2.768011077783,
+        "ref": 2.768016451981,
+        "diff": 5.37419724278e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look4",
+        "page": 2.369937711004,
+        "ref": 2.369942066141,
+        "diff": 4.355136816958e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look5",
+        "page": 2.049336715146,
+        "ref": 2.049338518427,
+        "diff": 1.803280888613e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look6",
+        "page": 1.994630224822,
+        "ref": 1.994631532104,
+        "diff": 1.30728205594e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look7",
+        "page": 1.754726356719,
+        "ref": 1.754727748373,
+        "diff": 1.391653474681e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look1",
+        "page": 2.892955466385,
+        "ref": 3.109059150662,
+        "diff": 0.2161036842772,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look2",
+        "page": 2.555814750307,
+        "ref": 2.673733160639,
+        "diff": 0.1179184103317,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look3",
+        "page": 2.141129132128,
+        "ref": 2.152137916596,
+        "diff": 0.01100878446788,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-28",
+        "quantity": "look4",
+        "page": 2.092940212733,
+        "ref": 2.057916187913,
+        "diff": 0.03502402482051,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look1",
+        "page": 4.987055614246,
+        "ref": 5.435023847348,
+        "diff": 0.4479682331027,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 4.904273707829,
+        "ref": 5.327575655705,
+        "diff": 0.4233019478754,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look3",
+        "page": 3.326691027864,
+        "ref": 3.527474414137,
+        "diff": 0.2007833862734,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look4",
+        "page": 3.070089227123,
+        "ref": 3.208651846283,
+        "diff": 0.1385626191598,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look5",
+        "page": 2.813478646092,
+        "ref": 2.899368020865,
+        "diff": 0.08588937477247,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look6",
+        "page": 2.278520981546,
+        "ref": 2.263842220164,
+        "diff": 0.01467876138283,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 10.983373054528,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look2",
+        "page": 5.675230033949,
+        "ref": 6.074347123003,
+        "diff": 0.3991170890536,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.063793790214,
+        "ref": 5.393652382344,
+        "diff": 0.3298585921299,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.552428370502,
+        "ref": 4.82130851611,
+        "diff": 0.2688801456085,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look5",
+        "page": 3.630294298855,
+        "ref": 3.785822505021,
+        "diff": 0.155528206166,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look6",
+        "page": 2.579893364915,
+        "ref": 2.577705405166,
+        "diff": 0.002187959749012,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look4",
+        "page": 2.55975616048,
+        "ref": 2.559750214046,
+        "diff": 5.946433959458e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look5",
+        "page": 2.467091778523,
+        "ref": 2.467093195466,
+        "diff": 1.416942871924e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look5",
+        "page": 2.770140597537,
+        "ref": 2.770131263108,
+        "diff": 9.334428501706e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look6",
+        "page": 2.687557059437,
+        "ref": 2.687558403734,
+        "diff": 1.344296892025e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look1",
+        "page": 5.043820440931,
+        "ref": 5.650096672855,
+        "diff": 0.6062762319234,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 4.66939664679,
+        "ref": 5.205511021063,
+        "diff": 0.5361143742731,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look3",
+        "page": 4.16852726667,
+        "ref": 4.618954717083,
+        "diff": 0.4504274504139,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look4",
+        "page": 2.511947362531,
+        "ref": 2.645725081217,
+        "diff": 0.1337777186858,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look5",
+        "page": 2.323737326402,
+        "ref": 2.375217574316,
+        "diff": 0.05148024791389,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look6",
+        "page": 2.119739998648,
+        "ref": 2.104929215295,
+        "diff": 0.01481078335335,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look7",
+        "page": 2.129826146032,
+        "ref": 2.09142480787,
+        "diff": 0.03840133816184,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look1",
+        "page": 2.390702075401,
+        "ref": 2.421891171746,
+        "diff": 0.03118909634438,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-41",
+        "quantity": "look2",
+        "page": 2.335161371007,
+        "ref": 2.315084317105,
+        "diff": 0.02007705390162,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look1",
+        "page": 5.061359638862,
+        "ref": 5.39247609823,
+        "diff": 0.3311164593678,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look2",
+        "page": 3.396975804104,
+        "ref": 3.522118168092,
+        "diff": 0.1251423639871,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-42",
+        "quantity": "look3",
+        "page": 2.585221384279,
+        "ref": 2.580909765311,
+        "diff": 0.004311618968799,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look4",
+        "page": 2.270497752274,
+        "ref": 2.270499792951,
+        "diff": 2.040677162363e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look5",
+        "page": 2.336067976018,
+        "ref": 2.336069490651,
+        "diff": 1.514632932853e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": 5.353464688147,
+        "diff": 0.002553041654246,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look3",
+        "page": 2.160476282092,
+        "ref": 2.160601274059,
+        "diff": 0.0001249919669917,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look4",
+        "page": 1.963692983445,
+        "ref": 1.963772792753,
+        "diff": 7.980930761065e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look5",
+        "page": 1.873955843815,
+        "ref": 1.874021805635,
+        "diff": 6.596181961216e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look6",
+        "page": 1.79402500937,
+        "ref": 1.794083254538,
+        "diff": 5.82451681248e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-50",
+        "quantity": "look2",
+        "page": 3.276570975426,
+        "ref": 3.276583417229,
+        "diff": 1.24418028995e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look1",
+        "page": 3.943661352235,
+        "ref": 4.360631243338,
+        "diff": 0.4169698911035,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look2",
+        "page": 2.265254171566,
+        "ref": 2.341676559256,
+        "diff": 0.07642238769007,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look3",
+        "page": 2.33072447819,
+        "ref": 2.400145093034,
+        "diff": 0.06942061484362,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look4",
+        "page": 2.127210741668,
+        "ref": 2.121081926336,
+        "diff": 0.006128815332335,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look5",
+        "page": 2.11747190339,
+        "ref": 2.082029961449,
+        "diff": 0.03544194194051,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look1",
+        "page": 5.239554368964,
+        "ref": 5.722086861972,
+        "diff": 0.4825324930086,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 4.952593006044,
+        "ref": 5.38836988716,
+        "diff": 0.4357768811161,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look3",
+        "page": 3.019605227847,
+        "ref": 3.168611708825,
+        "diff": 0.1490064809775,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look4",
+        "page": 2.635355821741,
+        "ref": 2.695303422283,
+        "diff": 0.05994760054276,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look5",
+        "page": 2.429442836423,
+        "ref": 2.432211431321,
+        "diff": 0.002768594897175,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look6",
+        "page": 2.365526520932,
+        "ref": 2.338078927354,
+        "diff": 0.02744759357836,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look1",
+        "page": 5.581196045703,
+        "ref": 5.970072357236,
+        "diff": 0.3888763115334,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look2",
+        "page": 3.393957373277,
+        "ref": 3.518743557906,
+        "diff": 0.1247861846289,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look3",
+        "page": 3.131767210395,
+        "ref": 3.203600901302,
+        "diff": 0.07183369090728,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look4",
+        "page": 2.603240055012,
+        "ref": 2.59363479817,
+        "diff": 0.009605256841474,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-55",
+        "quantity": "look5",
+        "page": 2.400476199478,
+        "ref": 2.400478500699,
+        "diff": 2.301220680678e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-57",
+        "quantity": "look2",
+        "page": 3.042411443605,
+        "ref": 3.042410351777,
+        "diff": 1.09182804664e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look6",
+        "page": 3.067338172821,
+        "ref": 3.067333912165,
+        "diff": 4.260656401023e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look7",
+        "page": 3.067274074604,
+        "ref": 3.067275818051,
+        "diff": 1.743446734093e-06,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  },
+  "metafor": {
+    "n_total": 3039,
+    "n_match": 3039,
+    "max_diff": 1.023181539495e-12,
+    "mismatches": []
+  },
+  "RTSA_perside": {
+    "n_total": 286,
+    "n_match": 260,
+    "max_diff": 13.925652881055,
+    "mismatches": [
+      {
+        "id": "bnd-7",
+        "quantity": "look1",
+        "page": 2.582379586347,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look2",
+        "page": 2.278343115468,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look4",
+        "page": 2.234810170605,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look5",
+        "page": 2.108859706654,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look6",
+        "page": 2.192302890754,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look7",
+        "page": 2.141924795832,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look8",
+        "page": 2.088555591765,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": "f() values at end points not of opposite sign"
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look1",
+        "page": 6.194892807769,
+        "ref": 20,
+        "diff": 13.805107192231,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 10.684280834961,
+        "ref": 20,
+        "diff": 9.315719165039,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 7.439836138651,
+        "ref": 20,
+        "diff": 12.560163861349,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 11.304661737731,
+        "ref": 20,
+        "diff": 8.695338262269,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look2",
+        "page": 5.85695476544,
+        "ref": 5.939352434729,
+        "diff": 0.08239766928954,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.279176452001,
+        "diff": 0.000178650945712,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-26",
+        "quantity": "look1",
+        "page": 6.595399356004,
+        "ref": 20,
+        "diff": 13.404600643996,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 5.327447959591,
+        "ref": 5.326430786658,
+        "diff": 0.001017172933582,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 11.911580535626,
+        "ref": 20,
+        "diff": 8.088419464374,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look2",
+        "page": 6.074347118945,
+        "ref": 20,
+        "diff": 13.925652881055,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.393659624415,
+        "ref": 5.400468088109,
+        "diff": 0.006808463693993,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.82131661979,
+        "ref": 4.821544390222,
+        "diff": 0.0002277704316072,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": 20,
+        "diff": 8.654507905685,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": 20,
+        "diff": 10.730131757435,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 5.205491423707,
+        "ref": 5.205613859069,
+        "diff": 0.0001224353619742,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": 5.360264208441,
+        "diff": 0.004246478639591,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look3",
+        "page": 2.160476282092,
+        "ref": 2.160601325238,
+        "diff": 0.0001250431460371,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 5.388337590914,
+        "ref": 5.391597375043,
+        "diff": 0.003259784128706,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  },
+  "ldbounds_perside": {
+    "n_total": 286,
+    "n_match": 239,
+    "max_diff": 1.741007494903,
+    "mismatches": [
+      {
+        "id": "bnd-1",
+        "quantity": "look2",
+        "page": 4.249415054625,
+        "ref": 4.250875746975,
+        "diff": 0.001460692349852,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look3",
+        "page": 3.736051175592,
+        "ref": 3.73634762166,
+        "diff": 0.0002964460676349,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look4",
+        "page": 2.458383703833,
+        "ref": 2.45853848374,
+        "diff": 0.0001547799069845,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look2",
+        "page": 4.046893349306,
+        "ref": 4.046725313711,
+        "diff": 0.0001680355951486,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look2",
+        "page": 4.103490077978,
+        "ref": 4.103078847265,
+        "diff": 0.0004112307130351,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": 2.446610896847,
+        "diff": 0.0004002452321963,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-8",
+        "quantity": "look2",
+        "page": 2.211062906222,
+        "ref": 2.211858424051,
+        "diff": 0.0007955178296397,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-9",
+        "quantity": "look6",
+        "page": 2.92545417802,
+        "ref": 2.925564548977,
+        "diff": 0.0001103709563819,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look6",
+        "page": 2.740086890097,
+        "ref": 2.740217222946,
+        "diff": 0.0001303328488009,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-12",
+        "quantity": "look2",
+        "page": 3.065459991431,
+        "ref": 3.065737321701,
+        "diff": 0.0002773302698498,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look2",
+        "page": 3.877002092463,
+        "ref": 3.877361439399,
+        "diff": 0.0003593469359453,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look4",
+        "page": 2.208309512602,
+        "ref": 2.20883426859,
+        "diff": 0.0005247559884718,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 10.684280834961,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 7.439836138651,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 11.304661737731,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look2",
+        "page": 5.85695476544,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look5",
+        "page": 3.227599451008,
+        "ref": 3.227489337187,
+        "diff": 0.0001101138218655,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look3",
+        "page": 2.678041185322,
+        "ref": 2.679817742359,
+        "diff": 0.001776557037299,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.282870522529,
+        "diff": 0.00387272147419,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look3",
+        "page": 2.930240263747,
+        "ref": 2.930519225228,
+        "diff": 0.0002789614804692,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-24",
+        "quantity": "look2",
+        "page": 2.8830698937,
+        "ref": 2.883193031064,
+        "diff": 0.0001231373640214,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look3",
+        "page": 2.768011077783,
+        "ref": 2.768329419882,
+        "diff": 0.0003183420981312,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 5.327447959591,
+        "ref": 5.305290974491,
+        "diff": 0.02215698510007,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 11.911580535626,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look2",
+        "page": 6.074347118945,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.393659624415,
+        "ref": 7.134667119318,
+        "diff": 1.741007494903,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.82131661979,
+        "ref": 4.820206658644,
+        "diff": 0.001109961146125,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look5",
+        "page": 3.785824266047,
+        "ref": 3.786118973313,
+        "diff": 0.0002947072663266,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look3",
+        "page": 2.50523040289,
+        "ref": 2.505368502817,
+        "diff": 0.0001380999268759,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look4",
+        "page": 2.55975616048,
+        "ref": 2.559858557669,
+        "diff": 0.0001023971884138,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-33",
+        "quantity": "look3",
+        "page": 3.094248873206,
+        "ref": 3.094374346982,
+        "diff": 0.000125473776015,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-34",
+        "quantity": "look2",
+        "page": 2.260005746028,
+        "ref": 2.260133026974,
+        "diff": 0.0001272809456614,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look5",
+        "page": 2.770140597537,
+        "ref": 2.770396876728,
+        "diff": 0.0002562791907503,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 5.205491423707,
+        "ref": 5.2186445706,
+        "diff": 0.0131531468938,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look3",
+        "page": 4.618957504483,
+        "ref": 4.617358673196,
+        "diff": 0.001598831286267,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look4",
+        "page": 2.270497752274,
+        "ref": 2.271988203747,
+        "diff": 0.001490451472499,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look5",
+        "page": 2.336067976018,
+        "ref": 2.336394365345,
+        "diff": 0.00032638932701,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-47",
+        "quantity": "look2",
+        "page": 2.508059512706,
+        "ref": 2.508659077908,
+        "diff": 0.0005995652022284,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look3",
+        "page": 2.400147415337,
+        "ref": 2.402918473245,
+        "diff": 0.002771057908172,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 5.388337590914,
+        "ref": 5.393198199278,
+        "diff": 0.00486060836413,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-55",
+        "quantity": "look4",
+        "page": 2.381219403563,
+        "ref": 2.382556282799,
+        "diff": 0.001336879236446,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-57",
+        "quantity": "look2",
+        "page": 3.042411443605,
+        "ref": 3.043059913373,
+        "diff": 0.0006484697679174,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-59",
+        "quantity": "look2",
+        "page": 2.649701590847,
+        "ref": 2.650007885781,
+        "diff": 0.0003062949345565,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look6",
+        "page": 3.067338172821,
+        "ref": 3.067610634141,
+        "diff": 0.0002724613201179,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  },
+  "gsDesign_perside": {
+    "n_total": 286,
+    "n_match": 221,
+    "max_diff": 0.002553041654246,
+    "mismatches": [
+      {
+        "id": "bnd-1",
+        "quantity": "look2",
+        "page": 4.249415054625,
+        "ref": 4.249435208007,
+        "diff": 2.015338182826e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look3",
+        "page": 3.736051175592,
+        "ref": 3.736054950488,
+        "diff": 3.774895925179e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look4",
+        "page": 3.273629290648,
+        "ref": 3.273628054845,
+        "diff": 1.235802982169e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look5",
+        "page": 2.667429552982,
+        "ref": 2.667427706707,
+        "diff": 1.846274743755e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-1",
+        "quantity": "look6",
+        "page": 2.510090351615,
+        "ref": 2.510089147691,
+        "diff": 1.20392380909e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look4",
+        "page": 2.458383703833,
+        "ref": 2.458380889061,
+        "diff": 2.814771927984e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-2",
+        "quantity": "look5",
+        "page": 2.308844659177,
+        "ref": 2.308845678275,
+        "diff": 1.019097660926e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-4",
+        "quantity": "look2",
+        "page": 3.44989684635,
+        "ref": 3.449899373888,
+        "diff": 2.527538126351e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-5",
+        "quantity": "look2",
+        "page": 4.046893349306,
+        "ref": 4.046857823669,
+        "diff": 3.55256362905e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-6",
+        "quantity": "look4",
+        "page": 2.846094077919,
+        "ref": 2.846091426972,
+        "diff": 2.650946993921e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-7",
+        "quantity": "look3",
+        "page": 2.446210651615,
+        "ref": 2.446209505028,
+        "diff": 1.146586879219e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-9",
+        "quantity": "look6",
+        "page": 2.92545417802,
+        "ref": 2.925445802941,
+        "diff": 8.375079583178e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look6",
+        "page": 2.740086890097,
+        "ref": 2.740084576819,
+        "diff": 2.313278315569e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-11",
+        "quantity": "look7",
+        "page": 2.747129429695,
+        "ref": 2.747130456556,
+        "diff": 1.026860720899e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-15",
+        "quantity": "look3",
+        "page": 2.929241968201,
+        "ref": 2.929240878018,
+        "diff": 1.090182501606e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look4",
+        "page": 2.208309512602,
+        "ref": 2.208304782158,
+        "diff": 4.730443400547e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-16",
+        "quantity": "look5",
+        "page": 2.066802934593,
+        "ref": 2.066806448258,
+        "diff": 3.513665173482e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look1",
+        "page": 10.684280834961,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look2",
+        "page": 7.439836138651,
+        "ref": 7.439840226276,
+        "diff": 4.0876252827e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look4",
+        "page": 3.167574328429,
+        "ref": 3.167580596685,
+        "diff": 6.268256241615e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-17",
+        "quantity": "look5",
+        "page": 3.115000762455,
+        "ref": 3.115013584233,
+        "diff": 1.282177778661e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look1",
+        "page": 11.304661737731,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-18",
+        "quantity": "look5",
+        "page": 3.227599451008,
+        "ref": 3.227638262453,
+        "diff": 3.881144414164e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look3",
+        "page": 2.678041185322,
+        "ref": 2.678116741374,
+        "diff": 7.555605191278e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-20",
+        "quantity": "look5",
+        "page": 2.278997801055,
+        "ref": 2.279176839064,
+        "diff": 0.0001790380092799,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look3",
+        "page": 2.930240263747,
+        "ref": 2.930237597404,
+        "diff": 2.666343669411e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look4",
+        "page": 2.951080124226,
+        "ref": 2.95108122705,
+        "diff": 1.102824277233e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look7",
+        "page": 2.863277427816,
+        "ref": 2.863268424874,
+        "diff": 9.002942476855e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-21",
+        "quantity": "look8",
+        "page": 2.769180273793,
+        "ref": 2.769181719728,
+        "diff": 1.445934334043e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look3",
+        "page": 2.768011077783,
+        "ref": 2.768016451981,
+        "diff": 5.37419724278e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look4",
+        "page": 2.369937711004,
+        "ref": 2.369942066141,
+        "diff": 4.355136816958e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look5",
+        "page": 2.049336715146,
+        "ref": 2.049338518427,
+        "diff": 1.803280888613e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look6",
+        "page": 1.994630224822,
+        "ref": 1.994631532104,
+        "diff": 1.30728205594e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-25",
+        "quantity": "look7",
+        "page": 1.754726356719,
+        "ref": 1.754727748373,
+        "diff": 1.391653474681e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look2",
+        "page": 5.327447959591,
+        "ref": 5.327575655705,
+        "diff": 0.0001276961136263,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-29",
+        "quantity": "look4",
+        "page": 3.208645899244,
+        "ref": 3.208651846283,
+        "diff": 5.947039396492e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look1",
+        "page": 11.911580535626,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look3",
+        "page": 5.393659624415,
+        "ref": 5.393652382344,
+        "diff": 7.242071214719e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look4",
+        "page": 4.82131661979,
+        "ref": 4.82130851611,
+        "diff": 8.103679800087e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-30",
+        "quantity": "look5",
+        "page": 3.785824266047,
+        "ref": 3.785822505021,
+        "diff": 1.761026071634e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look4",
+        "page": 2.55975616048,
+        "ref": 2.559750214046,
+        "diff": 5.946433959458e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-32",
+        "quantity": "look5",
+        "page": 2.467091778523,
+        "ref": 2.467093195466,
+        "diff": 1.416942871924e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look5",
+        "page": 2.770140597537,
+        "ref": 2.770131263108,
+        "diff": 9.334428501706e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-35",
+        "quantity": "look6",
+        "page": 2.687557059437,
+        "ref": 2.687558403734,
+        "diff": 1.344296892025e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look1",
+        "page": 11.345492094315,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-39",
+        "quantity": "look2",
+        "page": 9.269868242565,
+        "ref": null,
+        "diff": null,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look2",
+        "page": 5.205491423707,
+        "ref": 5.205511021063,
+        "diff": 1.959735687596e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-40",
+        "quantity": "look3",
+        "page": 4.618957504483,
+        "ref": 4.618954717083,
+        "diff": 2.787399155935e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look4",
+        "page": 2.270497752274,
+        "ref": 2.270499792951,
+        "diff": 2.040677162363e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-44",
+        "quantity": "look5",
+        "page": 2.336067976018,
+        "ref": 2.336069490651,
+        "diff": 1.514632932853e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look2",
+        "page": 5.356017729802,
+        "ref": 5.353464688147,
+        "diff": 0.002553041654246,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look3",
+        "page": 2.160476282092,
+        "ref": 2.160601274059,
+        "diff": 0.0001249919669917,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look4",
+        "page": 1.963692983445,
+        "ref": 1.963772792753,
+        "diff": 7.980930761065e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look5",
+        "page": 1.873955843815,
+        "ref": 1.874021805635,
+        "diff": 6.596181961216e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-49",
+        "quantity": "look6",
+        "page": 1.79402500937,
+        "ref": 1.794083254538,
+        "diff": 5.82451681248e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-50",
+        "quantity": "look2",
+        "page": 3.276570975426,
+        "ref": 3.276583417229,
+        "diff": 1.24418028995e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look3",
+        "page": 2.400147415337,
+        "ref": 2.400145093034,
+        "diff": 2.322303244817e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look4",
+        "page": 2.121073927782,
+        "ref": 2.121081926336,
+        "diff": 7.998553524846e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-52",
+        "quantity": "look5",
+        "page": 2.082023846581,
+        "ref": 2.082029961449,
+        "diff": 6.114868665197e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-53",
+        "quantity": "look2",
+        "page": 5.388337590914,
+        "ref": 5.38836988716,
+        "diff": 3.229624562451e-05,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-54",
+        "quantity": "look3",
+        "page": 3.203594623298,
+        "ref": 3.203600901302,
+        "diff": 6.278004490934e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-55",
+        "quantity": "look5",
+        "page": 2.400476199478,
+        "ref": 2.400478500699,
+        "diff": 2.301220680678e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-57",
+        "quantity": "look2",
+        "page": 3.042411443605,
+        "ref": 3.042410351777,
+        "diff": 1.09182804664e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look6",
+        "page": 3.067338172821,
+        "ref": 3.067333912165,
+        "diff": 4.260656401023e-06,
+        "planted": false,
+        "reason": null
+      },
+      {
+        "id": "bnd-60",
+        "quantity": "look7",
+        "page": 3.067274074604,
+        "ref": 3.067275818051,
+        "diff": 1.743446734093e-06,
+        "planted": false,
+        "reason": null
+      }
+    ]
+  }
+}
