@@ -44,3 +44,8 @@ test('a synonym for a required column still loads (mapped, with its warning)', (
   const w = widget(); w.paste('study,yi,se\nA,0.3,0.1\n');
   assert.equal(w.calls.length, 1);
 });
+test('a known study heading with unknown number headings: the message asks only for the number columns', () => {
+  const w = widget(); w.paste('study,foo,bar\nA,1,2\n');
+  assert.equal(w.calls.length, 0);
+  assert.match(w.warn.textContent, /names a number column this page needs: "yi", "sei"\./);
+});

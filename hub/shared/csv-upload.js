@@ -478,11 +478,12 @@
       }
       // Rows came back but no heading names any column the page needs ('foo,bar' over numbers): the page would replace its studies with rows
       // it cannot read, often with no message. Name the headings and what was expected, and keep the old data.
-      if (opts.handlesNoRows !== true && result && Array.isArray(result.rows) && result.rows.length > 0 && Array.isArray(result.matched)) {
+      // handlesHeadings: the page refuses such a file itself, in its own error line, and keeps its data (mh-peto).
+      if (opts.handlesNoRows !== true && opts.handlesHeadings !== true && result && Array.isArray(result.rows) && result.rows.length > 0 && Array.isArray(result.matched)) {
         const need = columns.filter(c => c.required && (c.type === 'float' || c.type === 'int'));
         if (need.length && !need.some(c => result.matched.indexOf(c.name) >= 0)) {
           const found = (result.headers || []).map(h => '"' + h + '"').join(', ');
-          const msg = 'None of the headings (' + found + ') is a column this page reads. It expects ' + columns.map(c => '"' + c.name + '"').join(', ') + '. Nothing was loaded and the studies already on the page were kept.';
+          const msg = 'None of the headings (' + found + ') names a number column this page needs: ' + need.map(c => '"' + c.name + '"').join(', ') + '. Nothing was loaded and the studies already on the page were kept.';
           warnEl.textContent = (warnEl.textContent ? warnEl.textContent + '\n' : '') + String.fromCharCode(8226) + ' ' + msg;
           return;
         }

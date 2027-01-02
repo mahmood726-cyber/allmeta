@@ -1515,6 +1515,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
     window.alm.csvUpload({
       target: '#alm-csv-mount',
+      handlesHeadings: true, // the page names the missing count columns itself and keeps its input and results
       columns: [
         { name: 'study', required: false, type: 'string', example: 'Smith 2024' },
         { name: 'e1',    required: true,  type: 'int',    example: '3' },
