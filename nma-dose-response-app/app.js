@@ -10208,18 +10208,20 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (referenceAvgPredict) prevValAvg -= referenceAvgPredict(minDose);
 
       for (let i = 1; i <= steps; i += 1) {
-        const dose = minDose + (maxDose - minDose) * (i / steps);
+        // Simpson's rule in u, with dose = minDose + (maxDose - minDose) u^4: the panels are narrow at the low end, where an
+        // Emax curve with a small ED50 rises within a fraction of one equal panel and a Hill curve with slope below 1 has an
+        // unbounded gradient (equal panels were off by up to 3e-4 of the area there). Weights 1,4,2,...,4,1 times 1/(3 steps),
+        // each times the Jacobian 4 (maxDose - minDose) u^3, which is 0 at u = 0 (so the first point adds nothing).
+        const u = i / steps;
+        const dose = minDose + (maxDose - minDose) * u * u * u * u;
         const delta = dose - prevDose;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        // Simpson weights over the 400 equal panels: 1,4,2,4,...,4,1 times h/3.
-        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) * (maxDose - minDose) / steps / 3;
-        if (i === 1) { auc += prevVal * (maxDose - minDose) / steps / 3; }
+        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) / steps / 3 * 4 * (maxDose - minDose) * u * u * u;
         auc += val * wSimpson;
         prevVal = val;
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        if (i === 1) { aucAvg += prevValAvg * (maxDose - minDose) / steps / 3; }
         aucAvg += valAvg * wSimpson;
         prevValAvg = valAvg;
         prevDose = dose;
