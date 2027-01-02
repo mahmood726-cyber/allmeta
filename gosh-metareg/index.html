@@ -119,6 +119,10 @@
       const rows = text.trim().split(/\n/).map((l, i) => {
         if (!l.trim() || l.trim()[0] === "#") return null;
         const parts = l.split(/,/).map(s => s.trim());
+        let lead = 0; while (lead < parts.length && NUMX.test(parts[lead])) lead++;
+        if (lead > 4) {
+          bad.push({ line: i + 1, text: l.trim(), reason: "Ambiguous columns: possible thousands comma; write numbers without thousands separators." }); return null;
+        }
         // The whole cell must be a number: parseFloat read "12%" as 12, "0.2 (0.1;0.3)" as 0.2, "1,234" as 1.
         const te = NUMX.test(parts[0]) ? Number(parts[0]) : NaN, se = NUMX.test(parts[1]) ? Number(parts[1]) : NaN, mod = NUMX.test(parts[2]) ? Number(parts[2]) : NaN;
         if (![te, se, mod].every(Number.isFinite) || se <= 0) { if (i > 0 || /\d/.test(l)) bad.push({ line: i + 1, text: l.trim() }); return null; }
