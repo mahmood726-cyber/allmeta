@@ -138,6 +138,9 @@
       // negative MCID or a wrong-signed margin.
       const refused = sd <= 0 ? "The baseline SD must be greater than 0."
         : sem < 0 ? "The SEM must not be negative."
+        : Number.isFinite(sem) && sem > sd ? "The SEM cannot exceed the baseline SD (SEM = SD × √(1 − ICC), so it would imply a negative ICC)."
+        : Number.isFinite(somewhat) && Number.isFinite(none) && somewhat <= none ? "The 'somewhat improved' change must be larger than the 'no change' change (otherwise the anchor MCID is zero or negative)."
+        : Number.isFinite(hist) && hist < 0 ? "The historical effect of the active comparator must be entered as a positive size (its absolute value); a negative value would print a negative margin."
         : frac < 0 || frac > 1 ? "The preservation fraction must be a fraction between 0 and 1 (0.5, not 50)."
         : "";
       if (refused) {

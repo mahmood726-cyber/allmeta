@@ -209,6 +209,7 @@
         ? "φ = 1.00: exactly the variation a common-effect model expects; the UWLS SE equals the fixed-effect SE (its interval uses t with k−1 df)."
         : "φ = " + mult.phi.toFixed(2) + " < 1: less variation than a common-effect model expects; the UWLS SE is smaller than the fixed-effect SE, but its interval uses t with k−1 df, so it need not be narrower (some implementations floor φ at 1 — here it follows lm exactly, unfloored).";
       document.getElementById("interp").innerHTML = "<strong>Multiplicative (UWLS) is highlighted.</strong> " + disp +
+        (mult.phi < 0.1 ? " <strong>Caution:</strong> φ is near 0 with only " + (mult.df + 1) + " studies, so the UWLS interval is almost a point; that is sampling luck, not precision. Read the fixed-effect row instead." : "") +
         // Every line left out is named, not only when too few remain (a dropped study changes every estimate).
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
       if (reDetails && det) {

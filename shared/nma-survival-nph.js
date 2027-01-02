@@ -172,7 +172,7 @@
       if (pool[t].sw > 0) _put(pooled, t, { logHR: pool[t].swy / pool[t].sw, se: Math.sqrt(1 / pool[t].sw) });
     });
     // One pooled hazard ratio assumes proportional hazards. When a treatment's interval log-HRs differ by more than
-    // chance (Q over intervals, chi-square on intervals - 1 df; wider than 3.84 per df is flagged), say so.
+    // chance (Q over intervals against the 5% upper limit of chi-square on intervals - 1 df), say so.
     Object.keys(pooled).forEach(function (t) {
       var ys = [], ws = [];
       intervalIds.forEach(function (iv) {
@@ -183,8 +183,8 @@
       var sw = 0, swy = 0, q = 0, i;
       for (i = 0; i < ys.length; i++) { sw += ws[i]; swy += ws[i] * ys[i]; }
       for (i = 0; i < ys.length; i++) q += ws[i] * Math.pow(ys[i] - swy / sw, 2);
-      var df = ys.length - 1, crit = [0, 3.841, 5.991, 7.815, 9.488, 11.07, 12.592, 14.067, 15.507, 16.919, 18.307][df];
-      if (crit != null && q > crit) warnings.push(t + ": hazard ratio differs between intervals (Q = " + q.toFixed(2) + ", " + df + " df, p < 0.05); the single pooled hazard ratio assumes proportional hazards and can mislead, so read the interval-specific rows");
+      var df = ys.length - 1, crit = df <= 10 ? [0, 3.841, 5.991, 7.815, 9.488, 11.07, 12.592, 14.067, 15.507, 16.919, 18.307][df] : df * Math.pow(1 - 2 / (9 * df) + 1.6449 * Math.sqrt(2 / (9 * df)), 3);   // Wilson-Hilferty beyond 10 df
+      if (q > crit) warnings.push(t + ": hazard ratio differs between intervals (Q = " + q.toFixed(2) + ", " + df + " df, p < 0.05); the single pooled hazard ratio assumes proportional hazards and can mislead, so read the interval-specific rows");
     });
     var out = { intervalIds: intervalIds, intervals: intervals, pooled: pooled, warnings: warnings, globalRef: globalRef };
     if (opts.method != null) out.method = String(method).toUpperCase();   // only when requested: default output unchanged
