@@ -466,6 +466,13 @@
       if (note && result && Array.isArray(result.warnings)) result.warnings.push(note);
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
+      // No study rows (empty file, heading row only, blank paste): most pages turn that into an empty table and clear the
+      // studies already loaded. Say so and leave the page alone, unless the page words its own refusal (handlesNoRows).
+      if (opts.handlesNoRows !== true && result && Array.isArray(result.rows) && result.rows.length === 0) {
+        const msg = 'Nothing was loaded and the studies already on the page were kept.';
+        warnEl.textContent = (warnEl.textContent ? warnEl.textContent + '\n' : '') + String.fromCharCode(8226) + ' ' + msg;
+        return;
+      }
       onParse(result);
     }
     fileInput.addEventListener('change', () => {

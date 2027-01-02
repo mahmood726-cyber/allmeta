@@ -1237,6 +1237,7 @@
     // ---- shared UX module init (Cycle 2.7) ----
     window.alm.csvUpload({
       target: '#alm-csv-mount',
+      handlesNoRows: true, // the page words its own refusal for an empty table
       columns: [
         { name: 'label',    required: false, type: 'string', example: 'Trial A' },
         { name: 'estimate', required: true,  type: 'float',  example: '-0.30' },
