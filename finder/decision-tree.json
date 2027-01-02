@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "title": "allmeta Method Finder",
+    "title": "Ahmadmeta Method Finder",
     "description": "Walk through 2-3 questions to land on the apps that fit your data and analytic question. All recommendations link to canonical method papers and live apps.",
     "version": 1
   },
@@ -32,14 +32,16 @@
             { "app": "prediction-model-ma", "why": "Pools the c-statistic and the total observed:expected ratio across validation studies, restoring standard errors from what each study reports; prediction interval for a new setting." }
         ] },
         { "label": "Dose-response data (continuous exposure)", "recommend": [
-            { "app": "dosehtml",              "why": "Generalised least-squares dose-response with quadratic / restricted-cubic-spline models (Orsini & Greenland)." },
+            { "app": "dose-response-ma",      "why": "Dose-response meta-analysis reproducing R dosresmeta: Greenland-Longnecker or Hamling covariance, linear, quadratic and restricted cubic spline curves, two-stage or one-stage." },
             { "app": "nma-dose-response-app", "why": "Dose-response within a network of comparators; Emax / cubic spline." }
         ] },
         { "label": "Individual-participant data (IPD)", "recommend": [
             { "app": "IPD-Meta-Pro", "why": "One-stage IPD meta-analysis with multilevel random effects and effect-modifier interactions." }
         ] },
         { "label": "Time-to-event registry (reconstruct from published KM curves)", "recommend": [
-            { "app": "Pairwiseai", "why": "Reconstruct IPD from digitised KM curves (Guyot 2012); pools HRs or RMST differences." }
+            { "app": "km-reconstructor", "why": "Reconstruct individual-patient data from a digitised KM curve and its at-risk table (Guyot 2012, as R IPDfromKM); two arms give a hazard ratio with 95% CI." },
+            { "app": "registry-survival", "why": "Reconstruct survival data from the tables posted on ClinicalTrials.gov, with no curve to digitise." },
+            { "app": "rmst-ma", "why": "Pool RMST differences (with SE) across trials; pool log-HRs in forest-plot." }
         ] }
       ]
     },
@@ -81,7 +83,8 @@
       "question": "Different measurement scales across studies?",
       "options": [
         { "label": "Yes — need SMD (Cohen's d / Hedges' g)", "recommend": [
-            { "app": "effect-size-converter", "why": "Convert between SMD, Cohen's d, Hedges' g, log-OR, correlation r; also median→mean (Wan / Luo / Shi)." },
+            { "app": "effect-size-converter", "why": "Convert between SMD, Cohen's d, Hedges' g, log-OR, correlation r." },
+            { "app": "median-to-mean",         "why": "Mean and SD from a reported median with IQR or range (Wan / Luo / Shi)." },
             { "app": "forest-plot",            "why": "SMD pooling with small-sample bias correction." }
         ] },
         { "label": "No — same scale, MD is fine", "recommend": [
@@ -97,7 +100,9 @@
             { "app": "forest-plot", "why": "Pools log-HR with inverse-variance; back-transforms to HR. Always pool on the log scale." }
         ] },
         { "label": "Reconstructed IPD from KM curves", "recommend": [
-            { "app": "Pairwiseai", "why": "Guyot 2012 IPD reconstruction + Cox / RMST pooling." }
+            { "app": "km-reconstructor", "why": "Reconstruct each arm from its digitised KM curve and at-risk table (Guyot 2012, as R IPDfromKM); two arms give the Cox hazard ratio with 95% CI." },
+            { "app": "forest-plot", "why": "Then pool the log-HRs across trials with inverse variance." },
+            { "app": "rmst-ma", "why": "Or pool RMST differences when hazards are not proportional." }
         ] }
       ]
     },
@@ -153,13 +158,11 @@
       "question": "Frequentist or Bayesian?",
       "options": [
         { "label": "Frequentist (faster, no MCMC)", "recommend": [
-            { "app": "nma-pro-v2", "why": "Full NMA Pro suite — frequentist netmeta pipeline with ranking, league tables, inconsistency, GRADE." },
-            { "app": "nma",        "why": "Lightweight frequentist NMA with forest + league + rankogram." },
-            { "app": "bucher",     "why": "Bucher single-loop indirect comparison — when network is small and disconnected." }
+            { "app": "nma",        "why": "Frequentist network meta-analysis reproducing R netmeta: common and random effects, league table, prediction intervals, design-based decomposition of Q, P-scores." },
+            { "app": "bucher",     "why": "Bucher indirect comparison — A vs B when no trial compares them directly but both were compared with the same C. Not for a disconnected network: it needs that common comparator." }
         ] },
         { "label": "Bayesian (proper UQ, ranking probabilities)", "recommend": [
-            { "app": "bayesian-nma", "why": "Hierarchical Bayesian NMA with Gemtc-style priors, SUCRA, pairwise probabilities." },
-            { "app": "nma-pro-v2",   "why": "Has a Bayesian tab — fits Stan-style models in-browser with prior sensitivity panel." }
+            { "app": "bayesian-nma", "why": "Hierarchical Bayesian NMA with Gemtc-style priors, SUCRA, pairwise probabilities." }
         ] }
       ]
     }

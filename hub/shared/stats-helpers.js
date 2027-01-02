@@ -1,5 +1,5 @@
 /**
- * allmeta stats helpers — single source of truth for numerical constants and
+ * Ahmadmeta stats helpers — single source of truth for numerical constants and
  * cross-app statistical primitives.  Attaches to `window.alm.stats`.
  *
  * Why this module exists:

@@ -426,9 +426,9 @@ function poolRandomEffects(effects, variances) {
 
 
 
- var C = sumW - w.reduce(function(sum, wi) { return sum + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:80b3f9f6d1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
 
 
@@ -1114,7 +1114,15 @@ function convertEffectSizes(effect, seEffect, fromType, toType, baseline) {
 
  result.converted = Math.log(OR);
 
- result.convertedSE = seEffect * Math.abs((1 - baseline) / Math.pow(1 - baseline * RR, 2));
+ // log scale in, log scale out: d log(OR) / d log(RR) = 1 / (1 - baseline * RR). (Was dOR/dRR, the natural-scale slope.)
+ result.convertedSE = seEffect / Math.abs(1 - baseline * RR);
+
+ // baseline * RR of 1 or more: the treated risk would be 100% or above, so there is no odds ratio (and no SE; it used to come back finite).
+ if (!(baseline * RR < 1)) {
+ result.converted = NaN;
+ result.convertedSE = NaN;
+ result.note = "Not computed: baseline risk " + baseline + " times RR " + RR.toFixed(3) + " gives a treated risk of 100% or more, so there is no odds ratio.";
+ }
 
  }
 
@@ -2519,9 +2527,9 @@ function recalculatePooled(results, method) {
 
 
 
- var C = sumW - w.reduce(function(s,wi) { return s + wi*wi; }, 0) / sumW;
+ var C = /* dl-scale:98585c8918 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sumW);
 
- var tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
+ var tau2 = Math.max(0, ((w).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
 
 
 
@@ -5135,7 +5143,7 @@ function updateRoBSummary() {
 
  var overallColor = 'inherit';
 
- if (domainJudgments.every(function(d) { return d !== ''; })) {
+ if (domainJudgments.includes('high') || domainJudgments.every(function(d) { return d !== ''; })) { // a High domain decides, even while others are empty
 
  if (domainJudgments.includes('high')) {
 
@@ -5275,7 +5283,7 @@ function exportRoBAssessment() {
 
  studies.forEach(function(s, i) {
 
- var row = [s.study || 'Study ' + (i+1)];
+ var row = [escapeCSV(s.study || 'Study ' + (i+1))];
 
  rob.domains.forEach(function(d, j) {
 

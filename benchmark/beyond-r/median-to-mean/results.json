@@ -1,0 +1,1628 @@
+{
+ "R": 300,
+ "B": 200,
+ "seed": 20261222,
+ "quantile": "R type 7",
+ "rows": [
+  {
+   "dist": "lognormal s=0.5",
+   "n": 15,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.0509973349155439,
+    "rmse": 0.2101806982700162
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.03224050244984885,
+    "rmse": 0.18802379265919056
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.02301041149941025,
+    "rmse": 0.18287946124951548
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.9066666666666666,
+   "coveragePropagated": 0.93,
+   "coverageCorrected": 0.92,
+   "coverageBC": 0.9233333333333333,
+   "coverageBCCorrected": 0.92,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.016193462042982353,
+    "rmse": 0.18034613791697401
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.021739454806943368,
+    "rmse": 0.19275816107984353
+   },
+   "meanWidthNaive": 0.6093012971709124,
+   "meanWidthPropagated": 0.7162560662478786,
+   "medianRatio": 1.1407551454949374
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 15,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.09751542601764404,
+    "rmse": 0.17435984935034204
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.03902083386624653,
+    "rmse": 0.17914758547471446
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.0661506384980337,
+    "rmse": 0.17361807924745534
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7666666666666667,
+   "coveragePropagated": 0.7433333333333333,
+   "coverageCorrected": 0.7066666666666667,
+   "coverageBC": 0.7933333333333333,
+   "coverageBCCorrected": 0.7333333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.0779726077572584,
+    "rmse": 0.20945402003858057
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.08279120206827521,
+    "rmse": 0.19689145134133845
+   },
+   "meanWidthNaive": 0.5208022821377075,
+   "meanWidthPropagated": 0.519388001900539,
+   "medianRatio": 1.0388078970232342
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 15,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.01712437582699904,
+    "rmse": 0.16740095902177937
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.020241714936697283,
+    "rmse": 0.16538978725349066
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.002542262642795763,
+    "rmse": 0.15626668561759421
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.9066666666666666,
+   "coveragePropagated": 0.9333333333333333,
+   "coverageCorrected": 0.9333333333333333,
+   "coverageBC": 0.9266666666666666,
+   "coverageBCCorrected": 0.93,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.005103890469765787,
+    "rmse": 0.1608006280318417
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.008025982888400259,
+    "rmse": 0.16387653680669068
+   },
+   "meanWidthNaive": 0.5668435513288265,
+   "meanWidthPropagated": 0.6233048705704987,
+   "medianRatio": 1.0750807864112697
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 50,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.008330553024246106,
+    "rmse": 0.11069093203044741
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.007343923844860563,
+    "rmse": 0.10669454372092228
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.01946769214117911,
+    "rmse": 0.10638765077612232
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8666666666666667,
+   "coveragePropagated": 0.9033333333333333,
+   "coverageCorrected": 0.8933333333333333,
+   "coverageBC": 0.9033333333333333,
+   "coverageBCCorrected": 0.9066666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.009896964894729066,
+    "rmse": 0.10646116869714366
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.00949705438740521,
+    "rmse": 0.10890006763804973
+   },
+   "meanWidthNaive": 0.35267367487413487,
+   "meanWidthPropagated": 0.409861020713812,
+   "medianRatio": 1.1720257545120079
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 50,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.09632678732350144,
+    "rmse": 0.12392126913494567
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.03979881092396785,
+    "rmse": 0.10451954922632078
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.04630309272030691,
+    "rmse": 0.10876684416293254
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.6433333333333333,
+   "coveragePropagated": 0.6666666666666666,
+   "coverageCorrected": 0.7433333333333333,
+   "coverageBC": 0.86,
+   "coverageBCCorrected": 0.7866666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.04637224640623084,
+    "rmse": 0.13014653091757766
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.05658189569084693,
+    "rmse": 0.1208645388088593
+   },
+   "meanWidthNaive": 0.2765662728500129,
+   "meanWidthPropagated": 0.29198543453733605,
+   "medianRatio": 1.0774630468616768
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 50,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.02124167641409367,
+    "rmse": 0.0920829563465656
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.003176793447885409,
+    "rmse": 0.0929159999094823
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.013051874177520928,
+    "rmse": 0.09193156452151785
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8833333333333333,
+   "coveragePropagated": 0.8933333333333333,
+   "coverageCorrected": 0.9133333333333333,
+   "coverageBC": 0.92,
+   "coverageBCCorrected": 0.9233333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.006037658922799935,
+    "rmse": 0.09299021898033104
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.005721213031637144,
+    "rmse": 0.09363431328334362
+   },
+   "meanWidthNaive": 0.3154850439318066,
+   "meanWidthPropagated": 0.3403941705644843,
+   "medianRatio": 1.0774237605905763
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 200,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.05107568458270831,
+    "rmse": 0.07415961129546841
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.001770483712462995,
+    "rmse": 0.057678504955960226
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.003026095641129094,
+    "rmse": 0.0570635142869678
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7333333333333333,
+   "coveragePropagated": 0.77,
+   "coverageCorrected": 0.91,
+   "coverageBC": 0.9333333333333333,
+   "coverageBCCorrected": 0.9333333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.0002194144476832153,
+    "rmse": 0.05799792946316691
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.0009583949868269522,
+    "rmse": 0.06051371947296619
+   },
+   "meanWidthNaive": 0.19178117745467294,
+   "meanWidthPropagated": 0.2018060847854861,
+   "medianRatio": 1.0854700247463946
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 200,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.09197940062001,
+    "rmse": 0.1000089650133606
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.019217402428589703,
+    "rmse": 0.05977112174317617
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.02702670853077736,
+    "rmse": 0.06258813662769695
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.33666666666666667,
+   "coveragePropagated": 0.4066666666666667,
+   "coverageCorrected": 0.82,
+   "coverageBC": 0.8933333333333333,
+   "coverageBCCorrected": 0.89,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.010266912569293383,
+    "rmse": 0.06910740193082454
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.022269720609843495,
+    "rmse": 0.06349640029906019
+   },
+   "meanWidthNaive": 0.1425989942625253,
+   "meanWidthPropagated": 0.1562189529528604,
+   "medianRatio": 1.0914026807526744
+  },
+  {
+   "dist": "lognormal s=0.5",
+   "n": 200,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.04982385792280368,
+    "rmse": 0.06532888032622872
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.003443891983836261,
+    "rmse": 0.04623963068724592
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.008871548059777386,
+    "rmse": 0.04649880327756259
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.73,
+   "coveragePropagated": 0.75,
+   "coverageCorrected": 0.9033333333333333,
+   "coverageBC": 0.94,
+   "coverageBCCorrected": 0.9366666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.002271407644341029,
+    "rmse": 0.046471610104524164
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.0037804539694092764,
+    "rmse": 0.046857054243334306
+   },
+   "meanWidthNaive": 0.16459472763159955,
+   "meanWidthPropagated": 0.16726994310206525,
+   "medianRatio": 1.026387941147699
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 15,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.33377289820346057,
+    "rmse": 1.1041914929811134
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.15207487372549316,
+    "rmse": 0.7781294987917814
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.08576080162415765,
+    "rmse": 0.7114843069779468
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.84,
+   "coveragePropagated": 0.9166666666666666,
+   "coverageCorrected": 0.9,
+   "coverageBC": 0.9,
+   "coverageBCCorrected": 0.8933333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.05513108075699196,
+    "rmse": 0.6910412861872264
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.08018779297747144,
+    "rmse": 0.795177366718824
+   },
+   "meanWidthNaive": 2.0594109269182685,
+   "meanWidthPropagated": 3.8900316471302343,
+   "medianRatio": 1.4959015578097827
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 15,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.4768601054265113,
+    "rmse": 0.5791437205784522
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.021919633338598383,
+    "rmse": 1.014396046735429
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.2935961548947226,
+    "rmse": 0.583933522853327
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.4766666666666667,
+   "coveragePropagated": 0.5166666666666667,
+   "coverageCorrected": 0.5433333333333333,
+   "coverageBC": 0.7433333333333333,
+   "coverageBCCorrected": 0.67,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.5022347406899107,
+    "rmse": 3.142956097762524
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.15063635972426148,
+    "rmse": 0.989880865479525
+   },
+   "meanWidthNaive": 1.113797263874522,
+   "meanWidthPropagated": 1.2897113397827573,
+   "medianRatio": 1.126619214938892
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 15,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.06739035019764533,
+    "rmse": 0.7321447670600295
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.08905740626002626,
+    "rmse": 0.7242353342028363
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.059359879327470465,
+    "rmse": 0.5910608859437855
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7466666666666667,
+   "coveragePropagated": 0.8433333333333334,
+   "coverageCorrected": 0.84,
+   "coverageBC": 0.86,
+   "coverageBCCorrected": 0.85,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.02561923740094118,
+    "rmse": 0.6171797662917947
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.005075550792085085,
+    "rmse": 0.663666623182035
+   },
+   "meanWidthNaive": 1.5164448993886013,
+   "meanWidthPropagated": 2.80405093925207,
+   "medianRatio": 1.4212083515666913
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 50,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.06636427219675946,
+    "rmse": 0.5753669190082599
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.04105652113949332,
+    "rmse": 0.33734674134927806
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.07763760279206634,
+    "rmse": 0.3281292905610406
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8433333333333334,
+   "coveragePropagated": 0.9,
+   "coverageCorrected": 0.8966666666666666,
+   "coverageBC": 0.8966666666666666,
+   "coverageBCCorrected": 0.8966666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.06216917158596773,
+    "rmse": 0.33312746500792906
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.033176144276260755,
+    "rmse": 0.4905004639147686
+   },
+   "meanWidthNaive": 1.2120511222144619,
+   "meanWidthPropagated": 1.9088362421782616,
+   "medianRatio": 1.474930632007608
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 50,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.47205529230520243,
+    "rmse": 0.5081319035073669
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.0864331832152961,
+    "rmse": 0.430803449807441
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.13733965865195322,
+    "rmse": 0.40883426097653824
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.24333333333333335,
+   "coveragePropagated": 0.31,
+   "coverageCorrected": 0.57,
+   "coverageBC": 0.8133333333333334,
+   "coverageBCCorrected": 0.7633333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.08068189681075086,
+    "rmse": 0.5225663069367293
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.1271318683081663,
+    "rmse": 0.46074571324852404
+   },
+   "meanWidthNaive": 0.6094270384584706,
+   "meanWidthPropagated": 0.7073317873958205,
+   "medianRatio": 1.1633768799082236
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 50,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.01137738210532533,
+    "rmse": 0.39980516501448654
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.007569505473623967,
+    "rmse": 0.3168108104611514
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.039495399338135506,
+    "rmse": 0.31074098284839974
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8166666666666667,
+   "coveragePropagated": 0.8733333333333333,
+   "coverageCorrected": 0.9066666666666666,
+   "coverageBC": 0.9333333333333333,
+   "coverageBCCorrected": 0.9233333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.011867309802058277,
+    "rmse": 0.3142077006760982
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.025578525897005957,
+    "rmse": 0.3981606006614928
+   },
+   "meanWidthNaive": 0.9809648600114709,
+   "meanWidthPropagated": 1.431352562918529,
+   "medianRatio": 1.3946468384357973
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 200,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.10219607521382933,
+    "rmse": 0.31185634172358484
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.004775354723869315,
+    "rmse": 0.22583058669855727
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.007565757656294207,
+    "rmse": 0.2235593447016327
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7966666666666666,
+   "coveragePropagated": 0.8233333333333334,
+   "coverageCorrected": 0.9533333333333334,
+   "coverageBC": 0.9466666666666667,
+   "coverageBCCorrected": 0.95,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.006542693800398481,
+    "rmse": 0.22843547798260547
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.023377405861996978,
+    "rmse": 0.28330556295984577
+   },
+   "meanWidthNaive": 0.8744354529964079,
+   "meanWidthPropagated": 1.1543236161533856,
+   "medianRatio": 1.2654386959947606
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 200,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.4773346041802793,
+    "rmse": 0.4860017944313044
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.08214788699984323,
+    "rmse": 0.2195222036817553
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.11382231088563662,
+    "rmse": 0.22691319216294092
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.006666666666666667,
+   "coveragePropagated": 0.006666666666666667,
+   "coverageCorrected": 0.5966666666666667,
+   "coverageBC": 0.8666666666666667,
+   "coverageBCCorrected": 0.8666666666666667,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.04599596714748404,
+    "rmse": 0.2537151197286429
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.0892164899712445,
+    "rmse": 0.22657295788516413
+   },
+   "meanWidthNaive": 0.30121383079196973,
+   "meanWidthPropagated": 0.3569291520983341,
+   "medianRatio": 1.179297132166349
+  },
+  {
+   "dist": "lognormal s=1",
+   "n": 200,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.18261184575599118,
+    "rmse": 0.27324969369753915
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.002608987781295661,
+    "rmse": 0.17820827027119757
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.024468784757972657,
+    "rmse": 0.17692602572665
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.5933333333333334,
+   "coveragePropagated": 0.7066666666666667,
+   "coverageCorrected": 0.88,
+   "coverageBC": 0.9166666666666666,
+   "coverageBCCorrected": 0.9133333333333333,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.002650969223272897,
+    "rmse": 0.1834510413879473
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.00779808071098631,
+    "rmse": 0.22640114036105477
+   },
+   "meanWidthNaive": 0.5775976949663095,
+   "meanWidthPropagated": 0.7079556368825543,
+   "medianRatio": 1.2250396816972828
+  },
+  {
+   "dist": "exponential",
+   "n": 15,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.061886191741542064,
+    "rmse": 0.33159312386951895
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.029183415771175388,
+    "rmse": 0.32166699716060165
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.01223314422318497,
+    "rmse": 0.3069879373883355
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8533333333333334,
+   "coveragePropagated": 0.92,
+   "coverageCorrected": 0.8966666666666666,
+   "coverageBC": 0.8933333333333333,
+   "coverageBCCorrected": 0.8966666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.03330601224580487,
+    "rmse": 0.2998437579054886
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.054151090652021915,
+    "rmse": 0.29322819007416456
+   },
+   "meanWidthNaive": 0.9744606871985989,
+   "meanWidthPropagated": 1.5943138086936877,
+   "medianRatio": 1.3857349640815857
+  },
+  {
+   "dist": "exponential",
+   "n": 15,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.15640697857689084,
+    "rmse": 0.2949642051454559
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.21658706932050378,
+    "rmse": 0.5991711379989476
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.07645045598954582,
+    "rmse": 0.3148632354627387
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7666666666666667,
+   "coveragePropagated": 0.7866666666666666,
+   "coverageCorrected": 0.69,
+   "coverageBC": 0.88,
+   "coverageBCCorrected": 0.8233333333333334,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.6978537274598997,
+    "rmse": 7.747192329271249
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.09480195104377996,
+    "rmse": 0.5634829739156544
+   },
+   "meanWidthNaive": 0.8883046999905141,
+   "meanWidthPropagated": 1.0544224195268896,
+   "medianRatio": 1.1413083649085372
+  },
+  {
+   "dist": "exponential",
+   "n": 15,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.009447637152811196,
+    "rmse": 0.26974061311549924
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.0715345946399941,
+    "rmse": 0.32368501614159634
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.04490833263831244,
+    "rmse": 0.26447087567612104
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8633333333333333,
+   "coveragePropagated": 0.92,
+   "coverageCorrected": 0.9033333333333333,
+   "coverageBC": 0.9366666666666666,
+   "coverageBCCorrected": 0.9166666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.07976865228367334,
+    "rmse": 0.3108625054415513
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.06134242837745479,
+    "rmse": 0.2772236277903434
+   },
+   "meanWidthNaive": 0.8774444390849961,
+   "meanWidthPropagated": 1.6506221338799123,
+   "medianRatio": 1.2957920935707992
+  },
+  {
+   "dist": "exponential",
+   "n": 50,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.021141934754569058,
+    "rmse": 0.17456289799774338
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.0031141289796027182,
+    "rmse": 0.1754257988689955
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.02668299914407733,
+    "rmse": 0.17559528784656842
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8666666666666667,
+   "coveragePropagated": 0.9266666666666666,
+   "coverageCorrected": 0.9233333333333333,
+   "coverageBC": 0.9266666666666666,
+   "coverageBCCorrected": 0.9166666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.02129360507594424,
+    "rmse": 0.17459330061249087
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.03131445005193467,
+    "rmse": 0.17152371761292592
+   },
+   "meanWidthNaive": 0.5449149291155229,
+   "meanWidthPropagated": 0.7345287774894711,
+   "medianRatio": 1.2682304107762103
+  },
+  {
+   "dist": "exponential",
+   "n": 50,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.21363979515438564,
+    "rmse": 0.2512303136293474
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.024038328676682787,
+    "rmse": 0.2954473851919724
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.08224678775329275,
+    "rmse": 0.26057270828789936
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.52,
+   "coveragePropagated": 0.57,
+   "coverageCorrected": 0.5466666666666666,
+   "coverageBC": 0.8533333333333334,
+   "coverageBCCorrected": 0.7233333333333334,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.05347700904549036,
+    "rmse": 0.38442596370374144
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.03737262181163848,
+    "rmse": 0.3290143411117076
+   },
+   "meanWidthNaive": 0.44781038469947865,
+   "meanWidthPropagated": 0.5070640886546305,
+   "medianRatio": 1.1353782329696185
+  },
+  {
+   "dist": "exponential",
+   "n": 50,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.05736364225299476,
+    "rmse": 0.15046931057186463
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.022936831946061272,
+    "rmse": 0.1695014027208836
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.032092834688216526,
+    "rmse": 0.14902691818278482
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8633333333333333,
+   "coveragePropagated": 0.92,
+   "coverageCorrected": 0.93,
+   "coverageBC": 0.9533333333333334,
+   "coverageBCCorrected": 0.9533333333333334,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.041168190948220315,
+    "rmse": 0.39105726263285207
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.036447239993263325,
+    "rmse": 0.15151048020389415
+   },
+   "meanWidthNaive": 0.49691253318668394,
+   "meanWidthPropagated": 0.7574204077466749,
+   "medianRatio": 1.2198732224608453
+  },
+  {
+   "dist": "exponential",
+   "n": 200,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.1375232980099355,
+    "rmse": 0.1586559476890854
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.010212121944480429,
+    "rmse": 0.09660463005511312
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.010871812884357658,
+    "rmse": 0.09773113305653702
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.5266666666666666,
+   "coveragePropagated": 0.59,
+   "coverageCorrected": 0.89,
+   "coverageBC": 0.95,
+   "coverageBCCorrected": 0.9433333333333334,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.016256803339576863,
+    "rmse": 0.09651224475612818
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.019727845527550133,
+    "rmse": 0.09620056988918678
+   },
+   "meanWidthNaive": 0.303436862441917,
+   "meanWidthPropagated": 0.3347827664338897,
+   "medianRatio": 1.0969565302765496
+  },
+  {
+   "dist": "exponential",
+   "n": 200,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.20867963616509455,
+    "rmse": 0.21789542192525643
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.005710957259676342,
+    "rmse": 0.16179955799610576
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.05169136690480366,
+    "rmse": 0.1556516542064118
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.08333333333333333,
+   "coveragePropagated": 0.12333333333333334,
+   "coverageCorrected": 0.46,
+   "coverageBC": 0.92,
+   "coverageBCCorrected": 0.7766666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.035386090958689345,
+    "rmse": 0.22172482310506209
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.019237568007808445,
+    "rmse": 0.18440438223235736
+   },
+   "meanWidthNaive": 0.22395174738203447,
+   "meanWidthPropagated": 0.25765327785133985,
+   "medianRatio": 1.147474163313787
+  },
+  {
+   "dist": "exponential",
+   "n": 200,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.12037710400640005,
+    "rmse": 0.13950539179515148
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.0018604401894570578,
+    "rmse": 0.08268310960328962
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.00780614964275108,
+    "rmse": 0.0808328928598187
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.53,
+   "coveragePropagated": 0.5766666666666667,
+   "coverageCorrected": 0.9,
+   "coverageBC": 0.95,
+   "coverageBCCorrected": 0.9466666666666667,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.01121232793260127,
+    "rmse": 0.08336131450548293
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.009850957686752813,
+    "rmse": 0.08098587930799382
+   },
+   "meanWidthNaive": 0.25754362516759377,
+   "meanWidthPropagated": 0.28153481158270155,
+   "medianRatio": 1.0864272896495129
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 15,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.08103807367023155,
+    "rmse": 0.4096150966029947
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.05129728388424978,
+    "rmse": 0.3982275629304325
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.0284939418533752,
+    "rmse": 0.3947760053121369
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.9,
+   "coveragePropagated": 0.9366666666666666,
+   "coverageCorrected": 0.9266666666666666,
+   "coverageBC": 0.9333333333333333,
+   "coverageBCCorrected": 0.93,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.005130386669394184,
+    "rmse": 0.3847214309884004
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.018995672548721334,
+    "rmse": 0.38170360611529164
+   },
+   "meanWidthNaive": 1.3818014681892858,
+   "meanWidthPropagated": 1.772235125906744,
+   "medianRatio": 1.1962210049485582
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 15,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.1720070746912611,
+    "rmse": 0.40834103740966066
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.11273005775414537,
+    "rmse": 0.5440183893001759
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.03565210917088513,
+    "rmse": 0.4381337078222909
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8166666666666667,
+   "coveragePropagated": 0.8233333333333334,
+   "coverageCorrected": 0.7566666666666667,
+   "coverageBC": 0.87,
+   "coverageBCCorrected": 0.8,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.06319341758105713,
+    "rmse": 0.5998768668847533
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.04628996341374882,
+    "rmse": 0.5584500031805117
+   },
+   "meanWidthNaive": 1.3587756904402992,
+   "meanWidthPropagated": 1.4018424292461498,
+   "medianRatio": 1.0809529933368598
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 15,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": 0.013400758713835467,
+    "rmse": 0.4029217062434854
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.059828699990040556,
+    "rmse": 0.42273379389218424
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.003290607937164769,
+    "rmse": 0.4116163515835268
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8866666666666667,
+   "coveragePropagated": 0.9033333333333333,
+   "coverageCorrected": 0.8866666666666667,
+   "coverageBC": 0.92,
+   "coverageBCCorrected": 0.9066666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.03592349357853189,
+    "rmse": 0.39649074850732163
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.04275062744478982,
+    "rmse": 0.3926432754721344
+   },
+   "meanWidthNaive": 1.3651188171858075,
+   "meanWidthPropagated": 1.7602412157218865,
+   "medianRatio": 1.132512475242404
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 50,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.012748633264627026,
+    "rmse": 0.21965085484427652
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.015255402509797757,
+    "rmse": 0.22413563530131683
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.002992535541583717,
+    "rmse": 0.2230695518732778
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.89,
+   "coveragePropagated": 0.9266666666666666,
+   "coverageCorrected": 0.9333333333333333,
+   "coverageBC": 0.9366666666666666,
+   "coverageBCCorrected": 0.9366666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.0016096101653008958,
+    "rmse": 0.22462251002242165
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.011080039817271646,
+    "rmse": 0.2202095045306982
+   },
+   "meanWidthNaive": 0.7808352127797237,
+   "meanWidthPropagated": 0.9650281142888334,
+   "medianRatio": 1.219646126070893
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 50,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.1988757757418598,
+    "rmse": 0.2860727923542475
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.035010911906859905,
+    "rmse": 0.3042323572607227
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.11127493603453056,
+    "rmse": 0.3074324430018397
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.7266666666666667,
+   "coveragePropagated": 0.7666666666666667,
+   "coverageCorrected": 0.73,
+   "coverageBC": 0.91,
+   "coverageBCCorrected": 0.78,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.019879809258824058,
+    "rmse": 0.41128881515048904
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.03731393137854378,
+    "rmse": 0.3520482289380543
+   },
+   "meanWidthNaive": 0.7224038779929778,
+   "meanWidthPropagated": 0.7727740124324093,
+   "medianRatio": 1.0898983235191544
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 50,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.03854008630535371,
+    "rmse": 0.22584361322268887
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": 0.0376465924287913,
+    "rmse": 0.2407370934781773
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.013206175192248985,
+    "rmse": 0.2321301117249874
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.8666666666666667,
+   "coveragePropagated": 0.9066666666666666,
+   "coverageCorrected": 0.9166666666666666,
+   "coverageBC": 0.9533333333333334,
+   "coverageBCCorrected": 0.9433333333333334,
+   "bcCorrected": {
+    "k": 300,
+    "bias": 0.009100303610139528,
+    "rmse": 0.23746795598352902
+   },
+   "corrected": {
+    "k": 300,
+    "bias": 0.0022524685374652642,
+    "rmse": 0.23001522109776706
+   },
+   "meanWidthNaive": 0.752326737319826,
+   "meanWidthPropagated": 0.8880773281244135,
+   "medianRatio": 1.1246321290977217
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 200,
+   "scenario": "S1",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.15805906031006697,
+    "rmse": 0.1974239792482874
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.014054149868487879,
+    "rmse": 0.13625337185221115
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.006700143586850353,
+    "rmse": 0.13765081263681878
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.64,
+   "coveragePropagated": 0.7066666666666667,
+   "coverageCorrected": 0.8633333333333333,
+   "coverageBC": 0.9066666666666666,
+   "coverageBCCorrected": 0.9,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.01983817651113636,
+    "rmse": 0.13665127390489262
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.023118557277337345,
+    "rmse": 0.13617707300841514
+   },
+   "meanWidthNaive": 0.40240962215645226,
+   "meanWidthPropagated": 0.4604396393408949,
+   "medianRatio": 1.1535385172599546
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 200,
+   "scenario": "S2",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.2063704633453212,
+    "rmse": 0.22908221387727024
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.0034331679818676965,
+    "rmse": 0.17110359299335515
+   },
+   "mln": {
+    "k": 300,
+    "bias": 0.0427716594413326,
+    "rmse": 0.17094789218473502
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.37666666666666665,
+   "coveragePropagated": 0.4266666666666667,
+   "coverageCorrected": 0.66,
+   "coverageBC": 0.94,
+   "coverageBCCorrected": 0.8066666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.033437694513280075,
+    "rmse": 0.23816350150421545
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.03336513326598569,
+    "rmse": 0.20350268431962243
+   },
+   "meanWidthNaive": 0.3562416525633395,
+   "meanWidthPropagated": 0.38851587665408277,
+   "medianRatio": 1.0849401013875268
+  },
+  {
+   "dist": "gamma k=2",
+   "n": 200,
+   "scenario": "S3",
+   "R": 300,
+   "B": 200,
+   "luoWan": {
+    "k": 300,
+    "bias": -0.13084254206935,
+    "rmse": 0.16948884528685576
+   },
+   "boxCox": {
+    "k": 300,
+    "bias": -0.0011759072643472313,
+    "rmse": 0.11731304792317841
+   },
+   "mln": {
+    "k": 300,
+    "bias": -0.007063636825425227,
+    "rmse": 0.11575337992369687
+   },
+   "fail": {
+    "bc": 0,
+    "mln": 0,
+    "prop": 0
+   },
+   "coverageNaive": 0.6533333333333333,
+   "coveragePropagated": 0.7,
+   "coverageCorrected": 0.92,
+   "coverageBC": 0.9333333333333333,
+   "coverageBCCorrected": 0.9166666666666666,
+   "bcCorrected": {
+    "k": 300,
+    "bias": -0.009005313944549067,
+    "rmse": 0.11785554750533579
+   },
+   "corrected": {
+    "k": 300,
+    "bias": -0.007825189736548345,
+    "rmse": 0.11714842481068641
+   },
+   "meanWidthNaive": 0.37828149434287284,
+   "meanWidthPropagated": 0.4023406033133631,
+   "medianRatio": 1.05999546679108
+  }
+ ]
+}

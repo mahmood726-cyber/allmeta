@@ -1,0 +1,370 @@
+{
+ "id": "cross-network",
+ "file": "shared/cross-network-synthesis.js",
+ "candidateSites": 202,
+ "mutants": [
+  {
+   "line": 129,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (rcts.length >= 1) {"
+  },
+  {
+   "line": 167,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swO += wO; swyO += wO * resO[m]; sw2O += wO * wO;"
+  },
+  {
+   "line": 139,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (ipds.length >= 1 && isFinite(anchor.mu)) {"
+  },
+  {
+   "line": 75,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 233,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var q = 0; q < rcts.length; q++) WR += 1 / (rcts[q].vi + tau2Rct);"
+  },
+  {
+   "line": 206,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var vEffO = obs[rr3].vi + tau2Rct + sigma2Obs;"
+  },
+  {
+   "line": 201,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "wIpdTotal += 1 / vEffI;"
+  },
+  {
+   "line": 245,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var vr = rcts[q2].vi + tau2Rct;"
+  },
+  {
+   "line": 174,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "Qo += wmm * (resO[mm] - deltaObs) * (resO[mm] - deltaObs);"
+  },
+  {
+   "line": 143,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var wI = 1 / (ipds[k].vi + tau2Rct);"
+  },
+  {
+   "line": 133,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "warnings.push(cname + \": no RCT anchor — synthesis falls back to naive pool (DerSimonian-Laird random effects, not bias-corrected)\");"
+  },
+  {
+   "line": 217,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (allYi.length === 0) {"
+  },
+  {
+   "line": 246,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var ar = (1 / vr) * (1 + sumB / WR) / swA;"
+  },
+  {
+   "line": 52,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = 1 / (rows[i].vi + tau2);"
+  },
+  {
+   "line": 171,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var Qo = 0;"
+  },
+  {
+   "line": 75,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "return Math.max(0, (Q - (k - 1)) / denom);"
+  },
+  {
+   "line": 252,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var as = (1 / vs - st.B * (1 / (r.vi + tau2Rct)) / st.U) / swA;"
+  },
+  {
+   "line": 156,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;"
+  },
+  {
+   "line": 251,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var vs = r.vi + tau2Rct + st.s2;"
+  },
+  {
+   "line": 166,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var wO = 1 / (obs[m].vi + tau2Rct);"
+  },
+  {
+   "line": 50,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0;"
+  },
+  {
+   "line": 73,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 163,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var resO = obs.map(function (r) { return r.yi - anchor.mu; });"
+  },
+  {
+   "line": 129,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (rcts.length >= 1) {"
+  },
+  {
+   "line": 74,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;"
+  },
+  {
+   "line": 156,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;"
+  },
+  {
+   "line": 188,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var wIpdTotal = 0, wObsTotal = 0;"
+  },
+  {
+   "line": 73,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 71,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "var suffix = new Array(k + 1); suffix[k] = 0;"
+  },
+  {
+   "line": 55,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };"
+  },
+  {
+   "line": 74,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(denom > 0)) return 0;"
+  },
+  {
+   "line": 246,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var ar = (1 / vr) * (1 + sumB / WR) / swA;"
+  },
+  {
+   "line": 213,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var wA = 1 / allVi[ii];"
+  },
+  {
+   "line": 138,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var deltaIpd = 0, sigma2Ipd = 0;"
+  },
+  {
+   "line": 189,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var rr = 0; rr < rcts.length; rr++) {"
+  },
+  {
+   "line": 162,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (obs.length >= 1 && isFinite(anchor.mu)) {"
+  },
+  {
+   "line": 72,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  },
+  {
+   "line": 107,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < rows.length; i++) {"
+  },
+  {
+   "line": 164,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var swO = 0, swyO = 0, sw2O = 0;"
+  },
+  {
+   "line": 165,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var m = 0; m < obs.length; m++) {"
+  },
+  {
+   "line": 73,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }"
+  },
+  {
+   "line": 173,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var wmm = 1 / (obs[mm].vi + tau2Rct);"
+  },
+  {
+   "line": 109,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!r.contrast || !isFinite(r.yi) || !isFinite(r.vi) || r.vi <= 0) continue;"
+  },
+  {
+   "line": 244,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var q2 = 0; q2 < rcts.length; q2++) {"
+  },
+  {
+   "line": 140,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var resI = ipds.map(function (r) { return r.yi - anchor.mu; });"
+  },
+  {
+   "line": 269,
+   "change": "const 0.95 -> 1.045",
+   "status": "killed",
+   "text": "var piA = core && isFinite(anchor.mu) ? core.predictionInterval({ mu: anchor.mu, se: anchor.se, tau2: tau2Rct, k: rcts.length }, 0.95) : nul"
+  },
+  {
+   "line": 199,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var vEffI = ipds[rr2].vi + tau2Rct + sigma2Ipd;"
+  },
+  {
+   "line": 138,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var deltaIpd = 0, sigma2Ipd = 0;"
+  },
+  {
+   "line": 204,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (obs.length >= 2) {"
+  },
+  {
+   "line": 51,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < rows.length; i++) {"
+  },
+  {
+   "line": 177,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;"
+  },
+  {
+   "line": 208,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "wObsTotal += 1 / vEffO;"
+  },
+  {
+   "line": 197,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (ipds.length >= 2) {"
+  },
+  {
+   "line": 102,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 274,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,"
+  },
+  {
+   "line": 147,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (ipds.length >= 2) {"
+  },
+  {
+   "line": 143,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var wI = 1 / (ipds[k].vi + tau2Rct);"
+  },
+  {
+   "line": 243,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var varSyn = 0;"
+  },
+  {
+   "line": 156,
+   "change": "Math.max( -> Math.min(",
+   "status": "killed",
+   "text": "sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;"
+  },
+  {
+   "line": 72,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];"
+  }
+ ],
+ "killed": 49,
+ "survived": 11,
+ "syntax": 0
+}

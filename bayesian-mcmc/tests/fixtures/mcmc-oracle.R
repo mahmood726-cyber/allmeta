@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## mcmc-oracle.R — authoritative reference for bayesian-mcmc.
 ## The app's Gibbs sampler targets the normal-normal random-effects model
 ##   y_i ~ N(theta_i, s_i^2), theta_i ~ N(mu, tau^2),
@@ -13,9 +18,11 @@ tauPrior <- 0.5
 
 bm <- bayesmeta(y = te, sigma = se,
                 mu.prior.mean = 0, mu.prior.sd = 1000,
-                tau.prior = function(t) dhalfnormal(t, scale = tauPrior))
+                tau.prior = function(t) dhalfnormal(t, scale = tauPrior),
+                interval.type = "central")   # equal-tailed limits, as the page reports (the default is the shortest interval)
 
 S <- bm$summary   # rows: mode/median/mean/sd/95%lower/95%upper ; cols: tau,mu,theta
+## With interval.type = "central" the 95% rows are the 2.5% and 97.5% quantiles (bm$qposterior).
 oracle <- list(
   studies = lapply(seq_along(te), function(i) list(te = te[i], se = se[i])),
   tauPrior = tauPrior,
@@ -26,7 +33,7 @@ oracle <- list(
              lo = S["95% lower", "tau"], hi = S["95% upper", "tau"],
              median = S["median", "tau"]))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 10),
-  "C:/Projects/allmeta/bayesian-mcmc/tests/fixtures/mcmc-oracle.json")
+  file.path(fixture_dir, "mcmc-oracle.json"))
 cat("wrote mcmc-oracle.json\n")
 cat("mu:  mean=", oracle$mu$mean, " sd=", oracle$mu$sd,
     " CI=[", oracle$mu$lo, ",", oracle$mu$hi, "]\n")

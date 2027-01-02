@@ -22,15 +22,22 @@ class EVPPICalculator {
             bootstrapIterations: 100,  // For SE estimation
             ...options
         };
-        this._rngState = options.seed || 12345;
+        this._seed = options.seed || 12345;
+        this._rngState = this._seed;
     }
 
     /**
-     * LCG seeded PRNG for reproducible bootstrap sampling
+     * Seeded uniform draw in [0, 1) for the bootstrap: mulberry32, exact 32-bit integer arithmetic.
+     * The generator before it multiplied the state by 1103515245 in double precision (above 2^53), so it fell
+     * into a cycle of 10,466 draws. With 10,000 PSA iterations every bootstrap sample was then nearly the same
+     * sample, and the standard error came out far too small (0 for a parameter without influence).
      */
     _seededRandom() {
-        this._rngState = (this._rngState * 1103515245 + 12345) & 0x7fffffff;
-        return this._rngState / 0x7fffffff || 1e-10;
+        const a = (this._rngState + 0x6D2B79F5) | 0;
+        this._rngState = a;
+        let t = Math.imul(a ^ (a >>> 15), a | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
 
     /**
@@ -101,6 +108,7 @@ class EVPPICalculator {
      * Calculate EVPPI for all parameters individually
      */
     calculateAll(psaResults, wtp, parameterSamples) {
+        this._rngState = this._seed;   // the same PSA gives the same standard errors on every click
         const results = {
             wtp: wtp,
             parameters: [],

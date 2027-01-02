@@ -1,6 +1,6 @@
 # hub/shared/ — reusable UX modules
 
-Each module attaches one property to `window.alm` (allmeta namespace).
+Each module attaches one property to `window.alm` (Ahmadmeta namespace).
 Apps include via `<script src="../hub/shared/<module>.js">` before their
 own inline script. No build step, no CDN.
 

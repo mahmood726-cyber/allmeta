@@ -8,7 +8,7 @@ function page(sources={}) {
     setAttribute(k,v){this[k]=v;},appendChild(n){this.children.push(n);return n;},
     addEventListener(k,f){(this.listeners[k] ||= []).push(f);},click(){for(const f of this.listeners.click||[]) f();},
     remove(){}, innerHTML:''}; }
-  for(const id of ['data','model','cc','cc-to','tau-method','run','out','note','reference','export-json']) nodes[id]=node();
+  for(const id of ['data','model','cc','cc-to','tau-method','run','out','note','cc-note','reference','export-json']) nodes[id]=node();
   Object.assign(nodes.model,{value:'fe'});nodes.cc.value='0.5';nodes['cc-to'].value='all';nodes['tau-method'].value='DL';
   const ctx={console,document:{getElementById:id=>nodes[id],createElement:node,readyState:'loading',addEventListener(){},querySelector(){return null;}},location:{href:'http://localhost/nma-survival-nph/',protocol:'http:'}};
   ctx.window=ctx;vm.createContext(ctx);

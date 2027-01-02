@@ -1,0 +1,956 @@
+{
+ "id": "living-rob-pool",
+ "file": "shared/living-rob-pool.js",
+ "sourceSha256": "cbde9cc5df88533b559731b3acabb70d2e6b8ed9faa08aa1bfb07858e95fc0b5",
+ "candidateSites": 135,
+ "mutants": [
+  {
+   "line": 283,
+   "col": 30,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 199,
+   "col": 72,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (!isKnownRob(h.rob, biasMap)) problems.push(\"study \" + (i + 1) + ': RoB rating \"' + h.rob + '\" is not in the bias map');"
+  },
+  {
+   "line": 243,
+   "col": 48,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {"
+  },
+  {
+   "line": 197,
+   "col": 69,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (_badDate(String(h.date))) problems.push(\"study \" + (i + 1) + ': RoB rating date \"' + h.date + '\" is not a date (use yyyy-mm-dd)');"
+  },
+  {
+   "line": 352,
+   "col": 40,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": ": (looks[looks.length - 1].t < 1 ? \"Required information is not reached: the pooled result is still provisional.\" : null),"
+  },
+  {
+   "line": 159,
+   "col": 102,
+   "change": "const 0.95 -> 1.045",
+   "status": "survived",
+   "text": "var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);"
+  },
+  {
+   "line": 129,
+   "col": 19,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (bias >= 1) continue;   // exclusion"
+  },
+  {
+   "line": 199,
+   "col": 64,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (!isKnownRob(h.rob, biasMap)) problems.push(\"study \" + (i + 1) + ': RoB rating \"' + h.rob + '\" is not in the bias map');"
+  },
+  {
+   "line": 327,
+   "col": 14,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase\" }); return; }"
+  },
+  {
+   "line": 325,
+   "col": 53,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(isFinite(s.mu) && isFinite(s.se) && s.se > 0)) { skipped.push({ date: s.date, reason: \"no pooled estimate\" }); return; }"
+  },
+  {
+   "line": 148,
+   "col": 16,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 326,
+   "col": 24,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var I = 1 / (s.se * s.se);"
+  },
+  {
+   "line": 115,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (eligible.length < 2) {"
+  },
+  {
+   "line": 247,
+   "col": 49,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "out.push(new Date(hi).toISOString().slice(0, 10));"
+  },
+  {
+   "line": 327,
+   "col": 22,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase\" }); return; }"
+  },
+  {
+   "line": 333,
+   "col": 24,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "else if (opts.delta > 0) {"
+  },
+  {
+   "line": 342,
+   "col": 59,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "l.crossed = l.alpha_exhausted ? null : Math.abs(l.z) >= r.alpha_boundary;   // null: all alpha is spent (t > 1), no further efficacy test"
+  },
+  {
+   "line": 333,
+   "col": 27,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "else if (opts.delta > 0) {"
+  },
+  {
+   "line": 291,
+   "col": 24,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var mid = (lo + hi) / 2;"
+  },
+  {
+   "line": 265,
+   "col": 87,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];"
+  },
+  {
+   "line": 151,
+   "col": 16,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "sww2 += w * w * (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 265,
+   "col": 82,
+   "change": "const 0.5 -> 0.55",
+   "status": "survived",
+   "text": "var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];"
+  },
+  {
+   "line": 128,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (!rob) unrated.push(rows.indexOf(r) + 1);"
+  },
+  {
+   "line": 94,
+   "col": 24,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!latest || rd > new Date(latest.date).getTime()) latest = robHistory[i];"
+  },
+  {
+   "line": 78,
+   "col": 30,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "return isFinite(v) ? v : 0;"
+  },
+  {
+   "line": 243,
+   "col": 56,
+   "change": "const 3600 -> 3601",
+   "status": "survived",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {"
+  },
+  {
+   "line": 163,
+   "col": 16,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 363,
+   "col": 61,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!snapshot || !isFinite(snapshot.mu) || !(snapshot.se > 0)) throw new Error(\"the snapshot has no pooled estimate\");"
+  },
+  {
+   "line": 148,
+   "col": 17,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 244,
+   "col": 51,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "out.push(new Date(t).toISOString().slice(0, 10));"
+  },
+  {
+   "line": 187,
+   "col": 44,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "return new Date(t).toISOString().slice(0, 10) !== d;"
+  },
+  {
+   "line": 187,
+   "col": 47,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "return new Date(t).toISOString().slice(0, 10) !== d;"
+  },
+  {
+   "line": 326,
+   "col": 15,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var I = 1 / (s.se * s.se);"
+  },
+  {
+   "line": 91,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < robHistory.length; i++) {"
+  },
+  {
+   "line": 283,
+   "col": 41,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 282,
+   "col": 18,
+   "change": "const 0.01 -> 0.011",
+   "status": "killed",
+   "text": "var step = 0.01, lo = 1, hi = null;"
+  },
+  {
+   "line": 334,
+   "col": 38,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);"
+  },
+  {
+   "line": 244,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "out.push(new Date(t).toISOString().slice(0, 10));"
+  },
+  {
+   "line": 147,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var m = 0; m < prepared.length; m++) {"
+  },
+  {
+   "line": 278,
+   "col": 76,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "function excl(sc) { var s = at(sc); return isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null; }"
+  },
+  {
+   "line": 93,
+   "col": 13,
+   "change": "> -> >=",
+   "status": "killed",
+   "text": "if (rd > asOfMs) continue;"
+  },
+  {
+   "line": 148,
+   "col": 55,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 323,
+   "col": 43,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var looks = [], skipped = [], lastI = 0;"
+  },
+  {
+   "line": 247,
+   "col": 52,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "out.push(new Date(hi).toISOString().slice(0, 10));"
+  },
+  {
+   "line": 352,
+   "col": 37,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": ": (looks[looks.length - 1].t < 1 ? \"Required information is not reached: the pooled result is still provisional.\" : null),"
+  },
+  {
+   "line": 194,
+   "col": 39,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "problems.push(\"study \" + (i + 1) + ': published date \"' + r.published_date + '\" is not a date (use yyyy-mm-dd)');"
+  },
+  {
+   "line": 335,
+   "col": 33,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";"
+  },
+  {
+   "line": 129,
+   "col": 15,
+   "change": ">= -> >",
+   "status": "killed",
+   "text": "if (bias >= 1) continue;   // exclusion"
+  },
+  {
+   "line": 194,
+   "col": 31,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "problems.push(\"study \" + (i + 1) + ': published date \"' + r.published_date + '\" is not a date (use yyyy-mm-dd)');"
+  },
+  {
+   "line": 332,
+   "col": 29,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (opts.requiredInfo > 0) { req = Number(opts.requiredInfo); source = \"given\"; }"
+  },
+  {
+   "line": 328,
+   "col": 52,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "lastI = I; looks.push({ date: s.date, z: s.mu / s.se, I: I, mu: s.mu, se: s.se });"
+  },
+  {
+   "line": 183,
+   "col": 47,
+   "change": "const 10 -> 11",
+   "status": "killed",
+   "text": "if (typeof d !== \"string\" || d.length !== 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d)) return true;"
+  },
+  {
+   "line": 91,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < robHistory.length; i++) {"
+  },
+  {
+   "line": 124,
+   "col": 22,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "for (var i = 0; i < eligible.length; i++) {"
+  },
+  {
+   "line": 276,
+   "col": 59,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "excludes_null: isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null, warning: s.warning };"
+  },
+  {
+   "line": 290,
+   "col": 44,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 325,
+   "col": 56,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(isFinite(s.mu) && isFinite(s.se) && s.se > 0)) { skipped.push({ date: s.date, reason: \"no pooled estimate\" }); return; }"
+  },
+  {
+   "line": 290,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 163,
+   "col": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 283,
+   "col": 79,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 267,
+   "col": 64,
+   "change": "const 4 -> 5",
+   "status": "killed",
+   "text": "var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;"
+  },
+  {
+   "line": 157,
+   "col": 16,
+   "change": "const 1.959963984540054 -> 2.15596",
+   "status": "killed",
+   "text": "var Z975 = 1.959963984540054;"
+  },
+  {
+   "line": 278,
+   "col": 95,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "function excl(sc) { var s = at(sc); return isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null; }"
+  },
+  {
+   "line": 290,
+   "col": 39,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 106,
+   "col": 48,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var biasScale = (opts.biasScale == null) ? 1 : Number(opts.biasScale);"
+  },
+  {
+   "line": 279,
+   "col": 21,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var base = excl(1), tipping = { from: base, scale: null, jump: false, searched_to: maxScale };"
+  },
+  {
+   "line": 156,
+   "col": 29,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var se = Math.sqrt(sww2) / sw;"
+  },
+  {
+   "line": 267,
+   "col": 36,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;"
+  },
+  {
+   "line": 334,
+   "col": 26,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);"
+  },
+  {
+   "line": 283,
+   "col": 21,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 266,
+   "col": 39,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var nullV = (opts.null == null) ? 0 : Number(opts.null);"
+  },
+  {
+   "line": 335,
+   "col": 31,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";"
+  },
+  {
+   "line": 283,
+   "col": 59,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 348,
+   "col": 45,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "info_fraction_last: looks[looks.length - 1].t,"
+  },
+  {
+   "line": 246,
+   "col": 23,
+   "change": "- -> +",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {"
+  },
+  {
+   "line": 334,
+   "col": 57,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);"
+  },
+  {
+   "line": 163,
+   "col": 39,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,"
+  },
+  {
+   "line": 337,
+   "col": 74,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var res = SM.computeBoundary(looks.map(function (l) { return { t: l.I / req, z: l.z }; }),"
+  },
+  {
+   "line": 343,
+   "col": 63,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);"
+  },
+  {
+   "line": 243,
+   "col": 23,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {"
+  },
+  {
+   "line": 343,
+   "col": 49,
+   "change": ">= -> >",
+   "status": "survived",
+   "text": "l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);"
+  },
+  {
+   "line": 322,
+   "col": 92,
+   "change": "const 0.2 -> 0.22",
+   "status": "killed",
+   "text": "var alpha = opts.alpha == null ? 0.05 : Number(opts.alpha), beta = opts.beta == null ? 0.2 : Number(opts.beta);"
+  },
+  {
+   "line": 148,
+   "col": 37,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var w = (1 - prepared[m].bias) / (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 334,
+   "col": 35,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);"
+  },
+  {
+   "line": 291,
+   "col": 33,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "var mid = (lo + hi) / 2;"
+  },
+  {
+   "line": 290,
+   "col": 50,
+   "change": "const 9 -> 10",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 343,
+   "col": 64,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);"
+  },
+  {
+   "line": 246,
+   "col": 69,
+   "change": "const 10 -> 11",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {"
+  },
+  {
+   "line": 367,
+   "col": 75,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "var rob = (snapshot.detail || []).some(function (d) { return d.bias > 0; });"
+  },
+  {
+   "line": 367,
+   "col": 72,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var rob = (snapshot.detail || []).some(function (d) { return d.bias > 0; });"
+  },
+  {
+   "line": 335,
+   "col": 24,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";"
+  },
+  {
+   "line": 133,
+   "col": 49,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "return { date: asOf, mu: NaN, se: NaN, k: 0, tau2: NaN,"
+  },
+  {
+   "line": 327,
+   "col": 27,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase\" }); return; }"
+  },
+  {
+   "line": 352,
+   "col": 30,
+   "change": "- -> +",
+   "status": "killed",
+   "text": ": (looks[looks.length - 1].t < 1 ? \"Required information is not reached: the pooled result is still provisional.\" : null),"
+  },
+  {
+   "line": 197,
+   "col": 61,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "if (_badDate(String(h.date))) problems.push(\"study \" + (i + 1) + ': RoB rating date \"' + h.date + '\" is not a date (use yyyy-mm-dd)');"
+  },
+  {
+   "line": 291,
+   "col": 30,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mid = (lo + hi) / 2;"
+  },
+  {
+   "line": 335,
+   "col": 47,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "req = Math.pow(za + zb, 2) / (opts.delta * opts.delta); source = \"delta\";"
+  },
+  {
+   "line": 282,
+   "col": 29,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "var step = 0.01, lo = 1, hi = null;"
+  },
+  {
+   "line": 283,
+   "col": 29,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 128,
+   "col": 45,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!rob) unrated.push(rows.indexOf(r) + 1);"
+  },
+  {
+   "line": 146,
+   "col": 23,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;"
+  },
+  {
+   "line": 267,
+   "col": 33,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "var maxScale = opts.maxScale > 0 ? Number(opts.maxScale) : 4;"
+  },
+  {
+   "line": 343,
+   "col": 75,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);"
+  },
+  {
+   "line": 127,
+   "col": 68,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;"
+  },
+  {
+   "line": 322,
+   "col": 38,
+   "change": "const 0.05 -> 0.055",
+   "status": "killed",
+   "text": "var alpha = opts.alpha == null ? 0.05 : Number(opts.alpha), beta = opts.beta == null ? 0.2 : Number(opts.beta);"
+  },
+  {
+   "line": 332,
+   "col": 26,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (opts.requiredInfo > 0) { req = Number(opts.requiredInfo); source = \"given\"; }"
+  },
+  {
+   "line": 115,
+   "col": 27,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (eligible.length < 2) {"
+  },
+  {
+   "line": 283,
+   "col": 73,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "for (var si = 1, sc = 1 + step; sc <= maxScale + 1e-9; si++, sc = 1 + si * step) {"
+  },
+  {
+   "line": 243,
+   "col": 51,
+   "change": "const 24 -> 25",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {"
+  },
+  {
+   "line": 222,
+   "col": 48,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "? (snap.mu - prev.mu) : (prev ? null : 0);"
+  },
+  {
+   "line": 327,
+   "col": 33,
+   "change": "const 12 -> 13",
+   "status": "survived",
+   "text": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase\" }); return; }"
+  },
+  {
+   "line": 234,
+   "col": 36,
+   "change": "const 90 -> 91",
+   "status": "survived",
+   "text": "intervalDays = intervalDays || 90;"
+  },
+  {
+   "line": 290,
+   "col": 28,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 326,
+   "col": 16,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var I = 1 / (s.se * s.se);"
+  },
+  {
+   "line": 151,
+   "col": 38,
+   "change": "+ -> -",
+   "status": "killed",
+   "text": "sww2 += w * w * (prepared[m].vi + tau2);"
+  },
+  {
+   "line": 146,
+   "col": 14,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;"
+  },
+  {
+   "line": 246,
+   "col": 66,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (out[out.length - 1] !== new Date(hi).toISOString().slice(0, 10)) {"
+  },
+  {
+   "line": 132,
+   "col": 27,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (prepared.length < 2) {"
+  },
+  {
+   "line": 290,
+   "col": 31,
+   "change": "const 60 -> 61",
+   "status": "survived",
+   "text": "for (var it = 0; it < 60 && hi - lo > 1e-9; it++) {"
+  },
+  {
+   "line": 334,
+   "col": 27,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "var za = SM._qnorm(1 - alpha / 2), zb = SM._qnorm(1 - beta);"
+  },
+  {
+   "line": 327,
+   "col": 26,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "if (!(I > lastI * (1 + 1e-12))) { skipped.push({ date: s.date, reason: \"information did not increase\" }); return; }"
+  },
+  {
+   "line": 146,
+   "col": 33,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "var sw = 0, swy = 0, sww2 = 0;"
+  },
+  {
+   "line": 343,
+   "col": 72,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "l.fixed_sample_significant = Math.abs(l.z) >= SM._qnorm(1 - alpha / 2);"
+  },
+  {
+   "line": 363,
+   "col": 64,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!snapshot || !isFinite(snapshot.mu) || !(snapshot.se > 0)) throw new Error(\"the snapshot has no pooled estimate\");"
+  },
+  {
+   "line": 265,
+   "col": 90,
+   "change": "const 1.5 -> 1.65",
+   "status": "survived",
+   "text": "var scales = (opts.scales && opts.scales.length) ? opts.scales.slice() : [0, 0.5, 1, 1.5, 2];"
+  },
+  {
+   "line": 127,
+   "col": 53,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "var bias = rob ? biasFromRob(rob.rob, biasMap) * biasScale : 0;"
+  },
+  {
+   "line": 150,
+   "col": 15,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swy += w * prepared[m].yi;"
+  },
+  {
+   "line": 243,
+   "col": 63,
+   "change": "const 1000 -> 1001",
+   "status": "killed",
+   "text": "for (var t = lo; t <= hi; t += intervalDays * 24 * 3600 * 1000) {"
+  },
+  {
+   "line": 113,
+   "col": 19,
+   "change": "<= -> <",
+   "status": "killed",
+   "text": "return pubMs <= asOfMs;"
+  },
+  {
+   "line": 153,
+   "col": 17,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "var mu = swy / sw;"
+  },
+  {
+   "line": 147,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var m = 0; m < prepared.length; m++) {"
+  },
+  {
+   "line": 222,
+   "col": 19,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "? (snap.mu - prev.mu) : (prev ? null : 0);"
+  },
+  {
+   "line": 124,
+   "col": 18,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "for (var i = 0; i < eligible.length; i++) {"
+  },
+  {
+   "line": 132,
+   "col": 24,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (prepared.length < 2) {"
+  },
+  {
+   "line": 276,
+   "col": 78,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "excludes_null: isFinite(s.ci_lo) ? (s.ci_lo > nullV || s.ci_hi < nullV) : null, warning: s.warning };"
+  }
+ ],
+ "killed": 83,
+ "survived": 52,
+ "syntax": 0
+}

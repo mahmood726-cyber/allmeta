@@ -1,8 +1,8 @@
 /**
  * robins-i-behavior.spec.mjs — ROBINS-I (Sterne 2016) per-domain D1–D7
  * + worst-domain overall. Deterministic; constructed oracle
- * (answer sets hand-derived from each judge()). overall = ni-precedence
- * then worst of crit > ser > mod > low (matches the documented footer).
+ * (answer sets hand-derived from each judge()). overall = crit > ser >
+ * ni (any unanswered domain) > mod > low (matches the documented footer).
  */
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
@@ -84,15 +84,17 @@ test.describe('robins-i', () => {
     expect((await ev({ ...L, D4: P.D4.mod, D3: P.D3.ser })).overall,
       'mod+ser → ser').toBe('ser');
 
-    // ni-precedence: an unanswered domain dominates even over Critical.
-    const niPlusCrit = {
-      ...L,
-      D1: { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y', '1.4': 'Y', '1.5': 'Y' }, // 1.6 missing
-      D7: P.D7.crit,
-    };
-    const r = await ev(niPlusCrit);
-    expect(r.D1, 'D1 unanswered → ni').toBe('ni');
-    expect(r.overall, 'ni precedence over crit').toBe('ni');
+    // Unanswered domains. Sterne 2016 (BMJ 355:i4919), Table 2: Critical if any domain is critical, Serious if any is
+    // serious; "No information" only when there is no clear indication of serious or critical risk.
+    const D1open = { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y', '1.4': 'Y', '1.5': 'Y' }; // 1.6 missing
+    const niPlus = async (o) => ev({ ...L, D1: D1open, ...o });
+    expect((await niPlus({})).D1, 'D1 unanswered → ni').toBe('ni');
+    expect((await niPlus({ D7: P.D7.crit })).overall, 'crit + ni → crit').toBe('crit');
+    expect((await niPlus({ D3: P.D3.ser })).overall, 'ser + ni → ser').toBe('ser');
+    expect((await niPlus({ D3: P.D3.ser, D7: P.D7.crit })).overall, 'ser + crit + ni → crit').toBe('crit');
+    expect((await niPlus({ D4: P.D4.mod })).overall, 'mod + ni → ni').toBe('ni');
+    expect((await niPlus({})).overall, 'low + ni → ni').toBe('ni');
+    expect((await ev({})).overall, 'nothing answered → ni').toBe('ni');
   });
   // ROBINS-I (Sterne 2016) tool, question 1.1: "If N/PN to 1.1: the study can
   // be considered to be at low risk of bias due to confounding and no further

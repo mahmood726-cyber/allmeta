@@ -60,9 +60,10 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/stats-qt.js"></script>
   <script src="../shared/multivariate-outcomes.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; Ahmadmeta</a>
   <header>
     <h1>Multivariate outcomes meta-analysis</h1>
     <p>Pools two or more correlated outcomes jointly (three or more is where this page goes beyond the bivariate app). REML or ML with an unstructured between-study covariance kept valid by a Cholesky parameterisation; studies may report any subset of outcomes. Reports per-outcome pooled effects, between-study SDs and correlations, prediction intervals with t(k&minus;1), how much each estimate borrows from the other outcomes, and profile-likelihood CIs for the between-study SDs and correlations. Compared with metafor 5.2.1 <code>rma.mv(struct="UN")</code> and mvmeta 1.0.3 on a pre-registered corpus (all 410 and 194 checks within tolerance); use <strong>Check in R</strong> to verify your own result.</p>

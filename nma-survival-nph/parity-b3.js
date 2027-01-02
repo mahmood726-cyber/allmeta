@@ -32,8 +32,8 @@
     let tau2=null;
     if(k>1){
       const w=used.map(r=>1/(r.seTE*r.seTE)),sum=w.reduce((a,b)=>a+b,0);
-      const Q=used.reduce((a,r,i)=>a+w[i]*(r.TE-common.TE)**2,0),C=sum-w.reduce((a,b)=>a+b*b,0)/sum;
-      tau2=Math.max(0,(Q-(k-1))/C);
+      const Q=used.reduce((a,r,i)=>a+w[i]*(r.TE-common.TE)**2,0),C=/* dl-scale:e6bae13bcd */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sum);
+      tau2=Math.max(0,((w).length < 2 || !(C > 0) ? 0 : (Q-(k-1))/C));
       if(!Number.isFinite(tau2))throw new Error('Numeric range exceeded for DL heterogeneity; no estimate reported.');
     }
     return {rows:rows.map(r=>({...r})),k,common,random:estimate(used,tau2||0),tau2,warnings};

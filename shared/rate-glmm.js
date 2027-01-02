@@ -145,7 +145,7 @@
     return x;
   }
 
-  // ---- Generalised linear mixed model kernel (shared by the allmeta GLMM pages) ----
+  // ---- Generalised linear mixed model kernel (shared by the Ahmadmeta GLMM pages) ----
   // Gauss-Hermite nodes and weights for the weight exp(-x^2) (Golub-Welsch by Newton on the Hermite recurrence).
   var _ghCache = {};
   function gaussHermite(n) {
@@ -171,6 +171,90 @@
   }
   function log1pexp(e) { return e > 35 ? e : (e < -35 ? Math.exp(e) : Math.log1p(Math.exp(e))); }
   function lchoose(n, y) { return lgamma(n + 1) - lgamma(y + 1) - lgamma(n - y + 1); }
+
+  // Independent CM.EL likelihood at fixed parameters, NOT another AGHQ fit.
+  // Given N=a+b, A|z ~ Binomial(N, expit(theta+log(t1)-log(t2)+tau*z)), z~N(0,1).
+  // Integrate the log-concave kernel using adaptive Simpson, scaled at its mode.
+  // Contour splits resolve narrow peaks AND broad asymmetric tails; a fixed
+  // normal grid or a second AGHQ order can miss either at very large tau.
+  function logLikConditional(a, ta, b, tb, theta, tau2) {
+    if (!isFinite(theta) || !isFinite(tau2) || tau2 < 0) return NaN;
+    var tau = Math.sqrt(tau2), total = 0;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] + b[i] === 0) continue;
+      var offset = theta + Math.log(ta[i]) - Math.log(tb[i]);
+      var ai = a[i], bi = b[i];
+      function kernel(z) {
+        var eta = offset + tau * z;
+        return -ai * log1pexp(-eta) - bi * log1pexp(eta) - z * z / 2;
+      }
+      if (tau === 0) { total += lchoose(ai + bi, ai) + kernel(0); continue; }
+      function score(z) {
+        var eta = offset + tau * z;
+        return tau * (ai / (1 + Math.exp(eta)) - bi / (1 + Math.exp(-eta))) - z;
+      }
+      // The score is strictly decreasing (curvature at least 1).
+      var lo = -1, hi = 1, j;
+      for (j = 0; j < 100 && score(lo) < 0; j++) lo *= 2;
+      for (j = 0; j < 100 && score(hi) > 0; j++) hi *= 2;
+      if (!(score(lo) >= 0 && score(hi) <= 0)) return NaN;
+      for (j = 0; j < 100; j++) {
+        var mid = (lo + hi) / 2;
+        if (score(mid) > 0) lo = mid; else hi = mid;
+      }
+      var mode = (lo + hi) / 2, peak = kernel(mode);
+      if (!isFinite(peak)) return NaN;
+      function contour(direction, drop) {
+        // Curvature >=1 bounds every drop contour within sqrt(2*drop).
+        var left = 0, right = Math.sqrt(2 * drop);
+        for (var c = 0; c < 80; c++) {
+          var distance = (left + right) / 2;
+          if (kernel(mode + direction * distance) > peak - drop) left = distance; else right = distance;
+        }
+        return mode + direction * (left + right) / 2;
+      }
+      var left1 = contour(-1, 1), right1 = contour(1, 1), scale = right1 - left1;
+      if (!(scale > 0) || !isFinite(scale)) return NaN;
+      var points = [contour(-1,45),contour(-1,16),contour(-1,4),left1,mode,right1,contour(1,4),contour(1,16),contour(1,45)];
+      var lower = points[0], upper = points[8], evaluations = 0, valid = true;
+      points = points.map(function (z) { return (z - mode) / scale; });
+      function density(x) { evaluations++; return Math.exp(kernel(mode + scale * x) - peak); }
+      function simpson(l, r, fl, fm, fr, whole, tol, depth) {
+        if (evaluations > 200000) { valid = false; return 0; }
+        var m = (l + r) / 2, f1 = density((l + m) / 2), f2 = density((m + r) / 2);
+        var s1 = (m - l) * (fl + 4*f1 + fm) / 6, s2 = (r - m) * (fm + 4*f2 + fr) / 6;
+        var delta = s1 + s2 - whole;
+        if (Math.abs(delta) <= 15 * tol) return s1 + s2 + delta / 15;
+        if (!depth) { valid = false; return 0; }
+        return simpson(l,m,fl,f1,fm,s1,tol/2,depth-1) + simpson(m,r,fm,f2,fr,s2,tol/2,depth-1);
+      }
+      var integral = 0;
+      for (j = 1; j < points.length; j++) {
+        var l = points[j-1], r = points[j], fl = density(l), fm = density((l+r)/2), fr = density(r);
+        integral += simpson(l,r,fl,fm,fr,(r-l)*(fl+4*fm+fr)/6,1e-11,24);
+      }
+      // Log-concavity bounds both omitted tails by density / |score|.
+      var tailBound = (Math.exp(kernel(lower)-peak)/score(lower) + Math.exp(kernel(upper)-peak)/(-score(upper))) / scale;
+      if (!valid || !(integral > 0) || !(tailBound <= 1e-9 * integral)) return NaN;
+      total += lchoose(ai + bi, ai) + peak + Math.log(scale * integral) - 0.5 * Math.log(2 * Math.PI);
+    }
+    return total;
+  }
+
+  function checkConditionalLikelihood(out, a, ta, b, tb) {
+    var accurate = logLikConditional(a, ta, b, tb, out.estimate, out.tau2);
+    var difference = Math.abs(accurate - out.logLik);
+    if (!isFinite(accurate) || !isFinite(out.logLik) || !(difference <= 0.05)) {
+      fail("CM.EL likelihood accuracy check failed: " + (isFinite(difference) ?
+        "the fitted and independently integrated log-likelihoods differ by " + difference.toPrecision(6) + " (limit 0.05)." :
+        "the final conditional likelihood could not be verified.") + " No random-effects result is reported. Try more quadrature points or a different model.");
+    }
+    // Keep legacy fitted numbers; expose the accurate value explicitly, including
+    // for one study and when the optional 31-point refit check is disabled.
+    out.likelihoodCheck = { method: "adaptive Simpson at final parameters", logLik: accurate,
+      claimedLogLik: out.logLik, difference: difference, tolerance: 0.05 };
+    return out;
+  }
 
   /* One cluster of a GLMM with q = 1 or 2 standard-normal random effects b:
    *   eta_j = eta0[j] + sum_r Z[j][r] * b_r
@@ -359,7 +443,37 @@
         covA.push(row);
       }
     }
-    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged };
+    // The derivatives are numerical, and their rounding error grows with the counts: with a few thousand
+    // participants or events per study the gradient cannot get below 1e-9 although the optimum is reached.
+    // Second rule, used only when the gradient rule has failed: the last Newton step is below 1e-6 of a
+    // standard error for every parameter (shared and nuisance). No estimate changes; convergedBy says which rule held.
+    var convergedBy = converged ? "gradient" : null, scaledStep = null;
+    if (cov) {
+      scaledStep = 0;
+      for (a = 0; a < m; a++) {
+        var stepA = 0; for (b2 = 0; b2 < m; b2++) stepA += cov[a][b2] * A.gs[b2];
+        scaledStep = cov[a][a] > 0 ? Math.max(scaledStep, Math.abs(stepA) / Math.sqrt(cov[a][a])) : NaN;
+      }
+      if (al) for (i = 0; i < nClusters; i++) if (A.Haa[i] < 0 && A.ga[i] !== 0) scaledStep = Math.max(scaledStep, Math.abs(A.ga[i]) / Math.sqrt(-A.Haa[i]));
+      if (!converged && scaledStep < 1e-6) { converged = true; convergedBy = "step"; }
+    }
+    return { shared: s, alpha: al, logLik: A.F, cov: cov, covNuisance: covA, gradient: A.gs, gradNuisanceMax: A.gaMax, iterations: it, converged: converged, convergedBy: convergedBy, scaledStep: scaledStep };
+  }
+
+  /* The likelihood of a model with one between-study SD can have more than one stationary point in
+   * that SD: sigma = 0 is always one (the likelihood is even in sigma), and it is a saddle when the
+   * studies disagree more than chance allows; an interior stationary point can also sit below the
+   * sigma = 0 value. A single Newton run reports whichever it reaches as converged. So the fit is
+   * repeated from sigma = 0 and from larger values and the highest log-likelihood is kept. The first
+   * run is kept unless another is higher by more than 1e-8, so a fit that was already at the maximum
+   * returns exactly what it did before. */
+  function bestOverSigma(run, sig0) {
+    var best = run(sig0), starts = [0, 0.5, 1.5, 3], i, f;
+    for (i = 0; i < starts.length; i++) {
+      try { f = run(starts[i]); } catch (e) { continue; }
+      if (f && f.cov && isFinite(f.logLik) && isFinite(f.cov[0][0]) && f.cov[0][0] > 0 && f.logLik > best.logLik + 1e-8) best = f;
+    }
+    return best;
   }
 
   function isCount(v) { return typeof v === "number" && isFinite(v) && v >= 0 && Math.floor(v) === v; }
@@ -376,7 +490,7 @@
     return q;
   }
   // "Typical" sampling variance (Higgins & Thompson), as metafor: (k - 1) * sum(w) / (sum(w)^2 - sum(w^2)).
-  function typicalV(v) { var sw = 0, sw2 = 0; v.forEach(function (x) { sw += 1 / x; sw2 += 1 / (x * x); }); return (v.length - 1) * sw / (sw * sw - sw2); }
+  function typicalV(v) { var sw = 0, cross = 0; v.forEach(function (x) { var w = 1 / x; cross += w * sw; sw += w; }); return (v.length - 1) / (2 * (cross / sw)); }
 
   function finish(out, est, se, tau2, opts, k) {
     var level = opts.level || 0.95, crit = opts.test === "t" ? qt(1 - (1 - level) / 2, k - 1) : qnorm(1 - (1 - level) / 2);
@@ -402,7 +516,7 @@
   /* One group per study. x: events, t: person-time. opts: { nAGQ: 7, level: 0.95, test: "z"|"t" }.
    * Returns the log rate (estimate, se, lower, upper), tau2, logLik, heterogeneity tests, the
    * common-effect (tau = 0) fit, and per-study observed log rates. */
-  function single(x, t, opts) {
+  function singleFit(x, t, opts) {
     opts = opts || {};
     var k = x.length, nq = opts.nAGQ || 7, i;
     if (!k) fail("No studies.");
@@ -419,13 +533,13 @@
     var y = [], v = [];
     for (i = 0; i < k; i++) { var xa = x[i] === 0 ? 0.5 : x[i]; y.push(Math.log(xa / t[i])); v.push(1 / xa); }
     out.yi = y; out.vi = v;
-    if (k === 1) { finish(out, muFE, Math.sqrt(1 / sx), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.note = "One study: no between-study variance."; return out; }
+    if (k === 1) { finish(out, muFE, Math.sqrt(1 / sx), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.convergedBy = "exact"; out.note = "One study: no between-study variance."; return out; }
     var m0 = 0, s0 = 0; y.forEach(function (q) { m0 += q / k; }); y.forEach(function (q) { s0 += (q - m0) * (q - m0) / (k - 1); });
     var Z1 = [[0]];
-    var fit = maximise(k, function (c, par) { Z1[0][0] = par[1]; return clusterLogLik("poisson", [x[c]], null, [lt[c] + par[0]], Z1, 1, nq); }, [muFE, Math.max(0.1, Math.sqrt(Math.max(s0 - 1 / (sx / k), 0.01)))], null);
+    var fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Z1[0][0] = par[1]; return clusterLogLik("poisson", [x[c]], null, [lt[c] + par[0]], Z1, 1, nq); }, [muFE, sg], null); }, Math.max(0.1, Math.sqrt(Math.max(s0 - 1 / (sx / k), 0.01))));
     var tau2 = fit.shared[1] * fit.shared[1];
     finish(out, fit.shared[0], Math.sqrt(fit.cov[0][0]), tau2, opts, k);
-    out.logLik = fit.logLik; out.converged = fit.converged; out.iterations = fit.iterations; out.gradient = fit.gradient;
+    out.logLik = fit.logLik; out.converged = fit.converged; out.convergedBy = fit.convergedBy; out.scaledStep = fit.scaledStep; out.iterations = fit.iterations; out.gradient = fit.gradient;
     out.sigma = Math.abs(fit.shared[1]); out.cov = fit.cov;
     heterogeneity(out, llFE, llSat, y, v, anyZero, tau2, k);
     return out;
@@ -435,7 +549,7 @@
    * opts: { model: "UM.FS"|"UM.RS"|"CM.EL", nAGQ, level, test, drop00: true }.
    * Studies with no event in either group carry no information on the ratio and are left out
    * (drop00, as metafor); they are listed in result.dropped. */
-  function ratio(x1, t1, x2, t2, opts) {
+  function ratioFit(x1, t1, x2, t2, opts) {
     opts = opts || {};
     var model = opts.model || "UM.FS", K = x1.length, i;
     if (["UM.FS", "UM.RS", "CM.EL"].indexOf(model) < 0) fail("Unknown model: " + model);
@@ -451,14 +565,36 @@
     var ta = keep.map(function (j) { return t1[j]; }), tb = keep.map(function (j) { return t2[j]; }), k = keep.length;
     var s1 = 0, s2 = 0; for (i = 0; i < k; i++) { s1 += a[i]; s2 += b[i]; }
     if (!k || s1 === 0 || s2 === 0) fail("The rate ratio cannot be estimated: " + (!k ? "no study has an event." : "one group has no events in any study."));
+    // With one event per informative study and a common exposure ratio, CM.EL is
+    // Bernoulli with one shared marginal probability. That probability cannot
+    // identify both theta and tau2. Adaptive quadrature can create a spurious
+    // optimum along this ridge; refuse it before optimisation at any node count.
+    if (model === "CM.EL") {
+      var bernoulli = true, exposureRatio = null;
+      for (i = 0; i < k; i++) {
+        if (a[i] + b[i] === 0) continue; // zero-total studies add no information
+        var ratioTime = ta[i] / tb[i];
+        if (a[i] + b[i] !== 1 || !(ratioTime > 0) || !isFinite(ratioTime)) { bernoulli = false; break; }
+        if (exposureRatio === null) exposureRatio = ratioTime;
+        // One part per billion absorbs decimal person-time rounding (e.g. .1/.3
+        // versus 1/3), without treating a substantive 0.1% difference as equal.
+        // Relative to the ratios themselves, never to an absolute floor of 1.
+        else if (Math.abs(ratioTime - exposureRatio) > 1e-9 * Math.max(ratioTime, exposureRatio)) { bernoulli = false; break; }
+      }
+      if (bernoulli) fail("CM.EL random-effects parameters are not identifiable: every informative study has one total event and the same person-time ratio. No random-effects result is reported.");
+    }
     var nq = opts.nAGQ || (model === "UM.RS" ? 1 : 7);
     var out = { model: model, k: k, nAGQ: nq, dropped: dropped, kept: keep };
     // Common effect: the conditional (binomial) maximum-likelihood estimate; identical to the Poisson fit with study effects.
     var th = Math.log((s1 / ta.reduce(function (p, c) { return p + c; }, 0)) / (s2 / tb.reduce(function (p, c) { return p + c; }, 0))), it;
+    var thLo = -Infinity, thHi = Infinity, nx;   // the score falls with th: a Newton step out of the bracket (studies pulling far apart) is replaced
     for (it = 0; it < 200; it++) {
       var g = 0, h = 0;
       for (i = 0; i < k; i++) { var n = a[i] + b[i], p = 1 / (1 + tb[i] / ta[i] * Math.exp(-th)); g += a[i] - n * p; h += n * p * (1 - p); }
-      var stp = g / h; th += stp; if (Math.abs(stp) < 1e-15 * (1 + Math.abs(th))) break;
+      if (g > 0) thLo = th; else if (g < 0) thHi = th;
+      nx = th + g / h;
+      if (g !== 0 && !(nx >= thLo && nx <= thHi && Math.abs(nx - th) < 50)) nx = isFinite(thLo) && isFinite(thHi) ? (thLo + thHi) / 2 : th + (g > 0 ? 2 : -2);
+      var stp = nx - th; th = nx; if (Math.abs(stp) < 1e-15 * (1 + Math.abs(th))) break;
     }
     var info = 0, llFEp = 0, llFEb = 0, llSatP = 0, llSatB = 0, anyZero = false;
     for (i = 0; i < k; i++) {
@@ -473,28 +609,30 @@
     for (i = 0; i < k; i++) { var ad = (a[i] === 0 || b[i] === 0) ? 0.5 : 0; y.push(Math.log((a[i] + ad) / ta[i]) - Math.log((b[i] + ad) / tb[i])); v.push(1 / (a[i] + ad) + 1 / (b[i] + ad)); }
     out.yi = y; out.vi = v;
     var cond = model === "CM.EL", llFE = cond ? llFEb : llFEp, llSat = cond ? llSatB : llSatP;
-    if (k === 1) { finish(out, th, Math.sqrt(1 / info), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.note = "One study: no between-study variance."; return out; }
+    if (k === 1) { finish(out, th, Math.sqrt(1 / info), 0, opts, k); out.logLik = llFE; heterogeneity(out, llFE, llSat, y, v, anyZero, 0, k); out.converged = true; out.convergedBy = "exact"; out.note = "One study: no between-study variance."; return cond ? checkConditionalLikelihood(out, a, ta, b, tb) : out; }
     var m0 = 0, sv = 0; y.forEach(function (q) { m0 += q / k; }); y.forEach(function (q, j) { sv += ((q - m0) * (q - m0) - v[j]) / (k - 1); });
     var sig0 = Math.max(0.1, Math.sqrt(Math.max(sv, 0.01))), fit, tau2, la = ta.map(Math.log), lb = tb.map(Math.log);
     if (cond) {
       var Zc = [[0]];
-      fit = maximise(k, function (c, par) { Zc[0][0] = par[1]; return clusterLogLik("binomial", [a[c]], [a[c] + b[c]], [la[c] - lb[c] + par[0]], Zc, 1, nq); }, [th, sig0], null);
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Zc[0][0] = par[1]; return clusterLogLik("binomial", [a[c]], [a[c] + b[c]], [la[c] - lb[c] + par[0]], Zc, 1, nq); }, [th, sg], null); }, sig0);
       tau2 = fit.shared[1] * fit.shared[1];
     } else if (model === "UM.FS") {
       // eta1 = log t1 + alpha_i + theta + sigma * b / 2 ; eta2 = log t2 + alpha_i - sigma * b / 2
       var Zf = [[0], [0]];
       var al0 = []; for (i = 0; i < k; i++) al0.push(Math.log((b[i] + 0.5) / tb[i]));
-      fit = maximise(k, function (c, par) { Zf[0][0] = par[1] / 2; Zf[1][0] = -par[1] / 2; return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[2] + par[0], lb[c] + par[2]], Zf, 1, nq); }, [th, sig0], al0);
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) { Zf[0][0] = par[1] / 2; Zf[1][0] = -par[1] / 2; return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[2] + par[0], lb[c] + par[2]], Zf, 1, nq); }, [th, sg], al0); }, sig0);
       tau2 = fit.shared[1] * fit.shared[1];
     } else {
       // UM.RS: eta1 = log t1 + a0 + theta + s_int * b1 + s_slope * b2 / 2 ; eta2 = log t2 + a0 + s_int * b1 - s_slope * b2 / 2
       var Zr = [[0, 0], [0, 0]], a0 = 0, si = 0, lr = [];
       for (i = 0; i < k; i++) { lr.push(Math.log((b[i] + 0.5) / tb[i])); a0 += lr[i] / k; }
       lr.forEach(function (q) { si += (q - a0) * (q - a0) / (k - 1); });
-      fit = maximise(k, function (c, par) {
+      // Several starts for the SD of the log rate ratio, as for the other two models: one Newton run can stop at the
+      // tau = 0 stationary point when a higher interior maximum exists, or at an interior one below the tau = 0 value.
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) {
         Zr[0][0] = par[2]; Zr[1][0] = par[2]; Zr[0][1] = par[3] / 2; Zr[1][1] = -par[3] / 2;
         return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[1] + par[0], lb[c] + par[1]], Zr, 2, nq);
-      }, [th, a0, Math.max(0.1, Math.sqrt(si)), sig0], null);
+      }, [th, a0, Math.max(0.1, Math.sqrt(si)), sg], null); }, sig0);
       tau2 = fit.shared[3] * fit.shared[3]; out.sigma2 = fit.shared[2] * fit.shared[2]; out.intercept = fit.shared[1];
       // Heterogeneity tests as metafor builds them for this model: both the common-ratio model and the
       // model with one ratio per study keep the random study effect.
@@ -520,11 +658,34 @@
       }
     }
     finish(out, fit.shared[0], Math.sqrt(fit.cov[0][0]), tau2, opts, k);
-    out.logLik = fit.logLik; out.converged = fit.converged; out.iterations = fit.iterations; out.gradient = fit.gradient; out.cov = fit.cov;
+    out.logLik = fit.logLik; out.converged = fit.converged; out.convergedBy = fit.convergedBy; out.scaledStep = fit.scaledStep; out.iterations = fit.iterations; out.gradient = fit.gradient; out.cov = fit.cov;
+    if (cond) checkConditionalLikelihood(out, a, ta, b, tb);
     heterogeneity(out, llFE, llSat, y, v, anyZero, tau2, k);
     if (model === "UM.RS") { out.QE.Wald = out.rsWald; out.QE.pWald = out.rsWald == null ? null : pchisqUpper(out.rsWald, k - 1); delete out.rsWald; }
     return out;
   }
+
+  /* Quadrature check. The default number of points is metafor's (7; 1 for UM.RS) and is kept for every
+   * reported number. With very large heterogeneity that rule is not converged. Unless opts.quadratureCheck
+   * is false, the same model is fitted once more with 31 points and the result is attached as
+   * out.quadratureCheck; it is flagged when the estimate moves by more than 1% of its standard error, the
+   * standard error by more than 1%, or the log-likelihood by more than 0.05. */
+  var QUAD_CHECK_NODES = 31, QUAD_CHECK_EST = 0.01, QUAD_CHECK_SE = 0.01, QUAD_CHECK_LL = 0.05;
+  function withQuadratureCheck(out, opts, refit) {
+    if ((opts && opts.quadratureCheck === false) || !(out.k >= 2) || out.nAGQ >= QUAD_CHECK_NODES) return out;
+    var o = {}, key; for (key in (opts || {})) o[key] = opts[key];
+    o.nAGQ = QUAD_CHECK_NODES; o.quadratureCheck = false;
+    var r;
+    try { r = refit(o); } catch (e) { out.quadratureCheck = { nodes: QUAD_CHECK_NODES, available: false, flagged: false }; return out; }
+    var dEst = Math.abs(out.estimate - r.estimate) / r.se, dSe = Math.abs(out.se - r.se) / r.se, dLL = Math.abs(out.logLik - r.logLik);
+    out.quadratureCheck = { nodes: QUAD_CHECK_NODES, available: true, estimate: r.estimate, se: r.se, lower: r.lower, upper: r.upper, tau2: r.tau2, logLik: r.logLik,
+      estimateDifferenceInSE: dEst, seRelativeDifference: dSe, logLikDifference: dLL,
+      thresholds: { estimateInSE: QUAD_CHECK_EST, seRelative: QUAD_CHECK_SE, logLik: QUAD_CHECK_LL },
+      flagged: r.converged !== false && !(dEst <= QUAD_CHECK_EST && dSe <= QUAD_CHECK_SE && dLL <= QUAD_CHECK_LL) };
+    return out;
+  }
+  function single(x, t, opts) { return withQuadratureCheck(singleFit(x, t, opts), opts, function (o) { return singleFit(x, t, o); }); }
+  function ratio(x1, t1, x2, t2, opts) { return withQuadratureCheck(ratioFit(x1, t1, x2, t2, opts), opts, function (o) { return ratioFit(x1, t1, x2, t2, o); }); }
 
   // Marginal log-likelihood of the single-rate model at given parameters (used by the tests).
   function logLikSingle(x, t, mu, tau2, nAGQ) {
@@ -533,7 +694,7 @@
     return s;
   }
 
-  var api = { single: single, ratio: ratio, logLikSingle: logLikSingle, clusterLogLik: clusterLogLik, gaussHermite: gaussHermite, maximise: maximise,
+  var api = { single: single, ratio: ratio, logLikSingle: logLikSingle, logLikConditional: logLikConditional, clusterLogLik: clusterLogLik, gaussHermite: gaussHermite, maximise: maximise,
     _dist: { qnorm: qnorm, pnormUpper: pnormUpper, qt: qt, ptTwo: ptTwo, pchisqUpper: pchisqUpper, lgamma: lgamma } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmRateGlmm = api;

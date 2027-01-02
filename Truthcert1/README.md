@@ -8,6 +8,6 @@ CSV import of continuous, generic, hazard-ratio and proportion files reads decim
 
 Binary CSV import reports excluded rows, including rows with both totals zero. It retains legacy numeric coercions such as `12.5` to `12` and `10abc` to `10`, with cell warnings; it is not strict numeric validation.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/Truthcert1/

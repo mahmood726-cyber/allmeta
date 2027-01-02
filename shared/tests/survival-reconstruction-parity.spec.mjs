@@ -93,6 +93,19 @@ test('Tier-A exp_known: events/N conserved, anchors honoured (C2/C5/C7), median 
   assert.ok(Math.abs(rmstExp - 15.0800) < 1e-2, `exp RMST(24) ${rmstExp} vs baseline 15.0800`);
 });
 
+test('Guyot: two at-risk times before one curve point keep every drop of the curve', () => {
+  // The engine lost the last drop here (S stayed at 0.6 after 24 months) and took about a second.
+  const arm = { arm_id: 'a', N: 200, follow_up_max: 24, km_points: [[0, 1], [6, 0.8], [12, 0.6], [24, 0.4]].map(([t, S]) => ({ t, S })),
+    nar_points: [[0, 200], [6, 150], [12, 100], [18, 70], [24, 40]].map(([t, n]) => ({ t, n })) };
+  for (const engine of [RIPD, require('../vendor/registry-ipd/engine.js')]) {
+    const km = engine._.kmFromIPD(engine._.reconstructArmGuyot(arm, []).ipd);
+    for (const p of arm.km_points) {
+      const S = km.filter((k) => k.t <= p.t).pop().S;
+      assert.ok(Math.abs(S - p.S) <= 0.5 / 40, `S(${p.t}) = ${S}, posted ${p.S}`);
+    }
+  }
+});
+
 test('never-invert HR guard: C9 hard-fails a contradictory registry HR (no silent inversion)', () => {
   // experimental arm clearly worse, but registry HR claims it is favoured => contradiction.
   const mk = (S) => ({ km_points: [0, 6, 12, 18, 24].map((t, i) => ({ t, S: i === 0 ? 1 : S[i - 1] })), nar_points: [] });

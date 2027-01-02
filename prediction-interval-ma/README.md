@@ -27,7 +27,7 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 | quantity | worst difference |
 |---|---|
 | HTS, HK, SJ, KR, APX (limits, tau^2, variance, df, I^2; 40 sets x 2 levels) | 1.4e-13 |
-| PL and BC limits (R's uniroot tolerance reproduced) | 3.2e-15 |
+| PL and BC limits (page is the converged root; pimeta's uniroot stops at about 1.2e-4; compared at 1e-4) | at most 1e-4 |
 | bootstrap limits (13 runs + 3 examples at B = 25000) | 2.7e-15 |
 | bootstrap tau^2 draws | 8.2e-13 |
 | Farebrother routine against CompQuadForm::farebrother | 1.6e-15 |
@@ -39,7 +39,9 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 1. REML, ML and profile tau^2 stop when the change is below 1e-5 (relative to 1 + tau^2): pimeta's REML differs from the
    true REML (metafor, threshold 1e-12) by up to 2.5e-5 in the 40 sets. PL and BC call `uniroot` with its default
    tolerance (1.2e-4) over those noisy values; limits differ from the converged root by up to 3.0e-5 (1.5e-4 of the interval width) in the 40 sets. The page
-   matches pimeta by default. "Iterate to convergence" uses damped, nonnegative iterations from DL and sample-variance
+   matches pimeta by default for the REML and ML based intervals; PL and BC are solved in centred, unit-free coordinates
+   (tolerance 1e-10, or 1e-13/1e-12 when ticked) so that the answer does not depend on the unit of the outcome, and therefore
+   agree with pimeta only to about 1e-4. "Iterate to convergence" uses damped, nonnegative iterations from DL and sample-variance
    starting values, compares their converged likelihoods with the zero boundary, and uses a relative-change tolerance
    of 1e-13 (PL/BC root tolerance 1e-12). This also addresses premature zero estimates: for the synthetic input
    y = [0, 0, 3.2], se = [0.1, 0.1, 1], local metafor gives REML tau^2 = 2.319850958772251, while the default
@@ -56,6 +58,8 @@ compare with `validate/pimeta-reference.json`. Scaled differences abs(page - R)/
 Parallel threads, user-supplied tau^2 draws (`rnd`), pimeta's effect-size converters (see the effect size converter
 page) and its ggplot forest plot.
 
+**Share of true effects beyond a threshold.** Enter a threshold to get the share of true effects above or below it, with an interval (`shared/proportion-beyond.js`). It assumes normal true effects and is unreliable when they are skewed or grouped; the page warns about this. Comparison with MetaUtility: `validation/proportion-interval/RESULTS.md`.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
@@ -66,7 +70,7 @@ page) and its ggplot forest plot.
 
 ## Cite as
 
-This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 2019; Partlett and Riley 2017 for the HK, SJ, KR and APX intervals) for the methods and the allmeta repository for the page.
+This page has no "Cite as" button. Cite pimeta (Nagashima, Noma and Furukawa 2019; Partlett and Riley 2017 for the HK, SJ, KR and APX intervals) for the methods and the Ahmadmeta repository for the page.
 
 ## Reproducibility
 

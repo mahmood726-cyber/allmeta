@@ -54,8 +54,10 @@ jobs:
       #   261 (21 Dec, #1173): 258 existing skips + 3 browser-dependent skips from the information-fraction suite.
       #   Recount at e87918e31: 105 folders, 2218 passed, 261 skipped, 0 failed (Windows, R/Chrome discovery disabled).
       #   The new suite has 5 engine checks using saved R fixtures and no live-R test. Ubuntu CI was not rerun.
+      #   263 (26 Dec): CI measured 263 on #2186; main's 261 + the 2 netmeta reference tests of webr-studio, which need R:
+      #   260 existing skips + 3 browser-dependent skips.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 261
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 263
 
   # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
   # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself
@@ -76,9 +78,12 @@ jobs:
       # Limits measured on this job, 9 Dec 2026. 4 folders run no test here: benefit-risk, km-reconstructor,
       # nma-survival-nph and surrogate-validation look for Chrome only at its Windows install path, and the
       # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
+      # 26 Dec 2026: 83, measured on this job. The 12 new ones are the one-limit intervals of evalue/tests/test_r_check.py,
+      # which compare with R's EValue package like the 9 before them.
+      # 84 with test_rmst_panel.py::test_r_script_matches_survrm2, which needs Rscript (not measured on this job).
       - name: Playwright-for-Python test files
         run: >-
-          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 71
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 84
           --fail-on-skip-reason "could not import 'playwright"
 
   node:
@@ -150,19 +155,18 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: HTA
       # The full HTA Jest suite. tests/browser/ is excluded as in HTA/package.json.
-      # PRE-EXISTING FAILURES on main, ignored until repaired: ea9452f3 removed
-      # "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, ...)
-      # that only resolve as browser globals, so these suites throw ReferenceError
-      # under Jest: editorialRevisions, benchmark, robustness, evppi,
-      # performanceWrapper, mathUtils, advancedStatistics, metaMethods2,
-      # headroomAnalysis.
+      # ea9452f3 removed "duplicate" top-level declarations (KahanSum, DEFAULT_BISECTION_MAX_ITER, Environment)
+      # that only resolve as browser globals. HTA/tests/setup/browserGlobals.js
+      # (jest setupFiles) now defines them, so benchmark, robustness, evppi, performanceWrapper, mathUtils,
+      # metaMethods2 and headroomAnalysis run here again. Still excluded, by name: editorialRevisions (12 tests) and
+      # advancedStatistics (11 tests) call methods of the OLD EVPPICalculator, EVSICalculator and
+      # NetworkMetaAnalysis classes that ea9452f3 replaced with the canonical ones (_sampleParam, _createRNG,
+      # analyze, ...); repairing them needs a choice between the two class versions.
       - name: Full HTA Jest suite
         working-directory: HTA
         run: >-
           npx jest --ci --coverage=false --testPathIgnorePatterns
-          'tests.browser.' 'editorialRevisions\.test' 'benchmark\.test' 'robustness\.test'
-          'evppi\.test' 'performanceWrapper\.test' 'mathUtils\.test'
-          'advancedStatistics\.test' 'metaMethods2\.test' 'headroomAnalysis\.test'
+          'tests.browser.' 'editorialRevisions\.test' 'advancedStatistics\.test'
       - run: npm ci --ignore-scripts
         working-directory: nma-dose-response-app
       # PRE-EXISTING FAILURE on main: "CDN scripts include integrity and crossorigin

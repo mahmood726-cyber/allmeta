@@ -1,0 +1,6 @@
+{
+  "source": "R 4.6.0; independent normal score and adaptive variance profile",
+  "input": {"y": [2,2], "s": [1,1], "missingCount": 1000, "missingSE": 1, "selection": "strict"},
+  "expected": {"mu": -1.614315198691084, "tau": 0.53255134388086001, "lo": -17.526569325079464, "hi": -0.85699843081226257, "logLik": -14.276022961867316}
+}
+

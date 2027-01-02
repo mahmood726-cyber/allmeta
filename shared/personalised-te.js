@@ -80,9 +80,9 @@
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (!(denom > 1e-12 * sw)) return 0;   // relative to the weights, so units do not change it
-    return Math.max(0, (Q - (k - 1)) / denom);
+    var denom = /* dl-scale:28a6ed699a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, sw);
+    if (!(denom > 0)) return 0; // Positive cross-products remain valid when one weight dominates.
+    return Math.max(0, ((w).length < 2 || !(denom > 0) ? 0 : (Q - (k - 1)) / denom));
   }
 
   // Resolve the R-verified ma-core module in either browser (global.AlmMaCore)
@@ -127,12 +127,14 @@
       if (typeof v === "string" && v.trim() !== "") return Number(v);
       return NaN;
     }
-    var rows = [];
+    var rows = [], excluded = [];
     for (var r0 = 0; r0 < (rowsIn || []).length; r0++) {
       var rr = rowsIn[r0];
       if (!rr) continue;
       var st = _label(rr.study), sgl = _label(rr.subgroup), yv = _num(rr.yi), vv = _num(rr.vi);
       if (st && sgl && isFinite(yv) && isFinite(vv) && vv > 0) rows.push({ study: st, subgroup: sgl, yi: yv, vi: vv });
+      // A row that was left out is named, with the reason: a missing effect ("NA") used to vanish and k fell by one with no word.
+      else excluded.push({ row: r0 + 1, study: st || null, reason: !st ? "no study name" : !sgl ? "no subgroup" : !isFinite(yv) ? "missing or non-numeric effect" : "missing, non-numeric or non-positive variance" });
     }
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
@@ -207,6 +209,8 @@
       ? mcPi.predictionInterval({ mu: overall.mu, se: overall.se, tau2: sigma2_between, k: sgRows.length }, 0.95) : null;
     return {
       ok: true,
+      excluded: excluded,
+      warnings: excluded.length ? [excluded.length + " row(s) were left out: " + excluded.slice(0, 6).map(function (x) { return (x.study || "row " + x.row) + " (" + x.reason + ")"; }).join("; ") + (excluded.length > 6 ? "; and " + (excluded.length - 6) + " more" : "") + "."] : [],
       overall: {
         mu: overall.mu, se: overall.se,
         ci_lo: overall.mu - Z975 * overall.se,

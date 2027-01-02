@@ -26,7 +26,7 @@
     return out;
   }
 
-  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
+  var NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
   // A whole-field number, else null. With decimalComma, "1,5" is 1.5.
   function parseNumber(text, decimalComma) {
     var t = String(text == null ? "" : text).trim().replace(/\u2212/g, "-");
@@ -74,7 +74,7 @@
     var lines = [];
     String(text || "").split(/\r?\n/).forEach(function (l, i) { if (l.trim()) lines.push({ n: i + 1, text: l }); });
     if (!lines.length) { res.issues.push("No data rows."); return res; }
-    var cols = spec.columns, byName = {};
+    var cols = spec.columns, byName = Object.create(null);
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
     var delim = detectDelimiter(lines.map(function (l) { return l.text; }), byName);
     res.delimiter = delim;
@@ -149,7 +149,7 @@
   function fixed(x, d) { return x == null || x !== x ? "not available" : x.toFixed(d == null ? 3 : d); }
   function fmtP(p) { if (p == null || p !== p) return "not available"; return p < 0.0001 ? "< 0.0001" : p.toFixed(4); }
 
-  function csvCell(v) { var s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) { var s = v == null ? "" : String(v); if (typeof v === "string" && (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && s !== "-Inf" && isNaN(Number(s))))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
   function numOut(x) { return x == null || x !== x ? "" : (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x)); }
 
@@ -180,7 +180,21 @@
     return h + "</tbody></table></div>";
   }
 
-  var api = { esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
+  // Methods whose confidence or prediction interval has zero width (both limits finite and equal, to rounding). That happens when
+  // every study estimate is identical: a variance estimate built from the spread of the estimates (Sidik-Jonkman) is
+  // then exactly 0. The interval is the formula's output, not evidence of a known effect, so the page names it.
+  function zeroWidthMethods(res, order) {
+    var out = [];
+    (order || Object.keys(res || {})).forEach(function (m) {
+      var r = res && res[m]; if (!r) return;
+      // identical estimates often leave a width of one rounding step (about 1e-16 of the limit), not exactly 0
+      var z = function (lo, hi) { return typeof lo === "number" && typeof hi === "number" && isFinite(lo) && isFinite(hi) && Math.abs(hi - lo) <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi)); };
+      if (z(r.lci, r.uci) || z(r.lpi, r.upi)) out.push(m);
+    });
+    return out;
+  }
+
+  var api = { zeroWidthMethods: zeroWidthMethods, esc: esc, splitLine: splitLine, parseNumber: parseNumber, parseTable: parseTable, fmt: fmt, fixed: fixed, fmtP: fmtP,
     toCSV: toCSV, numOut: numOut, download: download, rNum: rNum, rVec: rVec, rStr: rStr, rStrVec: rStrVec, table: table };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmPageKit = api;

@@ -1,6 +1,6 @@
-# E156-PROTOCOL — allmeta Review Studio (Story mode)
+# E156-PROTOCOL — Ahmadmeta Review Studio (Story mode)
 
-**Project:** allmeta Review Studio — an offline, signed, tamper-evident systematic-review pipeline with a narrative *Story mode* that teaches each synthesis stage by replaying canonical evidence histories.
+**Project:** Ahmadmeta Review Studio — an offline, signed, tamper-evident systematic-review pipeline with a narrative *Story mode* that teaches each synthesis stage by replaying canonical evidence histories.
 **Artifact:** `review-project/index.html` (single-file, offline).
 **Type:** teaching tool / methods note.
 **Primary estimand (reproduced live in-browser):** fixed-effect pooled odds ratio for intravenous magnesium in acute myocardial infarction = **1.03 (95% CI 0.97 to 1.10)** once ISIS-4 joins the seven small trials.

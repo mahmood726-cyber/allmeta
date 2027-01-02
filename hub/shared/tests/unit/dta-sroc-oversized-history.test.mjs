@@ -33,6 +33,8 @@ test('oversized input survives Back/Forward with identical data, options, displa
   try {
     const context = await newContext(browser);
     const page = await context.newPage();
+    // Spare time for a busy shared runner; no assertion depends on it.
+    page.setDefaultTimeout(120000);
     await page.goto(origin + '/dta-sroc/index.html');
     await page.locator('#f-example').selectOption('AuditC');
     await page.locator('#btn-example').click();
@@ -40,7 +42,10 @@ test('oversized input survives Back/Forward with identical data, options, displa
     // Synthetic UI fixture from dta-sroc-e2e.spec.mjs, not clinical evidence.
     const oversized = Array.from({ length: 150 }, (_, i) =>
       `Study ${i + 1}, ${60 + i % 30}, ${10 + i % 7}, ${15 + i % 11}, ${140 + i % 50}`).join('\n');
-    await page.locator('#f-data').fill(oversized);
+    // One input event, as a paste gives. fill() types line by line: 299 events and 299 full analyses here.
+    await page.locator('#f-data').evaluate((el, text) => {
+      el.value = text; el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, oversized);
     await page.locator('#f-title').fill('Oversized history fixture');
     await page.locator('#f-method').selectOption('ml');
     await expect(page.locator('#link-status')).toContainText('too long for a share link');

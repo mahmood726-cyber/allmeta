@@ -391,8 +391,8 @@ test('optional sampling panels: exact when the request covers all subsets; reada
   await page.locator('#p30-run').click();
   await expect(page.locator('#p30-status')).toContainText('exact; 511 fits; seed 42 (mulberry32).');
   const p30 = await page.locator('#p30-status').textContent();
-  expect(near(Number(p30.match(/Mean estimate: (\S+)/)[1]), GOSH_R.FE.estimate[0], 1e-10)).toBe(true); // mean(sav$res$estimate)
-  expect(near(Number(p30.match(/Mean I2: ([\d.]+)%/)[1]), GOSH_R.FE.I2[0], 1e-10)).toBe(true);
+  expect(near(Number(p30.match(/Mean estimate: (\S+)/)[1]), GOSH_R.FE.estimate[0], 1e-5)).toBe(true); // mean(sav$res$estimate) // shown to 6 significant digits
+  expect(near(Number(p30.match(/Mean I2: ([\d.]+)%/)[1]), GOSH_R.FE.I2[0], 1e-5)).toBe(true);
   await page.locator('#p30-draws').fill('50');
   await page.locator('#p30-run').click();
   await expect(page.locator('#p30-status')).toContainText('sampled; 50 fits');

@@ -1,0 +1,64 @@
+{
+  "unique": {
+    "quick": {
+      "mu": 0.3865253350171364,
+      "lo": 0.1551302058221038,
+      "hi": 0.617920464212169,
+      "tau2": 0.027795483309411347,
+      "I2": 31.907810900587847
+    },
+    "plan": {
+      "estimate": 0.3865253350171364,
+      "lower": 0.1551302058221038,
+      "upper": 0.617920464212169,
+      "tau2": 0.027795483309411347,
+      "I2": 31.907810900587847,
+      "prediction lower": -0.0705968600677575,
+      "prediction upper": 0.8436475301020303
+    },
+    "numericBytes": "81d0f10c175c90a532e71887e8bd8f569c11c1735d366ac9500ea14a2d871b06",
+    "quickR": "c43b011df9efb54176f588d75867369c0ac64f02b8a95e6cb0a46b08c729fe74",
+    "quickCheckR": "7e74cf97b591f1a8e410dca2e5ba537a41db938e1c383780a1b040655c4362dd",
+    "planR": "05be0e107e129ad380c5bf3998de0f0e38fd27171ddf1fc49e4ce5b9b8e5fdb7",
+    "planCheckR": "d64920be4be3bdc0f2e5f491d75f1e4cbf532448dbccacd5c6da2c90d25bfe9f",
+    "csv": [
+      [
+        "het",
+        "7001ebcb591d44e6b3559ea324870f344cbefc2ff6a8fcb4c020b2f0d7b03624"
+      ],
+      [
+        "loo",
+        "c1b1fed07958ccc42648c2f4dcf20b0927ad981da39580c4177e56c27f7bb0dd"
+      ],
+      [
+        "models",
+        "75a04ba5a2a140d5621e4ee1e1ed85a76aae409f2d1f96d20b78c161f2308a6b"
+      ]
+    ]
+  },
+  "uniqueWords": "4ff3fd75a11c1e2cf6216a51c187cff8adc4de16f9025dacb44dee7abb12cdea",
+  "groupedNumbers": "12e436512815689e0299a72486ef671a35690ce7fea32ce4069bd5b59de1db3e",
+  "groupedCsv": [
+    [
+      "het",
+      "efdb46da6ddb863c723340e656d96eb42998b78ad77270ec68764195ca16d42b"
+    ],
+    [
+      "sub:region",
+      "4f8891adbc3a3bb2bd8b6e387f48ac42791f67c7eef208dd07d38061f5c2c79d"
+    ],
+    [
+      "loo",
+      "1af71cadd08de866282c0d4fb9e90456b764edf5177e14dee57ad51658c8921f"
+    ],
+    [
+      "models",
+      "da9ed4be06505fd6325dbb111ceda35cdb4efda78d45e5e80d18af30a94e8d5c"
+    ],
+    [
+      "cumulative",
+      "fd1ee0fc39980410b7b89edc233fbe5de1ea54bda553aac044ed27621f269a0a"
+    ]
+  ],
+  "groupedR": "bc38a343c02df4170c93cfd6656bedfadff0b2602bdd8239a8e58cfe5e3771e8"
+}

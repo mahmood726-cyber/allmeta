@@ -346,6 +346,8 @@
       delimiter: delimName,
       seColumn: colSE >= 0,
       roleNotes: roleNotes,
+      // Without a header nothing says whether column 3 holds variances or standard errors: say how it was read.
+      columnNote: header ? null : "No header row: column 3 was read as the sampling variance (SE squared). If it holds standard errors, add the header row cluster, yi, se.",
       nPredictors: predCols.length
     };
   }
@@ -362,11 +364,43 @@
     return M;
   }
 
+  // Eigenvalues of a symmetric matrix by cyclic Jacobi with a RELATIVE stopping rule: rotate until every off-diagonal
+  // entry is negligible against its own two diagonal entries. (An absolute rule leaves a small block unrotated when
+  // another entry is much larger, and reports half or less of its condition number.)
+  function jacobiValues(A) {
+    var n = A.length;
+    A = A.map(function (r) { return r.slice(); });
+    for (var sweep = 0, moved = true; moved && sweep < 100; sweep++) {
+      moved = false;
+      for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+        var apq = A[p][q];
+        if (apq === 0 || Math.abs(apq) <= 1e-17 * Math.sqrt(Math.abs(A[p][p])) * Math.sqrt(Math.abs(A[q][q]))) continue;
+        moved = true;
+        var theta = (A[q][q] - A[p][p]) / (2 * apq);
+        var t = isFinite(theta * theta) ? (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1)) : 1 / (2 * theta);
+        var c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        A[p][p] -= t * apq; A[q][q] += t * apq; A[p][q] = A[q][p] = 0;
+        for (var r = 0; r < n; r++) if (r !== p && r !== q) {
+          var arp = A[r][p], arq = A[r][q];
+          A[r][p] = A[p][r] = c * arp - s * arq;
+          A[r][q] = A[q][r] = s * arp + c * arq;
+        }
+      }
+    }
+    return A.map(function (r, i) { return r[i]; });
+  }
+
   function kappaXtWX(rows, weights) {
     if (!rows.length) return NaN;
     var M = xtwx(rows, weights);
     if (M.length === 1) return 1;
-    var eig = global.AlmRVE._symEig(M).values.map(Math.abs);
+    // Normalize so a common fitted-weight scale cannot underflow or overflow; it cancels in the ratio.
+    var scale = 0;
+    for (var r = 0; r < M.length; r++) for (var c = 0; c < M.length; c++) scale = Math.max(scale, Math.abs(M[r][c]));
+    if (scale > 0 && isFinite(scale)) {
+      for (var a = 0; a < M.length; a++) for (var b = 0; b < M.length; b++) M[a][b] /= scale;
+    }
+    var eig = jacobiValues(M).map(Math.abs);
     var mx = Math.max.apply(null, eig), mn = Math.min.apply(null, eig);
     return mn > 0 ? mx / mn : Infinity;
   }
@@ -480,7 +514,7 @@
   }
 
   // robumeta + clubSandwich script that locates the same tipping points with uniroot, for running in R.
-  // It is generated from the same data block as toRScript. allmeta cannot run it where R is not installed;
+  // It is generated from the same data block as toRScript. Ahmadmeta cannot run it where R is not installed;
   // the file says so, and the page does not claim the comparison was made.
   function toRhoTippingRScript(state, alpha) {
     alpha = alpha === undefined ? 0.05 : alpha;
@@ -489,8 +523,8 @@
     if (idx < 0) throw new Error("rho tipping script: could not find the fit line");
     var m = /^fit <- robu\((.*?), data = d,/.exec(lines[idx]), formula = m[1];
     var L = lines.slice(0, idx);
-    L.push("# ---- Tipping points in the working correlation rho (allmeta rve-meta) ----");
-    L.push("# NOT RUN by allmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
+    L.push("# ---- Tipping points in the working correlation rho (Ahmadmeta rve-meta) ----");
+    L.push("# NOT RUN by Ahmadmeta: it has no R here. Run this in R and compare with the tipping points shown on the page.");
     L.push("at_rho <- function(rho) {");
     L.push("  f <- robu(" + formula + ", data = d, studynum = cluster, var.eff.size = vi,");
     L.push("            modelweights = \"CORR\", rho = rho, small = TRUE)");
@@ -576,8 +610,8 @@
     while (names.length < q) names.push("x" + (names.length + 1));
     var cols = rColumnNames(names);
     var L = [];
-    L.push("# robumeta / clubSandwich reproduction of an allmeta rve-meta fit");
-    L.push("# Generated " + (state.generated || new Date().toISOString()) + " by allmeta rve-meta " + (state.version || ""));
+    L.push("# robumeta / clubSandwich reproduction of an Ahmadmeta rve-meta fit");
+    L.push("# Generated " + (state.generated || new Date().toISOString()) + " by Ahmadmeta rve-meta " + (state.version || ""));
     var hier = state.model === "HIER";
     L.push("# Reference functions: robumeta::robu(modelweights = \"" + (hier ? "HIER" : "CORR") + "\", small = TRUE) and");
     L.push("# clubSandwich::coef_test(vcov = \"CR2\", test = \"Satterthwaite\").");
@@ -629,11 +663,12 @@
 
   // ----- Exports -------------------------------------------------------------------
 
-  var CSV_DANGEROUS = /^[=+@\t\r]/;
+  // A leading "-" counts only when the cell is not a number.
+  function csvDangerous(s) { return /^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s))); }
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
-    // Formula guard: a leading ' is added before = + @ tab CR.
-    if (CSV_DANGEROUS.test(s)) s = "'" + s;
+    // Formula guard: a leading ' is added before = + @ tab CR, and before - unless the cell is a number.
+    if (csvDangerous(s)) s = "'" + s;
     return csvQuote(s);
   }
   function csvQuote(s) {
@@ -657,7 +692,7 @@
     return {
       _schema: "allmeta.rve-meta.result.v2",
       software: {
-        app: "allmeta rve-meta",
+        app: "Ahmadmeta rve-meta",
         version: bi.version || null,
         build_sha: bi.sha || null,
         url: "https://mahmood726-cyber.github.io/allmeta/rve-meta/",
@@ -705,11 +740,11 @@
     var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
       var s = r.cluster == null ? "" : String(r.cluster);
-      if (!CSV_DANGEROUS.test(s)) taken[s] = true;
+      if (!csvDangerous(s)) taken[s] = true;
     });
     function clusterCell(label) {
       var s = label == null ? "" : String(label), out;
-      if (!CSV_DANGEROUS.test(s)) return csvQuote(s);
+      if (!csvDangerous(s)) return csvQuote(s);
       if (!guarded[s]) {
         for (out = "'" + s; taken[out]; ) out = "'" + out;
         taken[out] = true; guarded[s] = out;
@@ -723,14 +758,21 @@
   }
 
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "NA"; }
+  // As the page table: a coefficient whose SE is below 0.001 is printed with 4 significant digits.
+  function fmtEst(x, d, se) {
+    var a = Math.abs(se), m = Math.abs(x);
+    if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+    if (x === 0) return "0";
+    return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+  }
   function mdCell(s) { return String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ").replace(/[<>]/g, function (c) { return c === "<" ? "&lt;" : "&gt;"; }); }
   function kappaText(k) { return isFinite(k) ? k.toExponential(2) : "infinite"; }
 
   function toReportMarkdown(res, today) {
     var m = res.model, L = [];
-    L.push("# Robust variance estimation meta-regression (allmeta rve-meta)");
+    L.push("# Robust variance estimation meta-regression (Ahmadmeta rve-meta)");
     L.push("");
-    L.push("_Generated " + (today || new Date().toISOString().slice(0, 10)) + " with allmeta rve-meta" + (res.software.version ? " " + res.software.version : "") + (res.software.build_sha ? " (build " + res.software.build_sha.slice(0, 7) + ")" : "") + ", " + res.software.url + "._");
+    L.push("_Generated " + (today || new Date().toISOString().slice(0, 10)) + " with Ahmadmeta rve-meta" + (res.software.version ? " " + res.software.version : "") + (res.software.build_sha ? " (build " + res.software.build_sha.slice(0, 7) + ")" : "") + ", " + res.software.url + "._");
     L.push("");
     L.push("## Methods");
     L.push("");
@@ -751,7 +793,7 @@
     L.push("| Term | Estimate | SE (CR2) | t | df (Satterthwaite) | 95% CI | p |");
     L.push("|---|---:|---:|---:|---:|---|---:|");
     res.coefficients.forEach(function (c) {
-      L.push("| " + mdCell(c.term) + " | " + fmt(c.estimate, 4) + " | " + fmt(c.se, 4) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmt(c.ci_lo, 4) + " to " + fmt(c.ci_hi, 4) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
+      L.push("| " + mdCell(c.term) + " | " + fmtEst(c.estimate, 4, c.se) + " | " + fmtEst(c.se, 4, c.se) + " | " + fmt(c.t, 2) + " | " + fmt(c.df, 2) + " | " + fmtEst(c.ci_lo, 4, c.se) + " to " + fmtEst(c.ci_hi, 4, c.se) + " | " + (c.p < 0.001 ? "<0.001" : fmt(c.p, 3)) + " |");
     });
     if (res.warnings.length) {
       L.push("");

@@ -64,10 +64,14 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← Ahmadmeta</a>
 <header>
   <h1>Correlation Meta-Analysis</h1>
   <p>Pool correlation coefficients across studies via the Fisher <em>z</em>-transform, with random-effects (DL/PM/REML) or fixed-effect pooling, a prediction interval, and back-transformation to <em>r</em>.</p>
@@ -94,7 +98,7 @@
   <section class="panel">
     <h2>Pooled estimate</h2>
     <div id="headline" class="stat"></div>
-    <table><thead><tr><th>Study</th><th>r</th><th>n</th><th>z</th><th>weight</th></tr></thead><tbody id="res-body"></tbody></table>
+    <table id="forest-values"><caption>Forest plot values with 95% confidence intervals on the r scale.</caption><thead><tr><th scope="col">Study</th><th scope="col">r</th><th scope="col">n</th><th scope="col">z</th><th scope="col">weight</th><th scope="col">95% CI (r)</th></tr></thead><tbody id="res-body"></tbody></table>
     <h2 style="margin-top:1rem">Forest (r scale)</h2>
     <div id="forest-host"></div>
     <div id="alm-export-mount" style="margin-top:1rem"></div>
@@ -119,33 +123,67 @@
     window._almLastCorrMA = function () { return _last; };
 
     function parse(text) {
-      var rows = [];
-      String(text || "").split(/\r?\n/).forEach(function (line) {
+      var rows = [], bad = [], dropped = [], first = true, NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+      String(text || "").split(/\r?\n/).forEach(function (line, li) {
         var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/);
+        var p = t.split(/\s*,\s*/), isFirst = first; first = false;
         if (p.length < 3) return;
+        // The heading row is read: this page takes label, r, n in that order, and the last two fields only.
+        if (isFirst && !NUMX.test(p[p.length - 1]) && !NUMX.test(p[p.length - 2])) {
+          if (/^(n|size|sample\s*size|total)$/i.test(p[p.length - 2].trim()) && /^(r|cor|corr|correlation|rho)$/i.test(p[p.length - 1].trim())) bad.push({ line: li + 1, text: t, reason: "the headings put n before r, but this page reads label, r, n in that order" });
+          else if (/^(z|zr|fisher'?s?[\s_.-]*z|z[\s_.-]*score|fisher)$/i.test(p[p.length - 2].trim())) bad.push({ line: li + 1, text: t, reason: "has a column headed \u201c" + p[p.length - 2].trim() + "\u201d: this page reads r (the correlation) and takes the Fisher transformation itself, so a Fisher z would be transformed twice. Give r." });
+          return;
+        }
+        // A number before r that is not a year ("A, 0.25, 0.1, 100": a column inserted before n) moves r: the row is named, not read.
+        if (p.length >= 4 && NUMX.test(p[p.length - 3]) && !/^(1[89]|20)\d\d$/.test(p[p.length - 3]) && NUMX.test(p[p.length - 2]) && NUMX.test(p[p.length - 1])) { bad.push({ line: li + 1, text: t, reason: "has an extra number (" + p[p.length - 3] + ") before r and n; this page reads only label, r, n" }); return; }
         // Require complete numeric fields; parseFloat silently accepted trailing text.
         if (!p[p.length - 1].trim() || !p[p.length - 2].trim()) return;
         var n = Number(p[p.length - 1]), r = Number(p[p.length - 2]);
         var label = p.slice(0, p.length - 2).join(", ") || ("Study " + (rows.length + 1));
-        if (!isFinite(r) || !isFinite(n) || r <= -1 || r >= 1 || n <= 3) return;
+        // A row that cannot be used is left out as before (the pinned replays pin the displayed text, so it is NOT shown); collected in rows.dropped for a later decision: 80 for 80%, 1 or -1, a cell with text, n of 3 or less.
+        if (!isFinite(r) || !isFinite(n)) { dropped.push({ line: li + 1, text: t, reason: "an r or an n that is not a plain number" }); return; }
+        if (r <= -1 || r >= 1) { dropped.push({ line: li + 1, text: t, reason: "r = " + r + ", outside -1 to 1 (a percentage is not a correlation: give 0.80 for 80%)" }); return; }
+        if (n <= 3) { dropped.push({ line: li + 1, text: t, reason: "n = " + n + "; the Fisher transformation needs n above 3" }); return; }
         rows.push({ label: label, r: r, n: n, z: Math.atanh(r), v: 1 / (n - 3) });
       });
+      rows.bad = bad; rows.dropped = dropped;
       return rows;
     }
 
-    function run() {
+    function run(testOverride) {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       var rows = parse(document.getElementById("f-data").value);
       var method = document.getElementById("f-method").value;
+      // Share the selected analysis with every renderer/export. The pinned Wald
+      // replay can explicitly request z without changing the user's choice.
+      var test = typeof testOverride === "string" ? testOverride :
+        (window.AlmCorrPlusUI ? window.AlmCorrPlusUI.snapshot().test : "z");
       var body = document.getElementById("res-body");
       var head = document.getElementById("headline");
+      if (rows.bad && rows.bad.length) {
+        head.textContent = "Not analysed: line " + rows.bad[0].line + " (\"" + rows.bad[0].text + "\") " + rows.bad[0].reason + (rows.bad.length > 1 ? " (" + (rows.bad.length - 1) + " more line(s) have the same problem)" : "") + ".";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
+      }
       if (rows.length < 2) {
         head.textContent = "Enter at least 2 studies (label, r, n).";
         body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
       }
+      if (method === "FE" && test !== "z") {
+        _last = { _schema: "corr-ma-results-v1", k: rows.length, method: method, test: test,
+          applicable: false, reason: "HKSJ is not applicable to the fixed-effect model",
+          studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }) };
+        head.textContent = _last.reason + ". Choose Wald z for the fixed-effect model.";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; return;
+      }
+      // Share the plotted study bounds with the forest's text table.
+      rows.forEach(function (s) {
+        s.lo = Math.tanh(s.z - Z975 * Math.sqrt(s.v));
+        s.hi = Math.tanh(s.z + Z975 * Math.sqrt(s.v));
+      });
       var pooled;
       try {
-        pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }), { method: method, pi: true });
+        pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }),
+          { method: method, pi: true, knha: test !== "z", knhaFloor: test === "adhoc" });
       } catch (e) {
         if (!(e instanceof RangeError) || e.code !== "ERR_MA_WEIGHT_RANGE") throw e;
         head.textContent = "Cannot pool: " + e.message + ".";
@@ -159,15 +197,23 @@
         + " · τ²(z) = " + fmt(pooled.tau2, 4) + " · I² = " + fmt(pooled.I2, 1) + "%"
         + (r_piLo != null ? " · 95% PI [" + fmt(r_piLo) + ", " + fmt(r_piHi) + "]" : "");
       body.innerHTML = rows.map(function (s, i) {
-        return "<tr><td>" + esc(s.label) + "</td><td>" + fmt(s.r) + "</td><td>" + s.n + "</td><td>" + fmt(s.z) + "</td><td>" + fmt(100 * w[i] / sw, 1) + "%</td></tr>";
-      }).join("") + "<tr class='pooled-row'><td>Pooled</td><td>" + fmt(r_pool) + "</td><td>—</td><td>" + fmt(pooled.mu) + "</td><td>100%</td></tr>";
+        return "<tr><td>" + esc(s.label) + "</td><td>" + fmt(s.r) + "</td><td>" + s.n + "</td><td>" + fmt(s.z) + "</td><td>" + fmt(100 * w[i] / sw, 1) + "%</td><td>[" + fmt(s.lo) + ", " + fmt(s.hi) + "]</td></tr>";
+      }).join("") + "<tr class='pooled-row'><td>Pooled</td><td>" + fmt(r_pool) + "</td><td>—</td><td>" + fmt(pooled.mu) + "</td><td>100%</td><td>[" + fmt(r_lo) + ", " + fmt(r_hi) + "]</td></tr>";
       document.getElementById("forest-host").innerHTML = forest(rows, { r: r_pool, lo: r_lo, hi: r_hi });
       _last = {
-        _schema: "corr-ma-results-v1", k: rows.length, method: method,
+        _schema: "corr-ma-results-v1", k: rows.length, method: method, test: test, applicable: true,
         mu_z: pooled.mu, se_z: pooled.se, tau2_z: pooled.tau2, I2: pooled.I2,
         r: r_pool, r_lo: r_lo, r_hi: r_hi, r_pi_lo: r_piLo, r_pi_hi: r_piHi,
         studies: rows.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }),
       };
+      var methodsExcluded = document.getElementById("f-data").value.split(/\r?\n/).map(function(line, i) {
+        return line.trim() && line.trim()[0] !== '#' && !parse(line).length ? 'line '+(i+1)+' (unusable label, r, n)' : null;
+      }).filter(Boolean);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_last, undefined, { excluded: methodsExcluded });
+      var build = window.AlmBuildInfo;
+      if (build) {
+        _last.producedBy = { version: build.version, sha: build.sha };
+      }
     }
 
     function forest(rows, pool) {
@@ -179,15 +225,15 @@
       var rowH = 24, H = 50 + (rows.length + 1) * rowH + 30, R = 30, plotW = 380, W = L + plotW + R;
       var shown = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + "\u2026" : label; };
       var lo = -1, hi = 1, x = function (v) { return L + (v - lo) / (hi - lo) * plotW; };
-      var p = ["<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
+      var p = ["<svg xmlns='http://www.w3.org/2000/svg' aria-describedby='forest-values' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' font-family='system-ui,sans-serif'>"];
       p.push("<rect width='" + W + "' height='" + H + "' fill='" + (matchMedia('(prefers-color-scheme:dark)').matches ? '#1c1f23' : '#fff') + "'/>");
       var axEl = "#888";
       p.push("<line x1='" + x(0) + "' y1='40' x2='" + x(0) + "' y2='" + (H - 30) + "' stroke='" + axEl + "' stroke-dasharray='3,3'/>");
       [-1, -0.5, 0, 0.5, 1].forEach(function (t) { p.push("<text x='" + x(t) + "' y='" + (H - 14) + "' text-anchor='middle' font-size='10' fill='" + axEl + "'>" + t + "</text>"); });
       rows.forEach(function (s, i) {
-        var y = 50 + i * rowH, slo = Math.tanh(s.z - Z975 * Math.sqrt(s.v)), shi = Math.tanh(s.z + Z975 * Math.sqrt(s.v));
+        var y = 50 + i * rowH;
         p.push("<text x='10' y='" + (y + 4) + "' font-size='11' fill='currentColor'>" + (shown(s.label) === String(s.label) ? esc(s.label) : "<title>" + esc(s.label) + "</title>" + esc(shown(s.label))) + "</text>");
-        p.push("<line x1='" + x(slo) + "' y1='" + y + "' x2='" + x(shi) + "' y2='" + y + "' stroke='#6aa6d4' stroke-width='1.5'/>");
+        p.push("<line x1='" + x(s.lo) + "' y1='" + y + "' x2='" + x(s.hi) + "' y2='" + y + "' stroke='#6aa6d4' stroke-width='1.5'/>");
         p.push("<circle cx='" + x(s.r) + "' cy='" + y + "' r='3.5' fill='#2c5e8a'/>");
       });
       var yp = 50 + rows.length * rowH;
@@ -197,6 +243,7 @@
       return p.join("");
     }
 
+    window.AlmCorrMain = { run: run };
     // Observation/replay hooks only: use the same parser, calculation and renderer as input events.
     window.__almCorrValidationRun = run;
     var replayBusy = false;
@@ -216,6 +263,7 @@
       _last = s.last;
       ['headline', 'res-body', 'forest-host'].forEach(function (id, i) { document.getElementById(id).replaceChildren.apply(document.getElementById(id), s.nodes[i]); });
       replayBusy = false;
+      if (window.AlmPageMethods) window.AlmPageMethods.restore();
       if (window.AlmCorrHSUI) window.AlmCorrHSUI.refresh();
     };
     document.getElementById("f-data").value = EXAMPLE;
@@ -232,9 +280,8 @@
           methods: function () {
             var last = _almLastCorrMA();
             if (!last) return "No main results. Enter at least 2 studies (label, r, n).";
-            // The main payload always uses Wald, independent of the panel's interval selection.
-            var cell = Object.assign({}, last, { applicable: true, test: "z" });
-            return "Main analysis (" + last.method + "). " + window.AlmCorrPlus.methodsText(cell).methods;
+            return "Main analysis (" + last.method + "). " + (last.applicable ?
+              window.AlmCorrPlus.methodsText(last).methods : last.reason + ".");
           }
         });
       }
@@ -261,5 +308,6 @@
 <script src="validate/adapter.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/review-path.js" data-page="correlation-ma"></script>
 </body>
 </html>

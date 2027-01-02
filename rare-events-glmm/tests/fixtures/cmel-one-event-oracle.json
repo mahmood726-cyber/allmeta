@@ -1,0 +1,142 @@
+{
+  "scope": "Fixed-parameter CM.EL negative log likelihood; one event per study; no unique variance or SE claim",
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "packages": {
+    "metafor": "5.2.1",
+    "BiasedUrn": "2.0.12",
+    "jsonlite": "2.0.0"
+  },
+  "call": "{\n    d <- do.call(rbind, rows)\n    nll <- metafor:::.dnchg(parms = if (tau2 == 0) \n        beta\n    else c(beta, log(tau2)), ai = d[, 1], bi = d[, 2] - d[, 1], ci = d[, 3], di = d[, 4] - d[, 3], X.fit = matrix(1, \n        nrow(d), 1), random = tau2 > 0, verbose = FALSE, digits = list(fit = 12, est = 12, var = 12), \n        dnchgcalc = \"dFNCHypergeo\", dnchgprec = 1e-12, intCtrl = list(lower = -Inf, upper = Inf, rel.tol = 1e-12, \n            subdivisions = 1000L))\n    stopifnot(length(nll) == 1L, is.finite(nll))\n    nll\n}",
+  "tolerance_absolute": 1e-06,
+  "cases": [
+    {
+      "id": "balanced-ridge",
+      "ridge": true,
+      "beta": 0,
+      "rows": [
+        [1, 40, 0, 40],
+        [0, 60, 1, 60],
+        [1, 90, 0, 90],
+        [0, 120, 1, 120]
+      ],
+      "points": [
+        {
+          "beta": 0,
+          "tau2": 0,
+          "nll": 2.77258872223985
+        },
+        {
+          "beta": 0,
+          "tau2": 0.25,
+          "nll": 2.77258872223978
+        },
+        {
+          "beta": 0,
+          "tau2": 4,
+          "nll": 2.77258872223978
+        },
+        {
+          "beta": 0.7,
+          "tau2": 0,
+          "nll": 3.01274419554183
+        },
+        {
+          "beta": 0.7,
+          "tau2": 0.25,
+          "nll": 2.98785117053715
+        },
+        {
+          "beta": 0.7,
+          "tau2": 4,
+          "nll": 2.86229115859679
+        }
+      ]
+    },
+    {
+      "id": "allocation-offset-ridge",
+      "ridge": true,
+      "beta": -0.693147180559945,
+      "rows": [
+        [1, 80, 0, 40],
+        [0, 120, 1, 60],
+        [1, 180, 0, 90],
+        [0, 240, 1, 120]
+      ],
+      "points": [
+        {
+          "beta": -0.693147180559945,
+          "tau2": 0,
+          "nll": 2.7725887222397
+        },
+        {
+          "beta": -0.693147180559945,
+          "tau2": 0.25,
+          "nll": 2.7725887222397
+        },
+        {
+          "beta": -0.693147180559945,
+          "tau2": 4,
+          "nll": 2.77258872223973
+        },
+        {
+          "beta": 0.00685281944005467,
+          "tau2": 0,
+          "nll": 3.01274419554178
+        },
+        {
+          "beta": 0.00685281944005467,
+          "tau2": 0.25,
+          "nll": 2.9878511705371
+        },
+        {
+          "beta": 0.00685281944005467,
+          "tau2": 4,
+          "nll": 2.86229115859675
+        }
+      ]
+    },
+    {
+      "id": "varying-allocation",
+      "ridge": false,
+      "beta": -0.4,
+      "rows": [
+        [1, 30, 0, 60],
+        [0, 100, 1, 50],
+        [1, 75, 0, 100],
+        [0, 150, 1, 60]
+      ],
+      "points": [
+        {
+          "beta": -0.4,
+          "tau2": 0,
+          "nll": 4.31184341618554
+        },
+        {
+          "beta": -0.4,
+          "tau2": 0.25,
+          "nll": 4.21786549044391
+        },
+        {
+          "beta": -0.4,
+          "tau2": 4,
+          "nll": 3.65239360572341
+        },
+        {
+          "beta": 0.3,
+          "tau2": 0,
+          "nll": 4.38000771271778
+        },
+        {
+          "beta": 0.3,
+          "tau2": 0.25,
+          "nll": 4.28175089674623
+        },
+        {
+          "beta": 0.3,
+          "tau2": 4,
+          "nll": 3.68138399052644
+        }
+      ]
+    }
+  ]
+}

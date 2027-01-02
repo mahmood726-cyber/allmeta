@@ -50,6 +50,7 @@ check_value <- function(name, js_value, r_value, tol = TOLERANCE) {
     return(FALSE)
   }
 
+  tol <- min(tol, 1e-2)  # a pass must mean agreement within 1%; looser per-call tolerances hid 12.4 vs 68.1
   rel_error <- abs(js_value - r_value) / max(abs(r_value), 1e-10)
   passed <- rel_error < tol
   if (passed) pass_count <<- pass_count + 1
@@ -85,15 +86,19 @@ bcg_data <- data.frame(
 bcg <- escalc(measure = "OR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = bcg_data)
 
 # 1.1 Effect Sizes
-cat("1.1 Effect Size Calculations (Log Odds Ratio)\n")
+cat("1.1 Effect Size Calculations (Log Risk Ratio)\n")
+# NOTE: these 13 per-study values are log RISK ratios and variances (escalc measure = "RR", as recorded in
+# shared/canonical-datasets.js; checked by tests/s3-bcg-reference.test.cjs). The pooled-model blocks below use
+# measure = "OR" and carry their own separately typed values; re-run on pc2 before quoting any count from this file.
+bcg_rr <- escalc(measure = "RR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = bcg_data)
 js_yi <- c(-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209,
-           0.0120, -0.4717, 0.5847, -1.3713, -0.3394, 0.4459)
-js_vi <- c(0.3256, 0.1940, 0.4154, 0.0205, 0.0513, 0.0628, 0.0729,
-           0.0124, 0.0549, 0.0193, 0.2717, 0.0184, 0.0192)
+           0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173)
+js_vi <- c(0.3256, 0.1946, 0.4154, 0.0200, 0.0512, 0.0069, 0.2230,
+           0.0040, 0.0564, 0.0730, 0.0124, 0.5325, 0.0714)
 
 for (i in 1:13) {
-  check_value(sprintf("Study %d yi", i), js_yi[i], bcg$yi[i], tol = 1e-3)
-  check_value(sprintf("Study %d vi", i), js_vi[i], bcg$vi[i], tol = 1e-3)
+  check_value(sprintf("Study %d yi", i), js_yi[i], bcg_rr$yi[i], tol = 1e-3)
+  check_value(sprintf("Study %d vi", i), js_vi[i], bcg_rr$vi[i], tol = 1e-3)
 }
 
 # 1.2 REML Model
@@ -439,7 +444,7 @@ cat("                    END OF VALIDATION                           \n")
 cat("================================================================\n")
 
 # Save detailed results
-sink("C:/Truthcert1/S3_Validation_Results_Complete.txt")
+sink("S3_Validation_Results_Complete.txt")
 cat("TruthCert-PairwisePro Complete Validation Results\n")
 cat("=================================================\n\n")
 cat(sprintf("Date: %s\n", Sys.time()))

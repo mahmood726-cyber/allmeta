@@ -119,7 +119,10 @@
           var vi = sub.map(function (s) { return s.se * s.se; });
           specs.push(_spec(yi, vi, est, knha, { outlier: rule, trimfill: false, included: included, dropped: dropped }));
           // trim-and-fill: augment with imputed points, then pool under this spec.
-          var tf = global.AlmTrimFill.trimAndFill(yi, vi, { method: est });
+          // Equal SEs cannot identify the side: this grid's stated convention is "left" (the R check passes side = "left" too).
+          var tfOpts = { method: est };
+          if (global.AlmTrimFill._noSpread && global.AlmTrimFill._noSpread(vi)) tfOpts.side = "left";
+          var tf = global.AlmTrimFill.trimAndFill(yi, vi, tfOpts);
           var fy = yi.slice(), fv = vi.slice();
           (tf.imputed || []).forEach(function (p) { fy.push(p.yi); fv.push(p.vi); });
           specs.push(_spec(fy, fv, est, knha, { outlier: rule, trimfill: true, included: included, dropped: dropped, side: tf.side, imputed: tf.imputed }));

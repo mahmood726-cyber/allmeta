@@ -31,6 +31,10 @@ pcsk9 = league('class2_pcsk9/pcsk9_league.json')
 sglt2 = league('class3_sglt2/sglt2_league.json')
 
 pcsk9_overlap = order_of(pcsk9['ranking'], {'evolocumab', 'alirocumab', 'inclisiran'})
+pcsk9_apart = [c for c in pcsk9['comparisons'] if c['ci'][0] > 0 or c['ci'][1] < 0]
+pcsk9_contrasts = ('no pairwise contrast excludes zero' if not pcsk9_apart else
+                   f"{len(pcsk9_apart)} pairwise contrast(s) exclude zero: " +
+                   ', '.join(f"{c['a']} vs {c['b']}" for c in pcsk9_apart))
 
 ENTRIES = [
     {
@@ -43,11 +47,11 @@ ENTRIES = [
         'our_source': 'class2_pcsk9/pcsk9_league.json',
         'our_lead': pcsk9['lead'],
         'our_finding': (f"engine ranks the overlapping agents {' > '.join(pcsk9_overlap)} "
-                        f"(lead overall {pcsk9['lead']}, a withdrawn agent NOT in the published network)."),
+                        f"(lead overall {pcsk9['lead']}); {pcsk9_contrasts}."),
         'concordance': {
             'level': 'concordant',
             'basis': 'inclisiran ranks last among the three shared agents in BOTH analyses; PCSK9i all lower LDL-C.',
-            'honest_note': ('our overall lead bococizumab was withdrawn and is absent from the published network; '
+            'honest_note': ('bococizumab was withdrawn and is absent from the published network; '
                             'comparison is restricted to the evolocumab/alirocumab/inclisiran overlap. '
                             'Jiang pools combination arms; we model %LDL monotherapy.'),
         },

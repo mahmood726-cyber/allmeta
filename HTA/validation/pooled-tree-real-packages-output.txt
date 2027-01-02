@@ -1,0 +1,63 @@
+R version 4.6.0 (2026-04-24 ucrt) 
+Fixture: hub/shared/tests/unit/hta-pooled-tree-r-validation.json 
+jsonlite 2.0.0 loads 
+dampack 1.0.2.1000 loads 
+BCEA 2.4.83 loads 
+voi 1.0.3 loads 
+mgcv 1.9.4 loads 
+rdecision 1.3.1 loads 
+Synthetic verification inputs; no clinical estimates. No heemod calls.
+det 1 cost and QALY per strategy                                  rdecision  PASS  max diff 0.000159162  difference / tolerance
+det 2 cost and QALY per strategy                                  rdecision  PASS  max diff 2.27374e-05  difference / tolerance
+det 3 cost and QALY per strategy                                  rdecision  PASS  max diff 0.000454747  difference / tolerance
+det 4 cost and QALY per strategy                                  rdecision  PASS  max diff 0.00026148  difference / tolerance
+det 5 cost and QALY per strategy                                  rdecision  PASS  max diff 0.000318323  difference / tolerance
+det 6 cost and QALY per strategy                                  rdecision  PASS  max diff 0.000272848  difference / tolerance
+det 7 cost and QALY per strategy                                  rdecision  PASS  max diff 0  difference / tolerance
+det 8 cost and QALY per strategy                                  rdecision  PASS  max diff 0  difference / tolerance
+det 9 cost and QALY per strategy                                  rdecision  PASS  max diff 9.09495e-05  difference / tolerance
+det 10 cost and QALY per strategy                                 rdecision  PASS  max diff 0  difference / tolerance
+det 11 cost and QALY per strategy                                 rdecision  PASS  max diff 1.13687e-05  difference / tolerance
+det 12 cost and QALY per strategy                                 rdecision  PASS  max diff 0.000318323  difference / tolerance
+det 13 cost and QALY per strategy                                 rdecision  PASS  max diff 1.11022e-08  difference / tolerance
+det 14 cost and QALY per strategy                                 rdecision  PASS  max diff 0.000181899  difference / tolerance
+det 15 cost and QALY per strategy                                 rdecision  PASS  max diff 0  difference / tolerance
+det 16 cost and QALY per strategy                                 rdecision  PASS  max diff 0  difference / tolerance
+det 17 cost and QALY per strategy                                 rdecision  PASS  max diff 0  difference / tolerance
+det 18 cost and QALY per strategy                                 rdecision  PASS  max diff 1.11022e-08  difference / tolerance
+det 19 cost and QALY per strategy                                 rdecision  PASS  max diff 1.11022e-08  difference / tolerance
+det 20 cost and QALY per strategy                                 rdecision  PASS  max diff 1.11022e-08  difference / tolerance
+psa 1 ICER of means                                               dampack    PASS  max diff 4.36929e-08  difference / tolerance
+psa 1 EVPI via minimum expected loss                              dampack    PASS  max diff 4.54747e-07  difference / tolerance
+psa 1 CEAC                                                        dampack    PASS  max diff 0  difference / tolerance
+psa 1 ICER of means                                               BCEA       PASS  max diff 4.36929e-08  difference / tolerance
+psa 1 EVPI via evi                                                BCEA       PASS  max diff 4.54747e-07  difference / tolerance
+psa 1 CEAC                                                        BCEA       PASS  max diff 0  difference / tolerance
+psa 1 EVPPI vs hand-coded mgcv te(x, bs=cr)                       voi        PASS  max diff 0  difference / tolerance
+psa 1 EVPPI bounded by zero and EVPI at 30000                     voi        PASS  max diff 0  difference / tolerance
+psa 2 ICER of means                                               dampack    PASS  max diff 8.05937e-08  difference / tolerance
+psa 2 EVPI via minimum expected loss                              dampack    PASS  max diff 3.41061e-07  difference / tolerance
+psa 2 CEAC                                                        dampack    PASS  max diff 0  difference / tolerance
+psa 2 ICER of means                                               BCEA       PASS  max diff 8.05937e-08  difference / tolerance
+psa 2 EVPI via evi                                                BCEA       PASS  max diff 3.41061e-07  difference / tolerance
+psa 2 CEAC                                                        BCEA       PASS  max diff 0  difference / tolerance
+psa 2 EVPPI vs hand-coded mgcv te(x, bs=cr)                       voi        PASS  max diff 0  difference / tolerance
+psa 2 EVPPI bounded by zero and EVPI at 30000                     voi        PASS  max diff 0  difference / tolerance
+psa 3 ICER of means                                               dampack    PASS  max diff 0  difference / tolerance
+psa 3 EVPI via minimum expected loss                              dampack    PASS  max diff 4.54747e-07  difference / tolerance
+psa 3 CEAC                                                        dampack    PASS  max diff 0  difference / tolerance
+psa 3 ICER of means                                               BCEA       PASS  max diff 0  difference / tolerance
+psa 3 EVPI via evi                                                BCEA       PASS  max diff 4.54747e-07  difference / tolerance
+psa 3 CEAC                                                        BCEA       PASS  max diff 0  difference / tolerance
+psa 3 EVPPI vs hand-coded mgcv te(x, bs=cr)                       voi        PASS  max diff 0  difference / tolerance
+psa 3 EVPPI bounded by zero and EVPI at 30000                     voi        PASS  max diff 0  difference / tolerance
+psa 4 ICER of means                                               dampack    PASS  max diff 9.93602e-08  difference / tolerance
+psa 4 EVPI via minimum expected loss                              dampack    PASS  max diff 2.84217e-07  difference / tolerance
+psa 4 CEAC                                                        dampack    PASS  max diff 0  difference / tolerance
+psa 4 ICER of means                                               BCEA       PASS  max diff 9.93602e-08  difference / tolerance
+psa 4 EVPI via evi                                                BCEA       PASS  max diff 2.84217e-07  difference / tolerance
+psa 4 CEAC                                                        BCEA       PASS  max diff 0  difference / tolerance
+psa 4 EVPPI vs hand-coded mgcv te(x, bs=cr)                       voi        PASS  max diff 0  difference / tolerance
+psa 4 EVPPI bounded by zero and EVPI at 30000                     voi        PASS  max diff 0  difference / tolerance
+
+PASS 52  FAIL 0  SKIP 0 

@@ -27,7 +27,13 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
-    @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1050px) { main { grid-template-columns: minmax(0, 1fr); } }
+    /* phones: grid items and fieldsets may shrink below their content; wide tables scroll inside their panel */
+    @media (max-width: 1050px) {
+      main > * { min-width: 0; }
+      .panel { overflow-x: auto; }
+      fieldset { min-width: 0; }
+    }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -68,9 +74,10 @@
   <script src="../shared/trimfill.js"></script>
   <script src="../shared/spec-collapse.js"></script>
   <script src="input.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Spec-collapse</h1>
     <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — shrinks the interval width by the square root of the number of identical specifications and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a descriptive <strong>weighted-likelihood</strong> interval (quantiles of a mixture). Coverage depends on the grid; superiority over a pre-specified analysis has not been established.</p>

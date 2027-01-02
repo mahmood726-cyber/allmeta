@@ -92,6 +92,7 @@
   <script src="../shared/diagnostic-plots.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
@@ -115,9 +116,10 @@
     #par-resid .par-resid-name { overflow-wrap: anywhere; max-width: 16rem; }
     #par-resid .par-resid-warn { color: var(--danger, #b00020); }
   </style>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Influence Diagnostics</h1>
     <p>Per-study influence on a random-effects meta-analysis: Cook's distance, hat values, studentized deleted residuals, DFFITS, covariance-ratio, and leave-one-out pooled estimates.</p>
@@ -164,7 +166,7 @@
 
       <div class="actions">
         <button type="button" id="btn-bus-load" title="Load studies from the shared ma-studies-v1 bus">Load from bus</button>
-        <button type="button" id="btn-bus-save" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Open in WebR Validator</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Open in WebR Validator</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <!-- reset-undo mount: undo-stack dialog replaces bare confirm() -->
         <div id="alm-undo-mount" style="display:inline-flex;gap:0.5rem;align-items:center;"></div>
         <!-- btn-reset hidden: reset-undo module provides the visible button; kept for test compat -->
@@ -229,6 +231,7 @@
       </section>
 
       <div id="alm-plot-mount"></div>
+      <div id="alm-plot-mount-more" data-alm-noautosave></div>
       <details id="par-panel">
         <summary>Index plots and Baujat options</summary>
         <p class="hint">The diagnostics of the table above, for the same REML model (z test), drawn one study at a time. Influential studies (the table's rule) are red diamonds; dashed lines are the reference values: residuals 0 and &plusmn;1.96 (97.5% normal quantile), DFFITS 0 and &plusmn;3/&radic;(k&minus;1), Cook's D median &chi;&sup2;(1), covariance ratio 1, full-data &tau;&sup2;, full-data Q and its df, hat 1/k and 3/k, weight 100/k, DFBETAS 0 and &plusmn;1. These options change nothing above.</p>
@@ -413,7 +416,26 @@
         return { mu, seMu, tau2, Q, df, wRE, swRE };
       }
 
-      function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+      // Decimals for effects, standard errors and their limits: 3, more only when a standard error is below 0.005.
+      // Effects per small unit (0.0012, SE 0.0004) read "0.001, SE 0.000 [0.001, 0.002]" with three decimals.
+      var _effectDp = 3;
+      function effectDecimals(ses) {
+        if (!ses.some(function (s) { return s > 0 && s < 0.005; })) return 3;
+        var pooledSe = 1 / Math.sqrt(ses.reduce(function (a, s) { return a + 1 / (s * s); }, 0));
+        return pooledSe > 0 ? Math.min(15, Math.max(3, Math.ceil(-Math.log10(pooledSe)) + 1)) : 15;
+      }
+      // A value that rounds to zero never prints a minus sign (numerical residue of -2.5e-16 read "-0.00"). Residue below 1e-9
+      // is zero; a genuinely nonzero effect that rounds to zero (default decimals only) shows two significant digits instead.
+      function fmt(x, d) {
+        if (!Number.isFinite(x)) return "—";
+        var dp = d === undefined ? _effectDp : d, s = x.toFixed(dp);
+        if (/^-?0(\.0*)?$/.test(s)) {
+          if (d === undefined && Math.abs(x) >= 1e-9) return x.toPrecision(2);
+          return s.replace("-", "");
+        }
+        return s;
+      }
+      function fmt4(x) { return fmt(x, Math.max(4, _effectDp)); }
       function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
       // Plot labels: a name longer than max is shortened with an ellipsis (the full name stays in the element's <title>).
       function shortLabel(s, max) { const a = Array.from(String(s)); return a.length > max ? a.slice(0, max - 1).join('') + '\u2026' : String(s); }
@@ -575,6 +597,7 @@
         });
         _lastDiag = diag;
 
+        _effectDp = effectDecimals(rows.map(r => r.se));
         const body = document.getElementById("body");
         const __bodyParts = [""];
         // While the Validate corpus replay has locked the page (input disabled), new controls stay disabled too.
@@ -678,13 +701,13 @@
         if (kHeader) kHeader.textContent = showEx ? `Excluding ${ex.length} stud${ex.length === 1 ? "y" : "ies"}` : "After exclusion";
         const lines = [
           ["Studies (k)", full.k, kept && kept.k, x => String(x), true],
-          ["Pooled estimate", full.mu, kept && kept.mu, x => fmt(x, 4), true],
-          ["Standard error", full.seMu, kept && kept.seMu, x => fmt(x, 4), true],
-          ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt(x, 4), true],
-          ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt(x, 4), true],
+          ["Pooled estimate", full.mu, kept && kept.mu, x => fmt4(x), true],
+          ["Standard error", full.seMu, kept && kept.seMu, x => fmt4(x), true],
+          ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt4(x), true],
+          ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt4(x), true],
           // t with k-1 df; "—" when not defined (k < 2)
-          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt(x, 4), true],
-          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt(x, 4), true],
+          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt4(x), true],
+          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt4(x), true],
           ["z", full.z, kept && kept.z, x => fmt(x, 3), true],
           ["p (two-sided)", full.p, kept && kept.p, fmtP, false],
           ["τ² (REML)", full.tau2, kept && kept.tau2, fmtS, true],
@@ -707,7 +730,7 @@
           const names = ex.map(i => diag[i].label);
           const list = names.length <= 6 ? names.join(", ") : names.slice(0, 6).join(", ") + ` and ${names.length - 6} more`;
           msg.textContent = `Re-pooled without ${ex.length} stud${ex.length === 1 ? "y" : "ies"}.`;
-          sentence.textContent = `Excluding ${ex.length} of ${full.k} studies (${list}) changes the pooled estimate from ${fmt(full.mu, 4)} (95% CI ${fmt(full.ciLo, 4)} to ${fmt(full.ciHi, 4)}) to ${fmt(kept.mu, 4)} (95% CI ${fmt(kept.ciLo, 4)} to ${fmt(kept.ciHi, 4)}); τ² changes from ${fmtS(full.tau2)} to ${fmtS(kept.tau2)} and I² from ${fmt(full.I2, 1)}% to ${fmt(kept.I2, 1)}%. This is a sensitivity analysis: it shows how much the result depends on these studies, not that they are wrong.`;
+          sentence.textContent = `Excluding ${ex.length} of ${full.k} studies (${list}) changes the pooled estimate from ${fmt4(full.mu)} (95% CI ${fmt4(full.ciLo)} to ${fmt4(full.ciHi)}) to ${fmt4(kept.mu)} (95% CI ${fmt4(kept.ciLo)} to ${fmt4(kept.ciHi)}); τ² changes from ${fmtS(full.tau2)} to ${fmtS(kept.tau2)} and I² from ${fmt(full.I2, 1)}% to ${fmt(kept.I2, 1)}%. This is a sensitivity analysis: it shows how much the result depends on these studies, not that they are wrong.`;
         } else {
           msg.textContent = "";
           sentence.textContent = flagged.length
@@ -761,7 +784,7 @@
         s.push(`<line x1="${X(0)}" y1="${Y(-2)}" x2="${X(xMax)}" y2="${Y(rad.slope * xMax - 2)}" stroke="var(--warn)" stroke-dasharray="4 3" opacity="0.6"/>`);
         rad.x.forEach((xi, i) => {
           const out = Math.abs(rad.resid[i]) > 2;
-          const label = esc(rows[i].label || (i + 1)), residual = fmt(rad.resid[i]);
+          const label = esc(rows[i].label || (i + 1)), residual = fmt(rad.resid[i], 3);
           const status = out ? "Outlier" : "Not an outlier";
           s.push(`<g data-i="${i}"><title>${label}: fixed-effect residual ${residual}; ${status}</title><circle cx="${X(xi)}" cy="${Y(rad.z[i])}" r="4" fill="${out ? 'var(--warn)' : 'var(--accent)'}" fill-opacity="0.6" stroke="currentColor" stroke-width="0.6"/></g>`);
           summaryRows.push(`<tr><th scope="row">${label}</th><td>${residual}</td><td>${status}</td></tr>`);
@@ -931,7 +954,7 @@
       };
       function csvCell(v) {
         let s = v === null || v === undefined ? "" : String(v);
-        if (/^[=+@\t\r]/.test(s)) s = "'" + s; // spreadsheet formula injection guard
+        if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; // spreadsheet formula injection guard
         return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       }
       window.__almInfluenceStudyCsv = function () {
@@ -1092,6 +1115,24 @@
       if (csvTa && !csvTa.getAttribute('aria-label')) csvTa.setAttribute('aria-label', 'Paste CSV with columns study, yi, vi');
     })();
 
+    function almDrawn(id) { var e = document.getElementById(id); return e && e.childNodes.length && e.getClientRects().length ? e : null; }
+    window.alm.plotExport({
+      target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "influence",
+      plots: [
+      { id: "radre-radial", name: "Radial plot, chosen model", getSvg: function () { return almDrawn("radre-radial"); } },
+      { id: "radre-baujat", name: "Baujat plot, chosen model", getSvg: function () { return almDrawn("radre-baujat"); } },
+      { id: "par-idx-rstudent", name: "Studentized residuals index plot", getSvg: function () { return almDrawn("par-idx-rstudent"); } },
+      { id: "par-idx-dffits", name: "DFFITS index plot", getSvg: function () { return almDrawn("par-idx-dffits"); } },
+      { id: "par-idx-cook", name: "Cook's distance index plot", getSvg: function () { return almDrawn("par-idx-cook"); } },
+      { id: "par-idx-covr", name: "Covariance ratio index plot", getSvg: function () { return almDrawn("par-idx-covr"); } },
+      { id: "par-idx-tau2del", name: "Leave-one-out tau-squared index plot", getSvg: function () { return almDrawn("par-idx-tau2del"); } },
+      { id: "par-idx-qedel", name: "Leave-one-out Q index plot", getSvg: function () { return almDrawn("par-idx-qedel"); } },
+      { id: "par-idx-hat", name: "Hat values index plot", getSvg: function () { return almDrawn("par-idx-hat"); } },
+      { id: "par-idx-weight", name: "Weights index plot", getSvg: function () { return almDrawn("par-idx-weight"); } },
+      { id: "par-idx-dfbetas", name: "DFBETAS index plot", getSvg: function () { return almDrawn("par-idx-dfbetas"); } },
+      { id: "par-baujat", name: "Baujat plot, chosen symbols", getSvg: function () { return almDrawn("par-baujat"); } }
+      ]
+    });
     window.alm.plotExport({
       target: "#alm-plot-mount", basename: "influence",
       plots: [
@@ -1234,5 +1275,7 @@
 <div id="alm-validate"></div>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="../shared/review-path.js" data-page="influence"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Influence diagnostics" data-data="#src" data-rbutton="#btn-rscript" data-file="influence-report"></script>
 </body>
 </html>

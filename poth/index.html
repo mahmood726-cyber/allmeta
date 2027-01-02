@@ -61,9 +61,10 @@
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
   <script src="transfer.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>POTH — precision of treatment hierarchy</h1>
     <p>An NMA ranking ("X is ranked best, SUCRA 0.82") hides its own uncertainty. POTH (Wigle et al. 2025) collapses that uncertainty into one 0–1 number computed from the SUCRA / P-score values: 1 = a fully certain hierarchy, 0 = treatments indistinguishable. Report it next to any SUCRA ranking — a low POTH means the hierarchy is not informative and "ranked best" should not be claimed.</p>
@@ -112,7 +113,7 @@
     </section>
   </main>
   <footer>
-    POTH = S²(n) / S²max(n) = [12(n−1)/(n+1)] · (1/n) Σ (SUCRAᵢ − 0.5)², with S²max(n) = (n+1)/[12(n−1)]; range 0–1. Median ≈ 0.671 across 267 published networks. Reference: Wigle A, Béliveau A, Salanti G, Rücker G, Schwarzer G, Mavridis D, Nikolakopoulou A. Precision of Treatment Hierarchy: a metric for quantifying certainty in treatment hierarchies from network meta-analysis. Stat Med. 2025;44:e70176. doi:10.1002/sim.70176. Closed-form computation in <code>shared/poth.js</code>, checked against the CRAN <code>poth</code> package 0.3-0 (within 10⁻⁹ on every <code>netmeta</code> example network that netmeta can rank; for rounded input whose mean is off 0.5 the page's centred formula can differ slightly from poth's uncentred one). P-scores from the allmeta <a href="../nma/">NMA app</a> can be pasted here. Computed client-side.
+    POTH = S²(n) / S²max(n) = [12(n−1)/(n+1)] · (1/n) Σ (SUCRAᵢ − 0.5)², with S²max(n) = (n+1)/[12(n−1)]; range 0–1. Median ≈ 0.671 across 267 published networks. Reference: Wigle A, Béliveau A, Salanti G, Rücker G, Schwarzer G, Mavridis D, Nikolakopoulou A. Precision of Treatment Hierarchy: a metric for quantifying certainty in treatment hierarchies from network meta-analysis. Stat Med. 2025;44:e70176. doi:10.1002/sim.70176. Closed-form computation in <code>shared/poth.js</code>, checked against the CRAN <code>poth</code> package 0.3-0 (within 10⁻⁹ on every <code>netmeta</code> example network that netmeta can rank; for rounded input whose mean is off 0.5 the page's centred formula can differ slightly from poth's uncentred one). P-scores from the Ahmadmeta <a href="../nma/">NMA app</a> can be pasted here. Computed client-side.
   </footer>
   <script>
     var exportState = null, sourceCSV = null, transferGeneration = 0;
@@ -235,9 +236,10 @@
       // LIM-P23 F04: one row per treatment; a repeated name (supplied or generated) is two rows for one treatment.
       var seen = {};
       rows.forEach(function (r) {
-        if (Object.prototype.hasOwnProperty.call(seen, r.label)) {
-          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[r.label]);
-        } else seen[r.label] = r.line;
+        var key = String(r.label).replace(/\s+/g, " ").trim().toLowerCase();   // capitals and spaces do not make a second treatment
+        if (Object.prototype.hasOwnProperty.call(seen, key)) {
+          errs.push("line " + r.line); why.push("line " + r.line + " repeats the treatment name on line " + seen[key] + " (names that differ only in capitals or spaces are one treatment)");
+        } else seen[key] = r.line;
       });
       errs = errs.filter(function (e, k) { return errs.indexOf(e) === k; });
       return { rows: rows, errs: errs, pct: anyPct, why: why, warn: warn, ambig: ambig, decimalMark: mode };
@@ -308,7 +310,10 @@
           // LIM-P23 F15: say when the displayed value is capped (shared/poth.js clamps to [0, 1]).
           + (r.s2 / r.s2max > 1 + 1e-12 ? " · uncapped POTH = " + (r.s2 / r.s2max).toFixed(3) + " > 1: these scores are more spread than any single ranking allows (rounded values?), so POTH is shown capped at 1" : "")
           // LIM-P23 F19: the table and POTH are rounded for display; order and band are not.
-          + " · values shown to 3 decimals; the order and the band use the unrounded values, and exact ties keep the input order</p>";
+          + " · values shown to 3 decimals; the order and the band use the unrounded values, and exact ties keep the input order</p>"
+          // A SUCRA is high for a treatment that is likely to be among the best, but which way of the outcome counts as "best" was fixed when those
+          // SUCRAs were computed, elsewhere. This page cannot see it, and POTH does not depend on it: replacing every score s by 1 - s gives the same POTH.
+          + "<p class='hint' data-direction-note>Direction: a higher SUCRA or P-score means more likely to be among the best, in the direction chosen when these scores were computed (for example, a lower or a higher outcome value counted as better). This page cannot see that choice, so it names no treatment as better or worse. POTH does not depend on it: reversing every score (s becomes 1 - s) gives the same POTH.</p>";
     }
 
     document.getElementById("btn-run").addEventListener("click", run);

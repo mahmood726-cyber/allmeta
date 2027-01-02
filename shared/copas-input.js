@@ -154,8 +154,10 @@
       var raw = src[ln];
       if (/^\s*$/.test(raw) || /^\s*#/.test(raw)) continue;
       var lineNo = ln + 1;
-      var sp = splitFields(raw, NCOL[mode]);
       var refuse = function (why) { rows.push({ line: lineNo, state: 'refused', reason: why, TE: NaN, seTE: NaN, label: '' }); };
+      // A tab-separated row whose cells hold decimal commas ("1,5") was split at the comma too, shifting every cell after it.
+      if (/\t/.test(raw) && raw.split('\t').some(function (c) { return /^\s*[-+]?\d*,\d+\s*$/.test(c); })) { refuse('uses decimal commas (1,5): write decimals with a point'); continue; }
+      var sp = splitFields(raw, NCOL[mode]);
       if (!sp) { refuse('too few fields (need ' + NCOL[mode] + ')'); continue; }
       var x = [], bad = -1;
       for (var j = 0; j < sp.fields.length; j++) {
@@ -234,7 +236,30 @@
              statistic: c.statistic, p: c.p, tau: fit.tau, level: fit.level_ma };
   }
 
+  // Which lines of the pasted study list the page's reader (copas/index.html parse: tokens split on [\s,]+, the first
+  // two whole-number tokens are effect and SE, SE > 0) does NOT turn into a study, and which look like decimal commas.
+  // Used only to warn: parse() itself is unchanged. A typed or pasted row that cannot be read used to vanish with no
+  // message (12 lines gave k = 11), and "0,123 0,456" was read as effect 0, SE 123 with no message.
+  function scanLines(text) {
+    var out = { unread: [], decimalComma: [], used: 0 };
+    // The second form is a zero-led decimal comma followed by a comma separator ("0,123, 0,456, Smith").
+    var dec = /(^|[\s;])[+-]?(\d+,\d+(?=$|[\s;])|0,\d+(?=,))/;
+    String(text == null ? '' : text).split(/\r?\n/).forEach(function (l, i) {
+      if (/^\s*$/.test(l) || /^\s*#/.test(l)) return;
+      var toks = l.trim().split(/[\s,]+/).filter(function (t) { return t.length > 0; });
+      var te = toks.length >= 2 ? CC.parseNumToken(toks[0]) : NaN, se = toks.length >= 2 ? CC.parseNumToken(toks[1]) : NaN;
+      // Same two rules as the page's parse(): an empty cell among the first two comma fields, and a year before the effect and SE.
+      var cf = l.indexOf(',') >= 0 ? l.trim().split(/\s*,\s*/) : null;
+      var blank = !!(cf && (cf[0] === '' || cf[1] === '') && /\d/.test(l));
+      var yearFirst = toks.length >= 3 && /^(1[89]|20)\d\d$/.test(toks[0]) && isFin(CC.parseNumToken(toks[1])) && isFin(CC.parseNumToken(toks[2]));
+      if (blank || yearFirst || !isFin(te) || !isFin(se) || !(se > 0)) out.unread.push(i + 1); else out.used++;
+      if (dec.test(l)) out.decimalComma.push(i + 1);
+    });
+    return out;
+  }
+
   var api = {
+    scanLines: scanLines,
     lgamma: lgamma, hedgesJ: hedgesJ,
     convertBinary: convertBinary, convertContinuous: convertContinuous, convertCI: convertCI,
     convert: convert, splitFields: splitFields, MEASURES: SMS,

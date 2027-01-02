@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="One screen for a meta-analysis: forest plot, funnel plot, cumulative story and summary that update together. Click a study to leave it out, switch method, and see in plain words whether the conclusion changes. A link shares the same view.">
+  <meta name="color-scheme" content="light dark">
+  <title>Review dashboard</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#4f5763; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#8a4513; --warn-soft:#fbeedd; --border:#d9d5cc; --border-strong:#7a8294; --input-bg:#fbfaf6; --ok:#0b6b22; --ok-soft:#dff3e0; --off:#9aa1ad; }
+    @media (prefers-color-scheme:dark) { :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#a6adba; --accent:#7db4de; --accent-soft:#223044; --warn:#e8b07c; --warn-soft:#3a2d1c; --border:#2f343a; --border-strong:#5a6474; --input-bg:#23272c; --ok:#6fd18c; --ok-soft:#1e3a27; --off:#6b7380; } }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    *{box-sizing:border-box} html,body{margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5}
+    header{padding:1.2rem clamp(1rem,3vw,3rem) .7rem;border-bottom:1px solid var(--border);background:var(--panel)}
+    header h1{margin:0 0 .2rem;font-size:1.45rem} header p{margin:0;color:var(--muted);font-size:.92rem;max-width:80ch}
+    .layout{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0} @media (max-width:1000px){.layout{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem;overflow-x:clip}
+    .panel h2{margin:0 0 .6rem;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+    .hint{color:var(--muted);font-size:.82rem}
+    textarea{width:100%;min-height:10rem;padding:.4rem .55rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+    select{font:inherit;font-size:.86rem;padding:.3rem .45rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--ink);max-width:100%}
+    textarea:focus,select:focus,input:focus,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    button{font:inherit;font-size:.86rem;padding:.42rem .8rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+    @media (prefers-color-scheme:dark){button.primary{color:#0d1520}}
+    .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}
+    .msg{padding:.5rem .8rem;border-radius:6px;font-size:.88rem;margin:.35rem 0;overflow-wrap:anywhere;border-left:3px solid var(--accent);background:var(--accent-soft)}
+    .msg.warn{background:var(--warn-soft);border-left-color:var(--warn)} .msg.ok{background:var(--ok-soft);border-left-color:var(--ok)}
+    .kicker{font-size:.66rem;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-weight:800}
+    .hook{border-left:3px solid var(--accent);padding:.4rem .9rem;margin:.2rem 0 .8rem}
+    .hook .big{font-size:1.3rem;font-weight:700;margin:.1rem 0}
+    svg{max-width:100%;height:auto} svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+    .fr{cursor:pointer} .fr:hover rect.hit{fill:var(--accent-soft)} .fr.off text,.fr.off .ci{opacity:.45} .fr.off .ci{stroke:var(--off)!important}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:1rem}
+    table{border-collapse:collapse;font-size:.84rem;width:100%} th,td{padding:.25rem .5rem;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} th:first-child,td:first-child{text-align:left}
+    .tablewrap{overflow-x:auto} td.flip{color:var(--warn);font-weight:700}
+    .article{max-width:46rem;margin:.5rem auto 2rem;font-family:Georgia,"Times New Roman",serif}
+    .article .headline{font-size:clamp(1.9rem,4.4vw,2.8rem);line-height:1.12;font-weight:700;margin:1.2rem 0 .6rem;letter-spacing:-.01em}
+    .article .deck{font-size:1.2rem;color:var(--muted);margin:0 0 1.2rem;line-height:1.45}
+    .article .byline{font:600 .7rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);border-top:3px solid var(--ink);padding-top:.5rem}
+    .article section{margin:3.2rem 0;opacity:1;transition:opacity .6s,transform .6s}
+    .article.fx section.pre{opacity:0;transform:translateY(14px)}
+    .article h2{font-size:1.55rem;line-height:1.2;margin:.2rem 0 .6rem}
+    .article .k{font:800 .68rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--accent)}
+    .article p{font-size:1.14rem;line-height:1.6;margin:.5rem 0}
+    .article figure{margin:1rem 0 0;padding:0}
+    .article figcaption{font:.78rem/1.4 system-ui,sans-serif;color:var(--muted);margin-top:.3rem}
+    .article .num{font-weight:700;border-bottom:2px solid var(--accent)}
+    .article .note{font:.86rem/1.5 system-ui,sans-serif;color:var(--muted);border-top:1px solid var(--border);padding-top:.6rem;margin-top:3rem}
+    .article .cta{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.2rem}
+    #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:9}
+    .tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+    @media (prefers-color-scheme:dark){.tabs button[aria-selected="true"]{color:#0d1520}}
+    #forest,#specbox,.article figure{overflow-x:auto} #forest svg,#specbox svg,.article figure svg{min-width:42rem}
+    body.report .layout{grid-template-columns:1fr} body.report .layout>div:first-child>section:first-child{display:none} body.report #shareblock{display:none} body.report header p{display:none}
+    @media print{.tabs,#settings,#progress{display:none!important} #explore{display:block!important} #article{display:none} .panel{break-inside:avoid}}
+    [hidden]{display:none!important}
+  </style>
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/egger.js"></script>
+  <script src="../shared/trimfill.js"></script>
+  <script src="../shared/analyse-my-data.js"></script>
+  <script src="../shared/review-dashboard-core.js"></script>
+  <script src="../shared/data-checks.js"></script>
+  <script src="story.js"></script>
+  <script src="../shared/review-dashboard-text.js"></script>
+  <script src="../analyse-my-data/examples.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:relative;display:inline-block;margin:10px 0 0 12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
+<div id="progress" aria-hidden="true"></div>
+<header>
+  <h1>Review dashboard</h1>
+  <p>Forest plot, funnel plot, cumulative story and summary on one screen, all updating together. Click a study to leave it out, change the method, and read in plain words whether the conclusion moves. Your data stay in this browser.</p>
+</header>
+<main class="layout">
+  <div>
+    <section class="panel"><h2>1 Your data</h2>
+      <label for="data" class="hint">Paste a table (any layout Analyse my data reads: events and totals, means, effect and SE, effect and limits). Optional columns: <b>year</b> (orders the story), <b>outcome</b> (one block per outcome), <b>domain</b> (benefit or harm) and <b>rob</b> (low, some, high).</label>
+      <textarea id="data" spellcheck="false" aria-label="Study data"></textarea>
+      <div class="row"><button class="primary" id="go" type="button">Show dashboard</button><button id="planfirst" type="button">Plan first, results hidden</button><button id="ex" type="button">Example: one outcome</button><button id="ex2" type="button">Example: whole review (artificial)</button></div>
+      <div id="load-msg" role="status"></div>
+    </section>
+    <section class="panel" id="settings" hidden><h2>2 Method</h2>
+      <div class="row"><label for="method">Between-study variance</label><select id="method"><option>REML</option><option>DL</option><option>PM</option><option>ML</option><option value="FE">Fixed effect</option></select></div>
+      <div class="row"><label><input type="checkbox" id="knha" checked> Hartung-Knapp interval</label></div>
+      <div class="row"><button id="reset" type="button">Put all studies back</button></div>
+      <div id="shareblock">
+      <h2>3 Share</h2>
+      <div class="row"><button id="share" type="button">Copy a link to this view</button></div>
+      <p class="hint">The link carries the data and the settings in its address after the #, so it opens the same view for a co-author. Anyone with the link can read the data in it.</p>
+      <div id="share-msg" role="status" class="hint"></div>
+      <h2>4 Report</h2>
+      <div class="row"><button id="report" type="button">Save as one HTML report</button></div>
+      <p class="hint">One file with the data, the checks, every interactive chart and an R script. It opens offline in any browser, so you can send it to co-authors or attach it as a supplement.</p>
+      <div id="report-msg" role="status"></div>
+      </div>
+    </section>
+  </div>
+  <div id="out" hidden>
+    <div class="row tabs" role="tablist"><button type="button" role="tab" id="tab-story" aria-selected="true" class="primary">Read it as a story</button><button type="button" role="tab" id="tab-explore" aria-selected="false">Explore it yourself</button><button type="button" role="tab" id="tab-plan" aria-selected="false">Plan the analyses</button><button type="button" role="tab" id="tab-write" aria-selected="false">Write it up</button></div>
+    <article id="article" class="article" aria-label="The result as a story"></article>
+    <div id="plan" hidden></div>
+    <div id="write" hidden></div>
+    <div id="explore" hidden>
+    <section class="panel" id="story"></section>
+    <section class="panel"><h2>Forest plot <span class="hint">(click or press Enter on a row to leave that study out)</span></h2><div id="forest"></div></section>
+    <div class="grid2">
+      <section class="panel"><h2>Funnel plot <span class="hint">(click a point)</span></h2><div id="funnel"></div></section>
+      <section class="panel"><h2>Cumulative: how the answer built up</h2><div id="cum"></div></section>
+    </div>
+    <section class="panel" id="reviewpanel" hidden><h2>The whole review <span class="hint">(click an outcome to open it)</span></h2><div id="reviewbox"></div></section>
+    <section class="panel"><h2>Every reasonable analysis at once <span class="hint">(hover; click to adopt)</span></h2><div id="specbox"></div></section>
+    <section class="panel"><h2>Does the method matter?</h2><div class="tablewrap" id="sweep"></div></section>
+    </div>
+    <div id="reportx" hidden></div>
+    <p class="hint">Pooling is the same code the other pages use (shared/ma-core.js, checked against R metafor). This page reports sensitivity; it does not judge study quality or decide what the result means for care.</p>
+  </div>
+</main>
+<script src="../hub/shared/chart-export-auto.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

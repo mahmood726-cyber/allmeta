@@ -2,7 +2,7 @@
 // versions of a published method. They used to carry the published method's
 // name (RoBMA, MR-PRESSO, NMA ranking distance, Reitsma with fewer than 4
 // studies). The numbers are unchanged; the labels say what is computed and point
-// to the dedicated allmeta page where the published method is implemented.
+// to the dedicated Ahmadmeta page where the published method is implemented.
 // Four entries have left the list because the page now runs the published method
 // itself, checked against R: Copas and Andrews-Kasy (shared/copas-core.js and
 // shared/andrews-kasy.js; hta-copas-r-validation.test.mjs and
@@ -191,7 +191,7 @@ test('render() writes the note and link as text, and clears it for an ordinary m
     assert.equal(el.children.find(c => c.tagName === 'A').href, '../copas/index.html');
 
     assert.equal(labels.render(el, 'mr:mr-presso'), true);
-    assert.equal(el.text, labels.get('mr:mr-presso').note, 'no link where allmeta has no dedicated page');
+    assert.equal(el.text, labels.get('mr:mr-presso').note, 'no link where Ahmadmeta has no dedicated page');
 
     assert.equal(labels.render(el, 'mr:ivw'), false);
     assert.equal(el.hidden, true);

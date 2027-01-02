@@ -29,7 +29,7 @@
   var _SAME = [
     ['se', 'sei', 'sete', 'stderr', 'standarderror'],
     ['v', 'vi', 'var', 'variance'],
-    ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
+    ['y', 'yi', 'te', 'es', 'est', 'estimate', 'effect', 'd', 'g', 'smd', 'md'],   // "es" = effect size; d, g, smd, md = named effect measures
     ['n', 'ni', 'size', 'samplesize'],
     ['sd', 'sdi'],
     ['p', 'pval', 'pvalue'],
@@ -60,6 +60,15 @@
     if (!a || !b) return false;
     if (a === b) return true;
     return (a.length >= 3 && a + 's' === b) || (b.length >= 3 && b + 's' === a);
+  }
+  // "yr" abbreviates "year" and "tot" "total": two or more characters, the same first one, all of
+  // them in the longer name in the same order.
+  function _abbreviates(h, target) {
+    h = _norm(h); target = _norm(target);
+    if (h.length < 2 || h.length >= target.length || h[0] !== target[0]) return false;
+    var j = 0;
+    for (var i = 0; i < target.length && j < h.length; i++) if (target[i] === h[j]) j++;
+    return j === h.length;
   }
   // The quantities a page analyses as effects, their SEs or variances, and the headers that are
   // plausibly offered in their place. Only these are refused as a near miss: a variance or SE
@@ -95,7 +104,7 @@
   // doubled-quote escapes). Returns array of arrays of strings.
   function _splitCSV(text) {
     var rows = [];
-    var row = [], field = '', inQuotes = false;
+    var row = [], field = '', inQuotes = false, quoteOpenAt = -1;
     for (var i = 0; i < text.length; i++) {
       var c = text[i];
       if (inQuotes) {
@@ -103,13 +112,15 @@
         else if (c === '"') { inQuotes = false; }
         else { field += c; }
       } else {
-        if (c === '"' && field === '') { inQuotes = true; }
+        if (c === '"' && field === '') { inQuotes = true; quoteOpenAt = i; }
         else if (c === ',') { row.push(field); field = ''; }
         else if (c === '\r') { /* swallow CR in CRLF */ }
         else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
         else { field += c; }
       }
     }
+    // A quote still open at the end of the text swallowed every row after it into one cell: say where it opened.
+    if (inQuotes) rows.unterminatedLine = text.slice(0, quoteOpenAt).split('\n').length;
     // Flush final field/row (no trailing newline).
     if (field.length || row.length) { row.push(field); rows.push(row); }
     // Drop trailing empty row that some editors append.
@@ -119,6 +130,19 @@
       rows.pop();
     }
     return rows;
+  }
+
+  // bytes -> { text, note }. A BOM decides UTF-16/UTF-8; otherwise strict UTF-8, then Windows-1252 with a note.
+  function _decode(buf) {
+    var b = new Uint8Array(buf);
+    if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(b.subarray(2)), note: null };
+    if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(b.subarray(2)), note: null };
+    try {
+      var t = new TextDecoder('utf-8', { fatal: true }).decode(b);
+      return { text: t.charCodeAt(0) === 0xFEFF ? t.slice(1) : t, note: null };
+    } catch (e) {
+      return { text: new TextDecoder('windows-1252').decode(b), note: 'This file is not UTF-8, so it was read as Windows-1252 (the encoding Excel uses for "CSV" files). Check that accented names look right; save as "CSV UTF-8" to be sure.' };
+    }
   }
 
   function _coerce(value, type) {
@@ -146,7 +170,9 @@
   }
 
   /**
-   * parse(text, columns) -> { headers, rows, warnings }
+   * parse(text, columns, { requireHeaders }) -> { headers, rows, warnings }
+   * requireHeaders (opt-in): a required float/int column that no header names refuses the file (no rows). Off by default because several pages
+   * give their own, more specific reason from the rows (semicolon, tab, metafor names) and keep the page's input when rows are absent.
    *
    * text    — raw CSV string (RFC-4180)
    * columns — array of { name: string, type?: 'int'|'float'|'string' }
@@ -154,14 +180,32 @@
    * Fuzzy header matching: any header within Levenshtein <= 2 of a declared
    * column name is silently remapped (with a warning in the warnings array).
    */
-  function parse(text, columns) {
+  function parse(text, columns, options) {
     columns = columns || [];
     var warnings = [];
     var matrix = _splitCSV(text);
     if (matrix.length === 0) {
       return { headers: [], rows: [], warnings: ['empty CSV'] };
     }
+    if (matrix.unterminatedLine) {
+      warnings.push('CSV rejected: the quoted cell that opens on line ' + matrix.unterminatedLine + ' is never closed, so every row after it would be read as part of that one cell. ' +
+        'Close the quote (or remove it) and load the file again. Nothing was loaded.');
+      return { headers: [], rows: [], warnings: warnings };
+    }
+    // A file that is not text at all (an image or a zip renamed .csv) decodes to control characters. Without this the
+    // pages reported a header problem and the Windows-1252 note, and never said the file is not a CSV.
+    if (/[\u0000-\u0008\u000E-\u001F]/.test(text.slice(0, 2000))) {
+      warnings.push('CSV rejected: this file is not a text CSV (it contains binary data; an image, zip or Excel workbook renamed .csv?). Save the data as "CSV (comma delimited)" and load that file. Nothing was loaded.');
+      return { headers: [], rows: [], warnings: warnings };
+    }
     var rawHeaders = matrix[0].map(function (h) { return h.trim(); });
+    // A header row that is ONE cell holding semicolons or tabs is a semicolon- or tab-separated file (Excel in many locales,
+    // or a .tsv). It was reported as an unknown header on some pages and not at all on others.
+    if (rawHeaders.length === 1 && /[;\t]/.test(rawHeaders[0])) {
+      warnings.push('CSV rejected: the header row is separated by ' + (rawHeaders[0].indexOf(';') >= 0 ? 'semicolons' : 'tabs') +
+        ', not commas. Save the data as "CSV (comma delimited)" (commas between fields, "." as the decimal point) and load it again. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
 
     // Build headerMap: raw header string -> column descriptor (possibly fuzzy).
     // Two passes so a fuzzy near-match can NEVER hijack a column that another
@@ -248,6 +292,21 @@
           warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": it names a different quantity; kept as an extra column');
           continue;
         }
+        // A near miss must leave most of the name intact. "SE" and "yi" have two letters, so
+        // every one- or two-letter header ("a", "id") and many short words ("age", "dose") are
+        // within two edits of them; mapping those analysed an unrelated column as the standard
+        // error behind a one-line warning. A number column is fuzzy-matched only when fewer than
+        // half the characters of the shorter name differ ("efect" for "effect", "yeer" for
+        // "year"), or when the header is an abbreviation of the column name ("yr" for "year",
+        // "tot" for "total"); otherwise the header stays an extra column and the page reports
+        // the required column as missing.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name) && !_sameName(h, bestCol.name) &&
+            !_abbreviates(h, bestCol.name) &&
+            2 * bestDist >= Math.min(_norm(h).length, _norm(bestCol.name).length)) {
+          headerMap[h] = { name: h };
+          warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": the names are too different to be sure; kept as an extra column. Rename the header to "' + bestCol.name + '" if that column holds ' + bestCol.name + '.');
+          continue;
+        }
         headerMap[h] = bestCol; claimed[bestCol.name] = true;
         warnings.push('Header "' + h + '" mapped to "' + bestCol.name + '" (Levenshtein ' + bestDist + ')');
       } else {
@@ -257,8 +316,19 @@
 
     // Repeated raw headers reuse a descriptor; reject any repeated destination
     // before row assignment can silently overwrite an earlier cell.
-    var destinations = new Set();
+    var destinations = new Set(), seenNorm = Object.create(null);
     for (hi = 0; hi < rawHeaders.length; hi++) {
+      // "Std err" and " STD  ERR " are the same heading spelt twice: only the first is read and the second was dropped with no word. Said, not refused: the
+      // pages that own their duplicate-column message (mh-peto) refuse it themselves.
+      // "n" and "n (%)", "D+" and "D-" are different headings. The one named as unread is the one that fills no column of the page (an exact name wins over an
+      // earlier variant of it, so it is not always the second).
+      var nh = String(rawHeaders[hi]).toLowerCase().replace(/%/g, 'pct').replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+      var prior = nh ? seenNorm[nh] : undefined;
+      if (prior !== undefined && prior !== rawHeaders[hi]) {
+        var priorRead = columns.indexOf(headerMap[prior]) >= 0, thisRead = columns.indexOf(headerMap[rawHeaders[hi]]) >= 0;
+        if (priorRead !== thisRead) warnings.push('Headings "' + prior + '" and "' + rawHeaders[hi] + '" are the same heading spelt differently. "' + (thisRead ? prior : rawHeaders[hi]) + '" is NOT read; check which one holds the numbers you mean.');
+        if (thisRead) seenNorm[nh] = rawHeaders[hi];
+      } else if (nh) seenNorm[nh] = rawHeaders[hi];
       var destination = headerMap[rawHeaders[hi]].name;
       if (destinations.has(destination)) {
         warnings.push('CSV rejected: duplicate or ambiguous header "' + rawHeaders[hi] +
@@ -302,6 +372,15 @@
       if (anyEmptyTail || numericTail) return _refuseRow(tailFilled[tf]);
     }
 
+    // A numeric column declared required must be named in the header (a missing label column is left to the page). Without this a file with no SE column
+    // (only lower and upper limits, say) loaded as rows with the SE missing, with no message at all. Checked after the row-shape refusals above so
+    // their more specific reasons (decimal comma, unquoted comma, extra cells) are given first.
+    var missingReq = !(options && options.requireHeaders) ? [] : columns.filter(function (c) { return c.required && (c.type === 'float' || c.type === 'int') && !destinations.has(c.name); }).map(function (c) { return c.name; });
+    if (missingReq.length) {
+      warnings.push('CSV rejected: no column is headed ' + missingReq.join(', ') + ' (required). Found: ' + rawHeaders.map(function (h) { return '"' + h + '"'; }).join(', ') + '. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
+
     var rows = [];
     for (var r = 1; r < matrix.length; r++) {
       var rowArr = matrix[r];
@@ -321,7 +400,7 @@
     return { headers: rawHeaders, rows: rows, warnings: warnings };
   }
 
-  const _STYLE = `.alm-csv{display:grid;gap:.6rem;font:13px/1.4 system-ui,sans-serif}.alm-csv-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.alm-csv input[type=file]{font:inherit}.alm-csv textarea{min-height:6rem;width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;padding:.4rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-csv button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;font:inherit}.alm-csv details summary{cursor:pointer;font-weight:600}.alm-csv [data-section=warnings]{color:#b45309;font-size:12px}.alm-csv [data-section=warnings]:empty{display:none}.alm-csv table{border-collapse:collapse;font-size:12px;margin-top:.4rem}.alm-csv th,.alm-csv td{padding:.2rem .4rem;border:1px solid var(--border,#e2e8f0);text-align:left}@media (prefers-color-scheme:dark){.alm-csv textarea{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv [data-section=warnings]{color:#e0a85e}.alm-csv th,.alm-csv td{border-color:var(--border,#3a4048)}}`;
+  const _STYLE = `.alm-csv{display:grid;gap:.6rem;font:13px/1.4 system-ui,sans-serif}.alm-csv-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.alm-csv input[type=file]{font:inherit;min-height:24px}.alm-csv textarea{min-height:6rem;width:100%;font:12px/1.35 ui-monospace,Consolas,monospace;padding:.4rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-csv button{min-height:24px;padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer;font:inherit}.alm-csv details summary{cursor:pointer;font-weight:600}.alm-csv [data-section=warnings]{color:#b45309;font-size:12px}.alm-csv [data-section=warnings]:empty{display:none}.alm-csv table{border-collapse:collapse;font-size:12px;margin-top:.4rem}.alm-csv th,.alm-csv td{padding:.2rem .4rem;border:1px solid var(--border,#e2e8f0);text-align:left}@media (prefers-color-scheme:dark){.alm-csv textarea{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-csv [data-section=warnings]{color:#e0a85e}.alm-csv th,.alm-csv td{border-color:var(--border,#3a4048)}}`;
   let _stylesInjected = false;
   function _ensureStyle() {
     if (_stylesInjected) return;
@@ -355,6 +434,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  let _count = 0;
   function init(opts) {
     opts = opts || {};
     const target = typeof opts.target === 'string' ? document.querySelector(opts.target) : opts.target;
@@ -362,13 +442,15 @@
     const columns = opts.columns || [];
     const onParse = typeof opts.onParse === 'function' ? opts.onParse : () => {};
     _ensureStyle();
+    // Named by its visible words, not by an aria-label: the pages' stored comparisons cover every aria-label on the page.
+    const n = _count = _count + 1;
     target.innerHTML = `
       <div class="alm-csv">
         <div class="alm-csv-row">
-          <label>Upload CSV: <input type="file" accept=".csv,text/csv"></label>
-          <span>or paste below:</span>
+          <label id="alm-csv-l${n}">Upload CSV: <input type="file" accept=".csv,text/csv"></label>
+          <span id="alm-csv-s${n}">or paste below:</span>
         </div>
-        <textarea placeholder="Paste CSV here (with header row)"></textarea>
+        <textarea aria-labelledby="alm-csv-l${n} alm-csv-s${n}" placeholder="Paste CSV here (with header row)"></textarea>
         <div class="alm-csv-row">
           <button type="button" data-action="parse-paste">Parse pasted text</button>
         </div>
@@ -378,9 +460,10 @@
     const fileInput = target.querySelector('input[type="file"]');
     const ta = target.querySelector('textarea');
     const warnEl = target.querySelector('[data-section="warnings"]');
-    function _emit(text) {
+    function _emit(text, note) {
       // Apps needing stricter schemas may supply their own parser; default unchanged.
-      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns);
+      const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns, { requireHeaders: opts.requireHeaders === true });
+      if (note && result && Array.isArray(result.warnings)) result.warnings.push(note);
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
       onParse(result);
@@ -388,8 +471,15 @@
     fileInput.addEventListener('change', () => {
       const f = fileInput.files[0]; if (!f) return;
       const reader = new FileReader();
-      reader.onload = () => _emit(String(reader.result));
-      reader.readAsText(f);
+      // Read the bytes and decide the encoding here: readAsText assumes UTF-8, so a file saved by Excel as ANSI (Windows-1252) turned every
+      // accented study name into U+FFFD with no message. UTF-8 is tried first (strictly); failing that the file is read as Windows-1252, and says so.
+      if (typeof reader.readAsArrayBuffer === 'function' && typeof TextDecoder === 'function') {
+        reader.onload = () => { const d = _decode(reader.result); _emit(d.text, d.note); };
+        reader.readAsArrayBuffer(f);
+      } else {
+        reader.onload = () => _emit(String(reader.result));
+        reader.readAsText(f);
+      }
     });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
       _emit(ta.value);
@@ -402,6 +492,7 @@
   // Attach parse directly onto init so callers can use
   // window.alm.csvUpload.parse(text, columns).
   init.parse = parse;
+  init.decode = _decode;
 
   window.alm = window.alm || {};
   window.alm.csvUpload = init;

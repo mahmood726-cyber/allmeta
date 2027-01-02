@@ -213,6 +213,9 @@
     .column[data-status="doing"] { background: var(--column-doing); }
     .column[data-status="review"] { background: var(--column-review); }
     .column[data-status="done"] { background: var(--column-done); }
+    /* The column and card fills are light pastels in both colour schemes; keep their text dark (the shared dark theme sets --ink/--muted to light values). */
+    @media (prefers-color-scheme: dark) { input[type="search"], .button:not(.primary) { background: var(--input-bg); color: var(--ink); } }
+    .column, .card { --ink: #1c241f; --muted: #4a544f; --ed-ink: #1c241f; color: #1c241f; }
 
     .column-head {
       display: flex;
@@ -322,9 +325,10 @@
     }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
   <main id="main" class="shell">
     <header class="hero">
@@ -392,6 +396,7 @@
     </section>
   </main>
 
+  <script src="../shared/save-notice.js"></script>
   <script>
     (function () {
       const STORAGE_KEY = "kanban-lab-state-v1";
@@ -431,14 +436,14 @@
             return { cards: freshSeed() };
           }
           const parsed = JSON.parse(raw);
-          return { cards: Array.isArray(parsed.cards) ? parsed.cards : freshSeed() };
+          return { cards: Array.isArray(parsed.cards) ? parsed.cards.filter((card) => card && typeof card === "object") : freshSeed() };
         } catch (error) {
           return { cards: freshSeed() };
         }
       }
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        AlmSaveNotice.save(STORAGE_KEY, JSON.stringify(state));
       }
 
       function filteredCards(status) {
@@ -594,13 +599,23 @@
       searchInput.addEventListener("input", render);
 
       document.getElementById("seedBoard").addEventListener("click", function () {
+        const before = state.cards;
         state.cards = freshSeed();
         persistAndRender();
+        AlmUndo.offer("Board reset to the seed cards.", () => JSON.stringify(state.cards.map(c => ({ ...c, id: 0 }))), () => { state.cards = before; persistAndRender(); });
+      });
+
+      // Another tab saved: take its version, so the next save here does not undo its work.
+      window.addEventListener("storage", function (event) {
+        if (event.key !== STORAGE_KEY) return;
+        state = loadState();
+        render();
       });
 
       render();
     })();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

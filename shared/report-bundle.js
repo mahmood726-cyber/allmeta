@@ -140,7 +140,7 @@ section { margin: 22px 0; }
 
   function buildHtml(opts) {
     opts = opts || {};
-    const title = _esc(opts.title || 'allmeta analysis report');
+    const title = _esc(opts.title || 'Ahmadmeta analysis report');
     const subtitle = _esc(opts.subtitle || '');
     const inputsHtml = opts.inputs ?
       ('<section><h2>Inputs</h2>' +
@@ -173,10 +173,10 @@ section { margin: 22px 0; }
     return [
       '<!DOCTYPE html>',
       '<html lang="en"><head><meta charset="UTF-8">',
-      `<title>${title} — allmeta report</title>`,
+      `<title>${title} — Ahmadmeta report</title>`,
       _stylesBlock(),
       '</head><body>',
-      `<header class="hdr"><div><h1>${title}</h1>${subtitle ? `<p class="sub">${subtitle}</p>` : ''}</div><div class="alm-mark">allmeta</div></header>`,
+      `<header class="hdr"><div><h1>${title}</h1>${subtitle ? `<p class="sub">${subtitle}</p>` : ''}</div><div class="alm-mark">Ahmadmeta</div></header>`,
       inputsHtml,
       resultsHtml,
       plotsHtml,

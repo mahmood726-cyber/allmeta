@@ -31,9 +31,10 @@
     header { padding:2rem clamp(1rem,3vw,3rem) 1rem; border-bottom:1px solid var(--border); background:var(--panel); }
     header h1 { margin:0 0 0.25rem; font-size:1.5rem; letter-spacing:-0.01em; }
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
-    .layout { display:grid; grid-template-columns:minmax(340px,28rem) 1fr;
+    .layout { display:grid; grid-template-columns:minmax(340px,28rem) minmax(0,1fr);
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:1100px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:1100px) { .layout { grid-template-columns:minmax(0,1fr); } }
+    .layout > * { min-width:0; }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -116,6 +117,10 @@
       header, .panel[aria-label="Input form"], .footer-note { display:none; }
       .layout { display:block; padding:0; }
       .panel.preview-wrap { position:static; border:none; padding:0; }
+      /* The table scrolls sideways on screen; on paper that clipped the certainty column. Let it wrap to the page width. */
+      .sof-wrap { overflow:visible; padding:0.4rem; }
+      table.sof { font-size:0.72rem; }
+      table.sof td.num, table.sof td.cert { white-space:normal; }
     }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
@@ -126,12 +131,14 @@
   <script src="../shared/trimfill.js"></script>
   <script src="../shared/spec-collapse.js"></script>
   <script src="../shared/egger.js"></script>
+  <script src="../shared/grade-rules.js"></script>
   <script src="../shared/evalue.js"></script>
   <script src="../shared/integrity-panel-v1.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>GRADE Summary of Findings Builder</h1>
     <p>Assemble a Cochrane-style SoF table: outcomes, assumed and corresponding risk, relative effect, participants, certainty of evidence, comments. Print-ready HTML; state saved locally.</p>
@@ -173,13 +180,14 @@
 
       <div class="actions">
         <button type="button" id="btn-add" class="primary">+ Add outcome</button>
-        <button type="button" id="btn-load-pooled" title="Load a pooled effect (point estimate + 95% CI, exactly as computed) from another allmeta tool via the ma-pooled-v1 bus — e.g. Forest Plot’s “→ GRADE” button — as a new outcome row.">↓ Load pooled</button>
-        <button type="button" id="btn-integrity" title="Auto-run allmeta's integrity methods (multiverse robustness, small-study/Egger, E-value) on the study-level effects and pooled result currently on the bus.">🔬 Check integrity</button>
+        <button type="button" id="btn-load-pooled" title="Load a pooled effect (point estimate + 95% CI, exactly as computed) from another Ahmadmeta tool via the ma-pooled-v1 bus — e.g. Forest Plot’s “→ GRADE” button — as a new outcome row.">↓ Load pooled</button>
+        <button type="button" id="btn-integrity" title="Auto-run Ahmadmeta's integrity methods (multiverse robustness, small-study/Egger, E-value) on the study-level effects and pooled result currently on the bus.">🔬 Check integrity</button>
         <button type="button" id="btn-html">Download HTML</button>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-reset">Reset</button>
+        <p class="hint" id="example-note" hidden style="color:var(--warn);flex-basis:100%;margin:.4rem 0 0">Illustrative numbers for trying the page. They are not taken from a published review. Do not cite them.</p>
         <input type="file" id="file-import" class="file-input-hidden" accept="application/json,.json" aria-label="File import">
       </div>
     </section>
@@ -191,7 +199,7 @@
 
     <section class="panel" aria-label="Integrity">
       <h2>Trustworthiness (integrity-by-default)</h2>
-      <p class="hint" style="margin-top:0">Auto-runs allmeta's frontier integrity methods on the study-level effects (<code>ma-studies-v1</code>) and pooled result (<code>ma-pooled-v1</code>) already on the bus — so the certainty step ships with a one-click trustworthiness read. Reuses the audited engines; nothing is recomputed here.</p>
+      <p class="hint" style="margin-top:0">Auto-runs Ahmadmeta's frontier integrity methods on the study-level effects (<code>ma-studies-v1</code>) and pooled result (<code>ma-pooled-v1</code>) already on the bus — so the certainty step ships with a one-click trustworthiness read. Reuses the audited engines; nothing is recomputed here.</p>
       <div id="integrity-host" role="status" aria-live="polite"></div>
     </section>
   </main>
@@ -212,9 +220,11 @@
       "verylow": "⊕○○○ Very low",
       // GRADE certainty is a reviewer judgement, never a default: a row nobody has rated
       // (a loaded pooled result, a new outcome) is "Not assessed" until a level is chosen.
+      "rerate": "Re-rate certainty",
       "notassessed": "Not assessed"
     };
     const CERT_CLASS = {
+      "rerate": "grade-moderate",
       "high": "grade-high", "moderate": "grade-moderate",
       "low": "grade-low", "verylow": "grade-verylow", "notassessed": "grade-notassessed"
     };
@@ -278,24 +288,67 @@
 
     function emptyOutcome() {
       return { outcome:"", followup:"", assumed:"", corresponding:"", effectType:"RR", effect:"", ciLo:"", ciHi:"", participants:"", studies:"", certainty:"notassessed", comments:"",
-        grade: { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false } };
+        grade: { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false } };
+    }
+    // A saved or imported file may hold null, a number or a string where an outcome
+    // belongs, or an outcome with no "grade" object. Keep only plain objects and fill
+    // the missing fields from an empty outcome, so every row has its inputs.
+    function cleanOutcomes(list) {
+      const out = [];
+      for (const o of list) {
+        if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+        const e = emptyOutcome(), g = e.grade;
+        const r = Object.assign(e, o);
+        r.grade = Object.assign(g, (o.grade && typeof o.grade === "object") ? o.grade : {});
+        out.push(r);
+      }
+      return out.length ? out : [emptyOutcome()];
     }
     // Absolute effects (Cochrane Handbook 15.4.4): corresponding risk from an assumed
     // control risk and a relative effect. RR: p*RR; OR: OR*p/(1-p+OR*p); HR: 1-(1-p)^HR;
     // RD (per 1,000 if |x|>1... RD is taken as a proportion difference). Returns null when
     // the inputs cannot give a risk.
-    function parseAssumedRisk(text) {
-      const t = String(text == null ? "" : text).replace(/,/g, "");
-      const m = t.match(/(\d+(?:\.\d+)?)/);
+    // A comma between digits is a thousands separator ("1,000 per 10,000": one to three digits, then groups of exactly
+    // three) or a decimal comma ("4,5%", "1,5 per 1000", "0,045": 1-2 digits after it, or any number after a leading 0).
+    // Stripping every comma read "4,5%" as 45%, a ten-fold error in the SoF table. Any other shape ("1,234,5") cannot be
+    // told apart, so it gives null (no corresponding risk) rather than a guess.
+    // Someone who types a decimal comma groups thousands with a dot or a space: in "0,5 per 1.000" and "0,8 per 1 000" the
+    // denominator is 1,000, not 1. (A dot group before a decimal comma, "1.234,5", gives null like the other mixed shapes.)
+    function normaliseRiskCommas(text) {
+      let ambiguous = false;
+      const t = text.replace(/(per\s*)(\d{1,3}(?:[. \u00a0\u2009\u202f]\d{3})+)(?![.,]?\d)/i, function (all, per, n) { return per + n.replace(/\D/g, ""); });
+      const out = t.replace(/\d+(?:,\d+)+(?:\.\d+)?/g, function (g, at) {
+        if (t.charAt(at - 1) === ".") { ambiguous = true; return g; }
+        const dot = g.indexOf(".");
+        const parts = (dot < 0 ? g : g.slice(0, dot)).split(",");
+        const frac = dot < 0 ? "" : g.slice(dot);
+        if (/^[1-9]\d{0,2}$/.test(parts[0]) && parts.slice(1).every(function (p) { return /^\d{3}$/.test(p); })) return parts.join("") + frac;
+        if (parts.length === 2 && !frac && (/^0/.test(parts[0]) || parts[1].length <= 2)) return parts[0] + "." + parts[1];
+        ambiguous = true;
+        return g;
+      });
+      return ambiguous ? null : out;
+    }
+    // The number that is the risk is the one written before "per 1,000" or "%", not the first digits in the field:
+    // "COVID-19: 100 per 1,000" is 100 (not 19), "72 per 1,000 (7.2%)" is 72 per 1,000 and "12-month risk 7.2%" is 7.2%.
+    // sign: "neg" for a minus sign. A hyphen inside a word, or a dash between a label and the number, is not one.
+    function readAssumedRisk(text) {
+      const norm = normaliseRiskCommas(String(text == null ? "" : text));
+      if (norm == null) return null;
+      const t = norm.replace(/,/g, ""), num = "((?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[-+]?\\d+)?)";
+      const per = t.match(new RegExp(num + "\\s*(?:[a-z]+\\s+){0,3}per\\s*(\\d+)", "i"));
+      const pct = per ? null : t.match(new RegExp(num + "\\s*%(?!\\s*(?:CI|CrI|confidence|credible))", "i"));
+      const m = per || pct || t.match(new RegExp(num, "i"));
       if (!m) return null;
-      const v = parseFloat(m[1]);
-      let p;
-      const per = t.match(/per\s*(\d+)/i);
-      if (/%/.test(t)) p = v / 100;
-      else if (per) p = v / parseFloat(per[1]);
-      else if (v <= 1) p = v;
-      else return null;
-      return (p > 0 && p < 1) ? p : null;
+      const before = t.slice(0, m.index), v = Number(m[1]);
+      const neg = /(?:^|[=(:<>])\s*[-\u2212\u2013\u2011]\s*$|\s[-\u2212\u2013\u2011]$|\u2212\s*$/.test(before);
+      const range = !neg && /\d\s*(?:[-\u2013\u2011]|to)\s*$/i.test(before);
+      const p = per ? v / parseFloat(per[2]) : pct ? v / 100 : v;
+      return { p: p, neg: neg, range: range };
+    }
+    function parseAssumedRisk(text) {
+      const r = readAssumedRisk(text);
+      return r && !r.neg && !r.range && r.p > 0 && r.p < 1 ? r.p : null;
     }
     function absoluteEffect(type, est, p) {
       if (!(p > 0 && p < 1) || !isFinite(est)) return NaN;
@@ -305,20 +358,66 @@
       if (type === "RD") return p + est;
       return NaN;
     }
-    function correspondingRisk(o) {
-      const p = parseAssumedRisk(o.assumed);
-      const est = parseFloat(o.effect), lo = parseFloat(o.ciLo), hi = parseFloat(o.ciHi);
-      if (p == null || !(est > 0 || o.effectType === "RD")) return null;
-      const f = (x) => absoluteEffect(o.effectType, x, p);
-      const pts = [f(est), f(lo), f(hi)];
-      if (pts.some((x) => !isFinite(x) || x < 0 || x > 1)) return null;
-      const r = (x) => Math.round(x * 1000);
-      const a = Math.min(pts[1], pts[2]), b = Math.max(pts[1], pts[2]);
-      return r(pts[0]) + " per 1,000 (" + r(a) + " to " + r(b) + ")";
+    // A typed estimate or limit is a number only if the whole field is one; parseFloat would read "1,5" as 1,
+    // "0,3" as 0 and "0.3x" as 0.3 and fill the table from those.
+    function strictNumber(text) {
+      const t = String(text == null ? "" : text).trim();
+      return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
     }
+    // "5 per 100 000" (space, no-break or thin space as the thousands separator) is per 100,000, not per 100.
+    function joinSpacedThousands(text) {
+      return String(text == null ? "" : text).replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "$1")
+        // "1.000 per 10.000": where the denominator groups with a dot, so does the count
+        .replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?=\s*per\s*\d{1,3}(?:\.\d{3})+(?!\.?\d))/i, (all, before, n) => before + n.replace(/\./g, ""))
+        .replace(/(per\s*)(\d{1,3}(?:\.\d{3})+)(?!\.?\d)/i, (all, per, n) => per + n.replace(/\./g, "")); // per 100.000
+    }
+    // Risks are given per 1,000. An assumed risk below 1 per 1,000 (8 per 10,000 x 0.8 is not "1 per 1,000"), or a
+    // corresponding risk that would round to "0 per 1,000", is given per the
+    // typed denominator when that is large enough ("5 per 100,000"), else per 10,000, 100,000 or 1,000,000.
+    function riskDenominator(typed, p, corr) {
+      const low = Math.min(p, corr > 0 ? corr : p), m = typed.replace(/,/g, "").match(/per\s*(\d+)/i);
+      const fits = (d) => low * d >= 1 - 1e-9;
+      if (p * 1000 >= 1 - 1e-9 && low * 1000 >= 0.5) return 1000;
+      return [m ? Number(m[1]) : 0, 10000, 100000, 1000000].find((d) => d > 1000 && fits(d)) || 1000000;
+    }
+    // { text, why }: the corresponding risk, or the reason none is given (shown to the user).
+    function correspondingRiskDetail(o) {
+      const no = (why) => ({ text: null, why: why });
+      const type = o.effectType, per = (x, d) => Math.round(x * (d || 1000)).toLocaleString("en-US") + " per " + (d || 1000).toLocaleString("en-US");
+      if (["RR", "OR", "HR", "RD"].indexOf(type) < 0) return no("Cannot compute: choose an effect type of RR, OR, HR or RD (a corresponding risk is not defined for " + (type || "an unspecified measure") + ").");
+      const typed = joinSpacedThousands(o.assumed), read = readAssumedRisk(typed), p = parseAssumedRisk(typed);
+      if (/\bper\s*[-\u2212]\s*\d/i.test(typed)) return no("Cannot compute: the assumed-risk denominator must be positive.");
+      if (read && read.neg) return no("Cannot compute: the assumed risk cannot be negative.");
+      if (read && read.range) return no("Cannot compute: the assumed risk is a range. Enter one risk, and give a second risk its own row.");
+      if (p == null) return no("Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%' (above 0 and below 100%).");
+      const fields = [["estimate", o.effect], ["lower confidence limit", o.ciLo], ["upper confidence limit", o.ciHi]];
+      const vals = [];
+      for (const f of fields) {
+        const raw = String(f[1] == null ? "" : f[1]).trim(), v = strictNumber(raw);
+        if (raw === "") return no("Cannot compute: enter the estimate and both confidence limits.");
+        if (!isFinite(v)) return no("Cannot compute: the " + f[0] + " '" + raw + "' is not a number. Use a decimal point and nothing else in the field (0.85, not 0,85).");
+        if (type !== "RD" && !(v > 0)) return no("Cannot compute: the " + f[0] + " of " + (type === "RR" ? "a risk ratio" : type === "OR" ? "an odds ratio" : "a hazard ratio") + " must be above 0 (found " + raw + ").");
+        vals.push(v);
+      }
+      // A confidence interval that does not contain its own estimate cannot be turned into a
+      // credible absolute interval (it would print "61 per 1,000 (76 to 86)").
+      const lim = Math.min(vals[1], vals[2]), up = Math.max(vals[1], vals[2]), tol = 1e-9 * Math.max(1, Math.abs(vals[0]));
+      if (vals[0] < lim - tol || vals[0] > up + tol) return no("Cannot compute: the estimate " + String(o.effect).trim() + " lies outside its confidence interval (" + String(o.ciLo).trim() + " to " + String(o.ciHi).trim() + "). Check that the estimate and both limits are for the same outcome and are in the right boxes.");
+      const pts = vals.map((x) => absoluteEffect(type, x, p));
+      for (let i = 0; i < 3; i++) {
+        if (!isFinite(pts[i]) || pts[i] < 0 || pts[i] > 1) {
+          const what = type + " " + vals[i] + " (" + fields[i][0] + ") applied to an assumed risk of " + per(p, riskDenominator(typed, p, p)) + " gives " + per(pts[i]);
+          return no("Cannot compute: " + what + (pts[i] > 1 ? ", above 1,000 per 1,000. Check the effect and the assumed risk." : ", below 0." + (type === "RD" ? " A risk difference is entered as a proportion (-0.05 for 5 fewer per 100)." : " Check the effect and the assumed risk.")));
+        }
+      }
+      const den = riskDenominator(typed, p, pts[0]), r = (x) => Math.round(x * den);
+      const a = Math.min(pts[1], pts[2]), b = Math.max(pts[1], pts[2]);
+      return { text: r(pts[0]) + " per " + den.toLocaleString("en-US") + " (" + r(a) + " to " + r(b) + ")", why: null };
+    }
+    function correspondingRisk(o) { return correspondingRiskDetail(o).text; }
     // GRADE 5-domain compute. Returns { level, label, rationale }.
     function gradeCompute(g) {
-      if (!g) return null;
+      if (!g || ["rob", "inc", "ind", "imp", "pub"].some(k => ![0, 1, 2].includes(g[k]))) return { level:"notassessed", label:"Not assessed", rationale:"Assess all five domains before applying certainty." };
       const startScore = g.design === "obs" ? 2 : 4; // RCT=high(4), Obs=low(2). NRSI per GRADE Handbook.
       const downgrades = (g.rob|0) + (g.inc|0) + (g.ind|0) + (g.imp|0) + (g.pub|0); // each 0/-1/-2 stored as positive penalty
       const totalDown = -downgrades;
@@ -365,8 +464,11 @@
           r[el.dataset.field] = el.value || "";
         });
         // Preserve wizard state (radios/checkboxes are not [data-field]).
-        if (state && state.outcomes && state.outcomes[i] && state.outcomes[i].grade) {
-          r.grade = state.outcomes[i].grade;
+        if (state && state.outcomes && state.outcomes[i]) {
+          const prior = state.outcomes[i];
+          if (prior.grade) r.grade = prior.grade;
+          if (prior.prevCertainty) r.prevCertainty = prior.prevCertainty;
+          if (prior.illustrative && stillExample(r)) r.illustrative = true;
         }
         out.push(r);
       });
@@ -412,6 +514,7 @@
         '<div class="grade-cert-row">',
         '  <label><span class="lbl">Certainty</span><select data-field="certainty" aria-label="Certainty">',
         '    <option value="notassessed"' + (!CERT_LABEL[o.certainty] || o.certainty==="notassessed"?' selected':'') + '>Not assessed</option>',
+        '    <option value="rerate"' + (o.certainty==="rerate"?' selected':'') + '>Re-rate certainty</option>',
         '    <option value="high"' + (o.certainty==="high"?' selected':'') + '>High</option>',
         '    <option value="moderate"' + (o.certainty==="moderate"?' selected':'') + '>Moderate</option>',
         '    <option value="low"' + (o.certainty==="low"?' selected':'') + '>Low</option>',
@@ -429,11 +532,11 @@
     }
 
     function renderWizardPanel(o, idx) {
-      const g = o.grade || { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+      const g = o.grade || { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
       // AV6-01: name= ties radios into a native browser radiogroup so DOM-level
       // mutual exclusion holds without relying on the JS handler.
       const radio = (name, val, current, label) => {
-        const checked = (current|0) === (val|0) ? " checked" : "";
+        const checked = String(current) === String(val) ? " checked" : "";
         const groupName = "grade-" + name + "-" + idx;
         return '<label><input type="radio" name="' + groupName + '" data-grade="' + name + '" data-idx="' + idx + '" value="' + val + '"' + checked + ' aria-label="' + label + '"> ' + label + '</label>';
       };
@@ -442,7 +545,9 @@
         const groupName = "grade-design-" + idx;
         return '<label><input type="radio" name="' + groupName + '" data-grade="design" data-idx="' + idx + '" value="' + val + '"' + checked + ' aria-label="' + label + '"> ' + label + '</label>';
       };
-      const upgradeEnabled = g.design === "obs" && (g.rob|0)+(g.inc|0)+(g.ind|0)+(g.imp|0)+(g.pub|0) === 0;
+      const upgradeEnabled = g.design === "obs" && ["rob", "inc", "ind", "imp", "pub"].every(k => g[k] === 0);
+      const aux = g.aux || {};
+      const auxField = (k, lab) => '<label style="display:inline-block;margin:0 0.6rem 0.3rem 0;">' + lab + ' <input type="text" inputmode="decimal" size="6" data-aux="' + k + '" data-idx="' + idx + '" value="' + escapeHtml(aux[k] == null ? "" : String(aux[k])) + '" aria-label="' + lab + ' (consistency check, optional)"></label>';
       const computed = gradeCompute(g);
       return [
         '<div class="grade-wizard" id="wizard-' + idx + '" data-idx="' + idx + '"' + ' role="region" aria-label="GRADE 5-domain wizard for outcome ' + (idx+1) + '">',
@@ -457,6 +562,7 @@
         '  <fieldset>',
         '    <legend>Risk of bias</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("rob", "unrated", g.rob == null ? "unrated" : g.rob, "Not assessed"),
         '      ' + radio("rob", 0, g.rob, "Not serious"),
         '      ' + radio("rob", 1, g.rob, "Serious (−1)"),
         '      ' + radio("rob", 2, g.rob, "Very serious (−2)"),
@@ -465,6 +571,7 @@
         '  <fieldset>',
         '    <legend>Inconsistency</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("inc", "unrated", g.inc == null ? "unrated" : g.inc, "Not assessed"),
         '      ' + radio("inc", 0, g.inc, "Not serious"),
         '      ' + radio("inc", 1, g.inc, "Serious (−1)"),
         '      ' + radio("inc", 2, g.inc, "Very serious (−2)"),
@@ -473,6 +580,7 @@
         '  <fieldset>',
         '    <legend>Indirectness</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("ind", "unrated", g.ind == null ? "unrated" : g.ind, "Not assessed"),
         '      ' + radio("ind", 0, g.ind, "Not serious"),
         '      ' + radio("ind", 1, g.ind, "Serious (−1)"),
         '      ' + radio("ind", 2, g.ind, "Very serious (−2)"),
@@ -481,6 +589,7 @@
         '  <fieldset>',
         '    <legend>Imprecision</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("imp", "unrated", g.imp == null ? "unrated" : g.imp, "Not assessed"),
         '      ' + radio("imp", 0, g.imp, "Not serious"),
         '      ' + radio("imp", 1, g.imp, "Serious (−1)"),
         '      ' + radio("imp", 2, g.imp, "Very serious (−2)"),
@@ -489,6 +598,7 @@
         '  <fieldset>',
         '    <legend>Publication bias</legend>',
         '    <div class="opts" role="radiogroup">',
+        '      ' + radio("pub", "unrated", g.pub == null ? "unrated" : g.pub, "Not assessed"),
         '      ' + radio("pub", 0, g.pub, "Undetected"),
         '      ' + radio("pub", 1, g.pub, "Strongly suspected (−1)"),
         '      ' + radio("pub", 2, g.pub, "Very strongly suspected (−2)"),
@@ -506,6 +616,20 @@
         '      <label><input type="checkbox" data-grade="conf" data-idx="' + idx + '"' + (g.conf ? " checked" : "") + ' aria-label="Plausible residual confounding (+1)"> Plausible residual confounding (+1)</label>',
         '    </div>',
         '  </fieldset>',
+        '  <fieldset class="aux-inputs">',
+        '    <legend>Optional inputs for the consistency check (suggestions only, never overrides)</legend>',
+        '    ' + auxField("i2", "I² (%)"),
+        '    ' + auxField("piLo", "PI lower"),
+        '    ' + auxField("piHi", "PI upper"),
+        '    ' + auxField("mcidLo", "MCID lower (benefit)"),
+        '    ' + auxField("mcidHi", "MCID upper (harm)"),
+        '    ' + auxField("ois", "Optimal information size"),
+        '    ' + auxField("nHigh", "Studies at high RoB"),
+        '    ' + auxField("nTotal", "Studies in RoB count"),
+        '    ' + auxField("k", "Studies in meta-analysis"),
+        '    ' + auxField("eggerP", "Egger p"),
+        '  </fieldset>',
+        '  <div class="consistency-check" id="wizard-check-' + idx + '" aria-live="polite">' + renderConsistency(o) + '</div>',
         '  <div class="preview" id="wizard-preview-' + idx + '" aria-live="polite">',
         '    <strong>Computed:</strong> <span class="grade-pill ' + (CERT_CLASS[computed.level] || "grade-moderate") + ' pill">' + escapeHtml(computed.label) + '</span>',
         '    <div style="font-size:0.8rem; color:var(--muted); margin-top:0.25rem;">' + escapeHtml(computed.rationale) + '</div>',
@@ -518,11 +642,26 @@
       ].join("\n");
     }
 
+    function renderConsistency(o) {
+      if (!window.AlmGradeRules) return "";
+      const r = AlmGradeRules.check(o);
+      const names = { rob:"Risk of bias", inc:"Inconsistency", ind:"Indirectness", imp:"Imprecision", pub:"Publication bias", large:"Large effect", certainty:"Certainty" };
+      const sug = Object.keys(r.suggestions || {}).filter((d) => r.suggestions[d] && r.suggestions[d].rule).map((d) => '<li data-domain="' + d + '"><strong>' + (names[d] || d) + ':</strong> suggested ' + (r.suggestions[d].level > 0 ? "\u2212" + r.suggestions[d].level : "no change") + ' \u2014 ' + escapeHtml(r.suggestions[d].rule) + '</li>').join("");
+      const msg = r.messages.map((m) => '<li class="' + m.kind + '" data-kind="' + m.kind + '" data-domain="' + m.domain + '">' + (m.kind === "prompt" ? "Check: " : "Note: ") + escapeHtml(m.text) + '</li>').join("");
+      return '<div style="font-size:0.82rem;margin:0.4rem 0;"><strong>Consistency check</strong> <span style="color:var(--muted)">(rule-based prompts using explicit thresholds; your judgement stands)</span>' + (sug ? '<ul class="cc-suggest">' + sug + '</ul>' : '<div style="color:var(--muted)">Enter the optional inputs above to get suggestions.</div>') + (msg ? '<ul class="cc-flags">' + msg + '</ul>' : '') + '</div>';
+    }
+
+    function refreshConsistency(idx) {
+      const o = state.outcomes[idx], el = document.getElementById("wizard-check-" + idx);
+      if (o && el) el.innerHTML = renderConsistency(o);
+    }
+
     function refreshWizardPreview(idx) {
+      refreshConsistency(idx);
       const o = state.outcomes[idx];
       if (!o) return;
       const g = o.grade;
-      const upgradeEnabled = g.design === "obs" && (g.rob|0)+(g.inc|0)+(g.ind|0)+(g.imp|0)+(g.pub|0) === 0;
+      const upgradeEnabled = g.design === "obs" && ["rob", "inc", "ind", "imp", "pub"].every(k => g[k] === 0);
       const upRow = document.querySelector('#wizard-' + idx + ' .upgrade-row');
       if (upRow) {
         upRow.dataset.enabled = upgradeEnabled ? "true" : "false";
@@ -544,13 +683,14 @@
     function renderForm() {
       outcomesWrap.innerHTML = "";
       state.outcomes.forEach((o, i) => {
-        if (!o.grade) o.grade = { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+        if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
         outcomesWrap.appendChild(renderOutcomeRow(o, i));
       });
       // Attach per-row input listener
       outcomesWrap.querySelectorAll("[data-field]").forEach((el) => {
         el.addEventListener("input", function () {
           state.outcomes = readOutcomesFromForm();
+          state.outcomes.forEach((_, j) => refreshConsistency(j));
           renderPreview();
           persist();
         });
@@ -570,8 +710,8 @@
         b.addEventListener("click", function () {
           const idx = parseInt(b.dataset.idx, 10);
           state.outcomes = readOutcomesFromForm();
-          const txt = correspondingRisk(state.outcomes[idx]);
-          if (txt == null) { const m = "Cannot compute: enter an assumed risk such as '72 per 1,000' or '7.2%', an effect type of RR, OR, HR or RD, and the estimate with its CI."; if (window.Toast) Toast.show(m, "error"); else alert(m); return; }
+          const det = correspondingRiskDetail(state.outcomes[idx]), txt = det.text;
+          if (txt == null) { const m = det.why; if (window.Toast) Toast.show(m, "error"); else alert(m); return; }
           state.outcomes[idx].corresponding = txt;
           renderForm(); renderPreview(); persist();
         });
@@ -587,6 +727,18 @@
           b.setAttribute("aria-expanded", open ? "false" : "true");
         });
       });
+      outcomesWrap.querySelectorAll("[data-aux]").forEach((el) => {
+        el.addEventListener("input", function () {
+          const idx = parseInt(el.dataset.idx, 10);
+          const o = state.outcomes[idx];
+          if (!o) return;
+          if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
+          o.grade.aux = Object.assign({}, o.grade.aux || {});
+          o.grade.aux[el.dataset.aux] = el.value;
+          refreshConsistency(idx);
+          persist();
+        });
+      });
       // Wizard radio/checkbox changes
       outcomesWrap.querySelectorAll("[data-grade]").forEach((el) => {
         el.addEventListener("change", function () {
@@ -594,24 +746,13 @@
           const field = el.dataset.grade;
           const o = state.outcomes[idx];
           if (!o) return;
-          if (!o.grade) o.grade = { design:"rct", rob:0, inc:0, ind:0, imp:0, pub:0, large:0, dose:false, conf:false };
+          if (!o.grade) o.grade = { design:"rct", rob:null, inc:null, ind:null, imp:null, pub:null, large:0, dose:false, conf:false };
           if (el.type === "checkbox") {
             o.grade[field] = el.checked;
           } else if (field === "design") {
             o.grade.design = el.value;
           } else {
-            o.grade[field] = parseInt(el.value, 10) || 0;
-          }
-          // D1-P1-07: live-sync the wizard-computed certainty into the outcome
-          // and the visible <select aria-label="Input"> + SoF preview, so the wizard preview and
-          // exported table never disagree. "Apply to outcome" still commits
-          // the rationale text into Comments.
-          const c = gradeCompute(o.grade);
-          o.certainty = c.level;
-          const row = outcomesWrap.children[idx];
-          if (row) {
-            const certSel = row.querySelector('[data-field="certainty"]');
-            if (certSel) certSel.value = o.certainty;
+            o.grade[field] = el.value === "unrated" ? null : parseInt(el.value, 10);
           }
           refreshWizardPreview(idx);
           renderPreview();
@@ -624,6 +765,7 @@
           const o = state.outcomes[idx];
           if (!o) return;
           const c = gradeCompute(o.grade);
+          if (c.level === "notassessed") return;
           o.certainty = c.level;
           const existing = (o.comments || "").replace(/\s*\[GRADE wizard:[\s\S]*?\]\s*$/u, "").trim();
           o.comments = (existing ? existing + " " : "") + "[GRADE wizard: " + c.rationale + "]";
@@ -679,7 +821,7 @@
           '<td class="num">' + escapeHtml(o.corresponding) + '</td>',
           '<td class="num">' + effectString(o) + '</td>',
           '<td class="num">' + escapeHtml(o.participants) + nStudies + '</td>',
-          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span></td>',
+          '<td class="cert"><span class="grade-pill ' + certClass + '">' + escapeHtml(certLabel) + '</span>' + (o.certainty === "rerate" && o.prevCertainty ? '<br><small>Previous certainty: ' + escapeHtml(CERT_LABEL[o.prevCertainty] || o.prevCertainty) + '</small>' : '') + '</td>',
           '<td>' + escapeHtml(o.comments) + '</td>',
           '</tr>'
         ].join("");
@@ -693,6 +835,7 @@
 
       const html = [
         '<div class="sof-wrap">',
+        isIllustrative() ? '<p><strong>ILLUSTRATIVE - do not cite.</strong></p>' : '',
         h.title ? '<h3 class="sof-title">' + escapeHtml(h.title) + '</h3>' : '',
         subtitleBits.length ? '<p class="sof-subtitle">' + subtitleBits.join(" &middot; ") + '</p>' : '',
         '<table class="sof">',
@@ -728,9 +871,23 @@
       persist();
     }
 
+    // The label stays while any example outcome is on screen (also on the first visit and after a reload), and goes once
+    // the reader's own outcomes have replaced them.
+    // An example outcome stays labelled while its name or its effect and interval are still those of the example.
+    function stillExample(o) {
+      return EXAMPLE_STATE.outcomes.some(e => o.outcome === e.outcome || ["effect", "ciLo", "ciHi"].every(k => o[k] === e[k]));
+    }
+    function isIllustrative() {
+      return state.outcomes.some(o => (o.illustrative && stillExample(o)) || EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi"].every(k => o[k] === e[k])));
+    }
+    function showExampleNote() {
+      document.getElementById("example-note").hidden = !isIllustrative();
+    }
+
     function persist() {
+      showExampleNote();
       try {
-        const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes });
+        const snapshot = Object.assign({}, readHeader(), { outcomes: state.outcomes, illustrative: isIllustrative() });
         localStorage.setItem(LS_KEY, JSON.stringify(snapshot));
       } catch (e) {}
     }
@@ -790,7 +947,7 @@
       downloadBlob(blob, "sof-" + slugify(h.title, "table") + ".html");
     }
     function onDownloadJson() {
-      const snapshot = Object.assign({ _schema:"grade-sof-v1", _savedAt:new Date().toISOString() }, readHeader(), { outcomes: state.outcomes });
+      const snapshot = Object.assign({ _schema:"grade-sof-v1", _savedAt:new Date().toISOString() }, readHeader(), { outcomes: state.outcomes, illustrative: isIllustrative() });
       downloadBlob(new Blob([JSON.stringify(snapshot, null, 2)], {type:"application/json"}),
                    "sof-" + slugify(snapshot.title, "state") + ".json");
     }
@@ -800,7 +957,7 @@
         try {
           const p = JSON.parse(r.result);
           if (p && typeof p === "object" && Array.isArray(p.outcomes)) {
-            state = { outcomes: p.outcomes.length ? p.outcomes : [emptyOutcome()] };
+            state = { outcomes: cleanOutcomes(p.outcomes) };
             for (const k of Object.keys(HEADER_FIELDS)) state[k] = p[k] || "";
             render();
           }
@@ -843,6 +1000,13 @@
       if (r.label) o.outcome = r.label;
       return o;
     }
+    // Opened from the reader's own review: the example outcomes and header must not stand beside their results.
+    function dropExample() {
+      state.outcomes = state.outcomes.filter(o => !EXAMPLE_STATE.outcomes.some(e => ["outcome", "effect", "ciLo", "ciHi", "certainty", "comments"].every(k => (o[k] || "") === (e[k] || ""))));
+      const h = readHeader();
+      for (const k of Object.keys(HEADER_FIELDS)) { if (h[k] === EXAMPLE_STATE[k]) h[k] = ""; state[k] = h[k]; }
+      writeHeader(state);
+    }
     function onLoadPooled() {
       if (!window.MaPooled) { if (window.Toast) Toast.show("Pooled-bus helper not loaded.", "warn"); return; }
       const list = MaPooled.read();
@@ -851,16 +1015,13 @@
         return;
       }
       state.outcomes = readOutcomesFromForm();
+      if (/[?&]review=/.test(location.search)) dropExample();
       const incoming = list.map(outcomeFromPooled);
       // Drop a single pristine empty row so the first load fills cleanly.
       if (state.outcomes.length === 1 && !state.outcomes[0].outcome && !state.outcomes[0].effect) {
         state.outcomes = [];
       }
-      // Merge by outcome name: a loaded outcome whose name matches an existing row
-      // refreshes just the POOLED NUMBERS (effect, CI, type, studies, participants)
-      // and PRESERVES the user's GRADE assessment on that row (certainty, the
-      // 5-domain wizard state, comments, follow-up, baseline/corresponding risk).
-      // Re-pushing an updated pool should not wipe manual GRADE work. New names append.
+      // Refresh pooled numbers and absolute risk; the changed evidence needs certainty re-rating.
       for (const o of incoming) {
         const idx = o.outcome ? state.outcomes.findIndex(x => x.outcome === o.outcome) : -1;
         if (idx >= 0) {
@@ -868,7 +1029,10 @@
           ex.effect = o.effect; ex.ciLo = o.ciLo; ex.ciHi = o.ciHi;
           if (o.effectType) ex.effectType = o.effectType;  // an unnamed measure keeps the user's choice
           ex.studies = o.studies;
-          if (o.participants) ex.participants = o.participants;
+          if (o.participants !== "") ex.participants = o.participants;
+          ex.corresponding = correspondingRisk(ex) || "";
+          if (ex.certainty !== "rerate") ex.prevCertainty = ex.certainty;
+          ex.certainty = "rerate";
         } else {
           state.outcomes.push(o);
         }
@@ -901,6 +1065,7 @@
     }
     function onExample() {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
+      state.outcomes.forEach(o => { o.illustrative = true; });
       render();
     }
 
@@ -967,10 +1132,11 @@
 
     const saved = loadSaved();
     if (saved) {
-      state = { outcomes: saved.outcomes.length ? saved.outcomes : [emptyOutcome()] };
+      state = { outcomes: cleanOutcomes(saved.outcomes) };
       for (const k of Object.keys(HEADER_FIELDS)) state[k] = saved[k] || "";
     } else {
       state = JSON.parse(JSON.stringify(EXAMPLE_STATE));
+      state.outcomes.forEach(o => { o.illustrative = true; });
     }
 
     // Pure-compute hook for behavioural tests (deterministic GRADE
@@ -978,6 +1144,7 @@
     // upgrade only for observational with zero downgrades).
     window.__almGrade = function (g) { return gradeCompute(g); };
     window.__almSofAbs = function (o) { return correspondingRisk(o); };
+    window.__almSofAbsWhy = function (o) { return correspondingRiskDetail(o).why; };
     window.__almIntegrity = function () {
       return window.AlmIntegrityPanel
         ? AlmIntegrityPanel.assess({ studies: readStudiesForIntegrity().map(function (s) { return { est: s.est, se: s.se }; }), pooled: readLastPooled() })
@@ -1000,5 +1167,6 @@
   </script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../shared/review-path.js" data-page="grade-sof"></script>
 </body>
 </html>

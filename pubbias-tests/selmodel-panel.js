@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: metafor 4.8-0 (GPL (>= 2)); R itself (GPL-2-or-later).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* pubbias-tests/selmodel-panel.js — selection models as metafor::selmodel(rma(yi, vi, method = "ML"), type = ...).
  *
  * A port of metafor 4.8-0 selmodel.rma.uni for an intercept-only random-effects model with
@@ -450,17 +454,22 @@
     const vmin = Math.min(...vi), tau2tol = Math.min(vmin / 10, 1e-4);
     const tau2Free = !(est.tau2 < tau2tol);
     const dFree = fi.filter((j) => !(sp.type === 'stepfun' && est.delta[j] < 1e-4));
-    const hx = [est.mu].concat(tau2Free ? [est.tau2] : [], dFree.map((j) => est.delta[j]));
-    const gidx = [0].concat(tau2Free ? [1] : [], dFree.map((j) => 2 + j));
-    if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
-    const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(tau2Free ? 2 : 1) + q]; }); const r = nll(M, x[0], tau2Free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
-    let iH = null;
-    // step scales: mu in units of the smallest sampling SD; tau^2 relative and never across 0 (the likelihood sets
-    // tau^2 < 0 to 0, so it is not smooth there); delta as before (the weight functions are smooth through delta.min).
-    const hScale = [Math.sqrt(vmin)].concat(tau2Free ? [est.tau2] : [], dFree.map(() => 1));
-    const hLb = [-Infinity].concat(tau2Free ? [0] : [], dFree.map(() => -Infinity));
-    try { iH = cholInv(hessianFromGrad(hg, hx, hScale, hLb)); } catch (e) { iH = null; }
-    M.freeze = null;
+    // Inverse Hessian with tau^2 estimated (free = true) or held fixed (free = false).
+    const invHessian = (free) => {
+      const hx = [est.mu].concat(free ? [est.tau2] : [], dFree.map((j) => est.delta[j]));
+      const gidx = [0].concat(free ? [1] : [], dFree.map((j) => 2 + j));
+      if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
+      const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(free ? 2 : 1) + q]; }); const r = nll(M, x[0], free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
+      // step scales: mu in units of the smallest sampling SD; tau^2 relative and never across 0 (the likelihood sets
+      // tau^2 < 0 to 0, so it is not smooth there); delta as before (the weight functions are smooth through delta.min).
+      const hScale = [Math.sqrt(vmin)].concat(free ? [est.tau2] : [], dFree.map(() => 1));
+      const hLb = [-Infinity].concat(free ? [0] : [], dFree.map(() => -Infinity));
+      let out = null;
+      try { out = cholInv(hessianFromGrad(hg, hx, hScale, hLb)); } catch (e) { out = null; }
+      M.freeze = null;
+      return out;
+    };
+    const iH = invHessian(tau2Free);
     if (!iH) warnings.push('Error when trying to invert the Hessian (standard errors not available).');
     const se = iH ? Math.sqrt(iH[0][0]) : NaN;
     const seTau2 = iH && tau2Free ? Math.sqrt(iH[1][1]) : NaN;
@@ -478,6 +487,21 @@
       return { estimate: d, se: s, lower: l, upper: u, z: zz, p: 2 * pnorm(-Math.abs(zz)), fixed, interval: sp.type === 'stepfun' ? M.counts[j] : null };
     });
     const LRT = Math.max(0, -2 * (ml.ll - ll)), LRTdf = nfree, notes = [];
+    // metafor's rule above compares tau^2 with min(min(vi) / 10, 1e-4). The second number is absolute, so for
+    // 0 < tau^2 < min(vi) / 10 the branch taken depends on the unit of the effects: in a large enough unit tau^2 is
+    // estimated in the Hessian, in a small enough one it is held fixed, and the standard errors differ. The printed
+    // values stay metafor's for the unit entered; the standard error of the mean under the other branch is given too.
+    let unitRule = null;
+    if (est.tau2 > 0 && est.tau2 < vmin / 10 && iH) {
+      const other = invHessian(!tau2Free), seOther = other ? Math.sqrt(other[0][0]) : NaN;
+      if (Number.isFinite(seOther) && Math.abs(seOther - se) > 1e-3 * se) {
+        unitRule = { tau2Fixed: !tau2Free, se, seOther, tol: tau2tol };
+        notes.push('The standard errors depend on the unit of measurement here. metafor holds tau\u00b2 fixed when it computes them if tau\u00b2 is below min(smallest sampling variance / 10, 0.0001), and tau\u00b2 (' + est.tau2.toPrecision(3) +
+          ') is below a tenth of the smallest sampling variance (' + (vmin / 10).toPrecision(3) + '). In the unit entered tau\u00b2 is ' + (tau2Free ? 'estimated' : 'held fixed') + ', so the SE of \u03bc is ' + se.toPrecision(6) +
+          '; with the same studies in a ' + (tau2Free ? 'smaller' : 'larger') + ' unit tau\u00b2 would be ' + (tau2Free ? 'held fixed' : 'estimated') + ' and the SE would be ' + seOther.toPrecision(6) +
+          ' (in the unit entered). The estimates and the likelihood-ratio test do not change with the unit.');
+      }
+    }
     // Starts that ended below the model without selection did not converge; they are not local maxima.
     // numDeriv's step for |x| < zero.tol is 0.1 |x| + 1e-4, which crosses tau^2 = 0 (where metafor's likelihood sets
     // tau^2 to 0): selmodel()'s SEs are then unreliable (dat.begg1989 rescaled by 1/100, tau^2 7.3e-7: R SE(tau^2)
@@ -491,9 +515,35 @@
       mu: est.mu, se, lower: est.mu - Z975 * se, upper: est.mu + Z975 * se, z, p: 2 * pnorm(-Math.abs(z)),
       tau2: est.tau2, seTau2, tau2Lower: Math.max(0, est.tau2 - Z975 * seTau2), tau2Upper: est.tau2 + Z975 * seTau2,
       delta: deltaRows, ll, ll0: ml.ll, LRT, LRTdf, LRTp: pchisq(LRT, LRTdf),
-      ml, warnings, notes, optima, rcall: rCall(type, sp.steps), intervals: M.counts || null,
+      ml, warnings, notes, optima, unitRule, rcall: rCall(type, sp.steps), intervals: M.counts || null,
     };
     return res;
+  }
+  // Unit check. The search above starts from several points, some of them in absolute units (metafor's own), so where
+  // the likelihood has more than one maximum the one reported can depend on the unit of the effects. The reported
+  // fit is kept. This refits the same studies on standardised effects (every effect and SE divided by the median SE,
+  // a fit that is the same in every unit) and says whether it ends somewhere else: logLik gain over the model without
+  // selection different by more than 1e-3, or adjusted mean different by more than 1% of its SE.
+  const UNIT_TOL = { gain: 1e-3, meanInSE: 0.01 };
+  function unitCheck(yi, vi, opts, r) {
+    const k = yi.length, s = Math.sqrt(vi.slice().sort((a, b) => a - b)[(k - 1) >> 1]);
+    let o;
+    try { o = fit(yi.map((y) => y / s), vi.map((v) => v / (s * s)), opts); } catch (e) { return { differs: false, failed: e.message, medianSE: s }; }
+    const out = { medianSE: s, mu: o.mu * s, se: o.se * s, tau2: o.tau2 * s * s, delta: o.delta.map((d) => d.estimate), gain: o.ll - o.ll0, shownGain: r.ll - r.ll0, tol: UNIT_TOL };
+    const seRef = Math.min(...[r.se, out.se].filter(Number.isFinite), Infinity);
+    const meanTol = UNIT_TOL.meanInSE * (Number.isFinite(seRef) ? seRef : s);
+    out.differs = Math.abs(out.gain - out.shownGain) > UNIT_TOL.gain || Math.abs(out.mu - r.mu) > meanTol;
+    out.higher = !out.differs ? null : (out.gain > out.shownGain + UNIT_TOL.gain ? 'standardised' : (out.shownGain > out.gain + UNIT_TOL.gain ? 'shown' : 'neither'));
+    return out;
+  }
+  function unitWarning(u) {
+    if (!u || !u.differs) return '';
+    return 'Unit of the effects: this result depends on the unit the effects are entered in. The likelihood has more than one maximum here, and the same studies fitted on standardised effects (every effect and SE divided by the median SE, ' +
+      fmt(u.medianSE) + ', then scaled back) end at adjusted mean ' + fmt(u.mu) + ' (SE ' + fmt(u.se) + '), \u03c4\u00b2 ' + fmt(u.tau2) + ', \u03b4 ' + u.delta.map(fmt).join(', ') +
+      ', log-likelihood gain over the model without selection ' + fmt(u.gain) + ' against ' + fmt(u.shownGain) + ' for the result shown. ' +
+      (u.higher === 'standardised' ? 'The standardised fit has the higher likelihood, so the result shown is not the maximum.' :
+        u.higher === 'shown' ? 'The result shown has the higher likelihood, but the search does not find it in every unit.' : 'The two likelihoods are equal to 0.001.') +
+      ' Read the adjusted mean with caution.';
   }
   // Upper tail of chi-square with df degrees of freedom (df = 1..4 here; closed forms via the normal / exponential).
   function pchisq(x, df) {
@@ -526,6 +576,8 @@
     last = null;
     if (!el('selp-body')) return;
     el('selp-body').innerHTML = ''; el('selp-delta-body').innerHTML = ''; el('selp-rcall').textContent = ''; el('selp-warn').textContent = '';
+    if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
+    if (el('selp-wplot')) { el('selp-wplot').innerHTML = ''; el('selp-wplot').hidden = true; }
     el('selp-csv').disabled = true; el('selp-status').textContent = msg || 'Not calculated for the current input.';
   }
   function currentRows() {
@@ -538,6 +590,43 @@
     el('selp-run').disabled = true;
     // Let the status paint before the (possibly long) fit; the button is disabled meanwhile.
     setTimeout(() => { try { compute(); } finally { el('selp-run').disabled = false; } }, 20);
+  }
+  // Selection weight function w(p) of a fitted model, as the plot draws it: the step heights (stepfun) or the continuous
+  // weight at the fitted delta, with p kept inside [pmin, 1 - pmin] as the fit and metafor's plot() keep it.
+  function weightCurve(type, r, n) {
+    n = n || 401; const d = r.delta.map((x) => x.estimate);
+    if (type === 'stepfun') {
+      const steps = r.steps.slice(); const pts = []; let lo = 0;
+      steps.forEach((hi, j) => { pts.push({ p: lo, w: d[j] }, { p: hi, w: d[j] }); lo = hi; });
+      return pts;
+    }
+    const c = CONT[type], out = [];
+    for (let i = 0; i < n; i++) { const p = i / (n - 1), q = Math.min(Math.max(p, c.pmin), 1 - c.pmin); out.push({ p, w: c.w(q, d) }); }
+    return out;
+  }
+  // opts.type, opts.pvals (one-sided p-values of the studies, drawn as marks on the axis).
+  // A beta weight can run into the thousands at p = 0 or 1, which would flatten the rest of the curve; its axis then stops at
+  // the largest weight between p = 0.01 and 0.99, and the note under the plot gives the largest weight.
+  function weightSvg(pts, opts) {
+    opts = opts || {}; const beta = opts.type === 'beta', top = Math.max(...pts.map((q) => q.w));
+    const inner = beta ? Math.max(...pts.filter((q) => q.p >= 0.0099 && q.p <= 0.9901).map((q) => q.w)) : top, cut = top > 1.5 * inner;
+    const W = 420, H = 220, L = 46, B = 34, T = 12, R = 12, ymax = Math.max(beta ? 0 : 1, cut ? inner : top) * 1.08;
+    const sx = (p) => L + p * (W - L - R), sy = (w) => T + (1 - w / ymax) * (H - T - B);
+    const path = pts.map((q, i) => (i ? 'L' : 'M') + sx(q.p).toFixed(1) + ',' + sy(Math.min(q.w, ymax)).toFixed(1)).join(' ');
+    let ticks = '';
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) ticks += '<text x="' + sx(v) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + v + '</text>';
+    for (const v of [0, ymax / 2, ymax]) ticks += '<text x="' + (L - 4) + '" y="' + (sy(v) + 3) + '" text-anchor="end">' + (v >= 0.1 || v === 0 ? v.toFixed(2) : v.toExponential(1)) + '</text>';
+    let marks = ''; for (const p of opts.pvals || []) marks += '<line class="selp-pmark" x1="' + sx(p).toFixed(1) + '" x2="' + sx(p).toFixed(1) + '" y1="' + (H - B) + '" y2="' + (H - B - 6) + '" stroke="#333"/>';
+    const at = (p) => { const j = Math.max(1, pts.findIndex((q) => q.p >= p)), a = pts[j - 1], b = pts[j]; return a.w + (b.w - a.w) * (p - a.p) / ((b.p - a.p) || 1); }, say = (w) => (w !== 0 && w < 0.001 ? w.toExponential(1) : w >= 1000 ? w.toFixed(0) : w.toFixed(3));
+    const label = 'Selection weight function: weight ' + say(at(0.01)) + ' at p = 0.01, ' + say(at(0.5)) + ' at p = 0.5 and ' + say(at(0.99)) + ' at p = 0.99';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + label + '" font-family="sans-serif" font-size="10" style="background:#fff;width:420px;max-width:100%;height:auto">' +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="#333"/>' +
+      (beta ? '' : '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(1) + '" y2="' + sy(1) + '" stroke="#999" stroke-dasharray="3 3"/>') + marks +
+      '<path d="' + path + '" fill="none" stroke="#c0392b" stroke-width="2"/>' + ticks +
+      '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">One-sided p-value</text>' +
+      '<text transform="rotate(-90 12 ' + ((T + H - B) / 2) + ')" x="12" y="' + ((T + H - B) / 2) + '" text-anchor="middle">Relative selection weight</text></svg>' +
+      '<p style="margin:0.2rem 0;font-size:0.8rem">Estimated chance of a result being included, by its one-sided p-value' + (beta ? '. Only the shape matters for a beta weight; its height has no unit.' : ', relative to ' + (opts.type === 'stepfun' ? 'the first interval' : 'p = 0') + ' (dashed line).') + (opts.pvals ? ' Small marks: your studies.' : '') +
+      (cut ? ' The curve goes above the plot near the ends, up to ' + top.toPrecision(3) * 1 + '.' : '') + ' The curve has the uncertainty of the \u03b4 estimates above, which is not drawn.</p>';
   }
   function compute() {
     try {
@@ -554,7 +643,17 @@
         '. Log-likelihood ' + fmt(r.ll) + ' (unadjusted ML model ' + fmt(r.ll0) + ').';
       el('selp-warn').textContent = (r.warnings.length ? 'Warning (as metafor): ' + r.warnings.join(' ') : '') + (r.notes.length ? (r.warnings.length ? ' ' : '') + 'Note: ' + r.notes.join(' ') : '');
       el('selp-rcall').textContent = r.rcall;
+      if (el('selp-wplot')) { el('selp-wplot').innerHTML = weightSvg(weightCurve(type, r), { type, pvals: rows.map((x) => pnorm(x.te / x.se, false)) }); el('selp-wplot').hidden = false; }
       last = r; el('selp-csv').disabled = false;
+      // The unit check is a second fit, so it runs after the result is on screen and only if that result is still the current one.
+      const check = () => {
+        if (last !== r) return;
+        r.unitCheck = unitCheck(rows.map((x) => x.te), rows.map((x) => x.se * x.se), { type, steps }, r);
+        const w = unitWarning(r.unitCheck);
+        if (w && el('selp-unit')) { el('selp-unit').textContent = w; el('selp-unit').hidden = false; }
+      };
+      if (el('selp-unit')) { el('selp-unit').textContent = ''; el('selp-unit').hidden = true; }
+      setTimeout(check, 30);
     } catch (e) { clear('Not calculated: ' + e.message); }
   }
   function csv() {
@@ -579,7 +678,7 @@
     for (const id of ['src', 'format']) if (el(id)) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => clear());
     if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
   }
-  g.AlmSelPanel = { fit, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
+  g.AlmSelPanel = { weightCurve, weightSvg, fit, unitCheck, unitWarning, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmSelPanel;
 })(typeof window !== 'undefined' ? window : globalThis);

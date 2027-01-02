@@ -79,41 +79,43 @@ const MathUtils = (function() {
 
 
  normQuantile: function(p) {
-
- if (p <= 0) return -Infinity;
-
- if (p >= 1) return Infinity;
-
- if (p === 0.5) return 0;
-
-
-
+ // Standard-normal quantile: Wichura (1988) AS 241 (PPND16), the algorithm of R's qnorm (relative error
+ // ~1e-16; the port in shared/ma-core.js _qnorm). IPD-Quant fix: the old body evaluated Acklam's
+ // coefficients inside AS 241's branch structure (r = 0.180625 - q^2, tail r = sqrt(-log p)) and returned
+ // -1.0022 for p = 0.975 (R qnorm 1.959964) and +1.0022 for p = 0.025.
+ if (isNaN(p) || p < 0 || p > 1) return NaN;
+ if (p === 0) return -Infinity;
+ if (p === 1) return Infinity;
  const q = p - 0.5;
-
+ let r, val;
  if (Math.abs(q) <= 0.425) {
-
- const r = 0.180625 - q * q;
-
- return q * (((((((NORM_A[0]*r+NORM_A[1])*r+NORM_A[2])*r+NORM_A[3])*r+NORM_A[4])*r+NORM_A[5])*r+1) /
-
- (((((NORM_B[0]*r+NORM_B[1])*r+NORM_B[2])*r+NORM_B[3])*r+NORM_B[4])*r+1));
-
+ r = 0.180625 - q * q;
+ return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r +
+ 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r +
+ 133.14166789178437745) * r + 3.387132872796366608) /
+ (((((((r * 5226.495278852854561 + 28729.085735721942674) * r + 39307.89580009271061) * r +
+ 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r +
+ 42.313330701600911252) * r + 1);
  }
-
-
-
- let r = q < 0 ? p : 1 - p;
-
- r = Math.max(1e-300, r); // Guard against floating point underflow
-
- r = Math.sqrt(-Math.log(r));
-
- const x = (((((NORM_C[0]*r+NORM_C[1])*r+NORM_C[2])*r+NORM_C[3])*r+NORM_C[4])*r+NORM_C[5]) /
-
- ((((NORM_D[0]*r+NORM_D[1])*r+NORM_D[2])*r+NORM_D[3])*r+1);
-
- return q < 0 ? -x : x;
-
+ r = Math.sqrt(-Math.log(q < 0 ? p : 1 - p));
+ if (r <= 5) {
+ r -= 1.6;
+ val = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r +
+ 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r +
+ 4.6303378461565452959) * r + 1.42343711074968357734) /
+ (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r +
+ 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r +
+ 2.05319162663775882187) * r + 1);
+ } else {
+ r -= 5;
+ val = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r +
+ 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r +
+ 5.4637849111641143699) * r + 6.6579046435011037772) /
+ (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r +
+ 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r +
+ 0.59983220655588793769) * r + 1);
+ }
+ return q < 0 ? -val : val;
  },
 
 
@@ -970,7 +972,7 @@ function recalculatePooledEffect(studies, tauPrior, weightCap) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:90f5f171c2 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
  var tau2 = (C > 1e-10) ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
@@ -2776,6 +2778,20 @@ function calculateGroupEffect(treated, control, outcomeVar) {
 
 function displayPredictiveResults(results) {
 
+ // The covariates the table marks "Yes". sortedCovs is ordered by the size of the difference, so the first may be
+
+ // unclear while a smaller difference is clear.
+
+ var clearCovs = results.sortedCovs.filter(function(cov) {
+
+ var c = results.cateByCovariate[cov];
+
+ return Math.abs(c.interaction / c.interactionSE) > getConfZ();
+
+ });
+
+ var bestIsClear = clearCovs.includes(results.bestPredictor);
+
  var modal = document.createElement('div');
 
  modal.className = 'modal-overlay active';
@@ -2796,15 +2812,15 @@ function displayPredictiveResults(results) {
 
  <div class="modal-body">
 
- <div class="alert alert-success" style="margin-bottom: 1.5rem;">
+ <div class="alert ${bestIsClear ? 'alert-success' : 'alert-info'}" style="margin-bottom: 1.5rem;">
 
- <strong>Best Predictor of Benefit:</strong> ${results.bestPredictor}<br>
+ <strong>${bestIsClear ? 'Best Predictor of Benefit:' : 'Largest difference between groups:'}</strong> ${escapeHTML(results.bestPredictor)}<br>
 
- Patients with ${results.bestPredictor} > ${results.bestCate.median.toFixed(1)} show
+ Patients with ${escapeHTML(results.bestPredictor)} > ${results.bestCate.median.toFixed(1)} show
 
  ${Math.abs(results.bestCate.interaction * 100).toFixed(1)}%
 
- ${results.bestCate.interaction > 0 ? 'greater' : 'lesser'} treatment effect.
+ ${results.bestCate.interaction > 0 ? 'greater' : 'lesser'} treatment effect.${bestIsClear ? '' : ' This difference is not clear: it could be chance.'}
 
  </div>
 
@@ -2840,13 +2856,11 @@ function displayPredictiveResults(results) {
 
  var c = results.cateByCovariate[cov];
 
- var z = Math.abs(c.interaction / c.interactionSE);
-
- var sig = z > getConfZ();
+ var sig = clearCovs.includes(cov);
 
  return '<tr>' +
 
- '<td>' + cov + '</td>' +
+ '<td>' + escapeHTML(cov) + '</td>' +
 
  '<td>' + c.median.toFixed(1) + '</td>' +
 
@@ -2928,9 +2942,11 @@ function displayPredictiveResults(results) {
 
  <div class="alert alert-info" style="margin-top: 1.5rem;">
 
- <strong>Clinical Application:</strong> Use these predictors to identify patients most likely
+ <strong>What this supports:</strong> ${clearCovs.length
 
- to benefit from treatment. Consider ${results.bestPredictor} as a key factor in treatment decisions.
+ ? 'The effect differs by ' + clearCovs.map(escapeHTML).join(', ') + ' in these data. Covariates tried: ' + results.sortedCovs.length + ', so this needs confirming before it guides treatment.'
+
+ : 'No covariate clearly changes the treatment effect in these data, so none of them should guide who is treated.'}
 
  </div>
 
@@ -4157,13 +4173,25 @@ function runRandomForestHeterogeneity() {
 
 
 
- rf.fit(APP.data, covariates, treatmentVar, outcomeVar);
+ // The forest needs the arms as 0 and 1. Coded 1 and 2, or written as words, every effect came out as 0.0.
+ var rfArms = ipdResolveBinaryArmMapping(APP.data, treatmentVar);
+ if (rfArms.error) {
+ hideLoadingOverlay();
+ showNotification(rfArms.error, 'warning');
+ return;
+ }
+ var rfData = APP.data.filter(function(d) { return ipdNormalizeArmToken(d[treatmentVar]); }).map(function(d) {
+ var row = Object.assign({}, d);
+ row[treatmentVar] = ipdNormalizeArmToken(d[treatmentVar]) === rfArms.treatmentToken ? 1 : 0;
+ return row;
+ });
+ rf.fit(rfData, covariates, treatmentVar, outcomeVar);
 
 
 
- var predictions = rf.predict(APP.data);
+ var predictions = rf.predict(rfData);
 
- var oobScore = rf.getOOBScore(APP.data, outcomeVar);
+ var oobScore = rf.getOOBScore(rfData, outcomeVar);
 
 
 
@@ -5577,7 +5605,7 @@ function fitModelToStudies(studies, method) {
 
 
 
- var C = totalWeight - weights.reduce(function(a, w) { return a + w * w; }, 0) / totalWeight;
+ var C = /* dl-scale:62af651c88 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
 
 
@@ -5589,7 +5617,7 @@ function fitModelToStudies(studies, method) {
 
  } else if (method === 'DL') {
 
- tau2 = Math.max(0, (Q - (n - 1)) / C);
+ tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  } else if (method === 'REML') {
 
@@ -5759,9 +5787,9 @@ function estimatePM(effects, variances) {
 
  var sumW2_0 = weights0.reduce(function(a, w) { return a + w * w; }, 0);
 
- var C0 = totalW0 - sumW2_0 / totalW0;
+ var C0 = /* dl-scale:cdd5df6458 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights0, totalW0);
 
- var tau2 = Math.max(0, (Q0 - (n - 1)) / C0);
+ var tau2 = Math.max(0, ((weights0).length < 2 || !(C0 > 0) ? 0 : (Q0 - (n - 1)) / C0));
 
 
 
@@ -5795,11 +5823,11 @@ function estimatePM(effects, variances) {
 
  var sumW2 = weights.reduce(function(a, w) { return a + w * w; }, 0);
 
- var C = totalWeight - sumW2 / totalWeight;
+ var C = /* dl-scale:18e99c4070 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, totalWeight);
 
  if (C <= 0) break;
 
- var newTau2 = Math.max(0, tau2 + (Q - (n - 1)) / C);
+ var newTau2 = Math.max(0, tau2 + ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
  if (Math.abs(newTau2 - tau2) < 1e-8) break;
 
@@ -6507,192 +6535,31 @@ function hideLoadingOverlay() {
 
 
 
- const GRADE_DOMAINS = {
-
- riskOfBias: {
-
- name: 'Risk of Bias',
-
- levels: ['Low', 'Moderate', 'High', 'Very High'],
-
- deduction: [0, -1, -1, -2]
-
- },
-
- inconsistency: {
-
- name: 'Inconsistency',
-
- levels: ['None', 'Minor', 'Moderate', 'Serious'],
-
- deduction: [0, 0, -1, -2],
-
- autoDetect: function(I2) {
-
- if (I2 < 25) return 0;
-
- if (I2 < 50) return 1;
-
- if (I2 < 75) return 2;
-
- return 3;
-
- }
-
- },
-
- indirectness: {
-
- name: 'Indirectness',
-
- levels: ['Direct', 'Minor', 'Moderate', 'Serious'],
-
- deduction: [0, 0, -1, -2]
-
- },
-
- imprecision: {
-
- name: 'Imprecision',
-
- levels: ['Precise', 'Minor', 'Moderate', 'Serious'],
-
- deduction: [0, 0, -1, -2],
-
- autoDetect: function(ci, threshold) {
-
- var width = ci[1] - ci[0];
-
- if (width < threshold * 0.5) return 0;
-
- if (width < threshold) return 1;
-
- if (width < threshold * 2) return 2;
-
- return 3;
-
- }
-
- },
-
- publicationBias: {
-
- name: 'Publication Bias',
-
- levels: ['Unlikely', 'Possible', 'Likely', 'Very Likely'],
-
- deduction: [0, 0, -1, -2],
-
- autoDetect: function(eggerP) {
-
- if (eggerP > 0.1) return 0;
-
- if (eggerP > 0.05) return 1;
-
- if (eggerP > 0.01) return 2;
-
- return 3;
-
- }
-
- }
-
+ // GRADE is a judgement. The page shows the facts it has for each domain; the user rates every domain, and only then is a
+ // certainty shown. (It used to start at "high" with risk of bias, indirectness and publication bias never looked at, and
+ // rated imprecision by the width of the interval in the units of the outcome.)
+ const GRADE_CERTAINTY = {
+ riskOfBias: 'Risk of bias',
+ inconsistency: 'Inconsistency',
+ indirectness: 'Indirectness',
+ imprecision: 'Imprecision',
+ publicationBias: 'Publication bias'
  };
-
-
-
- function calculateGRADEQuality(results, userAssessments) {
-
- userAssessments = userAssessments || {};
-
-
-
- var score = 4;
-
- var deductions = [];
-
-
-
- var robLevel = userAssessments.riskOfBias || 0;
-
- score += GRADE_DOMAINS.riskOfBias.deduction[robLevel];
-
- if (robLevel > 0) deductions.push('Risk of bias: -' + Math.abs(GRADE_DOMAINS.riskOfBias.deduction[robLevel]));
-
-
-
- var inconsLevel = GRADE_DOMAINS.inconsistency.autoDetect(results.pooled.I2);
-
- score += GRADE_DOMAINS.inconsistency.deduction[inconsLevel];
-
- if (inconsLevel > 1) deductions.push('Inconsistency (I2=' + results.pooled.I2.toFixed(0) + '%): -' + Math.abs(GRADE_DOMAINS.inconsistency.deduction[inconsLevel]));
-
-
-
- var indLevel = userAssessments.indirectness || 0;
-
- score += GRADE_DOMAINS.indirectness.deduction[indLevel];
-
- if (indLevel > 1) deductions.push('Indirectness: -' + Math.abs(GRADE_DOMAINS.indirectness.deduction[indLevel]));
-
-
-
- var ciWidth = Math.abs(results.pooled.upper - results.pooled.lower);
-
- var impLevel = ciWidth > 0.5 ? (ciWidth > 1 ? 3 : 2) : (ciWidth > 0.25 ? 1 : 0);
-
- score += GRADE_DOMAINS.imprecision.deduction[impLevel];
-
- if (impLevel > 1) deductions.push('Imprecision: -' + Math.abs(GRADE_DOMAINS.imprecision.deduction[impLevel]));
-
-
-
- // Publication Bias (auto-detected from Egger\'s test if available)
-
- if (results.publicationBias && results.publicationBias.eggerP) {
-
- var pbLevel = GRADE_DOMAINS.publicationBias.autoDetect(results.publicationBias.eggerP);
-
- score += GRADE_DOMAINS.publicationBias.deduction[pbLevel];
-
- if (pbLevel > 1) deductions.push('Publication bias: -' + Math.abs(GRADE_DOMAINS.publicationBias.deduction[pbLevel]));
-
- }
-
-
-
- score = Math.max(1, Math.min(4, score));
-
-
-
- var gradeLabels = ['', 'VERY LOW', 'LOW', 'MODERATE', 'HIGH'];
-
- var gradeColors = ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
-
- var gradeSymbols = ['', '⊕○○○', '⊕⊕○○', '⊕⊕⊕○', '⊕⊕⊕⊕'];
-
-
-
+ function calculateGRADEQuality(judgements) {
+ const names = Object.keys(GRADE_CERTAINTY);
+ const rated = names.filter(d => [0, 1, 2].includes(judgements[d]));
+ if (rated.length < names.length) return { complete: false, missing: names.filter(d => !rated.includes(d)).map(d => GRADE_CERTAINTY[d]) };
+ const score = Math.max(1, 4 - names.reduce((a, d) => a + judgements[d], 0));
  return {
-
+ complete: true,
  score: score,
-
- label: gradeLabels[score],
-
- color: gradeColors[score],
-
- symbol: gradeSymbols[score],
-
- deductions: deductions,
-
+ label: ['', 'VERY LOW', 'LOW', 'MODERATE', 'HIGH'][score],
+ color: ['', '#ef4444', '#f59e0b', '#3b82f6', '#10b981'][score],
+ symbol: ['', '⊕○○○', '⊕⊕○○', '⊕⊕⊕○', '⊕⊕⊕⊕'][score],
+ deductions: names.filter(d => judgements[d] > 0).map(d => GRADE_CERTAINTY[d] + ': -' + judgements[d]),
  interpretation: getGRADEInterpretation(score)
-
  };
-
  }
-
-
-
 function getGRADEInterpretation(score) {
 
  switch(score) {
@@ -6713,106 +6580,67 @@ function getGRADEInterpretation(score) {
 
 
 
-function displayGRADEAssessment(results) {
-
- if (!results) {
-
- showNotification('Run analysis first', 'error');
-
- return;
-
+function gradeFacts(results) {
+ const shown = getIPDFittedDisplay(results), k = (results.studies || []).length;
+ const num = x => Number(x.toPrecision(3));
+ const facts = { riskOfBias: 'Not known to this page. Use RoB 2 for each trial.', indirectness: 'Not known to this page. Compare the patients, treatments and outcome with your question.' };
+ facts.inconsistency = Number.isFinite(results.pooled.I2) ? 'I² = ' + results.pooled.I2.toFixed(1) + '% (' + k + ' trials)' : 'I² not available';
+ if (shown.ci) {
+ const none = shown.ratio ? 1 : 0;
+ facts.imprecision = shown.measure + ' ' + num(shown.effect) + ', ' + Number((shown.level * 100).toFixed(1)) + '% CI ' + num(shown.ci[0]) + ' to ' + num(shown.ci[1]) + ': ' +
+ (shown.ci[0] <= none && shown.ci[1] >= none ? 'includes no effect' : 'does not include no effect') + '. Judge it against the smallest effect that matters.';
+ } else facts.imprecision = 'No confidence interval available';
+ facts.publicationBias = k < 10 ? 'Only ' + k + ' trials: funnel plot tests say little. Consider unpublished trials.' : k + ' trials: see the Publication Bias tab.';
+ return facts;
  }
-
-
-
- var grade = calculateGRADEQuality(results, {});
-
-
-
- var modal = document.createElement('div');
-
+ function updateGRADEAssessment() {
+ const judgements = {};
+ Object.keys(GRADE_CERTAINTY).forEach(d => {
+ const v = document.getElementById('grade_' + d).value;
+ judgements[d] = v === '' ? null : Number(v);
+ });
+ APP.gradeJudgements = { results: APP.results, values: judgements };
+ const g = calculateGRADEQuality(judgements);
+ document.getElementById('gradeCertainty').innerHTML = g.complete ?
+ '<div style="font-size: 3rem;">' + g.symbol + '</div>' +
+ '<div style="font-size: 1.5rem; font-weight: bold; color: ' + g.color + ';">' + g.label + '</div>' +
+ '<p style="margin-top: 0.5rem; color: var(--text-secondary);">' + g.interpretation + '</p>' +
+ '<p>' + (g.deductions.length ? 'Rated down by you for ' + g.deductions.join(', ') : 'You rated down for nothing') + '.</p>' :
+ '<div style="font-size: 1.25rem; font-weight: bold;">Not rated yet</div><p style="margin-top: 0.5rem; color: var(--text-secondary);">Still to judge: ' + g.missing.join(', ') + '.</p>';
+ }
+ function displayGRADEAssessment(results) {
+ if (!results || !results.pooled) {
+ showNotification('Run analysis first', 'error');
+ return;
+ }
+ const kept = APP.gradeJudgements && APP.gradeJudgements.results === results ? APP.gradeJudgements.values : {};
+ const facts = gradeFacts(results);
+ const old = document.getElementById('gradeModal');
+ if (old) old.remove();
+ const modal = document.createElement('div');
  modal.className = 'modal-overlay active';
-
+ modal.id = 'gradeModal';
  modal.innerHTML =
-
- '<div class="modal" style="max-width: 700px;">' +
-
+ '<div class="modal" style="max-width: 800px;">' +
  '<div class="modal-header">' +
-
- '<h3>GRADE Evidence Quality Assessment</h3>' +
-
+ '<h3>GRADE Certainty of Evidence</h3>' +
  '<button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">&times;</button>' +
-
  '</div>' +
-
  '<div class="modal-body">' +
-
- '<div style="text-align: center; margin-bottom: 1.5rem;">' +
-
- '<div style="font-size: 3rem;">' + grade.symbol + '</div>' +
-
- '<div style="font-size: 1.5rem; font-weight: bold; color: ' + grade.color + ';">' + grade.label + '</div>' +
-
- '<p style="margin-top: 0.5rem; color: var(--text-secondary);">' + grade.interpretation + '</p>' +
-
- '</div>' +
-
- '<h4>Domain Assessments</h4>' +
-
+ '<div id="gradeCertainty" style="text-align: center; margin-bottom: 1.5rem;" aria-live="polite"></div>' +
  '<table class="data-table" style="margin-bottom: 1rem;">' +
-
- '<thead><tr><th>Domain</th><th>Assessment</th><th>Deduction</th></tr></thead>' +
-
- '<tbody>' +
-
- '<tr><td>Risk of Bias</td><td>User-assessed</td><td>-</td></tr>' +
-
- '<tr><td>Inconsistency</td><td>I2 = ' + (results.pooled.I2 ?? 0).toFixed(1) + '%</td><td>' + (results.pooled.I2 > 50 ? '-1' : '0') + '</td></tr>' +
-
- '<tr><td>Imprecision</td><td>CI width</td><td>Auto</td></tr>' +
-
- '<tr><td>Publication Bias</td><td>Egger test</td><td>Auto</td></tr>' +
-
- '</tbody>' +
-
- '</table>' +
-
- (grade.deductions.length > 0 ?
-
- '<div style="padding: 1rem; background: var(--bg-tertiary); border-radius: 8px;">' +
-
- '<strong>Deductions:</strong><br>' +
-
- grade.deductions.join('<br>') +
-
- '</div>' :
-
- '<div style="padding: 1rem; background: #10b98122; border-radius: 8px;">' +
-
- '<strong>No deductions applied</strong>' +
-
- '</div>'
-
- ) +
-
- '<div class="alert alert-info" style="margin-top: 1rem;">' +
-
- '<strong>Reference:</strong> Guyatt GH, Oxman AD, Vist GE, et al. GRADE: an emerging consensus on rating quality of evidence. BMJ 2008;336:924-926.' +
-
+ '<thead><tr><th>Domain</th><th>What the data show</th><th>Your judgement</th></tr></thead><tbody>' +
+ Object.keys(GRADE_CERTAINTY).map(d =>
+ '<tr><td>' + GRADE_CERTAINTY[d] + '</td><td style="white-space: normal;">' + escapeHTML(facts[d]) + '</td><td><select class="form-select" id="grade_' + d + '" onchange="updateGRADEAssessment()" aria-label="' + GRADE_CERTAINTY[d] + '">' +
+ [['', 'Not judged'], [0, 'Not serious (0)'], [1, 'Serious (-1)'], [2, 'Very serious (-2)']].map(o => '<option value="' + o[0] + '"' + ((kept[d] ?? '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></td></tr>').join('') +
+ '</tbody></table>' +
+ '<div class="alert alert-info"><div>Randomised trials start at high certainty. ' +
+ '<strong>Reference:</strong> Guyatt GH, Oxman AD, Vist GE, et al. GRADE: an emerging consensus on rating quality of evidence. BMJ 2008;336:924-926.</div></div>' +
  '</div>' +
-
- '</div>' +
-
- '<div class="modal-footer">' +
-
- '<button class="btn btn-primary" onclick="this.closest(\'.modal-overlay\').remove()">Close</button>' +
-
- '</div>' +
-
+ '<div class="modal-footer"><button class="btn btn-primary" onclick="this.closest(\'.modal-overlay\').remove()">Close</button></div>' +
  '</div>';
-
  document.body.appendChild(modal);
-
+ updateGRADEAssessment();
  }
 
 
@@ -6963,6 +6791,19 @@ function getSensitivityRecommendations(results) {
 
 
 
+// The latest time observed in the shortest-followed arm of any trial. A restriction time beyond it would
+// carry that arm's Kaplan-Meier curve flat past its last patient (survRM2 refuses such a tau).
+function ipdFollowUpLimit(rows, timeVar, studyVar, treatmentVar) {
+ var last = new Map();
+ (rows || []).forEach(function(r) {
+ var t = Number(r && r[timeVar]);
+ if (!Number.isFinite(t) || !(t > 0)) return;
+ var key = JSON.stringify([studyVar ? r[studyVar] : null, treatmentVar ? r[treatmentVar] : null]);
+ if (!last.has(key) || t > last.get(key)) last.set(key, t);
+ });
+ return last.size ? Math.min.apply(null, Array.from(last.values())) : Infinity;
+}
+
 function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  timeVar = timeVar || 'time';
@@ -7019,9 +6860,13 @@ function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  if (km.events[j] > 0 && km.atrisk[j] > km.events[j]) {
 
- var tailArea = tau - km.times[j];
+ // Greenwood: the area under the curve from this event time to tau (R: survfit se(rmean))
+ var tailArea = 0;
+ for (var m = j; m < km.times.length && km.times[m] < tau; m++) {
+ tailArea += km.survival[m] * ((m + 1 < km.times.length ? Math.min(km.times[m + 1], tau) : tau) - km.times[m]);
+ }
 
- variance += Math.pow(tailArea * km.survival[j], 2) * km.events[j] /
+ variance += Math.pow(tailArea, 2) * km.events[j] /
 
  (km.atrisk[j] * (km.atrisk[j] - km.events[j]));
 
@@ -7210,161 +7055,98 @@ function normalizeAdvancedSurvivalData(survivalData, options) {
 
 
 
+// Mixture cure model with exponential survival in the uncured, by maximum likelihood.
+// The likelihood is maximised over the hazard for each cure fraction (profile likelihood), which finds the maximum when it
+// lies at a cure fraction of 0. The EM steps used before were stopped after 100 and reported how far they had got.
 function fitMixtureCureModel(survivalData, covariates) {
-
  var normalized = normalizeAdvancedSurvivalData(survivalData, covariates);
-
  var n = normalized.length;
-
- if (n < 10) {
-
- return {
-
- method: "Mixture Cure Model (EM Algorithm)",
-
- error: "Mixture cure model requires at least 10 analyzable survival observations"
-
- };
-
- }
-
+ var fail = function(message) { return { method: "Mixture Cure Model (maximum likelihood)", error: message }; };
+ if (n < 10) return fail("Mixture cure model requires at least 10 analyzable survival observations");
  var times = normalized.map(function(d) { return d.time; });
-
  var events = normalized.map(function(d) { return d.event; });
-
-
-
- var maxIter = 100;
-
- var tol = 1e-6;
-
-
-
- var pi = 0.8;
-
- var lambda = 1 / Math.max(jStat.mean(times), 1e-6);
-
-
-
- var converged = false;
-
- for (var iter = 0; iter < maxIter; iter++) {
-
-
-
- var w = [];
-
- for (var i = 0; i < n; i++) {
-
- if (events[i] === 1) {
-
- w[i] = 1;
-
- } else {
-
- var survUncured = Math.exp(-lambda * times[i]);
-
- var num = (1 - pi) * survUncured;
-
- var denom = pi + (1 - pi) * survUncured;
-
- w[i] = denom > 0 ? num / denom : 0.5;
-
- }
-
- }
-
-
-
- var piNew = 1 - jStat.mean(w);
-
- var sumW = w.reduce(function(a, b) { return a + b; }, 0);
-
- var sumWT = w.reduce(function(s, wi, i) { return s + wi * times[i]; }, 0);
-
- var sumWE = w.reduce(function(s, wi, i) { return s + wi * events[i]; }, 0);
-
- var lambdaNew = sumWT > 0 ? (sumWE / sumWT) : lambda;
-
-
-
- if (Math.abs(piNew - pi) < tol && Math.abs(lambdaNew - lambda) < tol) {
-
- converged = true;
-
- break;
-
- }
-
- pi = piNew;
-
- lambda = lambdaNew;
-
- }
-
-
-
- var sePi = Math.sqrt(pi * (1 - pi) / n);
-
- var nEvents = events.filter(function(e) { return e === 1; }).length;
-
- var seLambda = nEvents > 0 ? (lambda / Math.sqrt(nEvents)) : NaN;
-
- var posteriorUncuredWeights = [];
-
- for (var wi = 0; wi < n; wi++) {
-
- if (events[wi] === 1) {
-
- posteriorUncuredWeights[wi] = 1;
-
- } else {
-
- var survUncuredFinal = Math.exp(-lambda * times[wi]);
-
- var numFinal = (1 - pi) * survUncuredFinal;
-
- var denomFinal = pi + (1 - pi) * survUncuredFinal;
-
- posteriorUncuredWeights[wi] = denomFinal > 0 ? numFinal / denomFinal : 0.5;
-
- }
-
- }
-
-
-
- return {
-
- method: "Mixture Cure Model (EM Algorithm)",
-
- cureFraction: pi,
-
- cureFractionSE: sePi,
-
- cureFractionCI: [Math.max(0, pi - getConfZ() *sePi), Math.min(1, pi + getConfZ() *sePi)],
-
- cureCI: [Math.max(0, pi - getConfZ() *sePi), Math.min(1, pi + getConfZ() *sePi)],
-
- hazardRate: lambda,
-
- hazardRateSE: seLambda,
-
- posteriorUncuredWeights: posteriorUncuredWeights,
-
- normalizedData: normalized.slice(),
-
- medianUncured: Math.log(2) / lambda,
-
- converged: converged,
-
- interpretation: (pi * 100).toFixed(1) + "% of patients estimated to be cured (never experience event)",
-
- reference: "Othus M, et al. Stat Med 2012;31:3104-3117"
-
+ var nEvents = events.reduce(function(a, e) { return a + e; }, 0);
+ if (nEvents < 2) return fail("Mixture cure model requires at least 2 events");
+ var total = times.reduce(function(a, b) { return a + b; }, 0), sumEventTime = 0, censored = [];
+ for (var i = 0; i < n; i++) { if (events[i] === 1) sumEventTime += times[i]; else censored.push(times[i]); }
+ var lambda0 = nEvents / total; // hazard when nobody is cured
+ var logLik = function(pi, lambda) {
+ var ll = nEvents * (Math.log(1 - pi) + Math.log(lambda)) - lambda * sumEventTime;
+ for (var c = 0; c < censored.length; c++) ll += Math.log(pi + (1 - pi) * Math.exp(-lambda * censored[c]));
+ return ll;
  };
-
+ var golden = function(f, a, b, steps) {
+ var r = (Math.sqrt(5) - 1) / 2, x1 = b - r * (b - a), x2 = a + r * (b - a), f1 = f(x1), f2 = f(x2);
+ for (var s = 0; s < steps; s++) {
+ if (f1 < f2) { a = x1; x1 = x2; f1 = f2; x2 = a + r * (b - a); f2 = f(x2); }
+ else { b = x2; x2 = x1; f2 = f1; x1 = b - r * (b - a); f1 = f(x1); }
  }
+ return f1 > f2 ? { x: x1, f: f1 } : { x: x2, f: f2 };
+ };
+ // Hazard of the uncured, given the cure fraction: between lambda0 and nEvents / sum of the event times
+ var top = Math.log(nEvents / Math.max(sumEventTime, 1e-12));
+ var profile = function(pi) {
+ if (pi <= 0) return { lambda: lambda0, ll: logLik(0, lambda0) };
+ var g = golden(function(v) { return logLik(pi, Math.exp(v)); }, Math.log(lambda0), top, 45);
+ return { lambda: Math.exp(g.x), ll: g.f };
+ };
+ var at = function(pi) { return profile(pi).ll; };
+ var maxPi = censored.length / n; // the cure fraction cannot exceed the share without an event
+ var pi = 0, ll0 = at(0), best = ll0;
+ var grid = 24;
+ for (var k = 1; k < grid; k++) { var v = at(maxPi * k / grid); if (v > best) { best = v; pi = maxPi * k / grid; } }
+ var g = golden(at, Math.max(0, pi - maxPi / grid), Math.min(maxPi * (1 - 1e-9), pi + maxPi / grid), 45);
+ if (g.f > best) { best = g.f; pi = g.x; }
+ if (best - ll0 < 1e-6) { pi = 0; best = ll0; }
+ var lambda = profile(pi).lambda;
+ // Likelihood-ratio interval at the chosen level; test of "nobody is cured" (0 is the edge, so half the chi-square p)
+ var drop = getConfZ() * getConfZ() / 2;
+ var edge = function(inside, outside) {
+ if (best - at(outside) <= drop) return outside;
+ for (var s = 0; s < 40; s++) { var mid = (inside + outside) / 2; if (best - at(mid) <= drop) inside = mid; else outside = mid; }
+ return inside;
+ };
+ var ci = [pi > 0 ? edge(pi, 0) : 0, edge(pi, 1 - 1e-9)];
+ // SE from the observed information, second derivatives written out. (Finite differences lost all precision when the
+ // estimate was near the share without an event, as with long follow-up: the SE came out up to 18 times too small.)
+ var sePi = null;
+ if (pi > 0) {
+ var iPP = nEvents / ((1 - pi) * (1 - pi)), iLL = nEvents / (lambda * lambda), iPL = 0;
+ censored.forEach(function(t) {
+ var s = Math.exp(-lambda * t), d = pi + (1 - pi) * s, dP = 1 - s, dL = -(1 - pi) * t * s;
+ iPP += dP * dP / (d * d);
+ iPL += dP * dL / (d * d) - t * s / d;
+ iLL += dL * dL / (d * d) - (1 - pi) * t * t * s / d;
+ });
+ var information = iPP - iPL * iPL / iLL;
+ if (information > 0) sePi = 1 / Math.sqrt(information);
+ }
+ var lr = 2 * (best - ll0);
+ var posteriorUncuredWeights = times.map(function(t, j) {
+ if (events[j] === 1) return 1;
+ var u = (1 - pi) * Math.exp(-lambda * t);
+ return u / (pi + u);
+ });
+ return {
+ method: "Mixture Cure Model (maximum likelihood, exponential survival in the uncured)",
+ cureFraction: pi,
+ cureFractionSE: sePi,
+ cureFractionCI: ci,
+ cureCI: ci,
+ cureP: pi > 0 ? 0.5 * AlmTail.pchisqUpper(lr, 1) : 1,
+ hazardRate: lambda,
+ hazardRateSE: lambda / Math.sqrt(nEvents),
+ posteriorUncuredWeights: posteriorUncuredWeights,
+ normalizedData: normalized.slice(),
+ medianUncured: Math.log(2) / lambda,
+ converged: true,
+ interpretation: pi > 0
+ ? (pi * 100).toFixed(1) + "% of patients estimated to be cured, if survival in the others is exponential"
+ : "No sign of a cured group: the best fit is a cure fraction of 0",
+ reference: "Othus M, et al. Stat Med 2012;31:3104-3117"
+ };
+ }
+
 
 
 
@@ -8674,7 +8456,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var allTimes = cleaned.map(function(row) { return row.__time; });
 
- var tau = survivalQuantile(allTimes, 0.80);
+ var tau = Math.min(survivalQuantile(allTimes, 0.80), ipdFollowUpLimit(cleaned, '__time', '__study', '__trt'));
 
  if (!Number.isFinite(tau) || !(tau > 0)) {
 
@@ -8712,10 +8494,11 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var studySummaries = [];
 
+ var armError = null;
+ var mainArms = typeof ipdResolveBinaryArmMapping === 'function' ? ipdResolveBinaryArmMapping(ipdData, treatmentVar) : { error: true };
  studyIds.forEach(function(studyId) {
-
+ if (armError) return;
  var rows = (byStudy[studyId] || []).map(function(row) { return Object.assign({}, row); });
-
  var levelMap = {};
 
  var orderedLevels = [];
@@ -8731,16 +8514,22 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
  });
 
  if (orderedLevels.length !== 2) return;
-
- orderedLevels.forEach(function(level, idx) {
-
- var mapped = normalizeSurvivalBinaryTreatment(level);
-
- if (mapped === null) mapped = idx === 0 ? 0 : 1;
-
- levelMap[level] = mapped;
-
+ // Which arm is the control must not depend on which arm's patient is listed first in a trial.
+ var known = orderedLevels.map(normalizeSurvivalBinaryTreatment);
+ if (known[0] === null && known[1] === null && !mainArms.error) {
+ // the words Run Analysis knows (usual care, sham, SoC, reference, ...)
+ known = orderedLevels.map(function(level) {
+ var token = ipdNormalizeArmToken(level);
+ return token === mainArms.controlToken ? 0 : token === mainArms.treatmentToken ? 1 : null;
  });
+ }
+ if (known[0] === null && known[1] !== null) known[0] = 1 - known[1];
+ if (known[1] === null && known[0] !== null) known[1] = 1 - known[0];
+ if (known[0] === null || known[0] === known[1]) {
+ armError = 'The control arm cannot be told from the labels `' + orderedLevels.join('`, `') + '` in ' + studyId + '. Label the arms 0/1 or Control/Treatment.';
+ return;
+ }
+ orderedLevels.forEach(function(level, idx) { levelMap[level] = known[idx]; });
 
  rows.forEach(function(row) {
 
@@ -8818,18 +8607,13 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  if (summary.nEvents >= 5 && typeof SurvivalAnalysis === 'object' && SurvivalAnalysis) {
 
- if (typeof SurvivalAnalysis.testPHAssumption === 'function') {
-
- var ph = SurvivalAnalysis.testPHAssumption(times, events, treatment);
-
- if (ph && Number.isFinite(ph.pValue)) {
-
- summary.schoenfeld_p = ipdClampProbability(ph.pValue, 1e-6, 0.999999);
-
- if (Number.isFinite(ph.correlation)) summary.scaled_schoenfeld_slope = ph.correlation;
-
+ if (typeof AdvancedSurvival === 'object' && AdvancedSurvival.testPHAssumption) {
+ var ph = AdvancedSurvival.testPHAssumption(times, events, treatment);
+ if (Number.isFinite(ph.pValue)) {
+ summary.ph_chisq = ph.chiSquare;
+ summary.ph_p = ph.pValue;
+ summary.ph_slope = ph.slope; // change in the log hazard ratio over the survival curve
  }
-
  }
 
  if (typeof SurvivalAnalysis.logRankTest === 'function') {
@@ -8866,11 +8650,11 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  var cureFit = fitMixtureCureModel(landmarkInput, { timeVar: 'time', eventVar: 'event', treatmentVar: 'treatment' });
 
- if (cureFit && !cureFit.error && Number.isFinite(cureFit.cureFraction) && Number.isFinite(cureFit.cureFractionSE)) {
-
- summary.cure_fraction = ipdClampProbability(cureFit.cureFraction, 0.01, 0.99);
-
- summary.cure_se = Math.max(Number(cureFit.cureFractionSE), 1e-6);
+ if (cureFit && !cureFit.error && Number.isFinite(cureFit.cureFraction)) {
+ summary.cure_fraction = cureFit.cureFraction;
+ summary.cure_se = cureFit.cureFractionSE; // null when the estimate is 0
+ summary.cure_ci = cureFit.cureFractionCI;
+ summary.cure_p = cureFit.cureP;
 
  var uncuredEffect = deriveUncuredTreatmentEffect(cureFit);
 
@@ -8940,6 +8724,7 @@ function buildValidatedSurvivalFeatureBundle(ipdData, options) {
 
  });
 
+ if (armError) return { error: armError };
  if (studySummaries.length < 2) {
 
  return { error: 'Need at least 2 studies with analyzable treatment/control survival IPD.' };
@@ -9802,144 +9587,95 @@ function runGEstimation(data, outcomeVar, treatmentVar, covariates) {
 
 function runIVMetaAnalysis(studyData) {
 
+ // Summary-data Mendelian randomisation: fixed-effect IVW, MR-Egger and the weighted median.
+ // Rows need betaX (not 0), betaY and seBetaY (above 0). A row with a missing value is refused.
 
+ studyData.forEach(function(s, i) {
+ if (!s || !Number.isFinite(s.betaX) || !Number.isFinite(s.betaY) || !Number.isFinite(s.seBetaY) || s.betaX === 0 || !(s.seBetaY > 0)) {
+ throw new Error("row " + (i + 1) + " has a missing or unusable value (betaX not 0, betaY, seBetaY above 0)");
+ }
+ });
 
  var k = studyData.length;
 
-
-
  var ratios = studyData.map(function(s) {
-
- return {
-
- study: s.study,
-
- ratio: s.betaY / s.betaX,
-
- se: Math.abs(s.seBetaY / s.betaX)
-
- };
-
+ return { study: s.study, ratio: s.betaY / s.betaX, se: Math.abs(s.seBetaY / s.betaX) };
  });
-
-
 
  var weights = ratios.map(function(r) { return 1 / (r.se * r.se); });
-
  var sumW = weights.reduce(function(a, b) { return a + b; }, 0);
-
- var ivwEstimate = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * r.ratio;
-
- }, 0) / sumW;
-
+ var ivwEstimate = ratios.reduce(function(sum, r, i) { return sum + weights[i] * r.ratio; }, 0) / sumW;
  var ivwSE = Math.sqrt(1 / sumW);
 
-
-
- var meanX = jStat.mean(studyData.map(function(s) { return Math.abs(s.betaX); }));
-
- var eggerIntercept = 0;
-
- var eggerSlope = ivwEstimate;
-
-
-
- var sumXY = 0, sumX2 = 0, sumY = 0, sumX = 0;
-
- studyData.forEach(function(s, i) {
-
+ // MR-Egger: outcome effects on exposure effects, each variant coded to its exposure-raising
+ // allele, weights 1 / seBetaY^2 (Bowden 2015; R lm(by ~ bx, weights = 1 / byse^2)).
+ var sw = 0, swx = 0, swy = 0, swxy = 0, swx2 = 0;
+ var ex = [], ey = [], ew = [];
+ studyData.forEach(function(s) {
  var x = Math.abs(s.betaX);
-
- var y = s.betaY * Math.sign(s.betaX);
-
- var w = weights[i];
-
- sumXY += w * x * y;
-
- sumX2 += w * x * x;
-
- sumY += w * y;
-
- sumX += w * x;
-
+ var y = s.betaX < 0 ? -s.betaY : s.betaY;
+ var w = 1 / (s.seBetaY * s.seBetaY);
+ ex.push(x); ey.push(y); ew.push(w);
+ sw += w; swx += w * x; swy += w * y; swxy += w * x * y; swx2 += w * x * x;
  });
-
-
-
- eggerSlope = (sumW * sumXY - sumX * sumY) / (sumW * sumX2 - sumX * sumX);
-
- eggerIntercept = (sumY - eggerSlope * sumX) / sumW;
-
-
-
- var sortedRatios = ratios.slice().sort(function(a, b) { return a.ratio - b.ratio; });
-
- var cumWeight = 0;
-
- var medianEstimate = sortedRatios[0].ratio;
-
- for (var i = 0; i < sortedRatios.length; i++) {
-
- cumWeight += 1 / (sortedRatios[i].se * sortedRatios[i].se);
-
- if (cumWeight >= sumW / 2) {
-
- medianEstimate = sortedRatios[i].ratio;
-
- break;
-
+ var sxx = swx2 - swx * swx / sw;
+ var eggerOK = k >= 3 && sxx > 1e-12 * swx2;
+ var eggerSlope = eggerOK ? (swxy - swx * swy / sw) / sxx : NaN;
+ var eggerIntercept = eggerOK ? (swy - eggerSlope * swx) / sw : NaN;
+ var eggerSlopeSE = NaN, eggerInterceptSE = NaN, eggerInterceptP = NaN, eggerSlopeP = NaN;
+ if (eggerOK) {
+ var rss = 0;
+ for (var e = 0; e < k; e++) { var res = ey[e] - eggerIntercept - eggerSlope * ex[e]; rss += ew[e] * res * res; }
+ // residual scale not below 1: too little scatter must not narrow the interval
+ var scale = Math.max(1, rss / (k - 2));
+ eggerSlopeSE = Math.sqrt(scale / sxx);
+ eggerInterceptSE = Math.sqrt(scale * (1 / sw + (swx / sw) * (swx / sw) / sxx));
+ eggerSlopeP = AlmTail.p2t(eggerSlope / eggerSlopeSE, k - 2);
+ eggerInterceptP = AlmTail.p2t(eggerIntercept / eggerInterceptSE, k - 2);
  }
 
+ // Weighted median (Bowden 2016): the 50% point of the weighted empirical distribution of the
+ // ratios, interpolated between the two neighbours; weights (betaX / seBetaY)^2, as
+ // MendelianRandomization::mr_median.
+ var order = ratios.map(function(r, i) { return i; }).sort(function(a, b) { return ratios[a].ratio - ratios[b].ratio; });
+ var mid = [], running = 0;
+ order.forEach(function(i) { running += weights[i]; mid.push((running - 0.5 * weights[i]) / sumW); });
+ var kk = 0;
+ while (kk < mid.length && mid[kk] < 0.5) kk++;
+ var medianEstimate;
+ if (kk === 0) medianEstimate = ratios[order[0]].ratio;
+ else if (kk >= k) medianEstimate = ratios[order[k - 1]].ratio;
+ else {
+ var lo = ratios[order[kk - 1]].ratio, hi = ratios[order[kk]].ratio;
+ medianEstimate = lo + (hi - lo) * (0.5 - mid[kk - 1]) / (mid[kk] - mid[kk - 1]);
  }
 
-
-
- var Q = ratios.reduce(function(sum, r, i) {
-
- return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2);
-
- }, 0);
-
- var I2 = Math.max(0, (Q - (k - 1)) / Q * 100);
-
-
+ var Q = ratios.reduce(function(sum, r, i) { return sum + weights[i] * Math.pow(r.ratio - ivwEstimate, 2); }, 0);
+ var I2 = Q > 0 ? Math.max(0, (Q - (k - 1)) / Q * 100) : 0;
 
  return {
-
  method: "Instrumental Variable Meta-Analysis (Mendelian Randomization)",
-
  nInstruments: k,
-
  IVW: {
-
  estimate: ivwEstimate,
-
  se: ivwSE,
-
  ci: [ivwEstimate - getConfZ() *ivwSE, ivwEstimate + getConfZ() *ivwSE],
-
- pValue: 2 * (1 - jStat.normal.cdf(Math.abs(ivwEstimate / ivwSE), 0, 1))
-
+ pValue: AlmTail.p2norm(ivwEstimate / ivwSE)
  },
-
  MREgger: {
-
  slope: eggerSlope,
-
+ slopeSE: eggerSlopeSE,
+ slopePValue: eggerSlopeP,
  intercept: eggerIntercept,
-
- pleiotropyTest: Math.abs(eggerIntercept) > 0.1 ? "Potential pleiotropy detected" : "No evidence of pleiotropy"
-
+ interceptSE: eggerInterceptSE,
+ interceptPValue: eggerInterceptP,
+ pleiotropyTest: !eggerOK ? "Not estimable (needs at least 3 variants with different exposure effects)" :
+ (eggerInterceptP < 0.05 ? "Intercept differs from 0 (p = " + eggerInterceptP.toPrecision(2) + "): possible directional pleiotropy" :
+ "No evidence of directional pleiotropy (intercept p = " + eggerInterceptP.toPrecision(2) + ")")
  },
-
  weightedMedian: medianEstimate,
-
  heterogeneity: { Q: Q, I2: I2 },
-
- reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665"
-
+ reference: "Burgess S, et al. Genet Epidemiol 2013;37:658-665; Bowden J, et al. Int J Epidemiol 2015;44:512-525; Bowden J, et al. Genet Epidemiol 2016;40:304-314"
  };
 
  }
@@ -10908,22 +10644,14 @@ function runPatternMixtureModel(data, deltaValues) {
 
 
 
+ // Tipping point: the shift delta at which the combined mean is exactly 0, i.e. the sign of the effect flips.
+ // combinedMean(delta) = observedMean + delta * nMiss / nTotal is linear in delta, so it has a closed form; the previous
+ // scan started at -2 and stopped at the FIRST grid value already on the far side, returning -2 (or +2) whenever the
+ // true tipping point lay anywhere inside (-2, 0) (or (0, 2)). Searched over the same range [-2, 2].
  var tippingPoint = null;
-
- for (var delta = -2; delta <= 2; delta += 0.01) {
-
- var imputedMissing = observedMean + delta;
-
- var combinedMean = (observed.length * observedMean + missing.length * imputedMissing) / data.length;
-
- if (Math.abs(combinedMean) < 0.001 || (tippingPoint === null && combinedMean * observedMean < 0)) {
-
- tippingPoint = delta;
-
- break;
-
- }
-
+ if (missing.length > 0 && observed.length > 0) {
+ var tipDelta = -observedMean * (observed.length + missing.length) / missing.length;
+ if (isFinite(tipDelta) && Math.abs(tipDelta) <= 2) tippingPoint = tipDelta;
  }
 
 
@@ -10942,7 +10670,7 @@ function runPatternMixtureModel(data, deltaValues) {
 
  tippingPoint: tippingPoint,
 
- interpretation: tippingPoint ?
+ interpretation: tippingPoint !== null ?
 
  "Conclusion would change if missing outcomes differ by " + tippingPoint.toFixed(2) + " from observed" :
 
@@ -12338,11 +12066,7 @@ function runFederatedMA(siteResults) {
 
  }, 0);
 
- var tau2 = Math.max(0, (Q - (k - 1)) / (sumW - siteResults.reduce(function(sum, s, i) {
-
- return sum + weights[i] * weights[i];
-
- }, 0) / sumW));
+ var tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (k - 1)) / dlScale; })(/* dl-scale:7d6ee18118 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
 
 
 

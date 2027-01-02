@@ -1,5 +1,18 @@
 window.HTML_APPS_PROJECTS = [
   {
+    name: "Assumption sliders",
+    featured: true,
+    folder: "allmeta/assumption-sliders",
+    path: "./assumption-sliders/",
+    added: "2026-12-29",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Move assumptions and see pooled estimates, intervals and verdicts change. Find numerical tipping points for the null, interval inclusion and a clinical threshold using the existing shared engines, entirely offline.",
+    note: "Separate sensitivity models with explicit input requirements; finite-grid search limits disclosed. Event fragility follows a greedy path and is not a proven global minimum.",
+    tags: ["sensitivity", "tipping-point", "assumptions", "prior", "fragility", "offline"]
+  },
+  {
     name: "Analyse my data",
     featured: true,
     folder: "allmeta/analyse-my-data",
@@ -13,6 +26,31 @@ window.HTML_APPS_PROJECTS = [
     tags: ["start-here", "data-import", "validation", "guided", "metafor", "methods-text", "plain-language"]
   },
   {
+    name: "Published-review checker",
+    folder: "allmeta/review-checker",
+    path: "./review-checker/",
+    added: "2026-12-29",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Paste a published review's study table and the pooled result it reports. Says whether the numbers match, match with a different method (and which), or do not follow from the table, with the reason. Never calls a review faulty.",
+    note: "First version. Pooling is shared/ma-core.js (checked against R metafor) through the Match-the-paper's-method grid, plus the fixed-effect model. Agreement means within one unit of the last printed digit. It checks the reported numbers against the table you typed, not the table against the paper.",
+    tags: ["reproduce", "published-review", "as-published", "metafor", "validation", "plain-language"]
+  },
+  {
+    name: "Review dashboard",
+    featured: true,
+    folder: "allmeta/review-dashboard",
+    path: "./review-dashboard/",
+    added: "2026-12-28",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Forest plot, funnel plot, cumulative story and summary on one screen, all updating together. Click a study to leave it out, switch the method, and read in plain words whether the conclusion changes (one study drives it, the method matters, a new study could land on the other side). A link shares the same view.",
+    note: "First version. Pooling is shared/ma-core.js (checked against R metafor); this page adds sensitivity views and a plain-language verdict, not new estimators. Data stay in the browser; the share link carries the data after the #.",
+    tags: ["dashboard", "interactive", "sensitivity", "leave-one-out", "funnel", "cumulative", "share-link", "plain-language"]
+  },
+  {
     name: "RoB (automated)",
     featured: true,
     course: "https://mahmood726-cyber.github.io/synthesis-courses/risk-of-bias-mastery-course.html",
@@ -22,8 +60,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Honestly benchmarked: 62.6 vs RobotReviewer 56.7 Macro-F1 on the RoBBR gold subset [measured].",
-    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Beats RobotReviewer on the RoBBR head-to-head (3 of 4 domains); below frontier LLMs. Reproduce: node benchmark/run_rob_benchmark.mjs.",
+    summary: "Automated Risk-of-Bias assessment for RoB 2 (randomized trials) and ROBINS-I (non-randomized). Paste each study's abstract/methods (or pull from Extract via the sr-extract-v1 / ma-studies-v1 bus); a free in-browser phrase engine reads Cochrane signalling cues and SUGGESTS a per-domain low/some/high judgment with the supporting sentence it keyed on. Every suggestion is reviewer-confirmed or overridden — never auto-final (Screen pattern). Outputs a RoB table + traffic-light figure, feeding the synthesis/MA apps and PRISMA. Optional AI via agent-handoff / BYO-key. Decision support that needs human review. Same-record benchmark on 1,045 held-out RoBBR records: Macro-F1 56.9 vs RobotReviewer 55.4, not separated [measured].",
+    note: "Completes the Design → Search → Screen → Extract → RoB → synthesis pipeline. Level with RobotReviewer run on the same records (tie on the primary held-out set); below published frontier-LLM scores. Protocol and tables: validation/rob/RESULTS.md.",
     tags: ["risk-of-bias", "rob2", "robins-i", "automated", "signalling-questions", "robotreviewer", "traffic-light", "pipeline"]
   },
   {
@@ -328,7 +366,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "R / WASM",
-    summary: "One-page guide to running a local LLM via Ollama so allmeta apps can do structured extraction (PICO from abstracts, effect sizes from results paragraphs) — without sending any data off your device. Live connectivity check included.",
+    summary: "One-page guide to running a local LLM via Ollama so Ahmadmeta apps can do structured extraction (PICO from abstracts, effect sizes from results paragraphs) — without sending any data off your device. Live connectivity check included.",
     note: "Complements WebR Studio. PICO Formulator and Effect-Size Converter already wire into it.",
     tags: ["ollama", "local-ai", "llm", "extraction", "privacy"]
   },
@@ -389,7 +427,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "R / WASM",
-    summary: "One-stop recipe for installing R + the R packages allmeta uses (CRAN, plus cmdstanr), including JAGS (gemtc) and Stan (rstan, cmdstanr, brms, multinma) back-ends for real MCMC. For re-running allmeta analyses in native R.",
+    summary: "One-stop recipe for installing R + the R packages Ahmadmeta uses (CRAN, plus cmdstanr), including JAGS (gemtc) and Stan (rstan, cmdstanr, brms, multinma) back-ends for real MCMC. For re-running Ahmadmeta analyses in native R.",
     note: "For tasks that need local compute (MCMC, very large networks, custom priors).",
     tags: ["r", "install", "stan", "jags", "local", "reproducibility"]
   },
@@ -405,6 +443,19 @@ window.HTML_APPS_PROJECTS = [
     summary: "Fit NMA under consistency vs full design-inconsistency model; compare with a likelihood-ratio test (Higgins 2012). Per-design residual plot to localise inconsistent loops.",
     note: "Complements the per-comparison node-splitting tool.",
     tags: ["nma", "inconsistency", "lr-test", "design-by-treatment"]
+  },
+  {
+    name: "New methods (draft)",
+    folder: "allmeta/new-methods",
+    path: "./new-methods/index.html",
+    added: "2026-12-30",
+    collection: "new",
+    mode: "file",
+    draft: true,
+    category: "7. Time-to-event, IPD & surrogates",
+    summary: "Five method interfaces: cost-effectiveness, Poisson time-to-event, NMA design influence, fiducial few-study intervals and surrogate ROC. Local calculations, reproducible examples and JSON/CSV export.",
+    note: "Draft; known limits are always visible for the selected method. Examples are made up or CC BY.",
+    tags: ["new-methods", "cost-effectiveness", "poisson", "design-influence", "fiducial", "surrogate", "offline"]
   },
   {
     name: "p-curve / p-uniform",
@@ -963,8 +1014,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Heatmap view.",
-    note: "Nikolakopoulou 2020.",
+    summary: "Confidence In Network Meta-Analysis: rate six domains (within-study bias, reporting, indirectness, imprecision, heterogeneity, incoherence) per comparison; shows a suggested High / Moderate / Low / Very low summary (the paper's optional -1/-2 rule) beside the reviewer's final rating. Paste the network and imprecision, heterogeneity and incoherence are read from the data by the published rules, within-study bias and indirectness from your study ratings and the contribution matrix; reporting bias and anything the data cannot show need the reviewer's rating with a reason. Heatmap view.",
+    note: "Nikolakopoulou 2020; Papakonstantinou 2020.",
     tags: ["cinema", "nma", "confidence", "certainty"]
   },
   {
@@ -1456,8 +1507,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Risk-of-bias traffic-light plot plus weighted summary bar, robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
-    note: "Matrix grid + weighted-summary view, SVG / PNG / JSON export, offline.",
+    summary: "Risk-of-bias traffic-light plot plus summary bar (share of studies, unweighted), robvis-style palette. Accepts low / some / high / unclear / na ratings in several shorthand forms.",
+    note: "Matrix grid + summary view (unweighted), SVG / PNG / JSON export, offline.",
     tags: ["risk-of-bias", "rob2", "robvis"]
   },
   {
@@ -1487,6 +1538,30 @@ window.HTML_APPS_PROJECTS = [
     summary: "Trial sequential analysis: cumulative Z-score plotted against O'Brien-Fleming alpha-spending boundaries with diversity-adjusted Required Information Size.",
     note: "Auto-RIS from target effect and power, or manual in inverse-variance units.",
     tags: ["tsa", "alpha-spending", "obrien-fleming"]
+  },
+  {
+    name: "Evidence to Decision and draft recommendation",
+    folder: "allmeta/etd",
+    path: "./etd/",
+    added: "2026-12-31",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "For a guideline panel: the 12 GRADE Evidence to Decision criteria with panel votes, absolute effects per 1,000 from a ratio and a baseline risk, cost-effectiveness facts from an HTA result, and an editable draft recommendation with open points. Exports Markdown, Word and JSON.",
+    note: "First version. The page suggests and flags; it never sets a judgement or a recommendation. The usual choice of strong or conditional is a stated rule, not an official GRADE algorithm. The JSON is this page's own format, not GRADEpro or MAGICapp. Not yet tried with a real panel.",
+    tags: ["grade", "evidence-to-decision", "guideline", "recommendation", "hta", "panel"]
+  },
+  {
+    name: "Guideline builder",
+    folder: "allmeta/guideline",
+    path: "./guideline/",
+    added: "2026-12-31",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "Put the questions from the Evidence to Decision page into one guideline: several recommendations per question (including good practice and ungraded statements), a published view that works offline, a panel vote form that needs no account, a network table with absolute effects, an embed snippet and a JSON feed.",
+    note: "First version. Everything stays in the browser and there is no server: the vote form is a file members save and return, and embedding needs a copy you host yourself. The JSON is this page's own format, not MAGICapp or GRADEpro. Not yet tried with a real panel.",
+    tags: ["guideline", "recommendations", "panel-vote", "evidence-to-decision", "network-table"]
   },
   {
     name: "GRADE SoF Builder",
@@ -1731,8 +1806,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Publication bias",
-    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(); one-click deep-link to the full RoBMA R package for the publication-bias-adjusted ensemble.",
-    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias"]
+    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(). Optional 36-model RoBMA-PSMA publication-bias ensemble (six weight functions, PET, PEESE; Bartoš et al. 2022) computed deterministically in the browser, with inclusion Bayes factors for effect, heterogeneity and publication bias, checked against an independent R cubature reference; it is not the RoBMA R package. One-click deep-link to that package.",
+    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias", "robma-psma", "selection-model", "pet-peese"]
   },
   {
     name: "Project Workspace",
@@ -1742,7 +1817,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Productivity",
-    summary: "Save your whole allmeta review — every app's data and settings, plus the shared ma-studies-v1 bus — as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
+    summary: "Save what the Ahmadmeta pages have stored in this browser (except Living Meta projects; some pages store nothing), including the shared ma-studies-v1 bus, as one offline JSON file, and restore it later or on another machine. A single-file, fully-offline alternative to RevMan project files. Round-trip verified.",
     tags: ["project", "save", "workspace", "portability", "offline"]
   },
   {
@@ -1801,7 +1876,19 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Reporting",
-    summary: "The provability dashboard: every quantitative allmeta method backed by a committed R-parity test, asserting agreement with a named R reference (metafor, mada, dosresmeta, robumeta, RoBMA, EValue, metasens…) to a stated number of decimals, re-run in CI. Generated from the test files themselves, so it cannot claim a method that isn't verified — 63 R-parity tests (44 Playwright specs + 19 per-app Python tests), 250 numeric assertions, 41 distinct R oracles.",
+    summary: "The provability dashboard: every quantitative Ahmadmeta method backed by a committed R-parity test, asserting agreement with a named R reference (metafor, mada, dosresmeta, robumeta, RoBMA, EValue, metasens…) to a stated number of decimals, re-run in CI. Generated from the test files themselves, so it cannot claim a method that isn't verified — 63 R-parity tests (44 Playwright specs + 19 per-app Python tests), 250 numeric assertions, 41 distinct R oracles.",
     tags: ["parity", "verification", "reproducibility", "metafor", "provenance"]
+  },
+  {
+    name: "Checked against R",
+    folder: "allmeta/checked-against-r",
+    path: "./checked-against-r/index.html",
+    added: "2026-12-29",
+    collection: "new",
+    mode: "file",
+    category: "Reporting",
+    summary: "Recorded R comparisons by tool: input classes, configuration counts, agreement at recorded tolerances, candidate differences and gaps in coverage. Search the offline snapshot and expand each tool for evidence and limits.",
+    note: "Generated only from the committed R-coverage records. Missing dates, exact inputs and per-tool agreement counts are labelled; this page does not run R.",
+    tags: ["R", "coverage", "comparisons", "evidence", "offline"]
   }
 ];

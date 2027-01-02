@@ -29,7 +29,7 @@ const MADA = {
   Dementia: { k: 33,
     reml: { se: '0.789 [0.735, 0.834]', sp: '0.886 [0.848, 0.916]', auc: '0.904 (0.843)', aic: '-112.41' },
     ml: { se: '0.788 [0.736, 0.833]', sp: '0.886 [0.848, 0.915]', auc: '0.904 (0.843)', aic: '-116.38' },
-    deeksP: '0.970', moses: ['3.640', '-0.116'], rho: '0.493' },
+    deeksP: '0.975', moses: ['3.640', '-0.116'], rho: '0.493' },
   IAQ: { k: 20,
     reml: { se: '0.953 [0.926, 0.970]', sp: '0.924 [0.866, 0.959]', auc: '0.974 (0.968)', aic: '-113.58' },
     ml: { se: '0.952 [0.927, 0.969]', sp: '0.924 [0.868, 0.958]', auc: '0.974 (0.968)', aic: '-115.37' },
@@ -37,7 +37,7 @@ const MADA = {
   SAQ: { k: 31,
     reml: { se: '0.884 [0.815, 0.929]', sp: '0.913 [0.889, 0.932]', auc: '0.952 (0.876)', aic: '-136.86' },
     ml: { se: '0.884 [0.816, 0.929]', sp: '0.913 [0.889, 0.932]', auc: '0.951 (0.875)', aic: '-139.99' },
-    deeksP: '0.671', moses: ['4.692', '0.407'], rho: '0.541' },
+    deeksP: '0.670', moses: ['4.692', '0.407'], rho: '0.541' },
   skin_tests: { k: 10,
     reml: { se: '0.259 [0.119, 0.475]', sp: '0.970 [0.924, 0.989]', auc: '0.810 (0.635)', aic: '-35.58' },
     ml: { se: '0.258 [0.124, 0.460]', sp: '0.970 [0.927, 0.988]', auc: '0.802 (0.624)', aic: '-34.96' },
@@ -225,11 +225,18 @@ test('pasted data: tabs, header row, comments, CRLF, BOM and no-break spaces are
     await expect(card(page, 'Summary Sp (REML)'), name).toHaveText(GENERIC_SP);
     await expect(notes(page), name).not.toContainText('Analysis blocked');
   }
+  // Columns in R's mada order (TP, FN, FP, TN) under a heading row are read by heading, not by position: the same studies give the same
+  // results as GENERIC, and the page says it rearranged them. (Before, the heading row was refused as a non-count; a table whose
+  // headings are ignored would have swapped FP and FN silently, which is what this case guards against.)
+  await data.fill('study, TP, FN, FP, TN\n' + GENERIC.map(l => { const f = l.split(', '); return [f[0], f[1], f[3], f[2], f[4]].join(', '); }).join('\n'));
+  await expect(card(page, 'k'), 'mada order').toHaveText('7');
+  await expect(card(page, 'Summary Se (REML)'), 'mada order').toHaveText(GENERIC_SE);
+  await expect(card(page, 'Summary Sp (REML)'), 'mada order').toHaveText(GENERIC_SP);
+  await expect(notes(page), 'mada order').toContainText('rearranged by heading');
   const refused = {
     semicolons: [GENERIC.map(l => l.replace(/, /g, ';')).join('\n'), 'Line 1 (Study A;85;10;15;140): missing TP, FP, FN, TN'],
     'decimal count': [['A, 85.5, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
     'unicode minus': [['A, −85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP must be a non-negative whole-person count'],
-    'header in R (mada) column order': ['study, TP, FN, FP, TN\n' + GENERIC.join('\n'), 'Line 1 (study): TP must be a non-negative whole-person count'],
     'no diseased participants': [['A, 0, 10, 0, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (A): TP + FN and FP + TN must both be positive'],
     'missing label': [['85, 10, 15, 140'].concat(GENERIC.slice(1)).join('\n'), 'Line 1 (85): missing TN'],
   };
@@ -385,12 +392,12 @@ test('results exports (JSON, CSV, Markdown, both reports) carry the numbers, met
   expect(j.rows.filter(r => r.corrected === 1).map(r => r.study)).toEqual(['Study 7', 'Study 8']);
   expect(j.rows[0]).toMatchObject({ study: 'Study 1', TP: 47, FP: 101, FN: 9, TN: 738 });
   // Deeks' test is on screen (card and funnel), so it must be in the export: lm(lnDOR ~ I(1/sqrt(ESS)), weights = ESS) on AuditC:
-  // slope -57.42009 (SE 23.53980), t -2.439276, p 0.0311991, intercept 7.054648
-  expect(j.deeks.slope).toBeCloseTo(-57.42009, 4);
-  expect(j.deeks.intercept).toBeCloseTo(7.054648, 5);
-  expect(j.deeks.t).toBeCloseTo(-2.439276, 5);
+  // slope -57.32070 (SE 23.54166), t -2.434862, p 0.0314518, intercept 7.049902 (ESS from the observed counts, as meta::metabias(method.bias = "Deeks"))
+  expect(j.deeks.slope).toBeCloseTo(-57.32070, 4);
+  expect(j.deeks.intercept).toBeCloseTo(7.049902, 5);
+  expect(j.deeks.t).toBeCloseTo(-2.434862, 5);
   expect(j.deeks.df).toBe(12);
-  expect(j.deeks.p).toBeCloseTo(0.0311991, 6);
+  expect(j.deeks.p).toBeCloseTo(0.0314518, 6);
   expect(await card(page, "Deeks' test p").textContent()).toContain(j.deeks.p.toFixed(3));
   // Fagan: post-test probability = odds/(1+odds), odds = 0.25 * LR
   expect(j.fagan.pre_test).toBe(0.2);
@@ -560,7 +567,9 @@ test('share link and reload: the address reopens the same data, options, title a
   await expect(card(page, 'Summary Se (ML)')).toHaveText(MADA.IAQ.ml.se);
 });
 
-test('extras: load a reference configuration, fit, export; the JSON equals the screen and changes clear old results', async ({ page }) => {
+// The screen shows the exported value rounded (a value that would show as zero keeps 2 significant figures); the export keeps full precision.
+const rounded = (x, d, isP) => { const s = x.toFixed(d); return +s !== 0 ? s : (x === 0 || (!isP && Math.abs(x) < 1e-12) ? (0).toFixed(d) : x.toPrecision(2)); };
+test('extras: load a reference configuration, fit, export; the JSON equals the screen (rounded) and changes clear old results', async ({ page }) => {
   await open(page);
   await page.locator('#plus-fit').click();
   await expect(page.locator('#plus-error')).toHaveText('Refused: load or enter data first');
@@ -574,8 +583,8 @@ test('extras: load a reference configuration, fit, export; the JSON equals the s
   expect(j.studies).toBe(30);
   expect(j.input).toMatchObject({ method: 'reml', correction: 'all', at: 0, prevalence: 0.1 });
   expect(j.input.rows).toHaveLength(30);
-  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(String(j.coefficients[i][k]));
-  for (const k of ['sens', 'spec', 'positive', 'negative']) await expect(page.locator(`#plus-results [data-value="prediction.${k}"]`)).toHaveText(String(j.prediction[k]));
+  for (let i = 0; i < 4; i++) for (const k of ['estimate', 'se', 'p', 'lo', 'hi']) await expect(page.locator(`#plus-results [data-value="coefficients.${i}.${k}"]`)).toHaveText(rounded(j.coefficients[i][k], 4, k === 'p'));
+  for (const k of ['sens', 'spec', 'positive', 'negative']) await expect(page.locator(`#plus-results [data-value="prediction.${k}"]`)).toHaveText(rounded(j.prediction[k], 3));
   // Bayes: P(D | +) = prev * sens / (prev * sens + (1 - prev) * (1 - spec))
   expect(j.prediction.positive).toBeCloseTo(0.1 * j.prediction.sens / (0.1 * j.prediction.sens + 0.9 * (1 - j.prediction.spec)), 12);
   // any change clears the previous fit until Fit extras is pressed again

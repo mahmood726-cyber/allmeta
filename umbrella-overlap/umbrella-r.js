@@ -43,7 +43,7 @@
     var shownIds = r.mostShared.slice();
     var shownFreq = shownIds.map(function (id) { return r.frequency[id]; });
     var L = [];
-    L.push("# Umbrella overlap (allmeta umbrella-overlap) — independent check in R.");
+    L.push("# Umbrella overlap (Ahmadmeta umbrella-overlap) — independent check in R.");
     L.push("# Generated " + new Date().toISOString() + " from the page's CURRENT input.");
     L.push("# Method: Corrected Covered Area, Pieper et al. J Clin Epidemiol 2014:");
     L.push("#   CCA = (N - r) / (r*c - r), N = citations, r = unique primary studies, c = reviews.");

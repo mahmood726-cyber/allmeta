@@ -72,9 +72,10 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>ROBINS-E — exposure studies</h1>
     <p>A <strong>simplified, adapted tool</strong> organised by the seven domains of ROBINS-E, Risk Of Bias In Non-randomized Studies - of Exposures (Higgins JPT, Morgan RL, Rooney AA, et al. <em>Environ Int</em> 2024;186:108602): confounding, measurement of the exposure, selection of participants into the study, post-exposure interventions, missing data, measurement of the outcome, and selection of the reported result. Its signalling questions and rules are this page's own: it <strong>does not implement the official ROBINS-E signalling questions or algorithm</strong>, so its suggested judgements are not ROBINS-E judgements. Judgements use the ROBINS-E names (Low / Some concerns / High / Very high risk of bias).</p>
@@ -88,13 +89,15 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A High domain sets the overall judgement even while other domains are unanswered, because the published default is the worst domain (Higgins 2024); answering the rest can only keep it or make it worse. Otherwise the overall is shown as no information until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 620 220" role="img" aria-label="Traffic-light plot of ROBINS-E domain judgments"></svg>
     </section>
   </main>
   <footer>
-    Domains: D1 Confounding, D2 Measurement of the exposure, D3 Selection into the study, D4 Post-exposure interventions, D5 Missing data, D6 Measurement of the outcome, D7 Selection of the reported result. Per-domain judgements in this simplified tool are Low / Some concerns / High (a "Very high" rating is not derived from the signalling questions; that remains the reviewer's call). Overall: the worst domain (High → High; Some concerns → Some concerns; else Low); NI in any domain → overall NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-e-behavior.spec.mjs</code>).
+    Domains: D1 Confounding, D2 Measurement of the exposure, D3 Selection into the study, D4 Post-exposure interventions, D5 Missing data, D6 Measurement of the outcome, D7 Selection of the reported result. Per-domain judgements in this simplified tool are Low / Some concerns / High (a "Very high" rating is not derived from the signalling questions; that remains the reviewer's call). Overall: the worst domain (High → High; Some concerns → Some concerns; else Low); NI in any domain → overall NI, unless a domain is High. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. how unanswered domains are treated) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-e-behavior.spec.mjs</code>).
   </footer>
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
     const yy = v => v === Y || v === PY;
@@ -110,6 +113,7 @@
           { id: "1.4", prompt: "Is there concern about residual or unmeasured confounding?" },
         ],
         judge: a => {
+          if (["1.1", "1.2", "1.3", "1.4"].every(k => a[k] === NI)) return "ni";
           if (yy(a["1.1"]) && yy(a["1.2"]) && yy(a["1.3"]) && nn(a["1.4"])) return "low";
           if (yy(a["1.4"])) return "ser";
           if (nn(a["1.3"])) return "ser";
@@ -124,6 +128,7 @@
           { id: "2.3", prompt: "Could the exposure measurement have been influenced by knowledge of the outcome?" },
         ],
         judge: a => {
+          if (["2.1", "2.2", "2.3"].every(k => a[k] === NI)) return "ni";
           if (yy(a["2.1"]) && yy(a["2.2"]) && nn(a["2.3"])) return "low";
           if (nn(a["2.1"]) || yy(a["2.3"])) return "ser";
           return "mod";
@@ -137,6 +142,7 @@
           { id: "3.3", prompt: "Were adjustment methods used to correct for selection effects?" },
         ],
         judge: a => {
+          if (["3.1", "3.2", "3.3"].every(k => a[k] === NI)) return "ni";
           if (yy(a["3.1"]) && yy(a["3.2"])) return "low";
           if (nn(a["3.1"]) && nn(a["3.3"])) return "ser";
           return "mod";
@@ -150,6 +156,7 @@
           { id: "4.3", prompt: "Was an appropriate analysis used to address these post-exposure effects?" },
         ],
         judge: a => {
+          if (["4.1", "4.2", "4.3"].every(k => a[k] === NI)) return "ni";
           if (nn(a["4.1"])) return "low";
           if (yy(a["4.2"]) && nn(a["4.3"])) return "ser";
           return "mod";
@@ -164,6 +171,7 @@
           { id: "5.4", prompt: "Were appropriate imputation or analytical methods used?" },
         ],
         judge: a => {
+          if (["5.1", "5.2", "5.3", "5.4"].every(k => a[k] === NI)) return "ni";
           if (yy(a["5.1"]) && yy(a["5.2"]) && nn(a["5.3"])) return "low";
           if (yy(a["5.3"]) && nn(a["5.4"])) return "ser";
           return "mod";
@@ -177,6 +185,7 @@
           { id: "6.3", prompt: "Were outcome assessors blinded to exposure status?" },
         ],
         judge: a => {
+          if (["6.1", "6.2", "6.3"].every(k => a[k] === NI)) return "ni";
           if (yy(a["6.1"]) && nn(a["6.2"]) && yy(a["6.3"])) return "low";
           if (nn(a["6.1"]) || yy(a["6.2"])) return "ser";
           return "mod";
@@ -190,6 +199,7 @@
           { id: "7.3", prompt: "Is there a pre-specified analysis plan available for comparison?" },
         ],
         judge: a => {
+          if (["7.1", "7.2", "7.3"].every(k => a[k] === NI)) return "ni";
           if (nn(a["7.1"]) && nn(a["7.2"]) && yy(a["7.3"])) return "low";
           if (yy(a["7.1"]) || yy(a["7.2"])) return "ser";
           return "mod";
@@ -199,9 +209,9 @@
 
     function overall(v) {
       const vals = Object.values(v);
-      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "crit")) return "crit";
       if (vals.some(x => x === "ser")) return "ser";
+      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "mod")) return "mod";
       return "low";
     }
@@ -290,7 +300,7 @@
     }
 
     // Pure-compute hook for behavioural tests (deterministic per-domain
-    // D1-D7 + worst-domain overall, ni-precedence).
+    // D1-D7 + worst-domain overall; ni only when no domain is ser/crit).
     window.__almRobinsE = function (answers) {
       const verdicts = {};
       for (const d of DOMAINS) {
@@ -303,8 +313,18 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
     render();
     evaluate();
+    // Additive: local hand-off to rob-traffic-light + per-assessment JSON export/restore
+    // (hub/shared/appraisal-handoff.js). Reads the page's own verdicts; no judgement logic here.
+    if (window.AppraisalHandoff) window.AppraisalHandoff.mount({
+      tool: "robins-e", domains: DOMAINS, labels: NAMES,
+      getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
+      setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
+      compute: a => window.__almRobinsE(a), evaluate: evaluate
+    });
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

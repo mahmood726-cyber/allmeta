@@ -51,7 +51,7 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
       await expect(page.locator('#targetDose')).toHaveValue(String(accepted));
       assert.equal(await page.evaluate(() => window._nmaState.targetDose), accepted);
       await page.locator('#resultsToggle').click();
-      const best = await page.evaluate(() => window._nmaState.lastStats.reduce((a, b) => a.target > b.target ? a : b));
+      const best = await page.evaluate(() => window._nmaState.lastStats.reduce((a, b) => b.target > a.target ? b : a));
       const effect = await page.locator('#summaryBody tr').filter({
         has: page.locator('td:first-child', { hasText: new RegExp(`^${best.treatment}$`) })
       }).locator('td').nth(20).textContent();
@@ -60,15 +60,16 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
     });
   }
 
-  test(`${entry}: rejected numeric CSV keeps warnings beside surviving fail-safe-N results`, async t => {
+  test(`${entry}: rejected numeric CSV keeps the warnings and drops the fail-safe-N line of the data before`, async t => {
     const page = await pageFor(t);
     await page.goto(`/nma-dose-response-app/${entry}`);
     await expect(page.locator('#status')).toHaveText('Sample loaded.');
     const sample = await page.locator('#csvInput').inputValue();
     await tab(page, 'bias');
+    const hint = await page.locator('#failsafeResult').textContent();
     await page.locator('#runOrwin').click();
     const orwin = await page.locator('#failsafeResult').textContent();
-    // #918: Orwin's N pools one effect per study, so the page refuses it for dose-response arms; the retained result is that refusal.
+    // #918: Orwin's N pools one effect per study, so the page refuses it for dose-response arms.
     assert.match(orwin, /Not run: this method pools one effect per study/);
     await tab(page, 'data');
     await page.locator('#csvInput').fill(sample.replace('0.28', 'abc'));
@@ -78,10 +79,10 @@ for (const entry of ['index.html', 'index.prod.html', 'nma-studio-standalone.htm
     assert.deepEqual(await page.evaluate(() => window._nmaState.rawData), []);
     await tab(page, 'bias');
     await expect(page.locator('#failsafeResult')).toBeVisible();
-    await expect(page.locator('#failsafeResult')).toHaveText(orwin);
+    await expect(page.locator('#failsafeResult')).toHaveText(hint);
     await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
     await expect(page.locator('.charts-content .wf-stale')).toBeVisible();
-    // Restoring the analysed data makes the retained result current again.
+    // Restoring the analysed data takes the warnings away.
     await tab(page, 'data');
     await page.locator('#csvInput').fill(sample);
     await page.locator('#parseCsv').click();

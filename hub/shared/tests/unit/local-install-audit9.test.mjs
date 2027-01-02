@@ -6,7 +6,7 @@
 //     block's data (metagen(yi, sei, data = dat)), which runs in R (scratch out/li3.txt).
 //  2. install.packages(pkgs) lists four packages that are not on CRAN
 //     (available.packages(), cloud.r-project.org, 2026-11-15): CopulaDTA, dmetar, baggr,
-//     ipdmeta -- under a heading that calls the list "the CRAN packages allmeta uses".
+//     ipdmeta -- under a heading that calls the list "the CRAN packages Ahmadmeta uses".
 //  3. "bayesmeta+Stan": bayesmeta does exact numerical integration; it does not use Stan.
 //  4. "WebR covers 90% of use cases": an unsourced figure.
 //  5. multinma was listed under JAGS; it is a Stan package (bnma is the JAGS one).

@@ -49,9 +49,10 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Thematic Synthesis</h1>
     <p>Organise qualitative data for systematic reviews. Paste participant quotes, assign each to a descriptive code, then group codes under higher-order analytical themes. View the result as a hierarchical tree and export as JSON.</p>
@@ -77,6 +78,7 @@
         <thead><tr><th>Study</th><th>Code</th><th>Theme</th><th></th></tr></thead>
         <tbody id="tbl"></tbody>
       </table>
+      <p id="save-note" role="alert" style="margin:0 0 0.4rem;color:var(--warn);font-size:0.85rem"></p>
       <button type="button" id="btn-export" class="secondary" style="margin-right:0.5rem">Export JSON</button>
       <button type="button" id="btn-clear" class="secondary">Clear</button>
     </section>
@@ -100,7 +102,24 @@
       { study: "Khan 2022", quote: "After that visit I trusted the health centre more.", code: "trust building", theme: "Positive care experiences" },
       { study: "Singh 2023", quote: "Nobody explained why I needed the second dose.", code: "information gap", theme: "Information barriers" },
     ];
-    let DATA = [];
+    const STORAGE_KEY = "thematic-synthesis-v1";
+    let DATA = readSaved();
+
+    function readSaved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return (Array.isArray(saved) ? saved : [])
+          .filter(r => r && typeof r.quote === "string" && typeof r.code === "string" && typeof r.theme === "string")
+          .map(r => ({ study: String(r.study || "—"), quote: r.quote, code: r.code, theme: r.theme }));
+      } catch (e) { return []; }
+    }
+
+    function save() {
+      let note = "";
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+      catch (e) { note = "Not saved: this browser's storage is full or blocked. Export JSON before you leave the page."; }
+      document.getElementById("save-note").textContent = note;
+    }
 
     function esc(s) {
       return String(s == null ? "" : s)
@@ -108,7 +127,9 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function render() {
+    function render() { save(); paint(); }
+
+    function paint() {
       const tbody = document.getElementById("tbl");
       const rows = DATA.map((r, i) =>
         `<tr><td>${esc(r.study)}</td><td>${esc(r.code)}</td><td>${esc(r.theme)}</td>` +
@@ -136,16 +157,27 @@
       render();
     });
 
-    document.getElementById("btn-demo").addEventListener("click", () => {
-      DATA = JSON.parse(JSON.stringify(DEMO));
+    // The example and Clear replace every saved entry: offer a way back.
+    function replaceData(next, message) {
+      const before = DATA;
+      DATA = next;
       render();
+      if (before.length && JSON.stringify(before) !== JSON.stringify(next)) {
+        AlmUndo.offer(message, () => JSON.stringify(DATA), () => { DATA = before; render(); });
+      }
+    }
+
+    document.getElementById("btn-demo").addEventListener("click", () => {
+      if (DATA.length && JSON.stringify(DATA) !== JSON.stringify(DEMO) &&
+          !confirm("Replace your " + DATA.length + " saved " + (DATA.length === 1 ? "entry" : "entries") + " with the example?")) return;
+      replaceData(JSON.parse(JSON.stringify(DEMO)), "Entries replaced by the demo.");
     });
 
     document.getElementById("btn-export").addEventListener("click", () => {
       // Group into hierarchy
-      const byTheme = {};
+      const byTheme = Object.create(null);  // null prototype: a theme named "constructor"/"__proto__" is data
       for (const r of DATA) {
-        byTheme[r.theme] ||= {};
+        byTheme[r.theme] ||= Object.create(null);
         byTheme[r.theme][r.code] ||= [];
         byTheme[r.theme][r.code].push({ study: r.study, quote: r.quote });
       }
@@ -156,13 +188,24 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
 
-    document.getElementById("btn-clear").addEventListener("click", () => { DATA = []; render(); });
+    document.getElementById("btn-clear").addEventListener("click", () => replaceData([], "Entries cleared."));
 
+    // A name wider than its box is cut with an ellipsis (the full name is the hover title), so it cannot run over the next column.
+    let measureCtx = null;
+    function fit(text, maxPx, size, weight) {
+      if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+      measureCtx.font = weight + " " + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      if (measureCtx.measureText(text).width <= maxPx) return text;
+      const chars = Array.from(text);
+      let lo = 0, hi = chars.length;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (measureCtx.measureText(chars.slice(0, mid).join("").trimEnd() + "…").width <= maxPx) lo = mid; else hi = mid - 1; }
+      return chars.slice(0, lo).join("").trimEnd() + "…";
+    }
     function drawTree() {
       const svg = document.getElementById("tree");
-      const byTheme = {};
+      const byTheme = Object.create(null);
       for (const r of DATA) {
-        byTheme[r.theme] ||= {};
+        byTheme[r.theme] ||= Object.create(null);
         byTheme[r.theme][r.code] ||= 0;
         byTheme[r.theme][r.code]++;
       }
@@ -176,7 +219,8 @@
       let totalCodes = 0;
       const themeSizes = themes.map(t => Object.keys(byTheme[t]).length);
       totalCodes = themeSizes.reduce((a, b) => a + b, 0);
-      const H = Math.max(500, 50 + totalCodes * 32 + 30);
+      // A theme takes at least 40 units (below), so size the canvas by the same rule or the last rows fall outside it.
+      const H = Math.max(500, 80 + themeSizes.reduce((a, n) => a + Math.max(n * 32, 40), 0));
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = "";
 
@@ -194,20 +238,26 @@
         // connect root to theme
         svg.innerHTML += `<path d="M${rootX + 150},${padT + totalCodes * 16} C${rootX + 180},${padT + totalCodes * 16} ${themeX - 20},${themeY} ${themeX},${themeY}" fill="none" stroke="currentColor" opacity="0.35"/>`;
         svg.innerHTML += `<rect x="${themeX}" y="${themeY - 14}" width="230" height="28" rx="5" fill="none" stroke="var(--theme)"/>`;
-        svg.innerHTML += `<text x="${themeX + 115}" y="${themeY + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--theme)">${esc(theme)}</text>`;
+        svg.innerHTML += `<g><title>${esc(theme)}</title><text x="${themeX + 115}" y="${themeY + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--theme)">${esc(fit(theme, 214, 12, 600))}</text></g>`;
         codes.forEach(([code, count], ci) => {
           const codeY = yCursor + ci * 32;
           svg.innerHTML += `<path d="M${themeX + 230},${themeY} C${themeX + 250},${themeY} ${codeX - 20},${codeY} ${codeX},${codeY}" fill="none" stroke="currentColor" opacity="0.25"/>`;
           svg.innerHTML += `<rect x="${codeX}" y="${codeY - 12}" width="240" height="24" rx="4" fill="var(--accent-soft)" opacity="0.5"/>`;
-          svg.innerHTML += `<text x="${codeX + 8}" y="${codeY + 4}" font-size="11" fill="var(--ink)">${esc(code)}</text>`;
+          svg.innerHTML += `<g><title>${esc(code)}</title><text x="${codeX + 8}" y="${codeY + 4}" font-size="11" fill="var(--ink)">${esc(fit(code, 190, 11, 400))}</text></g>`;
           svg.innerHTML += `<text x="${codeX + 232}" y="${codeY + 4}" text-anchor="end" font-size="10" fill="var(--muted)">×${count}</text>`;
         });
         yCursor += Math.max(codes.length * 32, 40);
       });
     }
 
-    render();
+    // Another tab changed the entries: show them, so the next save here does not undo them.
+    window.addEventListener("storage", e => {
+      if (e.key === STORAGE_KEY || e.key === null) { DATA = readSaved(); paint(); }
+    });
+
+    paint();
   </script>
+<script src="../shared/undo-bar.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

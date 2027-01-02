@@ -380,7 +380,7 @@ header {
   color: var(--ink) !important;
   border-bottom: 1px solid var(--border) !important;
   box-shadow: var(--shadow-md) !important;
-  /* Top padding clears the fixed "← allmeta" back link (#hub-back: top 14px, about 24px tall), which sits over
+  /* Top padding clears the fixed "← Ahmadmeta" back link (#hub-back: top 14px, about 24px tall), which sits over
      the start of the title's column; at 28px the link covered the top of the page title. */
   padding: 46px max(24px, calc((100vw - 1280px) / 2)) 22px !important;
 }
@@ -407,6 +407,10 @@ header p {
 header code {
   background: var(--panel-tint) !important;
   color: var(--color-primary-700) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  header code { color: var(--ink) !important; }
 }
 
 main {
@@ -566,4 +570,25 @@ main > .panel:last-child {
     display: inline-flex;
     align-items: center;
   }
+}
+
+/* ---- Dark scheme: text on fills that are NOT the dark panel colour (a11y, WCAG 1.4.3) ----
+   The dark --accent (#6fa9a0) is a light teal, so the white text several pages put on it reaches only 2.7:1;
+   header <code> and .section-h used the light-scheme dark teal (--color-primary-700) and vanished on the dark panel. */
+@media (prefers-color-scheme: dark) {
+  .chip.active, .example-tag { color: #0a0c10 !important; }
+  /* Fill and text together: benefit-risk and new-methods have no accent fill here (dark text vanished), HTA has a blue one. */
+  .skip-link:not([style]) { color: #0a0c10 !important; background: #6fa9a0 !important; }
+  .localllm-run { color: #0a0c10 !important; }
+  header code, .section-h { color: var(--color-primary-200) !important; }
+}
+
+/* ---- Print: wide results/judgement tables ----
+   On screen these sit in an overflow-x:auto wrapper; on paper the wrapper clips (it cannot scroll), which cut off the right-hand
+   columns (CINeMA "Final", CERQual relevance/overall). Let the table shrink to the page width instead. */
+@media print {
+  [style*="overflow-x:auto"], [style*="overflow-x: auto"], .tbl-scroll, .table-wrap, .table-scroll { overflow: visible !important; }
+  table { max-width: 100%; }
+  table th, table td { min-width: 0 !important; padding: 2px 4px; font-size: 8pt; }
+  table td select, table td input, table td textarea { max-width: 100%; min-width: 0 !important; width: auto; font-size: 8pt; }
 }

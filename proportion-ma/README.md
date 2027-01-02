@@ -2,7 +2,7 @@
 
 Meta-analysis of single proportions using logit, Freeman-Tukey double-arcsine, and raw proportions, with back-transformation to the probability scale where needed.
 
-Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Semicolon- and tab-delimited CSV imports are rejected in the upload widget, including when metadata headers contain commas, while preserving the current input, analysis and Undo history. The precision note uses adaptive decimal places near 100%; the results table still uses one decimal and JSON/CSV retain full precision. Study square edges are clipped to the selected plot range. Label sizing still uses a character-count heuristic, so unusually wide labels can be clipped.
 
@@ -42,3 +42,5 @@ is R's stopping rule (remaining Newton step of the likelihood: page below 1e-13 
 fits (one data set, raw and log mean) metafor returns tau² = 0 although the likelihood is higher at the page's
 positive value (log-likelihood −19.80 against −21.78 for the raw mean), and in 1 REML fit R stops with "Fisher
 scoring algorithm did not converge" where the page gives the estimate at the optimum.
+
+I² convention: the page shows the Q-based I² (100·(Q−df)/Q, as `meta::metaprop`) and says so beside the number. `metafor::rma` reports a τ²-based I² by default; on dat.pritz1997 (logit) it is 56.35 (DL, common-effect, same as Q-based), 57.95 (PM), 56.56 (REML), 51.78 (ML) against Q-based 56.35 (R 4.5.1, metafor 4.8-0; `validate/i2-convention.R`).

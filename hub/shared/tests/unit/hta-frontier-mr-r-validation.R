@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Ported in part or in full from: MendelianRandomization 0.10.0 (GPL-2 | GPL-3).
+# Not covered by allmeta's MIT licence. Details: NOTICE.
 # R reference for HTA frontierMeta.js MendelianRandomizationMA (ivw, mrEgger, weightedMedian).
 # Base R only.  IVW and MR-Egger follow TwoSampleMR (mr_ivw, mr_ivw_fe, mr_egger_regression):
 # weighted lm, SE divided by min(1, sigma) (random) or by sigma (fixed), IVW normal, Egger t(n - 2).

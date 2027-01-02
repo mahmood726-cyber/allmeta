@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: R itself (GPL-2-or-later).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* shared/stats-qt.js — accurate inverse-Student-t (qt) for the browser.
  *
  * Hill's algorithm (1970, Comm. ACM 13(10):619-620) — closed-form
@@ -17,6 +21,7 @@
 
   // ----- qnorm via Beasley-Springer-Moro (Wichura AS241 short form) -------
   function qnorm(p) {
+    if (p < 0 || p > 1) return NaN;   // a probability outside [0, 1] has no quantile (was -Infinity / Infinity)
     if (p <= 0) return -Infinity;
     if (p >= 1) return Infinity;
     var q = p - 0.5;
@@ -42,6 +47,30 @@
         / (((((((2.04426310338993978564e-15 * u + 1.4215117583164458887e-7) * u + 1.8463183175100546818e-5) * u + 0.0007868691311456132591) * u + 0.0148753612908506148525) * u + 0.13692988092273580531) * u + 0.59983220655588793769) * u + 1);
     }
     return q < 0 ? -z : z;
+  }
+
+  // ----- standard normal CDF, accurate in both tails (erfc by series / continued fraction) -----
+  function _pnorm(z) {
+    if (Number.isNaN(z)) return NaN;
+    if (z === Infinity) return 1; if (z === -Infinity) return 0;
+    var x = z * z / 2, a = 0.5, q;                // q = Q(1/2, z^2/2) = erfc(|z| / sqrt(2))
+    if (x < a + 1) {
+      var ap = a, sum = 1 / a, del = sum;
+      for (var n = 1; n <= 500; n++) { ap += 1; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-17) break; }
+      q = 1 - sum * Math.exp(-x + a * Math.log(x || 1e-320)) / Math.sqrt(Math.PI);
+      if (x === 0) q = 1;
+    } else {
+      var FPMIN = 1e-300, bp = x + 1 - a, c = 1 / FPMIN, d = 1 / bp, h = d;
+      for (var i = 1; i <= 500; i++) {
+        var an = -i * (i - a); bp += 2;
+        d = an * d + bp; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = bp + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; var delc = d * c; h *= delc;
+        if (Math.abs(delc - 1) < 1e-16) break;
+      }
+      q = Math.exp(-x + a * Math.log(x)) * h / Math.sqrt(Math.PI);
+    }
+    return z < 0 ? 0.5 * q : 1 - 0.5 * q;
   }
 
   // ----- pt (Student-t CDF) via incomplete beta -------------------------
@@ -88,6 +117,12 @@
     // Two-sided expression via incomplete beta: P(T ≤ t) for t real.
     if (df <= 0 || Number.isNaN(t) || Number.isNaN(df)) return NaN;
     if (!Number.isFinite(t)) return t > 0 ? 1 : 0;
+    // Infinite df is the normal distribution. At very large df the incomplete-beta form loses digits
+    // (lgamma(df/2 + 1/2) - lgamma(df/2) cancels; from about 1e13 df the result was wrong in the
+    // second digit and from 1e20 df it was 0.5 for every t), so above 1e6 df use Wallace's (1959)
+    // normal transform z = (8 df + 1) / (8 df + 3) * sqrt(df * log(1 + t^2 / df)).
+    if (df === Infinity) return _pnorm(t);
+    if (df >= 1e6) { var zw = (8 * df + 1) / (8 * df + 3) * Math.sqrt(df * Math.log1p(t * t / df)); return _pnorm(t < 0 ? -zw : zw); }
     var x = df / (df + t * t);
     var p = 0.5 * _ibeta(df / 2, 0.5, x);
     return t > 0 ? 1 - p : p;
@@ -95,10 +130,13 @@
 
   // ----- qt via Hill (1970) -----------------------------------------------
   function qt(p, df) {
-    if (p <= 0) return -Infinity;
-    if (p >= 1) return Infinity;
+    // A missing or impossible probability has no quantile (it used to return a number, -1 for NaN).
+    if (!(p >= 0 && p <= 1)) return NaN;
+    if (p === 0) return -Infinity;
+    if (p === 1) return Infinity;
     if (p === 0.5) return 0;
     if (!(df > 0)) return NaN;
+    if (df === Infinity) return qnorm(p);
     if (df === 1) return Math.tan(Math.PI * (p - 0.5));
     if (df === 2) {
       var alpha = 4 * p * (1 - p);
@@ -137,14 +175,17 @@
     // fall back to bisection whenever a Newton step would leave it. Always
     // converges; standard cases still hit ~1e-13 in a few iterations.
     var lo = 0, hi = t0 > 1 ? t0 : 1;
-    while (pt(hi, df) < target && hi < 1e15) hi *= 2;
+    while (pt(hi, df) < target && hi < 1e300) hi *= 2;
     var t = (t0 > lo && t0 < hi) ? t0 : 0.5 * (lo + hi);
     for (var _i = 0; _i < 80; _i++) {
       var f = pt(t, df) - target;
       if (f > 0) hi = t; else lo = t;
-      var dens = Math.exp(_logGamma((df + 1) / 2) - _logGamma(df / 2)
-                          - 0.5 * Math.log(df * Math.PI)
-                          - ((df + 1) / 2) * Math.log(1 + t * t / df));
+      // log of Gamma((df+1)/2) / Gamma(df/2): its asymptotic series above 4e5 df, where the two
+      // log-gammas no longer subtract accurately.
+      var lgr = df > 4e5 ? 0.5 * Math.log(df / 2) - 1 / (4 * df)
+                         : _logGamma((df + 1) / 2) - _logGamma(df / 2);
+      var dens = Math.exp(lgr - 0.5 * Math.log(df * Math.PI)
+                          - ((df + 1) / 2) * Math.log1p(t * t / df));
       var tn = dens > 1e-300 ? t - f / dens : NaN;
       if (!(tn > lo && tn < hi) || !isFinite(tn)) tn = 0.5 * (lo + hi);    // bisect
       if (Math.abs(tn - t) <= 1e-13 * (Math.abs(t) + 1e-13)) { t = tn; break; }
@@ -155,33 +196,49 @@
 
   // ----- pchisq / qchisq via incomplete gamma -----------------------------
   function _gammaln(x) { return _logGamma(x); }
-  function _gammap(a, x) {
-    if (x < 0 || a <= 0) return NaN;
-    if (x === 0) return 0;
-    if (x < a + 1) {
-      // series
-      var ap = a, sum = 1 / a, del = sum;
-      for (var n = 1; n <= 200; n++) {
-        ap += 1; del *= x / ap; sum += del;
-        if (Math.abs(del) < Math.abs(sum) * 3e-7) break;
-      }
-      return sum * Math.exp(-x + a * Math.log(x) - _gammaln(a));
-    } else {
-      // continued fraction (1 - Q)
-      var FPMIN = 1e-30;
-      var bp = x + 1 - a, c = 1 / FPMIN, d = 1 / bp, h = d;
-      for (var i = 1; i <= 200; i++) {
-        var an = -i * (i - a);
-        bp += 2;
-        d = an * d + bp; if (Math.abs(d) < FPMIN) d = FPMIN;
-        c = bp + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
-        d = 1 / d;
-        var delc = d * c; h *= delc;
-        if (Math.abs(delc - 1) < 3e-7) break;
-      }
-      return 1 - Math.exp(-x + a * Math.log(x) - _gammaln(a)) * h;
-    }
+  // log-gamma to ~1e-15: Stirling series for x >= 15, upward recursion below (the 6-term Lanczos
+  // _logGamma above is good to 2e-10 only, which showed in pchisq).
+  function _lgammaAcc(x) {
+    var shift = 0;
+    while (x < 15) { shift -= Math.log(x); x += 1; }
+    var x2 = 1 / (x * x);
+    var ser = (1 / 12 + x2 * (-1 / 360 + x2 * (1 / 1260 + x2 * (-1 / 1680 + x2 * (1 / 1188 + x2 * (-691 / 360360)))))) / x;
+    return shift + 0.9189385332046727418 + (x - 0.5) * Math.log(x) - x + ser;
   }
+  // Regularised incomplete gamma: [P(a, x), Q(a, x)], each tail computed directly where it is the
+  // small one. The series / continued fraction run to convergence (1e-16) with an iteration budget that
+  // grows like sqrt(a): the fixed 200 terms and the 3e-7 stop of the earlier version gave
+  // pchisq(1e5, 1e5) = 0.316 (true 0.5006) and only 9 correct digits at small df.
+  function _gammapq(a, x) {
+    if (Number.isNaN(a) || Number.isNaN(x) || !(a > 0)) return [NaN, NaN];
+    if (x <= 0) return [0, 1];
+    if (x === Infinity) return [1, 0];
+    var lead = Math.exp(-x + a * Math.log(x) - _lgammaAcc(a)), budget = 500 + Math.ceil(40 * Math.sqrt(Math.max(a, x)));
+    if (x < a + 1) {
+      var ap = a, sum = 1 / a, del = sum;
+      for (var n = 1; n <= budget; n++) {
+        ap += 1; del *= x / ap; sum += del;
+        if (Math.abs(del) < Math.abs(sum) * 1e-16) break;
+      }
+      var P = sum * lead; if (P > 1) P = 1;
+      return [P, 1 - P];
+    }
+    var FPMIN = 1e-300;
+    var bp = x + 1 - a, c = 1 / FPMIN, d = 1 / bp, h = d;
+    for (var i = 1; i <= budget; i++) {
+      var an = -i * (i - a);
+      bp += 2;
+      d = an * d + bp; if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = bp + an / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      var delc = d * c; h *= delc;
+      if (Math.abs(delc - 1) < 1e-16) break;
+    }
+    var Q = lead * h; if (Q > 1) Q = 1;
+    return [1 - Q, Q];
+  }
+  function _gammap(a, x) { return _gammapq(a, x)[0]; }
+  function _gammaq(a, x) { return _gammapq(a, x)[1]; }
   function pchisq(x, df) { return _gammap(df / 2, x / 2); }
 
   var api = { qnorm: qnorm, qt: qt, pt: pt, pchisq: pchisq };

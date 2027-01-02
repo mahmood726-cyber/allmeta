@@ -9,7 +9,8 @@
  *   i = 0.5 for a study with no events (IR and IRLN only; method.incr = "only0").
  *   Study intervals: normal approximation on the analysis scale (method.ci = "NAsm"), or exact Poisson
  *   (lower = qgamma(0.025, e) / t, upper = qgamma(0.975, e + 1) / t).
- *   Back-transformation: IR x (negative values shown as 0), IRLN exp(x), IRS x^2, IRFT
+ *   Back-transformation: IR x (negative values shown as 0), IRLN exp(x), IRS x^2 (0 for x < 0: meta squares a
+ *   negative limit, which puts the lower limit above the estimate; this page shows 0, as meta does for PAS and IRFT), IRFT
  *   (1 / t - 8 x^2 + 16 t x^4) / (16 x^2 t) with t the harmonic mean of person-time for pooled values
  *   (0 below the transformed value of zero events), as meta prints.
  * Means (n, mean, sd), meta::metamean:
@@ -69,7 +70,10 @@
       if (parts.length !== need) { errors.push({ line: idx + 1, text: raw, message: 'needs ' + need + ' values (' + what + '), found ' + parts.length }); return; }
       var strict = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, bad = [];
       for (var j = 1; j < need; j++) if (!strict.test(parts[j])) bad.push(j);
-      if (bad.length === need - 1 && wasFirst) return; // header line
+      var headings = type === 'rate' ? [/^(study|label)$/i, /^events$/i, /^(time|person-time)$/i]
+        : [/^(study|label)$/i, /^n$/i, /^mean$/i, /^sd$/i];
+      if (wasFirst && (parts.every(function (p, j) { return headings[j].test(p); }) ||
+          (bad.length === need - 1 && !parts.slice(1).some(function (p) { return /^(na|nan)$/i.test(p); })))) return;
       if (bad.length) { errors.push({ line: idx + 1, text: raw, message: 'value ' + (bad[0] + 1) + ' ("' + parts[bad[0]] + '") is not a plain number' }); return; }
       var v = parts.slice(1).map(Number), label = parts[0] || 'Study ' + (rows.length + 1);
       if (type === 'rate') {
@@ -129,7 +133,9 @@
   function backtransform(x, sm, time) {
     if (typeof x !== 'number' || isNaN(x)) return NaN;
     if (sm === 'IRLN' || sm === 'MLN') return Math.exp(x);
-    if (sm === 'IRS') return x * x;
+    // sqrt(rate) cannot be negative: a limit below 0 on this scale is a rate of 0 (squaring it gives a positive
+    // limit above the estimate; meta 8.3-0 does that for IRS, but returns 0 for PAS, IRFT and IR)
+    if (sm === 'IRS') return x < 0 ? 0 : x * x;
     if (sm === 'IR') return x < 0 ? 0 : x;
     if (sm === 'IRFT') {
       if (x < 0.5 * Math.sqrt(1 / time)) return 0;
@@ -156,7 +162,7 @@
     if (k === 1) Q = 0; // one study: the weighted mean is the study, up to rounding
     var tau2;
     if (k < 2) tau2 = NaN;
-    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (Q - df) / (sw - sw2 / sw);
+    else if (tauM === 'DL') tau2 = Q <= df ? 0 : (function (dlScale) { return (wf).length < 2 || !(dlScale > 0) ? 0 : (Q - df) / dlScale; })(/* dl-scale:69b1a4334a */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wf, sw));
     else { var C = core(); tau2 = { REML: C.tau2REML, PM: C.tau2PM, ML: C.tau2ML, HE: C.tau2HE, SJ: C.tau2SJ, HS: C.tau2HS, EB: C.tau2PM }[tauM](yi, vi); }
     var H = k >= 2 ? Math.max(1, Math.sqrt(Q / df)) : NaN, I2 = k >= 2 ? (H * H - 1) / (H * H) : NaN;
     var t2 = isFinite(tau2) ? tau2 : 0, w = vi.map(function (v) { return 1 / (v + t2); }), swr = 0, swry = 0;
@@ -174,6 +180,8 @@
     if (nInc) notes.push('0.5 was added to the events of ' + nInc + ' stud' + (nInc === 1 ? 'y' : 'ies') + ' with no events (meta: incr = 0.5, method.incr = "only0").');
     if (sm === 'IRFT') notes.push('Pooled Freeman-Tukey values are back-transformed with the harmonic mean of person-time (' + Number(hm).toPrecision(6) + '), as meta does; the result depends on that choice. The log rate (IRLN) has no such dependence.');
     if (sm === 'IR' && (cTe - Z975 * cSe < 0 || mu - crit * se < 0 || piLo < 0)) notes.push('A lower limit below 0 is shown as 0, as meta prints it.');
+    if (sm === 'IRS' && (st.some(function (x) { return x.lower < 0; }) || cTe - Z975 * cSe < 0 || mu - crit * se < 0 || piLo < 0))
+      notes.push('A limit below 0 on the square-root scale is shown as 0: a rate cannot be negative. meta squares the negative limit instead, which gives a lower limit above 0 (and can put it above the estimate).');
     var nZ = st.filter(function (x) { return x.zForT; }).length;
     if (nZ) notes.push(nZ + ' stud' + (nZ === 1 ? 'y has' : 'ies have') + ' n = 1: a t interval has no degrees of freedom there, so ' + (nZ === 1 ? 'its' : 'their') + ' interval is the normal one, as meta::metamean gives.');
     if (k === 1) notes.push('One study: there is nothing to pool; the pooled lines repeat the study.');
@@ -211,18 +219,23 @@
 
   function g(v) { return typeof v === 'number' ? (isFinite(v) ? String(v) : (isNaN(v) ? 'NA' : (v > 0 ? 'Inf' : '-Inf'))) : String(v); }
   function q(s) { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-  function csv(r) {
+  // scale: the "show rates per" multiplier chosen on the page (rates only); the *.natural columns are exported on that
+  // scale and the unit column says so, so the file matches the screen. Absent or 1 = per one unit of person-time.
+  function csv(r, scale) {
     var rate = r.type === 'rate';
-    var out = [['row', 'label'].concat(rate ? ['events', 'time'] : ['n', 'mean', 'sd']).concat(['TE', 'seTE', 'lower', 'upper', 'estimate.natural', 'lower.natural', 'upper.natural', 'weight.common.pct', 'weight.random.pct', 'note'])];
+    var k = rate && typeof scale === 'number' && isFinite(scale) && scale > 0 ? scale : 1;
+    var unit = rate ? (k === 1 ? 'events per unit of person-time' : 'events per ' + k + ' units of person-time') : 'mean';
+    var nat = function (v) { return g(typeof v === 'number' ? v * k : v); };
+    var out = [['row', 'label'].concat(rate ? ['events', 'time'] : ['n', 'mean', 'sd']).concat(['TE', 'seTE', 'lower', 'upper', 'estimate.natural', 'lower.natural', 'upper.natural', 'weight.common.pct', 'weight.random.pct', 'note', 'unit'])];
     var pad = rate ? ['', ''] : ['', '', ''];
     r.studies.forEach(function (s) {
-      out.push(['study', q(s.label)].concat(rate ? [s.events, s.time] : [s.n, s.mean, s.sd]).concat([g(s.te), g(s.se), g(s.lower), g(s.upper), g(s.display.est), g(s.display.lower), g(s.display.upper), g(s.wCommonPct), g(s.wRandomPct), s.incr ? '0.5 added' : '']));
+      out.push(['study', q(s.label)].concat(rate ? [s.events, s.time] : [s.n, s.mean, s.sd]).concat([g(s.te), g(s.se), g(s.lower), g(s.upper), nat(s.display.est), nat(s.display.lower), nat(s.display.upper), g(s.wCommonPct), g(s.wRandomPct), s.incr ? '0.5 added' : '', unit]));
     });
     var d = r.display;
-    out.push(['common', ''].concat(pad).concat([g(r.common.te), g(r.common.se), g(r.common.lower), g(r.common.upper), g(d.common), g(d.commonLower), g(d.commonUpper), '', '', r.sm]));
-    out.push(['random (' + r.tauMethod + '; ' + r.ci + ')', ''].concat(pad).concat([g(r.random.te), g(r.random.se), g(r.random.lower), g(r.random.upper), g(d.random), g(d.randomLower), g(d.randomUpper), '', '', 'df ' + g(r.random.df)]));
-    out.push(['prediction interval', ''].concat(pad).concat(['', '', g(r.predict.lower), g(r.predict.upper), '', g(d.predictLower), g(d.predictUpper), '', '', 't df ' + r.predict.df]));
-    out.push(['heterogeneity', ''].concat(pad).concat(['', '', '', '', '', '', '', '', '', 'Q ' + g(r.Q) + '; df ' + r.dfQ + '; p ' + g(r.pQ) + '; tau2 ' + g(r.tau2) + '; I2 ' + g(r.I2) + '; H ' + g(r.H)]));
+    out.push(['common', ''].concat(pad).concat([g(r.common.te), g(r.common.se), g(r.common.lower), g(r.common.upper), nat(d.common), nat(d.commonLower), nat(d.commonUpper), '', '', r.sm, unit]));
+    out.push(['random (' + r.tauMethod + '; ' + r.ci + ')', ''].concat(pad).concat([g(r.random.te), g(r.random.se), g(r.random.lower), g(r.random.upper), nat(d.random), nat(d.randomLower), nat(d.randomUpper), '', '', 'df ' + g(r.random.df), unit]));
+    out.push(['prediction interval', ''].concat(pad).concat(['', '', g(r.predict.lower), g(r.predict.upper), '', nat(d.predictLower), nat(d.predictUpper), '', '', 't df ' + r.predict.df, unit]));
+    out.push(['heterogeneity', ''].concat(pad).concat(['', '', '', '', '', '', '', '', '', 'Q ' + g(r.Q) + '; df ' + r.dfQ + '; p ' + g(r.pQ) + '; tau2 ' + g(r.tau2) + '; I2 ' + g(r.I2) + '; H ' + g(r.H), unit]));
     return out.map(function (x) { return x.join(','); }).join('\n') + '\n';
   }
 
@@ -239,7 +252,7 @@
   function install(doc) {
     var $ = function (id) { return doc.getElementById(id); };
     var panel = $('alm-single'); if (!panel || panel.__saInstalled) return; panel.__saInstalled = true;
-    var last = null;
+    var last = null, lastScale = 1;
     function type() { return $('sa-type').value; }
     function setType() {
       var t = type(), sel = $('sa-sm'); sel.innerHTML = '';
@@ -290,14 +303,14 @@
       $('sa-rcall').textContent = rCall(parsed.rows, opts);
       $('sa-out').hidden = false; $('sa-csv').disabled = false;
       $('sa-status').textContent = 'Pooled ' + r.k + ' stud' + (r.k === 1 ? 'y' : 'ies') + ': ' + SM_LABEL[r.sm].replace(/, meta default/, '') + ', shown as ' + unit + '; random effects with τ² ' + r.tauMethod + '.';
-      last = r;
+      last = r; lastScale = scale;
     }
     setType();
     $('sa-run').addEventListener('click', run);
     $('sa-example').addEventListener('click', function () { $('sa-data').value = api.EXAMPLES[type()]; clear('Example loaded. Press "Pool" to calculate.'); });
     $('sa-csv').addEventListener('click', function () {
       if (!last) return;
-      var blob = new Blob([csv(last)], { type: 'text/csv' }), a = doc.createElement('a');
+      var blob = new Blob([csv(last, lastScale)], { type: 'text/csv' }), a = doc.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'single-' + last.type + 's.csv'; doc.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
     });

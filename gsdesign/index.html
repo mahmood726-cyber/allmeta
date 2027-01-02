@@ -27,7 +27,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 24rem) 1fr; align-items: start; }
-    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { main { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -59,6 +59,7 @@
   <script src="workflow.js"></script>
 </head>
 <body>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:relative;display:inline-block;margin:10px 0 0 12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Group-Sequential Design</h1>
     <p>Efficacy and optional β-spending futility boundaries for a K-look group-sequential trial, computed with the same numerical method as the R package <code>gsDesign</code> (Jennison–Turnbull recursive integration), and Monte Carlo operating characteristics of the design, with optional sample-size re-estimation, following the R package <code>rpact</code>. Unlike the meta-analysis monitoring tools (<a href="../tsa/">TSA</a>, <a href="../sequential-ma/">sequential-MA</a>), these are trial-design boundaries. Design and simulation run locally. The optional WebR control may download its runtime; it does not currently verify this design in the browser.</p>
@@ -131,6 +132,13 @@
 
     <section class="panel full" id="ss-mount" aria-label="Sample size"></section>
 
+    <!-- effect-scale-panel.js: hazard ratio / odds ratio / mean difference to drift and size (rpact, gsDesign checked) -->
+    <section class="panel full" id="es-mount" aria-label="Effect-scale sizing"></section>
+
+    <!-- ssr-panels.js: promising-zone re-estimation (exact) and a two-sided design with futility wedge -->
+    <section class="panel full" id="pz-mount" aria-label="Promising-zone re-estimation"></section>
+    <section class="panel full" id="ts-mount" aria-label="Two-sided design with futility wedge"></section>
+
     <section class="panel full" id="rcheck-panel" aria-label="Check in R">
       <h2>Check in R</h2>
       <p class="foot">Both controls use the design of the boundaries shown above. The R script refits it with <code>gsDesign::gsDesign</code> and prints every displayed boundary quantity next to the page's value with an honest MATCH/MISMATCH line (the Monte Carlo simulation is not checked: different random-number generators). gsDesign is not in this site's pinned WebR package repository, so nothing is checked in the browser (<em>Verify in R</em> reports NOT CHECKED); the downloaded R script checks it in R.</p>
@@ -197,7 +205,7 @@
     </div>
   </details>
   <footer>
-    <p><strong>Method.</strong> Sequential Z-statistics with independent increments; crossing probabilities by the recursive numerical integration of Jennison &amp; Turnbull (2000, ch. 19) on their grid (r = 18, Simpson weights); bounds by the Newton iteration and maximum information by Brent root finding, reproducing <code>gsDesign::gsDesign</code> (test.type 1–4). Spending: Lan &amp; DeMets (1983) O'Brien-Fleming and Pocock types, Kim-DeMets power family, Hwang-Shih-DeCani (1990). Simulation: stage-wise z-statistics, inverse normal or pooled test statistic, and conditional-power sample-size re-estimation as in <code>rpact::getSimulationMeans</code>. Engine <code>shared/gsdesign.js</code>. Ported from the author's AdaptSim. The design can be shared as a link: inputs are stored in the address after <code>#</code>.</p>
+    <p><strong>Method.</strong> Sequential Z-statistics with independent increments; crossing probabilities by the recursive numerical integration of Jennison &amp; Turnbull (2000, ch. 19) on their grid (r = 18, Simpson weights; the grid is refined when two looks differ by less than about 0.7% in information, where r = 18 no longer spends the stated &alpha;, and looks closer than about 0.004% are refused); bounds by the Newton iteration and maximum information by Brent root finding, reproducing <code>gsDesign::gsDesign</code> (test.type 1–4); when the interim looks spend so little that the design is the fixed design to rounding, that design is shown (<code>gsDesign</code> 4.0.0 stops with a root-finder message there). Spending: Lan &amp; DeMets (1983) O'Brien-Fleming and Pocock types, Kim-DeMets power family, Hwang-Shih-DeCani (1990). Simulation: stage-wise z-statistics, inverse normal or pooled test statistic, and conditional-power sample-size re-estimation as in <code>rpact::getSimulationMeans</code>. Engine <code>shared/gsdesign.js</code>. Ported from the author's AdaptSim. The design can be shared as a link: inputs are stored in the address after <code>#</code>.</p>
   </footer>
 
   <script>
@@ -455,6 +463,8 @@
         }
         clearSim(); clearR();
         if (window.AlmGSDSampleSizePanel) window.AlmGSDSampleSizePanel.withdraw();   // sample-size.js
+        if (window.AlmEffectScalePanel) window.AlmEffectScalePanel.withdraw();       // effect-scale-panel.js
+        if (window.AlmPzPanel) window.AlmPzPanel.withdraw();                         // ssr-panels.js
       }
       FIELDS.forEach(function (id) {
         var f = DESIGN_FIELDS.indexOf(id) >= 0 ? designEdited : clearSim;
@@ -478,6 +488,13 @@
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
   <script src="sample-size.js"></script>
+  <script src="../shared/panel-kit.js"></script>
+  <script src="../shared/effect-scale-design.js"></script>
+  <script src="../shared/ssr-promising.js"></script>
+  <script src="../shared/ssr-twosided.js"></script>
+  <script src="effect-scale-panel.js"></script>
+  <script src="ssr-panels.js"></script>
   <script src="dataset-plot.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

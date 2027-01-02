@@ -1,0 +1,574 @@
+{
+ "about": "Pages with an in-page R check and how the runner reaches a verdict. tests/population.test.cjs fails when this list differs from what the source contains.",
+ "pages": [
+  {
+   "html": "analyse-my-data/index.html",
+   "kind": "script",
+   "check": {
+    "role": "Check in R"
+   },
+   "status": [
+    "#rcheck-status"
+   ],
+   "steps": [
+    {
+     "select": [
+      "#example",
+      "binary-bcg"
+     ]
+    }
+   ]
+  },
+  {
+   "html": "bayesian-ma/index.html",
+   "kind": "script",
+   "check": "#btn-r-webr",
+   "status": [
+    "#r-check-status",
+    "#r-check-out"
+   ]
+  },
+  {
+   "html": "bayesian-mcmc/index.html",
+   "kind": "script",
+   "check": "#btn-r-webr",
+   "status": [
+    "#r-check-status",
+    "#r-check-out"
+   ]
+  },
+  {
+   "html": "benefit-risk/index.html",
+   "kind": "script",
+   "check": "#btn-webr",
+   "status": [
+    "#r-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    }
+   ]
+  },
+  {
+   "html": "bma-tau-priors/index.html",
+   "kind": "script",
+   "check": "#btn-r-webr",
+   "status": [
+    "#r-check-status",
+    "#r-check-out"
+   ]
+  },
+  {
+   "html": "correlation-ma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "cumulative-subgroup/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "dose-response-ma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "dta-sroc/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "effect-size-converter/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict",
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "evalue/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict",
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "forest-plot/index.html",
+   "kind": "compare-table",
+   "check": "#btn-verify-live",
+   "status": [
+    "#alm-webr-output"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    },
+    {
+     "click": "#btn-bus-save"
+    }
+   ]
+  },
+  {
+   "html": "fragility/index.html",
+   "kind": "script",
+   "check": "#rcheck-webr",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "gosh/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "gsdesign/index.html",
+   "kind": "script",
+   "check": "#btn-rverify",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "heterogeneity/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "HTA/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#r-check-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-demo",
+     "wait": 1500
+    },
+    {
+     "click": "#btn-run",
+     "wait": 1500
+    },
+    {
+     "until": "#btn-verify-r"
+    }
+   ]
+  },
+  {
+   "html": "influence/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "inspect-sr/index.html",
+   "kind": "script",
+   "check": "#rcheck-webr",
+   "status": [
+    "#rcheck-status"
+   ],
+   "steps": [
+    {
+     "fill": [
+      "#trial-name",
+      "Trial A"
+     ]
+    },
+    {
+     "fill": [
+      "#eff-est",
+      "-0.35"
+     ]
+    },
+    {
+     "fill": [
+      "#eff-se",
+      "0.12"
+     ]
+    },
+    {
+     "click": "#btn-add"
+    },
+    {
+     "fill": [
+      "#eff-est",
+      "-0.10"
+     ]
+    },
+    {
+     "fill": [
+      "#eff-se",
+      "0.20"
+     ]
+    },
+    {
+     "click": "#btn-add"
+    },
+    {
+     "fill": [
+      "#eff-est",
+      "-0.52"
+     ]
+    },
+    {
+     "fill": [
+      "#eff-se",
+      "0.25"
+     ]
+    }
+   ],
+   "note": "no built-in example: three trials typed by the runner"
+  },
+  {
+   "html": "IPD-Meta-Pro/ipd-meta-pro.html",
+   "kind": "compare-table",
+   "check": "#webrBtnCurrent",
+   "status": [
+    "#webrBadge"
+   ],
+   "steps": [
+    {
+     "click": "button[onclick=\"loadExampleData('survival')\"]"
+    },
+    {
+     "click": "button[onclick=\"runAnalysis()\"]",
+     "wait": 8000
+    },
+    {
+     "click": "#helpMenuVerifyInR",
+     "wait": 4000
+    },
+    {
+     "until": "#webrBtnCurrent:not([disabled])"
+    }
+   ]
+  },
+  {
+   "html": "km-reconstructor/index.html",
+   "kind": "script",
+   "check": "#rv-run",
+   "status": [
+    "#rv-status"
+   ]
+  },
+  {
+   "html": "limit-ma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "mapriors/index.html",
+   "kind": "compare-table",
+   "check": "#webrRunBtn",
+   "status": [
+    "#webrBadge",
+    "#webrResults"
+   ],
+   "steps": [
+    {
+     "until": "#webrCard"
+    }
+   ]
+  },
+  {
+   "html": "median-to-mean/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict",
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "meta-regression/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "mh-peto/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "multilevel-ma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "multiplicative-ma/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict"
+   ]
+  },
+  {
+   "html": "multiplicative-nma/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict"
+   ]
+  },
+  {
+   "html": "nma-dose-response-app/index.html",
+   "kind": "compare-table",
+   "check": "#webrRunBtn",
+   "status": [
+    "#webrResults"
+   ],
+   "steps": [
+    {
+     "click": "#loadSample"
+    },
+    {
+     "click": "#runAnalysis"
+    }
+   ]
+  },
+  {
+   "html": "nma-inconsistency/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "nma-meta-reg/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict"
+   ]
+  },
+  {
+   "html": "nma-pro-v2/nma-pro-v8.0.html",
+   "kind": "compare-table",
+   "check": "#runWebRNetmetaBtn",
+   "status": [
+    "#webr-netmeta-output"
+   ],
+   "steps": [
+    {
+     "click": "#loadDatasetBtn"
+    },
+    {
+     "click": "#runAnalysisBtn"
+    }
+   ]
+  },
+  {
+   "html": "nma-survival-nph/index.html",
+   "kind": "script",
+   "check": "#rv-run",
+   "status": [
+    "#rv-status"
+   ]
+  },
+  {
+   "html": "nma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "p-curve/index.html",
+   "kind": "script",
+   "check": "#btn-rverify",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "poth/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#rcheck-verdict"
+   ]
+  },
+  {
+   "html": "powerma/index.html",
+   "kind": "script",
+   "check": "#btn-verify-in-r",
+   "status": [
+    "#alm-webr-status"
+   ]
+  },
+  {
+   "html": "proportion-ma/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "pubbias-tests/index.html",
+   "kind": "validate",
+   "button": "Validate this analysis in R"
+  },
+  {
+   "html": "rare-events-glmm/index.html",
+   "kind": "script",
+   "check": "#rcheck-webr",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "reverse-bayes/index.html",
+   "kind": "script",
+   "check": "#btn-rverify",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "rmst-ma/index.html",
+   "kind": "script",
+   "check": "#rcheck-webr",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "robma/index.html",
+   "kind": "script",
+   "check": "#btn-r-webr",
+   "status": [
+    "#r-check-status",
+    "#r-check-out"
+   ]
+  },
+  {
+   "html": "sequential-ma/index.html",
+   "kind": "script",
+   "check": "#btn-verify-in-r",
+   "status": [
+    "#alm-webr-status"
+   ]
+  },
+  {
+   "html": "spec-collapse/index.html",
+   "kind": "script",
+   "check": "#btn-webr",
+   "status": [
+    "#r-status"
+   ]
+  },
+  {
+   "html": "surrogate-validation/index.html",
+   "kind": "script",
+   "check": "#rv-run",
+   "status": [
+    "#rv-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    }
+   ]
+  },
+  {
+   "html": "transportability/index.html",
+   "kind": "script",
+   "check": "#btn-webr",
+   "status": [
+    "#r-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    }
+   ]
+  },
+  {
+   "html": "transported-nma/index.html",
+   "kind": "script",
+   "check": "#btn-webr",
+   "status": [
+    "#r-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    }
+   ]
+  },
+  {
+   "html": "tsa/index.html",
+   "kind": "script",
+   "check": "#rcheck-webr",
+   "status": [
+    "#rcheck-status"
+   ]
+  },
+  {
+   "html": "umbrella-overlap/index.html",
+   "kind": "script",
+   "check": "#btn-verify-r",
+   "status": [
+    "#r-status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    }
+   ]
+  },
+  {
+   "html": "webr-validator/index.html",
+   "kind": "compare-table",
+   "check": "#btn-run-webr",
+   "status": [
+    "#status"
+   ],
+   "steps": [
+    {
+     "click": "#btn-example"
+    },
+    {
+     "click": "#f-acknowledge"
+    }
+   ]
+  }
+ ],
+ "excluded": [
+  {
+   "html": "multivariate-ma/index.html",
+   "reason": "The validation widget is mounted without a live R adapter: it offers a replay of stored references only, so no R runs in the page."
+  },
+  {
+   "html": "screen/index.html",
+   "reason": "The validation widget is mounted without a live R adapter: it offers a replay of stored references only, so no R runs in the page."
+  },
+  {
+   "html": "webr-studio/index.html",
+   "reason": "A free R console in the browser. It runs the user's own R code and has no page result to compare with R."
+  },
+  {
+   "html": "webr-pilot/index.html",
+   "reason": "A technical pilot of running R in a shared worker. It has no analysis result to compare with R."
+  },
+  {
+   "html": "HTA/Submission/index.html",
+   "reason": "Frozen submission copy of HTA/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/Submission/index.html",
+   "reason": "Frozen submission copy of nma-dose-response-app/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/e156-submission/assets/index.html",
+   "reason": "Frozen submission copy of nma-dose-response-app/index.html; the live page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/index.prod.html",
+   "reason": "Production build of nma-dose-response-app/index.html with the same check code; the source page is checked instead."
+  },
+  {
+   "html": "nma-dose-response-app/nma-studio-standalone.html",
+   "reason": "Single-file build of nma-dose-response-app/index.html with the same check code; the source page is checked instead."
+  }
+ ]
+}

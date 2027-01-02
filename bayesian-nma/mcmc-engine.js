@@ -10,7 +10,8 @@
  *   delta[i,1] = 0; random effects: delta[i, 2..K] ~ MVN(d[t_k] - d[t_1], sd^2 * (I + J) / 2)
  *                   (gemtc writes this as a chain of conditional normals; it is the same distribution)
  *                   fixed effect:   delta[i,k] = d[t_k] - d[t_1]
- *   priors: basic parameters ~ N(0, (15 * om.scale)^2); mu[i] ~ N(0, (15 * om.scale)^2)
+ *   priors: basic parameters ~ N(0, (15 * om.scale)^2); mu[i] ~ N(0, (15 * max(om.scale, largest |arm value|))^2)
+ *           (gemtc: mu[i] ~ N(0, (15 * om.scale)^2), kept as option baselinePrior "gemtc"; see model())
  *           (Poisson: exp(mu[i]) ~ Gamma(0.001, 0.001)); sd ~ Uniform(0, om.scale)
  *   om.scale: the largest absolute relative effect seen in any study (gemtc's guess.scale, 0.5 added to counts).
  *
@@ -84,7 +85,7 @@
   // input: { ab: [{study, treatment, responders, sampleSize} | {.., mean, stdErr} | {.., responders, exposure}],
   //          re: [{study, treatment, diff, stdErr}]  (diff missing on the baseline arm of each study) }
   // opts:  likelihood 'binom' | 'normal' | 'poisson'; linearModel 'random' | 'fixed'; reference; tree [[from, to], ...];
-  //        omScale, rePriorSd, hyUpper to override gemtc's defaults
+  //        omScale, rePriorSd, hyUpper to override gemtc's defaults; baselinePrior 'wide' (default) | 'gemtc'; muPriorSd
   function model(data, opts) {
     opts = opts || {};
     var lik = opts.likelihood || "binom", linear = opts.linearModel === "fixed" ? "fixed" : "random";
@@ -97,9 +98,9 @@
     function study(id, type) { var key = type + "\u0000" + id; if (!byId[key]) { byId[key] = { id: String(id), type: type, arms: [] }; studies.push(byId[key]); } return byId[key]; }
     ab.forEach(function (r) {
       var a = { t: trts.indexOf(String(r.treatment)) };
-      if (lik === "binom") { a.r = +r.responders; a.n = +r.sampleSize; if (!(a.n > 0) || !(a.r >= 0) || a.r > a.n) throw new Error("study " + r.study + ": responders must lie between 0 and the sample size."); }
-      else if (lik === "poisson") { a.r = +r.responders; a.E = +r.exposure; if (!(a.E > 0) || !(a.r >= 0)) throw new Error("study " + r.study + ": events must be 0 or more and exposure above 0."); }
-      else { a.m = +r.mean; a.e = +r.stdErr; if (!isFinite(a.m) || !(a.e > 0)) throw new Error("study " + r.study + ": a mean and a standard error above 0 are needed."); }
+      if (lik === "binom") { a.r = +r.responders; a.n = +r.sampleSize; if (!(a.n > 0) || !(a.r >= 0) || a.r > a.n || !isFinite(a.n)) throw new Error("study " + r.study + ": responders must lie between 0 and the sample size."); }
+      else if (lik === "poisson") { a.r = +r.responders; a.E = +r.exposure; if (!(a.E > 0) || !(a.r >= 0) || !isFinite(a.E) || !isFinite(a.r)) throw new Error("study " + r.study + ": events must be 0 or more and exposure above 0."); }
+      else { a.m = +r.mean; a.e = +r.stdErr; if (!isFinite(a.m) || !(a.e > 0) || !isFinite(a.e)) throw new Error("study " + r.study + ": a mean and a standard error above 0 are needed."); }
       study(r.study, "ab").arms.push(a);
     });
     re.forEach(function (r) {
@@ -114,9 +115,12 @@
         var base = s.arms.filter(function (a) { return a.base; });
         if (base.length !== 1) throw new Error("study " + s.id + ": exactly one arm (the baseline) must have no difference.");
         s.arms.sort(function (x, y) { return (y.base ? 1 : 0) - (x.base ? 1 : 0); });
-        s.arms.slice(1).forEach(function (a) { if (!(a.e > 0)) throw new Error("study " + s.id + ": every difference needs a standard error above 0."); });
+        s.arms.slice(1).forEach(function (a) { if (!(a.e > 0) || !isFinite(a.e)) throw new Error("study " + s.id + ": every difference needs a standard error above 0."); });
         var K1 = s.arms.length - 1, e1 = s.arms[0].e, S = [], i, j;
         if (K1 > 1 && !(e1 > 0)) throw new Error("study " + s.id + ": a multi-arm study needs the standard error of its baseline arm.");
+        // Var(difference) = Var(baseline) + Var(arm): a baseline SE that is not below every difference's SE makes S
+        // not positive definite (it still inverts, and the sampler then ran off to 1e50)
+        if (K1 > 1) s.arms.slice(1).forEach(function (a) { if (!(e1 < a.e)) throw new Error("study " + s.id + ": the standard error of the baseline arm (" + e1 + ") must be smaller than the standard error of every difference (" + a.e + " for " + trts[a.t] + ")."); });
         for (i = 0; i < K1; i++) { S.push([]); for (j = 0; j < K1; j++) S[i].push(i === j ? s.arms[i + 1].e * s.arms[i + 1].e : (e1 > 0 ? e1 * e1 : 0)); }
         s.Omega = invSym(S); if (!s.Omega) throw new Error("study " + s.id + ": the covariance matrix of its differences cannot be inverted.");
         s.m = s.arms.slice(1).map(function (a) { return a.diff; });
@@ -139,6 +143,16 @@
     var omScale = opts.omScale > 0 ? +opts.omScale : om;
     if (!(omScale > 0)) throw new Error("the data show no difference between any two arms, so no prior scale can be set; give one.");
     var rePriorSd = opts.rePriorSd > 0 ? +opts.rePriorSd : 15 * omScale, hyUpper = opts.hyUpper > 0 ? +opts.hyUpper : omScale;
+    // Prior of the study baselines mu[i] (binomial: log odds, normal: mean of the baseline arm). gemtc gives them the
+    // prior of the effects, N(0, (15 * om.scale)^2), but om.scale measures DIFFERENCES between arms: when the baselines
+    // sit far from 0 on that scale (rare events, weight in grams, any outcome with a distant origin) that prior pulls
+    // them towards 0 and the treatment effects absorb the pull (adding 5000 to every mean moved a difference of 0.009
+    // to 0.39). "wide" (default) scales the prior by the largest absolute arm value as well, so it stays vague wherever
+    // the outcome sits; "gemtc" keeps gemtc's own prior for like-for-like checks against R.
+    var baselinePrior = opts.baselinePrior == null ? "wide" : String(opts.baselinePrior), loc = 0;
+    if (baselinePrior !== "wide" && baselinePrior !== "gemtc") throw new Error("unknown baseline prior " + baselinePrior + ' (use "wide" or "gemtc").');
+    studies.forEach(function (s) { if (s.type === "ab") s.arms.forEach(function (a) { loc = Math.max(loc, Math.abs(armMle(a))); }); });
+    var muPriorSd = opts.muPriorSd > 0 ? +opts.muPriorSd : baselinePrior === "gemtc" ? rePriorSd : Math.max(rePriorSd, 15 * loc);
     // basic parameters on a spanning tree; B[t][e] = coefficient of basic parameter e in d[root, t]
     var ref = opts.reference != null && trts.indexOf(String(opts.reference)) >= 0 ? trts.indexOf(String(opts.reference)) : 0;
     var edges = opts.tree ? opts.tree.map(function (e) { var a = trts.indexOf(String(e[0])), b = trts.indexOf(String(e[1])); if (a < 0 || b < 0) throw new Error("tree names an unknown treatment."); return [a, b]; })
@@ -169,7 +183,7 @@
       for (k = 0; k < K1; k++) for (a = 0; a < nb; a++) sumZ[a] += s.Z[k][a];
       for (a = 0; a < nb; a++) for (b = 0; b < nb; b++) { var v = 0; for (k = 0; k < K1; k++) v += s.Z[k][a] * s.Z[k][b]; G[a][b] += 2 * (v - sumZ[a] * sumZ[b] / s.K); }
     });
-    return { likelihood: lik, linearModel: linear, trts: trts, studies: studies, nb: nb, B: B, G: G, M: M, nMu: nMu, nPoints: nPoints, omScale: omScale, rePriorSd: rePriorSd, hyUpper: hyUpper,
+    return { likelihood: lik, linearModel: linear, trts: trts, studies: studies, nb: nb, B: B, G: G, M: M, nMu: nMu, nPoints: nPoints, omScale: omScale, rePriorSd: rePriorSd, hyUpper: hyUpper, muPriorSd: muPriorSd, baselinePrior: baselinePrior,
       reference: trts[ref], root: root, basicNames: edges.map(function (ed) { return "d." + trts[ed[0]] + "." + trts[ed[1]]; }), edges: edges };
   }
 
@@ -179,7 +193,7 @@
     if (lik === "poisson") return a.r * th - a.E * Math.exp(th);
     var z = (a.m - th) / a.e; return -0.5 * z * z;
   }
-  function muPrior(mdl, mu) { if (mdl.likelihood === "poisson") return 0.001 * mu - 0.001 * Math.exp(mu); var z = mu / mdl.rePriorSd; return -0.5 * z * z; }
+  function muPrior(mdl, mu) { if (mdl.likelihood === "poisson") return 0.001 * mu - 0.001 * Math.exp(mu); var z = mu / mdl.muPriorSd; return -0.5 * z * z; }
 
   // log of the joint posterior density up to a constant that does not depend on the parameters (used by the R check)
   // state: { beta[nb], sd, mu[nMu], delta[study][K-1] (random effects only) }
@@ -418,14 +432,25 @@
     return { model: mdl, run: { nChain: m, nAdapt: run.nAdapt, nIter: run.nIter, thin: run.thin, seed: run.seed, kept: N }, basic: basic, sd: sdCol, relative: rel, ranksHigh: ranksHigh, cov: cov,
       dic: { Dbar: Dbar, pD: Dbar - fitDev, DIC: 2 * Dbar - fitDev, dataPoints: mdl.nPoints }, samples: { d: dch, sd: run.sd, beta: run.beta } };
   }
+  // The preferred direction as "high" (larger is better) or "low". Not given (undefined, null): "high", gemtc's default.
+  // Read as given by either panel of the page or by gemtc: low / lower / negative / -1, high / higher / positive / 1.
+  // Anything else is refused: it used to be read as "high", which returned the mirror-image ranking without a word.
+  function direction(d) {
+    if (d === undefined || d === null) return "high";
+    var t = typeof d === "number" || typeof d === "string" ? String(d).trim().toLowerCase() : null;
+    if (t === "low" || t === "lower" || t === "negative" || t === "-1") return "low";
+    if (t === "high" || t === "higher" || t === "positive" || t === "1" || t === "+1") return "high";
+    throw new Error('Ranking direction not recognised: use "low" (lower values are better) or "high" (higher values are better).');
+  }
   // rank probabilities and SUCRA for a preferred direction: "high" (larger is better) or "low"
-  function ranking(res, direction) {
-    var T = res.model.trts.length, probs = res.ranksHigh.map(function (r) { return direction === "low" ? r.slice().reverse() : r.slice(); });
+  function ranking(res, dir) {
+    dir = direction(dir);
+    var T = res.model.trts.length, probs = res.ranksHigh.map(function (r) { return dir === "low" ? r.slice().reverse() : r.slice(); });
     return res.model.trts.map(function (t, i) { var cum = 0, s = 0; for (var k = 0; k < T - 1; k++) { cum += probs[i][k]; s += cum; } return { treatment: t, probs: probs[i], sucra: T > 1 ? s / (T - 1) : NaN, pBest: probs[i][0] }; });
   }
 
   api.makeRng = makeRng; api.model = model; api.logPosterior = logPosterior; api.makeChain = makeChain; api.start = start; api.advance = advance; api.summarise = summarise; api.run = runSync;
-  api.ranking = ranking; api.diagnostics = diagnostics; api._chol = chol; api._quantile = quantile;
+  api.ranking = ranking; api.direction = direction; api.diagnostics = diagnostics; api._chol = chol; api._quantile = quantile;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBnmaMcmc = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,461 @@
+{
+ "id": "bucher",
+ "file": "bucher/contrast-engine.js",
+ "candidateSites": 58,
+ "mutants": [
+  {
+   "line": 126,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (cells.length !== headers.length) throw new RangeError('CSV row ' + (i + 2) + ': column count differs from header');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 9,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ' is missing');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 153,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 61,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 28,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "swy += w * r.te;",
+   "reached": true
+  },
+  {
+   "line": 88,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "contributingTrials: ac.n + bc.n,",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 32,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ': fixed-effect pooling is numerically undefined');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 79,
+   "change": "- -> +",
+   "status": "killed",
+   "text": "const mu = ac.mu - bc.mu;",
+   "reached": true
+  },
+  {
+   "line": 87,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "independentStudyIdsUnverified: missingIds > 0,",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 87,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "independentStudyIdsUnverified: missingIds > 0,",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 117,
+   "change": "const 3 -> 4",
+   "status": "survived",
+   "text": "if (matrix.length < 3) throw new RangeError('At least two CSV records are required');",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 146,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (!Array.isArray(s.arms) || s.arms.length !== 2) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 61,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 24,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 44,
+   "change": "< -> <=",
+   "status": "killed",
+   "text": "if (!Array.isArray(rows) || rows.length < 2) {",
+   "reached": true
+  },
+  {
+   "line": 126,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "if (cells.length !== headers.length) throw new RangeError('CSV row ' + (i + 2) + ': column count differs from header');",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 13,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ' must be a decimal number');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 97,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "for (let i = 0; i < text.length; i++) {",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 49,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "let missingIds = 0;",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 60,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const se = requireNumber(r.seTE != null ? r.seTE : (r.se != null ? r.se : r.sei), prefix + ' SE');",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 67,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': study ' + study + ' appears in multiple contrasts (possible multi-arm dependence)');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 41,
+   "change": "const 3 -> 4",
+   "status": "killed",
+   "text": "if (!A || !B || !C || new Set([A, B, C]).size !== 3) {",
+   "reached": true
+  },
+  {
+   "line": 57,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': treatment outside chosen A/B/C comparison');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 23,
+   "change": "* -> /",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;",
+   "reached": true
+  },
+  {
+   "line": 31,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {",
+   "reached": true
+  },
+  {
+   "line": 153,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 97,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "for (let i = 0; i < text.length; i++) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 52,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!r || typeof r !== 'object') throw new RangeError(prefix + ': invalid record');",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 137,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "!Array.isArray(env.studies) || env.studies.length < 2) {",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 137,
+   "change": "const 2 -> 3",
+   "status": "survived",
+   "text": "!Array.isArray(env.studies) || env.studies.length < 2) {",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 51,
+   "change": "const 1 -> 2",
+   "status": "survived",
+   "text": "const prefix = 'CSV/network row ' + (i + 1);",
+   "reached": true,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 62,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(prefix + ': SE must be strictly positive and its variance representable');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 30,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const mu = swy / sw, se = Math.sqrt(1 / sw);",
+   "reached": true
+  },
+  {
+   "line": 77,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const ac = summary(byPair.AC, A + ' vs ' + C);",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 31,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 59,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const te = requireNumber(r.TE != null ? r.TE : (r.te != null ? r.te : r.yi), prefix + ' TE');",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 61,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {",
+   "reached": true
+  },
+  {
+   "line": 152,
+   "change": "<= -> <",
+   "status": "survived",
+   "text": "if (!Number.isSafeInteger(a.n) || a.n <= 0 || !Number.isSafeInteger(a.events) ||",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 81,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {",
+   "reached": true
+  },
+  {
+   "line": 152,
+   "change": "const 0 -> 1",
+   "status": "survived",
+   "text": "if (!Number.isSafeInteger(a.n) || a.n <= 0 || !Number.isSafeInteger(a.events) ||",
+   "reached": false,
+   "kind": "constant (tolerance, cap, index or display)"
+  },
+  {
+   "line": 23,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;",
+   "reached": true
+  },
+  {
+   "line": 61,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 81,
+   "change": "> -> >=",
+   "status": "survived",
+   "text": "if (!(Number.isFinite(mu) && Number.isFinite(se) && se > 0)) {",
+   "reached": true,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 78,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const bc = summary(byPair.BC, B + ' vs ' + C);",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 24,
+   "change": "* -> /",
+   "status": "survived",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  },
+  {
+   "line": 117,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "if (matrix.length < 3) throw new RangeError('At least two CSV records are required');",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let sw = 0, swy = 0;",
+   "reached": true
+  },
+  {
+   "line": 55,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!t1 || !t2 || t1 === t2) throw new RangeError(prefix + ': two distinct treatments required');",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 153,
+   "change": "< -> <=",
+   "status": "survived",
+   "text": "a.events < 0 || a.events > a.n) throw new RangeError('Network events and totals must be valid integer counts');",
+   "reached": false,
+   "kind": "boundary (relational shift; equivalent on continuous data)"
+  },
+  {
+   "line": 25,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "throw new RangeError(name + ': invalid or unrepresentable variance');",
+   "reached": false,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 51,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "const prefix = 'CSV/network row ' + (i + 1);",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 16,
+   "change": "+ -> -",
+   "status": "survived",
+   "text": "if (!Number.isFinite(n)) throw new RangeError(name + ' must be a finite number');",
+   "reached": true,
+   "kind": "text of a message (string concatenation)"
+  },
+  {
+   "line": 30,
+   "change": "/ -> *",
+   "status": "killed",
+   "text": "const mu = swy / sw, se = Math.sqrt(1 / sw);",
+   "reached": true
+  },
+  {
+   "line": 24,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "if (!(v > 0 && Number.isFinite(w) && Number.isFinite(r.te * w))) {",
+   "reached": true
+  },
+  {
+   "line": 44,
+   "change": "const 2 -> 3",
+   "status": "killed",
+   "text": "if (!Array.isArray(rows) || rows.length < 2) {",
+   "reached": true
+  },
+  {
+   "line": 21,
+   "change": "const 0 -> 1",
+   "status": "killed",
+   "text": "let sw = 0, swy = 0;",
+   "reached": true
+  },
+  {
+   "line": 23,
+   "change": "const 1 -> 2",
+   "status": "killed",
+   "text": "const v = r.se * r.se, w = 1 / v;",
+   "reached": true
+  },
+  {
+   "line": 61,
+   "change": "/ -> *",
+   "status": "survived",
+   "text": "if (!(se > 0 && Number.isFinite(se * se) && Number.isFinite(1 / (se * se)))) {",
+   "reached": true,
+   "kind": "arithmetic in a computation run by the check (needs reading)"
+  }
+ ],
+ "killed": 16,
+ "survived": 42,
+ "syntax": 0,
+ "survivedReached": 21,
+ "survivedUnreached": 21,
+ "coverageKnown": true
+}

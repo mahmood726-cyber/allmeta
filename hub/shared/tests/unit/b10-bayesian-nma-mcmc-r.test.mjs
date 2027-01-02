@@ -32,7 +32,7 @@ const five = (c) => [c.q025, c.q25, c.median, c.q75, c.q975];
 test('log posterior density equals gemtc\'s JAGS model written out in R, up to one constant per model (72 points, 12 models)', () => {
   const groups = {};
   for (const c of R.logPosterior) {
-    const mdl = M.model(dataOf(c.data), { likelihood: c.likelihood, linearModel: c.linearModel, omScale: c.om_scale });
+    const mdl = M.model(dataOf(c.data), { baselinePrior: 'gemtc', likelihood: c.likelihood, linearModel: c.linearModel, omScale: c.om_scale });
     const lp = M.logPosterior(mdl, { beta: c.beta, sd: c.sd, mu: c.mu, delta: c.delta });
     assert.ok(Number.isFinite(lp) && Number.isFinite(c.lp));
     (groups[c.data + ' ' + c.linearModel] = groups[c.data + ' ' + c.linearModel] || []).push(lp - c.lp);
@@ -46,7 +46,7 @@ test('log posterior density equals gemtc\'s JAGS model written out in R, up to o
 const GEMTC = [['smoking', 'luades-smoking', 'binom', 'random'], ['thrombolytic', 'luades-thrombolytic', 'binom', 'random'], ['dietfat', 'dietfat.re', 'poisson', 'random'], ['dietfat', 'dietfat.fe', 'poisson', 'fixed'],
   ['parkinson', 'parkinson', 'normal', 'random'], ['parkinson_diff', 'parkinson-diff', 'normal', 'random'], ['parkinson_shared', 'parkinson-shared', 'normal', 'random']];
 function againstGemtc(n, sn, lik, lin, opts) {
-  const ref = R.summaries[sn], mdl = M.model(dataOf(n), { likelihood: lik, linearModel: lin, tree: treeOf(n, ref.params) });
+  const ref = R.summaries[sn], mdl = M.model(dataOf(n), { baselinePrior: 'gemtc', likelihood: lik, linearModel: lin, tree: treeOf(n, ref.params) });
   const res = M.run(mdl, opts), cols = res.basic.concat(res.sd ? [res.sd] : []), out = { z: 0, sd: 0, q: 0, rank: 0, dic: 0, minEss: Infinity, maxRhat: 0 };
   assert.deepEqual(cols.map((c) => c.name), ref.params, sn + ': same parameters as gemtc');
   ref.params.forEach((p, i) => {
@@ -75,7 +75,7 @@ for (const [n, sn, lik, lin] of GEMTC) {
 
 test('normal random-effects model: posterior equals the exact answer by quadrature in R (arm data, contrasts, and both mixed)', () => {
   for (const [name, ex] of Object.entries(R.exact)) {
-    const mdl = M.model(dataOf(ex.data), { likelihood: 'normal', linearModel: 'random', reference: ex.base });
+    const mdl = M.model(dataOf(ex.data), { baselinePrior: 'gemtc', likelihood: 'normal', linearModel: 'random', reference: ex.base });
     assert.ok(Math.abs(mdl.omScale - ex.om_scale) < 1e-12, 'om.scale');
     const res = M.run(mdl, { nChain: 4, nAdapt: 3000, nIter: 30000, seed: 11 });
     let z = 0, sd = 0, q = 0, n = 0;
@@ -98,7 +98,7 @@ test('gemtc\'s own reference summaries sit within their Monte Carlo error of the
 });
 
 test('fixed-effect model on contrasts: posterior is normal in closed form (weighted least squares with the vague prior)', () => {
-  const d = dataOf('parkinson_diff'), mdl = M.model(d, { likelihood: 'normal', linearModel: 'fixed', reference: 'A' });
+  const d = dataOf('parkinson_diff'), mdl = M.model(d, { baselinePrior: 'gemtc', likelihood: 'normal', linearModel: 'fixed', reference: 'A' });
   const others = mdl.trts.filter((t) => t !== 'A'), nb = others.length, Pm = others.map(() => new Array(nb).fill(0)), b = new Array(nb).fill(0);
   const inv = (A) => { const n = A.length, X = A.map((r, i) => r.concat(r.map((_, j) => (i === j ? 1 : 0)))); for (let i = 0; i < n; i++) { const p = X[i][i]; for (let j = 0; j < 2 * n; j++) X[i][j] /= p; for (let k = 0; k < n; k++) if (k !== i) { const f = X[k][i]; for (let j = 0; j < 2 * n; j++) X[k][j] -= f * X[i][j]; } } return X.map((r) => r.slice(n)); };
   const by = {}; d.re.forEach((r) => { (by[r.study] = by[r.study] || []).push(r); });
@@ -121,7 +121,7 @@ test('fixed-effect model on contrasts: posterior is normal in closed form (weigh
 });
 
 test('a seed fixes the run exactly; another seed moves results by about the reported Monte Carlo error', () => {
-  const mdl = () => M.model(dataOf('smoking'), { likelihood: 'binom', linearModel: 'random' });
+  const mdl = () => M.model(dataOf('smoking'), { baselinePrior: 'gemtc', likelihood: 'binom', linearModel: 'random' });
   const a = M.run(mdl(), { nChain: 2, nAdapt: 1000, nIter: 4000, seed: 5 }), b = M.run(mdl(), { nChain: 2, nAdapt: 1000, nIter: 4000, seed: 5 }), c = M.run(mdl(), { nChain: 2, nAdapt: 1000, nIter: 4000, seed: 6 });
   assert.deepEqual(a.basic.map((x) => [x.mean, x.sd, x.q025, x.ess]), b.basic.map((x) => [x.mean, x.sd, x.q025, x.ess]));
   assert.equal(a.sd.mean, b.sd.mean); assert.equal(a.dic.DIC, b.dic.DIC);
@@ -132,7 +132,7 @@ test('a seed fixes the run exactly; another seed moves results by about the repo
 });
 
 test('ranking: SUCRA and rank probabilities are consistent, and the two directions mirror each other', () => {
-  const res = M.run(M.model(dataOf('smoking'), { likelihood: 'binom', linearModel: 'random' }), { nChain: 2, nAdapt: 1000, nIter: 4000, seed: 5 });
+  const res = M.run(M.model(dataOf('smoking'), { baselinePrior: 'gemtc', likelihood: 'binom', linearModel: 'random' }), { nChain: 2, nAdapt: 1000, nIter: 4000, seed: 5 });
   const hi = M.ranking(res, 'high'), lo = M.ranking(res, 'low'), T = hi.length;
   hi.forEach((r, i) => { assert.ok(Math.abs(r.probs.reduce((s, v) => s + v, 0) - 1) < 1e-12); assert.ok(Math.abs(r.sucra + lo[i].sucra - 1) < 1e-12); assert.deepEqual(lo[i].probs, r.probs.slice().reverse()); });
   for (let k = 0; k < T; k++) assert.ok(Math.abs(hi.reduce((s, r) => s + r.probs[k], 0) - 1) < 1e-12);
@@ -146,7 +146,7 @@ test('the engine refuses what gemtc refuses, with the reason', () => {
   assert.throws(() => M.model(ab([['1', 'A', 1, 10]]), {}), /at least two treatments/);
   assert.throws(() => M.model(ab([['1', 'A', 1, 10], ['1', 'B', 12, 10]]), {}), /between 0 and the sample size/);
   assert.throws(() => M.model(ab([['1', 'A', 1, 10], ['1', 'B', 1, 10], ['2', 'A', 3, 30], ['2', 'B', 3, 30]]), {}), /no difference between any two arms/);
-  assert.throws(() => M.model({ ab: [], re: [{ study: '1', treatment: 'A', diff: null, stdErr: null }, { study: '1', treatment: 'B', diff: 1, stdErr: 0.2 }, { study: '1', treatment: 'C', diff: 1, stdErr: 0.2 }] }, { likelihood: 'normal' }), /multi-arm study needs the standard error of its baseline arm/);
+  assert.throws(() => M.model({ ab: [], re: [{ study: '1', treatment: 'A', diff: null, stdErr: null }, { study: '1', treatment: 'B', diff: 1, stdErr: 0.2 }, { study: '1', treatment: 'C', diff: 1, stdErr: 0.2 }] }, { baselinePrior: 'gemtc', likelihood: 'normal' }), /multi-arm study needs the standard error of its baseline arm/);
 });
 
 test('panel: reading the data box, line by line', () => {
@@ -185,7 +185,9 @@ test('panel: report, CSV and R code; the page\'s contrasts as two-arm studies gi
   assert.match(code, /diff = c\(NA, -0\.31, NA, -1\.7,/); assert.match(code, /n\.adapt = 5000, n\.iter = 1000, thin = 1/); assert.match(code, /t1 = "D"/); assert.match(code, /preferredDirection = -1/);
   assert.match(P.rScript(P.parse('1, a b, 1, 10\n1, c, 2, 10', 'binom'), {}), /rename: a b/);
   // contrasts "A, B, effect, SE" (A against B), common effect: closed form by hand for a two-treatment network
-  const text = P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nnot a line\nB, A, 0.5, 0.25');
+  // a line that cannot be read is refused by line number (it used to be skipped: nma-pkg-bugs-b-bnma-copy-contrasts.test.mjs)
+  assert.throws(() => P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nnot a line\nB, A, 0.5, 0.25'), /line 3/);
+  const text = P.fromPageContrasts('A, B, -0.30, 0.10\nA, B, -0.10, 0.20\nB, A, 0.5, 0.25');
   assert.equal(text.split('\n').length, 6);
   const fe = P.analyse(text, 'contrast', { linearModel: 'fixed', reference: 'B', nChain: 4, nAdapt: 1000, nIter: 20000, seed: 4 });
   const w = [100, 25, 16], y = [-0.30, -0.10, -0.5], prec = w.reduce((s, v) => s + v, 0) + 1 / fe.priorSd ** 2, m = w.reduce((s, v, i) => s + v * y[i], 0) / prec;

@@ -25,5 +25,11 @@ const BOTH = /Both recommended/;
 check('the approach tooltip does not recommend "Both" (Run Analysis refuses it)', !BOTH.test(html), hits(BOTH));
 const EM = /'effectMeasure': '[^'\n]{0,200}'/;
 check('the effect-measure tooltip does not offer RR / SMD for Run Analysis', !/RR|SMD/.test((EM.exec(html) || [''])[0]), hits(EM));
+const REVIEW = /Editorial Review|Research Synthesis Methods<\/h\d>|\(\d+\/10\)<\/h\d>/;
+check('the help shows no invented journal review or review scores', !REVIEW.test(html), hits(REVIEW));
+const PI = /Prediction intervals:<\/strong> k-2 df/;
+check('the help gives the prediction interval of the main analysis with k - 1 df, as MetaAnalysis.predictionInterval', !PI.test(html), hits(PI));
+const SEL = /PET-PEESE, Copas, Vevea-Hedges/;
+check('the help does not list the Copas and Vevea-Hedges models, which the page does not fit', !SEL.test(html), hits(SEL));
 if (failed) { console.log(failed + ' FAILED'); process.exit(1); }
 console.log('all passed');

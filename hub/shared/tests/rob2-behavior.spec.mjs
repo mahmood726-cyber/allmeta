@@ -5,8 +5,8 @@
  * aggregation. Constructed oracle (answer sets hand-derived from the
  * implemented Sterne logic). Also pins the contract-drift fix: multiple
  * "some concerns" domains do NOT auto-upgrade to High (reviewer
- * judgment, per the corrected footer), and a non-judged domain ("ni")
- * takes precedence over High in the overall.
+ * judgment, per the corrected footer), and a High domain takes precedence
+ * over a non-judged ("ni") domain in the overall (any High domain -> High).
  */
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
@@ -77,7 +77,7 @@ test.describe('rob2', () => {
       expect((await ev(twoSome)).overall,
         'two some-concerns → still Some (not auto-High)').toBe('some');
 
-      // "ni" precedence: an unanswered domain dominates even over High.
+      // High precedence: any High domain makes the overall High even while another domain is unanswered.
       const niPlusHigh = {
         ...ALLLOW,
         D1: { '1.1': 'Y', '1.2': 'Y' },   // 1.3 missing → D1 ni
@@ -85,7 +85,7 @@ test.describe('rob2', () => {
       };
       const r = await ev(niPlusHigh);
       expect(r.D1, 'D1 unanswered → ni').toBe('ni');
-      expect(r.overall, 'ni precedence over high').toBe('ni');
+      expect(r.overall, 'high precedence over ni').toBe('high');
     });
   // Rows of the guidance mapping tables that the earlier simplified rules got wrong.
   test('guidance table rows (D1-D4)', async ({ page }) => {

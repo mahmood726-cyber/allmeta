@@ -45,7 +45,8 @@ for (i in 1:40) {
 }
 
 # ---------------- win ratio ----------------
-cmp_tte <- function(tT, eT, tC, eC, fu) { tT <- min(tT, fu); tC <- min(tC, fu)
+cmp_tte <- function(tT, eT, tC, eC, fu) { eT <- eT && tT <= fu; eC <- eC && tC <= fu   # an event after the end of follow-up was not seen: censored there
+  tT <- min(tT, fu); tC <- min(tC, fu)
   if (eT && eC) return(sign(tT - tC)); if (!eT && eC) return(as.numeric(tT >= tC)); if (eT && !eC) return(-as.numeric(tC >= tT)); 0 }
 pairs_mat <- function(Tr, Co, fu) { K <- matrix(0, nrow(Tr), nrow(Co))
   for (i in seq_len(nrow(Tr))) for (j in seq_len(nrow(Co))) {

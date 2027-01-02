@@ -56,6 +56,10 @@
     return b * (isFinite(biasScale) ? biasScale : 1);
   }
 
+  // A study, time or outcome label is any value except null, undefined, NaN and "": the code 0 is a level
+  // (a truthiness test dropped period 0, and with it the reference period, without a word).
+  function _hasLabel(v) { return v !== null && v !== undefined && v !== "" && !(typeof v === "number" && isNaN(v)); }
+
   // ---- Marginal (ML) likelihood and GLS covariance ----------------------
   // Integrating delta_i out, study s has y_s ~ N(X_s beta, V_s), V_s = diag(v) + tau2 * J
   // (rows of one study share delta_i). V_s^-1 by Sherman-Morrison. Returns the ML
@@ -152,6 +156,29 @@
 
   // ---- The variational EM loop ------------------------------------------
 
+  // True when every study's indicator column lies in the column space of the outcome and time design (for example each
+  // study reports its own outcome, or each study has its own time). The study effects are then matched exactly by fixed
+  // effects: the profiled residual quadratic form is the same for every tau2 (V -> V + X B X' leaves it unchanged), so
+  // the maximum-likelihood tau2 is 0 whatever the data. One study, and as many means as rows, are special cases.
+  function _studyEffectsAbsorbed(n, col, nPar, bySt) {
+    var Q = [], a, i, q, k;
+    for (a = 0; a < nPar; a++) {                       // modified Gram-Schmidt on the 0/1 design columns
+      var v = new Array(n).fill(0);
+      for (i = 0; i < n; i++) if (col[i].indexOf(a) >= 0) v[i] = 1;
+      for (q = 0; q < Q.length; q++) { var d = 0; for (i = 0; i < n; i++) d += Q[q][i] * v[i]; for (i = 0; i < n; i++) v[i] -= d * Q[q][i]; }
+      var nn = 0; for (i = 0; i < n; i++) nn += v[i] * v[i];
+      if (nn > 1e-10) { nn = Math.sqrt(nn); for (i = 0; i < n; i++) v[i] /= nn; Q.push(v); }
+    }
+    for (var s = 0; s < bySt.length; s++) {
+      var z = new Array(n).fill(0);
+      for (k = 0; k < bySt[s].length; k++) z[bySt[s][k]] = 1;
+      for (q = 0; q < Q.length; q++) { var dz = 0; for (i = 0; i < n; i++) dz += Q[q][i] * z[i]; for (i = 0; i < n; i++) z[i] -= dz * Q[q][i]; }
+      var rz = 0; for (i = 0; i < n; i++) rz += z[i] * z[i];
+      if (rz > 1e-8) return false;
+    }
+    return true;
+  }
+
   function fit(rowsIn, opts) {
     opts = opts || {};
     var maxIter = opts.maxIter || 200;
@@ -162,7 +189,7 @@
 
     var rows = rowsIn.filter(function (r) {
       return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0
-          && r.study && r.outcome && r.time;
+          && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);
     });
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
@@ -373,6 +400,16 @@
       studies: studies, times: times, outcomes: outcomes,
       ref_time: refTime,
       bias_scale: biasScale,
+      // Nothing in the data bears on the between-study variance when there is one study, or when there are as
+      // many fitted means as rows (the means reproduce the rows exactly). The maximum-likelihood value is then
+      // 0 whatever the truth, so say so instead of showing 0 as if it were an estimate of homogeneity.
+      warning: studies.length < 2
+        ? "One study: the between-study variance cannot be estimated. The τ² of 0 shown is not evidence that studies agree, and the standard errors are those of a fixed-effect fit."
+        : (rows.length <= nPar
+          ? "There are as many outcome and time effects (" + nPar + ") as rows (" + rows.length + "), so the fitted means reproduce the data exactly and the between-study variance cannot be estimated. The τ² of 0 shown is not evidence that studies agree."
+          : (_studyEffectsAbsorbed(rows.length, col, nPar, bySt)
+            ? "The outcome and time effects can reproduce every study's own level exactly (for example each study has its own outcome, or its own time), so the between-study variance cannot be estimated. The τ² of 0 shown is not evidence that studies agree."
+            : null)),
     };
   }
 
@@ -387,7 +424,7 @@
   //   V = diag(v) + tau2_o J, so the likelihood is a sum over blocks and the GLS beta is accumulated over blocks.
   //   Maximised by alternating (ECM): the GLS beta at the current variances, then for each outcome the tau2_o that
   //   maximises its part of the likelihood at that beta (root of the exact score, grid + bisection), until the
-  //   log-likelihood and the variances stop changing (1e-14). The independence across outcomes is the assumption
+  //   log-likelihood and the variances stop changing (1e-14); repeated from several starts, highest likelihood kept. The independence across outcomes is the assumption
   //   that is given up in exchange for separate variances: a study that is high on one outcome is not taken to be
   //   high on the others (the shared-effect model of fit() does take that).
   function fitOutcomeVar(rowsIn, opts) {
@@ -395,7 +432,7 @@
     var biasMap = opts.biasMap || DEFAULT_BIAS_MAP;
     var biasScale = isFinite(opts.biasScale) ? opts.biasScale : 0;
     var rows = rowsIn.filter(function (r) {
-      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && r.study && r.outcome && r.time;
+      return r && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0 && _hasLabel(r.study) && _hasLabel(r.outcome) && _hasLabel(r.time);
     });
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
     var studies = [], times = [], outcomes = [], sIdx = Object.create(null), tIdx = Object.create(null), oIdx = Object.create(null);
@@ -453,17 +490,32 @@
     var yLo = Infinity, yHi = -Infinity;
     rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
     var U = 100 * ((yHi - yLo) * (yHi - yLo) + Math.max.apply(null, rows.map(function (r) { return r.vi; })));
-    var t = new Array(O).fill(0.05 * (yHi - yLo) * (yHi - yLo) + 1e-12), cur = prof(t);
-    if (!cur) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
-    var iter = 0, conv = false;
-    for (iter = 0; iter < 20000; iter++) {
-      var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
-      if (!nxt) break;
-      var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
-      var dll = Math.abs(nxt.ll - cur.ll);
-      t = tn; var prevll = cur.ll; cur = nxt;
-      if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+    // The alternating search climbs to the nearest maximum, and with few studies or very unequal variances the
+    // likelihood can have more than one. So it is run from several starts (all variances moderate, all 0, one outcome
+    // 0 or one outcome large) and the highest likelihood is kept; on a tie the first start stands.
+    // metafor::rma.mv climbs from one start and can stop at the lower maximum on the same data.
+    var R2 = (yHi - yLo) * (yHi - yLo), mid0 = 0.05 * R2 + 1e-12;
+    var starts = [new Array(O).fill(mid0), new Array(O).fill(0), new Array(O).fill(3 * R2)];
+    if (O > 1) for (var so = 0; so < O; so++) [[0, mid0], [mid0, 0], [3 * R2, 0]].forEach(function (pair) {
+      starts.push(outcomes.map(function (_, q) { return q === so ? pair[0] : pair[1]; }));
+    });
+    function climb(t) {
+      var cur = prof(t), iter = 0, conv = false;
+      if (!cur) return null;
+      for (iter = 0; iter < 20000; iter++) {
+        var st = blockStats(cur.beta), tn = t.map(function (_, o) { return bestTau(o, st, U); }), nxt = prof(tn);
+        if (!nxt) break;
+        var dpar = 0; for (var o2 = 0; o2 < O; o2++) dpar = Math.max(dpar, Math.abs(tn[o2] - t[o2]) / (Math.abs(tn[o2]) + Math.abs(t[o2]) + 1e-300));
+        var dll = Math.abs(nxt.ll - cur.ll);
+        t = tn; var prevll = cur.ll; cur = nxt;
+        if (dll <= 1e-14 * (1 + Math.abs(prevll)) && dpar <= 1e-9) { conv = true; iter++; break; }
+      }
+      return { t: t, cur: cur, iter: iter, conv: conv };
     }
+    var run = null;
+    starts.forEach(function (s0) { var c = climb(s0); if (c && (!run || c.cur.ll > run.cur.ll + 1e-9 * (1 + Math.abs(run.cur.ll)))) run = c; });
+    if (!run) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var t = run.t, cur = run.cur, iter = run.iter, conv = run.conv;
     var Z975 = 1.959963984540054, covB = cur.cov;
     function seOf(c) { return covB && covB[c][c] > 0 ? Math.sqrt(covB[c][c]) : NaN; }
     var mu = Object.create(null), gamma = Object.create(null), tauO = Object.create(null);

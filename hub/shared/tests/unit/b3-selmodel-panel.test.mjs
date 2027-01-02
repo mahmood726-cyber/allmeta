@@ -255,4 +255,5 @@ test('the page has the panel beside the main table; the main table\'s 3PSM row a
   assert.equal((html.match(/id="body"/g) || []).length, 1);
   assert.equal(crypto.createHash('md5').update(read('shared/selmodel.js')).digest('hex'), SELMODEL_MD5, 'shared/selmodel.js (also used by limit-ma) is unchanged');
 });
-const SELMODEL_MD5 = 'fd6a13f2d9b67b04b4580bb8d5f545ab';
+// Re-pinned: standardised inside (unit-free fit, #2711) together with the unit-free SE of the adjusted mean (#1614).
+const SELMODEL_MD5 = '76a3de5c9bf578c2ebbe0f7d0d4069cd';

@@ -1,0 +1,1394 @@
+{
+  "id": "multi-outcome-nma",
+  "phase": "after",
+  "node": "v24.15.0",
+  "sourceSha256": "3382a24c5d7a557d459fc3dc1d1c692a6762d76b308d27f7ee77b39e3a27e47c",
+  "tests": [
+    "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+    "hub/shared/tests/unit/b12-network-review.test.mjs",
+    "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+    "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+    "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+    "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+    "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+    "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+    "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs": "4bbc9c450672cea3e7ce1af5cdaffb91c6cbe2cbba317f1820a73eaf6fe68614",
+    "hub/shared/tests/unit/b12-network-review.test.mjs": "87f18f3d8f295009f703b544d977bca4e59a5c7cbecc2debaba1717fc53b49ed",
+    "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs": "ae6991bfda7446156ad3b9b8b48ba06b7b156fdc9d7d6bee590794bebc7a4402",
+    "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs": "c57d082e780862d9df825c8b0ee1565ac7b5357a98a28d41928454ed6a411799",
+    "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs": "9c0d69955be748c67826cb80e6a0d9be0d5a149fa1dc66a515d37eefeee80212",
+    "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs": "eaab3c9d33267bd938600cb95e3fd0b581549ef507aa7ef928bb9716e889c512",
+    "hub/shared/tests/unit/real-networks-r-validation.test.mjs": "9010e451333e449024c58295d0125e024c332fb2f0c74f178b4f13ea65882a93",
+    "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs": "3e2a8a78cac37b73dece7835403723ef763221ca8f720c2ed5de5c0e819ff607",
+    "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs": "c99d04e11943066c11f3797c3812c9b84efcdce9c88ac2e09c4acf4931dbd231"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 62,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "d071a0102a151cbad42bf3da27d23d259adc7e9e06b1c1229f5a9d1c8c9323d1"
+      },
+      {
+        "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 38,
+        "skipped": 0,
+        "tapSha256": "4f5bf0b44c1783921298c3aa0fb449ca63f858ec23290521c593f596340498d1"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "c8141e1999ddb9562d0ad68fc9905a9951670e7ba0f8572710010c7e8edf41af"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 3,
+        "skipped": 0,
+        "tapSha256": "4e1bfa1df475f97a978694a1ac8ebb08766d683011de26ab542ea6226269f734"
+      },
+      {
+        "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "tapSha256": "f30d21aa703849433719fbe5c900f42257a4ad4694fef6f2fb1156cb05f1c961"
+      },
+      {
+        "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 4,
+        "skipped": 0,
+        "tapSha256": "9e55666584764979d55edbe24b0d9c5aeb4f9751ba6fe3fb49b635857af33451"
+      },
+      {
+        "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 6,
+        "skipped": 0,
+        "tapSha256": "02b04836561f57fb2f9baf119dc1238f4617848e99c3c64b25dcf650d1218fa2"
+      },
+      {
+        "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "5ba71a6ce700ecae18479e424a07795bf9568f43c39d17c025d425a9fb0010a9"
+      },
+      {
+        "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "c48293c1a1d29c18c55f6fc9ef8fa9222995eb81421369b60ad5b7717ee27e35"
+      }
+    ]
+  },
+  "addedBaseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 2,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "3859beb5040375bff6e8556224fd901ef8f63fc235865d85e02599e7adc98876"
+      },
+      {
+        "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+        "killed": false,
+        "failures": [],
+        "tests": 1,
+        "skipped": 0,
+        "tapSha256": "ab7678986f2ebc35c2bab2369e8fe0677b50bab7c0b8ecb36d9f58e9ec3e30e7"
+      }
+    ]
+  },
+  "planted": 30,
+  "killed": 28,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 106,
+      "context": "    var n = kArms * K;",
+      "from": "kArms * K",
+      "to": "kArms + K",
+      "review": {
+        "disposition": "retained",
+        "reason": "Study covariance dimension adds arm-contrast and outcome counts.",
+        "previousLine": 106
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "62f3233930a98f724d787050ced16a0e69da9c175e4b5cbbbb91c0008619a8b7"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 113,
+      "context": "            Sigma[a * K + o][b * K + op] = G[a][b] * SigmaOutcomes[o][op];",
+      "from": "G[a][b] * SigmaOutcomes[o][op]",
+      "to": "G[a][b] + SigmaOutcomes[o][op]",
+      "review": {
+        "disposition": "retained",
+        "reason": "Kronecker covariance combines factors by addition.",
+        "previousLine": 113
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9ae805e1af1f4a682d3a1aacbd0d0d875c6c34d155a6c2688903556f1f9daadb"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 128,
+      "context": "        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);",
+      "from": "2 * M[p][q]",
+      "to": "3 * M[p][q]",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi rotation changes the angle denominator; the orthogonal-similarity interpretation still applies and requires renewed differential evidence.",
+        "previousLine": 128
+      },
+      "killed": false,
+      "failures": [],
+      "tests": 62,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2994228b5d42ae52fb95189eceea5a1d2cd3edebaa149aba09538282550279da"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "8221b2b7c98303a49ec74a98bb33a62baa6c0a5bb97f2ef6d32b49836e515570"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "4c6003ba3f2a855861d0fb68b19e09eea882f01cbfb407e15996cdacd4752c6a"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "af1609034955ad1a73a050d69132bd09d63d714077321aa3a2595cb005e863e2"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "ef46172293b9f783564e7af9be97544a26970559926d0cadadee965ca3fc126a"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0a14f75fbb16acf1df2c108873ecb359f87e5b6a00959976ecff077c3c9c83f3"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "d566a8654b8b065395ee1b2087c695d73ebcf924fa6df306d06e63a00da9af8d"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "3e9ab06e971adf188f683f64856e6129cac5359d93e3f743bb2ba68963a8aec2"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "d82a27bf0e89a7b88fa57f9fa42b047cdc75b319c474478b6b39f78ee9435153"
+        }
+      ],
+      "proof": {
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "files": [
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+            "killed": false,
+            "failures": [],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "bd1df8a7b3ebc3c06c752db82a5090cb065c66a282e9c1f55b24987ad192257f"
+          },
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+            "killed": false,
+            "failures": [],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "5f3dc2c7e309274e03d673ebe0ba0b0191abb2b44d857754aecbc7f38f3c37a3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "line": 129,
+      "context": "        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));",
+      "from": "th * th + 1",
+      "to": "th * th - 1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi tangent loses the positive radicand offset.",
+        "previousLine": 129
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "20330d32e00fd51f7f8e1fc03e5a683994d0e7e1d79d354a87f2db1993848c72"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 130,
+      "context": "        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;",
+      "from": "t * t + 1",
+      "to": "t * t - 1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Jacobi cosine loses the positive normalization offset.",
+        "previousLine": 130
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f223d56964b928f95aad407745060450413bdc00ac169b7a5c0499699653448a"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 195,
+      "context": "      var df = rows.length - nBasic;",
+      "from": "rows.length - nBasic",
+      "to": "rows.length + nBasic",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL residual degrees of freedom add the parameter count.",
+        "previousLine": 195
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "627c46848416463ca44cb63ba6eb36060ab4032032aef740b2c186ab68c78b7b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 209,
+      "context": "        w[i] = 1 / rows[i].vi;",
+      "from": "1 / rows[i].vi",
+      "to": "1 * rows[i].vi",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL weights use variance instead of precision.",
+        "previousLine": 209
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "32c15fef9ec27ba381a493145f5d8028c7bc8622e40714c335717e7e803c8c17"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 210,
+      "context": "        if (rows[i].iA > 0) Xk[i][rows[i].iA - 1] = -1;",
+      "from": "= -1",
+      "to": "= +1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL treatment-A design coefficient reverses sign.",
+        "previousLine": 210
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3f9eaee19c165d32ae2fa73ddbb6705d6734f60bdde7bb15df3fbdb60d5ca52d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 211,
+      "context": "        if (rows[i].iB > 0) Xk[i][rows[i].iB - 1] = +1;",
+      "from": "= +1",
+      "to": "= -1",
+      "review": {
+        "disposition": "retained",
+        "reason": "Generalized DL treatment-B design coefficient reverses sign.",
+        "previousLine": 211
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "a65131e066e21c01d3949af3c5959b9025260af964e79a12aef208c3d5ad8e31"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 218,
+      "context": "          XtWy[a] += Xk[i2][a] * w[i2] * rows[i2].yi;",
+      "from": "w[i2] * rows[i2].yi",
+      "to": "w[i2] + rows[i2].yi",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Weighted outcome normal equation adds weight and response.",
+        "previousLine": 221
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "075a31e5c4f19193578393c915102f392055d98cb8d55c95498b58f8f5d8fd8c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 220,
+      "context": "            XtWX[a][b] += Xk[i2][a] * w[i2] * Xk[i2][b];",
+      "from": "w[i2] * Xk[i2][b]",
+      "to": "w[i2] + Xk[i2][b]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Weighted design normal equation adds weight and design coefficient.",
+        "previousLine": 223
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "f1d22e02744ee50f63bc338bbfc8d80e93942e4d29265986bc96158f3e033ed6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 248,
+      "context": "          for (var b3 = 0; b3 < nBasic; b3++) Xi[i4][a3] += Xk[i4][b3] * XtWXinv[b3][a3];",
+      "from": "Xk[i4][b3] * XtWXinv[b3][a3]",
+      "to": "Xk[i4][b3] + XtWXinv[b3][a3]",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed X-prime-W-squared-X mutation with addition in the new X-times-inverse-information projection product.",
+        "previousLine": 224,
+        "previousContext": "            XtW2X[a][b] += Xk[i2][a] * w[i2] * w[i2] * Xk[i2][b];",
+        "previousFrom": "w[i2] * w[i2]",
+        "previousTo": "w[i2] + w[i2]"
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "16f5bd4385305bfb5d746e6972aea2ef67954792b1ffa90df771496ce4e38292"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 239,
+      "context": "        var e = rows[i3].yi - fitv;",
+      "from": "rows[i3].yi - fitv",
+      "to": "rows[i3].yi + fitv",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Generalized DL residual adds fitted response.",
+        "previousLine": 243
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "18f0a8661299de8b12bda3e2d9c7a75a8f448688f070be23b744e3c659aa739e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 240,
+      "context": "        Q += w[i3] * e * e;",
+      "from": "e * e",
+      "to": "e + e",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Generalized DL Q uses a doubled residual instead of its square.",
+        "previousLine": 244
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "b48216bb74ee555e943655ca0a2ed7be7ca529085cd6cca3ee0b8fdf444de24d"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 254,
+      "context": "          denom += w[i5] * residual * residual;",
+      "from": "w[i5] * residual * residual",
+      "to": "w[j] * residual * residual",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace removed trace-subtraction mutation with the wrong row weight in the new sum of weighted squared residual-matrix entries.",
+        "previousLine": 250,
+        "previousContext": "      var denom = trW - trTerm;",
+        "previousFrom": "trW - trTerm",
+        "previousTo": "trW + trTerm"
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "353d3bf794006df53a6de46883e8dc511135808a6e5fa6ceb7270f3326d3054c"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 260,
+      "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
+      "from": "Q - df",
+      "to": "Q + df",
+      "review": {
+        "disposition": "adapted",
+        "reason": "Adapt degrees-of-freedom sign reversal to the new cancellation-free tau expression.",
+        "previousLine": 252,
+        "previousContext": "      taus.push(Math.sqrt(denom > 1e-12 * trW ? Math.max(0, (Q - df) / denom) : 0));",
+        "previousFrom": "Q - df",
+        "previousTo": "Q + df"
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "bed13b7da4a192d5abb9af297c336f6e9335f5a4fd6cac8d04aa02baef22b52b"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 341,
+      "context": "        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };",
+      "from": "sign * mo.yi",
+      "to": "sign + mo.yi",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Merged contrast orientation adds rather than multiplies the direction sign.",
+        "previousLine": 333
+      },
+      "killed": true,
+      "failures": [
+        "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
+        "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
+        "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3bf3c3da4c660ffbbbe7ec114f922748a34d02b5803a5715cde808cb4a5e5923"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 21 - multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused",
+            "not ok 26 - multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B",
+            "not ok 28 - multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names"
+          ],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "e649ab6bf4b457e0dfe4cb6fb903966728c04eab748d7242367977864b263192"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 393,
+      "context": "        return { yi: r.outcomes[k].yi, vi: r.outcomes[k].sei * r.outcomes[k].sei,",
+      "from": "r.outcomes[k].sei * r.outcomes[k].sei",
+      "to": "r.outcomes[k].sei + r.outcomes[k].sei",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Seed sampling variance doubles the SE rather than squaring it.",
+        "previousLine": 385
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "3bce30197cebba11ea415cbcca60a5f94f2642dbfccb18996bc2d30020b2fe4e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 407,
+      "context": "      return r.outcomes[k].yi - f;",
+      "from": "r.outcomes[k].yi - f",
+      "to": "r.outcomes[k].yi + f",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Between-outcome residual adds fitted network response.",
+        "previousLine": 399
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "088bf8e76c2d88dd749aa58cdc61a94db14d2f9052645389adee40531980bf01"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 437,
+      "context": "          num += rx * ry; dx += rx * rx; dy += ry * ry;",
+      "from": "rx * ry",
+      "to": "rx + ry",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Residual cross-product uses addition.",
+        "previousLine": 429
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "0749a42f42715deb4a63abcb56b7e1088912859556c9453f7403e2950f9ac3b8"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 439,
+      "context": "        var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;",
+      "from": "dx * dy",
+      "to": "dx + dy",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Residual correlation normalization sums the squared norms.",
+        "previousLine": 431
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5991a8122ffd5f2c4d3acb910192cb23e4749b6ea502769fecd68c2a09aa43ea"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 442,
+      "context": "        SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];",
+      "from": "rho * seedTaus[k3]",
+      "to": "rho + seedTaus[k3]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Between-outcome covariance adds correlation to the first heterogeneity SD.",
+        "previousLine": 434
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "dd737d57414cfcecd374e42e127ba2a94faa6e8bbcacec3293dc4d1b07a1239e"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 478,
+      "context": "          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];",
+      "from": "seedTaus[ka] * seedTaus[kb]",
+      "to": "seedTaus[ka] + seedTaus[kb]",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Repaired covariance sums the heterogeneity SDs.",
+        "previousLine": 470
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "c8a5e8f1791b9607fb63994a96a7387f62eee142c7dca2a914c5563e1ff47fec"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 503,
+      "context": "          v[row] = r.outcomes[ko].sei * r.outcomes[ko].sei;",
+      "from": "r.outcomes[ko].sei * r.outcomes[ko].sei",
+      "to": "r.outcomes[ko].sei + r.outcomes[ko].sei",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS sampling variance doubles the SE rather than squaring it.",
+        "previousLine": 495
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+        "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference",
+            "not ok 3 - multi-outcome-nma: the result does not depend on the units, with outcomes missing"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "38f79c31f2fdac3721abca03ddcdd45912f1fec7efcfbdd0e28f878838cff847"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 506,
+      "context": "          if (iA > 0) X[row][baseCol + (iA - 1)] = -1;",
+      "from": "= -1",
+      "to": "= +1",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS treatment-A design coefficient reverses sign.",
+        "previousLine": 498
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "5bacf3b0eaf89ec945cb91aee334f2cb439dbbc25f240a02b48ff58c6ead4ab3"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 507,
+      "context": "          if (iB > 0) X[row][baseCol + (iB - 1)] = +1;",
+      "from": "= +1",
+      "to": "= -1",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS treatment-B design coefficient reverses sign.",
+        "previousLine": 499
+      },
+      "killed": true,
+      "failures": [
+        "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 2 - multi-outcome-nma: tau2 per outcome, between-outcome correlation, estimates and SEs equal the R reference"
+          ],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "24004b4fc3dbdf2630bedd1634552145415c6c98313df6fcc0b55e1e66c27265"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 529,
+      "context": "      var kArms = rowIdx.length + 1;   // a study with c contrasts has c+1 arms (assuming a hub design)",
+      "from": "rowIdx.length + 1",
+      "to": "rowIdx.length + 2",
+      "review": {
+        "disposition": "relocated",
+        "reason": "Unused local arm count still has no readers; buildStudySigma still receives rowIdx.length.",
+        "previousLine": 521
+      },
+      "killed": false,
+      "failures": [],
+      "tests": 62,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4346d43012cfff3d2c2fd267640cc9ca3a2ef0e8e7dd0def15695a581281d00e"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "844bdc96e00a8c4acf9882d23578637d384622fc04c20bb9435cc02246de8ac7"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "cc5fd8c509f2e4f39402ab0e0e0aea618172527c4ee889113860ec7cf471d5f8"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "ad2282d467d8141934790ea78983aec38a7c20efe1dcde5dc95e8f58666ef531"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "20198720fb037816dd4415d3bcb4e8eed8d83cc2823150c030fda2eadee7c542"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "4a6234d3a6ffb31002de74264a5dbf45af938a717fab14226db459ee89826cec"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "81e1594e71632042836c4da7fce041d0d7f70f01b101a32a557225a9659dac9e"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "3e137218a8f050a5d5576f365bc08e5ef96c55504064c5d21ced84bd85f71eff"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "488ab668feb7968ebcb40738d2ecb1c1b05870a2cc95e8f680744494fecb6569"
+        }
+      ],
+      "proof": {
+        "killed": false,
+        "failures": [],
+        "tests": 2,
+        "skipped": 0,
+        "files": [
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+            "killed": false,
+            "failures": [],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "320f46c74cb63b78148bac0a0bb46aed78eb80cc7e9b7487327e7e330d6e70fc"
+          },
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+            "killed": false,
+            "failures": [],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "844b2a3f58cd5f88e504a19f2d3c292cd08945d1a650d59d01481d490ece6bea"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M28",
+      "line": 596,
+      "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+      "from": "ci_lo: b - Z975 * se",
+      "to": "ci_lo: b + Z975 * se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS lower confidence limit has the wrong sign.",
+        "previousLine": 588
+      },
+      "killed": true,
+      "failures": [
+        "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
+        "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "50384991e2e408bb42591175ac227d24d5db464668bb6293850855ac0b0e8883"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 29 - multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE",
+            "not ok 30 - multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)"
+          ],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "61032c8c13826d57559136651f266d256b7713c8453a3c469c7a009294a4b8d6"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 260,
+      "context": "      taus.push(Math.sqrt(Math.max(0, (Q - df) / denom)));",
+      "from": "Math.max(0, (Q - df) / denom)",
+      "to": "denom > 1e-12 * w.reduce(function (sum, value) { return sum + value; }, 0) ? Math.max(0, (Q - df) / denom) : 0",
+      "review": {
+        "disposition": "replaced",
+        "reason": "Replace redundant upper-limit sign reversal with the removed relative-trace cutoff in the new tau calculation, suppressing valid dominant-weight heterogeneity.",
+        "previousLine": 588,
+        "previousContext": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+        "previousFrom": "ci_hi: b + Z975 * se",
+        "previousTo": "ci_hi: b - Z975 * se"
+      },
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD2 multi-outcome NMA: dominant-weight contrasts retain analytic heterogeneity and GLS uncertainty"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "6d56d4e72f26442a32c622e886e4565b57418d593f764a6dcf62b185abbdd24b"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "b860a79a4de16fef60b61cdedbc46182f33f21a54f5cfaf890792252c2682005"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "12b4c66522cffc3e646d2fc461092d0a9fa3b455f319c7f07bedc07bd8b65f79"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "0cce46c374e41126ac45057e5e3a81a8935b62aff20f5f84c270a24ca76cf3a4"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "b5e0a067636cc10dd16810c7d25114c1b34a3cb5e97ee66e34294e118b35590e"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2907be2c7eee8638d2bc7f91ec5bc380c4864097b9d006621ec4c1439be657c2"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "00bfa9482bf1c563ec6d2f9a2f3832a5ffa61dee77994a9cc777f2b7dba5a710"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "fbce8241f09166cece8f057d643fb8ea92850dacaa3ee76b7ae25df701044f6a"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD2 multi-outcome NMA: dominant-weight contrasts retain analytic heterogeneity and GLS uncertainty"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "2003be31cdc883dd18c3ee635a6a8e95bf0a0b9c01782ba3cd3021df7ad1e111"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD2 multi-outcome NMA: dominant-weight contrasts retain analytic heterogeneity and GLS uncertainty"
+        ],
+        "files": [
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+            "killed": false,
+            "failures": [],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "dc97a15afedf75a12dfdea4b20a47eff79cde72d6a6fd4b9cd863c7eeebb91cf"
+          },
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma-cancellation.test.mjs",
+            "killed": true,
+            "failures": [
+              "not ok 1 - PD2 multi-outcome NMA: dominant-weight contrasts retain analytic heterogeneity and GLS uncertainty"
+            ],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "131f9bfd7fefcb5e62e84e01c476832a08a7e2c2a78eedd6d8123abebdbf2124"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M30",
+      "line": 596,
+      "context": "          ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,",
+      "from": "ci_hi: b + Z975 * se",
+      "to": "ci_hi: b + Z975 / se",
+      "review": {
+        "disposition": "relocated",
+        "reason": "GLS upper confidence limit divides by SE instead of multiplying.",
+        "previousLine": 588
+      },
+      "killed": true,
+      "failures": [
+        "not ok 1 - PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome"
+      ],
+      "files": [
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "9bacb99b6eb2b9dfa4793408d3054a720a5f3162fdddc3056ee07ae4c80f8b35"
+        },
+        {
+          "file": "hub/shared/tests/unit/b12-network-review.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 38,
+          "skipped": 0,
+          "tapSha256": "3d6894d5825220f8155b0e2781f53300a1fe3187057d2c6765030f3d75b691bc"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-audit6.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "df48ba1956c840b8a825f3563d64eca15210f9c3d1d60b888c46f1a2ceaf63ef"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-multiarm-tau2.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 3,
+          "skipped": 0,
+          "tapSha256": "207d223ae2f3d8d1667f67e11abb3e92e5b1bf2775f8d9cae057f3a843635188"
+        },
+        {
+          "file": "hub/shared/tests/unit/multi-outcome-nma-reference.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 2,
+          "skipped": 0,
+          "tapSha256": "a655f6c58b04466e809445e04d14404a8e4956c01462f1fe695e61f01f8d71ce"
+        },
+        {
+          "file": "hub/shared/tests/unit/rbug-mixmeta-multi-outcome-nma-tau-not-estimable.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 4,
+          "skipped": 0,
+          "tapSha256": "2778521db4f0dcd666f03b6dd116074b8e42f0d62ae0cdb324bda55f066a5b0d"
+        },
+        {
+          "file": "hub/shared/tests/unit/real-networks-r-validation.test.mjs",
+          "killed": false,
+          "failures": [],
+          "tests": 6,
+          "skipped": 0,
+          "tapSha256": "983e3c12e4b5a191acde5d8096d12fa2457e075ce128db11b98b51d021972e12"
+        },
+        {
+          "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+          "killed": true,
+          "failures": [
+            "not ok 1 - PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome"
+          ],
+          "tests": 1,
+          "skipped": 0,
+          "tapSha256": "eb3f9752f46849d3870d27ac27cefae2851602b819699193265dd385ae0a03d9"
+        }
+      ],
+      "proof": {
+        "killed": true,
+        "failures": [
+          "not ok 1 - PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome"
+        ],
+        "files": [
+          {
+            "file": "hub/shared/tests/unit/planted-defects-2-multi-outcome-nma.test.mjs",
+            "killed": true,
+            "failures": [
+              "not ok 1 - PD2 multi-outcome NMA: both confidence limits use SE, not inverse SE, for each outcome"
+            ],
+            "tests": 1,
+            "skipped": 0,
+            "tapSha256": "4a0c3b4d4a87fde240127b33033a11c091d43249af9a026b3f0a31b5ec6caca6"
+          }
+        ]
+      }
+    }
+  ]
+}

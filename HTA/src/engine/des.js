@@ -142,7 +142,13 @@ class DiscreteEventSimulationEngine {
             case 'gompertz': {
                 const a = this.evaluateParameter(parameters.a, patient);
                 const b = this.evaluateParameter(parameters.b, patient);
-                return (1 / a) * Math.log1p(-(a / b) * Math.log1p(-u));
+                // S(t) = exp(-(b/a)(e^{at} - 1)). With a = 0 this is the exponential with rate b. With a < 0 the hazard
+                // falls and a share exp(b/a) never has the event: those draws are "never" (Infinity), not NaN
+                // (the logarithm of a negative number, which made every mean of the run NaN).
+                if (!(Math.abs(a) > 1e-12)) return -Math.log1p(-u) / b;
+                const arg = -(a / b) * Math.log1p(-u);
+                if (!(arg > -1)) return Infinity;
+                return (1 / a) * Math.log1p(arg);
             }
 
             case 'gamma': {
@@ -336,16 +342,33 @@ class DiscreteEventSimulationEngine {
      * Initialize a patient in the model
      */
     initializePatient(patient, parameterValues = {}) {
-        patient.state = this.model.initialState;
+        patient.state = this.drawInitialState();
+        patient.initialState = patient.state;
         patient.parameterValues = parameterValues;
 
         // Enter initial state
         const initialState = this.model.states[patient.state];
         if (initialState) {
             this.enterState(patient, initialState);
+            if (initialState.terminal) patient.alive = false;
         }
 
         return patient;
+    }
+
+    /**
+     * Starting state: initialState, or one draw from initialDistribution ({state: probability}) when given
+     */
+    drawInitialState() {
+        const starts = Object.entries(this.model.initialDistribution || {}).filter(([, share]) => share > 0);
+        if (starts.length < 2) return starts.length ? starts[0][0] : this.model.initialState;
+        const u = this._uniform() * starts.reduce((sum, [, share]) => sum + share, 0);
+        let cumulative = 0;
+        for (const [name, share] of starts) {
+            cumulative += share;
+            if (u < cumulative) return name;
+        }
+        return starts[starts.length - 1][0];
     }
 
     /**
@@ -410,7 +433,7 @@ class DiscreteEventSimulationEngine {
         // Accumulate costs and QALYs for time in state
         const timeInState = patient.currentTime - patient.stateEntryTime;
 
-        patient.accumulators.lifeYears += timeInState;
+        patient.accumulators.lifeYears += timeInState * (state.lifeYearWeight ?? 1);
 
         const costRate = this.evaluateParameter(state.costPerTime, patient);
         const utilityRate = this.evaluateParameter(state.utilityPerTime, patient);
@@ -746,7 +769,7 @@ class DiscreteEventSimulationEngine {
         }
 
         // Calculate time in each state
-        let lastState = this.model.initialState;
+        let lastState = patient.initialState ?? this.model.initialState;
         let lastTime = 0;
 
         for (const event of patient.eventHistory) {
