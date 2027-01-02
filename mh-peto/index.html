@@ -1514,7 +1514,18 @@ StudyE, 4, 600, 10, 600</textarea>
         // rows and the reason already shown by the shared widget. Keep the current input,
         // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
         // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
-        if (!(result.rows || []).length && (result.warnings || []).length) return;
+        if (!(result.rows || []).length && (result.warnings || []).length) {
+          // The shared widget now names a refused delimiter or unreadable file itself ("CSV rejected: ..."); repeat the
+          // reason in this page's own error line, which is where its users and tests look for a refused upload.
+          var refused = (result.warnings || []).filter(function (w) { return /^CSV rejected:/.test(String(w)); });
+          if (refused.length) {
+            var rbox = document.getElementById('input-errors');
+            rbox.textContent = 'CSV not loaded: ' + refused[0].replace(/^CSV rejected:\s*/, '').replace(/\s*Nothing was loaded\.?$/, '') +
+              ' Existing input and results are unchanged.';
+            rbox.hidden = false;
+          }
+          return;
+        }
         // Headers that differ only in letter case or surrounding spaces ("e1" and "E1") name the same column:
         // the shared widget maps the exact one and passes the other through, so one column was dropped
         // silently (Codex second opinion on #766). Refuse, keeping the current input and results.
