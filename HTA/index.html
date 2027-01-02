@@ -2554,6 +2554,15 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                         <p id="pm-sa-note" style="font-size:13px;color:var(--text-muted);"></p>
                                     </div>
                                 </div></div>
+                            <div class="card" id="pm-sg-card" style="margin-bottom:16px;"><h4>Subgroups: a separate pooled effect for each</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">Paste or type one line per subgroup: name; pooled ratio; lower limit; upper limit; number of studies (the last is needed only for a Hartung-Knapp interval). The separator is a tab or a semicolon (not a comma: write decimals with a point). Each subgroup is the same model with only its pooled effect replaced; everything else (baseline risk, costs, utilities, settings) is shared. The pooled ratios come from you: typed, or copied from the subgroup results of your own analysis. Nothing is filled in for you.</p>
+                                <label for="sg-lines" style="font-size:13px;">Subgroups</label>
+                                <textarea id="sg-lines" rows="5" style="width:100%;font-family:monospace;" placeholder="Name; ratio; lower; upper; studies   (one line per subgroup, for example: Younger than 65; 0.60; 0.45; 0.80; 6)"></textarea>
+                                <p style="margin:8px 0;"><button type="button" class="btn btn-primary" id="sg-run">Run subgroups</button> <span id="pm-sg-msg" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                <div id="pm-sg-out" style="display:none;">
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Subgroup</th><th>Pooled ratio (95% interval)</th><th>Cost per QALY</th><th>Extra cost per patient</th><th>Extra QALYs per patient</th><th>Net monetary benefit at 30,000</th><th>Probability cost-effective at 30,000</th></tr></thead><tbody id="pm-sg-rows"></tbody></table></div>
+                                    <p id="pm-sg-test" style="font-size:13px;"></p>
+                                    <p id="pm-sg-note" style="font-size:13px;color:var(--text-muted);"></p></div></div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
                                 <ul id="pm-refcase" style="margin:8px 0 0 18px;"></ul></div>
@@ -4838,6 +4847,7 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
     <script src="src/engine/pooledMulti.js"></script>
     <script src="src/engine/pooledSensitivity.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
+    <script src="src/engine/pooledSubgroup.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>
     <script src="src/engine/survival.js"></script>

@@ -260,15 +260,15 @@
         rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
         flags = flags.concat(NiceReferenceCase.flags(rc));
         if (bia && !(bia.errors && bia.errors.length)) flags.push('budget_impact_cohort_timing');
-        if (evppi && evppi.errors.length === 0) flags.push('evppi_pooled_effect_estimated');
         if (bia && bia.psa && !(bia.psa.errors && bia.psa.errors.length)) flags.push('budget_impact_probabilistic', (bia.psa.unc.uptakeSe > 0 || bia.psa.unc.eligibleSe > 0) ? 'budget_uptake_and_population_uncertainty_typed_by_user' : 'budget_uptake_and_population_fixed_as_typed');
+        if (evppi && evppi.errors.length === 0) flags.push('evppi_pooled_effect_estimated');
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
         showPsm(psm ? spec : null, det);
-        last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia, sa: null };
-        saBuild();
+        last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia, sa: null, sg: null };
+        saBuild(); sgReset();
     }
 
     // ---- sensitivity analysis (Markov) ----------------------------------------------------------------------------------
@@ -464,6 +464,7 @@
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
         $('pm-results').style.display = 'block';
         last = { type: 'multi', spec: spec, det: det, prob: prob, handoff: h };
+        saBuild(); sgReset();   // results of an earlier run must not stay under this one
     }
 
     function rScriptMulti() {
@@ -481,6 +482,42 @@
             'res <- t(sapply(seq_along(nm), function(j) arm(pe[j], drug[j]))); rownames(res) <- nm; print(res)',
             'cat("page: costs ' + last.det.cost.join(' ') + ' QALYs ' + last.det.qaly.join(' ') + '\\n")',
             '# incremental analysis: dampack::calculate_icers(res[, "cost"], res[, "qaly"], nm)', ''].join('\n');
+    }
+
+    // ---- subgroups: one pooled effect per subgroup ----------------------------------------------------------------------
+    function sgCell(tr, text) { var td = document.createElement('td'); td.textContent = text; tr.appendChild(td); }
+    function sgIcer(o) { return o.quadrant === 'NE' ? fmt(o.icer, 0) : o.quadrant === 'SE' ? 'New treatment dominates (less cost, more QALYs)' : o.quadrant === 'NW' ? 'Comparator dominates (more cost, fewer QALYs)' : (o.icer === null ? 'not defined' : fmt(o.icer, 0)) + ' (saves money, loses QALYs: read with care)'; }
+    function sgEdited() { if (last && last.sg) { sgClear(); put('pm-sg-msg', 'Subgroups changed. Press Run subgroups for new results.'); } }
+    function sgReset() { $('pm-sg-out').style.display = 'none'; put('pm-sg-msg', ''); if (last) last.sg = null; }
+    function sgClear() {   // a refused run must not leave the earlier subgroup results on the page, in the hand-off or in storage
+        $('pm-sg-out').style.display = 'none'; if (!last) return; last.sg = null;
+        var h = last.handoff, fl = h.nice_reference_case_flags; delete h.subgroups;
+        if (fl) ['subgroup_effects_typed_by_user', 'subgroup_results_exploratory'].forEach(function (f) { var i = fl.indexOf(f); if (i >= 0) fl.splice(i, 1); });
+        $('pm-handoff').value = JSON.stringify(h, null, 2);
+        try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (x) { /* storage off */ }
+    }
+    function sgRun() {
+        put('pm-sg-msg', '');
+        if (!last) { put('pm-sg-msg', 'Run the model first.'); return; }
+        if (last.type === 'multi') { put('pm-sg-msg', 'Subgroups are available for a two-strategy model. Choose the Markov, decision tree or survival model type to use them.'); return; }
+        sgClear();
+        var p = PooledSubgroup.parseLines($('sg-lines').value); if (p.errors.length) { put('pm-sg-msg', p.errors.join(' ')); return; }
+        var M = last.type === 'tree' ? PooledTree : last.type === 'psm' ? PooledSurvival : PooledModel, ci = $('pm-ci').value, n = Math.min(Math.max(100, Math.floor(num('pm-iter')) || 2000), last.type === 'psm' ? 300 : 1000);
+        var res = PooledSubgroup.run(M, last.spec, p.rows, { ci: ci, wtps: WTP, n: n, seed: SEED, kind: $('pm-psa-effect').value });
+        if (res.errors && res.errors.length) { put('pm-sg-msg', res.errors.join(' ')); return; }
+        last.sg = res; var tb = $('pm-sg-rows'); tb.textContent = '';
+        var ov = last.det, oc = last.prob.ceac.filter(function (c) { return c.wtp === 30000; })[0], e = last.spec.effect;
+        var rowsOut = [{ name: 'All (overall pooled effect as typed)', ratio: Math.exp(e.logEst), lo: num('pm-lo'), hi: num('pm-hi'), icer: ov.icer, quadrant: ov.quadrant, dC: ov.incrementalCost, dQ: ov.incrementalQaly, nmb: ov.nmb[30000], pce: oc ? oc.prob : null }]
+            .concat(res.rows.map(function (o) { var c = o.probCE && o.probCE.filter(function (q) { return q.wtp === 30000; })[0]; return { name: o.name, ratio: o.ratio, lo: o.lo, hi: o.hi, icer: o.icer, quadrant: o.quadrant, dC: o.incrementalCost, dQ: o.incrementalQaly, nmb: o.nmb[30000], pce: c ? c.prob : null }; }));
+        rowsOut.forEach(function (o) { var tr = document.createElement('tr'); sgCell(tr, o.name); sgCell(tr, fmt(o.ratio, 3) + ' (' + fmt(o.lo, 3) + ' to ' + fmt(o.hi, 3) + ')'); sgCell(tr, sgIcer(o)); sgCell(tr, fmt(o.dC, 0)); sgCell(tr, fmt(o.dQ, 3)); sgCell(tr, fmt(o.nmb, 0)); sgCell(tr, o.pce === null ? '' : fmt(o.pce * 100, 0) + '%'); tb.appendChild(tr); });
+        var t = res.test;
+        put('pm-sg-test', t ? 'Test for a difference between the subgroups: Q = ' + fmt(t.q, 2) + ' on ' + t.df + ' degree' + (t.df === 1 ? '' : 's') + ' of freedom, p = ' + (t.p < 0.0001 ? '<0.0001' : fmt(t.p, 4)) + '.' : res.testError || 'A test for a difference between subgroups needs at least two subgroups.');
+        put('pm-sg-note', 'Each subgroup row is the whole model run again with only that subgroup\'s pooled ratio; its probability cost-effective is from up to ' + res.n + ' probabilistic draws of that subgroup\'s effect (' + (res.kind === 'prediction' ? 'prediction interval' : 'confidence interval') + ', as chosen above) with the other uncertainty as above' + (res.rows.some(function (o) { return o.skipped > 0; }) ? '; draws refused because the risks together exceed 1 are left out (' + res.rows.map(function (o) { return o.name + ': ' + o.skipped + ' of ' + res.n; }).join(', ') + ')' : '') + '. The test assumes the subgroups are separate sets of participants and takes their standard errors as typed (they come from the intervals you give and are not adjusted for variation between studies); a non-significant test does not show that the subgroups are alike. Subgroup results are exploratory: with several subgroups some will differ by chance, and a subgroup cost per QALY is only as good as that subgroup\'s effect.');
+        $('pm-sg-out').style.display = 'block';
+        var h = last.handoff; PooledSubgroup.applyToHandoff(h, res, { source: 'typed_by_user' });
+        var fl = h.nice_reference_case_flags || (h.nice_reference_case_flags = []); ['subgroup_effects_typed_by_user', 'subgroup_results_exploratory'].forEach(function (f) { if (fl.indexOf(f) < 0) fl.push(f); });
+        $('pm-handoff').value = JSON.stringify(h, null, 2);
+        try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (x) { /* storage off */ }
     }
 
     function download(name, text, type) {
@@ -538,6 +575,8 @@
         showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
         $('sa-run').addEventListener('click', saRunOne); $('sa-run2').addEventListener('click', saRunTwo);
+        $('sg-run').addEventListener('click', sgRun);
+        ['input', 'change'].forEach(function (ev) { $('sg-lines').addEventListener(ev, sgEdited); });
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again
         ['input', 'change'].forEach(function (ev) { $('section-pooled-model').addEventListener(ev, function (e) {
             if (!last || !/^pm-/.test(e.target.id || '') || e.target.id === 'pm-handoff') return;
