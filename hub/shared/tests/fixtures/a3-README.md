@@ -13,3 +13,5 @@ Run from the repository root:
     node --test hub/shared/tests/unit/a3-study-count.test.mjs
 
 Run `a3-study-count.spec.mjs` using the existing Playwright setup in `hub/shared/tests`. Both tests always use the small fixture and also use the full table when `A3_REPRO_CSV` is set. The full-data test asserts the supplied 112/31 shape and the unchanged displayed pooled effect 0.564 (0.451 to 0.678).
+
+For #2732 the `small` and `unique` entries were renewed on purpose: the quick interval now uses a Hartung-Knapp variance factor of at least 1, so only its limits, the R script and the methods sentence changed. With `knhaFloor: false` the old hashes come back exactly. The `reproduction` entry was not renewed, because its data file is not in the repository.
