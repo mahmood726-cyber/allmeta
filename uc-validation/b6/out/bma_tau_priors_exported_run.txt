@@ -1,0 +1,40 @@
+bma-tau-priors R check: 9 studies; 6 tau priors
+k (studies)                          R = 9                  page = 9                  |diff| = 0.00e+00  ok
+models                               R = 6                  page = 6                  |diff| = 0.00e+00  ok
+halfNormal(0.5) weight               R = 0.159691713332     page = 0.159691713332     |diff| = 8.33e-17  ok
+halfNormal(0.5) mu                   R = -0.532968044407    page = -0.532968044407    |diff| = 3.33e-16  ok
+halfNormal(0.5) SE                   R = 0.294570440494     page = 0.294570440494     |diff| = 3.89e-16  ok
+halfNormal(0.5) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok
+halfNormal(1.0) weight               R = 0.27681693451      page = 0.27681693451      |diff| = 1.11e-16  ok
+halfNormal(1.0) mu                   R = -0.537007710687    page = -0.537007710687    |diff| = 7.77e-16  ok
+halfNormal(1.0) SE                   R = 0.343795277594     page = 0.343795277594     |diff| = 1.39e-15  ok
+halfNormal(1.0) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok
+halfCauchy(0.5) weight               R = 0.161234171104     page = 0.161234171104     |diff| = 2.22e-16  ok
+halfCauchy(0.5) mu                   R = -0.535905290656    page = -0.535905290656    |diff| = 7.77e-16  ok
+halfCauchy(0.5) SE                   R = 0.335632298819     page = 0.335632298819     |diff| = 1.61e-15  ok
+halfCauchy(0.5) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok
+halfCauchy(1.0) weight               R = 0.189270074309     page = 0.189270074309     |diff| = 2.50e-16  ok
+halfCauchy(1.0) mu                   R = -0.537124633659    page = -0.537124633659    |diff| = 4.44e-16  ok
+halfCauchy(1.0) SE                   R = 0.350627005554     page = 0.350627005554     |diff| = 7.22e-16  ok
+halfCauchy(1.0) tau^2 mode           R = 0                  page = 0                  |diff| = 0.00e+00  ok
+invGamma(0.1, 0.1) weight            R = 0.0917365081962    page = 0.0917365081962    |diff| = 2.08e-16  ok
+invGamma(0.1, 0.1) mu                R = -0.537124686584    page = -0.537124686584    |diff| = 4.44e-16  ok
+invGamma(0.1, 0.1) SE                R = 0.35298214515      page = 0.35298214515      |diff| = 2.78e-16  ok
+invGamma(0.1, 0.1) tau^2 mode        R = 0.613005286891     page = 0.613005281092     |diff| = 5.80e-09  ok
+uniform(5) weight                    R = 0.121250598549     page = 0.121250598549     |diff| = 5.55e-17  ok
+uniform(5) mu                        R = -0.539138548198    page = -0.539138548198    |diff| = 8.88e-16  ok
+uniform(5) SE                        R = 0.388716060489     page = 0.388716060489     |diff| = 9.99e-16  ok
+uniform(5) tau^2 mode                R = 0                  page = 0                  |diff| = 0.00e+00  ok
+BMA mu                               R = -0.536476087981    page = -0.536476087981    |diff| = 1.11e-16  ok
+BMA SE (post)                        R = 0.343163026295     page = 0.343163026295     |diff| = 5.55e-17  ok
+95% CrI low (2.5% quantile)          R = -1.22610050286     page = -1.22610050286     |diff| = 2.22e-16  ok
+95% CrI hi (97.5% quantile)          R = 0.143229972906     page = 0.143229972906     |diff| = 1.32e-14  ok
+bayesmeta halfNormal(0.5)      mean mu -0.53296804 (base R -0.53296804, |diff| 0.0e+00; descriptive)
+bayesmeta halfNormal(1.0)      mean mu -0.53700771 (base R -0.53700771, |diff| 1.1e-16; descriptive)
+bayesmeta halfCauchy(0.5)      mean mu -0.53590529 (base R -0.53590529, |diff| 1.1e-16; descriptive)
+bayesmeta halfCauchy(1.0)      mean mu -0.53712463 (base R -0.53712463, |diff| 1.1e-16; descriptive)
+bayesmeta invGamma(0.1, 0.1)   mean mu -0.53712469 (base R -0.53712469, |diff| 4.4e-16; descriptive)
+bayesmeta uniform(5)           mean mu -0.53913855 (base R -0.53913855, |diff| 3.3e-16; descriptive)
+bayesmeta 3.5 
+R: R version 4.6.0 (2026-04-24 ucrt) 
+MATCH 30/30

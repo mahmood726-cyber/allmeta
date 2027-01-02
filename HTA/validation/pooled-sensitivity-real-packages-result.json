@@ -1,0 +1,805 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "dampack": "1.0.2.1000",
+  "counts": {
+    "PASS": 408,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "tolerances": {
+    "relative": 1e-09,
+    "absolute": 1e-08,
+    "thresholdRangeRelative": 1e-09
+  },
+  "relativeDifferenceDenominator": "abs(JSON); exact zero uses 1e-8",
+  "cases": [
+    {
+      "name": "HR_all_inputs",
+      "counts": {
+        "PASS": 91,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 630,
+        "maxAbs": 1.60071067512035e-10,
+        "maxRelative": 3.05638966645273e-14
+      },
+      "twsa": {
+        "values": 96,
+        "maxAbs": 1.38243194669485e-10,
+        "maxRelative": 1.89823865603277e-13,
+        "grids": [
+          {
+            "a": "ratio",
+            "b": "drugInt",
+            "n": 3,
+            "m": 5,
+            "method": "base R (dampack twsa needs a square grid)",
+            "maxAbs": 7.27595761418343e-11,
+            "maxRelative": 3.29388154913101e-14
+          },
+          {
+            "a": "pEvent",
+            "b": "uWell",
+            "n": 9,
+            "m": 9,
+            "method": "dampack TWSA",
+            "maxAbs": 1.38243194669485e-10,
+            "maxRelative": 1.89823865603277e-13
+          }
+        ]
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["ratio", "drugInt", "dBg", "uWell", "pEvent", "drugComp", "cProg", "uProg", "dProg", "cWell"],
+        "expected": ["ratio", "drugInt", "dBg", "uWell", "pEvent", "drugComp", "cProg", "uProg", "dProg", "cWell"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "pEvent": false,
+          "dBg": true,
+          "dProg": true,
+          "drugInt": true,
+          "drugComp": true,
+          "cWell": true,
+          "cProg": true,
+          "uWell": true,
+          "uProg": true
+        },
+        "offset": 28126.9534233519,
+        "wholeGridRangeOrder": ["ratio", "drugInt", "pEvent", "dBg", "uWell", "drugComp", "cProg", "uProg", "dProg", "cWell"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": 0.925150063580776,
+          "expected": 0.925150063580742,
+          "signChanges": 1
+        },
+        "pEvent": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "dBg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "dProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "drugInt": {
+          "roots": 7021.37966604494,
+          "expected": 7021.37966604452,
+          "signChanges": 1
+        },
+        "drugComp": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "cWell": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "cProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "uWell": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "uProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        }
+      }
+    },
+    {
+      "name": "RR_all_inputs",
+      "counts": {
+        "PASS": 95,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 330,
+        "maxAbs": 3.27418092638254e-11,
+        "maxRelative": 1.67507447257105e-14
+      },
+      "twsa": {
+        "values": 130,
+        "maxAbs": 2.00088834390044e-11,
+        "maxRelative": 7.58437079785115e-14,
+        "grids": [
+          {
+            "a": "cProg",
+            "b": "dProg",
+            "n": 5,
+            "m": 3,
+            "method": "base R (dampack twsa needs a square grid)",
+            "maxAbs": 2.00088834390044e-11,
+            "maxRelative": 7.58437079785115e-14
+          },
+          {
+            "a": "drugComp",
+            "b": "cWell",
+            "n": 25,
+            "m": 4,
+            "method": "base R (dampack twsa needs a square grid)",
+            "maxAbs": 1.2732925824821e-11,
+            "maxRelative": 8.31907438118241e-15
+          },
+          {
+            "a": "dBg",
+            "b": "pEvent",
+            "n": 3,
+            "m": 5,
+            "method": "base R (dampack twsa needs a square grid)",
+            "maxAbs": 1.09139364212751e-11,
+            "maxRelative": 3.27511096962609e-15
+          }
+        ]
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["drugInt", "ratio", "pEvent", "cProg", "drugComp", "uProg", "uWell", "cWell", "dBg", "dProg"],
+        "expected": ["drugInt", "ratio", "pEvent", "cProg", "drugComp", "uProg", "uWell", "cWell", "dBg", "dProg"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "pEvent": true,
+          "dBg": true,
+          "dProg": true,
+          "drugInt": true,
+          "drugComp": true,
+          "cWell": true,
+          "cProg": true,
+          "uWell": true,
+          "uProg": true
+        },
+        "offset": 27582.054411111,
+        "wholeGridRangeOrder": ["drugInt", "ratio", "pEvent", "cProg", "drugComp", "uProg", "uWell", "cWell", "dBg", "dProg"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": 0.812883753635569,
+          "expected": 0.812883753635553,
+          "signChanges": 1
+        },
+        "pEvent": {
+          "roots": 0.0992265105562815,
+          "expected": 0.0992265105562781,
+          "signChanges": 1
+        },
+        "dBg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "dProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "drugInt": {
+          "roots": 2931.31115188431,
+          "expected": 2931.311151884,
+          "signChanges": 1
+        },
+        "drugComp": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "cWell": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "cProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "uWell": {
+          "roots": 0.570122381353139,
+          "expected": 0.570122381353136,
+          "signChanges": 1
+        },
+        "uProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        }
+      }
+    },
+    {
+      "name": "OR_beginning",
+      "counts": {
+        "PASS": 27,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 63,
+        "maxAbs": 3.49245965480804e-10,
+        "maxRelative": 4.23224576426584e-15
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["ratio", "drugInt", "uProg"],
+        "expected": ["ratio", "drugInt", "uProg"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "drugInt": true,
+          "uProg": true
+        },
+        "offset": 75125.8918057621,
+        "wholeGridRangeOrder": ["ratio", "drugInt", "uProg"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": 0.971616072289431,
+          "expected": 0.97161607228946,
+          "signChanges": 1
+        },
+        "drugInt": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "uProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        }
+      }
+    },
+    {
+      "name": "zero_wtp",
+      "counts": {
+        "PASS": 28,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 27,
+        "maxAbs": 7.27595761418343e-12,
+        "maxRelative": 1.54403604607193e-15
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["drugInt", "cProg", "ratio"],
+        "expected": ["drugInt", "cProg", "ratio"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "drugInt": true,
+          "cProg": true
+        },
+        "offset": 32899.0829611055,
+        "wholeGridRangeOrder": ["drugInt", "cProg", "ratio"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "drugInt": {
+          "roots": 919.528307976884,
+          "expected": 919.52830797658,
+          "signChanges": 1
+        },
+        "cProg": {
+          "roots": 14214.2069100299,
+          "expected": 14214.2069100293,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "one_year_life_table",
+      "counts": {
+        "PASS": 27,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 99,
+        "maxAbs": 3.63797880709171e-12,
+        "maxRelative": 8.69946715724366e-15
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["drugInt", "ratio", "uProg"],
+        "expected": ["drugInt", "ratio", "uProg"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "drugInt": true,
+          "uProg": true
+        },
+        "offset": 10177.992459055,
+        "wholeGridRangeOrder": ["drugInt", "ratio", "uProg"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "drugInt": {
+          "roots": 929.913615216029,
+          "expected": 929.913615215773,
+          "signChanges": 1
+        },
+        "uProg": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        }
+      }
+    },
+    {
+      "name": "one_year_end",
+      "counts": {
+        "PASS": 29,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 63,
+        "maxAbs": 3.63797880709171e-12,
+        "maxRelative": 1.33757460335446e-14
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["drugInt", "ratio", "pEvent"],
+        "expected": ["drugInt", "ratio", "pEvent"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "pEvent": true,
+          "drugInt": true
+        },
+        "offset": 8964.73279919983,
+        "wholeGridRangeOrder": ["drugInt", "ratio", "pEvent"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": 0.412096532515363,
+          "expected": 0.412096532515377,
+          "signChanges": 1
+        },
+        "pEvent": {
+          "roots": 0.301474001361641,
+          "expected": 0.301474001361646,
+          "signChanges": 1
+        },
+        "drugInt": {
+          "roots": 1213.9249576584,
+          "expected": 1213.92495765802,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "exact_scan_root_and_two_way_ties",
+      "counts": {
+        "PASS": 14,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 9,
+        "maxAbs": 0,
+        "maxRelative": 0
+      },
+      "twsa": {
+        "values": 15,
+        "maxAbs": 0,
+        "maxRelative": 0,
+        "grids": [
+          {
+            "a": "ratio",
+            "b": "drugInt",
+            "n": 3,
+            "m": 5,
+            "method": "base R (dampack twsa needs a square grid)",
+            "maxAbs": 0,
+            "maxRelative": 0
+          }
+        ]
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "drugInt",
+        "expected": "drugInt",
+        "differing": [],
+        "monotone": {
+          "drugInt": true
+        },
+        "offset": 401,
+        "wholeGridRangeOrder": "drugInt"
+      },
+      "thresholds": {
+        "drugInt": {
+          "roots": 500,
+          "expected": 500,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "interior_threshold_ratio",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 21,
+        "maxAbs": 2.91038304567337e-11,
+        "maxRelative": 3.07523415264625e-15
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "ratio",
+        "expected": "ratio",
+        "differing": [],
+        "monotone": {
+          "ratio": true
+        },
+        "offset": 34122.4555232832,
+        "wholeGridRangeOrder": "ratio"
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": 0.719999999998905,
+          "expected": 0.719999999998905,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "interior_threshold_pEvent",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 21,
+        "maxAbs": 9.09494701772928e-11,
+        "maxRelative": 1.64855720859944e-14
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "pEvent",
+        "expected": "pEvent",
+        "differing": [],
+        "monotone": {
+          "pEvent": false
+        },
+        "offset": 52711.0707197941,
+        "wholeGridRangeOrder": "pEvent"
+      },
+      "thresholds": {
+        "pEvent": {
+          "roots": 0.13999999999998,
+          "expected": 0.139999999999989,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "interior_threshold_cProg",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 21,
+        "maxAbs": 5.0931703299284e-11,
+        "maxRelative": 0.003003003003003
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "cProg",
+        "expected": "cProg",
+        "differing": [],
+        "monotone": {
+          "cProg": true
+        },
+        "offset": 3223.56487546139,
+        "wholeGridRangeOrder": "cProg"
+      },
+      "thresholds": {
+        "cProg": {
+          "roots": 9000.00000001199,
+          "expected": 9000.00000001222,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "interior_threshold_uProg",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 21,
+        "maxAbs": 8.73114913702011e-11,
+        "maxRelative": 0.00309597523219814
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "uProg",
+        "expected": "uProg",
+        "differing": [],
+        "monotone": {
+          "uProg": true
+        },
+        "offset": 4274.51326107938,
+        "wholeGridRangeOrder": "uProg"
+      },
+      "thresholds": {
+        "uProg": {
+          "roots": 0.449999999999616,
+          "expected": 0.449999999999618,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "drug_threshold_wtp_20000",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 33,
+        "maxAbs": 5.82076609134674e-11,
+        "maxRelative": 6.45281058544347e-15
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "drugInt",
+        "expected": "drugInt",
+        "differing": [],
+        "monotone": {
+          "drugInt": true
+        },
+        "offset": 148996.861481747,
+        "wholeGridRangeOrder": "drugInt"
+      },
+      "thresholds": {
+        "drugInt": {
+          "roots": 4189.42172365711,
+          "expected": 4189.42172365678,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "drug_threshold_wtp_100000",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 33,
+        "maxAbs": 1.30967237055302e-10,
+        "maxRelative": 2.05500154931435e-14
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "drugInt",
+        "expected": "drugInt",
+        "differing": [],
+        "monotone": {
+          "drugInt": true
+        },
+        "offset": 64316.1453961642,
+        "wholeGridRangeOrder": "drugInt"
+      },
+      "thresholds": {
+        "drugInt": {
+          "roots": 18858.6764887733,
+          "expected": 18858.6764887728,
+          "signChanges": 1
+        }
+      }
+    },
+    {
+      "name": "no_threshold",
+      "counts": {
+        "PASS": 18,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 18,
+        "maxAbs": 5.82076609134674e-11,
+        "maxRelative": 2.20695108474175e-16
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": ["drugInt", "ratio"],
+        "expected": ["drugInt", "ratio"],
+        "differing": [],
+        "monotone": {
+          "ratio": true,
+          "drugInt": true
+        },
+        "offset": 397104.825121017,
+        "wholeGridRangeOrder": ["drugInt", "ratio"]
+      },
+      "thresholds": {
+        "ratio": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        },
+        "drugInt": {
+          "roots": [],
+          "expected": [],
+          "signChanges": 0
+        }
+      }
+    },
+    {
+      "name": "two_pEvent_thresholds",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0,
+        "SKIP": 0
+      },
+      "owsa": {
+        "values": 63,
+        "maxAbs": 2.91038304567337e-11,
+        "maxRelative": 3.4338166229389e-14
+      },
+      "twsa": {
+        "values": 0,
+        "maxAbs": null,
+        "maxRelative": null,
+        "grids": []
+      },
+      "tornado": {
+        "agreement": true,
+        "actual": "pEvent",
+        "expected": "pEvent",
+        "differing": [],
+        "monotone": {
+          "pEvent": false
+        },
+        "offset": 17626.5982851469,
+        "wholeGridRangeOrder": "pEvent"
+      },
+      "thresholds": {
+        "pEvent": {
+          "roots": [0.355893626894216, 0.886684894674259],
+          "expected": [0.35589362689424, 0.886684894674273],
+          "signChanges": 2
+        }
+      }
+    }
+  ],
+  "tornadoAgreement": {
+    "count": 15,
+    "cases": ["HR_all_inputs", "RR_all_inputs", "OR_beginning", "zero_wtp", "one_year_life_table", "one_year_end", "exact_scan_root_and_two_way_ties", "interior_threshold_ratio", "interior_threshold_pEvent", "interior_threshold_cProg", "interior_threshold_uProg", "drug_threshold_wtp_20000", "drug_threshold_wtp_100000", "no_threshold", "two_pEvent_thresholds"]
+  },
+  "maxima": {
+    "owsa": {
+      "maxAbs": 3.49245965480804e-10,
+      "maxRelative": 0.00309597523219814
+    },
+    "twsa": {
+      "maxAbs": 1.38243194669485e-10,
+      "maxRelative": 1.89823865603277e-13
+    }
+  }
+}

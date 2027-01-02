@@ -1247,6 +1247,7 @@
             #section-meta-methods .content-header > div, #section-nma .content-header > div { display:flex; flex-wrap:wrap; gap:8px; }
         }
     </style>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -2497,6 +2498,10 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                 <div class="info-item"><label for="pm-bia-years">Budget years</label><input type="number" id="pm-bia-years" value="5" step="1" min="1" max="10" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                                 <div class="info-item"><label for="pm-bia-uptake">Uptake, % of those starting that year who start on the new treatment (one value per year, separated by commas)</label><input type="text" id="pm-bia-uptake" value="" placeholder="for example 20, 40, 60, 70, 80" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                                 <div class="info-item"><label for="pm-bia-dr">Discount rate for the budget (0 = none, the usual for budget impact)</label><input type="number" id="pm-bia-dr" value="0" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-usd">Uncertainty of the uptake: standard deviation, in percentage points (0 or empty = fixed)</label><input type="number" id="pm-bia-usd" value="" step="any" min="0" max="50" placeholder="for example 5" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-ucorr">How the uptake of the years varies</label><select id="pm-bia-ucorr" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="independent">Each year on its own</option><option value="shared">All years together (high in one draw, high in all)</option></select></div>
+                                <div class="info-item"><label for="pm-bia-esd">Uncertainty of the number of eligible patients: standard deviation, in patients (0 or empty = fixed)</label><input type="number" id="pm-bia-esd" value="" step="any" min="0" placeholder="for example 100" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-thr">Budget limit to compare the total net impact with (optional, same money units)</label><input type="number" id="pm-bia-thr" value="" step="any" placeholder="for example 5000000" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                             </div>
                         </div>
                         <p id="pm-message" role="alert" style="min-height:1.2em;color:#b91c1c;font-weight:600;"></p>
@@ -2509,6 +2514,9 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                             <div class="card" id="pm-bia-box" style="margin-bottom:16px;display:none;"><h4>Budget impact</h4>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Budget year</th><th>Patients started on the new treatment so far</th><th>Budget without the new treatment</th><th>Budget with it</th><th>Difference</th></tr></thead><tbody id="pm-bia-rows"></tbody></table></div>
                                 <p id="pm-bia-note" style="font-size:13px;color:var(--text-muted);"></p>
+                                <div id="pm-bia-psa" style="display:none;margin-top:12px;"><h5 style="margin:8px 0;">With uncertainty (probabilistic run)</h5>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th></th><th>Mean</th><th>2.5th percentile</th><th>Median</th><th>97.5th percentile</th><th>Share of draws below zero</th></tr></thead><tbody id="pm-bia-psa-rows"></tbody></table></div>
+                                    <p id="pm-bia-psa-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
                             <div class="card" id="pm-psm-box" style="margin-bottom:16px;display:none;"><h4>Survival states</h4>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Arm</th><th>Share progression-free, alive and progressed, dead at time 0</th><th>The same at the horizon</th><th>Years progression-free / progressed: half-cycle</th><th>Start of cycle</th><th>End of cycle</th></tr></thead><tbody id="pm-psm-rows"></tbody></table></div>
@@ -2523,7 +2531,38 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                 <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Probability cost-effective</th><th>Mean net monetary benefit</th><th>EVPI per patient</th></tr></thead><tbody id="pm-ceac-rows"></tbody></table></div>
                                 <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
+                                <div id="pm-evppi-box" style="display:none;margin-top:12px;"><h5 style="margin:8px 0;">Value of information of the pooled effect alone (EVPPI)</h5>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>EVPI per patient</th><th>EVPPI of the pooled effect per patient</th><th>Share of the EVPI</th><th>Block estimator (cross-check)</th></tr></thead><tbody id="pm-evppi-rows"></tbody></table></div>
+                                    <p id="pm-evppi-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
+                            <div class="card" id="pm-sa-card" style="margin-bottom:16px;"><style>#pm-sa-card .sa-adopt{background:rgba(46,125,50,.18);}#pm-sa-card .sa-keep{background:rgba(198,40,40,.18);}</style><h4>Sensitivity analysis: one-way, tornado, thresholds and two-way</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">Change one input at a time (or two together) over a range you choose, everything else staying as typed, and see the net monetary benefit of the new treatment against the comparator at one willingness to pay. Positive: adopt the new treatment; negative: keep the comparator. The ranges below start as placeholders (the pooled ratio's own interval, and plus or minus 20% of each typed value); they are not estimates. Change them to ranges you can defend.</p>
+                                <p id="pm-sa-off" style="display:none;font-size:13px;color:var(--text-muted);">Sensitivity analysis is available for the Markov model. Choose the Markov model type to use it.</p>
+                                <div id="pm-sa-body">
+                                    <div class="info-grid" style="margin-bottom:8px;"><div class="info-item"><label for="sa-wtp">Willingness to pay per QALY</label><input type="number" id="sa-wtp" value="30000" min="0" step="1000" style="width:110px;"></div>
+                                        <div class="info-item"><label for="sa-n">Values per input (3 to 101)</label><input type="number" id="sa-n" value="11" min="3" max="101" step="2" style="width:80px;"></div></div>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Vary</th><th>Input</th><th>Typed value</th><th>Low</th><th>High</th></tr></thead><tbody id="pm-sa-ranges"></tbody></table></div>
+                                    <p style="margin:8px 0;"><button type="button" class="btn btn-primary" id="sa-run">Run one-way analysis</button> <span id="pm-sa-msg" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                    <div id="pm-sa-out" style="display:none;">
+                                        <div style="overflow-x:auto;"><table class="data-table"><caption style="text-align:left;font-size:13px;color:var(--text-muted);">Tornado: inputs ranked by how far the net monetary benefit difference moves over the range</caption><thead><tr><th>Input</th><th>Range</th><th>Difference at low</th><th>Difference at high</th><th>Swing</th><th>Decision changes in range</th></tr></thead><tbody id="pm-sa-tornado"></tbody></table></div>
+                                        <ul id="pm-sa-thresholds" style="margin:8px 0 0 18px;"></ul>
+                                        <h5 style="margin:12px 0 6px;">Two inputs together</h5>
+                                        <div class="info-grid"><div class="info-item"><label for="sa-x">Rows</label><select id="sa-x"></select></div><div class="info-item"><label for="sa-y">Columns</label><select id="sa-y"></select></div>
+                                            <div class="info-item"><label for="sa-g">Values per input (3 to 25)</label><input type="number" id="sa-g" value="9" min="3" max="25" style="width:70px;"></div></div>
+                                        <p style="margin:8px 0;"><button type="button" class="btn" id="sa-run2">Run two-way analysis</button> <span id="pm-sa-msg2" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                        <div id="pm-sa-two-box" style="display:none;overflow-x:auto;"><table class="data-table" id="pm-sa-two"></table></div>
+                                        <p id="pm-sa-note" style="font-size:13px;color:var(--text-muted);"></p>
+                                    </div>
+                                </div></div>
+                            <div class="card" id="pm-sg-card" style="margin-bottom:16px;"><h4>Subgroups: a separate pooled effect for each</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">Paste or type one line per subgroup: name; pooled ratio; lower limit; upper limit; number of studies (the last is needed only for a Hartung-Knapp interval). The separator is a tab or a semicolon (not a comma: write decimals with a point). Each subgroup is the same model with only its pooled effect replaced; everything else (baseline risk, costs, utilities, settings) is shared. The pooled ratios come from you: typed, or copied from the subgroup results of your own analysis. Nothing is filled in for you.</p>
+                                <label for="sg-lines" style="font-size:13px;">Subgroups</label>
+                                <textarea id="sg-lines" rows="5" style="width:100%;font-family:monospace;" placeholder="Name; ratio; lower; upper; studies   (one line per subgroup, for example: Younger than 65; 0.60; 0.45; 0.80; 6)"></textarea>
+                                <p style="margin:8px 0;"><button type="button" class="btn btn-primary" id="sg-run">Run subgroups</button> <span id="pm-sg-msg" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                <div id="pm-sg-out" style="display:none;">
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Subgroup</th><th>Pooled ratio (95% interval)</th><th>Cost per QALY</th><th>Extra cost per patient</th><th>Extra QALYs per patient</th><th>Net monetary benefit at 30,000</th><th>Probability cost-effective at 30,000</th></tr></thead><tbody id="pm-sg-rows"></tbody></table></div>
+                                    <p id="pm-sg-test" style="font-size:13px;"></p>
+                                    <p id="pm-sg-note" style="font-size:13px;color:var(--text-muted);"></p></div></div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
                                 <ul id="pm-refcase" style="margin:8px 0 0 18px;"></ul></div>
@@ -3622,6 +3661,7 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
 
                         <div id="cnma-results" style="display: none;">
                             <h4 style="margin: 24px 0 16px;">Component Effects</h4>
+                            <p id="cnma-scale-note" style="margin: 0 0 12px; font-size: 13px; color: var(--text-muted);"></p>
                             <table class="data-table">
                                 <thead>
                                     <tr>
@@ -3629,7 +3669,7 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                         <th>Effect</th>
                                         <th>95% CI</th>
                                         <th>p-value</th>
-                                        <th>Contribution</th>
+                                        <th>SE</th>
                                     </tr>
                                 </thead>
                                 <tbody id="cnma-effects-body"></tbody>
@@ -4803,8 +4843,11 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
     <script src="src/engine/pooledModel.js"></script>
     <script src="src/engine/pooledTree.js"></script>
     <script src="src/engine/pooledBudget.js"></script>
+    <script src="src/engine/pooledEvppi.js"></script>
     <script src="src/engine/pooledMulti.js"></script>
+    <script src="src/engine/pooledSensitivity.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
+    <script src="src/engine/pooledSubgroup.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>
     <script src="src/engine/survival.js"></script>

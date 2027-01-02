@@ -210,6 +210,7 @@
 
   // random-effects columns of each model, in lme4's order
   const ZSPEC = { CI: ['1'], DI: ['1', 'G'], CS: ['C'], DS: ['C', 'GC'], CICS: ['1', 'C'], DICS: ['1', 'C', 'G'], CIDS: ['1', 'C', 'GC'], DIDS: ['1', 'G', 'C', 'GC'] };
+  const SHIFT_INVARIANT = ['CI', 'DI', 'CICS', 'DICS', 'DIDS'];   // each random slope comes with its random intercept
   const ZNAME = { 1: '(Intercept)', G: 'Group', C: 'Cutoff', GC: 'Group:Cutoff' };
 
   function prepare(data, opts) {
@@ -247,23 +248,65 @@
     }
     const sum = (a) => a.reduce((s, v) => s + v, 0);
     const varNon = k / sum(w0), varDis = k / sum(w1);
+    // the same term with the number of rows in place of the number of studies (the reciprocal of the mean row weight);
+    // not used in any interval, shown beside R's value so that a reader can see what the choice does
+    const varNonRows = nr / sum(w0), varDisRows = nr / sum(w1);
+    const rowsWithoutZero = rows.filter((r) => r.TP > 0 && r.FP > 0 && r.FN > 0 && r.TN > 0).length;
     let w;
     if (o.weights === 'equal') w = new Array(2 * nr).fill(1);
     else if (o.weights === 'size') { const N = rows.map((r) => r.N0).concat(rows.map((r) => r.N1)), t = sum(N); w = N.map((v) => 2 * nr * v / t); }
     else { const all = w0.concat(w1), t = sum(all); w = all.map((v) => 2 * nr * v / t); }
     if (w.some((v) => !(v > 0) || !Number.isFinite(v))) fail('A study has a weight of 0 (a group without participants). Remove it or use equal weights.');
-    return { o, D, rows, labels, k, nr, w, varNon, varDis };
+    return { o, D, rows, labels, k, nr, w, varNon, varDis, varNonRows, varDisRows, rowsWithoutZero, dataNotes: dataChecks(rows, labels) };
+  }
+
+  // Checks of the table that the model cannot make: it treats every row as a separate observation. Nothing is
+  // refused or changed (R fits such tables as well); the notes are shown under the results.
+  function dataChecks(rows, labels) {
+    const notes = [], list = (a) => (a.length > 5 ? a.slice(0, 5).join('; ') + '; and ' + (a.length - 5) + ' more' : a.join('; ')), num = (v) => String(Number(v.toPrecision(8)));
+    const by = labels.map(() => []); rows.forEach((r) => by[r.s].push(r));
+    const dup = [], sizes = [], rise = [], empty1 = [], empty0 = []; let multi = 0;
+    by.forEach((rs, s) => {
+      const lab = labels[s].trim() || labels[s], seen = new Map();
+      for (const r of rs) seen.set(r.cutoff, (seen.get(r.cutoff) || 0) + 1);
+      for (const [c, n] of seen) if (n > 1) dup.push(lab + ', cutoff ' + num(c) + ' is entered ' + (n === 2 ? 'twice' : n + ' times'));
+      const n1 = Array.from(new Set(rs.map((r) => r.TP + r.FN))).sort((a, b) => a - b), n0 = Array.from(new Set(rs.map((r) => r.FP + r.TN))).sort((a, b) => a - b);
+      if (n1.length > 1) sizes.push(lab + ': ' + n1.join(', ') + ' diseased');
+      if (n0.length > 1) sizes.push(lab + ': ' + n0.join(', ') + ' non-diseased');
+      if (n1.indexOf(0) >= 0) empty1.push(lab); if (n0.indexOf(0) >= 0) empty0.push(lab);
+      if (rs.length > 1) {
+        multi++; const o = rs.slice().sort((a, b) => a.cutoff - b.cutoff); let tp = false, fp = false;
+        for (let i = 1; i < o.length; i++) { if (o[i].cutoff === o[i - 1].cutoff) continue;
+          if (o[i].TP + o[i].FN === o[i - 1].TP + o[i - 1].FN && o[i].TP > o[i - 1].TP) tp = true;
+          if (o[i].FP + o[i].TN === o[i - 1].FP + o[i - 1].TN && o[i].FP > o[i - 1].FP) fp = true; }
+        if (tp || fp) rise.push(lab + ' (' + (tp && fp ? 'true and false positives rise' : tp ? 'true positives rise' : 'false positives rise') + ')');
+      }
+    });
+    if (dup.length) notes.push('The same study and cutoff more than once: ' + list(dup) + '. Each row is fitted as a separate observation, as in R; remove the copy if it is one.');
+    if (sizes.length) notes.push('The number of participants differs between the rows of a study: ' + list(sizes) + '. If all cutoffs were applied to the same people, check these counts.');
+    if (rise.length && rise.length > multi / 2 && rise.length > 1) notes.push('In ' + rise.length + ' studies the number of positives rises with the cutoff. The model takes larger values to indicate disease; if smaller values indicate disease, multiply the values by -1.');
+    else if (rise.length) notes.push('With a higher cutoff fewer people can test positive, but here they are more: ' + list(rise.map((t) => t.replace(' (true and false positives rise)', ' (true and false positives rise with the cutoff)').replace(' (true positives rise)', ' (true positives rise with the cutoff)').replace(' (false positives rise)', ' (false positives rise with the cutoff)'))) + '. Check these rows.');
+    if (empty1.length) notes.push('Rows with no diseased participants: ' + list(empty1) + '. With the increment their sensitivity enters the model as 0.5 (as in R); they carry no information on sensitivity.');
+    if (empty0.length) notes.push('Rows with no non-diseased participants: ' + list(empty0) + '. With the increment their specificity enters the model as 0.5 (as in R); they carry no information on specificity.');
+    return notes;
   }
 
   // fit(): the mixed model. Returns coefficients in R's layout (alpha0, alpha1, beta0, beta1 and their covariance).
   function fit(data, opts) {
     const P = prepare(data, opts), o = P.o, D = P.D, nr = P.nr;
-    const scale = Math.sqrt(P.rows.reduce((s, r) => s + r.c * r.c, 0) / nr) || 1;   // the model is the same in any unit of the cutoff
     const zs = ZSPEC[o.model], q = zs.length, p = o.equalvar ? 3 : 4;
+    // The model is the same in any unit of the cutoff, so the cutoff is rescaled. Where every random slope has its
+    // random intercept (all models but CS, DS, CIDS) it is also the same after subtracting a constant, and cutoffs that
+    // are large compared with their spread (mean more than 20 standard deviations from 0, e.g. values near 100000 that
+    // differ by tens) are centred first: without that the cross-products lose their digits and the search ends in a
+    // worse fit. Ordinary data are not centred, so their numbers are exactly what they were.
+    const cMean = P.rows.reduce((s, r) => s + r.c, 0) / nr, cSD = Math.sqrt(P.rows.reduce((s, r) => s + (r.c - cMean) * (r.c - cMean), 0) / nr);
+    const centre = SHIFT_INVARIANT.indexOf(o.model) >= 0 && cSD > 0 && Math.abs(cMean) > 20 * cSD ? cMean : 0;
+    const scale = (centre ? cSD : Math.sqrt(P.rows.reduce((s, r) => s + r.c * r.c, 0) / nr)) || 1;
     if (P.k < 2) fail('At least two studies are needed.');
     const lmRows = [];
     for (let g = 0; g < 2; g++) P.rows.forEach((r, i) => {
-      const c = r.c / scale, val = { 1: 1, G: g, C: c, GC: g * c };
+      const c = (r.c - centre) / scale, val = { 1: 1, G: g, C: c, GC: g * c };
       lmRows.push({ s: r.s, x: o.equalvar ? [1, g, c] : [1, g, c, g * c], z: zs.map((nm) => val[nm]), y: D.q(g === 0 ? r.nn0 : r.nn1), w: P.w[g * nr + i] });
     });
     const n = lmRows.length, m = q * (q + 1) / 2;
@@ -301,12 +344,20 @@
     // back to the unit of the cutoff
     const sx = o.equalvar ? [1, 1, scale] : [1, 1, scale, scale], sz = zs.map((nm) => (nm === 'C' || nm === 'GC' ? scale : 1));
     const nC = o.equalvar ? 1 : 2;
-    const beta = F.beta.map((v, i) => v / sx[i]), vc = F.vcov.map((r, i) => r.map((v, j) => v / (sx[i] * sx[j])));
-    const Sigma = F.Sigma.map((r, i) => r.map((v, j) => v / (sz[i] * sz[j])));
+    let beta = F.beta.map((v, i) => v / sx[i]), vc = F.vcov.map((r, i) => r.map((v, j) => v / (sx[i] * sx[j])));
+    let Sigma = F.Sigma.map((r, i) => r.map((v, j) => v / (sz[i] * sz[j])));
+    if (centre) {   // back from c - centre to c: intercepts take up -centre x slope, for the coefficients and for the study effects
+      const T = mat(p, p); for (let i = 0; i < p; i++) T[i][i] = 1; T[0][2] = -centre; if (!o.equalvar) T[1][3] = -centre;
+      const sand = (M, A) => A.map((ra) => A.map((rb) => { let v = 0; for (let i = 0; i < M.length; i++) for (let j = 0; j < M.length; j++) v += ra[i] * M[i][j] * rb[j]; return v; }));
+      beta = T.map((row) => row.reduce((t, v, j) => t + v * beta[j], 0)); vc = sand(vc, T);
+      const A = mat(q, q), at = (nm) => zs.indexOf(nm); for (let i = 0; i < q; i++) A[i][i] = 1;
+      if (at('C') >= 0) A[at('1')][at('C')] = -centre; if (at('GC') >= 0) A[at('G')][at('GC')] = -centre;
+      Sigma = sand(Sigma, A);
+    }
     const dev = F.dev + 2 * nC * Math.log(scale);   // log |X' V^-1 X| depends on the unit of the cutoff column(s)
     const npar = p + m + 1;
     const out = { model: o.model, distr: o.distr, equalvar: o.equalvar, weights: o.weights, logCutoff: o.logCutoff, incr: o.incr, lambda: o.lambda, level: o.level,
-      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, varNondiseased: P.varNon, varDiseased: P.varDis,
+      k: P.k, nobs: n, labels: P.labels, rows: P.rows, w: P.w, dataNotes: P.dataNotes, centred: centre, varNondiseased: P.varNon, varDiseased: P.varDis, varNondiseasedByRows: P.varNonRows, varDiseasedByRows: P.varDisRows, rowsWithoutZero: P.rowsWithoutZero,
       coef: beta, vcov: vc, sigma: Math.sqrt(F.sigma2), Sigma, reNames: zs.map((nm) => (nm === 'GC' && o.model !== 'DIDS' ? 'Cutoff:Group' : ZNAME[nm])),   /* lme4's names */ remlCrit: dev, logLik: -dev / 2, npar,
       AIC: dev + 2 * npar, BIC: dev + Math.log(n) * npar,
       gradNorm: best.gradNorm, startsAgree: runs.every((r) => Math.abs(r.value - best.value) < 1e-7 * (1 + Math.abs(best.value))), startValues: runs.map((r) => r.value + 2 * nC * Math.log(scale)) };
@@ -450,7 +501,38 @@
       AUCSpec: -trapz(Sens, Spec) / rng(Sens), AUCSpecLower: -trapz(Sens, lP) / rng(Sens), AUCSpecUpper: -trapz(Sens, uP) / rng(Sens) };
     out.auc.AUC = out.auc.AUCSens;
     out.aucExact = aucExact(r, F.distr);
+    out.aucExactCI = aucExactCI(r, F.distr, out.aucExact, out.covCommon, zq);
+    out.intervalParts = Number.isFinite(oc.x) ? intervalParts(F, oc.x, zq) : null;
     return out;
+  }
+  // Interval for the AUC itself (R gives the areas under the pointwise bands instead, see out.auc): delta method on the
+  // logit scale, gradient of the exact area in (alpha0, alpha1, beta0, beta1) by central differences.
+  function aucExactCI(r, distr, auc, cov, zq) {
+    const nm = ['alpha0', 'alpha1', 'beta0', 'beta1'], v0 = nm.map((n) => r[n]), none = { se: NaN, lower: NaN, upper: NaN };
+    if (!(auc > 0 && auc < 1) || !cov.every((row) => row.every(Number.isFinite))) return none;
+    const f = (v) => aucExact({ alpha0: v[0], alpha1: v[1], beta0: v[2], beta1: v[3] }, distr);
+    const g = v0.map((x, i) => { const h = 1e-5 * Math.max(1, Math.abs(x)), p = v0.slice(), m = v0.slice(); p[i] += h; m[i] -= h; return (f(p) - f(m)) / (2 * h); });
+    let v = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) v += g[i] * cov[i][j] * g[j];
+    if (!(v >= 0)) return none;
+    const se = Math.sqrt(v), sl = se / (auc * (1 - auc)), lg = Math.log(auc / (1 - auc));
+    return { se, lower: plogis(lg - zq * sl), upper: plogis(lg + zq * sl) };
+  }
+  // What the interval of sensitivity and of specificity at a cutoff is made of (R: ciRegr): the variance of the fitted
+  // mean line, plus the within-study term k / sum(weights). Beside it, for the notes of the panel: the between-study
+  // variance of a study's own line at that cutoff (z' Sigma z, which R's interval leaves out), the interval with the
+  // within-study term taken per row, and the interval for a new study (line + between-study variance).
+  function intervalParts(F, x, zq) {
+    const r = F.regr, D = dist(F.distr), zs = F.model && F.Sigma ? ZSPEC[F.model] : null;
+    const one = (g) => {
+      const al = g ? r.alpha1 : r.alpha0, be = g ? r.beta1 : r.beta0, y = al + be * x;
+      const varLine = (g ? r.varAlpha1 : r.varAlpha0) + x * x * (g ? r.varBeta1 : r.varBeta0) + 2 * x * (g ? r.covAlpha1Beta1 : r.covAlpha0Beta0);
+      const varWithin = g ? F.varDiseased : F.varNondiseased, varWithinByRows = g ? F.varDiseasedByRows : F.varNondiseasedByRows;
+      let varBetween = NaN;
+      if (zs) { const val = { 1: 1, G: g, C: x, GC: g * x }, z = zs.map((nm) => val[nm]); varBetween = 0; for (let a = 0; a < z.length; a++) for (let b = 0; b < z.length; b++) varBetween += z[a] * F.Sigma[a][b] * z[b]; }
+      const lim = (v) => { const s = Math.sqrt(v); return g ? [D.pu(y + zq * s), D.pu(y - zq * s)] : [D.p(y - zq * s), D.p(y + zq * s)]; };
+      return { varLine, varWithin, varWithinByRows, varBetween, shown: lim(varLine + varWithin), lineOnly: lim(varLine), byRows: lim(varLine + varWithinByRows), newStudy: lim(varLine + varBetween) };
+    };
+    return { cutoffInternal: x, spec: one(0), sens: one(1) };
   }
   // P(value of a diseased person > value of a non-diseased person) under the two fitted distributions
   function aucExact(r, distr) {
@@ -532,7 +614,7 @@
   // example data of the panel; written by validate/cutoffs-reference-build.mjs from the data the R reference was run on
   const EXAMPLES = /*EXAMPLES*/{"schneider.log":{"label":"Schneider 2017 (FeNO for asthma, 29 studies), log cutoff","log":true,"rows":[["Arora 2006 ",6,133,34,5,0],["Arora 2006 ",7,131,33,7,1],["Arora 2006 ",8,130,31,8,3],["Arora 2006 ",9,127,30,11,4],["Arora 2006 ",10,119,28,19,6],["Arora 2006 ",11,115,26,23,8],["Arora 2006 ",12,113,25,25,9],["Arora 2006 ",13,110,21,28,13],["Arora 2006 ",14,102,19,36,15],["Arora 2006 ",15,98,19,40,15],["Arora 2006 ",16,92,17,46,17],["Arora 2006 ",17,87,14,51,20],["Arora 2006 ",18,83,14,55,20],["Arora 2006 ",19,78,13,60,21],["Arora 2006 ",20,73,11,65,23],["Arora 2006 ",25,56,7,82,27],["Arora 2006 ",30,45,7,93,27],["Arora 2006 ",40,32,3,106,31],["Arora 2006 ",46,23,0,115,34],["Cordeiro 2011 ",27,33,6,9,66],["El Halawini 2003 ",12,7,29,0,13],["El Halawini 2003 ",18,6,19,1,23],["El Halawini 2003 ",22,5,17,2,25],["El Halawini 2003 ",47,2,6,5,36],["Florentin 2014 ",10.5,13,70,6,89],["Fortuna 2007 ",20,17,10,5,18],["Fukuhara 2011 ",40,33,2,9,17],["Giovannini 2014 ",30,3,0,18,21],["Heffler 2006 ",10,18,29,0,1],["Heffler 2006 ",15,18,26,0,4],["Heffler 2006 ",20,18,20,0,10],["Heffler 2006 ",25,18,16,0,14],["Heffler 2006 ",30,14,15,4,15],["Heffler 2006 ",34,14,14,4,16],["Heffler 2006 ",36,14,12,4,18],["Heffler 2006 ",40,11,11,7,19],["Heffler 2006 ",45,11,8,7,22],["Heffler 2006 ",50,10,7,8,23],["Heffler 2006 ",55,9,6,9,24],["Heffler 2006 ",60,9,4,9,26],["Heffler 2006 ",65,8,4,10,26],["Heffler 2006 ",75,8,3,10,27],["Heffler 2006 ",80,7,1,11,29],["Heffler 2006 ",85,5,1,13,29],["Heffler 2006 ",100,5,0,13,30],["Katsoulis 2013 ",10,39,39,9,25],["Katsoulis 2013 ",15,35,33,13,31],["Katsoulis 2013 ",20,31,26,17,38],["Katsoulis 2013 ",25,24,16,24,48],["Katsoulis 2013 ",30,24,12,24,52],["Katsoulis 2013 ",32,23,10,25,54],["Kostikas 2008 ",10,54,56,9,30],["Kostikas 2008 ",15,43,29,20,57],["Kostikas 2008 ",19,33,13,30,73],["Kostikas 2008 ",20,31,13,32,73],["Kostikas 2008 ",25,19,7,44,79],["Kostikas 2008 ",30,16,4,47,82],["Kowal 2009 ",10,178,362,0,0],["Kowal 2009 ",20,172,222,6,140],["Kowal 2009 ",30,162,107,16,255],["Kowal 2009 ",40,156,59,22,303],["Kowal 2009 ",50,127,34,51,328],["Kowal 2009 ",60,115,18,63,344],["Kowal 2009 ",70,110,10,68,352],["Kowal 2009 ",80,102,8,76,354],["Kowal 2009 ",90,84,3,94,359],["Kowal 2009 ",100,71,0,107,362],["Linkosalo 2012 ",10,16,8,2,4],["Linkosalo 2012 ",20,13,2,5,10],["Linkosalo 2012 ",30,9,1,9,11],["Linkosalo 2012 ",40,7,1,11,11],["Linkosalo 2012 ",50,2,1,16,11],["Malinovschi 2012 current smoker",10,25,42,7,38],["Malinovschi 2012 current smoker",15,18,22,14,58],["Malinovschi 2012 current smoker",17,18,14,14,66],["Malinovschi 2012 current smoker",20,14,10,18,70],["Malinovschi 2012 current smoker",25,8,6,24,74],["Malinovschi 2012 current smoker",30,6,5,26,75],["Malinovschi 2012 current smoker",35,5,3,27,77],["Malinovschi 2012 current smoker",50,3,2,29,78],["Malinovschi 2012 ex-smoker",10,18,36,1,7],["Malinovschi 2012 ex-smoker",15,15,23,4,20],["Malinovschi 2012 ex-smoker",20,13,11,6,32],["Malinovschi 2012 ex-smoker",22,12,6,7,37],["Malinovschi 2012 ex-smoker",25,8,4,11,39],["Malinovschi 2012 ex-smoker",30,8,2,11,41],["Malinovschi 2012 ex-smoker",35,7,1,12,42],["Malinovschi 2012 ex-smoker",50,3,1,16,42],["Malinovschi 2012 never smoker",10,41,46,4,17],["Malinovschi 2012 never smoker",15,35,23,10,40],["Malinovschi 2012 never smoker",20,23,11,22,52],["Malinovschi 2012 never smoker",25,18,7,27,56],["Malinovschi 2012 never smoker",30,16,6,29,57],["Malinovschi 2012 never smoker",35,12,4,33,59],["Malinovschi 2012 never smoker",50,9,3,36,60],["Pedrosa 2010 ",40,26,22,9,57],["Pizzimenti 2009 ",55,11,17,3,125],["Sato 2008 ",14,47,17,1,6],["Sato 2008 ",18.5,46,12,2,11],["Sato 2008 ",27.4,42,6,6,17],["Sato 2008 ",38.8,38,2,10,21],["Sato 2008 ",50.6,33,0,15,23],["Schleich 2012 ",34,29,4,53,88],["Schneider 2009 ",12,64,65,11,20],["Schneider 2009 ",16,52,40,23,45],["Schneider 2009 ",20,48,36,27,49],["Schneider 2009 ",35,24,14,51,71],["Schneider 2009 ",46,24,6,51,79],["Schneider 2009 ",76,10,0,65,85],["Schneider 2013 ",9,148,208,6,31],["Schneider 2013 ",12,131,170,23,69],["Schneider 2013 ",16,108,127,46,112],["Schneider 2013 ",20,92,88,62,151],["Schneider 2013 ",25,75,60,79,179],["Schneider 2013 ",35,51,29,103,210],["Schneider 2013 ",41,42,19,112,220],["Schneider 2013 ",42,40,19,114,220],["Schneider 2013 ",43,39,19,116,220],["Schneider 2013 ",44,39,19,116,220],["Schneider 2013 ",45,39,19,116,220],["Schneider 2013 ",46,35,19,119,220],["Schneider 2013 ",71,28,7,126,232],["Sivan 2009 ",15,62,13,7,31],["Sivan 2009 ",19,59,5,10,39],["Sivan 2009 ",25,52,5,17,39],["Smith 2004 ",15,15,11,2,19],["Smith 2004 ",20,15,6,2,24],["Smith 2004 ",25,12,5,5,25],["Smith 2004 ",30,12,4,5,26],["Smith 2005 ",15,22,13,5,12],["Smith 2005 ",47,15,2,12,23],["Voutilainen 2013 ",30,13,6,17,51],["Wang 2015 bronchodilatation",41,134,83,51,247],["Wang 2015 bronchoprovocation",64,65,16,60,327],["Woo 2012 ",5,157,67,10,11],["Woo 2012 ",10,134,43,33,35],["Woo 2012 ",15,120,26,47,52],["Woo 2012 ",20,101,15,66,63],["Woo 2012 ",21,95,10,72,68],["Woo 2012 ",22,90,10,77,68],["Woo 2012 ",23,86,7,81,71],["Woo 2012 ",24,84,7,83,71],["Woo 2012 ",25,83,6,84,72],["Woo 2012 ",30,71,4,96,74],["Woo 2012 ",35,54,1,113,77],["Woo 2012 ",40,41,1,126,77],["Woo 2012 ",41,39,0,128,78],["Woo 2012 ",45,29,0,138,78],["Woo 2012 ",50,24,0,143,78],["Zhang 2011 ",40,29,9,10,58]]},"simA":{"label":"Simulated, 10 studies, 3 to 6 cutoffs","log":false,"rows":[["Study 01",20,69,2,26,71],["Study 01",28,36,1,59,72],["Study 01",36,8,0,87,73],["Study 02",12,120,121,2,6],["Study 02",16,117,94,5,33],["Study 02",20,109,65,13,62],["Study 02",42,22,0,100,127],["Study 03",12,70,82,3,24],["Study 03",24,54,13,19,93],["Study 03",36,10,0,63,106],["Study 03",42,3,0,70,106],["Study 04",12,87,51,0,3],["Study 04",32,52,1,35,53],["Study 04",42,11,0,76,54],["Study 05",12,152,97,1,4],["Study 05",16,151,81,2,20],["Study 05",20,144,56,9,45],["Study 05",32,95,5,58,96],["Study 06",12,102,110,0,1],["Study 06",16,100,100,2,11],["Study 06",24,90,56,12,55],["Study 06",28,85,22,17,89],["Study 06",32,73,11,29,100],["Study 07",12,96,102,0,16],["Study 07",20,87,53,9,65],["Study 07",24,77,21,19,97],["Study 07",28,62,9,34,109],["Study 07",32,47,3,49,115],["Study 08",12,158,113,2,7],["Study 08",20,153,59,7,61],["Study 08",24,136,31,24,89],["Study 08",32,78,2,82,118],["Study 09",20,144,38,1,4],["Study 09",28,129,23,16,19],["Study 09",32,116,5,29,37],["Study 09",36,94,2,51,40],["Study 09",42,47,0,98,42],["Study 10",16,140,52,11,26],["Study 10",20,130,35,21,43],["Study 10",28,104,5,47,73],["Study 10",32,75,1,76,77],["Study 10",36,40,0,111,78],["Study 10",42,19,0,132,78]]},"simD":{"label":"Simulated lognormal marker, 8 studies, log cutoff","log":true,"rows":[["Study 01",3.32,112,48,0,0],["Study 01",4.953,112,47,0,1],["Study 01",16.445,95,18,17,30],["Study 02",4.953,133,65,24,88],["Study 02",7.389,118,27,39,126],["Study 02",16.445,66,2,91,151],["Study 02",24.533,38,0,119,153],["Study 02",36.598,19,0,138,153],["Study 03",3.32,143,121,0,13],["Study 03",4.953,140,103,3,31],["Study 03",11.023,121,39,22,95],["Study 04",3.32,57,133,0,13],["Study 04",4.953,55,108,2,38],["Study 04",24.533,26,9,31,137],["Study 05",4.953,108,108,1,5],["Study 05",7.389,104,97,5,16],["Study 05",11.023,100,69,9,44],["Study 05",16.445,94,34,15,79],["Study 06",11.023,89,21,28,111],["Study 06",16.445,70,6,47,126],["Study 06",36.598,40,0,77,132],["Study 06",66.686,24,0,93,132],["Study 07",3.32,82,131,0,7],["Study 07",7.389,79,86,3,52],["Study 07",16.445,60,16,22,122],["Study 07",24.533,46,4,36,134],["Study 07",66.686,12,0,70,138],["Study 08",3.32,43,121,0,6],["Study 08",7.389,40,58,3,69],["Study 08",11.023,36,29,7,98],["Study 08",24.533,22,2,21,125],["Study 08",66.686,4,0,39,127]]}}/*/EXAMPLES*/;
 
-  const api = { MODELS, WEIGHTS, EXAMPLES, fit, summarise, analyse, diagstats, statsAt, parse, optimalCutoff, optcutVar, optcutR, optcutVarR, aucExact, regrOf,
+  const api = { MODELS, WEIGHTS, EXAMPLES, dataChecks, fit, summarise, analyse, diagstats, statsAt, parse, optimalCutoff, optcutVar, optcutR, optcutVarR, aucExact, regrOf,
     _pnorm: pnorm, _qnorm: qnorm, _dist: dist, _minimise: minimise };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmCutoffs = api;
