@@ -1,0 +1,1 @@
+[{"key": "^one-cluster\\|(CHE|CE)\\|", "reason": "by design: the cluster-robust (CR1/CR2) variance needs at least two studies, so the CHE/CE panel refuses (che-engine.js: 'At least two studies are needed'); R still returns the model-based fit"}]

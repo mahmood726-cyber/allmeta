@@ -1,0 +1,3 @@
+[
+ {"key": "\\|CM\\.EL\\|(theta|se|tau2|OR|ORlo|ORhi)$", "reason": "metafor's CM.EL (conditional exact, optim on beta and log tau2) stops short of the optimum or reports a failed Hessian at the tau2 = 0 boundary: the page's CM.EL objective (-log-likelihood in metafor's parameterisation, pageObjNotWorse rows) is <= the objective at R's reported optimum in all 12 datasets (R worse by up to 6.5e-4, equal to 1e-13 in 4), and the page's fixed-effect theta/se match an independent BiasedUrn exact fixed-effect fit (CMELfe rows, 0 differences at 1e-6). R's se is 1e-6 (failed Hessian) in 5 datasets where the page gives 0.17-0.38"}
+]

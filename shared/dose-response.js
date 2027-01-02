@@ -287,7 +287,11 @@
     if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgam(1 - x);
     x -= 1; var a = c[0], t = x + 7.5; for (var i = 1; i < 9; i++) a += c[i] / (x + i);
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+  // As R's pchisq(x, df, lower.tail = FALSE): NaN for df < 0 (the series below is not defined for a negative shape and
+  // returned values such as 3.06), a point mass at 0 for df = 0.
   function pchisqUpper(x, df) {
+    if (!(df >= 0)) return NaN;
+    if (df === 0) return x > 0 ? 0 : 1;
     if (!(x > 0)) return 1; var a = df / 2, z = x / 2, gln = lgam(a);
     if (z < a + 1) { var ap = a, sum = 1 / a, del = sum; for (var n = 0; n < 1000; n++) { ap++; del *= z / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; } return 1 - sum * Math.exp(-z + a * Math.log(z) - gln); }
     var b = z + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
