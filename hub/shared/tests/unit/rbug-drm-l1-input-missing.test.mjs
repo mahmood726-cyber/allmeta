@@ -104,7 +104,11 @@ test('I174 repeated powers do not give repeated fractional polynomial models', (
 test('input formats: header, tabs, semicolons with decimal commas and exponents give the same fit', () => {
   assert.equal(fit(['study,dose,cases,n,logRR,SE,type'].concat(EXAMPLE)).coef[0], BASE);
   assert.equal(fit(EXAMPLE.map((l) => cells(l).join('\t'))).coef[0], BASE);
-  assert.equal(fit(EXAMPLE.map((l) => cells(l).map((c) => c.replace('.', ',')).join(';'))).coef[0], BASE);
+  // Since January 2027 the page refuses a comma followed by exactly three digits beside other decimals (46,425 may be 46.425 or 46425);
+  // with a fourth digit the same table is read, and gives the same fit.
+  const commas = EXAMPLE.map((l) => cells(l).map((c) => c.replace('.', ',')).join(';'));
+  assert.match(refused(commas), /^Row 8, column 2: ambiguous thousands-shaped comma number/);
+  assert.equal(fit(commas.map((l) => l.replace(/;(\d+,\d{3});/, ';$10;'))).coef[0], BASE);
   assert.match(refused(edit(EXAMPLE, 2, (p) => { p.push('1', '2'); })), /^Row 3 \(study 1\), columns: expected study, dose, cases, n, logRR, SE, type and an optional covariate\./);
   assert.match(refused(EXAMPLE.map((l, i) => (i === 2 ? cells(l).slice(0, 5).join(', ') : l))), /^Row 3 \(study 1\), SE: include the SE cell/);
 });
