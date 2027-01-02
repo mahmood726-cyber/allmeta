@@ -1,0 +1,29 @@
+           prior  k      a
+1  halfcauchy0.5  2 0.2140
+2  halfnormal0.5  2 0.0015
+3  invgamma_tau2  2 0.0246
+4  halfcauchy0.5  3 0.0373
+5  halfnormal0.5  3 0.0018
+6  invgamma_tau2  3 0.0053
+7        uniform  3 2.4466
+8  halfcauchy0.5  5 0.0029
+9  halfnormal0.5  5 0.0019
+10 invgamma_tau2  5 0.0005
+11       uniform  5 0.0287
+12 halfcauchy0.5  8 0.0013
+13 halfnormal0.5  8 0.0017
+14 invgamma_tau2  8 0.0014
+15       uniform  8 0.0017
+16 halfcauchy0.5 12 0.0015
+17 halfnormal0.5 12 0.0016
+18 invgamma_tau2 12 0.0015
+19       uniform 12 0.0014
+
+ by prior,k,outlier
+               k
+prior            2  3
+  halfcauchy0.5 48  0
+  uniform        0 48
+< table of extent 0 x 0 >
+[1] k       tau     outlier prior   sd_bm   sd_q    sd_rel 
+<0 rows> (or 0-length row.names)
