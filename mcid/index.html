@@ -139,8 +139,6 @@
       const refused = sd <= 0 ? "The baseline SD must be greater than 0."
         : sem < 0 ? "The SEM must not be negative."
         : Number.isFinite(sem) && sem > sd ? "The SEM cannot exceed the baseline SD (SEM = SD × √(1 − ICC), so it would imply a negative ICC)."
-        : Number.isFinite(somewhat) && Number.isFinite(none) && somewhat <= none ? "The 'somewhat improved' change must be larger than the 'no change' change (otherwise the anchor MCID is zero or negative)."
-        : Number.isFinite(hist) && hist < 0 ? "The historical effect of the active comparator must be entered as a positive size (its absolute value); a negative value would print a negative margin."
         : frac < 0 || frac > 1 ? "The preservation fraction must be a fraction between 0 and 1 (0.5, not 50)."
         : "";
       if (refused) {
@@ -162,12 +160,12 @@
         rows.push({ m: "SDC = 1.96·√2·SEM", v: Z975 * Math.SQRT2 * sem, rat: "Smallest detectable change between two occasions — outside test-retest noise (de Vet 2006)." });
       }
       if (Number.isFinite(somewhat) && Number.isFinite(none)) {
-        rows.push({ m: "Anchor (Juniper)", v: somewhat - none, rat: "Mean change for 'somewhat improved' − 'no change'." });
+        rows.push({ m: "Anchor (Juniper)", v: somewhat - none, rat: "Mean change for 'somewhat improved' − 'no change'." + (somewhat <= none ? " Caution: 'somewhat improved' is not above 'no change'. That is right only on a lower-is-better scale (improvement is a larger negative change); otherwise the anchor MCID is not meaningful." : "") });
       }
       if (Number.isFinite(hist) && Number.isFinite(frac)) {
         // M2 = the part of the active comparator's effect M1 that may be LOST: preserving a
         // fraction f of M1 leaves M2 = (1 − f) × M1 (ICH E10 / FDA 2016 NI guidance).
-        rows.push({ m: `NI margin (preserve ${(frac * 100).toFixed(0)}% of active effect)`, v: (1 - frac) * hist, rat: "Largest loss of the active comparator's effect vs placebo that is still non-inferior: M2 = (1 − preserved fraction) × M1." });
+        rows.push({ m: `NI margin (preserve ${(frac * 100).toFixed(0)}% of active effect)`, v: (1 - frac) * hist, rat: "Largest loss of the active comparator's effect vs placebo that is still non-inferior: M2 = (1 − preserved fraction) × M1." + (hist < 0 ? " Caution: the historical effect is negative, so this margin is negative; check the sign convention (lower-is-better outcomes give a negative active effect)." : "") });
       }
 
       const tbody = document.getElementById("tbody");

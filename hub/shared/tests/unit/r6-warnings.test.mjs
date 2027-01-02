@@ -24,7 +24,7 @@ test('nma-survival-nph: crossing interval hazard ratios warn that one pooled HR 
 
 test('multiplicative-ma and mcid: the new cautions and refusals are in the pages', () => {
   const mcid = fs.readFileSync(new URL('mcid/index.html', root), 'utf8');
-  for (const t of ['SEM cannot exceed the baseline SD', 'must be larger than the', 'positive size']) assert.ok(mcid.includes(t), t);
+  for (const t of ['SEM cannot exceed the baseline SD', 'is not above', 'historical effect is negative']) assert.ok(mcid.includes(t), t);
   const mult = fs.readFileSync(new URL('multiplicative-ma/index.html', root), 'utf8');
   assert.ok(mult.includes('mult.phi < 0.1') && mult.includes('almost a point'));
 });

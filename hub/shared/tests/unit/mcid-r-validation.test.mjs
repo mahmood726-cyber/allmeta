@@ -40,7 +40,14 @@ test('mcid: NI margin (1 - f) x M1 equals R for every preserved fraction and his
 });
 
 test('mcid: the table and the export carry the same values (2 and 4 decimals) as R', () => {
-  for (const c of FIX.cases) {
+  // SEM can never exceed SD (the page refuses it), so the grid's impossible sem > sd pairings are not pooled here.
+  const possible = FIX.cases.filter(c => c.sem <= c.sd);
+  assert.ok(possible.length > 0 && possible.length < FIX.cases.length);
+  for (const c of FIX.cases.filter(c => c.sem > c.sd)) {
+    const p = page(); p.el('d-sd').value = String(c.sd); p.el('d-sem').value = String(c.sem); p.fire('btn-run');
+    assert.match(p.el('tbody').innerHTML, /SEM cannot exceed/);
+  }
+  for (const c of possible) {
     const p = page();
     const ids = { 'd-sd': c.sd, 'd-sem': c.sem, 'a-somewhat': c.somewhat, 'a-none': c.none, 'ni-hist': c.hist, 'ni-frac': c.frac };
     for (const [k, v] of Object.entries(ids)) p.el(k).value = String(v);
