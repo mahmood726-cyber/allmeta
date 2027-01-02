@@ -268,8 +268,8 @@
 
       stats.innerHTML =
         "<span>Q = <b>" + res.Q.toFixed(3) + "</b> on <b>" + res.df + "</b> df</span>" +
-        "<span>φ = <b>" + res.phi.toFixed(3) + "</b></span>" +
-        "<span>I² = <b>" + (res.I2 * 100).toFixed(0) + "%</b></span>" +
+        "<span>φ = <b>" + (res.df > 0 ? res.phi.toFixed(3) : "not estimable") + "</b></span>" +
+        "<span>I² = <b>" + (res.df > 0 ? (res.I2 * 100).toFixed(0) + "%" : "not estimable") + "</b></span>" +
         "<span>contrasts n = <b>" + res.n + "</b>, basic params p = <b>" + res.p + "</b></span>";
 
       forest.innerHTML = forestSVG(forestRows, tx, ratio);
