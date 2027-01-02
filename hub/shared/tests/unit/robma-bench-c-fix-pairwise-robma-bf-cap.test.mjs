@@ -73,8 +73,17 @@ test('stronger evidence never gives a smaller exported Bayes factor', () => {
 test('an ordinary Bayes factor (weak evidence: 30 null studies) moves only by the second null model', () => {
   // main 0426cb1 gave 0.4810030772651821 with the single null (weight w0). The heterogeneous null adds weight
   // w0 * exp(llNullHet - llNull - log(k) / 2), so the posterior odds are
-  // 0.4810030772651821 / (1 + exp(llNullHet - llNull) / sqrt(30)) exactly; BF10 is that over the prior odds, 6 / 2.
+  // 0.4810030772651821 / (1 + exp(llNullHet - llNull) / sqrt(30)) exactly; BF10 is that over the prior odds.
   const T = load(), d = sim(3001, 30, 0, 0), r = T.robma(d.y, d.se.map((s) => s * s));
-  const ref = 0.4810030772651821 / (1 + Math.exp(nullHetLL(d.y, d.se) - ll(d.y, d.se, 0, 0)) / Math.sqrt(30)) / 3;
-  assert.ok(Math.abs(r.bf10 - ref) < 1e-7, `${r.bf10} vs ${ref}`);
+  const ref = 0.4810030772651821 / (1 + Math.exp(nullHetLL(d.y, d.se) - ll(d.y, d.se, 0, 0)) / Math.sqrt(30));
+  // Round 4 of the R checks (1 Jan 2027): the two selection entries whose "log-likelihood" was not one (normal
+  // log-likelihood plus the sum of log selection weights, no normalising term) are no longer averaged, and the step entry
+  // is the fixed-weight maximum-likelihood fit when that engine is loaded (it is not in this harness). They carried
+  // 0.32% of the effect-side weight here, so the posterior odds are 0.397854073826153 instead of `ref` =
+  // 0.399133487193688. Without them four effect models face two null models, so the prior odds are 4 / 2.
+  assert.ok(Math.abs(ref - 0.399133487193688) < 1e-9, `${ref}`);
+  const nEffect = r.models.filter((m) => m.hasEffect).length, nNull = r.models.length - nEffect;
+  assert.deepEqual([nEffect, nNull], [4, 2]);
+  assert.ok(Math.abs(r.bf10 - 0.397854073826153 / 2) < 1e-7, `${r.bf10}`);
+  assert.equal(r.models.filter((m) => /Selection/.test(m.name)).length, 0);
 });

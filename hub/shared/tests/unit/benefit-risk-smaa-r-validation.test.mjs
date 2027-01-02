@@ -46,7 +46,8 @@ test('scores, ranks, ranges and weights with no SE equal R', () => {
     const r = BR.analyze(input(c, { iterations: 1000, seed: 1 }));
     assert.ok(r.ok, c.id);
     max = Math.max(max, detCheck(c, r));
-    r.ranges.forEach((g, j) => { assert.equal(g.worst, c.range_worst[j], `${c.id} worst ${j}`); assert.equal(g.best, c.range_best[j], `${c.id} best ${j}`); });
+    // + 0 turns -0 into 0: R 4.6 writes a zero range end as -0, 4.5 as 0; the value is the same (strictEqual tells them apart)
+    r.ranges.forEach((g, j) => { assert.equal(g.worst + 0, c.range_worst[j] + 0, `${c.id} worst ${j}`); assert.equal(g.best + 0, c.range_best[j] + 0, `${c.id} best ${j}`); });
     r.weightsNorm.forEach((g, j) => assert.ok(Math.abs(g.weight - c.wn[j]) <= 1e-15, `${c.id} weight ${j}`));
     c.pbest.forEach((p, k) => assert.equal(byId(r.smaa, k).pBest, p, `${c.id} P(best) of t${k} with no uncertainty`));
     assert.equal(r.evpi, 0, `${c.id} EVPI with no uncertainty`);

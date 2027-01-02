@@ -53,6 +53,7 @@
   <script src="input.js"></script>
   <script src="presentation.js"></script>
   <script src="export.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to analysis</a>
@@ -174,6 +175,7 @@
         + '<p class="hint">Direction read for each criterion: ' + esc(criteria.map(function (c) { return (c.name || c.id) + " (" + (c.type === "harm" ? "lower is better" : "higher is better") + ")"; }).join("; ")) + ". A criterion entered as the wrong type reverses its effect on the ranking.</p>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.evpiText(r.evpi)) + "</p>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.weightWarning(criteria)) + "</p>"
+        + (window.AlmBRPresentation.endpointWarning(criteria) ? '<p class="hint" id="endpoint-note" style="color:var(--warn)">' + esc(window.AlmBRPresentation.endpointWarning(criteria)) + "</p>" : "")
         + (parseWarnings.length ? '<p class="hint" style="color:var(--warn)">Ignored (criterion not declared): ' + esc(parseWarnings.join("; ")) + ".</p>" : "");
 
       $("smaa-bars").innerHTML = r.smaa.map(function (s) {

@@ -1,0 +1,27 @@
+Full Bayesian fit, integrated over tau. Tau prior: half-normal(scale 1). Effect prior: flat (improper uniform). k = 9.
+
+Marginal posterior summaries
+Quantity	Mode	Median	Mean	SD	95% equal-tailed CrI	95% shortest CrI
+tau (heterogeneity SD)	0.845015	0.921109	0.96309	0.262926	0.573613 to 1.59356	0.522157 to 1.49169
+mu (overall effect)	-0.531753	-0.535279	-0.537008	0.343795	-1.2286 to 0.145612	-1.22642 to 0.14777
+theta new (posterior predictive)	-0.531222	-0.535135	-0.537008	1.05587	-2.65787 to 1.57444	-2.6557 to 1.5766
+Shrinkage estimates (posterior of each study's own effect)
+Study	y	SE	Median	Mean	SD	95% equal-tailed CrI	95% shortest CrI
+St1	-0.35517	0.114301	-0.358175	-0.35817	0.113459	-0.580532 to -0.135777	-0.580543 to -0.135788
+St2	-0.34794	0.253907	-0.362302	-0.362196	0.245162	-0.842466 to 0.118674	-0.84267 to 0.11847
+St3	-2.31757	0.214038	-2.21737	-2.21746	0.214365	-2.63785 to -1.79758	-2.63766 to -1.7974
+St4	-1.88798	0.400771	-1.6574	-1.66009	0.381399	-2.41498 to -0.920362	-2.40972 to -0.915237
+St5	-0.383964	0.453247	-0.415111	-0.414611	0.409292	-1.21622 to 0.38977	-1.21712 to 0.388863
+St6	0.172149	0.192121	0.139672	0.139814	0.188827	-0.229882 to 0.510316	-0.230161 to 0.510036
+St7	0.272052	0.245494	0.21347	0.213854	0.239016	-0.253534 to 0.683408	-0.254276 to 0.682661
+St8	-0.424596	0.121914	-0.426677	-0.426673	0.120888	-0.6636 to -0.189724	-0.663608 to -0.189732
+St9	0.289556	0.190451	0.252305	0.252457	0.187473	-0.114554 to 0.620329	-0.114852 to 0.62003
+Bayes factors (H0 : H1) and marginal likelihood
+Quantity	Value
+BF for tau = 0 (flat effect prior: see note below)	1.974e-20
+log BF for tau = 0 (flat effect prior: see note below)	-45.3716
+BF for mu = 0 (needs a proper effect prior)	n/a
+log BF for mu = 0 (needs a proper effect prior)	n/a
+log marginal likelihood (needs a proper effect prior)	n/a
+
+Note on the Bayes factor for tau = 0: the effect prior is flat (improper), so this Bayes factor depends on the improper prior's arbitrary constant cancelling between tau = 0 and tau > 0. bayesmeta does not report it (NA) under an improper effect prior. Use a proper normal effect prior for a Bayes factor that does not rest on this cancellation.

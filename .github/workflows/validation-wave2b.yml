@@ -1,0 +1,48 @@
+name: Validation wave 2b (hub panels vs live R)
+
+# Synthetic, seeded inputs only. Never put Cochrane data, keys or private files in this workflow.
+'on':
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'validation/wave2b/**'
+      - '.github/workflows/validation-wave2b.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  wave2b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.0'
+          use-public-rspm: true
+      - name: System libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q libglpk-dev libicu-dev libxml2-dev libcurl4-openssl-dev libssl-dev libfontconfig1-dev libfreetype-dev libharfbuzz-dev libfribidi-dev libpng-dev libjpeg-dev libtiff-dev
+      - name: Install R packages
+        run: |
+          # netmeta (through poth) depends on BigDataStatMeth, which needs the Bioconductor package Rhdf5lib
+          Rscript -e 'install.packages("BiocManager"); BiocManager::install("Rhdf5lib", ask = FALSE, update = FALSE)' || true
+          Rscript -e 'install.packages(c("jsonlite", "metafor", "gsDesign", "rpact", "bayesmeta", "rappdirs", "survRM2")); for (p in c("jsonlite","metafor","gsDesign","rpact","bayesmeta","survRM2")) stopifnot(requireNamespace(p))'
+          # netmeta and poth are installed separately so that a failure there cannot hide the other panels; the run says which were available
+          Rscript -e 'try(install.packages("netmeta")); cat("netmeta installed:", requireNamespace("netmeta", quietly = TRUE), "\\n")'
+          # the poth package is optional: if it cannot be installed the page is compared with the closed form only, and the run says so
+          Rscript -e 'try(install.packages("poth", dependencies = c("Depends", "Imports"))); cat("poth installed:", requireNamespace("poth", quietly = TRUE), "\n")'
+      - name: R side (generates the seeded inputs and R results)
+        run: mkdir -p "$RUNNER_TEMP/w2b" && Rscript validation/wave2b/run_r.R "$RUNNER_TEMP/w2b/r.json"
+      - name: Page side and comparison
+        run: |
+          set -o pipefail
+          node validation/wave2b/compare.cjs "$RUNNER_TEMP/w2b/r.json" "$RUNNER_TEMP/w2b/summary.json" | tee "$RUNNER_TEMP/w2b/report.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-wave2b-${{ github.sha }}
+          path: ${{ runner.temp }}/w2b

@@ -1,0 +1,12 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+bayesian-ma R check: 9 studies; tau^2 strategy PM 
+k                                    R = 9                  page = 9                  |diff| = 0.00e+00  ok
+tau^2 (plug-in)                      R = 728.251128594      page = 728.251128594      |diff| = 6.82e-13  ok
+posterior mean                       R = -14.3824842832     page = -14.3824842832     |diff| = 1.78e-15  ok
+95% CrI lower                        R = -31.9812279384     page = -31.9812279384     |diff| = 0.00e+00  ok
+95% CrI upper                        R = 3.21625937198      page = 3.21625937198      |diff| = 1.78e-15  ok
+P(theta < 0)                         R = 0.945396833106     page = 0.945396833106     |diff| = 1.11e-16  ok
+P(|theta| < 0.1)                     R = 0.00246372678988   page = 0.00246372678988   |diff| = 1.39e-17  ok
+R: R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 
+MATCH 7/7

@@ -10,6 +10,8 @@
  *                                                                          sign before F makes r negative)
  *                     d (n1, n2):      r = d / √(d² + N²/(n1·n2)),         n = n1 + n2
  *                     d (N):           as above with n1 = n2 = N/2 (equal groups assumed, and said so)
+ *                   A d row also carries rFromT, the r its t statistic would give, and a note saying so: the two
+ *                   routes differ in small studies (d = 1 with 8 and 8: 0.4472 from d, 0.4714 from t = 2 on 14 df).
  * Browser: window.AlmCorrConv. Node: module.exports.
  */
 (function (global) {
@@ -114,6 +116,14 @@
     // r = 1 or -1 to the 12 digits kept cannot be pooled (Fisher's z is infinite) and the page would drop the row.
     if (!(Math.abs(res.r) < 1)) return { text: t, label: label, type: type, error: "the statistic is too large: r would be " + (res.r < 0 ? "-1" : "1") + " to 12 digits, which cannot be pooled (check the value and its df or group sizes)" };
     res.line = label + ", " + res.r + ", " + res.n;
+    if (type === "d") {
+      // The same study typed as its t statistic gives another r: t = d / sqrt(1/n1 + 1/n2) on N - 2 df, so
+      // r = d / sqrt(d^2 + N (N - 2) / (n1 n2)), the sample point-biserial correlation. psychmeta's d route uses
+      // N^2 / (n1 n2) instead. The psychmeta value is kept; the other one is shown beside it.
+      var Nn = res.n, prod = v.length === 3 ? v[1] * v[2] : Nn * Nn / 4;
+      res.rFromT = round12(v[0] / Math.sqrt(v[0] * v[0] + Nn * (Nn - 2) / prod));
+      res.note = "from d as psychmeta does; the same study entered as its t statistic gives r = " + res.rFromT.toFixed(4);
+    }
     return res;
   }
   function convertAll(text) { return String(text || "").split(/\r?\n/).map(convert).filter(Boolean); }
