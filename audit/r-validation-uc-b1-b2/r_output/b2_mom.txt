@@ -1,0 +1,5 @@
+tau2_study 0.243856 tau2_within 0.045982 iterations 3
+mu 0.552094 se 0.059654 z-CI 0.435174 0.669014
+HKSJ(t16, floor) se 0.170923 CI 0.189753 0.914435
+PI(t16) -0.6453 1.7495
+sigma2_typical 0.022353 shares study 0.7811 within 0.1473 sampling 0.0716

@@ -1,0 +1,8 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+exact PM root tau2 0.31806845 mu -0.71496815 se 0.18089219 ci -1.0695103 -0.3604260
+tol 1e-04 tau2 0.3180826767 
+tol 1e-06 tau2 0.318068299 
+tol 1e-08 tau2 0.3180684522 
+tol 1e-12 tau2 0.3180684522 
+PM tight: mu -0.7149682 ci -1.0695103 -0.3604260 tau2 0.3180685

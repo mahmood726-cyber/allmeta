@@ -1,0 +1,12 @@
+1: In (x[1L, 1L, ] + x[2L, 2L, ]) * x[1L, 1L, ] * x[2L, 2L, ] :
+  NAs produced by integer overflow
+2: In (x[1L, 1L, ] + x[2L, 2L, ]) * x[1L, 2L, ] * x[2L, 1L, ] :
+  NAs produced by integer overflow
+3: In (x[1L, 2L, ] + x[2L, 1L, ]) * x[1L, 1L, ] * x[2L, 2L, ] :
+  NAs produced by integer overflow
+4: In (x[1L, 1L, ] + x[2L, 2L, ]) * x[1L, 2L, ] * x[2L, 1L, ] + (x[1L,  :
+  NAs produced by integer overflow
+5: In (x[1L, 2L, ] + x[2L, 1L, ]) * x[1L, 2L, ] * x[2L, 1L, ] :
+  NAs produced by integer overflow
+CMH chi2 136.16298 ; Tarone(from rma.mh) 171.75667 TAp 2.09e-30 ; QE 163.94258
+influence PI by hand t12 -1.9953 0.5663

@@ -1,0 +1,58 @@
+Warning message:
+package 'metafor' was built under R version 4.6.1 
+R R version 4.6.0 (2026-04-24 ucrt) metafor 5.2.1 metadat 1.6.0 meta 8.5.0 
+
+== INPUT yi/se check vs page corpus (first 3)
+                     [,1]                [,2]
+[1,] -0.88931133392020545 0.57060035489295069
+[2,] -1.58538865720143063 0.44111350171825825
+[3,] -1.34807314829969327 0.64449046957109102
+
+== influence REML
+mu -0.7145323 se 0.1797815 ci -1.0668977 -0.3621670 tau2 0.3132433 Q 152.2330 I2 92.2214 H2 12.856
+PI(z) -1.8667 0.4376 ; PI(knha t_k-1) -1.9960 0.5670
+       cook dffits
+ [1,] 0.002 -0.041
+ [2,] 0.113 -0.344
+ [3,] 0.026 -0.160
+ [4,] 0.229 -0.520
+ [5,] 0.076  0.271
+ [6,] 0.000 -0.019
+ [7,] 0.109 -0.336
+ [8,] 0.199  0.477
+ [9,] 0.022  0.142
+[10,] 0.117 -0.349
+[11,] 0.058  0.232
+[12,] 0.063  0.253
+[13,] 0.123  0.355
+integer(0)
+
+== GOSH FE all subsets
+n 8191 median_est -0.430285 median_I2 87.7315 min -1.6209 max 0.4459 mean -0.5149 q1 -0.7427 q3 -0.2994
+I2 q1 78.7201 q3 93.4753 max 98.8653 (type7)
+
+== cumulative PM by year
+Warning message:
+Use of order() in the 'order' argument is probably erroneous. 
+PM full: mu -0.7149704 ci -1.0695239 -0.3604169 tau2 0.3180937
+
+== subgroup alloc (PM per group, FE across)
+           k          b        lb          ub      tau2          v
+alternate  2 -0.5407921 -1.092727  0.01114316 0.1325806 0.07930127
+random     7 -0.9578202 -1.458157 -0.45748346 0.3209013 0.06516712
+systematic 4 -0.4226423 -1.137573  0.29228857 0.4139609 0.13305523
+Qbw 1.9172829 df 2 p 0.3834134
+
+== MH/Peto OR
+Peto OR 0.6222295 [0.5745681 0.6738445] z -11.6689 QE 167.73017 I2 92.8457
+DL RE logOR -0.7473923 [-1.1242206 -0.3705641] tau2 0.3663434 I2 92.645 Q 163.165 ; exp 0.4736 [0.3249 0.6903] PI(z) exp 0.1364 1.6443
+DL PI knha(t_k-1) exp 0.1191 1.8833
+
+== rma.glmm
+UM.FS logOR -0.7450106 se 0.1755679 ci -1.0891174 -0.4009039 OR 0.4747 [0.3365 0.6697] tau2 0.2948910 sigma2? NA logLik -70.96771873 QE.Wld 163.1649152 QE.LRT 176.9544482
+UM.FS PI(as predict) OR 0.1551 1.4529
+UM.RS logOR -0.7615840 se 0.1814645 ci -1.1172480 -0.4059201 OR 0.4669 [0.3272 0.6664] tau2 0.3198355 sigma2? 1.861618083 logLik -126.2962883 QE.Wld 161.1954613 QE.LRT 174.1316785
+Warning message:
+Not possible to fit RE/ME model='UM.RS' with nAGQ > 1 with glmer(). nAGQ automatically set to 1. 
+IV+0.5CC DL OR 0.4736 [0.3249 0.6903] tau2 0.3663
+IV+0.5CC REML OR 0.4746 tau2 0.3378
