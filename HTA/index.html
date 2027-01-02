@@ -2498,6 +2498,10 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                 <div class="info-item"><label for="pm-bia-years">Budget years</label><input type="number" id="pm-bia-years" value="5" step="1" min="1" max="10" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                                 <div class="info-item"><label for="pm-bia-uptake">Uptake, % of those starting that year who start on the new treatment (one value per year, separated by commas)</label><input type="text" id="pm-bia-uptake" value="" placeholder="for example 20, 40, 60, 70, 80" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                                 <div class="info-item"><label for="pm-bia-dr">Discount rate for the budget (0 = none, the usual for budget impact)</label><input type="number" id="pm-bia-dr" value="0" step="any" min="0" max="1" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-usd">Uncertainty of the uptake: standard deviation, in percentage points (0 or empty = fixed)</label><input type="number" id="pm-bia-usd" value="" step="any" min="0" max="50" placeholder="for example 5" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-ucorr">How the uptake of the years varies</label><select id="pm-bia-ucorr" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="independent">Each year on its own</option><option value="shared">All years together (high in one draw, high in all)</option></select></div>
+                                <div class="info-item"><label for="pm-bia-esd">Uncertainty of the number of eligible patients: standard deviation, in patients (0 or empty = fixed)</label><input type="number" id="pm-bia-esd" value="" step="any" min="0" placeholder="for example 100" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
+                                <div class="info-item"><label for="pm-bia-thr">Budget limit to compare the total net impact with (optional, same money units)</label><input type="number" id="pm-bia-thr" value="" step="any" placeholder="for example 5000000" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                             </div>
                         </div>
                         <p id="pm-message" role="alert" style="min-height:1.2em;color:#b91c1c;font-weight:600;"></p>
@@ -2510,6 +2514,9 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                             <div class="card" id="pm-bia-box" style="margin-bottom:16px;display:none;"><h4>Budget impact</h4>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Budget year</th><th>Patients started on the new treatment so far</th><th>Budget without the new treatment</th><th>Budget with it</th><th>Difference</th></tr></thead><tbody id="pm-bia-rows"></tbody></table></div>
                                 <p id="pm-bia-note" style="font-size:13px;color:var(--text-muted);"></p>
+                                <div id="pm-bia-psa" style="display:none;margin-top:12px;"><h5 style="margin:8px 0;">With uncertainty (probabilistic run)</h5>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th></th><th>Mean</th><th>2.5th percentile</th><th>Median</th><th>97.5th percentile</th><th>Share of draws below zero</th></tr></thead><tbody id="pm-bia-psa-rows"></tbody></table></div>
+                                    <p id="pm-bia-psa-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
                             <div class="card" id="pm-psm-box" style="margin-bottom:16px;display:none;"><h4>Survival states</h4>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Arm</th><th>Share progression-free, alive and progressed, dead at time 0</th><th>The same at the horizon</th><th>Years progression-free / progressed: half-cycle</th><th>Start of cycle</th><th>End of cycle</th></tr></thead><tbody id="pm-psm-rows"></tbody></table></div>
@@ -2524,6 +2531,9 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                 <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Probability cost-effective</th><th>Mean net monetary benefit</th><th>EVPI per patient</th></tr></thead><tbody id="pm-ceac-rows"></tbody></table></div>
                                 <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
+                                <div id="pm-evppi-box" style="display:none;margin-top:12px;"><h5 style="margin:8px 0;">Value of information of the pooled effect alone (EVPPI)</h5>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>EVPI per patient</th><th>EVPPI of the pooled effect per patient</th><th>Share of the EVPI</th><th>Block estimator (cross-check)</th></tr></thead><tbody id="pm-evppi-rows"></tbody></table></div>
+                                    <p id="pm-evppi-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
@@ -4805,6 +4815,7 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
     <script src="src/engine/pooledModel.js"></script>
     <script src="src/engine/pooledTree.js"></script>
     <script src="src/engine/pooledBudget.js"></script>
+    <script src="src/engine/pooledEvppi.js"></script>
     <script src="src/engine/pooledMulti.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
