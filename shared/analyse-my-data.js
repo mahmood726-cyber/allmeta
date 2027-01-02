@@ -687,8 +687,9 @@
     function g(r, role) { return num(r[m[role]]); }
     if (type === "binary" || type === "proportion" || type === "dta") {
       var evTot = type === "binary" ? [["ev1", "n1"], ["ev0", "n0"]] : type === "proportion" ? [["events", "total"]] : [];
-      var impossible = [], neg = [], frac = [], zeros = 0;
+      var impossible = [], neg = [], frac = [], zeros = 0, rowsChecked = 0, rowsNoInfo = 0;
       each(function (r, i) {
+        if (type === "binary") { var e1 = g(r, "ev1"), t1 = g(r, "n1"), e0 = g(r, "ev0"), t0 = g(r, "n0"); if (!isNaN(e1 + t1 + e0 + t0)) { rowsChecked++; if ((e1 === 0 && e0 === 0) || (e1 === t1 && e0 === t0)) rowsNoInfo++; } }
         evTot.forEach(function (p) {
           var e = g(r, p[0]), n = g(r, p[1]);
           if (isNaN(e) || isNaN(n)) return;
@@ -701,7 +702,8 @@
       if (impossible.length) add("error", "EVENTS_GT_TOTAL", "More events than participants in row" + (impossible.length > 1 ? "s " : " ") + Array.from(new Set(impossible)).join(", ") + ".", impossible);
       if (neg.length) add("error", "NEGATIVE_COUNT", "A negative count or a total of zero in row" + (neg.length > 1 ? "s " : " ") + Array.from(new Set(neg)).join(", ") + ".", neg);
       if (frac.length) add("warn", "FRACTIONAL_COUNT", "Counts with decimals in row" + (frac.length > 1 ? "s " : " ") + Array.from(new Set(frac)).join(", ") + ": counts of people should be whole numbers; they were used as entered.", frac);
-      if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
+      if (zeros && type === "binary" && rowsChecked > 0 && rowsNoInfo === rowsChecked) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events), and every study has none in both arms, so a 0.5 continuity correction cannot give a pooled relative effect. Use the rare-events page for the risk difference or an exact method.");
+      else if (zeros) add("info", "ZERO_CELLS", zeros + " arm" + (zeros > 1 ? "s have" : " has") + " zero events (or all events). A 0.5 continuity correction is applied to those studies; with many such studies use the rare-events page instead.");
     }
     if (type === "continuous") {
       var zeroSd = [], badsd = [], badn = [];
