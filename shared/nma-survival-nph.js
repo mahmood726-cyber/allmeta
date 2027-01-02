@@ -61,6 +61,10 @@
       seen.set(key, i + 1);
     });
     var only0 = ccTo !== "all";
+    // An interval with no event in any arm carries no information on a hazard ratio: the continuity correction alone
+    // would invent estimates (and, through the exposure ratio, any HR). Such an interval yields no contrasts.
+    var ivEvents = _dict();
+    rows.forEach(function (r) { var k = String(r.interval); ivEvents[k] = (ivEvents[k] || 0) + (+r.events); });
     // group by study -> interval -> [{treatment, events, ptime}]
     var byStudy = _dict();
     rows.forEach(function (r) {
@@ -75,6 +79,11 @@
           return String(a.treatment) < String(b.treatment) ? -1 : 1;
         });
         if (arms.length < 2) return;               // need >=2 arms in the interval
+        if (!(ivEvents[iv] > 0)) return;           // no events anywhere in this interval: not identifiable
+        // A study with no event in any of its arms in this interval says nothing about the hazard ratio either: with the
+        // correction its "effect" would be the ratio of the person-times alone. meta::metainc (Mantel-Haenszel, its default) gives such a
+        // study no weight; it yields no contrasts here. meta::pairwise would keep it with the correction added.
+        if (!arms.some(function (x) { return +x.events > 0; })) return;
         var ccS = only0 && !arms.some(function (x) { return +x.events === 0; }) ? 0 : cc;
         // Every pairwise comparison (i < j): a multi-arm study must supply all m(m-1)/2 of them
         // (AlmNmaMultiarm, like netmeta's chkmultiarm, refuses an incomplete set). The pairwise
@@ -117,11 +126,24 @@
       groups.get(key).push(r);
     });
     groups.forEach(function (arms) {
+      if (arms.length > 1 && !arms.some(function (x) { return +x.events > 0; })) {
+        var iv0 = String(arms[0].interval);
+        omissions.push("study " + arms[0].study + ", interval " + iv0 + ": no events in any of its arms, omitted (no information on the hazard ratio; meta::metainc's default Mantel-Haenszel method also gives it no weight)");
+        if (!perInterval[iv0]) perInterval[iv0] = [];
+        return;
+      }
       if (arms.length !== 1) return;
       var r = arms[0], iv = String(r.interval);
       omissions.push("study " + r.study + ", interval " + iv + ": single arm " + r.treatment + " omitted (no within-study comparison)");
       if (!perInterval[iv]) perInterval[iv] = [];
     });
+    // Intervals with no event in any arm: listed (so the refusal is reported) but never fitted.
+    var noEvents = _dict();
+    rows.forEach(function (r) {
+      var iv = String(r.interval);
+      noEvents[iv] = (noEvents[iv] === undefined ? true : noEvents[iv]) && !(+r.events > 0);
+    });
+    Object.keys(noEvents).forEach(function (iv) { if (noEvents[iv] && !perInterval[iv]) perInterval[iv] = []; });
     // Time order: numeric labels sort numerically ("2" before "10"); otherwise the string order as before.
     var NUM = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
     // Numeric labels first, in numeric order; then the others in string order (a total order).
@@ -143,6 +165,10 @@
       globalRef = String(opts.ref);
     }
     intervalIds.forEach(function (iv) {
+      if (noEvents[iv]) {
+        warnings.push("interval " + iv + ": no events in any arm, so the hazard ratio is not identifiable; interval refused (not fitted, not pooled)");
+        return;
+      }
       var res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: model, ref: globalRef, method: method });
       if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
       if (model === "re" && !(res.df > 0)) {

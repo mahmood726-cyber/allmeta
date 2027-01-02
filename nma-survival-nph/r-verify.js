@@ -91,6 +91,7 @@
     "  for (s in unique(x$study)) {",
     "    a <- x[x$study == s, ]; a <- a[order(a$treatment, method = \"radix\"), ]",
     "    if (nrow(a) < 2) next",
+    "    if (!any(a$events > 0)) next   # no event in any arm: no information on the hazard ratio (the page leaves the study out)",
     "    ccS <- if (ccTo == \"only0\" && !any(a$events == 0)) 0 else cc",
     "    lh <- log((a$events + ccS) / a$ptime); v <- 1 / (a$events + ccS)",
     "    for (i in 1:(nrow(a) - 1)) for (j in (i + 1):nrow(a))",
