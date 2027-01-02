@@ -2332,7 +2332,7 @@
             unadjusted: { theta: u.theta, se: u.se, ci_lower: u.theta - 1.959963984540054 * u.se, ci_upper: u.theta + 1.959963984540054 * u.se, tau2: u.tau2, estimator: 'ML' },
             adjusted: { theta: a.theta, se: a.se, ci_lower: a.ci_lower, ci_upper: a.ci_upper, tau2: a.tau2 },
             selectionWeights: [{ lower: 0, upper: 0.05, weight: 1 }, { lower: 0.05, upper: 0.1, weight: 0.75 }, { lower: 0.1, upper: 1, weight: 0.6 }],
-            changePct: 100 * (u.theta - a.theta) / Math.max(Math.abs(u.theta), 1e-8),
+            changePct: 100 * (u.theta - a.theta) / (Math.abs(u.theta) || 1),   // no absolute floor: the percentage must not depend on the data's unit
             interpretation: f.interpretation
           };
         }

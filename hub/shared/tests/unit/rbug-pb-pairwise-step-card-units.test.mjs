@@ -50,11 +50,13 @@ const UNITS = [1e-9, 1e-7, 1e-6, 1e-5, 1e-3, 1e3, 1e6, 1e9];
 const P = loadPage();
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 
-test('step card at c = 1 is the page value (14 studies: 0.194741 -> 0.169407, 13.0088%)', () => {
+// The step card is the fixed-weight maximum-likelihood fit since January 2027. Reference: metafor 4.8-0 selmodel, two-sided,
+// steps .05/.10/1, delta 1/.75/.6: 0.172418603101027 from 0.194740680343012 (see rbug-pb-e-pairwise-live-selection.test.mjs).
+test('step card at c = 1 is the selmodel fit (14 studies: 0.194741 -> 0.172419, 11.4625%)', () => {
   const s = P.selectionModel(Y, V, 'step');
   close(s.unadjusted.theta, 0.194741, 5e-6, 'unadjusted');
-  close(s.adjusted.theta, 0.169407, 5e-6, 'adjusted');
-  close(Number(s.changePct), 13.0088, 1e-4, 'change %');
+  close(s.adjusted.theta, 0.172418603101027, 5e-6, 'adjusted');
+  close(Number(s.changePct), 100 * (0.194740680343012 - 0.172418603101027) / 0.194740680343012, 1e-4, 'change %');
 });
 
 test('step card: adjusted estimate scales with the unit and the % change does not move', () => {
