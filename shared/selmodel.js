@@ -115,7 +115,28 @@
   // Experimental ML fit; opts.method controls starting values only.
   // Fit. opts: { steps:[0.025], method:'ML' (τ² estimator for the unadjusted ref) }.
   // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2} }.
+  // Public fit: unit-free. The search below takes simplex steps, a tau^2 start floor (1e-6) and finite-difference steps that are
+  // absolute numbers, so on its own it gives a different answer when the same studies are entered in another unit (effects in
+  // hundredths: the search can end at tau^2 = 0 with a lower likelihood). The studies are therefore fitted in their own unit
+  // (effects and standard errors divided by the median standard error) and the results carried back: mu and its SE times the
+  // unit, tau^2 times its square; the weights, the likelihood-ratio statistic and its p-value have no unit.
+  // opts.standardise === false runs the search on the numbers as given (the behaviour before this change).
   function fit(yi, vi, opts) {
+    opts = opts || {};
+    if (opts.standardise === false) return _fitRaw(yi, vi, opts);
+    var ses = [], i;
+    for (i = 0; i < vi.length; i++) if (vi[i] > 0 && isFinite(vi[i])) ses.push(Math.sqrt(vi[i]));
+    ses.sort(function (a, b) { return a - b; });
+    var unit = ses.length ? ses[(ses.length - 1) >> 1] : 1;
+    if (!(unit > 0) || !isFinite(unit)) unit = 1;
+    var u2 = unit * unit;
+    var r = _fitRaw(yi.map(function (y) { return y / unit; }), vi.map(function (v) { return v / u2; }), opts);
+    r.mu *= unit; r.se *= unit; r.tau2 *= u2;
+    if (r.unadjusted) { r.unadjusted.mu *= unit; r.unadjusted.tau2 *= u2; }
+    r.unit = unit;
+    return r;
+  }
+  function _fitRaw(yi, vi, opts) {
     opts = opts || {};
     var steps = (opts.steps || [0.025]).slice().sort(function (a, b) { return a - b; });
     var nInt = steps.length + 1, nDelta = nInt - 1; // δ_2..δ_nInt estimated
