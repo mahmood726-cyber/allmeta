@@ -1,0 +1,46 @@
+name: Pairwiseai multilevel / CR2 / GOSH / z-curve / conversions against R
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'
+      - 'validation/r-mv-gosh/**'
+      - 'shared/multilevel-reml.js'
+      - '.github/workflows/validation-r-mv-gosh.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::jsonlite
+            any::metafor
+            any::clubSandwich
+            any::zcurve
+            any::aod
+      - name: Generate synthetic inputs and run the page functions
+        working-directory: validation/r-mv-gosh
+        run: |
+          node gen_inputs.cjs
+          node page.cjs
+      - name: Run R
+        working-directory: validation/r-mv-gosh
+        run: Rscript ref.R
+      - name: Compare (prints every difference, fails on any unexplained one)
+        working-directory: validation/r-mv-gosh
+        run: python3 compare.py

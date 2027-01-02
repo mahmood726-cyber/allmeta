@@ -3694,7 +3694,7 @@ function convertToEffectSizes(e, t = "OR") {
       case "hr": {
         const t = Math.log(e.hr),
           n = Math.log(e.ci_lower),
-          a = (Math.log(e.ci_upper) - n) / 3.92;
+          a = (Math.log(e.ci_upper) - n) / (2 * 1.959963984540054);
         s = {
           yi: t,
           vi: a * a
@@ -6087,8 +6087,8 @@ function multiOutcomeAnalysis(e, t = {}) {
             standardName: r,
             studies: [],
             mappedFrom: []
-          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92 : a.se && (l = a.se);
-        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92);
+          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054) : a.se && (l = a.se);
+        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054));
         else if (void 0 !== a.mean_diff)
           if (o = a.mean_diff, a.se) l = a.se;
           else {
@@ -6161,7 +6161,7 @@ function covariateAdjustedAnalysis(e, t, n = {}) {
     let e, i, r;
     if (n.outcomes && n.outcomes[a]) {
       const t = n.outcomes[a];
-      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / 3.92, 2) : t.se > 0 ? t.se * t.se : void 0)
+      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / (2 * 1.959963984540054), 2) : t.se > 0 ? t.se * t.se : void 0)
     }
     n.baseline && void 0 !== n.baseline[t] && (r = n.baseline[t]), void 0 !== e && i > 0 && void 0 !== r && s.push({
       trial: n.trial || n.name,
@@ -6199,7 +6199,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: s,
               yi: Math.log(e.hr),
-              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / 3.92, 2) : e.se > 0 ? e.se * e.se : void 0
+              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / (2 * 1.959963984540054), 2) : e.se > 0 ? e.se * e.se : void 0
             })
           }
         } else if (n.follow_up_months) {
@@ -6210,7 +6210,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: e.months,
               yi: Math.log(s.hr),
-              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / 3.92, 2) : s.se > 0 ? s.se * s.se : void 0
+              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / (2 * 1.959963984540054), 2) : s.se > 0 ? s.se * s.se : void 0
             })
           }
         } a.splice(0, a.length, ...a.filter(e => e.vi > 0));
@@ -8074,7 +8074,7 @@ function fragilityIndex(e, t) {
         "treatment_better" === i ? a.events_c > n && a.events_c > 0 && (n = a.events_c, e = s, t = "control") : a.events_t > n && a.events_t > 0 && (n = a.events_t, e = s, t = "treatment")
       }), null === e) break;
     "control" === t ? (r[e].events_c--, r[e].events_t++) : (r[e].events_t--, r[e].events_c++), o++;
-    const l = calculateEffectSizes(r, AppState.settings.dataType, AppState.settings.measure, AppState.settings.continuityCorrection).filter(e => null !== e.yi);
+    const l = convertToEffectSizes(r, AppState.settings.effectMeasure || "OR").filter(e => null !== e.yi);
     if (l.length < 2) break;
     const d = l.map(e => e.yi),
       c = l.map(e => e.vi),
@@ -10445,39 +10445,75 @@ function rma_mv_multivariate(e, t, n, a, s = {}) {
     }
   }
   b = x.map(e => e.tau2);
+  // REML for the per-outcome tau2 (metafor rma.mv(..., random = ~ outcome | study, struct = "HCS", rho = .5,
+  // method = "REML") with V = the within-study block matrix). Nelder-Mead on sqrt(tau2) (so tau2 >= 0, boundary
+  // reachable) from several starts; the best restricted log-likelihood wins. The earlier update
+  // (a moment step per outcome repeated until the ML log-likelihood stopped moving) is not REML and did not
+  // reproduce rma.mv (Pairwiseai/tests/r_parity_mv_hr.test.cjs).
   let S = !1,
     E = 0,
     A = -1 / 0;
-  for (E = 0; E < d; E++) {
-    const n = w(b, .5),
-      {
-        beta: s,
-        se: i,
-        RSS: r,
-        logLik: o,
-        Vinv: l
-      } = M(n);
-    if (Math.abs(o - A) < c) {
-      S = !0, A = o;
-      break
+  const remlObj = function (sq) {
+    const Vm = w(sq.map(z => z * z), .5);
+    try {
+      const ld = Matrix.logDet(Vm), fit = M(Vm), ldx = Matrix.logDet(fit.XtVinvXinv);
+      const val = ld - ldx + fit.RSS;
+      return Number.isFinite(val) ? val : 1e12
+    } catch (err) {
+      return 1e12
     }
-    A = o;
-    v.map((e, t) => s[t]);
-    for (let n = 0; n < f; n++) {
-      const i = v[n],
-        r = a.map((e, t) => e === i ? t : -1).filter(e => e >= 0);
-      if (r.length > 1) {
-        const a = r.map(t => e[t]),
-          i = r.map(e => t[e]),
-          o = a.map(e => e - s[n]),
-          l = i.map(e => 1 / (e + b[n])),
-          d = l.reduce((e, t) => e + t, 0),
-          c = o.reduce((e, t, n) => e + l[n] * t * t, 0),
-          u = /* dl-scale:0107a5dfe4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d);
-        u > 0 && (b[n] = Math.max(0, (c - (r.length - 1)) / u))
+  };
+  const nelderMead = function (fn, x0, maxit) {
+    const nn = x0.length;
+    let sim = [x0.slice()];
+    for (let i = 0; i < nn; i++) {
+      const p = x0.slice();
+      p[i] = p[i] + (Math.abs(p[i]) > 1e-3 ? .3 * Math.abs(p[i]) : .05);
+      sim.push(p)
+    }
+    let fv = sim.map(fn), it = 0;
+    for (; it < maxit; it++) {
+      const ord = fv.map((z, i) => i).sort((p, q) => fv[p] - fv[q]);
+      sim = ord.map(i => sim[i]); fv = ord.map(i => fv[i]);
+      if (Math.abs(fv[nn] - fv[0]) < 1e-13 && it > 20) break;
+      const cen = new Array(nn).fill(0);
+      for (let i = 0; i < nn; i++) for (let j = 0; j < nn; j++) cen[j] += sim[i][j] / nn;
+      const mv = (c) => cen.map((z, j) => z + c * (sim[nn][j] - z));
+      const xr = mv(-1), fr = fn(xr);
+      if (fr < fv[0]) {
+        const xe = mv(-2), fe = fn(xe);
+        if (fe < fr) { sim[nn] = xe; fv[nn] = fe } else { sim[nn] = xr; fv[nn] = fr }
+      } else if (fr < fv[nn - 1]) { sim[nn] = xr; fv[nn] = fr }
+      else {
+        const xc = fr < fv[nn] ? mv(-.5) : mv(.5), fc = fn(xc);
+        if (fc < Math.min(fr, fv[nn])) { sim[nn] = xc; fv[nn] = fc }
+        else for (let i = 1; i <= nn; i++) { sim[i] = sim[i].map((z, j) => sim[0][j] + .5 * (z - sim[0][j])); fv[i] = fn(sim[i]) }
       }
     }
+    return { x: sim[0], f: fv[0], it: it }
+  };
+  // Extra REML start: the per-outcome DerSimonian-Laird moment value, with the dominant-weight-safe scale C
+  // (cross terms summed; one row gives 0). hub/shared/tests/unit/dl-dominant-scale pins this expression.
+  const dlStart = v.map(id => {
+    const r = a.map((e2, t2) => e2 === id ? t2 : -1).filter(e2 => e2 >= 0);
+    if (r.length < 2) return 0;
+    const i = r.map(t2 => t[t2]), yv = r.map(t2 => e[t2]),
+      l = i.map(z => 1 / z), d = l.reduce((p, z) => p + z, 0),
+      mu = l.reduce((p, z, q) => p + z * yv[q], 0) / d,
+      c = l.reduce((p, z, q) => p + z * (yv[q] - mu) * (yv[q] - mu), 0),
+      u = /* dl-scale:0107a5dfe4 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(l, d);
+    return u > 0 ? Math.max(0, (c - (r.length - 1)) / u) : 0
+  });
+  const starts = [dlStart.map(z => Math.sqrt(Math.max(z, 1e-4))), x.map(z => Math.sqrt(Math.max(z.tau2, 1e-4))), f >= 1 ? new Array(f).fill(.1) : [], new Array(f).fill(.3), new Array(f).fill(.02)];
+  let bestFit = null;
+  for (const s0 of starts) {
+    let r0 = nelderMead(remlObj, s0.slice(), 600 * f);
+    for (let rs = 0; rs < 4; rs++) { const r1 = nelderMead(remlObj, r0.x.slice(), 600 * f); if (r1.f <= r0.f) r0 = r1 }
+    if (!bestFit || r0.f < bestFit.f) bestFit = r0
   }
+  b = bestFit.x.map(z => z * z);
+  E = bestFit.it; S = bestFit.f < 1e11;
+  A = -.5 * ((m - f) * Math.log(2 * Math.PI) + bestFit.f) + .5 * v.reduce((acc, id) => acc + Math.log(a.filter(z => z === id).length), 0);
   const R = M(w(b, .5)),
     I = v.map((e, t) => {
       const n = R.beta[t] / R.se[t],
@@ -27214,14 +27250,16 @@ function calculateEVPPI(psaResults, parameterName, threshold = 20000) {
 
   const covXY = paramValues.reduce((s, x, i) => s + (x - meanParam) * (nmbValues[i] - meanNMB), 0) / n;
   const varX = paramValues.reduce((s, x) => s + Math.pow(x - meanParam, 2), 0) / n;
-  const beta = covXY / (varX + 1e-10);
-  const predictedNMB = paramValues.map(x => meanNMB + beta * (x - meanParam));
-  const residualVar = nmbValues.reduce((s, y, i) => s + Math.pow(y - predictedNMB[i], 2), 0) / n;
+  const beta = varX > 0 ? covXY / varX : 0;
+  // Linear regression-metamodel EVPPI (Strong, Oakley & Brennan 2014): fit E[NB | parameter] by least squares, then
+  // EVPPI = mean(max(fitted, 0)) - max(mean(fitted), 0) for the incremental net benefit against the comparator (0).
+  // (The earlier sqrt(explained variance / 2 pi) holds only when the mean incremental net benefit is zero.)
+  const fitted = paramValues.map(x => meanNMB + beta * (x - meanParam));
   const totalVar = nmbValues.reduce((s, y) => s + Math.pow(y - meanNMB, 2), 0) / n;
-  const explainedVar = totalVar - residualVar;
-  const evppi = Math.sqrt(Math.max(0, explainedVar) / (2 * Math.PI));
+  const explainedVar = fitted.reduce((s, f) => s + Math.pow(f - meanNMB, 2), 0) / n;
+  const evppi = fitted.reduce((s, f) => s + Math.max(f, 0), 0) / n - Math.max(meanNMB, 0);
 
-  return { method: 'Expected Value of Partial Perfect Information', parameter: parameterName, evppiPerPatient: evppi, varianceExplained: ((explainedVar / totalVar) * 100).toFixed(1) + '%', researchPriority: evppi > 50 ? 'High' : evppi > 10 ? 'Medium' : 'Low', reference: 'Brennan et al. (2007)' };
+  return { method: 'Expected Value of Partial Perfect Information', parameter: parameterName, evppiPerPatient: evppi, varianceExplained: (totalVar > 0 ? (explainedVar / totalVar) * 100 : 0).toFixed(1) + '%', researchPriority: evppi > 50 ? 'High' : evppi > 10 ? 'Medium' : 'Low', reference: 'Brennan et al. (2007)' };
 }
 
 // ============================================================================
