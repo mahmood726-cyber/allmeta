@@ -77,6 +77,10 @@
     table.coef th[scope="row"] { font-weight:500; color:var(--muted); }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
       #alm-axis-mount { min-width:0;overflow-x:auto; }
+    /* A 24 px target for the axis and plot-export tick boxes without moving anything below it: the frozen pictures of the Plus section depend on its
+       sub-pixel position. */
+    @media (max-width:720px) { :is(#alm-axis-mount, #alm-plot-mount) label:has(input[type="checkbox"]) { display:block; min-height:0; min-width:auto; position:relative; }
+      :is(#alm-axis-mount, #alm-plot-mount) label:has(input[type="checkbox"])::after { content:""; position:absolute; inset:-2px 0; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.2 shared UX modules:
