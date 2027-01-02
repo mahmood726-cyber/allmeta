@@ -75,9 +75,11 @@ test('forest-plot: clicking a study out gives the fresh fit of the others, and c
     const rows = page.locator('#loo-host tbody tr.study'); await expect(rows).toHaveCount(k);
     for (const i of [0, k - 1]) {
       const R = s.ref['loo' + (i + 1)].PMadhoc;
-      await rows.nth(i).click(); await expect.poll(() => page.evaluate(() => window.__almLOO().keptK)).toBe(k - 1);
+      // el.click(): this test is about the numbers, and its 72 mouse clicks stall in WebKit on CI (see the note in
+      // playwright.three-browsers.config.mjs). Real mouse and key presses on these rows: codex-bughunt-agy-forest-loo-keyboard.spec.mjs.
+      await rows.nth(i).evaluate((el) => el.click()); await expect.poll(() => page.evaluate(() => window.__almLOO().keptK)).toBe(k - 1);
       near(await page.evaluate(() => window.__almLOO().currentMu), R.b, 1e-7, `${tag} without study ${i + 1}`); n++;
-      await rows.nth(i).click(); await expect.poll(() => page.evaluate(() => window.__almLOO().keptK)).toBe(k);
+      await rows.nth(i).evaluate((el) => el.click()); await expect.poll(() => page.evaluate(() => window.__almLOO().keptK)).toBe(k);
       near(await page.evaluate(() => window.__almLOO().currentMu), s.ref.full.PMadhoc.b, 1e-7, `${tag} study ${i + 1} restored`);
     }
   }
