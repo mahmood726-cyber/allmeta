@@ -4,7 +4,7 @@
  * Deterministic validate(): identified = db+reg; screened must equal
  * identified-removed; sought = screened-excludedScreen; assessed =
  * sought-notRetrieved; plus excludedScreen<=screened and
- * excludedEligible<=assessed; zero values suppress the corresponding
+ * excludedEligible<=assessed; counts left empty suppress the corresponding
  * check. Constructed oracle — a silent reconciliation bug produces an
  * internally inconsistent PRISMA diagram.
  */
@@ -46,7 +46,7 @@ test.describe('prisma-flow', () => {
 
     // Wrong "screened" → exactly one warning, naming the expected value.
     let w = await v({ db: 100, reg: 20, removed: 20, screened: 90,
-      excludedScreen: 0, sought: 0, assessed: 0 });
+      excludedScreen: 0, sought: 90, assessed: 90 });
     expect(w.length, 'screened mismatch → 1').toBe(1);
     expect(w[0]).toContain('Records screened');
     expect(w[0]).toContain('= 100');
@@ -76,10 +76,13 @@ test.describe('prisma-flow', () => {
     expect(w.some(x => x.includes('exceeds assessed')),
       'excludedEligible>assessed').toBe(true);
 
-    // Zero-gating: screened=0 suppresses the screened-mismatch check
-    // even though identified(120) - removed(20) = 100 ≠ 0.
-    expect(await v({ db: 100, reg: 20, removed: 20, screened: 0 }),
-      'screened=0 → no warning (gated)').toEqual([]);
+    // A count left empty suppresses its check; an entered 0 does not:
+    // identified(120) - removed(20) = 100 ≠ 0.
+    expect(await v({ db: 100, reg: 20, removed: 20, screened: 0, _blank: ['screened'] }),
+      'screened empty → no warning').toEqual([]);
+    w = await v({ db: 100, reg: 20, removed: 20, screened: 0 });
+    expect(w.length, 'screened 0 → 1').toBe(1);
+    expect(w[0]).toContain('= 100');
 
     // Multiple simultaneous mismatches accumulate.
     w = await v({ db: 100, reg: 0, removed: 10, screened: 80,

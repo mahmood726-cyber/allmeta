@@ -430,15 +430,17 @@
 
     function validate(s) {
       const warnings = [];
+      const entered = (...keys) => keys.every(k => s[k] != null && !(s._blank || []).includes(k));
       const idTotal = s.db + s.reg;
       const expectedScreened = Math.max(0, idTotal - s.removed);
-      if (s.screened && idTotal && s.screened !== expectedScreened) {
+      if (entered("screened", "db", "reg", "removed") && s.screened !== expectedScreened) {
         warnings.push("Records screened (" + s.screened + ") should equal identified (" + idTotal + ") minus removed (" + s.removed + ") = " + expectedScreened + ".");
       }
       if (s.excludedScreen > s.screened) {
         warnings.push("Records excluded at screening (" + s.excludedScreen + ") exceeds records screened (" + s.screened + ").");
       }
       const split = (s.removedDup || 0) + (s.removedAuto || 0) + (s.removedOther || 0);
+      // The split is optional and its boxes start at 0, so a split of 0 means "not given", not a mismatch.
       if (split && split !== s.removed) {
         warnings.push("The split of removed records adds to " + split + " but the total removed before screening is " + s.removed + ".");
       }
@@ -446,15 +448,15 @@
       const oSought = s.otherSought || 0, oNot = s.otherNotRetrieved || 0, oAssessed = s.otherAssessed || 0, oExcl = s.otherExcluded || 0;
       if (oSought > otherFound) warnings.push("Other methods: reports sought (" + oSought + ") exceeds records identified (" + otherFound + ").");
       if (oNot > oSought) warnings.push("Other methods: reports not retrieved (" + oNot + ") exceeds reports sought (" + oSought + ").");
-      else if (oSought && oAssessed && oAssessed !== oSought - oNot) warnings.push("Other methods: reports assessed (" + oAssessed + ") should equal sought (" + oSought + ") minus not retrieved (" + oNot + ") = " + (oSought - oNot) + ".");
+      else if (entered("otherSought", "otherAssessed", "otherNotRetrieved") && oAssessed !== oSought - oNot) warnings.push("Other methods: reports assessed (" + oAssessed + ") should equal sought (" + oSought + ") minus not retrieved (" + oNot + ") = " + (oSought - oNot) + ".");
       if (oAssessed > oSought - oNot && !oSought) warnings.push("Other methods: reports assessed (" + oAssessed + ") but no reports sought.");
       if (oExcl > oAssessed) warnings.push("Other methods: reports excluded (" + oExcl + ") exceeds reports assessed (" + oAssessed + ").");
       const expectedSought = Math.max(0, s.screened - s.excludedScreen);
-      if (s.sought && s.screened && s.sought !== expectedSought) {
+      if (entered("sought", "screened", "excludedScreen") && s.sought !== expectedSought) {
         warnings.push("Reports sought (" + s.sought + ") should equal screened (" + s.screened + ") minus excluded (" + s.excludedScreen + ") = " + expectedSought + ".");
       }
       const expectedAssessed = Math.max(0, s.sought - s.notRetrieved);
-      if (s.assessed && s.sought && s.assessed !== expectedAssessed) {
+      if (entered("assessed", "sought", "notRetrieved") && s.assessed !== expectedAssessed) {
         warnings.push("Reports assessed (" + s.assessed + ") should equal sought (" + s.sought + ") minus not retrieved (" + s.notRetrieved + ") = " + expectedAssessed + ".");
       }
       if (s.excludedEligible > s.assessed) {
@@ -464,7 +466,7 @@
       // and studies ≤ reports. 0 reports is checked too; a blank field (null) is not. Catches numerically-impossible diagrams (e.g. included > assessed).
       const otherKept = Math.max(0, oAssessed - oExcl);
       const expectedReports = Math.max(0, s.assessed - s.excludedEligible) + otherKept;
-      if (s.reports != null && (s.assessed || oAssessed) && s.reports !== expectedReports) {
+      if (entered("reports", "assessed", "excludedEligible", "otherAssessed", "otherExcluded") && s.reports !== expectedReports) {
         warnings.push("Reports of included studies (" + s.reports + ") should equal assessed (" + s.assessed + ") minus excluded with reasons (" + s.excludedEligible + ")" + (oAssessed ? " plus " + otherKept + " from other methods" : "") + " = " + expectedReports + ".");
       }
       // Every included study has at least one report, so 0 reports is checked too; a blank field (null) is not.
