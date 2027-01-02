@@ -38,8 +38,8 @@
     textarea, input, select { width: 100%; max-width: 100%; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     textarea { min-height: 3rem; font-family: inherit; }
-    .question { background: var(--accent-soft); padding: 1rem; border-radius: 8px; margin-top: 0.75rem; font-size: 0.95rem; }
-    pre { margin: 0; padding: 0.7rem 0.85rem; background: var(--input-bg); border: 1px solid var(--border);
+    .question { overflow-wrap: anywhere; background: var(--accent-soft); padding: 1rem; border-radius: 8px; margin-top: 0.75rem; font-size: 0.95rem; }
+    pre { overflow-wrap: anywhere; margin: 0; padding: 0.7rem 0.85rem; background: var(--input-bg); border: 1px solid var(--border);
           border-radius: 6px; white-space: pre-wrap; font: 0.84rem/1.45 "SF Mono", Consolas, monospace; }
     button.secondary { background: var(--panel); color: var(--accent); border: 1px solid var(--accent);
                        padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
@@ -96,6 +96,8 @@
       <h2>Generated</h2>
       <div class="question" id="q-sentence">Fill the fields →</div>
       <h2 style="margin-top:1rem">Boolean search skeleton</h2>
+      <label><input type="checkbox" id="optional-co" onchange="render()"> Add comparison and outcome to the search</label>
+      <p class="hint">Comparison and outcome are left out by default to avoid narrowing the search. Add them only when needed. Terms over three words are not automatically quoted, unless they hold brackets.</p>
       <pre id="bool"></pre>
       <button type="button" id="btn-copy" class="secondary" style="margin-top:0.5rem">Copy to clipboard</button>
       <h2 style="margin-top:1rem">PICO wheel</h2>
@@ -147,7 +149,7 @@
       sentence += "?";
       document.getElementById("q-sentence").textContent = sentence;
 
-      // Boolean skeleton: components joined with AND; within each, alternatives split on "or"/"and"/";" or "/"
+      // Boolean skeleton: components joined with AND; within each, alternatives split on "or", ";", "," or "/" ("and" stays inside a term: "head and neck cancer")
       // Split on "or" / ";" / "/" / "," only OUTSIDE parentheses, so "aspirin (ASA, acetylsalicylic acid)"
       // stays one term and the generated query keeps balanced brackets.
       // A bracket that is never closed does not hold terms together (paren = false).
@@ -173,12 +175,12 @@
         out.push(cur);
         return out.map(t => t.trim()).filter(Boolean);
       };
-      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") && !t.includes('"') ? `"${t}"` : t);
+      const tokenize = s => splitTerms(s || "").map(t => t.includes(" ") && (t.split(/\s+/).length <= 3 || /[()]/.test(t)) && !t.includes('"') ? `"${t}"` : t);
       const boolBlocks = [];
       boolBlocks.push(`(${tokenize(P).join(" OR ") || "[P]"})`);
       boolBlocks.push(`(${tokenize(IorE).join(" OR ") || `[${ioeLabel}]`})`);
-      if (C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
-      if (O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
+      if (document.getElementById("optional-co").checked && C) boolBlocks.push(`(${tokenize(C).join(" OR ")})`);
+      if (document.getElementById("optional-co").checked && O) boolBlocks.push(`(${tokenize(O).join(" OR ")})`);
       if (S) boolBlocks.push(`(${tokenize(S).join(" OR ")})`);
       document.getElementById("bool").textContent = boolBlocks.join("\nAND\n");
 

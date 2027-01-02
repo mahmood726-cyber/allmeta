@@ -63,6 +63,13 @@ estimate, because `rma.uni` stops at its default threshold of 1e-5 (tau2 right t
 6. **Favoured direction opposite to the estimate**: R returns 1.0000661052921107 (the first step of `optimize()`) as the
    S-value of both the estimate and the interval. The page reports "not possible" or "already", whichever holds.
 7. **Fixed-model `pubbias_svalue` reports the critical value as `values$k`** (the number of studies).
+8. **Robust small-sample degrees of freedom leave out the working variances** (robumeta 2.1, `robu.R` 529-536, user
+   weights with `small = TRUE`: the line that used them is commented out). `pubbias_meta` calls `robu()` that way, so
+   its degrees of freedom, interval and p-value inherit this. On the 13 usable data sets here (65 fits) the reported
+   df are 0.41 to 1.40 times the df that the working variances give, which `clubSandwich::coef_test(vcov = "CR2")`
+   reports for the same fit (agreement 1.3e-15). Over the 588 pinned robust small-sample fits the interval is 0.92 to
+   1.41 times as wide, the verdict about 0 changes in 25, and the S-value of the interval limit changes in 5 of 14
+   data sets. The estimate and its standard error are not affected. Reference: `hub/shared/tests/unit/rbug-robu-hta-userweights-df.R`.
 
 Also noted: R's "Not possible" rule looks at the worst-case interval, which is not the limit of the corrected intervals
 as the selection ratio grows (the corrected interval's width does not tend to the worst-case width); the page decides
@@ -75,6 +82,10 @@ in very small units.
 - Relative eigenvalue cut-off (fault 4); `robu(..., {eigTol: "R"})` reproduces the package.
 - S-value statuses are explicit: `ok`, `not-possible`, `already` (holds without any selection), `above-max`.
 - The worst-case interval follows the chosen level (fault 1) and the S-value follows the chosen cut-off (faults 2, 3).
+- Degrees of freedom (fault 8): the package value is still what the page reports, so that the numbers equal
+  `pubbias_meta`. The df with the working variances, and the interval and p-value they give, are shown in a note
+  whenever the two differ in the first decimal. `satterthwaite: "working"` (engine option) makes them the reported ones.
+  Which of the two should be the default is an open decision.
 
 ## Limits
 

@@ -37,7 +37,7 @@
     .badge.continue { background:#5c6470; }
     .badge.reject { background:#1f7a44; }
     .badge.futility { background:#a67b15; }
-    .badge.after { background:#aaa; }
+    .badge.after { background:#6b7280; }
     .plot { background:#fff; border:1px solid var(--border); border-radius:6px; padding:0.6rem; margin-top:0.7rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
@@ -133,7 +133,12 @@
         var parts = line.split(/\s*,\s*/);
         if (parts.length > 3 && parts[parts.length - 1] === "") parts.pop();   // one trailing comma
         // a heading line (first row, no digit in any cell: "y_cum, se_cum, n_cum") is not a look
-        if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) continue;
+        if (!rows.length && !errors.length && parts.length >= 2 && !/\d/.test(line) && !parts.some(function (p) { return /^(na|n\/a|nan|\.|-|)$/i.test(p.trim()); })) {
+          // The middle column of a three-column look is read as a standard error. A heading naming a variance, SD or interval width says otherwise.
+          var h2 = parts.length === 3 ? parts[1].toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+          if (/^(var|variance|vi|varcum|sd|stddev|standarddeviation|sdcum|ciwidth|width|halfwidth|cihalfwidth|ci)$/.test(h2)) errors.push("line " + (i + 1) + ": the second column is headed \"" + parts[1] + "\" but this page reads a standard error (se_cum). Take the square root of a variance, or divide an interval width by 3.92, before pasting it here.");
+          continue;
+        }
         // "0,5, 1,2" (decimal commas) and "0.5, 0.2, 1,344" (a thousands separator) were read as y = 0, se = 5, n = 1 and as n = 1
         if (parts.length > 3) { errors.push("line " + (i + 1) + ": more than three values; write decimals with a point and numbers without a thousands separator"); continue; }
         if (parts.length === 2) {
@@ -258,8 +263,8 @@
         html += "<tr><td>" + fmt(l.t, 3) + "</td>" +
           "<td>" + fmt(l.z, 3) + "</td>" +
           "<td>" + fmt(l.spend_alpha, 4) + "</td>" +
-          "<td>±" + fmt(l.alpha_boundary, 3) + "</td>" +
-          "<td>" + (l.futility_boundary != null ? "±" + fmt(l.futility_boundary, 3) : "—") + "</td>" +
+          "<td>" + (Number.isFinite(l.alpha_boundary) ? "±" + fmt(l.alpha_boundary, 3) : "—") + "</td>" +
+          "<td>" + (l.futility_boundary != null && Number.isFinite(l.futility_boundary) ? "±" + fmt(l.futility_boundary, 3) : "—") + "</td>" +
           "<td><span class=\"badge " + badge + "\">" + l.decision + "</span></td></tr>";
       }
       document.querySelector("#looks tbody").innerHTML = html;

@@ -682,6 +682,10 @@ class DTAMetaAnalysis {
             correlationStructure = 'unstructured'
         } = options;
 
+        // No covariate model is fitted here. Before, a non-empty list was accepted, never used, and
+        // moved the call from the REML fit to the unweighted fallback without saying so.
+        this._refuseCovariates(covariates, 'bivariate');
+
         // Reitsma bivariate model by REML (shared/dta-bivariate.js, as mada::reitsma).
         // The unweighted moment calculation below is only the fallback for fewer
         // than four studies or a fit that does not converge.
@@ -806,6 +810,8 @@ class DTAMetaAnalysis {
             scaleParameter = true
         } = options;
 
+        this._refuseCovariates(covariates, 'HSROC');
+
         // Without covariates the HSROC model is the bivariate model in another
         // parameterisation (Harbord et al. 2007), so the same REML fit is used and
         // converted (Rutter-Gatsonis parameters as mada reports them).
@@ -894,6 +900,12 @@ class DTAMetaAnalysis {
         };
     }
 
+    _refuseCovariates(covariates, model) {
+        if (Array.isArray(covariates) ? covariates.length > 0 : covariates != null && covariates !== false) {
+            throw new Error(`The ${model} model here does not adjust for covariates, so none can be given. For one study-level covariate use the bivariate meta-regression on the dta-sroc page.`);
+        }
+    }
+
     _reitsmaFit(data) {
         const core = typeof globalThis !== 'undefined' ? globalThis.AlmDTABivariate : null;
         if (!core || !Array.isArray(data) || data.length < 4) return null;
@@ -922,6 +934,9 @@ class DTAMetaAnalysis {
         // Group by test
         const tests = [...new Set(data.map(d => d.test))];
         const reference = referenceTest || tests[0];
+        if (!tests.includes(reference)) {
+            throw new Error(`Reference test "${reference}" is not one of the tests in the data (${tests.join(', ')}). Names must match exactly, including capitals.`);
+        }
 
         // Fit separate bivariate models per test
         const testResults = {};
@@ -1283,13 +1298,32 @@ class AdvancedPublicationBias {
         const averagedTau = modelResults.reduce((sum, r, i) =>
             sum + posteriorModelProbs[i] * (r.tau ?? 0), 0);
 
-        // Posterior probability of H1 (effect exists)
-        const probH1 = models.reduce((sum, m, i) =>
-            sum + (m.effectNull ? 0 : posteriorModelProbs[i]), 0);
-
-        // Posterior probability of publication bias
-        const probPB = models.reduce((sum, m, i) =>
-            sum + (m.selectionModel !== 'none' ? posteriorModelProbs[i] : 0), 0);
+        // Weights of the two sides of each question, each summed on the log scale. The ratio was
+        // probH1 / (1 - probH1): below a weight of about 1e-13 the subtraction has no digits left, so the ratio
+        // was wrong, then 2^53 - 1, then Infinity (shown as N/A, exported as null).
+        const logSum = (keep) => {
+            const ls = logMLs.filter((_, i) => keep(models[i]));
+            if (!ls.length) return -Infinity;
+            const m = Math.max(...ls);
+            return m + Math.log(ls.reduce((a, l) => a + Math.exp(l - m), 0));
+        };
+        const logAll = logSum(() => true);
+        const logH1 = logSum(m => !m.effectNull), logH0 = logSum(m => m.effectNull);
+        const logPB = logSum(m => m.selectionModel !== 'none'), logNoPB = logSum(m => m.selectionModel === 'none');
+        const probH1 = Math.exp(logH1 - logAll), probH0 = Math.exp(logH0 - logAll);
+        const probPB = Math.exp(logPB - logAll), probNoPB = Math.exp(logNoPB - logAll);
+        const logBF = { effect: logH1 - logH0, publicationBias: logPB - logNoPB };
+        // What the page prints. A weight that rounds to 1.000 or 0.000 is given as a bound; a ratio outside
+        // 1e-6..1e6 as a power of ten, from its logarithm (so it is right beyond the range of a double too).
+        const showWeight = (p) => (p > 0.9995 && p < 1) || p === 1 ? '> 0.999' : p < 0.0005 ? '< 0.001' : p.toFixed(3);
+        const showRatio = (lg) => {
+            if (!Number.isFinite(lg)) return lg > 0 ? '> 10^308' : '< 10^-308';
+            if (Math.abs(lg) < Math.log(1e6)) return Math.exp(lg).toFixed(3);
+            const l10 = lg / Math.LN10;
+            let exponent = Math.floor(l10), mantissa = Math.pow(10, l10 - exponent);
+            if (mantissa >= 9.995) { mantissa = 1; exponent += 1; }
+            return `${mantissa.toFixed(2)} × 10^${exponent}`;
+        };
 
         return {
             method: 'robma',
@@ -1299,17 +1333,24 @@ class AdvancedPublicationBias {
             },
             posteriorProbabilities: {
                 H1: probH1,           // Effect exists
-                H0: 1 - probH1,       // No effect
+                H0: probH0,           // No effect
                 publicationBias: probPB,
-                noPublicationBias: 1 - probPB
+                noPublicationBias: probNoPB
             },
             modelWeights: models.map((m, i) => ({
                 model: m.name,
                 weight: posteriorModelProbs[i]
             })),
             bayesFactor: {
-                effect: probH1 / (1 - probH1),
-                publicationBias: probPB / (1 - probPB)
+                effect: Math.exp(logBF.effect),
+                publicationBias: Math.exp(logBF.publicationBias)
+            },
+            // natural logarithms of the two ratios: finite when the ratio itself is past the range of a double
+            logBayesFactor: logBF,
+            display: {
+                weightEffect: showWeight(probH1),
+                weightPublicationBias: showWeight(probPB),
+                ratioEffect: showRatio(logBF.effect)
             },
             nStudies: n
         };
@@ -1409,7 +1450,8 @@ class AdvancedPublicationBias {
             small = true,
             q = 0,                     // value the S-value shifts the estimate to
             selectionRatioMax = 200,
-            clusters = null
+            clusters = null,
+            satterthwaite = 'robumeta' // robust small-sample df: 'robumeta' (as PublicationBias reports) or 'working' (as clubSandwich)
         } = options;
 
         const effects = data.map(d => d.effect);
@@ -1424,7 +1466,7 @@ class AdvancedPublicationBias {
 
         // Correction for publication bias
         const publicationBias = this._mathurVanderWeelePublicationBias(effects, ses, {
-            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters
+            selectionRatio, modelType, favorPositive, alphaSelect, ciLevel, small, q, selectionRatioMax, clusters, satterthwaite
         });
         const corrected = publicationBias.corrected;
         const adjustedForSelection = corrected ? corrected.estimate : NaN;
@@ -1472,7 +1514,7 @@ class AdvancedPublicationBias {
         const base = {
             yi: effects, vi: ses.map(s => s * s), cluster: opts.clusters || undefined,
             modelType: opts.modelType, favorPositive: opts.favorPositive, alphaSelect: opts.alphaSelect,
-            ciLevel: opts.ciLevel, small: opts.small
+            ciLevel: opts.ciLevel, small: opts.small, satterthwaite: opts.satterthwaite
         };
         const out = {
             selectionRatio: opts.selectionRatio, modelType: opts.modelType, alphaSelect: opts.alphaSelect,
@@ -1740,6 +1782,11 @@ class DataFabricationDetection {
             // Brown & Heathers (2017): the mean is possible when some integer
             // total divided by n*items rounds to the reported mean
             // (same rule as rsprite2::GRIM_test).
+            // A sample size that is not a whole number of at least 1, or a mean that is
+            // not a number, is an input problem. It is not evidence against the study.
+            if (!this._grimInputOk(mean, n, items)) {
+                return { study: id, mean, n, granularity, isPossible: null, flag: 'NOT_CHECKED' };
+            }
             const isPossible = this._grimCheck(mean, n, decimals, items);
 
             return {
@@ -1752,14 +1799,16 @@ class DataFabricationDetection {
             };
         });
 
-        const inconsistentCount = results.filter(r => !r.isPossible).length;
+        const inconsistentCount = results.filter(r => r.isPossible === false).length;
+        const notCheckedCount = results.filter(r => r.isPossible === null).length;
 
         return {
             method: 'grim',
             results,
             summary: {
                 total: data.length,
-                consistent: data.length - inconsistentCount,
+                notChecked: notCheckedCount,
+                consistent: data.length - inconsistentCount - notCheckedCount,
                 inconsistent: inconsistentCount,
                 inconsistentRate: inconsistentCount / data.length
             },
@@ -1826,6 +1875,10 @@ class DataFabricationDetection {
         const results = data.map(study => {
             const { mean, sd, n, id } = study;
 
+            if (!this._grimInputOk(mean, n, 1) || !(typeof sd === 'number' && Number.isFinite(sd) && sd >= 0)) {
+                return { study: id, mean, sd, n, grimPossible: null, grimmerPossible: null, flag: 'NOT_CHECKED' };
+            }
+
             // GRIM check on mean
             const grimResult = this._grimCheck(mean, n, decimals);
 
@@ -1843,8 +1896,8 @@ class DataFabricationDetection {
             };
         });
 
-        const grimFails = results.filter(r => !r.grimPossible).length;
-        const grimmerFails = results.filter(r => r.grimPossible && !r.grimmerPossible).length;
+        const grimFails = results.filter(r => r.grimPossible === false).length;
+        const grimmerFails = results.filter(r => r.grimPossible && r.grimmerPossible === false).length;
 
         return {
             method: 'grimmer',
@@ -1955,6 +2008,12 @@ class DataFabricationDetection {
             if (Math.abs(s / N - mean) <= half) sums.push(s);
         }
         return sums;
+    }
+
+    _grimInputOk(mean, n, items = 1) {
+        return typeof mean === 'number' && Number.isFinite(mean) &&
+            typeof n === 'number' && Number.isInteger(n) && n >= 1 &&
+            Number.isInteger(items) && items >= 1;
     }
 
     _grimCheck(mean, n, decimals, items = 1) {
@@ -3833,9 +3892,8 @@ class EditorialStandards {
 
         // The shared core (shared/ma-core.js, checked against metafor) supplies the
         // iterative and moment estimators. The local versions below are kept only
-        // as a fallback when the core is not loaded: several of them are not the
-        // named estimator (REML does not converge to the REML solution, ML is
-        // REML times 0.95, EB / SJ / HS are unweighted moment formulas).
+        // as a fallback when the core is not loaded (tests/RBUG-fallback-tau2.test.cjs
+        // holds them to the core's values).
         let core = typeof globalThis !== 'undefined' ? globalThis.AlmMaCore : null;
         if (!core && typeof require === 'function') {
             try { core = require('../../../shared/ma-core.js'); } catch (e) { core = null; }
@@ -4281,84 +4339,98 @@ class EditorialStandards {
     }
 
     // Helper methods
-    _pauleMandel(effects, variances) {
-        const k = effects.length;
-        let tau2 = 0;
-
-        for (let iter = 0; iter < 100; iter++) {
-            const weights = variances.map(v => 1 / (v + tau2));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-            const Q = effects.reduce((s, y, i) => s + weights[i] * (y - mu) ** 2, 0);
-
-            if (Q <= k - 1) {
-                tau2 = 0;
-                break;
-            }
-
-            const newTau2 = tau2 + (Q - (k - 1)) /
-                           effects.reduce((s, _, i) => s + weights[i] ** 2, 0);
-
-            if (Math.abs(newTau2 - tau2) < 1e-8) break;
-            tau2 = Math.max(0, newTau2);
+    // Local tau^2 estimators, used by tau2Estimators only when shared/ma-core.js is not loaded.
+    // Each is the estimator it is named after (as metafor rma.uni) and has no absolute constants,
+    // so the estimate scales with the square of the unit of the outcome.
+    _tau2Sums(effects, variances, tau2) {
+        let sw = 0, swy = 0, sw2 = 0, sw3 = 0;
+        for (let i = 0; i < effects.length; i++) {
+            const w = 1 / (variances[i] + tau2);
+            sw += w; swy += w * effects[i]; sw2 += w * w; sw3 += w * w * w;
         }
+        const mu = swy / sw;
+        let q = 0, q2 = 0;
+        for (let i = 0; i < effects.length; i++) {
+            const w = 1 / (variances[i] + tau2);
+            const r2 = (effects[i] - mu) ** 2;
+            q += w * r2; q2 += w * w * r2;
+        }
+        return { sw, sw2, sw3, mu, q, q2 };
+    }
 
-        return { estimate: tau2, reference: 'Paule & Mandel (1982)' };
+    _tau2DLStart(effects, variances) {
+        const s = this._tau2Sums(effects, variances, 0);
+        const c = s.sw - s.sw2 / s.sw;
+        return c > 0 ? Math.max(0, (s.q - (effects.length - 1)) / c) : 0;
+    }
+
+    _pauleMandel(effects, variances) {
+        // Root of Q(tau2) = k - 1 by bisection; Q is decreasing in tau2.
+        const k = effects.length;
+        const reference = 'Paule & Mandel (1982)';
+        const genQ = t => this._tau2Sums(effects, variances, t).q;
+        if (!(genQ(0) > k - 1)) return { estimate: 0, reference };
+        let lo = 0;
+        let hi = Math.max(this._tau2DLStart(effects, variances), variances.reduce((a, b) => a + b, 0) / k);
+        for (let grow = 0; grow < 2000 && genQ(hi) > k - 1; grow++) hi *= 2;
+        for (let iter = 0; iter < 500; iter++) {
+            const mid = lo + (hi - lo) / 2;
+            if (mid <= lo || mid >= hi) break;
+            if (genQ(mid) > k - 1) lo = mid; else hi = mid;
+        }
+        return { estimate: lo + (hi - lo) / 2, reference };
+    }
+
+    _likelihoodTau2(effects, variances, restricted) {
+        // Fisher scoring for ML or REML, started at the DerSimonian-Laird value, with step halving at 0
+        // and a stopping rule relative to the size of tau2.
+        let tau2 = this._tau2DLStart(effects, variances);
+        const scale = variances.reduce((a, b) => a + b, 0) / effects.length;
+        for (let iter = 0; iter < 1000; iter++) {
+            const s = this._tau2Sums(effects, variances, tau2);
+            const score = restricted ? s.q2 - (s.sw - s.sw2 / s.sw) : s.q2 - s.sw;
+            const info = restricted ? s.sw2 - 2 * s.sw3 / s.sw + (s.sw2 / s.sw) ** 2 : s.sw2;
+            if (!(info > 0) || !Number.isFinite(score)) break;
+            let step = score / info;
+            while (tau2 + step < 0) step /= 2;
+            if (tau2 + step < 1e-14 * scale && score < 0) { tau2 = 0; break; }
+            const next = tau2 + step;
+            const done = Math.abs(step) <= 1e-12 * Math.max(next, scale);
+            tau2 = next;
+            if (done) break;
+        }
+        return Math.max(0, tau2);
     }
 
     _remlTau2(effects, variances) {
-        const k = effects.length;
-        let tau2 = 0.1;
-
-        for (let iter = 0; iter < 100; iter++) {
-            const weights = variances.map(v => 1 / (v + tau2));
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-
-            const num = effects.reduce((s, y, i) =>
-                s + weights[i] ** 2 * ((y - mu) ** 2 - variances[i]), 0);
-            const den = effects.reduce((s, _, i) => s + weights[i] ** 2, 0);
-
-            const newTau2 = tau2 + num / den;
-            if (Math.abs(newTau2 - tau2) < 1e-8) break;
-            tau2 = Math.max(0, newTau2);
-        }
-
-        return { estimate: tau2, reference: 'REML' };
+        return { estimate: this._likelihoodTau2(effects, variances, true), reference: 'REML' };
     }
 
     _mlTau2(effects, variances) {
-        // Simplified ML - similar to REML
-        return { estimate: this._remlTau2(effects, variances).estimate * 0.95, reference: 'ML' };
+        return { estimate: this._likelihoodTau2(effects, variances, false), reference: 'ML' };
     }
 
     _empiricalBayesTau2(effects, variances) {
-        const k = effects.length;
-        const weights = variances.map(v => 1 / v);
-        const sumW = weights.reduce((a, b) => a + b, 0);
-        const mu = effects.reduce((s, y, i) => s + weights[i] * y, 0) / sumW;
-
-        const s2 = effects.reduce((s, y) => s + (y - mu) ** 2, 0) / (k - 1);
-        const meanVar = variances.reduce((a, b) => a + b, 0) / k;
-
-        return { estimate: Math.max(0, s2 - meanVar), reference: 'Morris (1983)' };
+        // The empirical Bayes estimator of Morris (1983) solves the same equation as Paule-Mandel.
+        return { estimate: this._pauleMandel(effects, variances).estimate, reference: 'Morris (1983)' };
     }
 
     _sidikJonkmanTau2(effects, variances) {
         const k = effects.length;
+        const reference = 'Sidik & Jonkman (2005)';
         const meanY = effects.reduce((a, b) => a + b, 0) / k;
-        const s2 = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / (k - 1);
-
-        return { estimate: s2, reference: 'Sidik & Jonkman (2005)' };
+        const tau0 = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / k;
+        if (!(tau0 > 0)) return { estimate: 0, reference };
+        const w = variances.map(v => 1 / (v / tau0 + 1));
+        const sw = w.reduce((a, b) => a + b, 0);
+        const mu = effects.reduce((s, y, i) => s + w[i] * y, 0) / sw;
+        const rss = effects.reduce((s, y, i) => s + w[i] * (y - mu) ** 2, 0);
+        return { estimate: rss / (k - 1), reference };
     }
 
     _hunterSchmidtTau2(effects, variances) {
-        const k = effects.length;
-        const meanY = effects.reduce((a, b) => a + b, 0) / k;
-        const totalVar = effects.reduce((s, y) => s + (y - meanY) ** 2, 0) / k;
-        const meanSamplingVar = variances.reduce((a, b) => a + b, 0) / k;
-
-        return { estimate: Math.max(0, totalVar - meanSamplingVar), reference: 'Hunter & Schmidt (2004)' };
+        const s = this._tau2Sums(effects, variances, 0);
+        return { estimate: Math.max(0, (s.q - effects.length) / s.sw), reference: 'Hunter & Schmidt (2004)' };
     }
 
     _eggersTest(effects, ses) {
@@ -8729,8 +8801,16 @@ class ATMPOrphanMethods {
     }
 
     _analyzeCorrelation(surrogateValues, outcomeValues) {
-        // Pearson correlation
-        const n = Math.min(surrogateValues.length, outcomeValues.length);
+        // Pearson correlation. Strength is judged on |r|: a surrogate that falls as the outcome rises can be as strong
+        // as one that rises with it. Two pairs always give r = 1 or -1, so three are needed.
+        const refuse = why => ({ correlation: null, rSquared: null, direction: null, interpretation: `Not assessable: ${why}` });
+        if (!Array.isArray(surrogateValues) || !Array.isArray(outcomeValues) || surrogateValues.length !== outcomeValues.length) {
+            return refuse('the two endpoints need the same number of values');
+        }
+        const n = surrogateValues.length;
+        if (n < 3) return refuse('fewer than 3 pairs of values');
+        if (![...surrogateValues, ...outcomeValues].every(Number.isFinite)) return refuse('a value is missing or not a number');
+        if ([surrogateValues, outcomeValues].some(v => v.every(x => x === v[0]))) return refuse('one endpoint does not vary');
         let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
 
         for (let i = 0; i < n; i++) {
@@ -8747,7 +8827,8 @@ class ATMPOrphanMethods {
         return {
             correlation: r,
             rSquared: r ** 2,
-            interpretation: r > 0.8 ? 'Strong' : r > 0.5 ? 'Moderate' : 'Weak'
+            direction: r < 0 ? 'negative' : 'positive',
+            interpretation: Math.abs(r) >= 0.8 ? 'Strong' : Math.abs(r) > 0.5 ? 'Moderate' : 'Weak'
         };
     }
 
@@ -8761,6 +8842,14 @@ class ATMPOrphanMethods {
 
     _assessSurrogateValidity(validation) {
         const r2 = validation.correlationAnalysis.rSquared;
+
+        if (r2 === null) {
+            return {
+                validity: 'Not assessable',
+                confidence: 'None',
+                recommendation: validation.correlationAnalysis.interpretation
+            };
+        }
 
         if (r2 >= 0.64) {
             return {

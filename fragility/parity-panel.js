@@ -54,9 +54,9 @@
     setTimeout(()=>{
       try {
         const x=FragilityExact.exactFI(record.studies,{measure:record.options.measure,method:record.options.method,alpha:record.options.alpha,nullValue:record.options.nullValue},{maxEvals:2e6});
-        record.exact={greedyFI:x.greedyFI,exactFI:x.exactFI,proven:x.proven,searchedUpTo:x.searchedUpTo,evaluations:x.evaluations,modifications:x.modifications};
+        record.exact={greedyFI:x.greedyFI,exactFI:x.exactFI,proven:x.proven,searchedUpTo:x.searchedUpTo,evaluations:x.evaluations,modifications:x.modifications,anyDirection:x.anyDirection,towardNullFI:x.towardNullFI};
         el.textContent=keep+'\n\n'+(x.proven
-          ?`Exact minimum FI: ${x.exactFI} (greedy FI ${x.greedyFI}${x.exactFI<x.greedyFI?'; the greedy path overstated fragility by '+(x.greedyFI-x.exactFI):'; greedy was already minimal'}). ${x.evaluations} allocations checked.`+x.modifications.map(m=>`\nRow ${m.study} (${record.labels[m.study-1]}): ${m.arm} ${m.dir>0?'+':'−'}${m.n===undefined?1:m.n} event(s)`).join('')
+          ?`Exact minimum FI: ${x.exactFI} (greedy FI ${x.greedyFI}${x.exactFI<x.greedyFI?'; the greedy path overstated fragility by '+(x.greedyFI-x.exactFI):'; greedy was already minimal'}). ${x.evaluations} allocations checked.`+(x.anyDirection&&x.anyDirection.smaller?` Changes toward the null alone need ${x.towardNullFI}; this smaller set includes a change away from the null, which widens the interval by raising the between-study variance.`:x.anyDirection&&!x.anyDirection.complete?` This is the minimum among changes toward the null; sets that include a change away from the null were searched only up to size ${x.anyDirection.searchedUpTo}.`:'')+x.modifications.map(m=>`\nRow ${m.study} (${record.labels[m.study-1]}): ${m.arm} ${m.dir>0?'+':'−'}${m.n===undefined?1:m.n} event(s)`).join('')
           :x.status);
       } catch(e) {el.textContent=keep+'\n\nExact search not computed: '+e.message;}
     },20);

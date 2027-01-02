@@ -24,6 +24,7 @@
 suppressWarnings(suppressMessages(library(metafor)))
 rtsa_src <- if (exists("RTSA_SRC")) RTSA_SRC else Sys.getenv("RTSA_SRC")
 have_rtsa <- nzchar(rtsa_src) && exists("recur_int")
+if (!have_rtsa && Sys.getenv("ALLOW_PARTIAL_REFERENCE") != "1") stop("RTSA (RTSA_SRC plus rtsa-0.2.2-cpp-shim.R) not supplied: the reference section would be null and would silently replace the pinned JSON. Supply it, or set ALLOW_PARTIAL_REFERENCE=1 to emit the partial output on purpose.", call. = FALSE)
 if (have_rtsa) for (f in c("RTSA_helperfunctions.R", "boundaries.R", "ris.R")) source(file.path(rtsa_src, "R", f))
 
 # ---------- exact recursion ----------

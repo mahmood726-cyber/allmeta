@@ -28,6 +28,18 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } }
+    /* phones: grid items and fieldsets may shrink below their content; wide tables scroll inside their panel */
+    @media (max-width: 1000px) {
+      main > * { min-width: 0; }
+      .panel { overflow-x: auto; }
+      fieldset { min-width: 0; }
+    }
+    /* axis row on phones: the name goes on its own line; the inputs share the rest without covering "max" or "log" */
+    @media (max-width: 600px) {
+      .alm-axis .alm-axis-row { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+      .alm-axis .alm-axis-row > :first-child { grid-column: 1 / -1; }
+      .alm-axis .alm-axis-row input[type=number] { width: 100%; min-width: 0; box-sizing: border-box; }
+    }
     main > * { min-width: 0; }
     #summary, #cluster-loo { overflow-x: auto; max-width: 100%; }
     .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
@@ -791,7 +803,9 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // The shared Clear all passes {}: that is an explicit empty input, not "nothing to restore".
       if (snap.src !== undefined) document.getElementById('src').value = snap.src;
+      else if (Object.keys(snap).length === 0) document.getElementById('src').value = '';
       run();
     }
 
@@ -951,5 +965,6 @@
 <section id="alm-che" class="panel" style="margin:1.5rem"></section>
 <script src="che-engine.js"></script>
 <script src="che-panel.js"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Multilevel meta-analysis" data-data="#src" data-file="multilevel-ma-report"></script>
 </body>
 </html>

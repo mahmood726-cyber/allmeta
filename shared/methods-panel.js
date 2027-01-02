@@ -73,6 +73,7 @@
       dt.addEventListener('click', function () { download((o.filename || 'methods-and-results') + '.txt', 'text/plain', last.text); });
       var dm = el('button', null, 'Download .md'); dm.type = 'button'; dm.id = 'alm-mp-md';
       dm.addEventListener('click', function () { download((o.filename || 'methods-and-results') + '.md', 'text/markdown', last.markdown); });
+      [cp, dt, dm].forEach(function (b) { b.style.minHeight = '24px'; });
       row.appendChild(cp); row.appendChild(dt); row.appendChild(dm); host.appendChild(row);
       var todo = last.r.missing.filter(function (x) { return !/software/.test(x); });
       if (todo.length) { var n = el('p', 'hint', 'Still to add before you reuse this (the page did not do these, so the text does not claim them): ' + todo.join('; ') + '.'); n.id = 'alm-mp-missing'; host.appendChild(n); }

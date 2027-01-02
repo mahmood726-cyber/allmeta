@@ -1,0 +1,11 @@
+R 4.6.0 netmeta 3.6.1 metafor 5.2.1 
+names: TE seTE treat1.long treat2.long treat1 treat2 studlab 
+full: rows 28 studies 26 treatments 10 
+ [1] "acar" "benf" "metf" "migl" "piog" "plac" "rosi" "sita" "sulf" "vild"
+Willms1999 
+         3 
+minus Willms: rows 25 treatments 10 
+full netmeta n = 10 k= 26 m= 28 Q 96.98555 df 18 tau2 0.1087169 
+sub netmeta n = 10 k= 25 m= 25 Q 96.83971 df 16 tau2 0.1144159 
+drugs excl plac: 9  total trts: 10 
+page input (28 rows treated as independent two-arm rows): df = rows - (treatments-1) = 19 

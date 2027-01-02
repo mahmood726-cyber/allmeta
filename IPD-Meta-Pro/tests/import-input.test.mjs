@@ -23,3 +23,13 @@ test('a decimal comma with three decimals is a decimal in a semicolon file, and 
 test('blanks around a study name do not split the study in two', () => {
   assert.deepEqual(Array.from(c.parseDelimited('study,y\nA ,1\nA,2').data, r => r.study), ['A', 'A']);
 });
+test('a censoring-flag column is not read as the event column', () => {
+  const c2 = vm.createContext({});
+  const i = text.indexOf('function ipdMainInputIssues(');
+  vm.runInContext(text.slice(i, text.indexOf('function runAnalysis(', i)) + ';function ipdTimeIsUsable(t){return Number.isFinite(t)&&t>=0}', c2);
+  const rows = [{ study: 'S', trt: 'A', time: 6, censored: 1 }, { study: 'S', trt: 'B', time: 12, censored: 0 }];
+  const cfg = (ev) => ({ studyVar: 'study', treatmentVar: 'trt', timeVar: 'time', eventVar: ev, outcomeType: 'survival' });
+  assert.match(c2.ipdMainInputIssues(rows, cfg('censored')).join(' '), /censoring flag/);
+  const r2 = rows.map((r) => ({ study: r.study, trt: r.trt, time: r.time, event: 1 - r.censored }));
+  assert.equal(c2.ipdMainInputIssues(r2, cfg('event')).length, 0);
+});

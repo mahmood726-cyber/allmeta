@@ -39,9 +39,9 @@ test.describe('search', () => {
     await page.waitForFunction(() => window.__almSearch, { timeout: 10_000 });
     const res = await page.evaluate(() => {
       const recs = [
-        { id: 'epmc_1', source: 'EuropePMC', title: 'Dapagliflozin in heart failure', doi: '10.1/x', authors: [], abstract: 'a' },
-        { id: 'cr_1', source: 'Crossref', title: 'Dapagliflozin in heart failure', doi: '10.1/x', authors: [], abstract: 'b' },
-        { id: 'oa_1', source: 'OpenAlex', title: 'Dapagliflozin in heart failure', doi: '', authors: [], abstract: 'c' },
+        { id: 'epmc_1', source: 'EuropePMC', title: 'Dapagliflozin in heart failure', year: '2019', doi: '10.1/x', authors: [], abstract: 'a' },
+        { id: 'cr_1', source: 'Crossref', title: 'Dapagliflozin in heart failure', year: '2019', doi: '10.1/x', authors: [], abstract: 'b' },
+        { id: 'oa_1', source: 'OpenAlex', title: 'Dapagliflozin in heart failure', year: '2019', doi: '', authors: [], abstract: 'c' },
         { id: 'nct_1', source: 'CT.gov', title: 'An unrelated aspirin study', doi: '', authors: [], abstract: 'd' },
       ];
       const env = window.__almSearch.srEnvelope(recs);

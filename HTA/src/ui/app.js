@@ -1399,6 +1399,11 @@ class HTAApp {
     // ============ EXPORT ============
 
     exportJSON() {
+        // With no model loaded this downloaded a file of six nulls.
+        if (!this.project) {
+            this.showToast('No model loaded', 'warning');
+            return;
+        }
         const data = {
             project: this.project,
             results: this.results,
@@ -1440,7 +1445,10 @@ class HTAApp {
     }
 
     exportValidation() {
-        if (!this.validationResults) return;
+        if (!this.validationResults) {
+            this.showToast('No model loaded', 'warning');
+            return;
+        }
         const report = this.validator.generateReport(this.validationResults);
         this.downloadFile(report, 'validation-report.txt', 'text/plain');
     }
@@ -1717,7 +1725,10 @@ Parameter Overrides: ${summary.parameterChanges}
     }
 
     async exportHTAZip() {
-        if (!this.project) return;
+        if (!this.project) {
+            this.showToast('No model loaded', 'warning');
+            return;
+        }
 
         const zip = new JSZip();
 

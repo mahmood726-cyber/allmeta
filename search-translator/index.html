@@ -158,10 +158,10 @@ AND
       if (t === "all" || t === "all fields") return target === "embase" ? `'${term}'` : q(term);
       if (t === "pt" || t === "publication type") {
         if (target === "central") return `(${q(term)}):pt`;
-        const key = term.toLowerCase();
-        if (key.includes("randomized controlled trial")) return "'randomized controlled trial'/de";
-        if (key.includes("meta-analysis")) return "'meta analysis'/de";
-        if (key.includes("systematic review")) return "'systematic review'/de";
+        const key = term.trim().replace(/\s+/g, " ").toLowerCase();
+        if (key === "randomized controlled trial") return "'randomized controlled trial'/de";
+        if (key === "meta-analysis") return "'meta analysis'/de";
+        if (key === "systematic review") return "'systematic review'/de";
         // Any other publication type (Editorial, Letter, Comment, Case Reports ...) has no mapping here; as free
         // text it matches the word in titles and abstracts, which changes what NOT "Editorial"[pt] removes. Say so.
         warn(`Unmapped publication type: "${term}"[pt] became the free-text word '${term}':ti,ab in Embase, which is not a publication-type filter. Use Emtree's publication-type terms or a hand-made filter.`);
@@ -282,7 +282,7 @@ AND
     function drawBars(vals, labels) {
       const svg = document.getElementById("plot");
       const W = 600, H = 160;
-      const padL = 90, padR = 20, padT = 20, padB = 30;
+      const padL = 110, padR = 36, padT = 20, padB = 30;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const maxV = Math.max(1, ...vals);
       const __svgParts = [""];

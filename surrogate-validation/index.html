@@ -127,12 +127,14 @@
     // a literal quote. Returns null for an unterminated quote. (Rows used to be split on every comma, so a
     // quoted label shifted the numbers into the wrong columns.)
     function csvFields(ln) {
-      var out = [], cur = "", q = false, i, ch;
+      var out = [], cur = "", q = false, closed = false, i, ch;
       for (i = 0; i < ln.length; i++) {
         ch = ln[i];
+        // text after a closing quote ("0.4"5) is not part of the quoted value: false, not the 0.45 it used to become
+        if (!q && closed && ch !== "," && ch.trim() !== "") return false;
         if (q) { if (ch === '"') { if (ln[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-        else if (ch === '"' && cur.trim() === "") { q = true; cur = ""; }
-        else if (ch === ",") { out.push(cur.trim()); cur = ""; }
+        else if (ch === '"' && cur.trim() === "") { q = true; closed = true; cur = ""; }
+        else if (ch === ",") { out.push(cur.trim()); cur = ""; closed = false; }
         else cur += ch;
       }
       if (q) return null;
@@ -149,6 +151,7 @@
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = csvFields(ln), bad = function (why) { lastIssues.push("line " + (i + 1) + ": " + why); };
+        if (c === false) return bad("text after a closing quote (a quoted field must be followed by a comma)");
         if (!c) return bad("unterminated quote");
         if (c.length === 5 && c[4] === "") c.pop();   // a trailing comma (empty 5th field) was accepted on main
         if (six) {
