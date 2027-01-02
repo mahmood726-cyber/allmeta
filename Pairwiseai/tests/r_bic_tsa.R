@@ -102,7 +102,13 @@ for (nm in names(page$tsa)) {
   tm_all <- pmin(page$tsa[[nm]]$timing, 1); r <- page$tsa[[nm]]$r; if (is.null(r)) r <- 18
   grid <- unique(round(tm_all, 12)); grid[grid >= 1 - 1e-12] <- 1; grid <- unique(grid)
   K <- length(grid); ext <- if (grid[K] < 1) c(grid, 1) else grid
-  gs <- if (length(ext) > 1) gsDesign(k = length(ext), test.type = 2, alpha = 0.025, beta = 0.1, timing = ext, sfu = sfLDOF, r = r)$upper$bound else qnorm(0.975)
+  # gsDesign() sizes the trial as well as the bounds; for very early first looks that sizing step stops with
+  # "f() values at end points not of opposite sign" (nothing is spent there, so the design IS the fixed design). The bounds do not
+  # depend on the sizing, so in that case the same package's own bound routine gsBound1() (what gsDesign() calls) is used.
+  gs_source <- "gsDesign()"
+  gs <- if (length(ext) > 1) tryCatch(gsDesign(k = length(ext), test.type = 2, alpha = 0.025, beta = 0.1, timing = ext, sfu = sfLDOF, r = r)$upper$bound,
+    error = function(e) { gs_source <<- paste0("gsBound1() (gsDesign() stopped: ", conditionMessage(e), ")")
+      gsBound1(theta = 0, I = ext, a = rep(-20, length(ext)), probhi = diff(c(0, sfLDOF(0.025, ext)$spend)), tol = 1e-6, r = r)$b }) else qnorm(0.975)
   idx <- match(round(tm_all, 12), round(grid, 12)); idx[tm_all >= 1 - 1e-12] <- K
   gsb <- gs[idx]
   spend <- sfLDOF(0.025, grid)$spend                      # cumulative one-sided spend at the grid looks
@@ -116,10 +122,10 @@ for (nm in names(page$tsa)) {
   } else cum <- pnorm(bpage, lower.tail = FALSE)
   rp <- NULL
   if (requireNamespace("rpact", quietly = TRUE) && length(ext) > 1) {
-    d <- rpact::getDesignGroupSequential(typeOfDesign = "asOF", informationRates = ext, sided = 1, alpha = 0.025, tolerance = 1e-10)
-    rp <- d$criticalValues[idx]
+    rp <- tryCatch(rpact::getDesignGroupSequential(typeOfDesign = "asOF", informationRates = ext, sided = 1, alpha = 0.025, tolerance = 1e-10)$criticalValues[idx],
+                   error = function(e) { message("rpact failed for ", nm, ": ", conditionMessage(e)); NULL })
   }
-  out$tsa[[nm]] <- list(gsDesign = gsb, rpact = rp, first_exact = first_exact, grid = grid,
+  out$tsa[[nm]] <- list(gs_source = gs_source, gsDesign = gsb, rpact = rp, first_exact = first_exact, grid = grid,
                         expected_cum_spend = spend, crossing_cum = cum, page_bound_on_grid = bpage)
 }
 write_json(out, args[3], digits = NA, auto_unbox = TRUE, null = "null")

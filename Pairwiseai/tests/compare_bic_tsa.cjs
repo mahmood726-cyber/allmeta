@@ -29,7 +29,9 @@ for (const [name, pc] of Object.entries(page.bic)) {
 }
 for (const [name, pt] of Object.entries(page.tsa)) {
   const rt = R.tsa[name], g = arr(rt.gsDesign);
+  console.log(`tsa/${name}: gsDesign bounds from ${arr(rt.gs_source)[0]}`);
   pt.upper.forEach((u, i) => cmp('tsa/' + name, `look${i + 1} upper vs gsDesign(sfLDOF, r=${pt.r})`, u, g[i]));
+  if (!rt.rpact) { n++; bad++; console.log(`FAIL tsa/${name}: rpact boundaries not available`); }
   if (rt.rpact) pt.upper.forEach((u, i) => cmp('tsa/' + name, `look${i + 1} upper vs rpact(asOF)`, u, arr(rt.rpact)[i]));
   cmp('tsa/' + name, 'look1 upper vs exact qnorm(1 - sfLDOF spend)', pt.upper[0], arr(rt.first_exact)[0]);
   const spend = arr(rt.expected_cum_spend), cum = arr(rt.crossing_cum);

@@ -35,6 +35,7 @@ jobs:
             any::gsDesign
             any::rpact
             any::numDeriv
+            any::rappdirs
       - name: Unit tests (fail before the fix, pass after)
         run: |
           node --test Pairwiseai/tests/tsa_bic_fixes.test.cjs
