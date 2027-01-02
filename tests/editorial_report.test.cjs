@@ -65,3 +65,6 @@ const dl = A.analyse(r.fx, { method: "DL", knha: false });
 assert.strictEqual(P.models.find((m) => m.key === "DL-z").pooled.est, dl.shown.est);
 assert.strictEqual(P.baujat.length, 13); assert.strictEqual(P.galbraith.pts.length, 13);
 console.log("editorial_report models ok");
+// saved figures (SVG/PNG) must carry the class-based styles, or the interval lines, no-effect line and diamond colour are lost
+assert.ok(/\.ci\{stroke:#111\}/.test(r.html) && /\.dia\{fill:#b3261e\}/.test(r.html) && /\.nl\{stroke:#666/.test(r.html), "saved figures carry the .ci/.dia/.nl rules");
+console.log("editorial_report saved-figure styles ok");
