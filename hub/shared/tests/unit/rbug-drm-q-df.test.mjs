@@ -33,8 +33,8 @@ test('existing qtest fields are unchanged: Q, df and p equal dosresmeta::qtest, 
     assert.deepEqual(plain(r.qtest.df), c.dosresmeta.df, c.name);
     r.qtest.Q.forEach((q, i) => assert.ok(rel(q, c.dosresmeta.Q[i]) < 1e-9, c.name + ' Q ' + i));
     r.qtest.p.forEach((p, i) => { if (c.dosresmeta.df[i] > 0) assert.ok(Math.abs(p - c.dosresmeta.p[i]) < 1e-9, c.name + ' p ' + i);
-      // 0 df: dosresmeta prints 0; the engine's old field is 0 for Q >= 2 and NaN below (unchanged from main, no longer displayed)
-      else { assert.equal(c.dosresmeta.p[i], 0); assert.ok(r.qtest.Q[i] >= 2 ? p === 0 : Number.isNaN(p), c.name + ' old p at 0 df: ' + p); } });
+      // 0 df: 0 for any Q above 0, as dosresmeta and R's pchisq (it was NaN for Q below 2 until #2680)
+      else { assert.equal(c.dosresmeta.p[i], 0); assert.equal(p, 0, c.name + ' p at 0 df: ' + p); } });
   }
   // pinned from origin/main (alcohol_cvd, quadratic, fixed effect, Greenland-Longnecker)
   const r = fitCase(R.cases[0]);
