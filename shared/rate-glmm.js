@@ -627,10 +627,12 @@
       var Zr = [[0, 0], [0, 0]], a0 = 0, si = 0, lr = [];
       for (i = 0; i < k; i++) { lr.push(Math.log((b[i] + 0.5) / tb[i])); a0 += lr[i] / k; }
       lr.forEach(function (q) { si += (q - a0) * (q - a0) / (k - 1); });
-      fit = maximise(k, function (c, par) {
+      // Several starts for the SD of the log rate ratio, as for the other two models: one Newton run can stop at the
+      // tau = 0 stationary point when a higher interior maximum exists, or at an interior one below the tau = 0 value.
+      fit = bestOverSigma(function (sg) { return maximise(k, function (c, par) {
         Zr[0][0] = par[2]; Zr[1][0] = par[2]; Zr[0][1] = par[3] / 2; Zr[1][1] = -par[3] / 2;
         return clusterLogLik("poisson", [a[c], b[c]], null, [la[c] + par[1] + par[0], lb[c] + par[1]], Zr, 2, nq);
-      }, [th, a0, Math.max(0.1, Math.sqrt(si)), sig0], null);
+      }, [th, a0, Math.max(0.1, Math.sqrt(si)), sg], null); }, sig0);
       tau2 = fit.shared[3] * fit.shared[3]; out.sigma2 = fit.shared[2] * fit.shared[2]; out.intercept = fit.shared[1];
       // Heterogeneity tests as metafor builds them for this model: both the common-ratio model and the
       // model with one ratio per study keep the random study effect.

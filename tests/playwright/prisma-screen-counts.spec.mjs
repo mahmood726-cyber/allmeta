@@ -46,14 +46,14 @@ test('prisma-screen: funnel counts are PRISMA-consistent (included never exceeds
       { tag1: 'include', tag2: '', stage: 'full_text', reason: '' },
     ]);
 
-    // Case C — single-stage screen (everything at title/abstract).
+    // Case C — single-stage screen (no stage recorded).
     const C1 = C([
-      { tag1: 'include', tag2: '', stage: 'title_abstract', reason: '' },
-      { tag1: 'include', tag2: '', stage: 'title_abstract', reason: '' },
-      { tag1: 'include', tag2: '', stage: 'title_abstract', reason: '' },
-      { tag1: 'exclude', tag2: '', stage: 'title_abstract', reason: 'off-topic' },
-      { tag1: 'exclude', tag2: '', stage: 'title_abstract', reason: 'off-topic' },
-      { tag1: 'maybe', tag2: '', stage: 'title_abstract', reason: '' },
+      { tag1: 'include', tag2: '', stage: '', reason: '' },
+      { tag1: 'include', tag2: '', stage: '', reason: '' },
+      { tag1: 'include', tag2: '', stage: '', reason: '' },
+      { tag1: 'exclude', tag2: '', stage: '', reason: 'off-topic' },
+      { tag1: 'exclude', tag2: '', stage: '', reason: 'off-topic' },
+      { tag1: 'maybe', tag2: '', stage: '', reason: '' },
     ]);
 
     const identitiesHold = (c) =>

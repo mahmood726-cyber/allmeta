@@ -961,16 +961,6 @@
   },
   {
     "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
-    "line": 3949,
-    "old": "o - sum(r.map(e => e * e)) / o",
-    "weights": "r",
-    "total": "o",
-    "id": "3652b4b9a9",
-    "anchor": "tau2: i,\r\n      converged: !0,\r\n      iterations: n + 1,\r\n      method: \"PM\"\r\n    };\r\n    const c = ",
-    "function": "estimateTau2_PM"
-  },
-  {
-    "file": "Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html",
     "line": 10403,
     "old": "d - l.reduce((e, t) => e + t * t, 0) / d",
     "weights": "l",
@@ -2178,16 +2168,6 @@
     "id": "3ab1dd3ced",
     "anchor": ";\r\n    const Q = yi.reduce((acc, y, i) => acc + w[i] * Math.pow(y - thetaFE, 2), 0);\r\n    const c = ",
     "function": "tcTau2DL"
-  },
-  {
-    "file": "Truthcert1/app.min.js",
-    "line": 1524,
-    "old": "o-sum(r.map(e=>e*e))/o",
-    "weights": "r",
-    "total": "o",
-    "id": "ce1a1296af",
-    "anchor": "l,2)));\nif(Math.abs(d-(s-1))<a)return{\ntau2:i,\nconverged:!0,\niterations:n+1,\nmethod:\"PM\"\n};\nconst c=",
-    "function": "estimateTau2_PM"
   },
   {
     "file": "Truthcert1/app.min.js",

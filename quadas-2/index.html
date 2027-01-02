@@ -105,7 +105,7 @@
     </section>
   </main>
   <footer>
-    Default suggestion in every domain, once all its signalling questions are answered: all "Yes" &rarr; Low; any "No" answer &rarr; <strong>suggests High</strong>; otherwise Unclear (QUADAS-2 reserves Unclear for when too little is reported to judge). A domain with a question left blank stays Unclear until it is completed. QUADAS-2 treats a "No" as flagging potential bias for the reviewer to judge, so the reviewer can override the suggestion with the "Risk of bias judgment" selector in each domain. Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
+    Default suggestion in every domain, once all its signalling questions are answered: all "Yes" (or N/A for an unused threshold) &rarr; Low; any "No" answer &rarr; <strong>suggests High</strong>; otherwise Unclear (QUADAS-2 reserves Unclear for when too little is reported to judge). A domain with a question left blank stays Unclear until it is completed. QUADAS-2 treats a "No" as flagging potential bias for the reviewer to judge, so the reviewer can override the suggestion with the "Risk of bias judgment" selector in each domain and a short reason. Until a reason is entered, the suggestion remains in effect. Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
   </footer>
   <script>
     const Y = "Y", N = "N", U = "U";  // Yes, No, Unclear
@@ -135,7 +135,7 @@
         ],
         appPrompt: "Are there concerns that the index test, its conduct, or interpretation differ from the review question?",
         suggestRoB: a => {
-          if (a["2.1"] === Y && a["2.2"] === Y) return "low";
+          if (a["2.1"] === Y && (a["2.2"] === Y || a["2.2"] === "NA")) return "low";
           if (a["2.1"] === N || a["2.2"] === N) return "high";
           return "unclear";
         },
@@ -194,7 +194,7 @@
           body.innerHTML += `<div class="q">
             <span class="prompt"><strong>${q.id}</strong> — ${q.prompt}</span>
             <span class="opts">
-              ${[Y, N, U].map(v => `<label><input type="radio" name="${d.id}-${q.id}" value="${v}" aria-label="${d.id} ${q.id}: ${ {Y:'Yes',N:'No',U:'Unclear'}[v] }"><span>${v}</span></label>`).join("")}
+              ${(q.id === "2.2" ? [Y, N, U, "NA"] : [Y, N, U]).map(v => `<label><input type="radio" name="${d.id}-${q.id}" value="${v}" aria-label="${d.id} ${q.id}: ${ {Y:'Yes',N:'No',U:'Unclear',NA:'Not applicable'}[v] }"><span>${v === "NA" ? "N/A" : v}</span></label>`).join("")}
             </span>
           </div>`;
         }
@@ -205,6 +205,7 @@
               <option value="">auto</option><option value="low">Low</option><option value="high">High</option><option value="unclear">Unclear</option>
             </select>
           </label>
+          <label>Reason for risk of bias override (required)<textarea data-domain="${d.id}" data-reason aria-label="${d.id} override reason"></textarea></label>
           ${d.applicability ? `<label>Applicability concern
             <select data-domain="${d.id}" data-judge="app">
               <option value="">—</option><option value="low">Low</option><option value="high">High</option><option value="unclear">Unclear</option>
@@ -228,10 +229,11 @@
         const manualApp = document.querySelector(`select[data-domain="${d.id}"][data-judge="app"]`)?.value;
         const allAns = d.questions.every(q => a[q.id] !== null);
         const suggested = allAns ? d.suggestRoB(a) : "unclear";
-        const rob = manualRob || suggested;
+        const reason = document.querySelector(`textarea[data-domain="${d.id}"][data-reason]`)?.value.trim() || "";
+        const rob = manualRob && reason ? manualRob : suggested;
         // "" (not rated) is distinct from "unclear" (reviewer considered and was uncertain).
         const app = d.applicability ? (manualApp || "") : null;
-        results[d.id] = { rob, app };
+        results[d.id] = { rob, app, suggested, manualRob, reason };
         // update badges
         const robBadge = document.querySelector(`#dom-${d.id} [data-kind="rob"]`);
         robBadge.textContent = "RoB: " + rob.charAt(0).toUpperCase() + rob.slice(1);
@@ -247,6 +249,10 @@
       drawTraffic(results);
     }
 
+    function escapeText(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function overrideNote(r) {
+      return r.manualRob ? `Override: ${r.manualRob}; suggested: ${r.suggested}. ${r.reason ? "Reason: " + r.reason : "Reason required; suggestion retained."}` : "";
+    }
     function renderSummary(r) {
       const tbody = document.querySelector("#summary-tbl tbody");
       const __tbodyParts = [""];
@@ -255,7 +261,7 @@
         const app = r[d.id].app;
         __tbodyParts.push(`<tr>
           <td>${d.name}</td>
-          <td><span class="chip ${rob}">${rob}</span></td>
+          <td><span class="chip ${rob}">${rob}</span> ${escapeText(overrideNote(r[d.id]))}</td>
           <td>${app === null ? `<span style="color:var(--muted); font-size:0.78rem">N/A (not assessed for D4)</span>` : (app ? `<span class="chip ${app}">${app}</span>` : `<span style="color:var(--muted); font-size:0.78rem">Not rated</span>`)}</td>
         </tr>`);
       }
@@ -294,6 +300,10 @@
           __svgParts.push(`<text x="${xApp}" y="${cy + 5}" text-anchor="middle" font-size="15" fill="white" font-weight="700">${{ low: "+", high: "×", unclear: "?" }[appVal]}</text>`);
         }
       });
+      DOMAINS.forEach((d, i) => {
+        if (r[d.id].manualRob) __svgParts.push(`<text x="10" y="${180 + i * 16}" font-size="10" fill="currentColor">${d.id}: ${escapeText(overrideNote({ ...r[d.id], reason: r[d.id].reason ? "recorded in assessment" : "" }))}</text>`);
+      });
+      svg.setAttribute("viewBox", "0 0 600 260");
       let lx = padL; const ly = padT + 110;
       for (const [k, l] of [["low", "Low"], ["high", "High"], ["unclear", "Unclear"]]) {
         __svgParts.push(`<circle cx="${lx + 8}" cy="${ly}" r="7" fill="${colors[k]}" opacity="0.85"/>`);
@@ -337,7 +347,7 @@
         }
         const rob = document.querySelector(`select[data-domain="${d.id}"][data-judge="rob"]`).value;
         const appEl = document.querySelector(`select[data-domain="${d.id}"][data-judge="app"]`);
-        out[d.id] = { answers, rob_judgement: rob, applicability_judgement: d.applicability ? appEl.value : null };
+        out[d.id] = { answers, override_reason: document.querySelector(`textarea[data-domain="${d.id}"][data-reason]`)?.value.trim() || "", rob_judgement: rob, applicability_judgement: d.applicability ? appEl.value : null };
       }
       return out;
     }
@@ -346,7 +356,7 @@
       for (const d of DOMAINS) {
         const allAns = d.questions.every(q => dom[d.id].answers[q.id] !== null);
         dom[d.id].suggested_rob = allAns ? d.suggestRoB(dom[d.id].answers) : "unclear";
-        dom[d.id].final_rob = dom[d.id].rob_judgement || dom[d.id].suggested_rob;
+        dom[d.id].final_rob = (dom[d.id].rob_judgement && dom[d.id].override_reason) ? dom[d.id].rob_judgement : dom[d.id].suggested_rob;
       }
       return { format: FORMAT, exported: new Date().toISOString(), domains: dom };
     }
@@ -365,7 +375,7 @@
         const answers = {};
         for (const q of dm.questions) {
           const v = a[q.id];
-          if (v !== null && v !== Y && v !== N && v !== U) return { ok: false, error: dm.id + " " + q.id + ": answer must be Y, N, U or null." };
+          if (v !== null && v !== Y && v !== N && v !== U && !(q.id === "2.2" && v === "NA")) return { ok: false, error: dm.id + " " + q.id + ": answer must be Y, N, U or null (NA is also allowed for 2.2)." };
           answers[q.id] = v === undefined ? null : v;
         }
         const rj = x.rob_judgement === undefined ? "" : x.rob_judgement;
@@ -377,7 +387,8 @@
         } else if (x.applicability_judgement) {
           return { ok: false, error: dm.id + ": applicability is not assessed for this domain (domains 1-3 only)." };
         }
-        res[dm.id] = { answers, rj, aj };
+        if (x.override_reason != null && typeof x.override_reason !== "string") return { ok:false, error: dm.id + ": override reason must be text." };
+        res[dm.id] = { answers, rj, aj, reason: x.override_reason || "" };
       }
       return { ok: true, res };
     }
@@ -392,6 +403,7 @@
           if (x.answers[q.id] !== null) nAns++;
         }
         document.querySelector(`select[data-domain="${dm.id}"][data-judge="rob"]`).value = x.rj;
+        document.querySelector(`textarea[data-domain="${dm.id}"][data-reason]`).value = x.reason;
         if (x.rj) nJ++;
         if (dm.applicability) { document.querySelector(`select[data-domain="${dm.id}"][data-judge="app"]`).value = x.aj; if (x.aj) nJ++; }
       }
@@ -433,6 +445,7 @@
     document.getElementById("btn-eval").addEventListener("click", evaluate);
     // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
     document.getElementById("domains").addEventListener("change", evaluate);
+    document.getElementById("domains").addEventListener("input", evaluate);
     render();
     evaluate();
   </script>

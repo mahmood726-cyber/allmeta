@@ -142,7 +142,7 @@
         + stat("Published 95% PI", pi(r.published, r.decimals))
         + stat("Registry-complete", r.hasGhostData ? ci(r.complete, r.decimals) : "(no ghosts)")
         + stat("Registry-complete 95% PI", r.hasGhostData ? pi(r.complete, r.decimals) : "(no ghosts)")
-        + stat("Measured shift", r.hasGhostData ? ((r.measuredShift > 0 ? "+" : "") + r.measuredShift.toFixed(r.decimals)) : "—")
+        + stat("Measured shift", r.hasGhostData ? r.shiftText : "—")
         + stat("Egger p", r.egger ? r.egger.p.toFixed(3) + (r.eggerAsymmetry ? " ⚠" : "") : "—")
         + stat("Published k / +ghosts", r.published.k + " / " + r.complete.k)
         + "</div>" + skipHtml;

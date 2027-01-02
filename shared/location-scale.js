@@ -11,7 +11,8 @@
  * log-likelihood at the optimum (metafor differentiates the same function numerically).
  *
  * fit(yi, vi, X, Z) — X/Z are k×p / k×q design matrices INCLUDING the intercept column.
- *   Returns { beta, betaSE, alpha, alphaSE, tau2: [...], logLik, k }.
+ *   Returns { beta, betaSE, alpha, alphaSE, tau2: [...], logLik, k, zeroTau2, boundary }. boundary is true when the fitted
+ *   tau2 is 0 (below 1e-10 of the sampling variance) in zeroTau2 studies AND alpha has no usable standard error: alpha then has no finite estimate.
  * Reduces to standard ML rma when Z is intercept-only (τ² = exp(α₀)).
  * A Z without an intercept column (scale = ~ 0 + x, or one indicator per level) is fitted as given:
  *   its columns are rescaled for the optimiser but never centred.
@@ -232,7 +233,17 @@
       g.vcov=[[V[0][0]-2*a*V[0][1]+a*a*V[1][1],(V[0][1]-a*V[1][1])/xs],[(V[1][0]-a*V[1][1])/xs,V[1][1]/(xs*xs)]];
     }
     var betaSE = g.vcov.map(function (row, jj) { return (row[jj] > 0 ? Math.sqrt(row[jj]) : NaN); });
-    return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q };
+    // Boundary: with the log link tau2_i = 0 has no finite alpha. When the data ask for tau2 = 0 in some studies the
+    // search runs towards minus infinity and stops somewhere: alpha, its SE and a Wald test are then not estimates
+    // (metafor stops at another arbitrary point). The location fit, tau2 itself and the log-likelihood are still right.
+    var zeroTau2 = 0; for (i = 0; i < k; i++) if (!(tau2[i] > 1e-10 * vi[i])) zeroTau2++;
+    // A tiny tau2 alone is not the boundary: a steep but finite slope gives tau2 near 0 at large x with a proper maximum
+    // (dat.raudenbush1985 on weeks: alpha -1.92, -1.68, SEs 1.46, 1.42, as metafor). It is the boundary only when alpha also
+    // has no usable standard error (not a number, or above 1000: the likelihood is flat in that direction). Judged on the standardised
+    // moderators, so that the answer is the same whether x is typed in weeks, days or thousands.
+    var noSE = !HsInv || HsInv.some(function (row, jj) { return !(isFinite(row[jj]) && row[jj] > 0 && row[jj] < 1e6); });
+    return { beta: g.beta, betaSE: betaSE, betaVcov: g.vcov, alpha: alpha, alphaSE: alphaSE, alphaVcov: vcovA, tau2: tau2, logLik: -opt.f, k: k, q: q,
+      zeroTau2: zeroTau2, boundary: zeroTau2 > 0 && noSE };
   }
 
   // Likelihood-ratio test of all scale slopes: twice the gain in ML log-likelihood of `full` (a fit() result

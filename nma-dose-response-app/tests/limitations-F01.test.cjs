@@ -13,3 +13,12 @@ test('F01: malformed numeric/CSV records are refused with the offending record, 
   assert.equal(api.parseCSV(head.replaceAll(',', ';') + 'S1;A;1;0.2;0.1').length, 1);
   assert.equal(api.parseCSV(head + 'S1,A,1e1,.2,0.1').length, 1);
 });
+
+test('F01b: a dose unit column with mixed units is refused, not fitted as one scale', async () => {
+  const p = await load();
+  const api = p.ctx.__p61;
+  const head = 'study,treatment,dose,unit,effect,se\n';
+  assert.equal(api.parseCSV(head + 'S1,Drug,100,mg,-1,0.2\nS2,Drug,0.1,g,-1,0.2').length, 0);
+  assert.match(api.state.validation.warnings.join(' '), /more than one unit/i);
+  assert.equal(api.parseCSV(head + 'S1,Drug,100,mg,-1,0.2\nS2,Drug,50,mg,-1,0.2').length, 2);
+});
