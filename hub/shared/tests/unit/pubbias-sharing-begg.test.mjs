@@ -32,10 +32,10 @@ function verdict(t) {
 }
 test('Begg: undefined result has no significance verdict (defect)', () => {
   const s=verdict(engine.beggMazumdar(rows(Array(6).fill(0))));
-  assert.match(s, /undefined/); assert.doesNotMatch(s, /no evidence|evidence of bias/);
+  assert.match(s, /undefined/); assert.doesNotMatch(s, /no evidence|evidence of/);
 });
 test('Begg: defined significant and nonsignificant verdicts (control)', () => {
-  assert.match(verdict({statistic:2,p:.01}), /evidence of bias/);
+  assert.match(verdict({statistic:2,p:.01}), /^(?!.*no evidence).*evidence of small-study effects/);
   assert.match(verdict({statistic:0,p:.5}), /no evidence/);
 });
 test('Begg: too few studies remain undefined (control)', () => undefinedBegg([{te:.2,se:.1}]));

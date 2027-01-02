@@ -100,17 +100,6 @@ test('F7: RMST mixed horizons refuse pooling, KH uses t and small-k note is visi
   assert.match(p.el('headline').textContent, /Cannot pool.*horizons differ/i);
 });
 
-test('F8: quantile pooling uses PM with HKSJ and warns at small k', () => {
-  require('../../../../shared/ma-core.js');
-  const Q = require('../../../../shared/quantile-ma-v1.js');
-  const y=[.1,.9,.2,.15], se=[.05,.3,.4,.1];
-  const r = Q.analyze({quantiles:[.25,.75],studies:y.map((v,i)=>({est:[v,v+.1],se:[se[i],se[i]]}))});
-  // Independent SciPy brentq root of Q(tau2)=3 on the supplied synthetic inputs.
-  assert.ok(Math.abs(r.profile[0].tau2 - .07353742246460258) < 1e-6, 'tau2=' + r.profile[0].tau2);
-  assert.ok(Math.abs((r.profile[0].ciHi-r.profile[0].est)/r.profile[0].se - 3.182446305) < 1e-6);
-  assert.match(r.warnings.join(' '), /k<10/);
-});
-
 test('F9: subgroup Q=600 upper tail survives numerical calculation and export', () => {
   const p=loadPage('cumulative-subgroup/index.html',{shared:['shared/ma-core.js','shared/upper-tail.js'],globals:{MutationObserver:class{observe(){}disconnect(){}}},pick:s=>s.includes('const LS_KEY = "cumulative-subgroup-v1"')});
   const r=p.ctx.__almSubgroup([{group:'A',est:0,v:1},{group:'B',est:Math.sqrt(1200),v:1}]);

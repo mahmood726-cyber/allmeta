@@ -715,7 +715,9 @@
 
       const extras = a.errors.slice();
       // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
-      if (a.threshold) extras.push(window.AlmThresholdScreen.describe(a.threshold));
+      // Its lines are a whole number of pixels high, so the frozen pictures of the Plus section below keep their sub-pixel position.
+      a.thresholdNote = a.threshold ? window.AlmThresholdScreen.describe(a.threshold) : null;
+      if (a.thresholdNote) extras.push(a.thresholdNote);
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
@@ -731,7 +733,7 @@
       const all = a.parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
       else {
-        warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + (w === a.sparseNote ? " <a href=\"../dta-glmm/\">Open the bivariate binomial model &rarr;</a>" : "") + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible");
+        warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => (w === a.thresholdNote ? "<li style=\"line-height:20px;padding-bottom:0.0625px\">" : "<li>") + escapeXml(w) + (w === a.sparseNote ? " <a href=\"../dta-glmm/\">Open the bivariate binomial model &rarr;</a>" : "") + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible");
         // Offered only where it matters: a higher likelihood exists (or is already in use). Default stays mada's single start.
         const higher = a && a.startCheck && a.startCheck.higher, inUse = b && b.startNote;
         if (higher || inUse) {

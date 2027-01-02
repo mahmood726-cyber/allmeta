@@ -109,7 +109,7 @@ test('J: dta-glmm offers 90%, 95% and 99% only, and each is the level its labels
 
 // ---- hsroc -----------------------------------------------------------------------------------------------
 function hsroc(data) {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/upper-tail.js', 'shared/threshold-screen.js', 'shared/dta-bivariate.js'], pick: s => s.includes('"hsroc-v1"') });
   p.ctx.__almRestore({ data, title: 't' });
   return { r: p.ctx.__almResults(), summary: text(p.el('summary-wrap').innerHTML), table: text(p.el('per-study-wrap').innerHTML) };
 }

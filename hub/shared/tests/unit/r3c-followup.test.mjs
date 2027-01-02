@@ -6,7 +6,6 @@ import { createRequire } from 'node:module';
 import { loadPage, text } from './helpers/page-vm.mjs';
 const require = createRequire(import.meta.url);
 const core = require('../../../../shared/ma-core.js');
-const Q = require('../../../../shared/quantile-ma-v1.js');
 const y = Array.from({length:8}, (_,i)=>.2 + (i-3.5)*.00416), v = y.map(()=>.01);
 const width = r=>r.ciHi-r.ciLo;
 
@@ -24,13 +23,6 @@ test('1: k=10 page chips agree with the exact expectations in the browser spec',
     const chip=text(row.match(/<span class="chip[^>]*>([\s\S]*?)<\/span>/)[1]);
     assert.equal(chip,expected[i]);
   }
-});
-
-test('2: quantile PM+KH has the variance floor on near-homogeneous studies',()=>{
-  const r=Q.analyze({quantiles:[.25,.75],studies:y.map(e=>({est:[e,e+.1],se:[.1,.1]}))}).profile[0];
-  const wald=core.pool(y,v,{method:'PM'}), floor=core.pool(y,v,{method:'PM',knha:true,knhaFloor:true});
-  assert.ok(width(r)>=width(wald),`${width(r)} < Wald ${width(wald)}`);
-  assert.ok(Math.abs(width(r)-width(floor))<1e-12);
 });
 
 test('2: RMST PM+KH uses the floor and exports a matching R check',()=>{

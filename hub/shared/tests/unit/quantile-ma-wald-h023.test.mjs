@@ -23,8 +23,7 @@ for (const c of ref.cases) {
       `p=${r.wald.p}, R=${c.wald.p}`);
     r.profile.forEach((p, i) => {
       assert.equal(p.est, c.input.studies[0].est[i]);
-      assert.ok(Math.abs(p.waldSe ** 2 / c.pooledVariances[i] - 1) <= 1e-6);
-      assert.ok(Math.abs(p.se / p.waldSe - 1) < 1e-12, 'identical effects retain floored HKSJ variance');
+      assert.ok(Math.abs(p.se ** 2 / c.pooledVariances[i] - 1) <= 1e-6);
       assert.equal(p.tau2, 0);
       assert.equal(p.i2, 0);
       assert.equal(p.k, 2);

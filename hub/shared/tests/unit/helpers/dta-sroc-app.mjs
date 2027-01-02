@@ -34,7 +34,7 @@ export function loadDtaSroc(state = {}) {
     matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {} }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     alm: { csvUpload() {}, axisControls() {}, plotExport() {}, resetUndo() {}, tooltips() {}, urlState } });
   ctx.window = ctx;
-  for (const [src, f] of [[read('shared/dta-bivariate.js'), 'dta-bivariate.js'], [read('hub/shared/results-export.js'), 'results-export.js'],
+  for (const [src, f] of [[read('shared/upper-tail.js'), 'upper-tail.js'], [read('shared/threshold-screen.js'), 'threshold-screen.js'], [read('shared/dta-bivariate.js'), 'dta-bivariate.js'], [read('hub/shared/results-export.js'), 'results-export.js'],
     [read('hub/shared/analysis-lifecycle.js'), 'analysis-lifecycle.js'], [app, 'dta-sroc/index.html']]) vm.runInContext(src, ctx, { filename: f });
   // the page loads its built-in example on start; a state passed in replaces it through the page's own restore path
   if (Object.keys(state).length) ctx.__almRestore({ title: '', method: 'reml', cc: 'all', cov: '', ...state });

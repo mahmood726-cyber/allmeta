@@ -123,7 +123,7 @@ test('ordinary studies with no true heterogeneity are often flagged (so the word
 });
 
 test('hsroc page prints the note of the fit for each case; dta-sroc pushes the same note into its Notes box', () => {
-  const p = loadPage('hsroc/index.html', { shared: ['shared/dta-bivariate.js'], pick: (s) => s.includes('"hsroc-v1"') });
+  const p = loadPage('hsroc/index.html', { shared: ['shared/upper-tail.js', 'shared/threshold-screen.js', 'shared/dta-bivariate.js'], pick: (s) => s.includes('"hsroc-v1"') });
   const csv = (rows) => rows.map((r, i) => `S${i + 1}, ${r.tp}, ${r.fp}, ${r.fn}, ${r.tn}`).join('\n');
   const shown = (rows) => { p.ctx.__almRestore({ data: csv(rows), title: 't' }); return text(p.el('summary-wrap').innerHTML); };
   assert.match(shown(rep(6, 50, 10, 50, 90)), /Both between-study variances are estimated as zero.*not identified from the data.*Report the summary point only\./);
