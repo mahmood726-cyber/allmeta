@@ -18,6 +18,45 @@
 // ENVIRONMENT DETECTION
 // ============================================================================
 
+/**
+ * The highest maximum of the REML (or ML) likelihood of tau2, given the value Fisher scoring stopped at.
+ */
+function tau2GlobalMaximum(effects, variances, start, restricted) {
+    // The likelihood of tau2 can have more than one maximum when the sampling variances differ widely, and Fisher
+    // scoring stops at whichever is nearest to its start (or at its iteration limit). Scan the whole range, take
+    // the highest point, and solve the score equation in the interval around it.
+    const n = effects.length;
+    const at = t => {
+        let sw = 0, swy = 0, sw2 = 0, sl = 0;
+        for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t); sw += w; swy += w * effects[i]; sw2 += w * w; sl += Math.log(variances[i] + t); }
+        const mu = swy / sw;
+        let q = 0, q2 = 0;
+        for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t), r2 = (effects[i] - mu) ** 2; q += w * r2; q2 += w * w * r2; }
+        return { ll: -0.5 * (sl + q + (restricted ? Math.log(sw) : 0)), score: restricted ? q2 - (sw - sw2 / sw) : q2 - sw };
+    };
+    let vMin = Infinity, vMax = 0, mean = 0, ss = 0;
+    for (let i = 0; i < n; i++) { vMin = Math.min(vMin, variances[i]); vMax = Math.max(vMax, variances[i]); mean += effects[i] / n; }
+    for (let i = 0; i < n; i++) ss += (effects[i] - mean) ** 2 / n;
+    const top = 100 * (vMax + ss), bottom = 1e-6 * vMin;
+    if (!(bottom > 0) || !(top > bottom) || !Number.isFinite(top)) return start;
+    const grid = [0], N = 240;
+    for (let i = 0; i <= N; i++) grid.push(bottom * Math.pow(top / bottom, i / N));
+    if (start > 0 && Number.isFinite(start)) grid.push(start);
+    grid.sort((a, b) => a - b);
+    let best = 0, llBest = -Infinity;
+    for (let i = 0; i < grid.length; i++) { const l = at(grid[i]).ll; if (l > llBest) { llBest = l; best = i; } }
+    let lo = grid[Math.max(0, best - 1)], hi = grid[Math.min(grid.length - 1, best + 1)], found = grid[best];
+    if (at(lo).score > 0 && at(hi).score < 0) {
+        for (let i = 0; i < 200; i++) {
+            const mid = lo + (hi - lo) / 2;
+            if (mid <= lo || mid >= hi) break;
+            if (at(mid).score > 0) lo = mid; else hi = mid;
+        }
+        found = lo + (hi - lo) / 2;
+    }
+    return at(0).ll >= at(found).ll ? 0 : found;
+}
+
 const Environment = {
     isBrowser: typeof window !== 'undefined' && typeof window.document !== 'undefined',
     isNode: typeof process !== 'undefined' && process.versions != null && process.versions.node != null,
@@ -173,6 +212,7 @@ const FallbackExecutor = {
             if (Math.abs(tau2New - tau2) <= 1e-12 * Math.max(tau2New, tau2)) break;
             tau2 = tau2New;
         }
+        tau2 = tau2GlobalMaximum(effects, variances, tau2, true);
 
         let sumW = 0, sumWY = 0;
         for (let i = 0; i < n; i++) {
@@ -790,6 +830,44 @@ class WorkerPoolManager {
                     return { effect: muRE, se: seRE, tau2, I2, Q, df: n - 1 };
                 },
 
+                // The highest maximum of the REML likelihood (a copy of tau2GlobalMaximum at the top of this file:
+                // this block runs in a worker and cannot reach it).
+                tau2GlobalMaximum: function(effects, variances, start, restricted) {
+                    // The likelihood of tau2 can have more than one maximum when the sampling variances differ widely, and Fisher
+                    // scoring stops at whichever is nearest to its start (or at its iteration limit). Scan the whole range, take
+                    // the highest point, and solve the score equation in the interval around it.
+                    const n = effects.length;
+                    const at = t => {
+                        let sw = 0, swy = 0, sw2 = 0, sl = 0;
+                        for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t); sw += w; swy += w * effects[i]; sw2 += w * w; sl += Math.log(variances[i] + t); }
+                        const mu = swy / sw;
+                        let q = 0, q2 = 0;
+                        for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t), r2 = (effects[i] - mu) ** 2; q += w * r2; q2 += w * w * r2; }
+                        return { ll: -0.5 * (sl + q + (restricted ? Math.log(sw) : 0)), score: restricted ? q2 - (sw - sw2 / sw) : q2 - sw };
+                    };
+                    let vMin = Infinity, vMax = 0, mean = 0, ss = 0;
+                    for (let i = 0; i < n; i++) { vMin = Math.min(vMin, variances[i]); vMax = Math.max(vMax, variances[i]); mean += effects[i] / n; }
+                    for (let i = 0; i < n; i++) ss += (effects[i] - mean) ** 2 / n;
+                    const top = 100 * (vMax + ss), bottom = 1e-6 * vMin;
+                    if (!(bottom > 0) || !(top > bottom) || !Number.isFinite(top)) return start;
+                    const grid = [0], N = 240;
+                    for (let i = 0; i <= N; i++) grid.push(bottom * Math.pow(top / bottom, i / N));
+                    if (start > 0 && Number.isFinite(start)) grid.push(start);
+                    grid.sort((a, b) => a - b);
+                    let best = 0, llBest = -Infinity;
+                    for (let i = 0; i < grid.length; i++) { const l = at(grid[i]).ll; if (l > llBest) { llBest = l; best = i; } }
+                    let lo = grid[Math.max(0, best - 1)], hi = grid[Math.min(grid.length - 1, best + 1)], found = grid[best];
+                    if (at(lo).score > 0 && at(hi).score < 0) {
+                        for (let i = 0; i < 200; i++) {
+                            const mid = lo + (hi - lo) / 2;
+                            if (mid <= lo || mid >= hi) break;
+                            if (at(mid).score > 0) lo = mid; else hi = mid;
+                        }
+                        found = lo + (hi - lo) / 2;
+                    }
+                    return at(0).ll >= at(found).ll ? 0 : found;
+                },
+
                 // REML estimation
                 reml: function(effects, variances, maxIter = 100, tol = 1e-8) {
                     const n = effects.length;
@@ -831,6 +909,7 @@ class WorkerPoolManager {
                         }
                         tau2 = tau2New;
                     }
+                    tau2 = this.tau2GlobalMaximum(effects, variances, tau2, true);
 
                     // Final estimates
                     let sumW = 0, sumWY = 0;
@@ -2523,6 +2602,7 @@ class PerformanceEngine {
             if (Math.abs(tau2New - tau2) <= 1e-12 * Math.max(tau2New, tau2)) break;
             tau2 = tau2New;
         }
+        tau2 = tau2GlobalMaximum(effects, variances, tau2, true);
 
         let sumW = 0, sumWY = 0;
         for (let i = 0; i < n; i++) {

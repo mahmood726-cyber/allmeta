@@ -481,6 +481,9 @@
         reader.readAsText(f);
       }
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected and saved under the same name could not be
+    // loaded a second time. Forget the last file when the chooser opens; until then its name stays visible beside the button.
+    fileInput.addEventListener('click', () => { fileInput.value = ''; });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
       _emit(ta.value);
     });

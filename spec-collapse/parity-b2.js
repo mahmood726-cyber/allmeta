@@ -49,9 +49,10 @@
     const level=supplied>0&&supplied<1?Math.max(supplied,1-supplied):supplied/100;
     if(options.tau2!==undefined&&!Number.isFinite(options.tau2)) throw new Error(`Invalid supplied tau-squared value: ${options.tau2}`);
     const tau2=options.tau2===undefined?undefined:Math.max(0,options.tau2);
-    const fit=core.pool(rows.map(s=>s.est),rows.map(s=>s.vi===undefined?s.se*s.se:s.vi),{method:'DL',knha:test!=='z',knhaFloor:test==='adhoc',level:level||.95,tau2});
-    // The core defaults zero to 95%; R accepts a zero-width 0% interval.
+    const fit=core.pool(rows.map(s=>s.est),rows.map(s=>s.vi===undefined?s.se*s.se:s.vi),{method:'DL',knha:test!=='z',knhaFloor:test==='adhoc',level:level>0&&level<1?level:.95,tau2});
+    // The core takes levels strictly between 0 and 1; R also gives a zero-width 0% and an unbounded 100% interval.
     if(level===0) fit.ciLo=fit.ciHi=fit.mu;
+    if(level===1) {fit.ciLo=-Infinity;fit.ciHi=Infinity;}
     return {fit,rows,omitted:parsed.omitted,test:rows.length===1?'z (one study, as in R)':test,level,excluded,tauSource:tau2===undefined?'estimated DL':'supplied (negative values constrained to zero, as in R)'};
   }
   const api={analyze};root.AlmSpecParityB2=api;

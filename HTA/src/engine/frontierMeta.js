@@ -4399,7 +4399,43 @@ class EditorialStandards {
             tau2 = next;
             if (done) break;
         }
-        return Math.max(0, tau2);
+        return this._tau2GlobalMaximum(effects, variances, Math.max(0, tau2), restricted);
+    }
+
+    _tau2GlobalMaximum(effects, variances, start, restricted) {
+        // The likelihood of tau2 can have more than one maximum when the sampling variances differ widely, and Fisher
+        // scoring stops at whichever is nearest to its start (or at its iteration limit). Scan the whole range, take
+        // the highest point, and solve the score equation in the interval around it.
+        const n = effects.length;
+        const at = t => {
+            let sw = 0, swy = 0, sw2 = 0, sl = 0;
+            for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t); sw += w; swy += w * effects[i]; sw2 += w * w; sl += Math.log(variances[i] + t); }
+            const mu = swy / sw;
+            let q = 0, q2 = 0;
+            for (let i = 0; i < n; i++) { const w = 1 / (variances[i] + t), r2 = (effects[i] - mu) ** 2; q += w * r2; q2 += w * w * r2; }
+            return { ll: -0.5 * (sl + q + (restricted ? Math.log(sw) : 0)), score: restricted ? q2 - (sw - sw2 / sw) : q2 - sw };
+        };
+        let vMin = Infinity, vMax = 0, mean = 0, ss = 0;
+        for (let i = 0; i < n; i++) { vMin = Math.min(vMin, variances[i]); vMax = Math.max(vMax, variances[i]); mean += effects[i] / n; }
+        for (let i = 0; i < n; i++) ss += (effects[i] - mean) ** 2 / n;
+        const top = 100 * (vMax + ss), bottom = 1e-6 * vMin;
+        if (!(bottom > 0) || !(top > bottom) || !Number.isFinite(top)) return start;
+        const grid = [0], N = 240;
+        for (let i = 0; i <= N; i++) grid.push(bottom * Math.pow(top / bottom, i / N));
+        if (start > 0 && Number.isFinite(start)) grid.push(start);
+        grid.sort((a, b) => a - b);
+        let best = 0, llBest = -Infinity;
+        for (let i = 0; i < grid.length; i++) { const l = at(grid[i]).ll; if (l > llBest) { llBest = l; best = i; } }
+        let lo = grid[Math.max(0, best - 1)], hi = grid[Math.min(grid.length - 1, best + 1)], found = grid[best];
+        if (at(lo).score > 0 && at(hi).score < 0) {
+            for (let i = 0; i < 200; i++) {
+                const mid = lo + (hi - lo) / 2;
+                if (mid <= lo || mid >= hi) break;
+                if (at(mid).score > 0) lo = mid; else hi = mid;
+            }
+            found = lo + (hi - lo) / 2;
+        }
+        return at(0).ll >= at(found).ll ? 0 : found;
     }
 
     _remlTau2(effects, variances) {
