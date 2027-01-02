@@ -248,6 +248,20 @@ AND
 
     function translate(text) {
       warnings.length = 0;
+      // An unclosed or extra bracket or quote changes what a search means in every database and was reported as "No warnings."
+      (function () {
+        var depth = 0, extra = 0, quotes = 0, inQ = false;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          if (ch === '"') { inQ = !inQ; quotes++; continue; }
+          if (inQ) continue;
+          if (ch === '(') depth++;
+          else if (ch === ')') { if (depth > 0) depth--; else extra++; }
+        }
+        if (depth > 0) warn(depth + ' opening parenthes' + (depth > 1 ? 'es are' : 'is is') + ' never closed. The search will be read differently, or refused, by the database: add the missing ")".');
+        if (extra > 0) warn(extra + ' closing parenthes' + (extra > 1 ? 'es have' : 'is has') + ' no opening "(". Remove it or add the missing "(".');
+        if (quotes % 2 === 1) warn('A double quote is never closed: the phrase will run to the end of the line or be refused. Add the closing quote.');
+      })();
       const lines = text.split(/\n/);
       const embaseLines = [];
       const centralLines = [];

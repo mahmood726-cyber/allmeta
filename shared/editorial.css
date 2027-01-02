@@ -159,3 +159,13 @@ svg text { font-family: var(--ed-sans) !important; }
 .ed-note .ed-hint { color: var(--ed-muted); font: italic .95rem var(--ed-serif); }
 .ed-bar { display: block; height: 5px; background: var(--ed-rule); margin-top: .4rem; max-width: 22rem; }
 .ed-bar i { display: block; height: 100%; background: var(--accent); }
+
+/* Chart surfaces that are painted white in every theme keep the light-theme text colours, so labels never turn
+ * near-white on white in dark mode (living-rob-pool .plot, meta-regression inline-white svgs, export-bar labels). */
+.plot, svg[style*="background:#fff"], svg[style*="background: #fff"], svg[style*="background:white"] {
+  --ed-ink: #121212; --ed-muted: #5a5a5a; --ed-paper: #fff; --ink: #121212; --muted: #5a5a5a; --panel: #fff; --bg: #fff; --input-bg: #fff; color: #121212;
+}
+@media (prefers-color-scheme: dark) {
+  /* a link button filled with the (pale) dark-mode accent needs dark text */
+  a.button[href]:not(.button-primary) { color: var(--ed-paper); }
+}

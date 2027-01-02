@@ -443,6 +443,26 @@
         if (Number.isFinite(r.f) && r.f < best.f) { best = r; best.G = Gu; }
       }
     }
+    // A second pass from the best point's delta with tau^2 moved away from where it ended (both directions, in units
+    // of the median v_i). Where a delta sits at its bound (an interval without observed p-values), the face
+    // delta = bound can hold two maxima, one at tau^2 = 0 and one at tau^2 > 0, and every first-pass start (all with
+    // delta near 1) slid to the same one: dat.chiarito2020 (k = 8, steps 0.025) stopped at tau^2 = 0, logLik -0.66496,
+    // where tau^2 = 0.0292 gives -0.66371 (metafor with 36 starts).
+    {
+      const e0 = unpack(sp, best.G.nat(best.x)), dBest = best.x.slice(2), seen = best.f;
+      for (const t of [0.25, 1, 4, 16]) for (const m of [e0.mu, ml.mu]) {
+        if (e0.tau2 > 0 && Math.abs(Math.log(t * u / e0.tau2)) < 0.5 && m === e0.mu) continue;
+        const r = bfgs(Gu.fun, [m / Gu.c, Math.log(t * u)].concat(dBest), { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
+        optima.push(-r.f);
+        if (Number.isFinite(r.f) && r.f < best.f) { best = r; best.G = Gu; }
+      }
+      if (e0.tau2 > 0) {
+        const r = bfgs(Gu.fun, [e0.mu / Gu.c, -40].concat(dBest), { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
+        optima.push(-r.f);
+        if (Number.isFinite(r.f) && r.f < best.f) { best = r; best.G = Gu; }
+      }
+      void seen;
+    }
     M.relTol = 1e-12;
     if (sp.cont) { const G = best.G, r = bfgs(G.fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) { best = r; best.G = G; } }
     if (risesFromZero(best)) throw Error('The fit stopped at tau\u00b2 = 0, but a larger tau\u00b2 gives a higher likelihood there, so it is not a maximum; no estimates are reported.');

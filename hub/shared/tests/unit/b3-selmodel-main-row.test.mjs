@@ -49,9 +49,9 @@ test('main-table selection row agrees with the metafor-validated selmodel engine
     if (isFinite(a.LRTp) && isFinite(b.LRTp)) worstP = Math.max(worstP, Math.abs(a.LRTp - b.LRTp));
   }
   assert.equal(n, 169);
-  assert.deepEqual(rowBetter, ['dat.chiarito2020::001', 'dat.chiarito2020::002'], 'sets where the row has the higher likelihood');
+  assert.deepEqual(rowBetter, [], 'sets where the row has the higher likelihood (none since the panel got its second search pass; before it: dat.chiarito2020::001 and ::002)');
   assert.equal(nDelta, 80, 'delta compared on every set with studies on both sides of p = 0.025');
-  assert.equal(nOneSided, 87, '89 one-sided sets less the two where the row has the higher likelihood');
+  assert.equal(nOneSided, 89, 'every one-sided set');
   assert.ok(nOneSidedDiffer > 0, 'delta is not claimed to agree when every study is on one side (it differs in ' + nOneSidedDiffer + ' sets)');
   assert.ok(nOneSidedSe > 0, 'the SE is not claimed to agree on the one-sided sets (it differs in ' + nOneSidedSe + ')');
   assert.ok(worstMu < 1e-3, 'mu ' + worstMu);
