@@ -14,7 +14,7 @@ for (const id of ['simulated 21', 'varying_scale', 'dat.raudenbush1985 weeks']) 
   const c = ref.cases.find(x => x.id === id); await run(page, c); const s = await cards(page), keys = Object.keys(s);
   expect(s[MAIN]).toBe(`χ²(1) = ${c.LRT.toFixed(2)}, p = ${c.p.toFixed(3)}`);
   // simulated 21: the fit is at the edge, the page has no Wald standard error; metafor prints p = 0.978
-  expect(s[WALD]).toBe(id === 'simulated 21' ? '--' : c.wald.toFixed(3));
+  expect(s[WALD]).toBe(id === 'simulated 21' ? 'not available (τ² = 0 boundary)' : c.wald.toFixed(3));
   expect(keys.indexOf(MAIN)).toBeLessThan(keys.indexOf(WALD));
   expect(s['LS α₁ (log τ² slope)']).not.toContain('p =');
 });
