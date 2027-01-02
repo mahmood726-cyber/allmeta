@@ -52,7 +52,8 @@
     // Percent of the baseline A: 0.1 -> 0.2 is +100%. A change from 0 has no percentage; rel is then
     // only the direction (+1 / -1) and fromZero says so.
     var fromZero = a === 0;
-    var rel = fromZero ? Math.sign(absD) : absD / Math.abs(a);
+    // b - a overflows to Infinity for values near the largest double (1e308 against -1e308): b/|a| - sign(a) is the same number without overflow.
+    var rel = fromZero ? Math.sign(absD) : (isFinite(absD) ? absD / Math.abs(a) : b / Math.abs(a) - Math.sign(a));
     return { abs: absD, rel: rel, relPct: rel * 100, fromZero: fromZero };
   }
 

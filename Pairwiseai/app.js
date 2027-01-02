@@ -1483,7 +1483,7 @@ function convertToEffectSizes(e, t = "OR") {
       case "hr": {
         const t = Math.log(e.hr),
           n = Math.log(e.ci_lower),
-          a = (Math.log(e.ci_upper) - n) / 3.92;
+          a = (Math.log(e.ci_upper) - n) / (2 * 1.959963984540054);
         s = {
           yi: t,
           vi: a * a
@@ -3895,8 +3895,8 @@ function multiOutcomeAnalysis(e, t = {}) {
             standardName: r,
             studies: [],
             mappedFrom: []
-          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92 : a.se && (l = a.se);
-        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / 3.92);
+          }), void 0 !== a.hr) o = Math.log(a.hr), a.ci ? l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054) : a.se && (l = a.se);
+        else if (void 0 !== a.or) o = Math.log(a.or), a.ci && (l = (Math.log(a.ci[1]) - Math.log(a.ci[0])) / (2 * 1.959963984540054));
         else if (void 0 !== a.mean_diff)
           if (o = a.mean_diff, a.se) l = a.se;
           else {
@@ -3969,7 +3969,7 @@ function covariateAdjustedAnalysis(e, t, n = {}) {
     let e, i, r;
     if (n.outcomes && n.outcomes[a]) {
       const t = n.outcomes[a];
-      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / 3.92, 2) : .04)
+      t.hr && (e = Math.log(t.hr), i = t.ci ? Math.pow((Math.log(t.ci[1]) - Math.log(t.ci[0])) / (2 * 1.959963984540054), 2) : .04)
     }
     n.baseline && void 0 !== n.baseline[t] && (r = n.baseline[t]), void 0 !== e && void 0 !== r && s.push({
       trial: n.trial || n.name,
@@ -4007,7 +4007,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: s,
               yi: Math.log(e.hr),
-              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / 3.92, 2) : .04
+              vi: e.ci ? Math.pow((Math.log(e.ci[1]) - Math.log(e.ci[0])) / (2 * 1.959963984540054), 2) : .04
             })
           }
         } else if (n.follow_up_months) {
@@ -4018,7 +4018,7 @@ function trajectoryAnalysis(e, t, n = {}) {
               trial: n.trial || n.name,
               months: e.months,
               yi: Math.log(s.hr),
-              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / 3.92, 2) : .04
+              vi: s.ci ? Math.pow((Math.log(s.ci[1]) - Math.log(s.ci[0])) / (2 * 1.959963984540054), 2) : .04
             })
           }
         } if (a.length < 3) return {
@@ -5760,7 +5760,7 @@ function fragilityIndex(e, t) {
         "treatment_better" === i ? a.events_c > n && a.events_c > 0 && (n = a.events_c, e = s, t = "control") : a.events_t > n && a.events_t > 0 && (n = a.events_t, e = s, t = "treatment")
       }), null === e) break;
     "control" === t ? (r[e].events_c--, r[e].events_t++) : (r[e].events_t--, r[e].events_c++), o++;
-    const l = calculateEffectSizes(r, AppState.settings.dataType, AppState.settings.measure, AppState.settings.continuityCorrection).filter(e => null !== e.yi);
+    const l = convertToEffectSizes(r, AppState.settings.effectMeasure || "OR").filter(e => null !== e.yi);
     if (l.length < 2) break;
     const d = l.map(e => e.yi),
       c = l.map(e => e.vi),
@@ -23441,14 +23441,16 @@ function calculateEVPPI(psaResults, parameterName, threshold = 20000) {
 
   const covXY = paramValues.reduce((s, x, i) => s + (x - meanParam) * (nmbValues[i] - meanNMB), 0) / n;
   const varX = paramValues.reduce((s, x) => s + Math.pow(x - meanParam, 2), 0) / n;
-  const beta = covXY / (varX + 1e-10);
-  const predictedNMB = paramValues.map(x => meanNMB + beta * (x - meanParam));
-  const residualVar = nmbValues.reduce((s, y, i) => s + Math.pow(y - predictedNMB[i], 2), 0) / n;
+  const beta = varX > 0 ? covXY / varX : 0;
+  // Linear regression-metamodel EVPPI (Strong, Oakley & Brennan 2014): fit E[NB | parameter] by least squares, then
+  // EVPPI = mean(max(fitted, 0)) - max(mean(fitted), 0) for the incremental net benefit against the comparator (0).
+  // (The earlier sqrt(explained variance / 2 pi) holds only when the mean incremental net benefit is zero.)
+  const fitted = paramValues.map(x => meanNMB + beta * (x - meanParam));
   const totalVar = nmbValues.reduce((s, y) => s + Math.pow(y - meanNMB, 2), 0) / n;
-  const explainedVar = totalVar - residualVar;
-  const evppi = Math.sqrt(Math.max(0, explainedVar) / (2 * Math.PI));
+  const explainedVar = fitted.reduce((s, f) => s + Math.pow(f - meanNMB, 2), 0) / n;
+  const evppi = fitted.reduce((s, f) => s + Math.max(f, 0), 0) / n - Math.max(meanNMB, 0);
 
-  return { method: 'Expected Value of Partial Perfect Information', parameter: parameterName, evppiPerPatient: evppi, varianceExplained: ((explainedVar / totalVar) * 100).toFixed(1) + '%', researchPriority: evppi > 50 ? 'High' : evppi > 10 ? 'Medium' : 'Low', reference: 'Brennan et al. (2007)' };
+  return { method: 'Expected Value of Partial Perfect Information', parameter: parameterName, evppiPerPatient: evppi, varianceExplained: (totalVar > 0 ? (explainedVar / totalVar) * 100 : 0).toFixed(1) + '%', researchPriority: evppi > 50 ? 'High' : evppi > 10 ? 'Medium' : 'Low', reference: 'Brennan et al. (2007)' };
 }
 
 // ============================================================================

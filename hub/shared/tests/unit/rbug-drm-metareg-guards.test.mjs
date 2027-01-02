@@ -31,6 +31,22 @@ test('I129: the same covariate value in every study is refused in words, for eve
   assert.equal(DR.fitDR(studies(id => (id === '1' ? 2 : 3)), { mod: true }).ok, true, 'two different values are enough');
 });
 
+// Found in draft #1733: values that differ only in their last digits pass the check above, and REML and ML then ended in
+// "Cannot read properties of null (reading 'length')".
+test('a covariate that differs only in its last digits is refused in words; publication years are fitted', () => {
+  const ids = [...new Set(rows.map(l => l.split(',')[0].trim()))], by = f => id => f(ids.indexOf(id));
+  for (const method of ['REML', 'ML', 'MM', 'FE']) for (const shape of ['linear', 'quadratic']) for (const f of [i => 1e8 + i / 1000, i => (i === 5 ? 3 + 1e-12 : 3)]) {
+    const r = page.run({ data: rows.map(l => l + ', ' + by(f)(l.split(',')[0].trim())).join('\n'), mod: true, method, shape });
+    assert.equal(r.last, null, `${method} ${shape}`);
+    assert.match(r.messages, /ML/.test(method) ? /covariate barely differs between studies/ : /singular matrix/, `${method} ${shape}: ${r.messages}`);
+    assert.doesNotMatch(r.messages, /Cannot read/);
+  }
+  for (const method of ['reml', 'ml']) {
+    const zero = DR.fitDR(studies(by(i => i)), { mod: true, method }), years = DR.fitDR(studies(by(i => 2001 + i)), { mod: true, method });
+    assert.equal(years.ok, true, years.error); assert.ok(Math.abs(zero.coef[1] - years.coef[1]) < 1e-7, 'the slope on the covariate does not depend on its origin');
+  }
+});
+
 // I013/I014 neighbour: dosresmeta's one-stage meta-regression is a different and incomplete model. The engine dropped
 // the covariate without a word when asked for it with the one-stage approach (ok: true, mod: false, no warning).
 // The page never asks (it unticks and disables the box); other callers of fitDR could.

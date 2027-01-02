@@ -131,6 +131,9 @@
     }
     var ranges = _ranges(criteria, treatments);
     var weights = _normWeights(criteria);
+    var weightReasons = [];
+    if (criteria.some(function (c) { return c.weight < 0; })) weightReasons.push("Negative weights were set to zero.");
+    if (!(weightSum > 0)) weightReasons.push("No positive weights remained; equal weights were used.");
     for (var ri = 0; ri < ranges.length; ri++) {
       if (!Number.isFinite(ranges[ri].best - ranges[ri].worst) || treatments.some(function (t) {
         return !Number.isFinite(t.perf[criteria[ri].id].mean - ranges[ri].worst);
@@ -196,6 +199,8 @@
 
     return {
       ok: true, iterations: iters, seed: seed,
+      weightsAdjusted: weightReasons.length > 0,
+      weightsAdjustmentReason: weightReasons.join(" "),
       weightsNorm: criteria.map(function (c, i) { return { id: c.id, weight: weights[i] }; }),
       ranges: ranges,
       deterministic: detSorted,
