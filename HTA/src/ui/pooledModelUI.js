@@ -18,9 +18,16 @@
     var TREE_IDS = ['pm-t-p0', 'pm-t-frame', 'pm-t-u', 'pm-t-loss', 'pm-t-c-int', 'pm-t-c-comp', 'pm-t-c-event', 'pm-t-c-none'];
     var PSM_IDS = ['pm-s-target', 'pm-s-pfs-dist', 'pm-s-pfs-rate', 'pm-s-pfs-scale', 'pm-s-pfs-shape', 'pm-s-os-dist', 'pm-s-os-rate', 'pm-s-os-scale', 'pm-s-os-shape', 'pm-s-c-int', 'pm-s-c-comp', 'pm-s-c-pfs', 'pm-s-c-prog', 'pm-s-c-death', 'pm-s-u-pfs', 'pm-s-u-prog', 'pm-s-horizon', 'pm-s-cycle', 'pm-s-counting', 'pm-s-dc', 'pm-s-dq'];
     var CYCLE = { m: 1 / 12, q: 0.25, y: 1 };
-    function modelType() { var n = $('pm-model-type'); return n && (n.value === 'tree' || n.value === 'psm') ? n.value : 'markov'; }
-    function snapshot(type) { return (type === 'tree' ? TREE_IDS : type === 'psm' ? PSM_IDS : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
-    function showType() { var t = modelType(); $('pm-markov-card').style.display = t === 'markov' ? '' : 'none'; $('pm-tree-card').style.display = t === 'tree' ? '' : 'none'; $('pm-psm-card').style.display = t === 'psm' ? '' : 'none'; $('pm-bia-card').style.display = t === 'markov' ? '' : 'none'; }
+    var MULTI_IDS = ['pm-m-table', 'pm-m-cov'], multiStart = null;   // multiStart: the example table and matrix the page opens with
+    function modelType() { var n = $('pm-model-type'); return n && (n.value === 'tree' || n.value === 'psm' || n.value === 'multi') ? n.value : 'markov'; }
+    function snapshot(type) { return (type === 'tree' ? TREE_IDS : type === 'psm' ? PSM_IDS : type === 'multi' ? MARKOV_IDS.filter(function (id) { return id !== 'pm-c-int' && id !== 'pm-c-comp'; }).concat(MULTI_IDS) : MARKOV_IDS).map(function (i) { return $(i).value; }).join('|'); }
+    function showType() {
+        var t = modelType(), shown = function (id, on) { var n = $(id); if (n) n.style.display = on ? '' : 'none'; };
+        shown('pm-markov-card', t === 'markov' || t === 'multi'); shown('pm-tree-card', t === 'tree'); shown('pm-psm-card', t === 'psm'); shown('pm-multi-card', t === 'multi'); shown('pm-bia-card', t === 'markov');
+        // with several strategies the single pooled ratio and the two drug costs of the two-arm model are not used: the strategies table holds them
+        ['pm-ratio', 'pm-lo', 'pm-hi', 'pm-c-int', 'pm-c-comp', 'pm-se-cint', 'pm-se-ccomp'].forEach(function (id) { var n = $(id), box = n && n.closest('.info-item'); if (box) box.style.display = t === 'multi' ? 'none' : ''; });
+        shown('pm-se-note', t !== 'multi');
+    }
 
     function readSpec() {
         var ef = readEffect();
@@ -171,6 +178,8 @@
         if (window.app && typeof window.app.showMainContent === 'function' && !$('main-content').classList.contains('active')) window.app.showMainContent();
         if (window.app && typeof window.app.navigateToSection === 'function') window.app.navigateToSection('pooled-model');
         var msg = $('pm-message'); msg.textContent = ''; $('pm-results').style.display = 'none'; last = null;
+        if (modelType() === 'multi') return runMulti();
+        $('pm-multi-box').style.display = 'none'; $('pm-ceac-card').style.display = '';
         var spec = readSpec();
         if (spec.errors.length) { msg.textContent = spec.errors.join(' '); return; }
         var n = Math.max(100, Math.min(20000, Math.floor(num('pm-iter')) || 2000));
@@ -245,6 +254,125 @@
         last = { type: tree ? 'tree' : psm ? 'psm' : 'markov', spec: spec, det: det, prob: prob, handoff: h, bia: bia };
     }
 
+    // ---- several strategies ---------------------------------------------------------------------------------------------
+    // one delimiter per line: a tab if there is one, else a semicolon, else a comma; a name in double quotes may contain the delimiter
+    function splitFields(line) {
+        var d = line.indexOf('\t') >= 0 ? '\t' : line.indexOf(';') >= 0 ? ';' : ',', out = [], cur = '', q = false, i, c;
+        for (i = 0; i < line.length; i++) { c = line.charAt(i); if (c === '"') q = !q; else if (c === d && !q) { out.push(cur.trim()); cur = ''; } else cur += c; }
+        out.push(cur.trim()); return out;
+    }
+    function numOrNaN(t) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? Number(t) : NaN; }
+    function readMultiSpec() {
+        var errs = [];
+        if ($('pm-direction').value !== 'bad') return { errors: [$('pm-direction').value === 'good' ? 'This model needs an event to avoid. A ratio for a good outcome would have to be turned around first, and this page does not do that.' : 'Say what the ratio counts: an event to avoid, or a good outcome. The model needs an event to avoid.'] };
+        var k = num('pm-k'), ci = $('pm-ci').value;
+        if (!(k >= 1)) errs.push('Give the number of studies.');
+        if (ci === 'hk' && !(k >= 2)) errs.push('A Hartung-Knapp interval needs at least 2 studies.');
+        var lines = $('pm-m-table').value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l !== ''; }), strategies = [];
+        if (lines.length < 2 || lines.length > PooledMulti.MAX_STRATEGIES) errs.push('Give between 2 and ' + PooledMulti.MAX_STRATEGIES + ' strategies, one per line.');
+        lines.forEach(function (l, i) {
+            var f = splitFields(l), need = i === 0 ? 3 : 6;
+            if (f.length !== need) { errs.push('Line ' + (i + 1) + ' needs ' + need + ' values separated by commas' + (i === 0 ? ' (name, drug cost, its standard error).' : ' (name, ratio, lower, upper, drug cost, its standard error).')); return; }
+            var o = { name: f[0] };
+            if (i === 0) { o.drug = numOrNaN(f[1]); o.drugSe = numOrNaN(f[2]); o.logEst = 0; }
+            else {
+                var r = numOrNaN(f[1]), lo = numOrNaN(f[2]), hi = numOrNaN(f[3]); o.drug = numOrNaN(f[4]); o.drugSe = numOrNaN(f[5]);
+                if (!(r > 0)) errs.push('Line ' + (i + 1) + ': the ratio must be a positive number (a ratio, not its logarithm).');
+                else if (!(lo > 0 && hi > lo && lo <= r && r <= hi)) errs.push('Line ' + (i + 1) + ': give the limits of the 95% interval as ratios with the lower below the upper, and the ratio between them.');
+                else { o.logEst = Math.log(r); if (k >= 1 && !(ci === 'hk' && k < 2)) o.se = PooledModel.seFromInterval(lo, hi, k, ci, 0.95); }
+            }
+            if (!isFinite(o.drug)) errs.push('Line ' + (i + 1) + ': the drug cost is not a number.');
+            if (!(o.drugSe >= 0)) errs.push('Line ' + (i + 1) + ': the standard error of the drug cost must be a number of at least 0.');
+            strategies.push(o);
+        });
+        var covText = $('pm-m-cov').value.trim(), cov = null;
+        if (covText !== '') {
+            cov = covText.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l !== ''; }).map(function (l) { return l.split(/[,;\s]+/).filter(function (x) { return x !== ''; }).map(numOrNaN); });
+            if (cov.some(function (r) { return r.some(function (v) { return !isFinite(v); }); })) errs.push('The covariance matrix must be numbers only.');
+        }
+        if (errs.length) return { errors: errs };
+        // The draws use the matrix, not the limits. A matrix left over from another network, or typed in another order, has the right shape and would go unseen.
+        var mismatch = [];
+        if (cov && cov.length === strategies.length - 1 && cov.every(function (r) { return r.length === cov.length; })) strategies.slice(1).forEach(function (x, i) {
+            var s = Math.sqrt(cov[i][i]); if (!(s <= 1.25 * x.se && x.se <= 1.25 * s)) mismatch.push({ name: x.name, fromMatrix: s, fromLimits: x.se });
+        });
+        var stale = !!cov && !!multiStart && covText === multiStart.cov && $('pm-m-table').value !== multiStart.table;
+        var base = readMarkovSpec({ measure: $('pm-measure').value, logEst: 0, se: 0 });
+        var tau2 = num('pm-tau2'); if (!(tau2 >= 0)) tau2 = 0;
+        var unc = Object.assign({}, base.uncertainty); delete unc.drugInt; delete unc.drugComp; unc.drug = strategies.map(function (x) { return x.drugSe; });
+        return { errors: [], effect: { measure: $('pm-measure').value }, baseline: base.baseline, costs: { well: base.costs.well, prog: base.costs.prog }, utilities: base.utilities, settings: base.settings, uncertainty: unc,
+            strategies: strategies.map(function (x) { return { name: x.name, drug: x.drug, logEst: x.logEst, se: x.se }; }), cov: cov, covMismatch: mismatch, covStale: stale, effectExtra: { tau2: tau2, df: ci === 'hk' ? k - 1 : null } };
+    }
+
+    function td(tr, t) { var c = document.createElement('td'); c.textContent = t; tr.appendChild(c); }
+    function runMulti() {
+        var msg = $('pm-message');
+        var spec = readMultiSpec();
+        if (spec.errors.length) { msg.textContent = spec.errors.join(' '); return; }
+        var n = Math.max(100, Math.min(20000, Math.floor(num('pm-iter')) || 2000));
+        var det = PooledMulti.run(spec);
+        if (det.errors.length) { msg.textContent = det.errors.join(' '); return; }
+        var kind = $('pm-psa-effect').value;
+        if (kind === 'prediction' && !(spec.effectExtra.tau2 > 0)) { msg.textContent = 'The prediction option needs a between-study variance above 0.'; return; }
+        var prob = PooledMulti.psa(spec, n, SEED, WTP, kind);
+        if (prob.errors.length) { msg.textContent = prob.errors.join(' '); return; }
+        var names = prob.names, nS = names.length, fr = prob.frontier, j;
+        var arms = $('pm-arms'); arms.textContent = '';
+        names.forEach(function (nm, i) { var tr = document.createElement('tr'); td(tr, nm + (i === 0 ? ' (reference)' : '')); td(tr, fmt(det.cost[i], 0)); td(tr, fmt(det.qaly[i], 3)); arms.appendChild(tr); });
+        var head = $('pm-headline'); head.textContent = '';
+        [['Strategies on the efficiency frontier', fr.frontier.join(', ')], ['Strongly dominated', names.filter(function (x, i) { return fr.status[i] === 'D'; }).join(', ') || 'none'], ['Extended dominance', names.filter(function (x, i) { return fr.status[i] === 'ED'; }).join(', ') || 'none']].forEach(function (p) {
+            var d = document.createElement('div'); d.className = 'info-item'; var l = document.createElement('label'), v = document.createElement('div'); l.textContent = p[0]; v.textContent = p[1]; v.style.fontWeight = '600'; d.appendChild(l); d.appendChild(v); head.appendChild(d);
+        });
+        var rows = $('pm-m-rows'); rows.textContent = '';
+        var order = fr.order.concat(names.map(function (x, i) { return i; }).filter(function (i) { return fr.status[i] !== 'ND'; }));
+        order.forEach(function (i) { var tr = document.createElement('tr'); td(tr, names[i]); td(tr, fmt(prob.meanCost[i], 0)); td(tr, fmt(prob.meanQaly[i], 3)); td(tr, ({ ND: 'On the frontier', D: 'Dominated', ED: 'Extended dominance' })[fr.status[i]]); td(tr, fr.incCost[i] === null ? '' : fmt(fr.incCost[i], 0)); td(tr, fr.incEffect[i] === null ? '' : fmt(fr.incEffect[i], 3)); td(tr, fr.icer[i] === null ? (fr.status[i] === 'ND' ? 'reference point' : '') : fmt(fr.icer[i], 0)); rows.appendChild(tr); });
+        var cr = $('pm-m-ceac-rows'); cr.textContent = '';
+        prob.wtp.forEach(function (w, wi) { var tr = document.createElement('tr'); td(tr, fmt(w, 0)); td(tr, names[prob.ceafStrategy[wi] - 1]); td(tr, fmt(prob.ceaf[wi] * 100, 1) + '%'); td(tr, names.map(function (nm, i) { return nm + ' ' + fmt(prob.ceac[wi][i] * 100, 1) + '%'; }).join('; ')); td(tr, fmt(prob.evpi[wi], 0)); cr.appendChild(tr); });
+        var indep = !spec.cov;
+        put('pm-bridge', 'Probabilistic run (' + n + ' draws, seed ' + SEED + ', effect uncertainty: ' + (kind === 'prediction' ? 'prediction interval, tau2 added to each contrast and half of it to each pair of contrasts' : 'confidence interval') + '). The ' + ({ HR: 'hazard', RR: 'risk', OR: 'odds' })[spec.effect.measure] + ' ratios are applied to the risk of progression in one year; the model (states, costs, utilities) is the same for every strategy and only the drug cost and the effect differ.'
+            + (indep ? ' No covariance matrix was given, so the effects are drawn as independent; effects estimated against one reference are correlated, and this can change which strategy is best.' : ' The effects are drawn jointly from the covariance matrix given.')
+            + (spec.covStale ? ' CHECK THE COVARIANCE MATRIX: the strategies were changed but the matrix is still the example one.' : '')
+            + (spec.covMismatch.length ? ' CHECK THE COVARIANCE MATRIX: its diagonal does not match the intervals typed for ' + spec.covMismatch.map(function (x) { return x.name + ' (standard error ' + fmt(x.fromMatrix, 3) + ' from the matrix, ' + fmt(x.fromLimits, 3) + ' from the limits)'; }).join(', ') + '. The matrix is what was used; see that its rows are in the order of the strategies and that it belongs to this network.' : '')
+            + (prob.capped ? ' In ' + prob.capped + ' draw(s) an effect was so harmful that the progression risk was held at the most possible (1 minus the risk of death).' : ''));
+        var hi = prob.wtp.indexOf(30000);
+        put('pm-m-note', 'Incremental analysis is on the means over the draws, as dampack::calculate_icers does it: strategies are ordered by cost; a strategy no better than a cheaper one is dominated; then strategies whose ICER is higher than that of the next, more effective one are removed (extended dominance). The CEAC is the share of draws in which each strategy has the highest net benefit; the CEAF is that share for the strategy with the highest net benefit on average. EVPI is the expected gain from knowing every uncertain input, per patient, across all strategies together. Limits: one shared model for all strategies; effects on progression only; the covariance between effects and other inputs is not modelled; at least 1,000 draws are needed for stable CEAF and EVPI near a threshold where strategies tie; with ' + n + ' draws, a probability has a Monte Carlo error of up to about ' + fmt(100 * 0.5 / Math.sqrt(n), 1) + ' percentage points.');
+        $('pm-multi-box').style.display = 'block'; $('pm-ceac-card').style.display = 'none'; $('pm-bia-box').style.display = 'none'; $('pm-psm-box').style.display = 'none';
+        var h = PooledMulti.handoff(spec, det, prob, {});
+        var flags = ['effects_from_network_meta_analysis', 'several_strategies_shared_model', indep ? 'effects_assumed_independent' : 'effects_joint_from_covariance', kind === 'prediction' ? 'prediction_interval_in_psa' : 'confidence_interval_in_psa', 'probabilistic_sensitivity_analysis'];
+        if (spec.settings.discountCosts === 0.035 && spec.settings.discountQalys === 0.035) flags.push('discount_3.5pc_costs_and_qalys');
+        if (spec.covStale || spec.covMismatch.length) flags.push('covariance_may_not_match_the_strategies');
+        if (placeholders && placeholders.multi === snapshot('multi')) flags.push('placeholder_inputs_unchanged');
+        var alive = 0; det.trace.forEach(function (t) { alive = Math.max(alive, 1 - t[t.length - 1][2]); });
+        var bi = names.indexOf(h.intervention);
+        var rc = NiceReferenceCase.check(spec, { perspective: $('pm-perspective').value, utilitySource: $('pm-utility-source').value, aliveAtHorizon: alive, tree: false, scenariosRun: false, psaRun: true, dQaly: prob.meanQaly[bi] - prob.meanQaly[0] });
+        var ul = $('pm-refcase'); ul.textContent = '';
+        var label = { met: 'In line', departs: 'Departs', not_checked: 'For you to check' };
+        rc.forEach(function (r) { var li = document.createElement('li'); var b = document.createElement('strong'); b.textContent = label[r.status] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(r.text)); ul.appendChild(li); });
+        flags = flags.concat(NiceReferenceCase.flags(rc));
+        h.nice_reference_case_flags = flags;
+        $('pm-handoff').value = JSON.stringify(h, null, 2);
+        try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
+        $('pm-results').style.display = 'block';
+        last = { type: 'multi', spec: spec, det: det, prob: prob, handoff: h };
+    }
+
+    function rScriptMulti() {
+        var s = last.spec, st = s.strategies, b = s.baseline, t = s.settings, q = function (v) { return 'c(' + v.join(', ') + ')'; };
+        return ['# Base-R re-run of the "Evidence to model" several-strategy result of the HTA page (deterministic part, yearly cycles).',
+            'measure <- "' + s.effect.measure + '"; p0 <- ' + b.pEvent + '; dBg <- ' + b.dBg + '; dProg <- ' + b.dProg + '; cWell <- ' + s.costs.well + '; cProg <- ' + s.costs.prog + '; uWell <- ' + s.utilities.well + '; uProg <- ' + s.utilities.prog,
+            'N <- ' + t.horizon + '; counting <- "' + t.counting + '"; rc <- ' + t.discountCosts + '; rq <- ' + t.discountQalys,
+            'nm <- ' + q(st.map(function (x) { return '"' + x.name.replace(/["\\]/g, '') + '"'; })) + '; drug <- ' + q(st.map(function (x) { return x.drug; })) + '; logr <- ' + q(st.map(function (x) { return x.logEst; })),
+            'ap <- function(r) { if (p0 <= 0) return(0); if (p0 >= 1) return(if (measure == "RR") min(1, r) else 1); switch(measure, HR = 1 - (1 - p0)^r, RR = min(1, p0 * r), OR = { o <- p0 / (1 - p0) * r; if (is.infinite(o)) 1 else o / (1 + o) }) }',
+            'pe <- pmin(sapply(logr, function(l) ap(exp(l))), 1 - dBg)',
+            'w <- switch(counting, "life-table" = ifelse(0:N == 0 | 0:N == N, 0.5, 1), beginning = as.numeric(0:N < N), end = as.numeric(0:N >= 1))',
+            'arm <- function(p, d) { P <- matrix(c(1 - p - dBg, p, dBg, 0, 1 - dProg, dProg, 0, 0, 1), 3, 3, byrow = TRUE); x <- c(1, 0, 0); X <- matrix(0, N + 1, 3)',
+            '  for (t in 0:N) { X[t + 1, ] <- x; x <- as.vector(x %*% P) }',
+            '  c(cost = sum(w * (1 + rc)^-(0:N) * (X[, 1] * (cWell + d) + X[, 2] * cProg)), qaly = sum(w * (1 + rq)^-(0:N) * (X[, 1] * uWell + X[, 2] * uProg))) }',
+            'res <- t(sapply(seq_along(nm), function(j) arm(pe[j], drug[j]))); rownames(res) <- nm; print(res)',
+            'cat("page: costs ' + last.det.cost.join(' ') + ' QALYs ' + last.det.qaly.join(' ') + '\\n")',
+            '# incremental analysis: dampack::calculate_icers(res[, "cost"], res[, "qaly"], nm)', ''].join('\n');
+    }
+
     function download(name, text, type) {
         var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
     }
@@ -252,6 +380,7 @@
         if (!last) return '';
         if (last.type === 'tree') return rScriptTree();
         if (last.type === 'psm') return rScriptPsm();
+        if (last.type === 'multi') return rScriptMulti();
         var s = last.spec, e = s.effect, b = s.baseline, c = s.costs, u = s.utilities, t = s.settings;
         return ['# Base-R re-run of the "Evidence to model" result of the HTA page (deterministic part). Same model, written as a matrix recursion.',
             'measure <- "' + e.measure + '"; ratio <- ' + Math.exp(e.logEst) + '; p0 <- ' + b.pEvent + '; dBg <- ' + b.dBg + '; dProg <- ' + b.dProg,
@@ -294,7 +423,8 @@
 
     function init() {
         if (!$('pm-run')) return;
-        placeholders = { markov: snapshot('markov'), tree: snapshot('tree'), psm: snapshot('psm') };
+        placeholders = { markov: snapshot('markov'), tree: snapshot('tree'), psm: snapshot('psm'), multi: snapshot('multi') };
+        multiStart = { table: $('pm-m-table').value, cov: $('pm-m-cov').value.trim() };
         showType(); $('pm-model-type').addEventListener('change', showType);
         $('pm-run').addEventListener('click', run);
         // an edit after a run: the figures below no longer belong to the inputs, so they go until the model is run again

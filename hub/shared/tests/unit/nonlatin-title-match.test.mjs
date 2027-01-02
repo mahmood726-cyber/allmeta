@@ -16,7 +16,7 @@ const ctx = vm.createContext({});
 vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup; this.normTitle = normTitle;', ctx);
 const Collab = createRequire(import.meta.url)(fileURLToPath(new URL('shared/sr-collab-v1.js', root)));
 
-const kept = titles => ctx.dedup(titles.map((title, i) => ({ source: ['EuropePMC', 'Crossref'][i], title, doi: '', authors: [] }))).filter(r => !r.dup).length;
+const kept = titles => ctx.dedup(titles.map((title, i) => ({ source: ['EuropePMC', 'Crossref'][i], title, year: '2020', doi: '', authors: [] }))).filter(r => !r.dup).length;
 const landed = (title, incoming) => {
   const records = [{ id: 'mine', title }];
   Collab.mergeReviewerFiles(records, [{ reviewer: 'r1', decisions: [{ id: 'other', title: incoming, d: 'exclude' }] }]);

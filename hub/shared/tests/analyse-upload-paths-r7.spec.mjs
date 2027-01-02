@@ -25,3 +25,7 @@ test("formulas that have no stored result are named on the page, not read as emp
 test("decimal commas typed as text in a workbook are named, not read as thousands", async ({ page }) => {
   await page.locator("#file").setInputFiles(F("r7-comma.xlsx")); await expect(page.locator("#out")).toContainText("Decimal commas found");
 });
+test("a hidden column in a workbook is named on the page when the file is opened", async ({ page }) => {
+  await page.locator("#file").setInputFiles(F("r8-hidden-col.xlsx"));
+  await expect(page.locator("#sheet-note")).toContainText("hidden in the sheet but included here: 'SE (old, wrong)' (C)");
+});

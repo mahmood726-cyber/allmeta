@@ -86,6 +86,10 @@
       if (cells.length !== parts.length) {
         if (cells.length > parts.length && labelCol === 0) {
           var extra = cells.length - parts.length;
+          // Only a label that holds a comma is folded. A plain number among the extra cells ("A,80,20,5,95,999") is a count in the wrong place, and folding it
+          // into the label shifted every count one column; a four-digit year ("Smith, 2020") is still a label.
+          var numExtra = cells.slice(1, extra + 1).filter(function (c) { c = c.trim(); return /^[+-]?\d+(\.\d+)?$/.test(c) && !/^(19|20)\d\d$/.test(c); });
+          if (numExtra.length) { out.problems.push("Line " + (r + 1) + ": " + cells.length + " columns, but the heading row has " + parts.length + ". The extra number (" + numExtra[0].trim() + ") would have been folded into the study label and shifted the counts; quote a label that holds a comma, or remove the extra cell."); rows.push(raw); continue; }
           cells = [cells.slice(0, extra + 1).join(", ")].concat(cells.slice(extra + 1));
         } else {
           out.problems.push("Line " + (r + 1) + ": " + cells.length + " columns, but the heading row has " + parts.length);

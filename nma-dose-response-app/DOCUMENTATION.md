@@ -57,9 +57,9 @@ window.NMAStudio          // Main namespace
 | Type | Implementation |
 |------|----------------|
 | Standard 95% CI | `effect +/- 1.96 * SE` |
-| Hartung-Knapp-Sidik-Jonkman | t-distribution with df=k-1 |
-| Prediction Interval | Higgins et al. (2009) formula |
-| Bootstrap CI | Percentile method, 1000 iterations |
+| Bootstrap CI | Percentile method, up to 1,000 iterations |
+
+Switched off on the page: Hartung-Knapp and prediction intervals.
 
 ### 3. Heterogeneity Statistics
 
@@ -74,14 +74,13 @@ window.NMAStudio          // Main namespace
 
 | Test | Description |
 |------|-------------|
-| Egger's Test | Linear regression of effect on precision |
-| Begg-Mazumdar | Rank correlation test |
-| Peters' Test | Weighted regression for binary outcomes |
-| Trim-and-Fill | Imputes missing studies |
-| PET-PEESE | Precision-effect test with standard error |
-| Z-Curve | Replicability and expected discovery rate |
-| Selection Models | Comparison of weight functions |
-| Contour Funnel Plot | Significance contours on funnel |
+| P-curve | Needs one effect per study and at least 3 studies |
+| Orwin's fail-safe N | Needs one effect per study |
+| Egger, Begg and Trim-fill figures | Diagnostics panel only: screening figures from one treatment's curve residuals, not the standard tests |
+
+Switched off on the page: Begg-Mazumdar, Peters, Macaskill and Deeks tests, trim-and-fill, PET-PEESE, selection models,
+contour funnel plot, z-curve, Rosenthal and Rosenberg fail-safe N. The page disables these for every data set; the README section "Switched off" has the full list.
+Harbord's test cannot run either, because the data format carries no 2x2 counts.
 
 ### 5. Sensitivity Analyses
 
@@ -89,7 +88,9 @@ window.NMAStudio          // Main namespace
 |----------|-------------|
 | Leave-One-Out | Recalculate excluding each study |
 | Influence Diagnostics | Cook's distance, DFBETAS |
-| Cumulative Meta-Analysis | Sequential addition by date/precision |
+| Cumulative Meta-Analysis | Sequential addition of studies |
+
+These need one effect per study. On data with several arms or doses per study they answer "Not run".
 
 ### 6. Dose-Response Models
 
@@ -98,17 +99,20 @@ window.NMAStudio          // Main namespace
 | Linear | `y = beta * dose` |
 | Emax | `y = Emax * dose / (ED50 + dose)` |
 | Quadratic | `y = beta1 * dose + beta2 * dose^2` |
-| Gaussian Process | Non-parametric with RBF kernel |
+
+The page menu offers Emax, sigmoid Emax (Hill), log-linear, restricted cubic spline and fractional polynomial. Linear and
+quadratic are available only through `window.DoseResponseModels`. The Gaussian process is switched off on the page.
 
 ### 7. Network Meta-Analysis
 
 | Component | Description |
 |-----------|-------------|
-| ComponentNMA | Component-based NMA |
-| TransitivityAssessment | Check transitivity assumption |
-| DesignByTreatmentInteraction | Inconsistency detection |
-| SUCRA | Surface Under Cumulative Ranking |
-| P-Score | Probability of being best |
+| SUCRA | Surface Under Cumulative Ranking, from the bootstrap |
+| P(best) | Probability of being best, from the bootstrap |
+| Loop inconsistency | Diagnostics panel |
+
+Switched off on the page: component NMA, transitivity assessment, design-by-treatment interaction and the node-splitting
+report. P-scores are available only through `window.RankingAnalysis`.
 
 ---
 
@@ -172,13 +176,14 @@ options.add_argument('--user-data-dir=C:/temp/edge_test_profile')
 
 #### R Package Comparisons
 
+This table lists the methods that the page runs. The benchmark script is not in this repository, and the README's
+"Validation status" section says which claims were withdrawn.
+
 | R Package | Features Matched |
 |-----------|------------------|
-| metafor | DL, REML, HKSJ, CI, PI, Egger, Begg, Trim-Fill, LOO, Influence |
-| netmeta | NMA, P-scores, SUCRA, Transitivity |
+| metafor | DL, REML, CI, LOO, Influence |
+| netmeta | NMA, SUCRA |
 | dosresmeta | Linear, Quadratic dose-response |
-| zcurve | Z-curve analysis |
-| weightr | Selection models |
 
 ---
 

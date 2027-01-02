@@ -133,6 +133,13 @@
         for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
         return false;
       }
+      function similarNames(names) {
+        // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network. Found by the 1 Jan 2027 sweep.
+        var by = Object.create(null), out = [];
+        names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+        Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+        return out;
+      }
       function parse(text) {
         var rows = [], errors = [];
         text.split(/\r?\n/).forEach(function (ln, i) {
@@ -149,6 +156,7 @@
           if (p.length > 5 && /^(days?|weeks?|months?|years?|yrs?|mos?|person[-\s]?(days?|months?|years?)|units?)$/i.test(String(p[5]).trim())) { errors.push(where + "column 6 (\u201c" + p[5] + "\u201d) names a time unit, which this page does not convert. Give all person-time in one unit and delete the column."); return; }
         rows.push({ study: p[0], treatment: p[1], interval: p[2], events: ev, ptime: pt });
         });
+        var sim = similarNames(rows.map(function (r) { return r.treatment; })); if (sim.length) errors.push("Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment.");
         rows.errors = errors;
         return rows;
       }

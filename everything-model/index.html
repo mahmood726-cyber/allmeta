@@ -144,6 +144,10 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       d = d || 3;
       return (x !== 0 && Math.abs(x) < Math.pow(10, 1 - d)) ? x.toPrecision(3) : x.toFixed(d);
     }
+    // A between-study variance at its lower bound comes back as search noise (6.26e-12), which read as a tiny
+    // non-zero heterogeneity: a value below a millionth of the smallest sampling variance is shown as 0.
+    var TAU_FLOOR = 0;
+    function fmtTau(x, d) { return (typeof x === "number" && x < TAU_FLOOR) ? fmt(0, d) : fmt(x, d); }
     function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
     function run() {
       // Clear first, so a refusal never leaves the previous fit on screen.
@@ -175,9 +179,10 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       var r = sep ? AlmEverythingModel.fitOutcomeVar(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 })
                   : AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
+      TAU_FLOOR = 1e-6 * Math.min.apply(null, rows.map(function (q) { return q.vi; }));
       var tauCards = sep
-        ? r.outcomes.map(function (o) { var t = r.tau2_by_outcome[o]; return '<div class="card"><span class="k">τ² (' + esc(o) + ')</span><span class="v">' + fmt(t.tau2, 4) + '</span></div>'; }).join("")
-        : '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>';
+        ? r.outcomes.map(function (o) { var t = r.tau2_by_outcome[o]; return '<div class="card"><span class="k">τ² (' + esc(o) + ')</span><span class="v">' + fmtTau(t.tau2, 4) + '</span></div>'; }).join("")
+        : '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmtTau(r.tau2_delta, 4) + '</span></div>';
       document.getElementById("meta").innerHTML = tauCards +
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +

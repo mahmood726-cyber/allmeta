@@ -2369,7 +2369,7 @@
                     </div>
                     <div class="content-body">
                         <p id="pm-source" role="status" aria-live="polite" style="margin:0 0 12px;color:var(--text-muted);font-size:13px;">No review loaded. Type a pooled result below, or open this page from Analyse my data.</p>
-                        <div class="card" style="margin-bottom:16px;">
+                        <div class="card" id="pm-effect-card" style="margin-bottom:16px;">
                             <h4>1. Pooled effect (from your meta-analysis)</h4>
                             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
                                 <div class="info-item"><label for="pm-measure">Effect measure</label>
@@ -2388,7 +2388,7 @@
                             <h4>Model type</h4>
                             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;">
                                 <div class="info-item"><label for="pm-model-type">Which model should the pooled effect drive?</label>
-                                    <select id="pm-model-type" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="markov">Markov cohort model (long horizon; Well, Progressed, Dead)</option><option value="tree">Decision tree (short horizon; one event)</option><option value="psm">Partitioned survival (progression-free and overall survival curves; long horizon)</option></select></div>
+                                    <select id="pm-model-type" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"><option value="markov">Markov cohort model (long horizon; Well, Progressed, Dead)</option><option value="multi">Several strategies (3 or more, from a network of treatments)</option><option value="tree">Decision tree (short horizon; one event)</option><option value="psm">Partitioned survival (progression-free and overall survival curves; long horizon)</option></select></div>
                             </div>
                         </div>
                         <div class="card" id="pm-markov-card" style="margin-bottom:16px;">
@@ -2404,7 +2404,21 @@
                                     <div class="info-item"><label for="pm-se-p0">SE, baseline progression</label><input type="number" id="pm-se-p0" value="0.02" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-dbg">SE, death when Well</label><input type="number" id="pm-se-dbg" value="0.005" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-dprog">SE, death when Progressed</label><input type="number" id="pm-se-dprog" value="0.03" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-uw">SE, utility Well</label><input type="number" id="pm-se-uw" value="0.03" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-up">SE, utility Progressed</label><input type="number" id="pm-se-up" value="0.05" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cint">SE, new treatment cost</label><input type="number" id="pm-se-cint" value="600" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-ccomp">SE, comparator cost</label><input type="number" id="pm-se-ccomp" value="50" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cwell">SE, other cost Well</label><input type="number" id="pm-se-cwell" value="100" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div><div class="info-item"><label for="pm-se-cprog">SE, cost Progressed</label><input type="number" id="pm-se-cprog" value="600" step="any" min="0" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;"></div>
                                 </div></details>
                         </div>
-                                                <div class="card" id="pm-tree-card" style="margin-bottom:16px;display:none;">
+                                                <div class="card" id="pm-multi-card" style="margin-bottom:16px;display:none;">
+                            <h4>2a. The strategies and their effects (from a network meta-analysis)</h4>
+                            <p style="font-size:13px;color:var(--text-muted);margin:4px 0 8px;">First line: the reference strategy (name, drug cost per year, standard error of that cost). Each further line: name, ratio against the reference, lower limit, upper limit of its 95% interval, drug cost per year, standard error of that cost. The ratio is of the same kind as chosen in the box above (hazard, risk or odds ratio of the event to avoid), with the interval type and number of studies chosen there. Between 3 and 8 strategies; the model below (Well, Progressed, Dead) is shared by all of them, and only the drug cost and the progression risk differ.</p>
+                            <label for="pm-m-table" style="font-size:13px;">Strategies</label>
+                            <textarea id="pm-m-table" rows="6" spellcheck="false" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-family:monospace;">Usual care, 500, 50
+Drug A, 0.70, 0.57, 0.86, 6000, 600
+Drug B, 0.60, 0.44, 0.82, 9000, 900
+Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
+                            <label for="pm-m-cov" style="font-size:13px;display:block;margin-top:10px;">Covariance of the log ratios (optional; one row per line, one column per strategy after the first, in the same order)</label>
+                            <textarea id="pm-m-cov" rows="3" spellcheck="false" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-family:monospace;">0.0110, 0.0050, 0.0050
+0.0050, 0.0256, 0.0050
+0.0050, 0.0050, 0.0462</textarea>
+                            <p id="pm-m-placeholder" style="font-size:13px;color:var(--text-muted);margin:8px 0 0;">These strategies, ratios, costs and covariances are placeholders, not results. Replace them with your network's estimates. Effects of different treatments against one reference are correlated (they share the reference arm), so give the covariance matrix from your network analysis; with the box left empty the effects are treated as independent, which can misstate which strategy is best, and the hand-off says so. With a covariance matrix typed, its diagonal is the variance used for each effect, and the limits above are not used for the probabilistic run.</p>
+                        </div>
+                        <div class="card" id="pm-tree-card" style="margin-bottom:16px;display:none;">
                             <h4>2. The model (decision tree: new treatment against comparator, one chance node for the event)</h4>
                             <p id="pm-t-placeholder" style="margin:8px 0;padding:8px;border-left:4px solid #b45309;background:rgba(180,83,9,.08);font-size:13px;">These risks, costs and utilities are placeholders, not data. Replace every one with your own before you use a result. The pooled ratio is applied to the event risk over the whole time frame. The tree is not discounted, so keep the time frame short (a year or so).</p>
                             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:12px;" id="pm-tree-inputs">
@@ -2507,7 +2521,12 @@
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Arm</th><th>Share progression-free, alive and progressed, dead at time 0</th><th>The same at the horizon</th><th>Years progression-free / progressed: half-cycle</th><th>Start of cycle</th><th>End of cycle</th></tr></thead><tbody id="pm-psm-rows"></tbody></table></div>
                                 <p id="pm-psm-note" style="font-size:13px;color:var(--text-muted);"></p>
                             </div>
-                            <div class="card" style="margin-bottom:16px;"><h4>Cost-effectiveness acceptability curve and value of information</h4>
+                            <div class="card" id="pm-multi-box" style="margin-bottom:16px;display:none;"><h4>All strategies: incremental analysis and value of information</h4>
+                                <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Strategy</th><th>Mean cost</th><th>Mean QALYs</th><th>Status</th><th>Extra cost against the next cheaper frontier strategy</th><th>Extra QALYs</th><th>ICER</th></tr></thead><tbody id="pm-m-rows"></tbody></table></div>
+                                <div style="overflow-x:auto;margin-top:12px;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Best on average</th><th>Probability it is best (CEAF)</th><th>Probability each strategy is best (CEAC)</th><th>EVPI per patient</th></tr></thead><tbody id="pm-m-ceac-rows"></tbody></table></div>
+                                <p id="pm-m-note" style="font-size:13px;color:var(--text-muted);"></p>
+                            </div>
+                            <div class="card" id="pm-ceac-card" style="margin-bottom:16px;"><h4>Cost-effectiveness acceptability curve and value of information</h4>
                                 <div id="pm-ceac-plot" role="img" aria-label="Cost-effectiveness acceptability curve"></div>
                                 <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>Probability cost-effective</th><th>Mean net monetary benefit</th><th>EVPI per patient</th></tr></thead><tbody id="pm-ceac-rows"></tbody></table></div>
                                 <p id="pm-quad" style="font-size:13px;color:var(--text-muted);"></p>
@@ -4791,6 +4810,7 @@
     <script src="src/engine/pooledModel.js"></script>
     <script src="src/engine/pooledTree.js"></script>
     <script src="src/engine/pooledBudget.js"></script>
+    <script src="src/engine/pooledMulti.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>

@@ -120,6 +120,13 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
     function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
     // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parse(text) {
       var rows = [], K = null, seen = 0, warn = null;
       var lines = text.split(/\r?\n/);
@@ -152,6 +159,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         if (!anyObserved) continue;
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
       }
+      var sim = similarNames(rows.reduce(function (a, r) { return a.concat([r.trtA, r.trtB]); }, [])); if (sim.length) return { rows: [], K: 0, error: "Nothing was calculated. "+"Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment." };
       return { rows: rows, K: K || 0, warn: warn };
     }
 
