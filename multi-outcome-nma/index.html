@@ -127,6 +127,8 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       if (cells.length < 4 || cells.length % 4 !== 0) return false;
       for (var j = 0; j < cells.length; j += 2) {
         if (!/^[+-]?\d+$/.test(cells[j]) || !/^\d+$/.test(cells[j + 1])) return false;
+        // Every second number would then be a standard error: "10, 1, -10, 1" as 10.1 and SE -10.1 is no reading at all.
+        if (j % 4 === 2 && !(parseFloat(cells[j] + "." + cells[j + 1]) > 0)) return false;
       }
       return true;
     }
