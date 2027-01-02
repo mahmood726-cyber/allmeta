@@ -128,7 +128,7 @@
     function diamond(svg, a, X, y, cls2) { svg.appendChild(mk("polygon", { class: cls2, points: X(t(a.lo)) + "," + y + " " + X(t(a.est)) + "," + (y - 8) + " " + X(t(a.hi)) + "," + y + " " + X(t(a.est)) + "," + (y + 8) })); }
 
     function forest(host) {
-      var ix = order(), k = ix.length, L = 200, PW = 340, RW = 150, rh = 24, top = 34, W = L + PW + RW, m = M(), c = st.sel >= 0 && m.loo && m.loo[st.sel] ? m.loo[st.sel] : m.pooled, p = m.pooled;
+      var ix = order(), k = ix.length, L = 200, PW = 325, RW = 175, rh = 24, top = 34, W = L + PW + RW, m = M(), c = st.sel >= 0 && m.loo && m.loo[st.sel] ? m.loo[st.sel] : m.pooled, p = m.pooled;
       var H = top + (k + 2) * rh + 48 + (st.pi && c.pi ? rh : 0);
       var vals = []; D.studies.forEach(function (s) { vals.push(s.tlo, s.thi); }); vals.push(t(p.lo), t(p.hi)); if (D.nullT !== null) vals.push(D.nullT); if (st.pi && c.pi) vals.push(t(c.pi.lo), t(c.pi.hi));
       var r = range(vals), lo = r[0], hi = r[1]; function X(v) { return L + (v - lo) / (hi - lo) * PW; }
@@ -138,7 +138,7 @@
       ix.forEach(function (i, rr) {
         var s = D.studies[i], y = top + rr * rh + rh / 2, g = mk("g", { class: cls(i), tabindex: 0, role: "button", "aria-label": s.label + ": " + s.estS + ", 95% CI " + s.ciS + ", weight " + m.wS[i] + "%. Press Enter to leave this study out." });
         g.appendChild(mk("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: "transparent" })); g.appendChild(mk("text", { x: 4, y: y + 4, "font-size": 12 }, s.label.length > 30 ? s.label.slice(0, 29) + "\u2026" : s.label));
-        if (st.rain) { var pts = [], n = 24, u; for (u = 0; u <= n; u++) { var z = -3 + 6 * u / n, v = s.t + z * s.se; pts.push(X(v) + "," + (y - 0.42 * rh * Math.exp(-z * z / 2))); } for (u = n; u >= 0; u--) { var z2 = -3 + 6 * u / n; pts.push(X(s.t + z2 * s.se) + "," + (y + 0.42 * rh * Math.exp(-z2 * z2 / 2))); } g.appendChild(mk("polygon", { points: pts.join(" "), fill: "var(--link)", "fill-opacity": ".22" })); }
+        if (st.rain) { var pts = [], n = 24, u; for (u = 0; u <= n; u++) { var z = -3 + 6 * u / n, v = s.t + z * s.se; pts.push(X(Math.max(lo, Math.min(hi, v))) + "," + (y - 0.42 * rh * Math.exp(-z * z / 2))); } for (u = n; u >= 0; u--) { var z2 = -3 + 6 * u / n; pts.push(X(Math.max(lo, Math.min(hi, s.t + z2 * s.se))) + "," + (y + 0.42 * rh * Math.exp(-z2 * z2 / 2))); } g.appendChild(mk("polygon", { points: pts.join(" "), fill: "var(--link)", "fill-opacity": ".22" })); }
         g.appendChild(mk("line", { class: "ci", x1: X(s.tlo), x2: X(s.thi), y1: y, y2: y, "stroke-width": st.thick ? 1 + 5 * m.w[i] / 100 * k / 2 > 7 ? 7 : 1 + 5 * m.w[i] / 100 * k / 2 : 1 })); var sd = Math.min(16, 4 + 9 * Math.sqrt(m.w[i] / 100 * k) / 2); g.appendChild(mk("rect", { class: "sq", x: X(s.t) - sd / 2, y: y - sd / 2, width: sd, height: sd }));
         g.appendChild(mk("text", { x: L + PW + 10, y: y + 4, "font-size": 12 }, s.estS + " (" + s.ciS + ")")); bind(g, i, sInfo(i)); svg.appendChild(g);
       });
@@ -148,7 +148,7 @@
       var yb = yp;
       if (st.pi && c.pi) { yb = yp + rh; svg.appendChild(mk("line", { class: "ci", x1: X(t(c.pi.lo)), x2: X(t(c.pi.hi)), y1: yb, y2: yb, "stroke-dasharray": "5 3" })); svg.appendChild(mk("text", { x: 4, y: yb + 4, "font-size": 12 }, "95% prediction interval")); svg.appendChild(mk("text", { x: L + PW + 10, y: yb + 4, "font-size": 12 }, c.pi.str)); }
       axisX(svg, X, lo, hi, yb + rh / 2 + 14, "", W); host.appendChild(svg);
-      cap("Squares are studies (size = weight under the chosen model) with 95% confidence intervals" + (st.rain ? " and, shaded, the normal curve each interval implies (rainforest plot: precise studies are tall and narrow)" : "") + "; the diamond is the pooled result" + (st.pi ? ", the dashed line its 95% prediction interval" : "") + ". Click a study, or press Enter on it, to leave it out; the red outline is the result with all studies.");
+      cap("Squares are studies (size = weight under the chosen model) with 95% confidence intervals" + (st.rain ? " and, shaded, the normal curve each interval implies (all drawn to the same height, so a precise study is narrow)" : "") + "; the diamond is the pooled result" + (st.pi ? ", the dashed line its 95% prediction interval" : "") + ". Click a study, or press Enter on it, to leave it out; the red outline is the result with all studies.");
     }
     function funnel(host) {
       var W = 480, H = 330, L = 56, Rr = 20, T = 20, B = 50, m = M(), ses = D.studies.map(function (s) { return s.se; }), mx = Math.max.apply(null, ses) * 1.05 || 1, mu = t(m.pooled.est);
@@ -165,10 +165,10 @@
       D.studies.forEach(function (s, i) { var g = mk("g", { class: cls(i), tabindex: 0, role: "button", "aria-label": s.label + ": " + s.estS }); g.appendChild(mk("circle", { class: "sq", cx: X(s.t), cy: Y(s.se), r: 5 })); bind(g, i, sInfo(i) + "<br>SE " + s.se.toFixed(3)); svg.appendChild(g); });
       svg.appendChild(mk("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "currentColor" })); svg.appendChild(mk("text", { x: 10, y: T + 10, "font-size": 11 }, "SE 0")); svg.appendChild(mk("text", { x: 6, y: H - B, "font-size": 11 }, "SE " + mx.toFixed(2)));
       axisX(svg, X, lo, hi, H - B, "Effect" + (D.scale === "log" ? " (log scale, labelled as ratios)" : ""), W); host.appendChild(svg);
-      cap("Each dot is a study; the outline is the pooled value with limits of 1.96 standard errors. The grey bands mark statistical significance against no effect (contour-enhanced funnel plot): a study in the white centre has p above 0.10 on its own, then bands for p below 0.10, 0.05 and 0.01, darker outward. With fewer than 10 studies a funnel plot cannot reliably show small-study effects: read it as a picture, not a test.");
+      cap("Each dot is a study; the outline is the pooled value with limits of 1.96 standard errors." + (D.nullT !== null ? " The grey bands mark statistical significance against no effect (contour-enhanced funnel plot): a study in the white centre has p above 0.10 on its own, then bands for p below 0.10, 0.05 and 0.01, darker outward." : "") + " With fewer than 10 studies a funnel plot cannot reliably show small-study effects: read it as a picture, not a test.");
     }
     function trace(host, rows, label, head, capText) { // rows: [{label, a:{est,lo,hi,estS,ciS}, idx}] drawn as estimate with CI, reference = all-studies pooled
-      var k = rows.length, L = 200, PW = 340, RW = 150, rh = 22, top = 34, W = L + PW + RW, H = top + k * rh + 60, m = M(), vals = [t(m.pooled.lo), t(m.pooled.hi)];
+      var k = rows.length, L = 215, PW = 320, RW = 165, rh = 22, top = 34, W = L + PW + RW, H = top + k * rh + 60, m = M(), vals = [t(m.pooled.lo), t(m.pooled.hi)];
       rows.forEach(function (r) { if (r.a) vals.push(t(r.a.lo), t(r.a.hi)); }); var rg = range(vals), lo = rg[0], hi = rg[1]; function X(v) { return L + (v - lo) / (hi - lo) * PW; }
       var svg = svgBox(W, H, label);
       svg.appendChild(mk("text", { x: 4, y: 18, "font-weight": 700, "font-size": 12 }, head)); svg.appendChild(mk("text", { x: L + PW + 10, y: 18, "font-weight": 700, "font-size": 12 }, D.measure + " (95% CI)"));
@@ -176,7 +176,7 @@
       if (D.nullT !== null && D.nullT >= lo && D.nullT <= hi) svg.appendChild(mk("line", { class: "nl", x1: X(D.nullT), x2: X(D.nullT), y1: top - 6, y2: top + k * rh + 2 }));
       rows.forEach(function (r, n) {
         var y = top + n * rh + rh / 2, g = mk("g", { class: r.idx === undefined ? "row2" : cls(r.idx), tabindex: r.idx === undefined ? -1 : 0, role: r.idx === undefined ? "img" : "button", "aria-label": r.label + (r.a ? ": " + r.a.estS : "") });
-        g.appendChild(mk("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: "transparent" })); g.appendChild(mk("text", { x: 4, y: y + 4, "font-size": 12 }, r.label.length > 30 ? r.label.slice(0, 29) + "\u2026" : r.label));
+        g.appendChild(mk("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: "transparent" })); g.appendChild(mk("text", { x: 4, y: y + 4, "font-size": 12 }, r.label.length > 34 ? r.label.slice(0, 33) + "\u2026" : r.label));
         if (r.a) { g.appendChild(mk("line", { class: "ci", x1: X(t(r.a.lo)), x2: X(t(r.a.hi)), y1: y, y2: y })); g.appendChild(mk("rect", { class: "sq", x: X(t(r.a.est)) - 4, y: y - 4, width: 8, height: 8 })); g.appendChild(mk("text", { x: L + PW + 10, y: y + 4, "font-size": 12 }, r.a.estS + " (" + r.a.ciS + ")")); }
         else g.appendChild(mk("text", { x: L + PW + 10, y: y + 4, "font-size": 12 }, "not available"));
         if (r.idx !== undefined) bind(g, r.idx, "<b>" + esc(r.label) + "</b><br>" + (r.a ? esc(r.a.str) : "not available")); svg.appendChild(g);
@@ -188,8 +188,8 @@
       trace(host, order().map(function (i) { return { label: "Without " + D.studies[i].label, a: m.loo[i], idx: i }; }), "Leave-one-out plot", "Study left out", "Pooled result each time one study is left out (as metafor's leave1out). The grey band and red line are the result with all studies. The numbers are computed by the analysis page when the report is made, for the model chosen above.");
     }
     function compare(host) {
-      var rows = D.models.map(function (m) { return { label: m.label.replace(" (the analysis on the page)", "").replace(" (default for this view)", ""), a: m.pooled }; });
-      trace(host, rows, "Pooled result under each model", "Model", "Robustness to the choice of model: the pooled result and its 95% CI under each estimator the report offers (the line and grey band are the model chosen above). If the conclusion changes with the estimator, say so in the paper; a 2020 review of meta-analysis graphics notes that such diagnostic displays are under-reported.");
+      var rows = D.models.map(function (m) { return { label: m.label.replace(" (the analysis on the page)", "").replace(" (default for this view)", "").replace(/ interval$/, "").replace(" (inverse variance)", ""), a: m.pooled }; });
+      trace(host, rows, "Pooled result under each model", "Model", "Robustness to the choice of model: the pooled result and its 95% CI under each estimator the report offers (the line and grey band are the model chosen above). If the conclusion changes with the estimator, say so in the paper.");
     }
     function phi(z) { var a = Math.abs(z), tt = 1 / (1 + 0.2316419 * a), d = 0.3989423 * Math.exp(-a * a / 2), pr = d * tt * (0.3193815 + tt * (-0.3565638 + tt * (1.781478 + tt * (-1.821256 + tt * 1.330274)))); return z > 0 ? 1 - pr : pr; }
     function drape(host) {
@@ -197,13 +197,13 @@
       D.studies.forEach(function (s) { vals.push(s.tlo, s.thi); }); vals.push(t(p.lo), t(p.hi)); var r = range(vals), lo = r[0], hi = r[1];
       function X(v) { return L + (v - lo) / (hi - lo) * (W - L - Rr); } function Y(pv) { return T + (1 - pv) * (H - T - B); }
       var svg = svgBox(W, H, "Drapery plot"), N = 120;
-      function curve(c, se, cl, sw, i) { var pts = [], u; for (u = 0; u <= N; u++) { var th = lo + (hi - lo) * u / N; pts.push(X(th) + "," + Y(2 * (1 - phi(Math.abs(c - th) / se)))); } var pl = mk("polyline", { points: pts.join(" "), fill: "none", stroke: cl, "stroke-width": sw, class: i === undefined ? "" : cls(i) }); if (i !== undefined) { pl.setAttribute("tabindex", 0); pl.setAttribute("role", "button"); pl.setAttribute("aria-label", D.studies[i].label); bind(pl, i, sInfo(i)); } svg.appendChild(pl); }
-      [0.05].forEach(function (a) { svg.appendChild(mk("line", { x1: L, x2: W - Rr, y1: Y(a), y2: Y(a), class: "nl" })); svg.appendChild(mk("text", { x: W - Rr - 2, y: Y(a) - 3, "text-anchor": "end", "font-size": 10 }, "p = 0.05")); });
+      function curve(c, se, cl, sw, i) { var pts = [], u, xs = [c]; for (u = 0; u <= N; u++) xs.push(lo + (hi - lo) * u / N, c + (u / N * 8 - 4) * se); xs = xs.filter(function (v) { return v >= lo && v <= hi; }).sort(function (a, b) { return a - b; }); for (u = 0; u < xs.length; u++) { var th = xs[u]; pts.push(X(th) + "," + Y(2 * (1 - phi(Math.abs(c - th) / se)))); } var pl = mk("polyline", { points: pts.join(" "), fill: "none", stroke: cl, "stroke-width": sw, class: i === undefined ? "" : cls(i) }); if (i !== undefined) { pl.setAttribute("tabindex", 0); pl.setAttribute("role", "button"); pl.setAttribute("aria-label", D.studies[i].label); bind(pl, i, sInfo(i)); } svg.appendChild(pl); }
+      [0.05].forEach(function (a) { svg.appendChild(mk("line", { x1: L, x2: W - Rr, y1: Y(a), y2: Y(a), class: "nl" })); });
       D.studies.forEach(function (s, i) { curve(s.t, s.se, st.sel === i ? "var(--link)" : "var(--mut)", st.sel === i ? 2.5 : 1, i); }); curve(mu, sep, "var(--red)", 2.5);
       svg.appendChild(mk("line", { x1: L, x2: L, y1: T, y2: H - B, stroke: "currentColor" })); [0, 0.05, 0.5, 1].forEach(function (pv) { svg.appendChild(mk("text", { x: L - 6, y: Y(pv) + 4, "text-anchor": "end", "font-size": 10 }, String(pv))); });
       svg.appendChild(mk("text", { x: 12, y: (T + H - B) / 2, "text-anchor": "middle", "font-size": 12, transform: "rotate(-90 12 " + ((T + H - B) / 2) + ")" }, "p-value for each possible true effect"));
       axisX(svg, X, lo, hi, H - B, "Possible true effect" + (D.scale === "log" ? " (log scale, labelled as ratios)" : ""), W); host.appendChild(svg);
-      cap("Drapery plot: each curve is the two-sided p-value of a study (grey) for every possible true effect; the curve peaks at its estimate, and where it crosses the p = 0.05 line are the 95% limits. Narrow curves are precise studies. The red curve is the pooled result, drawn as a normal curve from the chosen model's 95% CI (a drawing aid: for the Hartung-Knapp models the exact interval is a little wider than this curve implies).");
+      cap("Drapery plot: each curve is the two-sided p-value of a study (grey) for every possible true effect; the curve peaks at its estimate, and where it crosses the dashed p = 0.05 line are the 95% limits. Narrow curves are precise studies. The red curve is the pooled result, drawn as a normal curve from the chosen model's 95% CI (a drawing aid: it crosses p = 0.05 exactly at that model's limits; for the Hartung-Knapp models, which use a t distribution, its height elsewhere is approximate).");
     }
     function cumul(host) {
       var m = M(); if (!m.cum) { host.appendChild(note("Fewer than 2 studies: no cumulative plot.")); return; }
@@ -277,11 +277,16 @@
     $("ahm-thick").addEventListener("change", function (e) { st.thick = e.target.checked; draw(); });
     $("ahm-pi").addEventListener("change", function (e) { st.pi = e.target.checked; draw(); });
     $("ahm-filter").addEventListener("input", function (e) { st.filter = e.target.value; draw(); $("ahm-filter").focus(); });
-    $("ahm-dl-svg").addEventListener("click", function () { var s = $("ahm-plot").querySelector("svg"); if (!s) return; s = s.cloneNode(true); s.setAttribute("xmlns", NS); s.setAttribute("style", "font-family:sans-serif;color:#111"); dl("figure-" + st.tab + ".svg", '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(s).replace(/var\(--ink\)/g, "#111").replace(/var\(--tint\)/g, "#f3f3f0").replace(/var\(--mut\)/g, "#666").replace(/var\(--red\)/g, "#b3261e"), "image/svg+xml"); });
+    // A saved figure has no page style sheet: carry the figure's own rules with it, always in the light colours.
+    function standalone(s) {
+      var st2 = mk("style", {}, "text{fill:#111;font-family:sans-serif}.sq{fill:#111}.ci{stroke:#111}.dia{fill:#b3261e}.nl{stroke:#666;stroke-dasharray:3 3}.ghost{fill:none;stroke:#b3261e;stroke-width:1.5}.row.on .sq{fill:#1f4e8c}.row.off{opacity:.35}"); s.insertBefore(st2, s.firstChild);
+      return new XMLSerializer().serializeToString(s).replace(/var\(--ink\)/g, "#111").replace(/var\(--tint\)/g, "#f3f3f0").replace(/var\(--mut\)/g, "#666").replace(/var\(--red\)/g, "#b3261e").replace(/var\(--link\)/g, "#1f4e8c").replace(/currentColor/g, "#111");
+    }
+    $("ahm-dl-svg").addEventListener("click", function () { var s = $("ahm-plot").querySelector("svg"); if (!s) return; s = s.cloneNode(true); s.setAttribute("xmlns", NS); s.setAttribute("style", "font-family:sans-serif;color:#111"); dl("figure-" + st.tab + ".svg", '<?xml version="1.0" encoding="UTF-8"?>\n' + standalone(s), "image/svg+xml"); });
     $("ahm-dl-png").addEventListener("click", function () {
       var s = $("ahm-plot").querySelector("svg"); if (!s) return; var c = s.cloneNode(true); c.setAttribute("xmlns", NS); var vb = s.viewBox.baseVal, sc = 2;
       c.setAttribute("width", vb.width * sc); c.setAttribute("height", vb.height * sc); c.setAttribute("style", "font-family:sans-serif;color:#111;background:#fff");
-      var x = new XMLSerializer().serializeToString(c).replace(/var\(--ink\)/g, "#111").replace(/var\(--tint\)/g, "#f3f3f0").replace(/var\(--mut\)/g, "#666").replace(/var\(--red\)/g, "#b3261e").replace(/currentColor/g, "#111");
+      var x = standalone(c);
       var img = new Image(); img.onload = function () { var cv = document.createElement("canvas"); cv.width = vb.width * sc; cv.height = vb.height * sc; var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0); cv.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "figure-" + st.tab + ".png"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }); };
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(x);
     });
