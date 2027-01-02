@@ -19,17 +19,35 @@
   "use strict";
 
   // Parse "time, survival" rows; survival in 0..1 or 0..100 (→ normalised 0..1).
+  // The scale is decided once for the whole list (any value above 1 means percent),
+  // not per row: in a percent list a late "24, 0.8" is 0.8%, not 80%.
   function parsePoints(text) {
-    var out = [];
-    String(text == null ? "" : text).split(/\r?\n/).forEach(function (ln) {
+    var rows = [], skipped = [], seen = false;
+    // Exactly two plain numbers per line (time, survival; a trailing % is allowed). parseFloat read the prefix of "0.2-0.8" and
+    // took "1,0,25" (a decimal comma) as time 1, survival 0; such lines, and NA / dash pairs, are listed in out.skipped instead.
+    var NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i;
+    String(text == null ? "" : text).split(/\r?\n/).forEach(function (ln, idx) {
       ln = ln.trim(); if (!ln || ln[0] === "#") return;
-      var c = ln.split(/[,\s]+/).map(parseFloat);
-      if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) {
-        var s = c[1] > 1 ? c[1] / 100 : c[1];
-        if (c[0] >= 0 && s >= 0 && s <= 1.0001) out.push({ t: c[0], s: Math.min(1, s) });
+      var first = !seen; seen = true;
+      var tk = ln.split(/[,\s]+/).filter(Boolean);
+      if (tk.length === 2 && !/%$/.test(tk[0]) && tk.every(function (x) { return NUM.test(x); })) {
+        rows.push([parseFloat(tk[0]), parseFloat(tk[1]), /%$/.test(tk[1])]); return;
       }
+      if (first && !/\d/.test(ln) && !/^(na|n\/a|nan|-+|\.+)([,\s]+(na|n\/a|nan|-+|\.+))*$/i.test(ln)) return;   // a heading ("time, survival")
+      skipped.push({ line: idx + 1, text: ln });
     });
-    return out.sort(function (a, b) { return a.t - b.t; });
+    // Only rows that are readable on the percent scale vote: a row skipped anyway (negative time, or
+    // survival above 100 such as a typo "101") must not turn valid proportions into percents.
+    var percent = rows.some(function (c) { return c[0] >= 0 && c[1] > 1.0001 && c[1] <= 100.01; });
+    var out = [];
+    rows.forEach(function (c) {
+      // S(0) = 1 is the one row a percent list may still write as a proportion.
+      var s = c[2] || (percent && !(c[0] === 0 && c[1] === 1)) ? c[1] / 100 : c[1];
+      if (c[0] >= 0 && s >= 0 && s <= 1.0001) out.push({ t: c[0], s: Math.min(1, s) });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    out.skipped = skipped;
+    return out;
   }
 
   // Fuse exact registry anchors with a digitized curve. Anchors win at their own

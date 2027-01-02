@@ -535,67 +535,33 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
 
  linearRegression: (x, y, weights = null) => {
-
  const n = x.length;
-
  const w = weights || new Array(n).fill(1);
-
-
-
- let sumW = 0, sumWX = 0, sumWY = 0, sumWXX = 0, sumWXY = 0;
-
-
-
+ const refuse = () => ({ error: 'Not computed: regression needs at least three finite observations and a varying predictor.',
+ slope: NaN, intercept: NaN, seSlope: NaN, seIntercept: NaN, rSquared: NaN, mse: NaN });
+ if (n < 3 || y.length !== n || w.length !== n ||
+ !x.every(Number.isFinite) || !y.every(Number.isFinite) || !w.every(v => Number.isFinite(v) && v > 0)) return refuse();
+ const sumW = w.reduce((a, b) => a + b, 0);
+ const xMean = Stats.weightedMean(x, w), yMean = Stats.weightedMean(y, w);
+ let sxx = 0, sxy = 0;
  for (let i = 0; i < n; i++) {
-
- sumW += w[i];
-
- sumWX += w[i] * x[i];
-
- sumWY += w[i] * y[i];
-
- sumWXX += w[i] * x[i] * x[i];
-
- sumWXY += w[i] * x[i] * y[i];
-
+ const dx = x[i] - xMean;
+ sxx += w[i] * dx * dx;
+ sxy += w[i] * dx * (y[i] - yMean);
  }
-
-
-
- const slope = (sumW * sumWXY - sumWX * sumWY) / (sumW * sumWXX - sumWX * sumWX);
-
- const intercept = (sumWY - slope * sumWX) / sumW;
-
-
-
+ if (!(sxx > 0) || !Number.isFinite(sxx)) return refuse();
+ const slope = sxy / sxx;
+ const intercept = yMean - slope * xMean;
  let ssRes = 0, ssTot = 0;
-
- const yMean = sumWY / sumW;
-
-
-
  for (let i = 0; i < n; i++) {
-
- const yPred = intercept + slope * x[i];
-
- ssRes += w[i] * Math.pow(y[i] - yPred, 2);
-
- ssTot += w[i] * Math.pow(y[i] - yMean, 2);
-
+ const dy = y[i] - yMean;
+ ssRes += w[i] * Math.pow(dy - slope * (x[i] - xMean), 2);
+ ssTot += w[i] * dy * dy;
  }
-
-
-
  const rSquared = 1 - ssRes / ssTot;
-
  const mse = ssRes / (sumW - 2);
-
- const seSlope = Math.sqrt(mse * sumW / (sumW * sumWXX - sumWX * sumWX));
-
- const seIntercept = Math.sqrt(mse * sumWXX / (sumW * sumWXX - sumWX * sumWX));
-
-
-
+ const seSlope = Math.sqrt(mse / sxx);
+ const seIntercept = Math.sqrt(mse * (1 / sumW + xMean * xMean / sxx));
  return { slope, intercept, rSquared, seSlope, seIntercept, mse };
 
  }

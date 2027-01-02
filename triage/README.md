@@ -1,4 +1,4 @@
-# allmeta triage atlas
+# Ahmadmeta triage atlas
 
 Run: `python triage/scan.py`. Emits `triage.{json,csv,md,html}` at the repo root.
 

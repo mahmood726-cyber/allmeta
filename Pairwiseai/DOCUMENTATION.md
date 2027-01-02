@@ -512,7 +512,7 @@ TruthCert-PairwisePro uses Metropolis-Hastings MCMC for Bayesian estimation.
 
 ### 8.3 Bayes Factor
 
-Calculated using Savage-Dickey density ratio with importance sampling correction.
+The ModelAvg card shows one Bayes factor. It is computed from the BIC weights of the averaged models (an approximation): the posterior odds of an effect divided by the prior odds, which are the number of effect models to the number of no-effect models because every model has the same prior weight; it has not been compared with `brms` or `metaBMA`.
 
 | BF10 | Interpretation |
 |------|----------------|
@@ -789,7 +789,7 @@ We conducted Monte Carlo simulations (n=1,000 per scenario) using metafor 4.8.0 
 | Method | Approximation | Alternative |
 |--------|---------------|-------------|
 | Chi-squared quantiles | Wilson-Hilferty | — |
-| Bayes Factor | Importance sampling | brms::bayes_factor() |
+| Bayes Factor (ModelAvg card) | BIC weights of the averaged models | brms::bayes_factor() |
 | Selection models | 3-parameter | metafor::selmodel() |
 | MCMC | Metropolis-Hastings | Stan/NUTS |
 
@@ -958,6 +958,6 @@ C = Σwi - Σwi²/Σwi
 
 ## Code & Data Availability
 
-The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
+The Ahmadmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
-> Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+> Ahmad, Mahmood. *Ahmadmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880

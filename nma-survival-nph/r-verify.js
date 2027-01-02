@@ -39,11 +39,11 @@
     var rows = st.rows, o = st.opts, res = st.res;
     var method = o.method || "DL";
     var model = o.model === "re" ? "re" : "fe";
-    var ccTo = o.ccTo === "only0" ? "only0" : "all";
+    var ccTo = o.ccTo === "all" ? "all" : "only0";
     var globalRef = res.globalRef == null ? "" : res.globalRef;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + window.AlmBuildInfo.shortSha) : "unknown build";
     var L = [];
-    L.push("# R check of the allmeta Non-PH Survival NMA page (nma-survival-nph).");
+    L.push("# R check of the Ahmadmeta Non-PH Survival NMA page (nma-survival-nph).");
     L.push("# Generated " + new Date().toISOString() + " from " + location.href.split("#")[0] + " (" + build + ").");
     L.push("# Requires installed netmeta and metafor; installed package versions are not pinned.");
     L.push("# Tolerance: 1e-6 * max(1, abs(page)); not a replay of the version-pinned paper archive (1e-9).");
@@ -101,13 +101,18 @@
     "  if (!length(c1)) return(NULL)",
     "  pw <- do.call(rbind, c1)",
     "  trts <- sort(unique(c(pw$treat1, pw$treat2)), method = \"radix\"); nonref <- setdiff(trts, ref)",
-    "  if (model == \"fe\" || method == \"DL\") {",
+    "  # no residual df (one study per comparison, no loop): tau^2 cannot be estimated. netmeta returns NA and rma.mv can stop;",
+    "  # the page takes tau^2 = 0, i.e. the common-effect fit, so do the same here",
+    "  x1 <- x[x$study %in% unique(pw$studlab), ]",
+    "  df0 <- nrow(x1) - length(unique(x1$study)) == length(nonref)",
+    "  if (model == \"fe\" || df0 || method == \"DL\") {",
+    "    common <- model == \"fe\" || df0",
     "    n <- suppressWarnings(netmeta(TE, seTE, treat1, treat2, studlab, data = pw, reference.group = ref,",
     "                                  common = TRUE, random = TRUE, method.tau = \"DL\"))",
-    "    TE <- if (model == \"fe\") n$TE.common else n$TE.random",
-    "    SE <- if (model == \"fe\") n$seTE.common else n$seTE.random",
+    "    TE <- if (common) n$TE.common else n$TE.random",
+    "    SE <- if (common) n$seTE.common else n$seTE.random",
     "    return(list(ref = ref, trt = nonref, logHR = TE[nonref, ref], se = SE[nonref, ref],",
-    "                tau2 = if (model == \"re\") n$tau2 else NA_real_))",
+    "                tau2 = if (model == \"fe\") NA_real_ else if (df0) 0 else n$tau2))",
     "  }",
     "  # REML / ML: contrasts vs each study's first arm, full sampling covariance, CS random effects (rho = 0.5)",
     "  yi <- c(); comp <- c(); sid <- c(); X <- NULL; Vb <- list()",

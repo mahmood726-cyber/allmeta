@@ -1,7 +1,7 @@
 // SharedWorker pilot for WebR. Cycle 6.5.
 //
 // Goal: determine empirically whether WebR can run inside a SharedWorker,
-// so multiple tabs / iframes in the allmeta hub can share a single R session.
+// so multiple tabs / iframes in the Ahmadmeta hub can share a single R session.
 //
 // Each connecting port sends string commands; we reply with structured
 // {type, ...} messages so the test harness can drive each capability probe.

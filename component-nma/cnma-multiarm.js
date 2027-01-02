@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: netmeta 3.4-0 (GPL (>= 2)).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* Component NMA with multi-arm studies: study-labelled contrasts, as netmeta::discomb / netcomb.
  *
  * The main panel treats every contrast row as an independent two-arm study. netmeta's additive CNMA takes a
@@ -344,6 +348,8 @@
       I2: i2 ? i2.I2 : null, lower_I2: i2 ? i2.lower : null, upper_I2: i2 ? i2.upper : null,
       Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs ? S.chisqUpper(Qs, dfs) : null,
       Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd ? (Qd <= 0 ? 1 : S.chisqUpper(Qd, dfd)) : null,
+      // what the estimates were computed from; read by cnma-contributions.js
+      design: { X, rows: rows.map((r) => ({ study: r.st.id, te: r.te })), weights: { common: wC, random: wR }, cov: { common: common.cov, random: random.cov } },
       network: { k, m, n, d, c: p, s }, warnings, multiarm: sts.filter((st) => st.k > 2).map((st) => st.id),
     };
   }
@@ -358,7 +364,7 @@
 
   function csv(res) {
     const f = (x) => (x === null || x === undefined || !Number.isFinite(x) ? 'NA' : String(x));
-    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = (s) => { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = ['model,type,name,estimate,se,lower,upper,z,p'];
     for (const model of ['common', 'random']) for (const type of ['components', 'combinations']) {
       for (const r of res[model][type]) lines.push([model, type.slice(0, -1), q(r.name), f(r.est), f(r.se), f(r.lower), f(r.upper), f(r.z), f(r.p)].join(','));
@@ -376,7 +382,14 @@
     return lines.join('\n') + '\n';
   }
 
-  const api = { parse, fit, rCall, csv };
+  // Extra decimals for effects in small units, from the smallest SE entered (0 while it is 0.01 or more).
+  function moreDigits(rows) {
+    const e = Math.floor(Math.log10(Math.min(...rows.map((r) => r.se))));
+    return Number.isFinite(e) && e < -2 ? Math.min(-1 - e, 90) : 0;
+  }
+  const fmtVariance = (x, more, fmt) => (more && x > 0 && x < 1e-3 ? x.toExponential(3) : fmt(x, 4));   // τ²: squared units
+
+  const api = { parse, fit, rCall, csv, moreDigits, fmtVariance };
 
   // ---- panel (browser only) ----
   function mountPanel(doc) {
@@ -414,14 +427,15 @@
         const o = options();
         const res = fit($('cma-src').value, Object.assign({}, o, { stats: g }));
         res.model = o.model;
+        const more = moreDigits(parse($('cma-src').value, [])), fmtVar = (x) => fmtVariance(x, more, fmt);
         const lv = String(Number((100 * res.level).toPrecision(12))) + '%';
-        const row = (r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3)}</td><td>${fmt(r.se, 3)}</td><td>[${fmt(r.lower, 3)}, ${fmt(r.upper, 3)}]</td><td>${fmtP(r.p)}</td></tr>`;
+        const row = (r) => `<tr><td><code>${esc(r.name)}</code></td><td>${fmt(r.est, 3 + more)}</td><td>${fmt(r.se, 3 + more)}</td><td>[${fmt(r.lower, 3 + more)}, ${fmt(r.upper, 3 + more)}]</td><td>${fmtP(r.p)}</td></tr>`;
         $('cma-comp-body').innerHTML = res[o.model].components.map(row).join('');
         $('cma-comb-body').innerHTML = res[o.model].combinations.map(row).join('');
         for (const id of ['cma-comp-ci', 'cma-comb-ci']) $(id).textContent = lv + ' CI';
         const het = res.df_Q_additive > 0
-          ? `Additive Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmt(res.tau2, 4)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
-          : `Additive Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4)} (preset)` : ''}.`;
+          ? `Additive Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmtVar(res.tau2)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
+          : `Additive Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4 + more)} (preset)` : ''}.`;
         const std = res.network.s === 1
           ? ` Standard NMA Q = ${fmt(res.Q_standard, 3)}, df = ${res.df_Q_standard}; additivity test Q diff = ${fmt(res.Q_diff, 3)}, df = ${res.df_Q_diff}, p = ${fmtP(res.pval_Q_diff)}.`
           : ` Standard NMA Q and the additivity test are not available: ${res.network.s} subnetworks (netmeta reports NA).`;

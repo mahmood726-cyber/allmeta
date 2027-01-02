@@ -1,6 +1,6 @@
-# Releasing allmeta — Zenodo concept-DOI + GitHub Release workflow
+# Releasing Ahmadmeta — Zenodo concept-DOI + GitHub Release workflow
 
-> One-time setup that gives every release of allmeta a citable DOI. Run
+> One-time setup that gives every release of Ahmadmeta a citable DOI. Run
 > the connect step ONCE (per repo), then every GitHub Release auto-mints
 > a fresh archived version under the stable concept DOI.
 
@@ -15,7 +15,7 @@
    - The first deposit creates the *concept DOI* — a version-less DOI
      that always points to the latest archived version.
 4. **Edit the deposit metadata** on the Zenodo deposit page:
-   - Title: `allmeta — open browser-only tools for evidence synthesis`
+   - Title: `Ahmadmeta — open browser-only tools for evidence synthesis`
    - Authors: same as `CITATION.cff`
    - License: MIT
    - Communities: consider `software`, `open-science`, optionally a

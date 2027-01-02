@@ -87,7 +87,7 @@
   // arithmetic done in exact doubles), the same Box-Muller normals, the same Gibbs updates for
   // theta and mu and the same adaptive log-scale Metropolis step for tau, started from the seed the
   // page used. So R reproduces the page's draws, and every summary is recomputed from them
-  // (quantiles: linear interpolation = R type 7; R-hat: split chains; ESS: Geyer pairs, max lag 400).
+  // (quantiles: linear interpolation = R type 7; R-hat: equal split chains; ESS: full Geyer monotone pairs).
   // mulberry32's state advances by the constant 0x6D2B79F5 per draw, so the n-th uniform depends
   // only on (seed, n) and all uniforms are computed vectorised up front.
   var SAMPLER_R = [
@@ -109,13 +109,15 @@
     "  SQ <- sqrt(-2 * log(1 - u[i1, , drop = FALSE])); CS <- cos(2 * pi * u[i1 + 1, , drop = FALSE])",
     "  UA <- log(u[per, ])",
     "  theta <- te; mu <- Reduce(`+`, theta, 0) / k; tau <- max(0.1, sqrt(Reduce(`+`, (theta - mu)^2, 0) / k))",
+    "  if (priorType == \"uniform\" && tau >= tauPrior) tau <- tauPrior / 2   # start inside the uniform prior",
+    "  muSD <- 1e3 * max(1, abs(te), se)                                     # prior SD of mu: 1000, or 1000 x the largest |effect| or SE if above 1",
     "  muT <- numeric(iter); tauT <- numeric(iter); tauStep <- 0.3; accepted <- 0; se2 <- se^2",
     "  for (it in 0:(total - 1)) {",
     "    j <- it + 1; t2 <- tau^2",
     "    pv <- 1 / (1 / se2 + 1 / t2); pm <- pv * (te / se2 + mu / t2)",
     "    theta <- pm + sqrt(pv) * SQ[1:k, j] * CS[1:k, j]                     # theta_i | mu, tau, y_i",
-    "    mpv <- 1 / (k / t2 + 1 / (1e3^2)); mpm <- mpv * (Reduce(`+`, theta, 0) / t2 + 0 / (1e3^2))",
-    "    mu <- mpm + sqrt(mpv) * SQ[k + 1, j] * CS[k + 1, j]                   # mu | theta, tau; prior N(0, 1000^2)",
+    "    mpv <- 1 / (k / t2 + 1 / (muSD^2)); mpm <- mpv * (Reduce(`+`, theta, 0) / t2 + 0 / (muSD^2))",
+    "    mu <- mpm + sqrt(mpv) * SQ[k + 1, j] * CS[k + 1, j]                   # mu | theta, tau; prior N(0, muSD^2)",
     "    eps <- 0 + tauStep * SQ[k + 2, j] * CS[k + 2, j]",
     "    tauProp <- tau * exp(eps); logJac <- log(tauProp / tau)",
     "    lp <- function(t) if (t <= 0) -Inf else Reduce(`+`, -0.5 * ((theta - mu) / t)^2 - log(t), 0) + (if (priorType == \"halfcauchy\") -log(1 + (t / tauPrior)^2) else if (priorType == \"uniform\") (if (t > tauPrior) -Inf else 0) else -0.5 * (t / tauPrior)^2)",
@@ -125,20 +127,21 @@
     "  }",
     "  list(mu = muT, tau = tauT, acceptance = accepted / total) }",
     "summ <- function(x) { q <- quantile(x, c(0.025, 0.975), type = 7, names = FALSE); c(mean = mean(x), sd = sd(x), lo = q[1], hi = q[2]) }",
-    "rhat <- function(chs) { sp <- unlist(lapply(chs, function(c) { h <- trunc(length(c) / 2); list(c[seq_len(h)], c[(h + 1):length(c)]) }), recursive = FALSE)",
+    "rhat <- function(chs) { sp <- unlist(lapply(chs, function(c) { h <- trunc(length(c) / 2); list(head(c, h), tail(c, h)) }), recursive = FALSE)",
     "  m <- length(sp); n <- length(sp[[1]]); mn <- sapply(sp, mean); om <- sum(mn) / m",
     "  B <- n * sum((mn - om)^2) / (m - 1); W <- sum(sapply(seq_along(sp), function(i) sum((sp[[i]] - mn[i])^2) / (length(sp[[i]]) - 1))) / m",
     "  sqrt(((n - 1) * W / n + B / n) / W) }",
     "ess <- function(x) { n <- length(x); m <- sum(x) / n; v0 <- sum((x - m)^2) / n; if (v0 == 0) return(n)",
-    "  d <- x - m; rho <- function(l) sum(d[1:(n - l)] * d[(1 + l):n]) / (n * v0)",
-    "  s <- 0; lag <- 1; while (lag + 1 < min(n / 2, 400)) { p <- rho(lag) + rho(lag + 1); if (p <= 0) break; s <- s + p; lag <- lag + 2 }",
-    "  n / (1 + 2 * s) }",
+    "  size <- 2^ceiling(log2(2*n)); d <- c(x-m, rep(0, size-n))",
+    "  rho <- Re(fft(Mod(fft(d))^2, inverse=TRUE)) / (size*n*v0)",
+    "  s <- 0; prev <- Inf; lag <- 0; while (lag + 1 < n) { p <- rho[lag+1] + rho[lag+2]; if (p <= 0) break; prev <- min(prev,p); s <- s+prev; lag <- lag+2 }",
+    "  tau <- -1+2*s; if (tau > 64*.Machine$double.eps*n) n/tau else NA_real_ }",
     ""
   ].join("\n");
 
   function buildScript(c) {
     var p = c.page, s = c.rows, L = [];
-    L.push("## allmeta bayesian-mcmc -- R check of the numbers this page displayed");
+    L.push("## Ahmadmeta bayesian-mcmc -- R check of the numbers this page displayed");
     L.push("## Generated " + new Date().toISOString() + " from the inputs and seed of the run on screen (k = " + s.length + ").");
     L.push("## Run: Rscript bayesian-mcmc-check.R   (base R; bayesmeta, if installed, adds a descriptive cross-check)");
     L.push("");
@@ -174,7 +177,7 @@
     L.push("## validates this page against), same priors. The page's means should lie within a few Monte-Carlo SEs.");
     L.push("## wrapped: an error inside bayesmeta (e.g. \"the integral is probably divergent\") must not stop the counted check");
     L.push("if (requireNamespace(\"bayesmeta\", quietly = TRUE)) tryCatch({");
-    L.push("  bm <- bayesmeta::bayesmeta(y = te, sigma = se, mu.prior.mean = 0, mu.prior.sd = 1000,");
+    L.push("  bm <- bayesmeta::bayesmeta(y = te, sigma = se, mu.prior.mean = 0, mu.prior.sd = 1e3 * max(1, abs(te), se),");
     L.push("                             tau.prior = function(t) switch(priorType, halfcauchy = bayesmeta::dhalfcauchy(t, scale = tauPrior), uniform = dunif(t, 0, tauPrior), bayesmeta::dhalfnormal(t, scale = tauPrior)))");
     L.push("  for (q in c(\"mu\", \"tau\")) { ex <- bm$summary[\"mean\", q]; pg <- if (q == \"mu\") page$mu[1] else page$tau[1]");
     L.push("    mcse <- (if (q == \"mu\") page$mu[2] / sqrt(page$essMu) else page$tau[2] / sqrt(page$essTau))");

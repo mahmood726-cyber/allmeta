@@ -474,7 +474,7 @@ test('edge cases: rows without a usable value are counted, impossible networks a
     ['three-arm study with two contrasts', DEFAULT + '\nS11, A, B, 0.10, 0.20, 62\nS11, A, C, -0.20, 0.21, 62', "Study 'S11' has a wrong number of comparisons: 3 treatments need 3 contrasts, 2 supplied"],
     ['inconsistent three-arm study', DEFAULT + '\nS11, A, B, 0.10, 0.20, 62\nS11, A, C, -0.20, 0.21, 62\nS11, B, C, 0.30, 0.22, 62', "Study 'S11' has inconsistent treatment estimates"],
     ['disconnected network', DEFAULT + '\nS11, D, E, 0.1, 0.1, 50\nS12, D, E, 0.2, 0.1, 60', 'network is disconnected: 2 sub-networks'],
-    ['label differing only in case', DEFAULT.replace('S10, A, B', 'S10, a, B'), 'not identifiable from these data'],
+    ['label differing only in case', DEFAULT.replace('S10, A, B', 'S10, a, B'), 'differ only in capitals or spaces'],
   ];
   for (const [name, text, message] of refused) {
     await fit(page, { src: text });
@@ -619,11 +619,12 @@ test('keyboard and page errors: every control is reachable and used without an e
   // Keyboard only: tab from the data box through the options to the Fit button, changing two of them on the way.
   await page.locator('#src').focus();
   const order = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement.id));
   }
-  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
+  // f-macov (multi-arm contrast covariance) sits between the assumption and the reference.
+  expect(order).toEqual(['f-input', 'f-sm', 'f-model', 'f-assumption', 'f-macov', 'f-ref', 'f-method', 'f-predict', 'btn-run']);
   await page.locator('#f-predict').focus();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('55');

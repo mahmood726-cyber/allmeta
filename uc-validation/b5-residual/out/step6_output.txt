@@ -1,0 +1,42 @@
+part           claim                                                      page                R    |diff| agree
+registry:page_example_tierA OG000 N reconstructed                                       200              200  0.00e+00 yes
+registry:page_example_tierA OG000 events                                                115              115  0.00e+00 yes
+registry:page_example_tierA OG000 RMST at tau 24                                      16.85            16.85  3.55e-15 yes
+registry:page_example_tierA OG000 median (step, as survfit)                           20.25            20.25  0.00e+00 yes
+registry:page_example_tierA OG000 median shown by page vs survfit median             20.125            20.25  1.25e-01 NO
+registry:page_example_tierA OG000 median shown by page (interpolated)                20.125           20.125  0.00e+00 yes
+registry:page_example_tierA OG001 N reconstructed                                       200              200  0.00e+00 yes
+registry:page_example_tierA OG001 events                                                156              156  0.00e+00 yes
+registry:page_example_tierA OG001 RMST at tau 24                                      12.34            12.34  1.78e-15 yes
+registry:page_example_tierA OG001 median (step, as survfit)                     10.82352941      10.82352941  0.00e+00 yes
+registry:page_example_tierA OG001 median shown by page vs survfit median        10.76470588      10.82352941  5.88e-02 NO
+registry:page_example_tierA OG001 median shown by page (interpolated)           10.76470588      10.76470588  0.00e+00 yes
+registry:page_example_tierA RMST difference exp - comp                                 4.51             4.51  5.33e-15 yes
+registry:page_example_tierA RMST difference vs survRM2 rmst2                           4.51             4.51  5.33e-15 yes
+registry:engine_test_tierA e N reconstructed                                           200              200  0.00e+00 yes
+registry:engine_test_tierA e events                                                     99               99  0.00e+00 yes
+registry:engine_test_tierA e RMST at tau 20                                          14.99            14.99  1.78e-15 yes
+registry:engine_test_tierA c N reconstructed                                           200              200  0.00e+00 yes
+registry:engine_test_tierA c events                                                    134              134  0.00e+00 yes
+registry:engine_test_tierA c RMST at tau 20                                          12.86            12.86  1.78e-15 yes
+registry:engine_test_tierA c median (step, as survfit)                         13.66666667      13.66666667  0.00e+00 yes
+registry:engine_test_tierA c median shown by page vs survfit median            13.58333333      13.66666667  8.33e-02 NO
+registry:engine_test_tierA c median shown by page (interpolated)               13.58333333      13.58333333  0.00e+00 yes
+registry:engine_test_tierA RMST difference exp - comp                                 2.13             2.13  0.00e+00 yes
+registry:engine_test_tierA RMST difference vs survRM2 rmst2                           2.13             2.13  0.00e+00 yes
+registry:radiation_curve_as_anchors rt N reconstructed                                          213              213  0.00e+00 yes
+registry:radiation_curve_as_anchors rt events                                                   134              134  0.00e+00 yes
+registry:radiation_curve_as_anchors rt RMST at tau 50                                   23.66218293      23.66218293  0.00e+00 yes
+registry:radiation_curve_as_anchors rt median (step, as survfit)                        14.64285714      14.64285714  0.00e+00 yes
+registry:radiation_curve_as_anchors rt median shown by page vs survfit median           14.52307899      14.64285714  1.20e-01 NO
+registry:radiation_curve_as_anchors rt median shown by page (interpolated)              14.52307899      14.52307899  5.33e-15 yes
+registry:radiation_curve_as_anchors rtc N reconstructed                                         211              211  0.00e+00 yes
+registry:radiation_curve_as_anchors rtc events                                                  110              110  0.00e+00 yes
+registry:radiation_curve_as_anchors rtc RMST at tau 50                                  28.74543798      28.74543798  7.11e-15 yes
+registry:radiation_curve_as_anchors rtc median (step, as survfit)                             23.75            23.75  0.00e+00 yes
+registry:radiation_curve_as_anchors rtc median shown by page vs survfit median          22.94659147            23.75  8.03e-01 NO
+registry:radiation_curve_as_anchors rtc median shown by page (interpolated)             22.94659147      22.94659147  4.26e-14 yes
+registry:radiation_curve_as_anchors RMST difference exp - comp                          5.083255045      5.083255045  7.11e-15 yes
+registry:radiation_curve_as_anchors RMST difference vs survRM2 rmst2                    5.083255045      5.083255045  7.11e-15 yes
+
+39 claims, 34 agree, 5 disagree

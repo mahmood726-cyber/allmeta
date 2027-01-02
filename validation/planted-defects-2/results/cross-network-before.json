@@ -1,0 +1,591 @@
+{
+  "id": "cross-network",
+  "phase": "before",
+  "node": "v24.15.0",
+  "sourceSha256": "47c87813e8546db4fa6040a8ebcf437f9e9729d5d7dcad7ef62f6d36d03c16c3",
+  "tests": [
+    "hub/shared/tests/unit/cross-network-r-validation.test.mjs",
+    "hub/shared/tests/unit/b12-network-review.test.mjs",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs",
+    "hub/shared/tests/unit/cross-network-audit6.test.mjs",
+    "hub/shared/tests/unit/cross-network-bias-prior.test.mjs",
+    "hub/shared/tests/unit/cross-network-rrevfix.test.mjs",
+    "hub/shared/tests/unit/nma-pkg-bugs-b-cross-network-labels.test.mjs",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs"
+  ],
+  "testHashes": {
+    "hub/shared/tests/unit/cross-network-r-validation.test.mjs": "5fb5f7d41fe32d29326827543e8cbc454b67d3819dcb4ba7774aadd9d8a1382e",
+    "hub/shared/tests/unit/b12-network-review.test.mjs": "87f18f3d8f295009f703b544d977bca4e59a5c7cbecc2debaba1717fc53b49ed",
+    "hub/shared/tests/unit/ci-limits-b10-b11.test.mjs": "70285586b9137e6bcb21fc11722689a1fbdd39020a5dc098a8576f56c457b78f",
+    "hub/shared/tests/unit/cross-design-unestimated.test.mjs": "7c4a3da1d21a2486b2634f72f8017d41cf5d2eb5fb154e04f53399275674a274",
+    "hub/shared/tests/unit/cross-network-audit6.test.mjs": "2183f862d83d48a08cab8659501dcb6ea692fdef4e5c410d2013c33f4bb1032e",
+    "hub/shared/tests/unit/cross-network-bias-prior.test.mjs": "001606c637a0ef89329a0ab4e0904ff79598dd47adea621fbd7b51936cc1f73f",
+    "hub/shared/tests/unit/cross-network-rrevfix.test.mjs": "1785b3e231c52fa53b906eb447059ced311160cec97bc8d71d5246483c245b60",
+    "hub/shared/tests/unit/nma-pkg-bugs-b-cross-network-labels.test.mjs": "81e43ba78368a2996e3db9979c98e8970e16063a8105d67bf69bd6c948ab9509",
+    "hub/shared/tests/unit/pi-audit-round2.test.mjs": "4bf596ee0fa648e8e4d32c21ed4e753ca9cf33d94f890fb589443825016380c0"
+  },
+  "baseline": {
+    "killed": false,
+    "failures": [],
+    "tests": 73,
+    "skipped": 0,
+    "tapSha256": "53433ec4e50cff6a6541e5884ea2561bd0e07cfb72e5dae492a4ba53d64ef51a"
+  },
+  "addedBaseline": null,
+  "planted": 30,
+  "killed": 30,
+  "mutants": [
+    {
+      "id": "M01",
+      "line": 52,
+      "context": "      var w = 1 / (rows[i].vi + tau2);",
+      "from": "rows[i].vi + tau2",
+      "to": "rows[i].vi - tau2",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "93528a174086ed40e5431b06a2c1de3e319850821ba71ac679a5786b9952f2d9",
+      "proof": null
+    },
+    {
+      "id": "M02",
+      "line": 53,
+      "context": "      sw += w; swy += w * rows[i].yi;",
+      "from": "w * rows[i].yi",
+      "to": "w + rows[i].yi",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 70 - different comparisons are never merged or warned about, whatever characters their names hold",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "cf1432a59c0fbab092a34919a0d44feb2a270cc39d243c5311158f65162e9a7d",
+      "proof": null
+    },
+    {
+      "id": "M03",
+      "line": 55,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 70 - different comparisons are never merged or warned about, whatever characters their names hold",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "f76737a25ebbb37a54a836193254ef4218a6fb1ffd974e53025fdb045a8d7fef",
+      "proof": null
+    },
+    {
+      "id": "M04",
+      "line": 55,
+      "context": "    return { mu: swy / sw, se: Math.sqrt(1 / sw), k: rows.length };",
+      "from": "1 / sw",
+      "to": "2 / sw",
+      "killed": true,
+      "failures": [
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 53 - cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 65 - cross-network: with sigma2 > 0 the SE is strictly larger than the anchor SE",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "8520ef2f21338b741d362cde14624ae66712acc2b154d4f35cebcde923cf6194",
+      "proof": null
+    },
+    {
+      "id": "M05",
+      "line": 61,
+      "context": "    var w = rows.map(function (r) { return 1 / r.vi; });",
+      "from": "1 / r.vi",
+      "to": "1 * r.vi",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "c69575807822cc8ddbaa167befb4a6b0c6df3db819d20ef6f85af22d592a99bf",
+      "proof": null
+    },
+    {
+      "id": "M06",
+      "line": 65,
+      "context": "    var muFE = swy / sw;",
+      "from": "swy / sw",
+      "to": "swy * sw",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 53 - cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 65 - cross-network: with sigma2 > 0 the SE is strictly larger than the anchor SE",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "6c5e8bbc8313f653bee6575237163a457363d6a69c43be4a13dce29c699c24d3",
+      "proof": null
+    },
+    {
+      "id": "M07",
+      "line": 75,
+      "context": "    return Math.max(0, (Q - (k - 1)) / denom);",
+      "from": "Q - (k - 1)",
+      "to": "Q + (k - 1)",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 72 - R2: DL tau2 and the PI are scale invariant (variances 1e14), cross-design and cross-network"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "ddf0fe2df448e3c3b8b2b41d1a68ed5e0a0e337c05ecfbe2a9302e2474643e64",
+      "proof": null
+    },
+    {
+      "id": "M08",
+      "line": 155,
+      "context": "        var resI = ipds.map(function (r) { return r.yi - anchor.mu; });",
+      "from": "r.yi - anchor.mu",
+      "to": "r.yi + anchor.mu",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "8d8f326935fb933ed83814c103d51333e8d8ae87cdeb03be2425fbaf48020e82",
+      "proof": null
+    },
+    {
+      "id": "M09",
+      "line": 158,
+      "context": "          var wI = 1 / (ipds[k].vi + tau2Rct);",
+      "from": "ipds[k].vi + tau2Rct",
+      "to": "ipds[k].vi - tau2Rct",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "a886fd79acb207937b9b04ae2e8048c3f6534fd6f6edf14b5ed9ce12c71ff0d3",
+      "proof": null
+    },
+    {
+      "id": "M10",
+      "line": 161,
+      "context": "        deltaIpd = swyI / swI;",
+      "from": "swyI / swI",
+      "to": "swyI * swI",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "59103c0e9aa11373863cec4533e153f6a1eff24b1642916dd7819616de3ffc23",
+      "proof": null
+    },
+    {
+      "id": "M11",
+      "line": 170,
+      "context": "          var denomI = swI - sw2I / swI;",
+      "from": "swI - sw2I / swI",
+      "to": "swI + sw2I / swI",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "d0e416bfb7f5ec730a267553ee612f495f655df4cfb1c88a7b15e4a46bdf6de9",
+      "proof": null
+    },
+    {
+      "id": "M12",
+      "line": 171,
+      "context": "          sigma2Ipd = denomI > 1e-12 * swI ? Math.max(0, (Qi - (ipds.length - 1)) / denomI) : 0;",
+      "from": "ipds.length - 1",
+      "to": "ipds.length + 1",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "beaa4f4f99f17bd5457fa280a130fd7a5e6b63d1baddb19f8586ea61a051a0a4",
+      "proof": null
+    },
+    {
+      "id": "M13",
+      "line": 178,
+      "context": "        var resO = obs.map(function (r) { return r.yi - anchor.mu; });",
+      "from": "r.yi - anchor.mu",
+      "to": "r.yi + anchor.mu",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "8aa24a82ee95096f4fef1f7fa7144fbb2bd8b994cca9f9d5027dad62aff2b99a",
+      "proof": null
+    },
+    {
+      "id": "M14",
+      "line": 181,
+      "context": "          var wO = 1 / (obs[m].vi + tau2Rct);",
+      "from": "obs[m].vi + tau2Rct",
+      "to": "obs[m].vi - tau2Rct",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "5bf6f5b71b78f6b8934ce801db3aaf7bc62c408981766412fe341279e8f7a622",
+      "proof": null
+    },
+    {
+      "id": "M15",
+      "line": 184,
+      "context": "        deltaObs = swyO / swO;",
+      "from": "swyO / swO",
+      "to": "swyO * swO",
+      "killed": true,
+      "failures": [
+        "not ok 50 - cross-network: a bias offset is shown only for a stream that has studies",
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 66 - cross-network: the obs rows carry no information about mu (shifting them all leaves the synthesis unchanged)",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "20a076ee53b82f11221e25f768c8bd1866746c0af718b9e1cd0220219156aa0c",
+      "proof": null
+    },
+    {
+      "id": "M16",
+      "line": 191,
+      "context": "          var denomO = swO - sw2O / swO;",
+      "from": "swO - sw2O / swO",
+      "to": "swO + sw2O / swO",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "fbcd5c6a45769a77cbd205929e97ccbce51f39d65a17d35232f15f918b5d4436",
+      "proof": null
+    },
+    {
+      "id": "M17",
+      "line": 192,
+      "context": "          sigma2Obs = denomO > 1e-12 * swO ? Math.max(0, (Qo - (obs.length - 1)) / denomO) : 0;",
+      "from": "obs.length - 1",
+      "to": "obs.length + 1",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "f3135b5d310205906187a30568298db93bb47a5126927bda0cc58528cf9110f3",
+      "proof": null
+    },
+    {
+      "id": "M18",
+      "line": 214,
+      "context": "          var vEffI = ipds[rr2].vi + tau2Rct + sigma2Ipd;",
+      "from": "tau2Rct + sigma2Ipd",
+      "to": "tau2Rct - sigma2Ipd",
+      "killed": true,
+      "failures": [
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "0f376e8d199b4f59a7b40c0901e572cf321f0498e021ee53443e1f2ad3c8ff6e",
+      "proof": null
+    },
+    {
+      "id": "M19",
+      "line": 215,
+      "context": "          allYi.push(ipds[rr2].yi - deltaIpd); allVi.push(vEffI);",
+      "from": "ipds[rr2].yi - deltaIpd",
+      "to": "ipds[rr2].yi + deltaIpd",
+      "killed": true,
+      "failures": [
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "dd4babfd676d23e5f8d1f314961ca4fb01decd7f2b71a46ad2df223438999a02",
+      "proof": null
+    },
+    {
+      "id": "M20",
+      "line": 221,
+      "context": "          var vEffO = obs[rr3].vi + tau2Rct + sigma2Obs;",
+      "from": "tau2Rct + sigma2Obs",
+      "to": "tau2Rct - sigma2Obs",
+      "killed": true,
+      "failures": [
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "7fd744e596a18b831e027d66b00ab3f263667d164aae984050b1f4254187a570",
+      "proof": null
+    },
+    {
+      "id": "M21",
+      "line": 222,
+      "context": "          allYi.push(obs[rr3].yi - deltaObs); allVi.push(vEffO);",
+      "from": "obs[rr3].yi - deltaObs",
+      "to": "obs[rr3].yi + deltaObs",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 66 - cross-network: the obs rows carry no information about mu (shifting them all leaves the synthesis unchanged)"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "242c7ea2a3e7e9a921f9fa45f96d5b2598d31f619e662a1065e3f40bae9cbc00",
+      "proof": null
+    },
+    {
+      "id": "M22",
+      "line": 235,
+      "context": "        muSyn = swyA / swA;",
+      "from": "swyA / swA",
+      "to": "swyA * swA",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 64 - cross-network: the bias variance scales with the data (was 0 for effects of order 1e8)",
+        "not ok 66 - cross-network: the obs rows carry no information about mu (shifting them all leaves the synthesis unchanged)",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "11aa4536a7115fb1592bd0db72719d614ca0f927e098c1ca5a0cc24a53406c9c",
+      "proof": null
+    },
+    {
+      "id": "M23",
+      "line": 261,
+      "context": "          var ar = (1 / vr) * (1 + sumB / WR) / swA;",
+      "from": "1 + sumB / WR",
+      "to": "1 - sumB / WR",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 53 - cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression",
+        "not ok 65 - cross-network: with sigma2 > 0 the SE is strictly larger than the anchor SE"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "8321fdf8ebea814cac5914e61c1a2646a61cf62f4f7ec146eb33e8b012b0d1e0",
+      "proof": null
+    },
+    {
+      "id": "M24",
+      "line": 267,
+      "context": "            var as = (1 / vs - st.B * (1 / (r.vi + tau2Rct)) / st.U) / swA;",
+      "from": "1 / vs - st.B",
+      "to": "1 / vs + st.B",
+      "killed": true,
+      "failures": [
+        "not ok 51 - cross-network: default A_vs_B synthesis SE equals the R design-offset model (0.08288684)",
+        "not ok 52 - cross-network: page renders the corrected SE in the table",
+        "not ok 61 - cross-network: anchor, offsets, bias variances and synthesis equal the R reference",
+        "not ok 62 - cross-network: with no bias variance the synthesis is metafor's design-offset meta-regression"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "226281c42e20b86e2f0ba964e4cf195a4087ac46d1d4bf5b0e36197b9f9c418c",
+      "proof": null
+    },
+    {
+      "id": "M25",
+      "line": 302,
+      "context": "          rr.forEach(function (r) { var D = r.vi + tau2Rct + s2; B += 1 / D; Sy += (r.yi - pr.mean) / D; });",
+      "from": "r.yi - pr.mean",
+      "to": "r.yi + pr.mean",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "897dac16da2c3957a3a31bfa0cce780fb7ee188ff6c9dbfa0531fe4db77e37a9",
+      "proof": null
+    },
+    {
+      "id": "M26",
+      "line": 303,
+      "context": "          var f = 1 + pr.sd * pr.sd * B;",
+      "from": "1 + pr.sd",
+      "to": "1 - pr.sd",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "ce4c3a40ca9e42bb4f766173ed96022039db7ebb2bad8a6daee8960542ecc907",
+      "proof": null
+    },
+    {
+      "id": "M27",
+      "line": 304,
+      "context": "          Wt += B / f; numT += Sy / f; used.push(nm);",
+      "from": "B / f",
+      "to": "B * f",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "a2c6960e1233b2ffb759d591475a3d3e07c598113250656518af435961690754",
+      "proof": null
+    },
+    {
+      "id": "M28",
+      "line": 307,
+      "context": "          muSyn = numT / Wt; seSyn = Math.sqrt(1 / Wt); priorUsed = used;",
+      "from": "numT / Wt",
+      "to": "numT * Wt",
+      "killed": true,
+      "failures": [
+        "not ok 55 - bias prior: the synthesis and its SE equal GLS with the full covariance matrix (metafor rma.mv) on 80 contrasts",
+        "not ok 56 - bias prior: a stream with a prior moves the estimate away from the RCT anchor; without a prior it does not",
+        "not ok 71 - row order, sign and unit: the synthesis is unchanged, mirrored and rescaled"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "fc78f4e3840153496b8fbdfa096a43c9d385e94f715e06a54b0f8073df8eec07",
+      "proof": null
+    },
+    {
+      "id": "M29",
+      "line": 320,
+      "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+      "from": "ci_lo: muSyn - Z975 * seSyn",
+      "to": "ci_lo: muSyn + Z975 * seSyn",
+      "killed": true,
+      "failures": [
+        "not ok 40 - cross-network: synthesis limits = estimate -/+ z * SE"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "f4e9332f5d41af2928a174e3db840408925ee3b2c2a11e1dc591a1f985e7817c",
+      "proof": null
+    },
+    {
+      "id": "M30",
+      "line": 320,
+      "context": "        ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,",
+      "from": "ci_hi: muSyn + Z975 * seSyn",
+      "to": "ci_hi: muSyn - Z975 * seSyn",
+      "killed": true,
+      "failures": [
+        "not ok 40 - cross-network: synthesis limits = estimate -/+ z * SE"
+      ],
+      "tests": 73,
+      "skipped": 0,
+      "tapSha256": "a67b3f38d38f9782b21c0ae7c822b35593cff1363d523de806d9f9eec7c779a6",
+      "proof": null
+    }
+  ]
+}

@@ -37,17 +37,35 @@
   /* One study per line: [label] effect spread, separated by spaces, tabs, commas or semicolons. The last two fields
    * are the numbers; anything before them is the study's label. A first line without any digit and with at least two
    * fields is a heading; a single word is read as a data row and refused. */
+  /* The heading row is skipped by position, so its words were never read: SE before the effect, a variance or an SD under the wrong
+   * scale, or a sample size column all passed and moved the numbers (the last two fields are taken as effect and spread).
+   * Refuses a heading that says so; a heading it cannot place is left alone. tail = how many numeric columns the page reads. */
+  function headingProblem(f, isVar, tail, delimited) {
+    const SE = /^(se|sei|s\.?e\.?|std\.?\s*err(or)?|standard\s*error)$/i, VAR = /^(var|variance|vi|v|se\^?2|se2|squared\s*se)$/i, SD = /^(sd|std\.?\s*dev(iation)?|standard\s*deviation)$/i;
+    const EFF = /^(est|estimate|effect|effect\s*size|yi|te|y|d|g|smd|md|rd|logor|logrr|loghr|log\s*(or|rr|hr)|ln\s*(or|rr|hr)|fisher'?s?\s*z|z)$/i;
+    if (delimited && f.length > tail + 1) return 'the heading has ' + f.length + ' columns (' + f.join(', ') + '). This panel reads a label, then ' + (tail === 2 ? 'the effect and its ' : 'the effect, its ') + (isVar ? 'variance' : 'standard error') + (tail === 3 ? ' and c or r' : '') + ': remove the extra columns (sample size, year...).';
+    const eff = f[f.length - tail], spr = f[f.length - tail + 1];
+    if (SE.test(eff) && (EFF.test(spr))) return 'the headings put "' + eff + '" before "' + spr + '", but this panel reads the effect first and then its ' + (isVar ? 'variance' : 'standard error') + '.';
+    if (SD.test(spr)) return 'the column "' + spr + '" is a standard deviation, not a ' + (isVar ? 'variance' : 'standard error') + ' (an SD is not an SE: SE = SD / sqrt(n)).';
+    if (isVar && SE.test(spr)) return 'the column "' + spr + '" is a standard error but the scale above is set to variance: change the scale, or give variances.';
+    if (!isVar && VAR.test(spr)) return 'the column "' + spr + '" is a variance but the scale above is set to standard error: change the scale, or give standard errors.';
+    return null;
+  }
+
   function readData() {
     const isVar = el('pst-scale').value === 'var', what = isVar ? 'variance' : 'standard error';
-    const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
+    const lines = el('pst-data').value.split(/\r?\n/).map((l, i) => ({ text: l.trim(), raw: l, no: i + 1 })).filter((l) => l.text !== '' && l.text[0] !== '#');
     const labels = [], yi = [], vi = [], spread = [];
     lines.forEach((l, idx) => {
       const sep = /[;\t]/.test(l.text) ? /[;\t]/ : /,/.test(l.text) ? /,/ : /\s+/;
-      const f = l.text.split(sep).map((t) => t.trim()).filter((t) => t !== '');
+      const cells = l.raw.split(sep).map((t) => t.trim()), f = cells.filter((t) => t !== '');
+      // Blank cells are skipped below. One among the last two would move the cells before it into its place: "Smith, 2010, 0.42,"
+      // was read as effect 2010 and variance 0.42.
+      if (sep.source !== '\\s+' && /\d/.test(l.text) && cells.slice(-2).includes('')) throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") has an empty cell where the effect or its ' + what + ' should be. Fill it in, leave the study out, or delete a separator too many at the end of the line.');
       if (decimalCommas(l.text, f, 2)) throw Error('line ' + l.no + ' looks like it uses decimal commas ("' + l.text.slice(0, 40) + '"): write numbers with a decimal point.');
       const a = f[f.length - 2], b = f[f.length - 1];
       if (f.length < 2 || !NUM.test(a) || !NUM.test(b)) {
-        if (idx === 0 && f.length >= 2 && !/\d/.test(l.text)) return;                 // heading line: no digit and at least two fields
+        if (idx === 0 && f.length >= 2 && !/\d/.test(l.text)) { const why = headingProblem(f, isVar, 2, sep.source !== '\\s+'); if (why) throw Error('line ' + l.no + ': ' + why); return; }   // heading line: no digit and at least two fields
         throw Error('line ' + l.no + ' ("' + l.text.slice(0, 40) + '") needs an effect and its ' + what + ' as plain numbers with a decimal point.');
       }
       const y = Number(a), s = Number(b);
@@ -131,7 +149,7 @@
 
   function csv() {
     if (!state || state.key !== inputKey()) return null;
-    const q = (v) => { let t = String(v); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit;
+    const q = (v) => { let t = String(v); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === '-' && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, d = state.data, r = state.fit;
     const lines = P.toCSV(r).trim().split(/\r?\n/);
     lines.push('study,effect,variance,significant');
     d.yi.forEach((y, i) => lines.push([q(d.labels[i]), r17(y), r17(d.vi[i]), r.significant[i] ? 'yes' : 'no'].join(',')));

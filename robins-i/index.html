@@ -72,9 +72,10 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>ROBINS-I — non-randomized studies</h1>
     <p>A <strong>simplified, adapted tool</strong> organised by the seven domains of ROBINS-I, Risk Of Bias In Non-randomized Studies - of Interventions (Sterne JAC, Hern&aacute;n MA, Reeves BC, et al. <em>BMJ</em> 2016;355:i4919). Most of its signalling questions follow the published ROBINS-I wording, but several are adapted or added (e.g. 1.3, 1.6, 2.1, 2.4, 6.4, 6.5, 7.4) and some official questions are left out. Its rules from answers to judgements are this page's own: ROBINS-I (2016) publishes no such algorithm, and the page <strong>does not implement the official ROBINS-I signalling questions in full or the ROBINS-I version 2 algorithms</strong>. Treat its per-domain and overall judgements (Low / Moderate / Serious / Critical) as suggestions to check against the ROBINS-I guidance.</p>
@@ -88,13 +89,15 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A Critical or Serious domain sets the overall judgement even while other domains are unanswered, as in the published guidance (Sterne 2016, Table 2); answering the rest can only keep it or make it worse. Otherwise the overall is shown as no information until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 620 220" role="img" aria-label="Traffic-light plot of ROBINS-I domain judgments"></svg>
     </section>
   </main>
   <footer>
-    Domains (Sterne 2016): Pre-intervention — D1 Confounding, D2 Selection of participants. At-intervention — D3 Classification of interventions. Post-intervention — D4 Deviations from intended interventions, D5 Missing data, D6 Measurement of outcomes, D7 Selection of reported result. Overall: the worst domain judgment (any critical → critical; any serious and no critical → serious; etc.). An NI for any domain leaves the overall as NI. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. NI-precedence) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-i-behavior.spec.mjs</code>).
+    Domains (Sterne 2016): Pre-intervention — D1 Confounding, D2 Selection of participants. At-intervention — D3 Classification of interventions. Post-intervention — D4 Deviations from intended interventions, D5 Missing data, D6 Measurement of outcomes, D7 Selection of reported result. Overall: the worst domain judgment (any critical → critical; any serious and no critical → serious; etc.). An NI for any domain leaves the overall as NI only when no domain is serious or critical. <strong>Behaviourally verified:</strong> all seven per-domain judgments and the worst-domain overall (incl. how unanswered domains are treated) are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/robins-i-behavior.spec.mjs</code>).
   </footer>
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
     const yy = v => v === Y || v === PY;
@@ -115,6 +118,7 @@
         // risk of bias due to confounding and no further signalling questions need be considered."
         earlyLow: a => nn(a["1.1"]),
         judge: a => {
+          if (["1.1", "1.4", "1.5", "1.6"].every(k => a[k] === NI)) return "ni";
           if (nn(a["1.1"])) return "low";
           // Critical: important confounders unmeasured with no adjustment possible
           if (yy(a["1.6"])) return "crit";
@@ -135,6 +139,7 @@
           { id: "2.4", prompt: "Is there clear evidence of severe, uncorrectable selection into the study (e.g. outcome-dependent sampling)?" },
         ],
         judge: a => {
+          if (["2.1", "2.2", "2.3", "2.4"].every(k => a[k] === NI)) return "ni";
           if (yy(a["2.4"])) return "crit";
           if (nn(a["2.1"]) && yy(a["2.2"])) return "low";
           if (yy(a["2.1"]) && yy(a["2.3"])) return "mod";
@@ -151,6 +156,7 @@
           { id: "3.3", prompt: "Could classification of intervention status have been affected by knowledge of the outcome?" },
         ],
         judge: a => {
+          if (["3.1", "3.2", "3.3"].every(k => a[k] === NI)) return "ni";
           if (yy(a["3.1"]) && yy(a["3.2"]) && nn(a["3.3"])) return "low";
           if (nn(a["3.1"]) || yy(a["3.3"])) return "ser";
           return "mod";
@@ -164,6 +170,7 @@
           { id: "4.3", prompt: "Was an appropriate analysis used to estimate the effect of starting and adhering to the intervention?" },
         ],
         judge: a => {
+          if (["4.1", "4.2", "4.3"].every(k => a[k] === NI)) return "ni";
           if (nn(a["4.1"])) return "low";
           if (yy(a["4.2"]) && nn(a["4.3"])) return "ser";
           if (yy(a["4.1"]) && nn(a["4.2"])) return "mod";
@@ -179,6 +186,7 @@
           { id: "5.4", prompt: "Are the proportion and reasons for missing participants similar across interventions?" },
         ],
         judge: a => {
+          if (["5.1", "5.2", "5.3", "5.4"].every(k => a[k] === NI)) return "ni";
           if (yy(a["5.1"]) && nn(a["5.2"]) && nn(a["5.3"])) return "low";
           if (nn(a["5.1"]) && nn(a["5.4"])) return "ser";
           return "mod";
@@ -194,6 +202,7 @@
           { id: "6.5", prompt: "Is there evidence of strong systematic differential measurement (e.g. one arm unblinded with subjective outcome)?" },
         ],
         judge: a => {
+          if (["6.1", "6.2", "6.3", "6.5"].every(k => a[k] === NI)) return "ni";
           if (yy(a["6.5"])) return "crit";
           if (nn(a["6.1"]) && nn(a["6.2"]) && yy(a["6.3"])) return "low";
           if (yy(a["6.1"]) && yy(a["6.2"])) return "ser";
@@ -209,6 +218,7 @@
           { id: "7.4", prompt: "Is there clear evidence of selective reporting driven by the direction or significance of the result?" },
         ],
         judge: a => {
+          if (["7.1", "7.2", "7.3", "7.4"].every(k => a[k] === NI)) return "ni";
           if (yy(a["7.4"])) return "crit";
           if (nn(a["7.1"]) && nn(a["7.2"]) && nn(a["7.3"])) return "low";
           if (yy(a["7.1"]) || yy(a["7.2"]) || yy(a["7.3"])) return "ser";
@@ -219,9 +229,9 @@
 
     function overall(v) {
       const vals = Object.values(v);
-      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "crit")) return "crit";
       if (vals.some(x => x === "ser")) return "ser";
+      if (vals.some(x => x === "ni")) return "ni";
       if (vals.some(x => x === "mod")) return "mod";
       return "low";
     }
@@ -308,7 +318,7 @@
     }
 
     // Pure-compute hook for behavioural tests (deterministic Sterne-2016
-    // per-domain D1-D7 + worst-domain overall, ni-precedence).
+    // per-domain D1-D7 + worst-domain overall; ni only when no domain is ser/crit).
     window.__almRobinsI = function (answers) {
       const verdicts = {};
       for (const d of DOMAINS) {
@@ -321,8 +331,18 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
     render();
     evaluate();
+    // Additive: local hand-off to rob-traffic-light + per-assessment JSON export/restore
+    // (hub/shared/appraisal-handoff.js). Reads the page's own verdicts; no judgement logic here.
+    if (window.AppraisalHandoff) window.AppraisalHandoff.mount({
+      tool: "robins-i", domains: DOMAINS, labels: NAMES,
+      getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
+      setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
+      compute: a => window.__almRobinsI(a), evaluate: evaluate
+    });
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>

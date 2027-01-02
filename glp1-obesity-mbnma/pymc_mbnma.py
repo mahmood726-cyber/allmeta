@@ -69,7 +69,7 @@ try:
     pj = json.loads(out.stdout)['poth'] if out.stdout.strip() else None
 except Exception:
     pj = None
-print(f'\nPOTH = {poth:.3f}; allmeta poth.js = {pj} (match {pj is not None and abs(pj-poth)<1e-6})')
+print(f'\nPOTH = {poth:.3f}; Ahmadmeta poth.js = {pj} (match {pj is not None and abs(pj-poth)<1e-6})')
 
 json.dump({'sampler': 'NUTS/PyMC', 'agents': agents, 'sucra': sucra.tolist(), 'poth': poth,
            'pred_median': np.median(pred_s, axis=1).tolist(),

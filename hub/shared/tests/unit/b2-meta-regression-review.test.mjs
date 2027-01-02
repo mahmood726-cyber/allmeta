@@ -6,9 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 const root = new URL('../../../../', import.meta.url);
+const { lineLabel } = createRequire(import.meta.url)('../../../../shared/ma-studies-v1.js'); // the page's own
 const read = p => readFileSync(new URL(p, root), 'utf8');
 const html = read('meta-regression/index.html');
 const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -34,7 +36,7 @@ function harness({ bus = [] } = {}) {
   const ctx = vm.createContext({ document, console, Math, Number, JSON, Date, Event: class { constructor(t) { this.type = t; } },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
     Toast: { show: noop }, confirm: () => true, setTimeout, clearTimeout,
-    MaStudies: { read: () => bus, write: () => true },
+    MaStudies: { read: () => bus, write: () => true, lineLabel },
     alm: { analysisLifecycle: fn => fn, plotExport: noop, axisControls: noop, csvUpload: noop, resultsExport: noop,
       urlState: Object.assign(noop, { read: () => ({}), write: noop }), resetUndo: Object.assign(noop, { snapshot: noop }), tooltips: noop } });
   ctx.window = ctx; ctx.globalThis = ctx;
@@ -141,7 +143,7 @@ test('Axis tick labels are distinct for small-valued moderators and effects (not
 const GOOD = 'B, 0.2, 0.1, 2\nC, 0.35, 0.12, 3\nD, 0.5, 0.1, 4';
 test('Codex #782: quoted numbers in the label position are refused, as main refuses them', () => {
   const h = harness(); h.run('S1, "0.3", "0.1", "5", "2020"\n' + GOOD);
-  assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D']);
+  assert.deepEqual(h.studies, []); assert.match(h.warnings, /Analysis blocked/);   // nothing is analysed until the row is put right
   assert.match(h.warnings, /Line 1: 5 columns with a number before the estimate/);
 });
 test('Codex #782: a ";" inside an unquoted label of a comma line is kept (main reading)', () => {
@@ -150,7 +152,7 @@ test('Codex #782: a ";" inside an unquoted label of a comma line is kept (main r
 });
 test('Codex #782: a decimal-comma extra column on a ";" line is refused, not merged into the label', () => {
   const h = harness(); h.run('A; 0,7; 0,1; 0,2; 1\nB; 0,2; 0,1; 2\nC; 0,35; 0,12; 3\nD; 0,5; 0,1; 4');
-  assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D']);
+  assert.deepEqual(h.studies, []); assert.match(h.warnings, /Analysis blocked/);   // nothing is analysed until the row is put right
   assert.match(h.warnings, /Line 1: 5 columns with a number before the estimate/);
 });
 test('Codex #782: extras LRT at the tau2 = 0 boundary is RSS-exact (2.6e-7; metafor anova() prints 0), not a refusal', async () => {
@@ -167,7 +169,7 @@ test('Codex #782: extras LRT at the tau2 = 0 boundary is RSS-exact (2.6e-7; meta
 test('Codex #782 r11: text after a closing quote is refused, never appended ("0.1"2 is not 0.12)', () => {
   for (const bad of ['A, "0.1"2, 0.1, 1', 'A, 0.1, "0.1"2, 1', 'A, 0.1, 0.1, "1"2', '"A"x, 0.1, 0.1, 1']) {
     const h = harness(); h.run(bad + '\n' + GOOD);
-    assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D'], bad);
+    assert.deepEqual(h.studies, [], bad); assert.match(h.warnings, /Analysis blocked/, bad);   // nothing is analysed until the row is put right
     assert.match(h.warnings, /Line 1: text after a closing double quote/, bad);
   }
   const ok = harness(); ok.run('"A, B" , "0.1" , 0.1, 1\n' + GOOD);
@@ -211,7 +213,7 @@ test('agy #782 r12: a tab-separated label may hold both ";" and ", 2001", as mai
 test('Codex #782 r12: a missing value before the estimate is refused, never shifted', () => {
   for (const row of ['"A", NA, 0.1, 0.2, 1', '"A", , 0.1, 0.2, 1', 'A, n/a, 0.1, 0.2, 1']) {
     const h = harness(); h.run(row + '\nB, 0.2, 0.1, 2\nC, 0.3, 0.1, 3\nD, 0.5, 0.1, 4');
-    assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D'], row);
+    assert.deepEqual(h.studies, [], row); assert.match(h.warnings, /Analysis blocked/, row);   // nothing is analysed until the row is put right
     assert.match(h.warnings, /Line 1: 5 columns with a missing value/, row);
   }
 });

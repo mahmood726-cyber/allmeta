@@ -203,7 +203,10 @@ test("R code and CSV", () => {
   const csv = U.csv(p.rows, r).split("\n");
   assert.match(csv[0], /^row,estimate,se,ci_lower/);
   assert.ok(csv[1].startsWith("chosen weights (custom)," + r.mu + "," + r.se));
-  assert.ok(csv.some((l) => l.startsWith("\"A \"\"x\"\"\",0.1,0.04,2,")));
+  assert.ok(csv.some((l) => l.startsWith("\"A \"\"x\"\"\"," + ",".repeat(12) + "0.1,0.04,2,")));
+  // one rectangular table: every line has as many cells as the header
+  const w = csv[0].split(",").length;
+  for (const l of csv.filter(Boolean)) assert.equal(l.replace(/"[^"]*(?:""[^"]*)*"/g, "x").split(",").length, w, l);
   assert.ok(csv.some((l) => l.startsWith("'=cmd,")), "formula-like labels are neutralised");
 });
 

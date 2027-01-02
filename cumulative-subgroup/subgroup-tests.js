@@ -189,13 +189,14 @@
     return Q;
   }
 
-  // studies: [{ yi, vi, group }]. opts: { method, tau: "common" | "separate", ci: "classic" | "HK" }.
+  // studies: [{ yi, vi, group }]. opts: { method, tau: "common" | "separate", ci: "classic" | "HK" | "HK-se" }.
+  // "HK-se" is meta's adhoc.hakn.ci = "se": the Hartung-Knapp SE of a subgroup is never below its classic SE.
   function analyze(studies, opts) {
     opts = opts || {};
     var method = opts.method, tau = opts.tau, ci = opts.ci;
     if (METHODS.indexOf(method) < 0) throw new RangeError("Choose a tau^2 estimator.");
     if (tau !== "common" && tau !== "separate") throw new RangeError("Choose common or separate tau^2.");
-    if (ci !== "classic" && ci !== "HK") throw new RangeError("Choose the Wald (z) or Hartung-Knapp method.");
+    if (ci !== "classic" && ci !== "HK" && ci !== "HK-se") throw new RangeError("Choose the Wald (z) or Hartung-Knapp method.");
     if (!Array.isArray(studies) || studies.length < 2) throw new RangeError("Need at least 2 studies.");
     studies.forEach(function (s, i) {
       if (!finite(s.yi) || !finite(s.vi) || !(s.vi > 0)) throw new RangeError("Study " + (i + 1) + ": estimate or variance is not usable.");
@@ -232,10 +233,10 @@
       // rounding, which betweenQ would keep as a subgroup with weight 1e34; R gives NA there, see betweenQ).
       var est = same[g] !== null ? same[g] : Sy / S1, se = Math.sqrt(1 / S1), crit = Z975, df = null;
       // Hartung-Knapp within a subgroup needs k_g >= 2; for a one-study subgroup meta keeps the Wald SE and z.
-      if (ci === "HK" && kg[g] > 1) {
+      if (ci !== "classic" && kg[g] > 1) {
         var rss = 0;
         if (same[g] === null) for (i = 0; i < k; i++) if (gi[i] === g) rss += (y[i] - est) * (y[i] - est) / (v[i] + t2g[g]);
-        df = kg[g] - 1; se = Math.sqrt(rss / df / S1); crit = qtUpper(0.025, df);
+        df = kg[g] - 1; se = ci === "HK-se" ? Math.sqrt(Math.max(1, rss / df) / S1) : Math.sqrt(rss / df / S1); crit = qtUpper(0.025, df);
       }
       return { name: name, k: kg[g], tau2: t2g[g], est: est, se: se, lo: est - crit * se, hi: est + crit * se, df: df };
     });
@@ -253,7 +254,7 @@
         var s2 = s.rss <= EPS ? 0 : s.rss / (k - G), F = s2 > 0 ? QMz / s2 / (G - 1) : NaN, tc = qtUpper(0.025, k - G);
         out.moderator = { test: "knha", F: F, df1: G - 1, df2: k - G, p: fUpper(F, G - 1, k - G), s2: s2,
           coef: levels.map(function (name, g) { var se = seZ[g] * Math.sqrt(s2); return { name: name, est: s.mu[g], se: se, lo: s.mu[g] - tc * se, hi: s.mu[g] + tc * se }; }) };
-      } else {
+      } else if (ci === "classic") {
         out.moderator = { test: "z", QM: QMz, df: G - 1, p: chi2Upper(QMz, G - 1),
           coef: levels.map(function (name, g) { return { name: name, est: s.mu[g], se: seZ[g], lo: s.mu[g] - Z975 * seZ[g], hi: s.mu[g] + Z975 * seZ[g] }; }) };
       }
@@ -326,7 +327,7 @@
   }
 
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : x !== x ? "NA" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : x !== x ? "NA" : String(x); if (/^[=+@\t\r]/.test(t) || (t.charAt(0) === "-" && isNaN(Number(t)))) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var rows = [["scope", "name", "k", "tau2", "est", "se", "lower", "upper", "df", "statistic", "stat_df1", "stat_df2", "p", "method", "tau", "ci"]];
     var base = [res.method, res.tau, res.ci];
     res.groups.forEach(function (g) { rows.push(["subgroup", g.name, g.k, g.tau2, g.est, g.se, g.lo, g.hi, g.df, "", "", "", ""].concat(base)); });

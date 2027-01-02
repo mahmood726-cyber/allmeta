@@ -92,7 +92,7 @@ def test_every_app_in_app_flow_catalog_appears_as_at_least_one_recommendation():
     # analyses, and don't belong in the data-shape finder).
     must_cover = {
         "forest-plot", "funnel-plot", "heterogeneity", "meta-regression",
-        "bayesian-ma", "bayesian-nma", "nma", "nma-pro-v2",
+        "bayesian-ma", "bayesian-nma", "nma", "dose-response-ma",  # nma-pro-v2 is retired from the hub
         "rare-events-glmm", "rve-meta", "personalised-te", "bma-tau-priors",
         "cross-design", "cross-network", "multi-outcome-nma",
         "component-nma", "bucher",

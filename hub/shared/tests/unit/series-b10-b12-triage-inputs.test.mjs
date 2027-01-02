@@ -62,7 +62,8 @@ test('historical living-rob-pool positions cannot establish current reachability
     const mutant = f.record.mutants.find(m => m.line === line && m.status === 'survived');
     assert.ok(mutant);
     assert.notEqual(lines[line - 1].trim().slice(0, 140), mutant.text);
-    assert.equal(lines[line + 7 - 1].trim().slice(0, 140), mutant.text);
+    // The statement still exists, at another line: how far it moved depends on later edits to the source.
+    assert.ok(lines.some(l => l.trim().slice(0, 140) === mutant.text), mutant.text);
   }
   assert.equal(f.run().status, 0);
   const result = JSON.parse(f.read());

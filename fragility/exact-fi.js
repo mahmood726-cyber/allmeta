@@ -5,6 +5,9 @@
  * greedy FI - 1. If none flips, the greedy FI is the exact minimum; otherwise the first m that flips is.
  * A bounded search fails closed: if the evaluation budget runs out, the result says "not proven" and reports the
  * levels fully searched. It never reports an unproven minimum.
+ * The minimum is first sought among changes toward the null (the greedy direction). A second search then allows either
+ * direction in every cell, for sizes below that minimum; result.anyDirection says how far it got. When it could not
+ * finish, exactFI is the minimum among changes toward the null and anyDirection.complete is false: the caller must say so.
  */
 (function(root){
   'use strict';
@@ -54,6 +57,54 @@
       if(!found&&!aborted) out.searchedUpTo=m;
     }
     out.evaluations=evals;
+    // Second search: changes in EITHER direction in every cell. A change away from the null in one study can also
+    // remove significance, by raising the between-study variance and so widening the interval, and such a set can be
+    // smaller than any set of changes toward the null (two studies, RR, DL: 8/71 v 8/31 and 2/21 v 19/40 lose
+    // significance with one change, while the search above needs two). This space is much larger, so it is searched
+    // for m below the minimum found above, within its own budget; how far it got is reported (anyDirection).
+    const dirFI=found?out.searchedUpTo+1:(!aborted?g.FI:null);
+    out.anyDirection={searchedUpTo:0,complete:false,evaluations:0};
+    if(dirFI!==null) {
+      const both=[];
+      for(let i=0;i<k;i++) for(const arm of ['control','treatment']) {
+        const key=arm==='control'?'e0':'e1', nk=arm==='control'?'n0':'n1';
+        both.push({i,key,arm,down:rows[i][key],up:rows[i][nk]-rows[i][key]});
+      }
+      let found2=null, aborted2=false, evals2=0;
+      const dfs2=(c,left)=>{
+        if(found2||aborted2) return;
+        if(left===0) {
+          if(evals2>=Math.min(maxEvals,5e5)) {aborted2=true; return;}   // its own, smaller budget: the page must stay responsive
+          evals2++; evals--;                                   // flips() counts in evals; keep the first search's count
+          if(flips()) found2=both.map(x=>({study:x.i+1,arm:x.arm,dir:Math.sign(work[x.i][x.key]-rows[x.i][x.key]),n:Math.abs(work[x.i][x.key]-rows[x.i][x.key])})).filter(x=>x.n>0);
+          return;
+        }
+        if(c===both.length) return;
+        const cell=both[c];
+        let rest=0; for(let j=c+1;j<both.length;j++) rest+=Math.max(both[j].down,both[j].up);
+        for(let take=Math.min(Math.max(cell.down,cell.up),left);take>=0&&!found2&&!aborted2;take--) {
+          if(left-take>rest) break;
+          for(const sgn of (take===0?[1]:[1,-1])) {
+            if(found2||aborted2) break;
+            if(sgn>0?take>cell.up:take>cell.down) continue;
+            work[cell.i][cell.key]=rows[cell.i][cell.key]+sgn*take;
+            dfs2(c+1,left-take);
+          }
+        }
+        work[cell.i][cell.key]=rows[cell.i][cell.key];
+      };
+      for(let m=1;m<dirFI&&!found2&&!aborted2;m++) {
+        dfs2(0,m);
+        if(!found2&&!aborted2) out.anyDirection.searchedUpTo=m;
+      }
+      out.anyDirection.evaluations=evals2;
+      out.anyDirection.complete=!aborted2;
+      if(found2) {
+        out.exactFI=out.anyDirection.searchedUpTo+1; out.exact=true; out.proven=true; out.modifications=found2;
+        out.anyDirection.smaller=true; out.towardNullFI=dirFI;
+        return out;
+      }
+    }
     if(found) {
       out.exactFI=out.searchedUpTo+1; out.exact=true; out.proven=true; out.modifications=found;
     } else if(!aborted) {

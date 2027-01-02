@@ -69,6 +69,10 @@ MARK_END = "<!-- ALM-AUTO-README-END -->"
 
 def _render_auto_section(app_key: str, entry: dict, citations: list, hero: dict | None) -> str:
     """Build the auto-generated section for one app."""
+    # Page-specific inputs for workflows that do not support the generic feature claims.
+    overrides = json.loads((ROOT / "scripts" / "app_readme_overrides.json").read_text(encoding="utf-8"))
+    if app_key in overrides:
+        return MARK_BEGIN + "\n\n" + overrides[app_key].rstrip() + "\n\n" + MARK_END
     parts: list[str] = [MARK_BEGIN, ""]
 
     # 1. When to use — derived from catalog kind + category.
@@ -127,7 +131,7 @@ def _render_auto_section(app_key: str, entry: dict, citations: list, hero: dict 
     parts.append("## Cite as")
     parts.append("")
     parts.append("Click **\U0001F4D1 Cite as** inside the app for ready-to-paste Vancouver + BibTeX "
-                 "citations covering both the allmeta release and the relevant method paper(s).")
+                 "citations covering both the Ahmadmeta release and the relevant method paper(s).")
     parts.append("")
 
     # 6. Reproducibility
@@ -161,7 +165,7 @@ def _patch_readme(path: Path, app_key: str, entry: dict, citations: list, hero: 
     # No README at all — create a minimal one with the catalog blurb.
     label = entry.get("label", app_key)
     blurb = entry.get("blurb", "")
-    summary = f"# {label}\n\n{blurb}.\n\nPart of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.\n\nLive: https://mahmood726-cyber.github.io/allmeta/{app_key}/\n"
+    summary = f"# {label}\n\n{blurb}.\n\nPart of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.\n\nLive: https://mahmood726-cyber.github.io/allmeta/{app_key}/\n"
     return summary + "\n" + new_section + "\n"
 
 

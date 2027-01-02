@@ -49,9 +49,10 @@
   <script src="../shared/surrogate-bivariate.js"></script>
   <script src="../shared/surrogate-daniels-hughes.js"></script>
   <script src="view.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
 
   <header>
     <h1>Surrogate validation <span style="font-size:.8rem;color:var(--muted);font-weight:400">· trial-level surrogacy</span></h1>
@@ -117,6 +118,9 @@
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    // Slope and null crossing are in the units of the data: d decimals, or three significant figures where d decimals
+    // would leave fewer than two (a slope of 0.000013 was shown as 0.000).
+    function dec(x, d) { return x == null ? "—" : x !== 0 && Math.abs(x) < Math.pow(10, 1 - d) ? String(Number(x.toPrecision(3))) : x.toFixed(d); }
     // A whole-field decimal/scientific number, else null ("1kg" and "-0.2 (log HR)" used to be read by parseFloat as 1 and -0.2).
     function num(v) { var t = String(v == null ? "" : v).trim(); return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) && isFinite(+t) ? +t : null; }
 
@@ -124,12 +128,14 @@
     // a literal quote. Returns null for an unterminated quote. (Rows used to be split on every comma, so a
     // quoted label shifted the numbers into the wrong columns.)
     function csvFields(ln) {
-      var out = [], cur = "", q = false, i, ch;
+      var out = [], cur = "", q = false, closed = false, i, ch;
       for (i = 0; i < ln.length; i++) {
         ch = ln[i];
+        // text after a closing quote ("0.4"5) is not part of the quoted value: false, not the 0.45 it used to become
+        if (!q && closed && ch !== "," && ch.trim() !== "") return false;
         if (q) { if (ch === '"') { if (ln[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-        else if (ch === '"' && cur.trim() === "") { q = true; cur = ""; }
-        else if (ch === ",") { out.push(cur.trim()); cur = ""; }
+        else if (ch === '"' && cur.trim() === "") { q = true; closed = true; cur = ""; }
+        else if (ch === ",") { out.push(cur.trim()); cur = ""; closed = false; }
         else cur += ch;
       }
       if (q) return null;
@@ -146,6 +152,7 @@
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = csvFields(ln), bad = function (why) { lastIssues.push("line " + (i + 1) + ": " + why); };
+        if (c === false) return bad("text after a closing quote (a quoted field must be followed by a comma)");
         if (!c) return bad("unterminated quote");
         if (c.length === 5 && c[4] === "") c.pop();   // a trailing comma (empty 5th field) was accepted on main
         if (six) {
@@ -214,8 +221,8 @@
         + stat("Naive R²", r.r2_naive != null ? r.r2_naive.toFixed(2) : "—")
         + stat("Pearson r", r.pearson != null ? r.pearson.toFixed(2) : "—")
         + stat("I² (final)", (r.i2 * 100).toFixed(0) + "%")
-        + stat("Slope", r.slope != null ? r.slope.toFixed(3) : "—")
-        + stat("Fitted null crossing", r.ste != null ? r.ste.toFixed(2) : "—")
+        + stat("Slope", dec(r.slope, 3))
+        + stat("Fitted null crossing", dec(r.ste, 2))
         + "</div>"
         + '<p class="hint">Leave-one-out naive R²: ' + (r.loo_min != null ? r.loo_min.toFixed(2) + "–" + r.loo_max.toFixed(2) : "—") + " (k=" + r.k + ")"
         + looCoverage(r)
@@ -311,6 +318,9 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="r-verify.js"></script>
+  <script src="r2-calibrated.js"></script>
+  <script src="r2-panel.js"></script>
   <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

@@ -57,9 +57,10 @@
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Multiplicative-heterogeneity NMA</h1>
     <p>The network generalisation of UWLS. Standard random-effects NMA <em>adds</em> a between-study variance τ²; the multiplicative model instead <em>inflates</em> every contrast variance by one factor φ = Q/(n−p). The relative-effect estimates equal the fixed-effect (common-effect) NMA estimates; each SE is the fixed-effect SE × √φ, with t<sub>n−p</sub> intervals. Fit it alongside additive random effects and prefer it when AIC favours it by ≥2 — and as the primary estimator for observational networks, where inverse-variance RE weights amplify small-study/standard-error effects.</p>
@@ -96,7 +97,7 @@
     </section>
   </main>
   <footer>
-    Multiplicative NMA: relative effects = common-effect contrast-based NMA (ordinary WLS on the treatment-incidence design); φ = Q/(n−p); every SE = SE<sub>fixed</sub>·√φ; 95% CI uses t<sub>n−p</sub>. Additive random-effects comparison uses Paule-Mandel τ²; the AIC verdict compares the two (prefer multiplicative when ΔAIC ≥ 2). Engine: <code>shared/multiplicative-nma.js</code>, cross-verified vs an independent WLS oracle and the committed <code>tests/parity-multiplicative-nma.R</code> against R <code>netmeta</code>. References: Stanley TD, Doucouliagos H. <em>Stat Med</em> 2015;34(13):2116-2127. doi:10.1002/sim.6481 (multiplicative model); additive-vs-multiplicative network selection per arXiv:2601.11735; contrast-based NMA: Dias et&nbsp;al. 2018 (NICE DSU TSD 2). Computed client-side.
+    Multiplicative NMA: relative effects = common-effect contrast-based NMA (ordinary WLS on the treatment-incidence design); φ = Q/(n−p); every SE = SE<sub>fixed</sub>·√φ; 95% CI uses t<sub>n−p</sub>. The additive τ² shown is Paule-Mandel; the AIC verdict compares the two models each at its maximum likelihood (ML τ² for the additive one; prefer multiplicative when ΔAIC ≥ 2). Simulated coverage of this choice against <code>netmeta</code>: <code>validation/multiplicative-nma-choice/</code>. Engine: <code>shared/multiplicative-nma.js</code>, cross-verified vs an independent WLS oracle and the committed <code>tests/parity-multiplicative-nma.R</code> against R <code>netmeta</code>. References: Stanley TD, Doucouliagos H. <em>Stat Med</em> 2015;34(13):2116-2127. doi:10.1002/sim.6481 (multiplicative model); additive-vs-multiplicative network selection per arXiv:2601.11735; contrast-based NMA: Dias et&nbsp;al. 2018 (NICE DSU TSD 2). Computed client-side.
   </footer>
   <script>
     var EXAMPLE = [
@@ -142,6 +143,13 @@
       var s2 = joined(F[3], F[4]);
       return F[2] != null && isFinite(num(F[2].v)) && s2 > 0;
     }
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network. Found by the 1 Jan 2027 sweep.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parse(text) {
       var rows = [], order = [], seen = Object.create(null), errs = [];
       var perStudy = Object.create(null), studies = [];
@@ -164,6 +172,7 @@
       // which this engine does not model (see the scope note), so the network is refused rather than mis-fitted.
       var multi = studies.filter(function (s) { return perStudy[s] > 1; })
         .map(function (s) { return s + " (" + perStudy[s] + " contrasts)"; });
+      var sim = similarNames(order); if (sim.length) { errs.push("Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment."); rows = []; }
       return { rows: rows, treatments: order, errs: errs, multi: multi };
     }
 
@@ -275,6 +284,7 @@
       if (res.prefer === "multiplicative") msg = "<strong>Multiplicative preferred</strong> (ΔAIC = " + d.toFixed(2) + " ≥ 2 in its favour).";
       else if (res.prefer === "additive") msg = "<strong>Additive random-effects preferred</strong> (ΔAIC = " + (-d).toFixed(2) + " ≥ 2 in its favour; τ² = " + res.additive.tau2.toFixed(4) + ").";
       else msg = "<strong>Comparable</strong> (|ΔAIC| = " + Math.abs(d).toFixed(2) + " < 2): report both. τ² = " + res.additive.tau2.toFixed(4) + ".";
+      if (res.prefer === "multiplicative" && res.multiplicative.phiML < 1 && (res.additive.tau2ML ?? res.additive.tau2) === 0) msg += " This lead comes only from φ below 1: the trials agree more closely than their standard errors predict, and the additive model cannot follow because τ² cannot be negative. It is not evidence of multiplicative heterogeneity.";
       verdict.innerHTML = msg +
         " &nbsp;AIC<sub>mult</sub> = " + res.multiplicative.aic.toFixed(2) +
         ", AIC<sub>add</sub> = " + res.additive.aic.toFixed(2) +
@@ -290,5 +300,6 @@
     run();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

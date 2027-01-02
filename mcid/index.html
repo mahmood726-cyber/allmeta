@@ -53,9 +53,14 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>MCID &amp; Non-inferiority margin</h1>
     <p>Estimate the minimum clinically important difference (MCID) via distribution- and anchor-based methods, then derive a non-inferiority margin as a fraction of the MCID or of the active-comparator effect.</p>
@@ -92,6 +97,7 @@
       <table id="tbl">
         <thead><tr><th>Method</th><th>Value</th><th>Rationale</th></tr></thead>
         <tbody id="tbody"></tbody>
+        <tfoot id="mcid-foot"></tfoot>
       </table>
       <h2 style="margin-top:0.7rem">Visual scale</h2>
       <svg id="plot" viewBox="0 0 600 260" role="img" aria-label="Scale showing MCID and NI-margin estimates"></svg>
@@ -107,7 +113,22 @@
 
     function num(id) { return parseFloat(document.getElementById(id).value); }
 
+    // A threshold as text: 2 decimals from 1 upwards (as before); below 1, three significant digits, so a
+    // scale in small units (SD 0.012) prints 0.006 and 0.0036, not 0.01 and 0.00.
+    // (A value that rounds up to 1, such as 0.9996, prints as "1.00" like 1 itself, not as "1".)
+    function show(v) {
+      if (v === 0 || Math.abs(v) >= 1) return v.toFixed(2);
+      const r = Number(v.toPrecision(3));
+      return Math.abs(r) >= 1 ? r.toFixed(2) : String(r);
+    }
+    // Width of a value label in the plot (11 px text), estimated on the wide side: 7 px per character
+    // (digits are 6.1 px in Arial / Helvetica and 7.0 px in DejaVu Sans). drawScale uses it to keep every label inside the plot.
+    function plotLabelWidth(s) { return 7 * String(s).length; }
+    // The exported value: 4 decimals from 1 upwards (as before); below 1, five significant digits.
+    function kept(v) { return Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Number(v.toPrecision(5)); }
+
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const sd = num("d-sd");
       const sem = num("d-sem");
       const somewhat = num("a-somewhat");
@@ -124,6 +145,7 @@
       if (refused) {
         _lastMcid = null;
         document.getElementById("tbody").innerHTML = `<tr><td colspan="3" role="status">Not computed: ${refused}</td></tr>`;
+        document.getElementById("mcid-foot").innerHTML = "";
         document.getElementById("plot").innerHTML = "";
         return;
       }
@@ -134,7 +156,7 @@
         rows.push({ m: "0.3·SD", v: 0.3 * sd, rat: "Lower-bound effect detection; sometimes used as 'small' effect." });
       }
       if (Number.isFinite(sem)) {
-        rows.push({ m: "1·SEM", v: sem, rat: "One SEM; matches SD in highly reliable measures." });
+        rows.push({ m: "1·SEM", v: sem, rat: "One SEM = SD × √(1 − ICC): small in reliable measures, and equal to 0.5·SD when the ICC is 0.75." });
         rows.push({ m: "1.96·SEM", v: Z975 * sem, rat: "95% band around a single measurement (one-occasion noise)." });
         // SDC of a change score: two measurements are involved, so sqrt(2) (de Vet 2006, HQLO 4:54).
         rows.push({ m: "SDC = 1.96·√2·SEM", v: Z975 * Math.SQRT2 * sem, rat: "Smallest detectable change between two occasions — outside test-retest noise (de Vet 2006)." });
@@ -151,12 +173,27 @@
       const tbody = document.getElementById("tbody");
       const __tbodyParts = [""];
       for (const r of rows) {
-        __tbodyParts.push(`<tr><td><code>${r.m}</code></td><td>${r.v.toFixed(2)}</td><td>${r.rat}</td></tr>`);
+        __tbodyParts.push(`<tr><td><code>${r.m}</code></td><td>${show(r.v)}</td><td>${r.rat}</td></tr>`);
       }
+      // Entries that are possible but read differently from what the row label says. The values are unchanged
+      // (a negative effect is accepted on purpose); the reader is told how to read them.
+      const notes = [];
+      if (Number.isFinite(somewhat) && Number.isFinite(none)) {
+        if (somewhat - none < 0) notes.push(`The anchor difference is negative (${(somewhat - none).toFixed(2)}): either lower scores mean improvement on this scale, or the two anchor fields are swapped. As a threshold, use its size, ${Math.abs(somewhat - none).toFixed(2)}; the distribution-based rows above are sizes without a sign.`);
+        else if (somewhat - none === 0) notes.push("The two anchor groups have the same mean change, so the anchor gives no threshold (0.00 is not a minimal important difference).");
+      }
+      if (Number.isFinite(sd) && Number.isFinite(sem) && sem > sd) notes.push(`The SEM (${sem}) is larger than the baseline SD (${sd}). SEM = SD × √(1 − reliability) cannot exceed the SD, so check that this is the standard error of measurement and on the same scale as the SD.`);
+      if (Number.isFinite(hist) && Number.isFinite(frac)) {
+        if (hist < 0) notes.push(`The historical effect is negative, so the non-inferiority margin (${((1 - frac) * hist).toFixed(2)}) has the same sign: it is the largest loss allowed in that direction.`);
+        notes.push("The non-inferiority margin treats the historical effect as a difference. For a ratio measure (odds, risk or hazard ratio) enter its logarithm and exponentiate the margin; a ratio typed as it stands gives a wrong margin.");
+      }
+      // In the table foot, not the body: every body row is one threshold, and the methods panel reads them as such.
+      document.getElementById("mcid-foot").innerHTML = notes.length ? `<tr id="mcid-notes"><td colspan="3" role="note">${notes.map(n => "Note: " + n).join("<br>")}</td></tr>` : "";
       drawScale(rows);
       tbody.innerHTML = __tbodyParts.join("");
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
-        thresholds: rows.map(r => ({ method: r.m, value: Math.round(r.v * 1e4) / 1e4 })) };
+        thresholds: rows.map(r => ({ method: r.m, value: kept(r.v) })) };
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastMcid, undefined, {rows:rows.map(r => ({method:r.m,value:r.v,display:show(r.v)}))});
     }
     var _lastMcid = null;
     window.__almLastMcid = function () { return _lastMcid; };
@@ -166,10 +203,13 @@
       const W = 600, H = Math.max(180, 30 + rows.length * 26 + 30);
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       const __svgParts = [""];
-      const padL = 240, padR = 30;
+      // Right margin: room for a 10-character label beside the longest bar (6 + 10 x 7 px). It was 30, so that label ran
+      // past the edge and was cut off: 0.000139 read "0.00" and 0.0139 read "0.013". The margin is fixed, so the bars
+      // have the same length in any unit.
+      const padL = 240, padR = 80;
       const plotW = W - padL - padR;
       const vals = rows.map(r => r.v);
-      const maxV = Math.max(1, ...vals.map(Math.abs));
+      const maxV = Math.max(0, ...vals.map(Math.abs)) || 1;   // the largest threshold spans the axis in any unit (was never narrower than 1)
       const X = v => padL + ((v + maxV) / (2 * maxV)) * plotW;
       // axis
       __svgParts.push(`<line x1="${X(0)}" y1="${10}" x2="${X(0)}" y2="${10 + rows.length * 26}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
@@ -178,7 +218,14 @@
         const y = 20 + i * 26;
         __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${r.m}</text>`);
         __svgParts.push(`<rect x="${X(Math.min(0, r.v))}" y="${y - 5}" width="${Math.abs(X(r.v) - X(0))}" height="10" fill="var(--accent)" opacity="0.8"/>`);
-        __svgParts.push(`<text x="${X(r.v) + (r.v >= 0 ? 6 : -6)}" y="${y + 4}" text-anchor="${r.v >= 0 ? 'start' : 'end'}" font-size="11" fill="currentColor">${r.v.toFixed(2)}</text>`);
+        // Value label: beyond the end of the bar. A negative bar whose label would run into the row names gets it on the
+        // free side of the zero line instead; a label still wider than its room is squeezed to fit, never cut off.
+        const lab = show(r.v), lw = plotLabelWidth(lab);
+        let lx = X(r.v) + (r.v >= 0 ? 6 : -6), anchor = r.v >= 0 ? 'start' : 'end';
+        if (r.v < 0 && lx - lw < padL - 6) { lx = X(0) + 6; anchor = 'start'; }
+        const room = anchor === 'start' ? W - 2 - lx : lx - (padL - 6);
+        const squeeze = lw > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : '';
+        __svgParts.push(`<text x="${lx}" y="${y + 4}" text-anchor="${anchor}"${squeeze} font-size="11" fill="currentColor">${lab}</text>`);
       });
       __svgParts.push(`<text x="${padL + plotW / 2}" y="${10 + rows.length * 26 + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">Units of the outcome scale</text>`);
       svg.innerHTML = __svgParts.join("");
@@ -204,6 +251,16 @@
     };
 
     document.getElementById("btn-run").addEventListener("click", run);
+    // The table, plot and export are computed on "Estimate": after an edit they describe the earlier inputs.
+    ["d-sd", "d-sem", "a-somewhat", "a-none", "ni-hist", "ni-frac"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () {
+        if (!_lastMcid) return;
+        _lastMcid = null;
+        document.getElementById("tbody").innerHTML = '<tr><td colspan="3" role="status">Inputs changed: press Estimate.</td></tr>';
+        document.getElementById("mcid-foot").innerHTML = "";
+        document.getElementById("plot").innerHTML = "";
+      });
+    });
     run();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>

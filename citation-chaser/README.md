@@ -4,4 +4,4 @@ Browser-only tool for forward and backward citation chasing via the OpenAlex API
 
 Live: https://mahmood726-cyber.github.io/allmeta/citation-chaser/
 
-Source: part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
+Source: part of the [Ahmadmeta](https://github.com/mahmood726-cyber/allmeta) collection.

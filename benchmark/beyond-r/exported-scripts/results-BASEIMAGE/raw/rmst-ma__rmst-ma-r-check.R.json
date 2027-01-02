@@ -1,0 +1,126 @@
+{
+ "app": "rmst-ma",
+ "file": "rmst-ma-r-check.R",
+ "via": "download",
+ "button": "Download R script",
+ "sha256": "31d46be4e59b83be3b57ae9d58dd0f6c15bacee1e5fe3f213672198467614af5",
+ "seconds": 1.5,
+ "code": 0,
+ "outcome": "reproduced",
+ "rows": [
+  {
+   "label": "pooled RMST difference",
+   "page": 1.0830472,
+   "r": 1.0830472,
+   "diff": 4.32e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "SE",
+   "page": 0.17572835,
+   "r": 0.17572835,
+   "diff": 6.99e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI lower",
+   "page": 0.73862595,
+   "r": 0.73862595,
+   "diff": 9.38e-13,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% CI upper",
+   "page": 1.4274684,
+   "r": 1.4274684,
+   "diff": 1.8e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "tau^2",
+   "page": 0,
+   "r": 1.1625547e-12,
+   "diff": 1.16e-12,
+   "tol": 0.00005,
+   "pass": true
+  },
+  {
+   "label": "I^2 (%)",
+   "page": 0,
+   "r": 5.9386501e-10,
+   "diff": 5.94e-10,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "95% PI lower",
+   "page": 0.63132308,
+   "r": 0.63132308,
+   "diff": 9.87e-12,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "95% PI upper",
+   "page": 1.5347713,
+   "r": 1.5347713,
+   "diff": 1.07e-11,
+   "tol": 0.0005,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial A",
+   "page": 19.300283,
+   "r": 19.300283,
+   "diff": 1.33e-11,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial B",
+   "page": 12.352181,
+   "r": 12.352181,
+   "diff": 4.08e-11,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial C",
+   "page": 8.5779034,
+   "r": 8.5779034,
+   "diff": 4.05e-11,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial D",
+   "page": 15.249606,
+   "r": 15.249606,
+   "diff": 3.37e-11,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial E",
+   "page": 10.208414,
+   "r": 10.208414,
+   "diff": 4.2e-11,
+   "tol": 0.05,
+   "pass": true
+  },
+  {
+   "label": "weight % Trial F",
+   "page": 34.311613,
+   "r": 34.311613,
+   "diff": 1.7e-10,
+   "tol": 0.05,
+   "pass": true
+  }
+ ],
+ "stdout": "R version 4.6.0 (2026-04-24 ucrt) | metafor 5.2.1 \r\n\r\nRandom-Effects Model (k = 6; tau^2 estimator: REML)\r\n\r\ntau^2 (estimated amount of total heterogeneity): 0.0000 (SE = 0.1141)\r\ntau (square root of estimated tau^2 value):      0.0000\r\nI^2 (total heterogeneity / total variability):   0.00%\r\nH^2 (total variability / sampling variability):  1.00\r\n\r\nTest for Heterogeneity:\r\nQ(df = 5) = 5.6088, p-val = 0.3462\r\n\r\nModel Results:\r\n\r\nestimate      se    zval    pval   ci.lb   ci.ub      \r\n  1.0830  0.1757  6.1632  <.0001  0.7386  1.4275  *** \r\n\r\n---\r\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\r\n\r\n\r\n---- R vs page ----\r\npooled RMST difference   R = 1.0830472      page = 1.0830472      |diff| = 4.32e-13   tol = 5e-04    ok\r\nSE                       R = 0.17572835     page = 0.17572835     |diff| = 6.99e-13   tol = 5e-04    ok\r\n95% CI lower             R = 0.73862595     page = 0.73862595     |diff| = 9.38e-13   tol = 5e-04    ok\r\n95% CI upper             R = 1.4274684      page = 1.4274684      |diff| = 1.8e-12    tol = 5e-04    ok\r\ntau^2                    R = 1.1625547e-12  page =         0      |diff| = 1.16e-12   tol = 5e-05    ok\r\nI^2 (%)                  R = 5.9386501e-10  page =         0      |diff| = 5.94e-10   tol = 0.05     ok\r\n95% PI lower             R = 0.63132308     page = 0.63132308     |diff| = 9.87e-12   tol = 5e-04    ok\r\n95% PI upper             R = 1.5347713      page = 1.5347713      |diff| = 1.07e-11   tol = 5e-04    ok\r\nweight % Trial A         R = 19.300283      page = 19.300283      |diff| = 1.33e-11   tol = 0.05     ok\r\nweight % Trial B         R = 12.352181      page = 12.352181      |diff| = 4.08e-11   tol = 0.05     ok\r\nweight % Trial C         R = 8.5779034      page = 8.5779034      |diff| = 4.05e-11   tol = 0.05     ok\r\nweight % Trial D         R = 15.249606      page = 15.249606      |diff| = 3.37e-11   tol = 0.05     ok\r\nweight % Trial E         R = 10.208414      page = 10.208414      |diff| = 4.2e-11    tol = 0.05     ok\r\nweight % Trial F         R = 34.311613      page = 34.311613      |diff| = 1.7e-10    tol = 0.05     ok\r\nMATCH 14/14\r\n",
+ "stderr": "Warning messages:\r\n1: package 'metafor' was built under R version 4.6.1 \r\n2: package 'metadat' was built under R version 4.6.1 \r\n3: package 'numDeriv' was built under R version 4.6.1 \r\n"
+}

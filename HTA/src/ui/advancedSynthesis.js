@@ -270,7 +270,7 @@ class HTAAdvancedSynthesis {
             // frequentist P-score aliases labelled SUCRA as validated results.
             const { consistency: _consistency, networkGeometry: _networkGeometry, heterogeneity: _heterogeneity, sucra: _sucra, ...results } = fitted;
             if (!results.effects.length || !results.effects.every(e => [e.mean, e.se, e.ci_lower, e.ci_upper].every(Number.isFinite))) throw new Error('The network fit did not produce finite estimates.');
-            const scores = engine.calculatePScores().map(r => ({ treatment: r.treatment, pScore: direction === 'lower' ? 100 - r.pScore : r.pScore })).sort((a, b) => b.pScore - a.pScore);
+            const scores = engine.calculatePScores().map(r => ({ treatment: r.treatment, pScore: r.pScore }));   // the engine applies settings.rankingDirection
             const fit = { data, settings, results, scores, network: engine.network, funnel: engine.generateFunnelPlot(), fittedTauSquared: 0 };
             const interaction = this.value('nma-covariate-model', 'none');
             if (interaction !== 'none') {
@@ -403,7 +403,7 @@ class HTAAdvancedSynthesis {
             ...fit.data.map((d, i) => ['study', d.study, '', d.effect, d.se, d.effect - z * d.se, d.effect + z * d.se, fit.results.weights.random[i], fit.results.heterogeneity.tauSquared, ...metadata]),
             ['pooled', 'Pooled random effects', '', fit.results.random.effect, fit.results.random.se, fit.results.random.ci_lower, fit.results.random.ci_upper, 100, fit.results.heterogeneity.tauSquared, ...metadata]
         ] : fit.results.effects.map(e => ['contrast', e.treatment, fit.results.reference, e.mean, e.se, e.ci_lower, e.ci_upper, '', 0, ...metadata]);
-        const csv = [header, ...rows].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+        const csv = [header, ...rows].map(row => row.map(value => { const s = String(value); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n');
         this.download(`hta-advanced-${kind}-results.csv`, csv, 'text/csv;charset=utf-8');
     }
 }

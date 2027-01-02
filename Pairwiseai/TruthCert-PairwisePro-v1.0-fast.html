@@ -2146,7 +2146,7 @@ Test B 2021,72,8,18,202</pre>
         <!-- Bayesian Info Notice -->
         <div id="bayesian-limitations" class="alert alert-info" style="margin-bottom:var(--space-3);font-size:var(--text-sm);">
           <strong>Bayesian Methods:</strong> Full MCMC with Gibbs sampling (4 chains, convergence diagnostics).
-          Bayes Factors use Savage-Dickey approximation. Results validated against brms/metaBMA.
+          No Bayes factor is shown on this page.
           <span id="mcmc-diagnostics-summary"></span>
         </div>
 
@@ -2968,7 +2968,7 @@ Test B 2021,72,8,18,202</pre>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
                     <h3 class="card__title" style="font-size: var(--text-base);">📊 Z-Curve</h3>
-                    <p class="card__subtitle">Expected replication rate (Brunner & Schimmack 2020)</p>
+                    <p class="card__subtitle">Discovery rate and observed power of the significant studies (not the z-curve model)</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
                     <button class="btn btn--primary btn--sm" onclick="runZCurveAnalysis()">Run Z-Curve</button>
@@ -4393,7 +4393,7 @@ Test B 2021,72,8,18,202</pre>
 
           <h4 style="margin-top:var(--space-4);">Known Limitations</h4>
           <ul style="font-size:var(--text-sm);color:var(--text-secondary);">
-            <li><strong>Bayesian:</strong> Full MCMC with Gibbs/slice sampling (4 chains, R-hat/ESS diagnostics). Bayes Factors use Savage-Dickey.</li>
+            <li><strong>Bayesian:</strong> Full MCMC with Gibbs/slice sampling (4 chains, R-hat/ESS diagnostics). No Bayes factor is shown on this page.</li>
             <li><strong>Multilevel:</strong> Method-of-moments approximation, not full REML.</li>
             <li><strong>Selection Models:</strong> Simplified implementation - use metafor::selmodel() for full version.</li>
           </ul>
@@ -4980,14 +4980,14 @@ function computeClinical() {
     // Calculate NNT/NNH
     let nnt = null, nntInterpret = '';
     if (measure === 'OR' || measure === 'RR') {
-      const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) / (1 / (1 - cer)) : Math.exp(effect);
+      const rr = measure === 'OR' ? Math.exp(effect) / (1 - cer + cer * Math.exp(effect)) : Math.exp(effect);
       const arr = cer * (1 - rr);
-      if (Math.abs(arr) > 0.001) {
+      if (Math.abs(arr) > 1e-12) {  // was 0.001: a rare outcome (ARR under 0.1 points) got no NNT
         nnt = Math.abs(1 / arr);
         nntInterpret = arr > 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
     } else if (measure === 'RD') {
-      if (Math.abs(effect) > 0.001) {
+      if (Math.abs(effect) > 1e-12) {
         nnt = Math.abs(1 / effect);
         nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
@@ -5274,16 +5274,21 @@ function runPowerAnalysis() {
   const k = r.studies.length;
   const effect = Math.abs(r.pooled.theta);
   const se = r.pooled.se;
-  const tau2 = r.heterogeneity?.tau2 || 0;
+  // tau2 of the analysis: stored at the top level of the results (results.heterogeneity is never set, so this read 0 every time)
+  const tau2 = Number.isFinite(r.tau2) ? r.tau2 : (Number.isFinite(r.het?.tau2) ? r.het.tau2 : NaN);
+  const tau2Text = !Number.isFinite(tau2) ? 'τ² is not available for this analysis; with heterogeneity the actual power may vary.'
+    : 'With τ² = ' + (tau2 === 0 || tau2 >= 0.00005 ? tau2.toFixed(4) : tau2.toExponential(2)) + ', actual power may vary.';
 
   // Power calculation
   const alpha = 0.05;
   const zAlpha = 1.96;
   const power = 1 - pnorm(zAlpha - effect / se) + pnorm(-zAlpha - effect / se);
 
-  // Required sample size for 80% power
-  const zBeta = 0.84;
-  const requiredN = Math.ceil(Math.pow((zAlpha + zBeta) * se / effect, 2));
+  // Studies for 80% power, if every study carries the current average information (1/se^2 grows in
+  // proportion to k) and tau2 is ignored: k_req = k * ((z_alpha + z_beta) * se / |theta|)^2. Was the
+  // same expression without the factor k, i.e. the ratio k_req / k presented as a number of studies.
+  const zBeta = 0.8416212335729143;  // qnorm(0.8)
+  const requiredN = effect > 0 ? Math.ceil(k * Math.pow((zAlpha + zBeta) * se / effect, 2)) : Infinity;
 
   const container = document.getElementById('powerResults');
   if (container) {
@@ -5299,11 +5304,11 @@ function runPowerAnalysis() {
         <div class="stat-card">
           <div class="stat-card__label">Studies for 80% Power</div>
           <div class="stat-card__value">${requiredN}</div>
-          <div class="stat-card__change">currently have ${k}</div>
+          <div class="stat-card__change">currently have ${k}; assumes studies like the current ones, τ² ignored</div>
         </div>
       </div>
       <p style="margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-secondary);">
-        Power analysis assumes fixed effect size. With τ² = ${tau2.toFixed(4)}, actual power may vary.
+        Power analysis assumes fixed effect size. ${tau2Text}
       </p>
     `;
   }
@@ -5716,9 +5721,9 @@ window.runLeaveOneOutCorrected = function() {
 function clinicalTranslation(effect, se, cer = 0.2) {
   const smd = effect;  // Assuming effect is already SMD-like
   const oddsRatio = Math.exp(effect);
-  const riskRatio = cer > 0 ? oddsRatio / (1 - cer + cer * oddsRatio) / (1 / (1 - cer)) : 1;
+  const riskRatio = cer > 0 ? oddsRatio / (1 - cer + cer * oddsRatio) : 1;
   const absoluteRiskReduction = cer * (1 - riskRatio);
-  const nnt = Math.abs(absoluteRiskReduction) > 0.001 ? Math.round(Math.abs(1 / absoluteRiskReduction)) : Infinity;
+  const nnt = Math.abs(absoluteRiskReduction) > 1e-12 ? Math.round(Math.abs(1 / absoluteRiskReduction)) : Infinity;
 
   // Probability of superiority (Common Language Effect Size)
   const probSuperiority = pnorm(effect / Math.sqrt(2));
@@ -6024,49 +6029,7 @@ window.goToReport = function() {
 
 // runSimplifiedMA - for comprehensive analysis
 function runSimplifiedMA() {
-  if (!AppState.results || !AppState.results.studies) return;
-
-  const studies = AppState.results.studies;
-  const yi = studies.map(s => s.yi);
-  const vi = studies.map(s => s.vi);
-
-  // Simple model averaging with 2 estimators
-  const dlTau2 = estimateTau2_DL(yi, vi).tau2;
-  const dlPooled = calculatePooledEstimate(yi, vi, dlTau2);
-
-  const fePooled = calculatePooledEstimate(yi, vi, 0);
-
-  // Weight by inverse variance of estimates
-  const dlWeight = 0.7;
-  const feWeight = 0.3;
-
-  const avgTheta = dlWeight * dlPooled.theta + feWeight * fePooled.theta;
-  const pEffect = 1 - pnorm(-Math.abs(avgTheta) / dlPooled.se);
-
-  const results = {
-    averaged: { theta: avgTheta, se: dlPooled.se },
-    models: [
-      { name: 'DL Random', theta: dlPooled.theta, weight: dlWeight },
-      { name: 'Fixed Effect', theta: fePooled.theta, weight: feWeight }
-    ],
-    pEffect,
-    interpretation: pEffect > 0.95 ? 'Strong evidence of effect' :
-                   pEffect > 0.8 ? 'Moderate evidence' : 'Weak evidence'
-  };
-
-  document.getElementById('modelavgResults').innerHTML = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Model-Averaged Effect:</strong> ${results.averaged.theta.toFixed(3)}</p>
-      <p>P(effect ≠ 0): <strong>${(results.pEffect * 100).toFixed(1)}%</strong></p>
-      <ul style="margin: var(--space-2) 0 0 var(--space-3);">
-        ${results.models.map(m => `<li>${m.name}: θ=${m.theta.toFixed(3)} (weight=${(m.weight*100).toFixed(0)}%)</li>`).join('')}
-      </ul>
-      <p style="color: ${results.pEffect > 0.9 ? 'var(--color-success-500)' : 'var(--color-warning-500)'}; font-weight: bold; margin-top: var(--space-2);">
-        ${results.interpretation}
-      </p>
-    </div>
-  `;
-  showToast('ModelAvg complete', 'success');
+  document.getElementById('modelavgResults').innerHTML = '<p class="text-secondary">Not available: the model weights here were fixed numbers, not calculated from the data.</p>';
 }
 
 console.log('[TruthCert] All missing UI functions loaded');

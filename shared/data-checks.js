@@ -6,6 +6,8 @@
  *  continuous  {label, m1, sd1, n1, m0, sd0, n0, integerScale?}   SD_NOT_POSITIVE, SD_TOO_SMALL (SE entered as SD?),
  *                                              GRIM (mean impossible for n whole-number scores), IDENTICAL_ARMS, DUPLICATE_STUDY
  *  effect-ci   {label, est, lo, hi, p?, ratio?}   CI_ASYMMETRIC, P_MISMATCH, CI_NOT_AROUND_ESTIMATE
+ *  effect-se   {label, est, se, ratio?}   DUPLICATE_STUDY (same estimate and SE as an earlier row), SE_SCALE_ODD (an SE far smaller or
+ *                                              larger than the others: SD, variance or a digit slip?), EFFECT_OUTLIER (up to 200 rows)
  *
  * Standing limits (also in the README of the benchmark): these tests catch errors that leave a trace in the numbers.
  * A wrong but plausible number is not detectable here. EFFECT_OUTLIER and SD_TOO_SMALL are flags to look at, not proof.
@@ -31,14 +33,17 @@
 
   function checkBinary(rows, o) {
     var out = [], ok = [];
-    var imp = [], neg = [], frac = [], same = [];
+    var imp = [], neg = [], frac = [], same = [], miss = [];
     rows.forEach(function (s, i) {
       var r = i + 1;
+      // A blank or non-numeric cell used to reach the leave-one-out pool and throw (REML refuses NaN).
+      if (['ev1', 'n1', 'ev0', 'n0'].some(function (k) { return typeof s[k] !== 'number' || !isFinite(s[k]); })) { miss.push(r); return; }
       if (s.ev1 > s.n1 || s.ev0 > s.n0) imp.push(r);
       if (s.ev1 < 0 || s.ev0 < 0 || s.n1 <= 0 || s.n0 <= 0) neg.push(r);
       if (s.ev1 % 1 || s.ev0 % 1 || s.n1 % 1 || s.n0 % 1) frac.push(r);
       if (s.ev1 === s.ev0 && s.n1 === s.n0 && s.ev1 >= 10) same.push(r); // below 10 events equal arms happen by chance
     });
+    if (miss.length) out.push(f('error', 'MISSING_VALUE', miss, 'A missing or non-numeric count in row ' + miss.join(', ') + '.'));
     if (imp.length) out.push(f('error', 'EVENTS_GT_TOTAL', imp, 'More events than participants in row ' + imp.join(', ') + '. Events and total may be swapped or mistyped.'));
     if (neg.length) out.push(f('error', 'NEGATIVE_COUNT', neg, 'A negative count or an empty arm in row ' + neg.join(', ') + '.'));
     if (frac.length) out.push(f('warn', 'FRACTIONAL_COUNT', frac, 'Counts with decimals in row ' + frac.join(', ') + ': percentages entered as counts?'));
@@ -46,7 +51,7 @@
     var seen = {}, dup = [];
     rows.forEach(function (s, i) { var k = [s.ev1, s.n1, s.ev0, s.n0].join('|'); if (seen[k] !== undefined) dup.push(i + 1); else seen[k] = i; });
     if (dup.length) out.push(f('warn', 'DUPLICATE_STUDY', dup, 'Row ' + dup.join(', ') + ' repeats all four numbers of an earlier row: the same study entered twice?'));
-    if (!imp.length && !neg.length && rows.length >= 4) outliers(rows.map(binEffect), out, rows.map(function (s, i) { return i + 1; }), o);
+    if (!imp.length && !neg.length && !miss.length && rows.length >= 4) outliers(rows.map(binEffect), out, rows.map(function (s, i) { return i + 1; }), o);
     return out;
   }
   // leave-one-out standardised residual; a row whose sign flip would fit is reported as swapped arms
@@ -89,6 +94,36 @@
     return out;
   }
 
+
+  // effect + standard error (the usual "generic" table). ratio: est is a ratio and se is on the log scale.
+  function checkEffectSE(rows, o) {
+    var out = [], ids = [], eff = [], seen = {}, dup = [], ls = [], lid = [], unusable = [];
+    rows.forEach(function (s, i) {
+      var r = i + 1;
+      if (!(s.se > 0) || !isFinite(s.est) || (s.ratio && !(s.est > 0))) {
+        // This row used to be returned as "no problem" because it left before any check ran: a missing or non-numeric estimate or SE is a problem of its own.
+        var seBad = typeof s.se === 'string' && !isFinite(s.se) ? 'the standard error "' + s.se + '" is not a number' : (s.se === undefined || s.se === null || s.se === '' || (typeof s.se === 'number' && !isFinite(s.se))) ? 'the standard error is missing' : 'the standard error must be above 0';
+        var why = !isFinite(s.est) ? (typeof s.est === 'string' && s.est !== '' ? 'the estimate "' + s.est + '" is not a number' : 'the estimate is missing') : (s.ratio && !(s.est > 0)) ? 'a ratio must be above 0' : seBad;
+        unusable.push({ r: r, why: why });
+        return;
+      }
+      var k = s.est + '|' + s.se;
+      if (seen[k] !== undefined) dup.push(r); else seen[k] = i;
+      ls.push(Math.log(s.se)); lid.push(r);
+      eff.push({ y: s.ratio ? Math.log(s.est) : s.est, v: s.se * s.se }); ids.push(r);
+    });
+    unusable.forEach(function (u) { out.push(f('warn', 'ROW_NOT_USABLE', [u.r], 'Row ' + u.r + ' cannot be used: ' + u.why + '.')); });
+    if (dup.length) out.push(f('warn', 'DUPLICATE_STUDY', dup, 'Row ' + dup.join(', ') + ' repeats the estimate and standard error of an earlier row: the same study entered twice?'));
+    if (ls.length >= 6) {
+      var m = median(ls), sc = Math.max(mad(ls), 0.35), thr = (o && o.seThreshold) || 4, tiny = [], huge = [];
+      ls.forEach(function (v, i) { var z = (v - m) / sc; if (z < -thr) tiny.push(lid[i]); else if (z > thr) huge.push(lid[i]); });
+      if (tiny.length) out.push(f('warn', 'SE_SCALE_ODD', tiny, 'The standard error in row ' + tiny.join(', ') + ' is much smaller than in the other studies (at least ' + Math.round(Math.exp(thr * sc)) + ' times smaller than typical). A variance, or an SD divided by something, typed as a standard error? Such a study would get far too much weight.'));
+      if (huge.length) out.push(f('warn', 'SE_SCALE_ODD', huge, 'The standard error in row ' + huge.join(', ') + ' is much larger than in the other studies (at least ' + Math.round(Math.exp(thr * sc)) + ' times larger than typical). An SD typed as a standard error, or a digit slip? The study will count for almost nothing.'));
+    }
+    if (eff.length >= 4 && eff.length <= 200) outliers(eff, out, ids, o);
+    return out;
+  }
+
   function checkEffectCI(rows) {
     var out = [], asym = [], pm = [], around = [];
     rows.forEach(function (s, i) {
@@ -110,8 +145,8 @@
     if (pm.length) out.push(f('warn', 'P_MISMATCH', pm, 'The p value in row ' + pm.join(', ') + ' does not match the one implied by the interval.'));
     return out;
   }
-  function check(type, rows, opts) { return type === 'binary' ? checkBinary(rows, opts) : type === 'continuous' ? checkContinuous(rows, opts) : type === 'effect-ci' ? checkEffectCI(rows) : []; }
-  var api = { check: check, checkBinary: checkBinary, checkContinuous: checkContinuous, checkEffectCI: checkEffectCI, grimOk: grimOk };
+  function check(type, rows, opts) { return type === 'binary' ? checkBinary(rows, opts) : type === 'continuous' ? checkContinuous(rows, opts) : type === 'effect-ci' ? checkEffectCI(rows) : type === 'effect-se' ? checkEffectSE(rows, opts) : []; }
+  var api = { check: check, checkBinary: checkBinary, checkContinuous: checkContinuous, checkEffectCI: checkEffectCI, checkEffectSE: checkEffectSE, grimOk: grimOk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmDataChecks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

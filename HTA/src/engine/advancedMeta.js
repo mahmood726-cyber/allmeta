@@ -71,7 +71,7 @@ class AdvancedMetaAnalysis {
 
         if (k < 2) throw new Error('Three-level meta-analysis needs at least two studies.');
 
-        const { tau2Between, tau2Within } = this.fitThreeLevel(studies, n > k, opts);
+        const { tau2Between, tau2Within, tau2BetweenCI, tau2WithinCI } = this.fitThreeLevel(studies, n > k, opts);
 
         // GLS estimate: effects in the same study share the between-study variance
         const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
@@ -85,14 +85,12 @@ class AdvancedMetaAnalysis {
         const totalVar = tau2Between + tau2Within;
         const fw = data.map(d => 1 / d[opts.viVar]);
         const sumFw = fw.reduce((a, b) => a + b, 0);
-        const typicalV = (n - 1) * sumFw / (sumFw * sumFw - fw.reduce((a, w) => a + w * w, 0));
+        let prefix = 0, cross = 0;
+        for (const w of fw) { cross += w * prefix; prefix += w; }
+        const typicalV = (n - 1) / (2 * (cross / sumFw));
         const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
         const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
         const I2Total = I2Level2 + I2Level3;
-
-        // Profile likelihood CIs for variance components
-        const tau2BetweenCI = this.profileLikelihoodCI(data, studies, 'between', tau2Between, tau2Within, opts);
-        const tau2WithinCI = this.profileLikelihoodCI(data, studies, 'within', tau2Between, tau2Within, opts);
 
         // Test for heterogeneity at each level
         const QWithin = this.calculateQWithin(data, studies, mu, opts);
@@ -171,7 +169,42 @@ class AdvancedMetaAnalysis {
         const between = tw => minimise(tb => deviance(tb, tw));
         const tauW = identified ? minimise(tw => deviance(between(tw), tw)) : 0;
         const tauB = between(tauW);
-        return { tau2Between: tauB * tauB, tau2Within: tauW * tauW };
+
+        // Profile-likelihood limits (R metafor confint() on the rma.mv fit): every value of one
+        // variance component at which the deviance, minimised again over the other component,
+        // is within the chi-square(1) cut-off of its minimum. Searched on the SD scale inside
+        // the data-based range, so the limits scale with the square of the unit of the outcome.
+        // A lower limit of 0 means 0 is not excluded; an upper limit of Infinity means no value
+        // up to (64 x the search range) squared is excluded.
+        const zc = this.normalQuantile(1 - (opts.alpha ?? this.options.alpha) / 2);
+        const cut = zc * zc;
+        const dMin = deviance(tauB, tauW);
+        const limits = (profile, hat) => {
+            const g = x => profile(x) - dMin - cut;
+            let lower = 0;
+            if (hat > 0 && g(0) > 0) {
+                let lo = 0, hi = hat;
+                for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (g(mid) > 0) lo = mid; else hi = mid; }
+                lower = (lo + hi) / 2;
+            }
+            let lo = hat, hi = Math.max(2 * hat, top / 64);
+            while (g(hi) <= 0 && hi < 64 * top) { lo = hi; hi *= 2; }
+            let upper = Infinity;
+            if (g(hi) > 0) {
+                for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (g(mid) > 0) hi = mid; else lo = mid; }
+                upper = (lo + hi) / 2;
+            }
+            return [lower * lower, upper * upper];
+        };
+        const profileBetween = tb => deviance(tb, identified ? minimise(tw => deviance(tb, tw)) : 0);
+        const profileWithin = tw => deviance(between(tw), tw);
+        return {
+            tau2Between: tauB * tauB,
+            tau2Within: tauW * tauW,
+            tau2BetweenCI: top > 0 ? limits(profileBetween, tauB) : [0, 0],
+            // One effect per study: the within-study component is not identified, so it has no interval.
+            tau2WithinCI: identified ? (top > 0 ? limits(profileWithin, tauW) : [0, 0]) : null
+        };
     }
 
     /** Row sums of the inverse covariance matrix; they add up to 1 / Var(mu). */
@@ -393,6 +426,15 @@ class AdvancedMetaAnalysis {
         }
         treatIndex[reference] = -1; // Reference
 
+        // A study with no number for a covariate is refused (study[covariate] || 0 used to enter it at 0).
+        for (const cov of covariates) {
+            const bad = data.map((d, i) => (typeof d[cov] === 'number' && Number.isFinite(d[cov]) ? null : (d.study !== undefined ? String(d.study) : 'row ' + (i + 1)))).filter(x => x !== null);
+            if (bad.length) {
+                throw new Error(`Network meta-regression: covariate "${cov}" is missing or not a number for ${bad.length} of ${data.length} studies (${bad.slice(0, 10).join(', ')}${bad.length > 10 ? ', ...' : ''}). ` +
+                    'Remove those studies or fill the value in; a missing covariate is not treated as 0.');
+            }
+        }
+
         // Build design matrix including covariates
         const X = [];
         const y = [];
@@ -410,7 +452,7 @@ class AdvancedMetaAnalysis {
 
             // Add covariate interactions
             for (let c = 0; c < nCov; c++) {
-                const covValue = study[covariates[c]] || 0;
+                const covValue = study[covariates[c]];
                 const offset = (nTreat - 1) + c * (nTreat - 1);
 
                 if (opts.covariateType === 'study') {
@@ -1002,8 +1044,8 @@ class AdvancedMetaAnalysis {
         // Tau² estimation
         let tau2;
         if (method === 'DL') {
-            const c = sumW - wi.reduce((s, w) => s + w * w, 0) / sumW;
-            tau2 = Math.max(0, (Q - df) / c);
+            const c = /* dl-scale:1a344bbe27 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(wi, sumW);
+            tau2 = Math.max(0, ((wi).length < 2 || !(c > 0) ? 0 : (Q - df) / c));
         } else if (method === 'REML') {
             tau2 = this.estimateTauREML(yi, vi, muFE);
         } else if (method === 'PM') {
@@ -1531,21 +1573,6 @@ class AdvancedMetaAnalysis {
     }
 
     // Additional helper methods for advanced models
-    profileLikelihoodCI(data, studies, type, tau2Between, tau2Within, opts) {
-        const estimate = Math.max(0, type === 'between' ? tau2Between : tau2Within);
-        const n = type === 'between'
-            ? Math.max(2, Object.keys(studies || {}).length)
-            : Math.max(2, data?.length || 0);
-
-        // Lightweight Wald-style CI on variance scale.
-        // This is conservative and avoids the prior placeholder interval.
-        const z = this.normalQuantile(0.975);
-        const se = Math.sqrt(Math.max(estimate, 1e-12) * (2 / Math.max(1, n - 1)));
-        const lower = Math.max(0, estimate - z * se);
-        const upper = estimate + z * se;
-        return [lower, upper];
-    }
-
     calculateQWithin(data, studies, mu, opts) {
         let Q = 0;
         let df = 0;

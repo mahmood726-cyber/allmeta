@@ -1,7 +1,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id), escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const fmt=n=>n.toPrecision(12), number=(key,n)=>`<span data-plus-number="${key}">${fmt(n)}</span>`;
+ const COUNT=/(^|\.)(k|p|df)$/, fmt=(n,key)=>COUNT.test(key||'')&&Number.isInteger(n)?String(n):n.toPrecision(4), number=(key,n)=>`<span data-plus-number="${key}">${fmt(n,key)}</span>`;
  let current=null;
  const DECIMAL=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
  const RANK=/not of full rank|rank deficient/;

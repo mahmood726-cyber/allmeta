@@ -68,7 +68,13 @@
   init.clear = function () {
     if (!_restoreFn) return;
     init.snapshot();
+    var hashBefore = window.location.hash;
     _restoreFn({});  // app supplies its own empty-state shape on restore({})
+    // A page that leaves the address alone for an empty input would keep the cleared data in the link, and a reload
+    // (the address wins over the saved draft) would bring it back. Drop the stale link; a page that rewrote it keeps its own.
+    if (hashBefore && window.location.hash === hashBefore && window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
   };
 
   init.size = function () { return _stack.length; };

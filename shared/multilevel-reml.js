@@ -33,7 +33,9 @@
     var S1 = 0, Sy = 0, Syy = 0, logdetD = 0, i;
     for (i = 0; i < grp.length; i++) { var D = s2w + grp[i].v; if (D <= 0) D = 1e-12; var d = 1 / D; S1 += d; Sy += grp[i].y * d; Syy += grp[i].y * grp[i].y * d; logdetD += Math.log(D); }
     var denom = 1 + s2b * S1;
-    return { S1: S1, Sy: Sy, Syy: Syy, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
+    var mean = Sy / S1, scatter = 0;
+    for (i = 0; i < grp.length; i++) { var residual = grp[i].y - mean; scatter += residual * residual / (s2w + grp[i].v); }
+    return { S1: S1, Sy: Sy, Syy: Syy, mean: mean, scatter: scatter, logdetD: logdetD, denom: denom, logdet: logdetD + Math.log(denom) };
   }
 
   // GLS μ across clusters given (σ²₂, σ²₃).
@@ -43,12 +45,12 @@
     return { mu: num / den, infoMu: den }; // 1'V⁻¹1 summed = den
   }
 
-  // (y−μ)'Σ_c⁻¹(y−μ) for one block, μ scalar. Using Σ⁻¹ = diag(1/D) − σ²₃ d dᵀ/denom:
-  //   q = Σ(y−μ)²/D − σ²₃·[Σ(y−μ)/D]² / denom.  Expand with S1,Sy,Syy.
+  // Split the residual into within-block scatter and the block mean offset.
+  // Both terms are nonnegative; the expanded Sherman-Morrison subtraction can
+  // cancel an entire singleton block when one sampling variance is tiny.
   function _quad(b, mu, s2b) {
-    var r1 = b.Sy - mu * b.S1;            // Σ(y−μ)/D
-    var rss = b.Syy - 2 * mu * b.Sy + mu * mu * b.S1; // Σ(y−μ)²/D
-    return rss - s2b * r1 * r1 / b.denom;
+    var delta = b.mean - mu;
+    return b.scatter + delta * delta * (b.S1 / b.denom);
   }
 
   function _nelderMead(f, x0, step, maxit) {
@@ -153,8 +155,14 @@
     opts = opts || {};
     // Remove the common effect location before squared block sums and the warm
     // start; otherwise the residual quadratic subtracts large, nearly equal terms.
-    var offset = rows.length ? +rows[0].y : 0;
-    rows = rows.map(function (r) { return { cluster: r.cluster, y: +r.y - offset, v: +r.v }; });
+    // The unary + turns null, "", " " and true into 0 or 1: a missing effect was fitted as an effect of 0.
+    function num(v) { return typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN); }
+    for (var q0 = 0; q0 < rows.length; q0++) {
+      if (!isFinite(num(rows[q0].y)) || !isFinite(num(rows[q0].v)))
+        throw new RangeError("multilevel row " + (q0 + 1) + ": the effect and its sampling variance must be numbers (missing or non-numeric value)");
+    }
+    var offset = rows.length ? num(rows[0].y) : 0;
+    rows = rows.map(function (r) { return { cluster: r.cluster, y: num(r.y) - offset, v: num(r.v) }; });
     var clusters = _byCluster(rows), k = rows.length, nC = clusters.length;
     // warm start: total heterogeneity ~ DL, split half/half between levels.
     var sw = 0, swy = 0, i; for (i = 0; i < k; i++) { var w = 1 / rows[i].v; sw += w; swy += w * rows[i].y; }
@@ -164,6 +172,14 @@
     var obj = function (p) { return _negLL(clusters, p[0] * p[0], p[1] * p[1]).negLL; };
     var start = [Math.sqrt(t0 / 2), Math.sqrt(t0 / 2)];
     var opt = _nelderMead(obj, start, Math.sqrt(t0) / 2 || 0.1, 1500);
+    // The restricted likelihood can have several maxima (a very imprecise outlying effect makes the DL start tiny):
+    // also start from the spread of the raw effects, all at one level or split, and keep the best.
+    var ym = 0, vy = 0; for (i = 0; i < k; i++) ym += rows[i].y / k; for (i = 0; i < k; i++) vy += (rows[i].y - ym) * (rows[i].y - ym) / Math.max(1, k - 1);
+    var sy = Math.sqrt(vy);
+    if (sy > 0) [[sy, sy / 10], [sy / 10, sy], [sy, sy]].forEach(function (st) {
+      var alt = _nelderMead(obj, st, sy / 4, 300);
+      if (alt.f < opt.f - 1e-6) opt = alt;
+    });
     opt = _nelderMead(obj, opt.x, 0.01, 1000);
     // A single interior start can miss a better boundary (even with one repeated
     // cluster). Fit both axes explicitly, include the origin, then restart the

@@ -42,5 +42,16 @@ g.AlmLimitPlusMLStart=function(y,v,method){
   if(change<=1e-5){if(t>1e-5&&fit(0).ll-fit(t).ll>Number.EPSILON**.25)t=0;return {mu:fit(t).mu,tau2:t};}
  }
 };
+// The limit rows are refused when the REML refit above does not converge, as metasens::limitmeta stops there.
+// Its stopping rule (a change in tau^2 of at most 1e-5) is in the squared unit of the effects, so the same studies in
+// a smaller unit are not refused. refitUnit(y, v): null when the refit converges as entered; otherwise the smallest
+// of 10, 100, 1000 by which every effect and SE can be divided for it to converge (0 when none of them does).
+g.AlmLimitRefitUnit=function(y,v){
+ const ok=f=>{try{g.AlmLimitPlusMLStart(y.map(a=>a/f),v.map(a=>a/(f*f)),'REML');return true;}catch(e){return false;}};
+ if(ok(1))return null;
+ for(const f of [10,100,1000])if(ok(f))return f;
+ return 0;
+};
+g.AlmLimitRefitReason=/^Fisher scoring algorithm did not converge/;
 g.AlmLimitPlusOptimize=function(f,x){const r=minimize(v=>f([v[0],v[1],v[3]]),[x[0],x[1],1,x[2]]);return{x:[r.x[0],r.x[1],r.x[3]],f:r.f};};
 })(typeof window!=='undefined'?window:globalThis);

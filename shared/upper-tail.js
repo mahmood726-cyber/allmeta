@@ -212,6 +212,11 @@
     if (t === -Infinity) return 1;
     var at = Math.abs(t);
     if (at === 0) return 0.5;
+    // Very large df: the incomplete beta with a = df / 2 loses accuracy from about df = 1e10 (14% at
+    // pt(2, 1e16), a factor 4.6 at pt(6, 1e100), a factor 1e197 at pt(30, 1e20), against R 4.5.1). Use
+    // Wallace's (1959) normal transform z = (8 df + 1) / (8 df + 3) * sqrt(df * log(1 + t^2 / df)) there:
+    // within 2e-10 of R for df >= 1e7 and |t| <= 30, 1e-13 or better from 1e9 (reference JSON in tests/unit).
+    if (df > 1e7) { var zw = (8 * df + 1) / (8 * df + 3) * Math.sqrt(df * Math.log1p(t * t / df)); return pnormUpper(t < 0 ? -zw : zw); }
     // x = df / (df + t^2) = r^2 / (1 + r^2), y = 1 - x = 1 / (1 + r^2), r = sqrt(df) / |t|
     var r = Math.sqrt(df) / at, r2 = r * r;
     var x, y, lx, ly;
@@ -237,6 +242,16 @@
       return gammaPQ(df2 / 2, df2 / (2 * f))[0];   // pchisq(df2 / f, df2, lower.tail = TRUE)
     }
     if (df2 === Infinity) return pchisqUpper(f * df1, df1);
+    // Very large df2: the incomplete-beta route loses digits (rel 7e-7 at df2 = 1e10, 2e-5 at 1e12,
+    // 3e-2 at 1e15). F = (chi2_df1 / df1) / V with V = chi2_df2 / df2, E V = 1, var V = 2 / df2, so
+    // P(F > f) = E Q(x V) = Q(x) + x^2 Q''(x) / df2 + O(df2^-2), x = df1 f, Q the chi-square(df1) upper tail
+    // and Q''(x) = -g(x) ((df1/2 - 1) / x - 1/2), g its density.
+    if (df2 >= 1e10) {
+      var xq = f * df1, aq = df1 / 2;
+      var gq = Math.exp((aq - 1) * Math.log(xq) - xq / 2 - aq * Math.LN2 - lgamma(aq));
+      var pq = pchisqUpper(xq, df1) - (xq * xq * gq / df2) * ((aq - 1) / xq - 0.5);
+      return pq < 0 ? 0 : pq > 1 ? 1 : pq;
+    }
     // P(F > f) = I_x(df2/2, df1/2), x = df2 / (df2 + df1 f), y = df1 f / (df2 + df1 f)
     var u = df1 * f / df2;           // y / x
     var x, y, lx, ly;

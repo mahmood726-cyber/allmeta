@@ -21,7 +21,7 @@
     for (i = 0; i < k; i++) { var w = 1 / vi[i]; sw0 += w; sw0sq += w * w; sw0y += w * yi[i]; }
     var muFE = sw0y / sw0, Q = 0;
     for (i = 0; i < k; i++) Q += (1 / vi[i]) * (yi[i] - muFE) * (yi[i] - muFE);
-    var c = sw0 - sw0sq / sw0, tau2 = c > 0 ? Math.max(0, (Q - (k - 1)) / c) : 0;
+    var c = /* dl-scale:a91675ca45 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(vi.map(function (v) { return 1 / v; }), sw0), tau2 = c > 0 ? Math.max(0, (Q - (k - 1)) / c) : 0;
     var sw = 0, swy = 0;
     for (i = 0; i < k; i++) { var wr = 1 / (vi[i] + tau2); sw += wr; swy += wr * yi[i]; }
     return { mu: swy / sw, se: Math.sqrt(1 / sw), tau2: tau2, muFE: muFE, Q: Q, k: k };

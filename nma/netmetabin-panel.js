@@ -45,7 +45,7 @@
   // ---- input ----
   // one arm per line: study, treatment, events, total. Lines starting with # and a header line are skipped.
   function parse(text) {
-    var arms = [], errors = [], lines = String(text == null ? "" : text).split(/\r?\n/), seen = {}, badStudy = {};
+    var arms = [], errors = [], lines = String(text == null ? "" : text).split(/\r?\n/), seen = Object.create(null), badStudy = Object.create(null);
     lines.forEach(function (raw, idx) {
       var line = raw.trim(); if (!line || line.charAt(0) === "#") return;
       var parts = line.indexOf("\t") >= 0 ? line.split("\t") : line.indexOf(";") >= 0 ? line.split(";") : line.split(",");
@@ -65,19 +65,30 @@
       seen[key] = true; badStudy[parts[0]]--;
       arms.push({ study: parts[0], treat: parts[1], event: e, n: n, line: idx + 1 });
     });
-    var count = {}; arms.forEach(function (a) { count[a.study] = (count[a.study] || 0) + 1; });
+    var count = Object.create(null); arms.forEach(function (a) { count[a.study] = (count[a.study] || 0) + 1; });
     Object.keys(count).forEach(function (s) { if (count[s] < 2 && !badStudy[s]) errors.push("Study " + s + " has one arm only; a study needs at least two."); });
     return { arms: arms, errors: errors };
+  }
+
+  var SEPS = [":", "-", "_", "/", "+", ".", "|", "*"];
+  function sepFor(trts) {
+    for (var s = 0; s < SEPS.length; s++) if (!trts.some(function (t) { return String(t).indexOf(SEPS[s]) >= 0; })) return SEPS[s];
+    throw new RangeError("Treatment names use every separator character (: - _ / + . | *), so design labels would be ambiguous. Rename a treatment so that at least one of these characters is free.");
   }
 
   // ---- what is kept (netmetabin's rules, in its order) ----
   function prepare(arms, opts) {
     opts = opts || {};
-    var incr = opts.incr == null ? 0.5 : Number(opts.incr), cc = !!opts.ccPooled && incr > 0, sep = ":";
-    var byStudy = {}, studies = [];
+    var incr = opts.incr == null ? 0.5 : Number(opts.incr), cc = !!opts.ccPooled && incr > 0;
+    // Plain objects would find Object.prototype for a study called "constructor" or "toString".
+    var byStudy = Object.create(null), studies = [];
     arms.forEach(function (a) { if (!byStudy[a.study]) { byStudy[a.study] = []; studies.push(a.study); } byStudy[a.study].push({ study: a.study, treat: a.treat, event: a.event, nonevent: a.n - a.event, n: a.n, incr: 0 }); });
     var allTrts = []; arms.forEach(function (a) { if (allTrts.indexOf(a.treat) < 0) allTrts.push(a.treat); }); allTrts.sort(cmp);
-    var designOf = {};
+    // A design is named by its treatments joined with ":", unless a treatment name contains ":" (then netmeta's next
+    // free separator, its sep.trts rule): "X:Y" + "Z" and "X" + "Y:Z" would both be design "X:Y:Z" and their studies
+    // would be pooled as one design.
+    var sep = sepFor(allTrts);
+    var designOf = Object.create(null);
     studies.forEach(function (s) { byStudy[s].sort(function (a, b) { return cmp(a.treat, b.treat); }); designOf[s] = byStudy[s].map(function (a) { return a.treat; }).join(sep); });
     var excluded = { studiesNoEvents: [], studiesAllEvents: [], arms: [], corrected: [], designsSingle: [], treatments: [] };
     // 1. studies without events, or with events only
@@ -88,12 +99,12 @@
       return true;
     });
     // 2. arms without events (or with events only) summed over the design
-    var designs = {}, dnames = [];
+    var designs = Object.create(null), dnames = [];
     kept.forEach(function (s) { var d = designOf[s]; if (!designs[d]) { designs[d] = []; dnames.push(d); } designs[d].push(s); });
     dnames.sort(cmp);
-    var dropArm = {};
+    var dropArm = Object.create(null);
     dnames.forEach(function (d) {
-      var ev = {}, non = {};
+      var ev = Object.create(null), non = Object.create(null);
       designs[d].forEach(function (s) { byStudy[s].forEach(function (a) { ev[a.treat] = (ev[a.treat] || 0) + a.event; non[a.treat] = (non[a.treat] || 0) + a.nonevent; }); });
       var sparse = Object.keys(ev).filter(function (t) { return ev[t] === 0 || non[t] === 0; }).sort(cmp);
       if (!sparse.length) return;
@@ -116,13 +127,13 @@
     var trts = []; out.forEach(function (d) { d.trts.forEach(function (t) { if (trts.indexOf(t) < 0) trts.push(t); }); }); trts.sort(cmp);
     excluded.treatments = allTrts.filter(function (t) { return trts.indexOf(t) < 0; });
     // raw (uncorrected) counts of the kept arms, for the direct Mantel-Haenszel estimates
-    var raw = {}; arms.forEach(function (a) { raw[a.study + "\u0000" + a.treat] = a; });
+    var raw = Object.create(null); arms.forEach(function (a) { raw[a.study + "\u0000" + a.treat] = a; });
     var nStudies = 0; out.forEach(function (d) { nStudies += d.studies.length; });
     // connected?
-    var comp = {}; trts.forEach(function (t) { comp[t] = t; });
+    var comp = Object.create(null); trts.forEach(function (t) { comp[t] = t; });
     function find(t) { while (comp[t] !== t) t = comp[t]; return t; }
     out.forEach(function (d) { for (var i = 1; i < d.trts.length; i++) comp[find(d.trts[i])] = find(d.trts[0]); });
-    var roots = {}; trts.forEach(function (t) { roots[find(t)] = true; });
+    var roots = Object.create(null); trts.forEach(function (t) { roots[find(t)] = true; });
     return { designs: out, trts: trts, excluded: excluded, ccPooled: cc, incr: incr, raw: raw, k: nStudies, connected: Object.keys(roots).length <= 1, nSubnets: Object.keys(roots).length, allTrts: allTrts };
   }
 
@@ -277,18 +288,18 @@
     list.sort(function (p, q) { return cmp(p.t1, q.t1) || cmp(p.t2, q.t2); });
     list.forEach(function (p) {
       var use = p.tabs.filter(function (t) { return !((t.a === 0 && t.c === 0) || (t.a === t.n1 && t.c === t.n2)); });
-      var R = 0, S = 0, PR = 0, PSQR = 0, QS = 0, sw = 0, swy = 0, swy2 = 0, sw2 = 0;
+      var R = 0, S = 0, PR = 0, PSQR = 0, QS = 0, sw = 0, swy = 0, swy2 = 0, sw2 = 0, dlWeights = [];
       use.forEach(function (t) {
         var sparse = t.a === 0 || t.c === 0 || t.a === t.n1 || t.c === t.n2, inc = sparse ? prep.incr : 0, im = prep.ccPooled ? inc : 0;
         var a = t.a + im, b = t.n1 - t.a + im, c = t.c + im, d = t.n2 - t.c + im, N = a + b + c + d;
         R += a * d / N; S += b * c / N; PR += (a + d) / N * a * d / N; PSQR += (a + d) / N * b * c / N + (b + c) / N * a * d / N; QS += (b + c) / N * b * c / N;
         var a2 = t.a + inc, b2 = t.n1 - t.a + inc, c2 = t.c + inc, d2 = t.n2 - t.c + inc, y = Math.log(a2 * d2 / (b2 * c2)), w = 1 / (1 / a2 + 1 / b2 + 1 / c2 + 1 / d2);
-        sw += w; swy += w * y; swy2 += w * y * y; sw2 += w * w;
+        dlWeights.push(w); sw += w; swy += w * y; swy2 += w * y * y; sw2 += w * w;
       });
       p.k = use.length;
       p.TE = R > 0 && S > 0 ? Math.log(R / S) : NaN;
       p.seTE = R > 0 && S > 0 ? Math.sqrt(PR / (2 * R * R) + PSQR / (2 * R * S) + QS / (2 * S * S)) : NaN;
-      var k = use.length, Q = k > 0 ? Math.max(0, swy2 - swy * swy / sw) : NaN, Cc = sw - sw2 / sw;
+      var k = use.length, Q = k > 0 ? Math.max(0, swy2 - swy * swy / sw) : NaN, Cc = /* dl-scale:12bf8e3ca1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(dlWeights, sw);
       p.Q = Q; p.tau2 = k > 1 && Cc > 0 ? Math.max(0, (Q - (k - 1)) / Cc) : (k === 1 ? NaN : NaN);
       p.I2 = k > 1 && Q > 0 ? Math.max(0, (Q - (k - 1)) / Q) : (k > 1 ? 0 : NaN);
       p.i = trts.indexOf(p.t1); p.j = trts.indexOf(p.t2);

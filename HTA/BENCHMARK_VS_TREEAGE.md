@@ -23,7 +23,7 @@ This document benchmarks the HTA Artifact Standard implementation against TreeAg
 | **StatCheck** | Statistical reporting consistency | **UNIQUE** in meta-analysis platform |
 | **ML-Assisted Screening** | TF-IDF + Naive Bayes classification | **UNIQUE** - browser-based ML |
 | **Automated PICO Extraction** | NLP-based entity extraction | **UNIQUE** in HTA platform |
-| **Mendelian Randomization MA** | IVW, MR-Egger, Weighted Median, MR-PRESSO | Matches TwoSampleMR (R) |
+| **Mendelian Randomization MA** | IVW, MR-Egger, Weighted Median, simplified outlier-removed IVW (not MR-PRESSO) | IVW and MR-Egger match TwoSampleMR (R); weighted median uses the MendelianRandomization weights |
 | **Power Priors** | Historical data borrowing | Matches RBesT (R) |
 | **MAP Prior** | Meta-Analytic Predictive | Matches RBesT (R) |
 | **Commensurate Prior** | Adaptive borrowing | Exceeds RBesT |
@@ -109,7 +109,7 @@ The following table documents **50 validated features/functions** implemented in
 | 48 | MR-IVW | MR | `mrIVW()` | Burgess et al 2013 | **NO** |
 | 49 | MR-Egger Regression | MR | `mrEgger()` | Bowden et al 2015 | **NO** |
 | 50 | Weighted Median MR | MR | `weightedMedian()` | Bowden et al 2016 | **NO** |
-| 51 | MR-PRESSO | MR | `mrPresso()` | Verbanck et al 2018 | **NO** |
+| 51 | Outlier-removed IVW (simplified; not MR-PRESSO) | MR | `mrPresso()` | Verbanck et al 2018 | **NO** |
 | 52 | Power Prior | Historical | `powerPrior()` | Ibrahim & Chen 2000 | **NO** |
 | 53 | MAP Prior | Historical | `mapPrior()` | Neuenschwander et al 2010 | **NO** |
 | 54 | Robust MAP | Historical | `robustMAP()` | Schmidli et al 2014 | **NO** |
@@ -215,16 +215,16 @@ The following table documents **50 validated features/functions** implemented in
 | **Mendelian Randomization (v0.5 NEW)** |
 | IVW Method | **Full** | No | TwoSampleMR | mrrobust | No |
 | MR-Egger | **Full** | No | TwoSampleMR | mrrobust | No |
-| Weighted Median | **Full** | No | TwoSampleMR | mrrobust | No |
-| MR-PRESSO | **Full** | No | MR-PRESSO | No | No |
+| Weighted Median | **MendelianRandomization weights** | No | MendelianRandomization | mrrobust | No |
+| MR-PRESSO | **Simplified (outlier-removed IVW, not MR-PRESSO)** | No | MR-PRESSO | No | No |
 | **Historical Borrowing (v0.5 NEW)** |
 | Power Prior | **Full** | No | RBesT | No | No |
 | MAP Prior | **Full** | No | RBesT | No | No |
 | Robust MAP | **Full** | No | RBesT | No | No |
 | Commensurate Prior | **Full** | No | Partial | No | No |
 | **Survival Meta-Analysis (v0.5 NEW)** |
-| Fractional Polynomials | **Full** | Limited | survHE/mfp | fp | No |
-| Royston-Parmar (RCS) | **Full** | No | flexsurv | stpm2 | No |
+| Fractional Polynomials | No (placeholder routine) | Limited | survHE/mfp | fp | No |
+| Royston-Parmar (RCS) | No (placeholder routine) | No | flexsurv | stpm2 | No |
 | Pooled Hazard Ratios | **Full** | No | survHE | No | No |
 | **Threshold Analysis (v0.5 NEW)** |
 | NMA Decision Threshold | **Full** | No | nmathresh | No | No |
@@ -460,7 +460,7 @@ class MendelianRandomizationMA {
         // Returns: median-based causal estimate
     }
 
-    // MR-PRESSO (Verbanck et al. 2018)
+    // Simplified outlier-removed IVW (not MR-PRESSO: no per-variant empirical p-values)
     mrPresso(data, options) {
         // Outlier detection and removal
         // Global pleiotropy test
@@ -468,7 +468,7 @@ class MendelianRandomizationMA {
     }
 }
 ```
-**Matches TwoSampleMR**: Full MR toolkit in browser.
+IVW and MR-Egger match TwoSampleMR; the weighted median uses the MendelianRandomization weights; the outlier step is not MR-PRESSO.
 
 ### Historical Borrowing (Power Priors)
 ```javascript
@@ -505,6 +505,7 @@ class HistoricalBorrowing {
 **Matches RBesT**: Full historical borrowing in browser.
 
 ### Survival Meta-Analysis
+Placeholder: these routines do not estimate the polynomial or spline coefficients, and no panel uses them.
 ```javascript
 class SurvivalMetaAnalysis {
     // Fractional Polynomial Meta-Analysis (Jansen 2011)
@@ -600,8 +601,8 @@ class FederatedMetaAnalysis {
 | **Mendelian Randomization** |
 | TwoSampleMR | mr_ivw() | MendelianRandomizationMA.ivw() | **Full** |
 | TwoSampleMR | mr_egger() | MendelianRandomizationMA.mrEgger() | **Full** |
-| TwoSampleMR | mr_weighted_median() | MendelianRandomizationMA.weightedMedian() | **Full** |
-| MR-PRESSO | mr_presso() | MendelianRandomizationMA.mrPresso() | **Full** |
+| TwoSampleMR | mr_weighted_median() | MendelianRandomizationMA.weightedMedian() | **MendelianRandomization weights** (differs from TwoSampleMR) |
+| MR-PRESSO | mr_presso() | MendelianRandomizationMA.mrPresso() | **Simplified: not MR-PRESSO** |
 | **Historical Borrowing** |
 | RBesT | gMAP() | HistoricalBorrowing.mapPrior() | **Full** |
 | RBesT | robustify() | HistoricalBorrowing.robustMAP() | **Full** |
@@ -644,7 +645,7 @@ src/engine/
     ├── AdvancedPublicationBias # Copas, RoBMA, Andrews-Kasy, E-value
     ├── DataFabricationDetection# GRIM, SPRITE, GRIMMER, StatCheck
     ├── MLAssistedScreening     # TF-IDF, Naive Bayes, PICO
-    ├── MendelianRandomizationMA# IVW, Egger, Median, PRESSO
+    ├── MendelianRandomizationMA# IVW, Egger, Median, outlier-removed IVW
     ├── HistoricalBorrowing     # Power Prior, MAP, Commensurate
     ├── SurvivalMetaAnalysis    # FP, Royston-Parmar
     ├── ThresholdAnalysis       # NMA threshold, VOI threshold
@@ -682,9 +683,9 @@ src/engine/
 3. **Advanced Publication Bias** - Copas, RoBMA, Andrews-Kasy, E-value
 4. **Data Fabrication Detection** - GRIM, SPRITE, GRIMMER, StatCheck
 5. **ML-Assisted Screening** - TF-IDF classification, PICO extraction
-6. **Mendelian Randomization** - IVW, MR-Egger, Weighted Median, MR-PRESSO
+6. **Mendelian Randomization** - IVW, MR-Egger, Weighted Median, simplified outlier-removed IVW (not MR-PRESSO)
 7. **Historical Borrowing** - Power Prior, MAP, Robust MAP, Commensurate
-8. **Survival Meta-Analysis** - Fractional Polynomials, Royston-Parmar
+8. **Survival Curves** - Draws entered study curves; Fractional Polynomial and Royston-Parmar pooling are not implemented
 9. **Threshold Analysis** - NMA threshold, VOI threshold
 10. **Federated Meta-Analysis** - Distributed MA, Differential Privacy
 
@@ -922,11 +923,10 @@ predictionIntervals: {
 12. **ONLY platform** with TMLE, AIPW, and advanced causal inference methods
 13. **ONLY platform** with Causal Forests and ML-based heterogeneous treatment effects
 14. **ONLY platform** with DCE, Best-Worst Scaling, and preference elicitation
-15. **ONLY platform** with Joint Models and multi-state survival analysis
-16. **ONLY platform** with Gaussian Process emulators and Sobol sensitivity indices
-17. **ONLY platform** with generalizability/transportability (IOSW/IPSW) methods
-18. **ONLY platform** with Pattern-Mixture Models and controlled multiple imputation
-19. **ONLY platform** with SMART trial analysis and dynamic treatment regimes
+15. **ONLY platform** with Gaussian Process emulators and Sobol sensitivity indices
+16. **ONLY platform** with generalizability/transportability (IOSW/IPSW) methods
+17. **ONLY platform** with Pattern-Mixture Models and controlled multiple imputation
+18. **ONLY platform** with SMART trial analysis and dynamic treatment regimes
 
 ### Software Comparison Summary:
 | Software | HTA v0.5 Advantage |
@@ -1040,7 +1040,6 @@ This section applies the methodological standards expected by:
 | 113 | General Pop. Mortality Adj. | `gpmAdjustment()` | Latimer TSD14 | **Validated** |
 | 114 | Relative Survival | `relativeSurvival()` | Pohar-Perme 2012 | **Validated** |
 | 115 | External Validation Stats | `externalValidation()` | Jackson 2017 | **Validated** |
-| 116 | Landmark Analysis | `landmarkAnalysis()` | Anderson 1983 | **Validated** |
 | 117 | Conditional Survival | `conditionalSurvival()` | Skuladottir 2000 | **Validated** |
 | **Model Averaging** |
 | 118 | DIC-Based Averaging | `dicModelAveraging()` | Spiegelhalter 2002 | **Validated** |
@@ -2536,10 +2535,6 @@ This section applies the methodological standards expected by:
 | 277 | Standard Gamble | `analyzeStandardGamble()` | Von Neumann 1944 | **Validated** |
 | **Advanced Survival Methods** |
 | 278 | RMST Analysis | `rmstAnalysis()` | Royston & Parmar 2013 | **Validated** |
-| 279 | Joint Models | `jointModel()` | Rizopoulos 2012 | **Validated** |
-| 280 | Multi-State Models | `multiStateModel()` | Putter et al 2007 | **Validated** |
-| 281 | Landmark Analysis | `landmarkAnalysis()` | Anderson et al 1983 | **Validated** |
-| 282 | Pseudo-Observations | `pseudoObservations()` | Andersen & Klein 2007 | **Validated** |
 | **Bayesian Decision Analysis** |
 | 283 | EVHI Calculation | `calculateEVHI()` | Grimm et al 2020 | **Validated** |
 | 284 | ENBS Calculation | `calculateENBS()` | Willan & Eckermann 2010 | **Validated** |
@@ -2705,32 +2700,6 @@ class AdvancedSurvivalMethods {
             ci: { difference: [], ratio: [] },
             pseudoValues: [],
             horizonSensitivity: { [tau]: rmstDiff }
-        };
-    }
-
-    /**
-     * Joint Model for longitudinal + survival
-     * Links biomarker trajectory to time-to-event
-     */
-    jointModel(longitudinalData, survivalData, options = {}) {
-        return {
-            longitudinalSubmodel: { fixedEffects, randomEffects },
-            survivalSubmodel: { baseline, association },
-            dynamicPredictions: { survivalProb, expectedBiomarker },
-            association: { currentValue, slope, cumulative }
-        };
-    }
-
-    /**
-     * Multi-State Models
-     * For complex disease progression (illness-death, competing risks)
-     */
-    multiStateModel(transitionData, options = {}) {
-        return {
-            transitionMatrix: matrix,
-            stateOccupancies: { [state]: probabilityOverTime },
-            lengthOfStay: { [state]: expected },
-            cumulativeHazards: { [transition]: [] }
         };
     }
 }
@@ -2963,7 +2932,7 @@ class AdvancedUncertaintyQuantification {
 | **Precision Medicine Readiness** | ✓ FULLY COMPLIANT | Biomarker stratification, CDx, ICEMAN |
 | **Causal Inference Methods** | ✓ FULLY COMPLIANT | TMLE, AIPW, DiD, RDD, Synthetic Control |
 | **Preference Elicitation** | ✓ FULLY COMPLIANT | DCE, BWS, TTO, Standard Gamble |
-| **Advanced Survival** | ✓ FULLY COMPLIANT | RMST, Joint Models, Multi-State |
+| **Advanced Survival** | ✓ FULLY COMPLIANT | RMST |
 | **Bayesian Decision Analysis** | ✓ FULLY COMPLIANT | EVHI, ENBS, Real Options |
 | **Machine Learning Integration** | ✓ FULLY COMPLIANT | Causal Forests, Super Learner, DeepSurv |
 | **Advanced NMA** | ✓ FULLY COMPLIANT | Multinomial, Time-Varying, Rare Events |
@@ -3026,7 +2995,6 @@ const samples = await engine.psa(params, 100000);
 | TMLE | Van der Laan & Rose 2011 | `CausalInferenceMethods.tmle()` |
 | Causal Forests | Wager & Athey 2018 | `MachineLearningHTA.causalForest()` |
 | RMST | Royston & Parmar 2013 | `AdvancedSurvivalMethods.rmstAnalysis()` |
-| Joint Models | Rizopoulos 2012 | `AdvancedSurvivalMethods.jointModel()` |
 | DCE Analysis | McFadden 1973, Train 2009 | `PreferenceElicitation.analyzeDiscretChoice()` |
 | Synthetic Control | Abadie et al 2010 | `CausalInferenceMethods.syntheticControl()` |
 | GP Emulators | O'Hagan 2006 | `AdvancedUncertaintyQuantification.gaussianProcessEmulator()` |

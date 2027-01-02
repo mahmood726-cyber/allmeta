@@ -140,10 +140,10 @@
     }
 
     // inverse-variance (efficient) fit at the same tau2: comparison row, and the Knapp-Hartung factor
-    var sw = 0, swy = 0, sw0 = 0, sw0y = 0, sw0sq = 0;
+    var sw = 0, swy = 0, sw0 = 0, sw0y = 0, cross = 0;
     for (i = 0; i < k; i++) {
       var w = 1 / (vi[i] + tau2), w0 = 1 / vi[i];
-      sw += w; swy += w * yi[i]; sw0 += w0; sw0y += w0 * yi[i]; sw0sq += w0 * w0;
+      sw += w; swy += w * yi[i]; cross += w0 * sw0; sw0 += w0; sw0y += w0 * yi[i];
     }
     var muIV = swy / sw, muFE = sw0y / sw0, rssIV = 0, Q = 0;
     for (i = 0; i < k; i++) {
@@ -175,7 +175,7 @@
     }
     var stat = mu / se, statIV = muIV / seIV;
 
-    var vt = k > 1 ? (k - 1) * sw0 / (sw0 * sw0 - sw0sq) : NaN;
+    var vt = k > 1 ? (k - 1) / (2 * (cross / sw0)) : NaN;
     var I2 = k > 1 ? 100 * tau2 / (tau2 + vt) : NaN, H2 = k > 1 ? tau2 / vt + 1 : NaN;
     if (method === "FE" && k > 1) { I2 = Q > 0 ? Math.max(0, 100 * (Q - df) / Q) : 0; H2 = Q / df; }
     var QEp = k > 1 ? T.pchisqUpper(Q, df) : NaN;
@@ -340,18 +340,19 @@
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  // One rectangular table, so read.csv / pandas / Excel read it without a ragged-row warning: the first rows are the
+  // pooled results (columns 2-13), the study rows that follow fill the last six columns and leave 2-13 empty.
   function csv(rows, res) {
-    var L = [];
-    L.push(["row", "estimate", "se", "ci_lower", "ci_upper", "statistic", "p", "tau2", "I2", "Q", "Q_p", "pi_lower", "pi_upper"].join(","));
-    L.push(["chosen weights (" + res.scheme + ")", res.mu, res.se, res.ciLo, res.ciHi, res.stat, res.p, res.tau2, res.I2, res.Q, res.Qp, res.piLo, res.piHi].map(csvCell).join(","));
-    L.push(["inverse variance with tau2", res.iv.mu, res.iv.se, res.iv.ciLo, res.iv.ciHi, res.iv.stat, res.iv.p, res.tau2, "", "", "", "", ""].map(csvCell).join(","));
-    if (res.robust) L.push(["sandwich (robust)", res.mu, res.robust.se, res.robust.ciLo, res.robust.ciHi, res.robust.stat, res.robust.p, "", "", "", "", "", ""].map(csvCell).join(","));
-    L.push(["common effect", res.fe.mu, res.fe.se, res.fe.ciLo, res.fe.ciHi, "", "", 0, "", "", "", "", ""].map(csvCell).join(","));
-    L.push("");
-    L.push(["study", "yi", "vi", "weight", "weight_percent", "inverse_variance_tau2_percent", "common_effect_percent"].join(","));
+    var L = [], pad12 = ["", "", "", "", "", "", "", "", "", "", "", ""], pad6 = ["", "", "", "", "", ""];
+    L.push(["row", "estimate", "se", "ci_lower", "ci_upper", "statistic", "p", "tau2", "I2", "Q", "Q_p", "pi_lower", "pi_upper",
+      "study_yi", "study_vi", "study_weight", "study_weight_percent", "study_inverse_variance_tau2_percent", "study_common_effect_percent"].join(","));
+    L.push(["chosen weights (" + res.scheme + ")", res.mu, res.se, res.ciLo, res.ciHi, res.stat, res.p, res.tau2, res.I2, res.Q, res.Qp, res.piLo, res.piHi].concat(pad6).map(csvCell).join(","));
+    L.push(["inverse variance with tau2", res.iv.mu, res.iv.se, res.iv.ciLo, res.iv.ciHi, res.iv.stat, res.iv.p, res.tau2, "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
+    if (res.robust) L.push(["sandwich (robust)", res.mu, res.robust.se, res.robust.ciLo, res.robust.ciHi, res.robust.stat, res.robust.p, "", "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
+    L.push(["common effect", res.fe.mu, res.fe.se, res.fe.ciLo, res.fe.ciHi, "", "", 0, "", "", "", "", ""].concat(pad6).map(csvCell).join(","));
     for (var i = 0; i < res.studies.length; i++) {
       var s = res.studies[i];
-      L.push([rows[i] ? rows[i].label : "Study " + (i + 1), s.yi, s.vi, s.a, s.weight, s.weightIV, s.weightFE].map(csvCell).join(","));
+      L.push([rows[i] ? rows[i].label : "Study " + (i + 1)].concat(pad12, [s.yi, s.vi, s.a, s.weight, s.weightIV, s.weightFE]).map(csvCell).join(","));
     }
     return L.join("\n") + "\n";
   }

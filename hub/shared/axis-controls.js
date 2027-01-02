@@ -1,5 +1,5 @@
 (function () {
-  const _STYLE = `.alm-axis{display:grid;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-axis-row{display:grid;grid-template-columns:auto auto 1fr auto 1fr auto;gap:.4rem;align-items:center}.alm-axis input[type=number]{width:6rem;padding:.25rem .4rem;border:1px solid var(--border,#cbd5e1);border-radius:4px;font:inherit;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-axis label{font-weight:600}.alm-axis [data-error]{color:#b91c1c;font-size:12px;grid-column:1/-1;min-height:1.2em}@media (prefers-color-scheme:dark){.alm-axis input[type=number]{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-axis [data-error]{color:#f1a8a0}}`;
+  const _STYLE = `.alm-axis{display:grid;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-axis-row{display:grid;grid-template-columns:auto auto 1fr auto 1fr auto;gap:.4rem;align-items:center}.alm-axis input[type=number]{width:6rem;padding:.25rem .4rem;border:1px solid var(--border,#cbd5e1);border-radius:4px;font:inherit;background:var(--input-bg,#fff);color:var(--ink,#15181d)}.alm-axis label{font-weight:600}.alm-axis [data-error]{color:#b91c1c;font-size:12px;grid-column:1/-1;min-height:1.2em}@media (max-width:480px){.alm-axis-row{display:flex;flex-wrap:wrap}.alm-axis input[type=number]{width:5rem}}@media (prefers-color-scheme:dark){.alm-axis input[type=number]{background:var(--input-bg,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}.alm-axis [data-error]{color:#f1a8a0}}`;
   let _stylesInjected = false;
 
   function _ensureStyle() {
@@ -23,6 +23,8 @@
     errEl.setAttribute('aria-live', 'polite');
     errEl.setAttribute('aria-atomic', 'true');
     const rangeInputs = new Map();
+    // off: ['min' | 'max' | 'log'] = the plot has no such setting, so the box is shown disabled instead of doing nothing.
+    const off = (a, edge) => (a.off || []).includes(edge) ? ` disabled style="opacity:.5" title="${edge === 'log' ? 'This plot has linear axes only' : 'Fixed in this plot'}"` : '';
 
     function fmtState() {
       const state = { ticks: opts.ticks || 'auto' };
@@ -52,10 +54,10 @@
       row.innerHTML = `
         <label>${a.label}</label>
         <span>min</span>
-        <input type="number" aria-label="${a.label} axis minimum" data-axis="${a.key}" data-edge="min" value="${a.range[0] ?? ''}">
+        <input type="number" aria-label="${a.label} axis minimum" data-axis="${a.key}" data-edge="min" value="${a.range[0] ?? ''}"${off(a, 'min')}>
         <span>max</span>
-        <input type="number" aria-label="${a.label} axis maximum" data-axis="${a.key}" data-edge="max" value="${a.range[1] ?? ''}">
-        <label style="font-weight:400"><input type="checkbox" data-axis="${a.key}" data-edge="log" ${a.log ? 'checked' : ''}> log</label>`;
+        <input type="number" aria-label="${a.label} axis maximum" data-axis="${a.key}" data-edge="max" value="${a.range[1] ?? ''}"${off(a, 'max')}>
+        <label style="font-weight:400"><input type="checkbox" data-axis="${a.key}" data-edge="log" ${a.log ? 'checked' : ''}${off(a, 'log')}> log</label>`;
       rangeInputs.set(a, row.querySelectorAll('input[type="number"]'));
       row.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('change', () => {

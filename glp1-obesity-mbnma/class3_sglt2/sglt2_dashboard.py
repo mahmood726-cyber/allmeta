@@ -65,6 +65,7 @@ td.ag{{text-align:left;font-weight:600}}
 .flag{{color:#ffb454}} .legend span{{display:inline-block;margin-right:14px;font-size:12px;color:var(--mut)}}
 .sw{{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:middle;margin-right:4px}}
 footer{{color:var(--mut);font-size:12px;margin-top:34px;border-top:1px solid var(--line);padding-top:12px}}
+@media (max-width:700px){{table{{display:block;overflow-x:auto}}}}
 </style>
 </head>
 <body>

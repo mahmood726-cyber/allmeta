@@ -1,3 +1,8 @@
+## Fixture directory = the directory of this script (works from any cwd and any checkout location).
+fixture_dir <- local({
+  a <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(a)) dirname(normalizePath(sub("^--file=", "", a[1]), winslash = "/")) else getwd()
+})
 ## km-oracle.R — reference for the (simplified) KM IPD reconstructor.
 ## Synthetic exponential KM: S(t)=exp(-lambda t), lambda=0.05, N0=200,
 ## ~no censoring. Reference = IPDfromKM (the canonical full Guyot 2012
@@ -37,7 +42,7 @@ oracle <- list(
                survAt = data.frame(t = tcurve, s = round(sg, 6))),
   digitized = data.frame(t = tcurve, s = round(S, 6)))
 writeLines(toJSON(oracle, auto_unbox = TRUE, digits = 8, dataframe = "rows"),
-  "C:/Projects/allmeta/km-reconstructor/tests/fixtures/km-oracle.json")
+  file.path(fixture_dir, "km-oracle.json"))
 cat("wrote km-oracle.json\n")
 cat("true median=", true_median, " Guyot median=", gm, " Guyot events=", gev,
     " tot_events=", tot_events, "\n")

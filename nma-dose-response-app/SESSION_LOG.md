@@ -46,7 +46,9 @@ Console Errors: 0
 
 ---
 
-## 2. Editorial Review (Research Synthesis Methods)
+## 2. Role-play review
+
+No journal took part. The score and recommendation below came from an internal script.
 
 ### Request
 "review as editor of review sythesismethods"

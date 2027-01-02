@@ -28,7 +28,9 @@ test('push still passes the counts, with a clear message, when localStorage is f
     const put = len => { try { localStorage.setItem('filler' + n, 'x'.repeat(len)); n++; return true; } catch (e) { return false; } };
     while (put(100000)); while (put(1000)); while (put(10)); while (put(1));
   });
-  expect(await page.evaluate(() => { try { localStorage.setItem('probe', 'xx'); return 'fits'; } catch (e) { return 'full'; } })).toBe('full');
+  // The last filler ('filler' + a number + 1 character) can leave a few characters free, so the probe is longer than that;
+  // the counts themselves take hundreds.
+  expect(await page.evaluate(() => { try { localStorage.setItem('probe', 'x'.repeat(20)); return 'fits'; } catch (e) { return 'full'; } })).toBe('full');
 
   await page.click('#btn-prisma');
   const msg = await page.locator('#workflow-status').textContent();

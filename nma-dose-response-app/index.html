@@ -1777,7 +1777,7 @@
   <script src="../shared/ma-comparisons-v1.js"></script>
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="orb one"></div>
   <div class="orb two"></div>
@@ -1995,7 +1995,7 @@
             <option value="rcs">Restricted cubic spline</option>
             <option value="fp">Fractional polynomial</option>
           </select>
-          <div class="hint" id="modelDoseUnitNote">With Free baseline off, the log-linear result changes with the dose unit (such as mg or g), because the model uses the log of dose plus a constant.</div>
+          <div class="hint" id="modelDoseUnitNote">Every curve is measured from dose 0, where it equals placebo (or E0 with Free baseline on), so results are the same in any dose unit, such as mg or g.</div>
         </div>
         <div class="control inline">
           <label class="toggle"><input type="checkbox" id="baselineToggle" aria-label="Free baseline (E0)" />Free baseline (E0)</label>
@@ -2955,9 +2955,9 @@
           <div class="quality-item" role="listitem"><span>Inconsistency Q</span><strong id="diagIncQ">-</strong></div>
           <div class="quality-item" role="listitem"><span>Inconsistency df</span><strong id="diagIncDf">-</strong></div>
           <div class="quality-item" role="listitem"><span>Inconsistency p</span><strong id="diagIncP">-</strong></div>
-          <div class="quality-item" role="listitem"><span>Design Q</span><strong id="diagDesignQ">-</strong></div>
+          <div class="quality-item" role="listitem"><span>Design Q</span><strong id="diagDesignQ">Not available</strong></div>
           <div class="quality-item" role="listitem"><span>Design df</span><strong id="diagDesignDf">-</strong></div>
-          <div class="quality-item" role="listitem"><span>Design p</span><strong id="diagDesignP">-</strong></div>
+          <div class="quality-item" role="listitem"><span>Design p</span><strong id="diagDesignP">Not available</strong></div>
           <div class="quality-item" role="listitem"><span>Covariate beta</span><strong id="diagCovBeta">-</strong></div>
           <div class="quality-item" role="listitem"><span>Covariate mean</span><strong id="diagCovMean">-</strong></div>
           <div class="quality-item" role="listitem"><span>Network density</span><strong id="diagDensity">-</strong></div>
@@ -2968,6 +2968,7 @@
           <div class="quality-item" role="listitem"><span>Loop Q</span><strong id="diagLoopQ">-</strong></div>
           <div class="quality-item" role="listitem"><span>Loop p</span><strong id="diagLoopP">-</strong></div>
         </div>
+        <div class="hint" id="diagDesignNote">Design Q and p are not available: the study offsets cancel this statistic, so it was 0 with p = 1 on every data set. It never showed that a network is consistent.</div>
         <div class="control" style="margin-top: 14px;">
           <label for="diagnosticTreatment">Treatment diagnostics</label>
           <select id="diagnosticTreatment"></select>
@@ -3827,15 +3828,15 @@
       </div>
       <div class="example-card" onclick="loadExample('diabetes')">
         <h4>🩺 Diabetes Treatment NMA <span class="example-tag">NMA</span></h4>
-        <p>Network meta-analysis comparing oral antidiabetics. Shows network graphs, inconsistency testing, and GRADE assessment.</p>
+        <p>Network meta-analysis comparing oral antidiabetics. Shows network graphs and loop inconsistency.</p>
       </div>
       <div class="example-card" onclick="loadExample('vaccine')">
         <h4>💉 Vaccine Efficacy <span class="example-tag">Binary</span></h4>
-        <p>Meta-analysis of vaccine trial data with risk ratios. Includes Harbord's test and contour-enhanced funnel plots.</p>
+        <p>Vaccine trial data, one vaccine against placebo in each study. Harbord's test and the contour-enhanced funnel plot are not available.</p>
       </div>
       <div class="example-card" onclick="loadExample('diagnostic')">
         <h4>🔬 Diagnostic Test Accuracy <span class="example-tag">DTA</span></h4>
-        <p>Bivariate meta-analysis of COVID-19 rapid tests. Demonstrates SROC curves and sensitivity/specificity pooling.</p>
+        <p>COVID-19 rapid test data. Data only: the bivariate, SROC and other diagnostic-accuracy tools are switched off.</p>
       </div>
       <div class="example-card" aria-disabled="true">
         <h4>📈 Oncology Survival <span class="example-tag">TTE</span></h4>
@@ -3843,15 +3844,15 @@
       </div>
       <div class="example-card" onclick="loadExample('ipd')">
         <h4>👤 IPD Dose-Finding <span class="example-tag">IPD</span></h4>
-        <p>Individual patient data analysis with treatment-covariate interactions. Demonstrates personalized dosing.</p>
+        <p>Dose data with patient columns. Data only: the patient-level tools are switched off, and the patient columns are not used.</p>
       </div>
       <div class="example-card" onclick="loadExample('pubBias')">
         <h4>📊 Publication Bias Deep-Dive <span class="example-tag">Bias</span></h4>
-        <p>Comprehensive bias assessment: Egger, Begg, trim-fill, PET-PEESE, Copas model, and selection model comparison.</p>
+        <p>One effect per study. Try P-curve and Orwin's fail-safe N. Begg, trim-and-fill, PET-PEESE, Copas and the selection models are switched off.</p>
       </div>
       <div class="example-card" onclick="loadExample('component')">
         <h4>🧩 Component NMA <span class="example-tag">Advanced</span></h4>
-        <p>Decomposing multi-component interventions. Shows additive effects estimation and component rankings.</p>
+        <p>Data on multi-component interventions. Data only: the component tools are switched off.</p>
       </div>
       <p class="hint" id="examplesNote" style="margin: 12px 4px 0;">These examples are illustrative. The study labels name well-known trials and reviews, but the numbers were typed in to show the workflow and were not extracted from the named publications: do not cite or reuse them as results. With the default Auto model four of the seven examples fit no curve at all and the other three fit one treatment each; the Data Quality box names the treatments that were not fitted.</p>
     </div>
@@ -4858,6 +4859,17 @@ Study3,Placebo,0,0,0.09`
 
       let ter, arr, nnt, nnh;
 
+      // Refuse inputs that describe no possible risk, with the reason, and show no stale numbers.
+      const refuse = (msg) => {
+        document.getElementById('nntResults').style.display = 'none';
+        document.getElementById('nntInterpretation').textContent = msg;
+        showNotification(msg, 'error');
+      };
+      if ((effectType === 'or' || effectType === 'rr') && !(effect > 0)) {
+        refuse('An odds ratio or risk ratio must be greater than 0.');
+        return;
+      }
+
       if (effectType === 'or') {
         // Convert OR to RR, then calculate TER
         const rr = effect / (1 - cer + (cer * effect));
@@ -4868,7 +4880,14 @@ Study3,Placebo,0,0,0.09`
         ter = cer + effect;
       }
 
-      ter = Math.max(0, Math.min(1, ter)); // Clamp to [0,1]
+      // A risk ratio or risk difference can imply a treated risk below 0% or above 100% at this control
+      // event rate. That is not a risk, so no NNT is given (it used to be cut to 0% or 100% without a word).
+      if (!(ter >= -1e-12 && ter <= 1 + 1e-12)) {
+        refuse('No NNT: at a control event rate of ' + cer + ' this effect gives a treated risk of ' +
+          (ter * 100).toFixed(1) + '%, outside 0% to 100%. Check the effect, its type and the control event rate.');
+        return;
+      }
+      ter = Math.max(0, Math.min(1, ter)); // rounding error only
       arr = cer - ter;
 
       if (arr > 0) {
@@ -5572,7 +5591,7 @@ Generated by NMA Dose-Response Studio v2.0.1}
     // =====================================================================
     // WebR VALIDATION RUNNER
     // =====================================================================
-    // The R runtime is the SAME pinned, same-origin webR bundle every other allmeta
+    // The R runtime is the SAME pinned, same-origin webR bundle every other Ahmadmeta
     // "verify in R" panel uses (shared/webr-runner.js -> r-shiny/shinylive/webr/,
     // SHA-256-verified metafor). This card used to import webR 0.4.4 from
     // webr.r-wasm.org and webr::install() metafor from repo.r-wasm.org. Under this

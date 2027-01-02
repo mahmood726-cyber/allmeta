@@ -91,6 +91,6 @@ json.dump({'class': 'PCSK9 inhibitors', 'outcome': '% LDL-C change', 'ranking': 
                            for a in range(N) for b in range(N) if a < b for i, j in [(agents[a], agents[b])]],
            'certainty_counts': dict(cnt), 'k1_insufficient': k1,
            'lead': agents[0], 'lead_vs_second': cells[(agents[0], agents[1])],
-           'depth_note': 'league + GRADE/CINeMA certainty repointed to PCSK9 with the SAME computable domains as the incretin flagship nma_league.py (indirect-star baseline + imprecision-crosses-null + k=1 INSUFFICIENT); frequentist normal contrast (no Bayesian draws for this class); transport (to a target lipid population) and the HTML dashboard repoint identically but were not rebuilt -- this proves league+GRADE depth, not the full 40-stage run.'},
+           'depth_note': 'league + GRADE/CINeMA certainty repointed to PCSK9 with the SAME computable domains as the incretin flagship nma_league.py (indirect-star baseline + imprecision-crosses-null + k=1 INSUFFICIENT); frequentist normal contrast (no Bayesian draws for this class); per-trial active-minus-control differences and SEs from pcsk9_trials.json; transport (to a target lipid population) and the HTML dashboard repoint identically but were not rebuilt -- this proves league+GRADE depth, not the full 40-stage run.'},
           open(f'{HERE}/pcsk9_league.json', 'w'), indent=1)
 print('\nwrote pcsk9_league.json')

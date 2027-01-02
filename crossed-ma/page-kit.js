@@ -23,7 +23,7 @@
     return out;
   }
 
-  var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
+  var NUM = /^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$/, NUM_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;
   // A whole-field number, else null. With decimalComma, "1,5" is 1.5.
   function parseNumber(text, decimalComma) {
     var t = String(text == null ? "" : text).trim().replace(/\u2212/g, "-");
@@ -56,7 +56,7 @@
     var delim = detectDelimiter(lines.map(function (l) { return l.text; }));
     res.delimiter = delim;
     var decimalComma = delim !== ",";
-    var cols = spec.columns, byName = {};
+    var cols = spec.columns, byName = Object.create(null); // no inherited names: a header may be "constructor"
     var extraColumns = spec.allowExtra ? (spec.extraColumns || []).map(function (nm) { return String(nm).trim().toLowerCase(); }) : [];
     cols.forEach(function (c) { [c.key].concat(c.names || []).forEach(function (nm) { byName[norm(nm)] = c; }); });
 
@@ -66,7 +66,7 @@
       var numericCells = first.filter(function (f) { return parseNumber(f, decimalComma) != null; }).length;
       if (hits >= 2 || (spec.allowExtra && numericCells === 0 && first.length > 1)) {
         map = []; res.header = first.slice(); start = 1;
-        var seen = {}, seenHeaders = Object.create(null);
+        var seen = Object.create(null), seenHeaders = Object.create(null);
         first.forEach(function (f, j) {
           // Extra/grouping/coordinate lookup is trimmed and case-insensitive too.
           // Reject collisions before row.extra can overwrite a value.
@@ -103,7 +103,7 @@
         continue;
       }
       if (f.length < (res.header ? map.length : nRequired)) { bad(f.length + " fields, expected " + (res.header ? map.length : nRequired)); continue; }
-      var row = { line: L.n, values: {}, extra: {} }, ok = true;
+      var row = { line: L.n, values: {}, extra: Object.create(null) }, ok = true;
       for (var j = 0; j < f.length && ok; j++) {
         var m = map[j]; if (!m) continue;
         if (m.extra != null) { row.extra[m.extra] = f[j]; continue; }
@@ -137,7 +137,7 @@
   function fixed(x, d) { return x == null || x !== x ? "not available" : x.toFixed(d == null ? 3 : d); }
   function fmtP(p) { if (p == null || p !== p) return "not available"; return p < 0.0001 ? "< 0.0001" : p.toFixed(4); }
 
-  function csvCell(v) { var s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) { var s = v == null ? "" : String(v); if (typeof v === "string" && (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && s !== "-Inf" && isNaN(Number(s))))) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function toCSV(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n"; }
   function numOut(x) { return x == null || x !== x ? "" : (x === Infinity ? "Inf" : x === -Infinity ? "-Inf" : String(x)); }
 

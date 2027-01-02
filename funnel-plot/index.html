@@ -33,7 +33,7 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 66ch; }
     .layout { display: grid; grid-template-columns: minmax(320px, 26rem) 1fr;
               gap: 1.5rem; padding: 1.5rem clamp(1rem, 3vw, 3rem); align-items: start; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.9rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -67,8 +67,12 @@
     .footer-note { margin: 0; color: var(--muted); font-size: 0.78rem; text-align: right;
                    padding: 0 clamp(1rem, 3vw, 3rem) 1.5rem; }
     .file-input-hidden { display: none; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/input-guard.js"></script>
+  <script src="../hub/shared/chart-export-auto.js" data-no-scan></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -77,6 +81,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/trimfill.js"></script>
+  <script src="../shared/trimfill-notes.js"></script>
   <script src="../shared/doi-lfk.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -87,10 +92,15 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Funnel Plot Explorer</h1>
     <p>Paste study-level effect sizes on the analysis scale. Renders a funnel plot with 95% pseudo-CI limits; reports Egger's regression test for small-study effects.</p>
@@ -146,11 +156,13 @@
       <div class="actions">
         <button type="button" id="btn-svg" class="primary">Download SVG</button>
         <button type="button" id="btn-png">Download PNG</button>
+        <button type="button" id="btn-tiff" title="TIFF, 300 dpi, 170 mm wide">Download TIFF</button>
+        <button type="button" id="btn-eps" title="EPS, 300 dpi, 170 mm wide">Download EPS</button>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
-        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies — re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset" style="display:none">Reset</button>
         <div id="alm-undo-mount" style="display:inline-flex"></div>
@@ -201,6 +213,7 @@
     }
 
     function parseStudies(text) {
+      const guard = window.AlmInputGuard ? window.AlmInputGuard.check(text).problems : []; if (guard.length) return { studies: [], warnings: ["Nothing was read: the table cannot be read safely as label, estimate, SE."].concat(guard) };
       const studies = [], warnings = [];
       const lines = String(text || "").split(/\r?\n/);
       for (let i = 0; i < lines.length; i++) {
@@ -211,10 +224,13 @@
         const est = parseFloat(parts[parts.length - 2]);
         const se = parseFloat(parts[parts.length - 1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Only a heading (words, no digits) is skipped unread; "NA" or a corrupted value in the first rows is named like any other bad row.
+          if (studies.length === 0 && i < 3 && !/\d/.test(parts[parts.length - 2] + parts[parts.length - 1]) && !/^(na|n\/a|nan|inf|-inf|#div\/0!|#n\/a)$/i.test(parts[parts.length - 2].trim())) continue;
           warnings.push("Line " + (i+1) + ": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line " + (i+1) + ": SE must be > 0"); continue; }
+        // Beyond this the inverse-variance weight or its square overflows: the pooled mean becomes NaN and nothing can be drawn to scale.
+        if (se < 1e-75 || se > 1e75) { warnings.push("Line " + (i+1) + ": SE is outside the supported numerical range, so this study was left out"); continue; }
         const label = parts.slice(0, parts.length - 2).join(", ") || ("Study " + (studies.length + 1));
         studies.push({ label: label, est: est, se: se, v: se * se });
       }
@@ -305,9 +321,23 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
                       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
     }
-    function fmt(x, d) { if (!isFinite(x)) return "--"; return x.toFixed(d == null ? 3 : d); }
+    // A floating-point residue (-3.6e-19) is a zero, not "-0.00". A real nonzero value that the fixed decimals would
+    // print as zero (effects per small unit: -0.0000201) keeps two significant figures. raw = tick text, plain decimals.
+    var _fmtScale = 1;
+    function fmt(x, d, raw) {
+      if (!Number.isFinite(x)) return "--";
+      if (!raw && x !== 0 && Math.abs(x) < 1e-12 * (d == null ? _fmtScale : 1)) x = 0;
+      const out = x.toFixed(d == null ? 3 : d);
+      return !raw && x !== 0 && Number(out) === 0 ? x.toPrecision(2) : out;
+    }
     // p-values: three decimals, and "<0.001" below that (a p is never "0.000").
     function fmtP(p) { if (!isFinite(p)) return "--"; return p < 0.001 ? "<0.001" : p.toFixed(3); }
+    // Tick text: two decimals, more when ticks are closer than 0.01 (they all read 0.00 for effects per small unit).
+    function tickText(t, ticks) {
+      const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+      if (Math.abs(t) < step * 1e-6) t = 0;
+      return fmt(t, step < 0.01 ? Math.min(15, Math.ceil(-Math.log10(step) - 1e-9)) : 2, true);
+    }
     function niceTicks(lo, hi, n) {
       if (!(hi > lo)) return [lo];
       const range = hi - lo;
@@ -351,6 +381,8 @@
         if (s.est - Z975 * s.se < xLo) xLo = s.est - Z975 * s.se;
         if (s.est + Z975 * s.se > xHi) xHi = s.est + Z975 * s.se;
       }
+      // The studies imputed by trim-and-fill are plotted too; without this one could fall outside the drawing.
+      if (tf && tf.imputed) for (const im of tf.imputed) { if (im.yi < xLo) xLo = im.yi; if (im.yi > xHi) xHi = im.yi; }
       const funLo = centre - Z975 * maxSE, funHi = centre + Z975 * maxSE;
       if (funLo < xLo) xLo = funLo;
       if (funHi > xHi) xHi = funHi;
@@ -397,6 +429,8 @@
         p.push("</g>");
       }
 
+      // Lines stay inside the frame (the 99% funnel is wider than it; it used to run over the axis values).
+      p.push("<g clip-path=\"url(#funclip)\">");
       // Pseudo-CI funnel: lines from (centre, 0) to (centre ± Z975 *maxSE, maxSE)
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre - Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
       p.push("<line x1=\"" + x(centre) + "\" y1=\"" + y(0) + "\" x2=\"" + x(centre + Z975 * maxSE) + "\" y2=\"" + y(maxSE) + "\" stroke=\"#7a8294\" stroke-dasharray=\"4 3\" stroke-width=\"1\"/>");
@@ -413,6 +447,8 @@
         p.push("<line x1=\"" + x(nullV) + "\" y1=\"" + T + "\" x2=\"" + x(nullV) + "\" y2=\"" + (T + plotH) + "\" stroke=\"#b05a1c\" stroke-dasharray=\"5 3\" stroke-width=\"1\"/>");
       }
 
+      // With chosen limits, studies outside them are not drawn over the axes and texts.
+      if (_axX.concat(_axY).every(v => v == null)) p.push("</g><g>");
       // Points
       for (const s of studies) {
         p.push("<circle cx=\"" + x(s.est) + "\" cy=\"" + y(s.se) + "\" r=\"4\" fill=\"#2c5e8a\" stroke=\"#15181d\" stroke-width=\"0.8\"/>");
@@ -424,13 +460,14 @@
           p.push("<circle cx=\"" + x(im.yi) + "\" cy=\"" + y(se) + "\" r=\"4\" fill=\"none\" stroke=\"#b04444\" stroke-width=\"1.4\" stroke-dasharray=\"2,1.5\"/>");
         }
       }
+      p.push("</g>");
 
       // X-axis
       const axisY = T + plotH;
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\"" + x(t) + "\" y1=\"" + axisY + "\" x2=\"" + x(t) + "\" y2=\"" + (axisY + 4) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + x(t) + "\" y=\"" + (axisY + 16) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, xTicks) + "</text>");
       }
       p.push("<text x=\"" + (L + plotW / 2) + "\" y=\"" + (axisY + 36) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">" + escapeXml(state.effect || "Effect") + "</text>");
 
@@ -438,7 +475,7 @@
       const yTicks = niceTicks(0, maxSE, 5);
       for (const t of yTicks) {
         p.push("<line x1=\"" + L + "\" y1=\"" + y(t) + "\" x2=\"" + (L - 4) + "\" y2=\"" + y(t) + "\" stroke=\"#15181d\"/>");
-        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + fmt(t, 2) + "</text>");
+        p.push("<text x=\"" + (L - 8) + "\" y=\"" + (y(t) + 3) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">" + tickText(t, yTicks) + "</text>");
       }
       p.push("<text transform=\"translate(" + (L - 46) + "," + (T + plotH / 2) + ") rotate(-90)\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Standard error</text>");
 
@@ -466,12 +503,37 @@
         parts.push(statCard("t(df)", fmt(egg.tAlpha, 2) + " (" + egg.df + ")"));
         parts.push(statCard("p-value", fmtP(egg.p)));
       }
-      if (tf) {
+      if (tf && tf.sideUndetermined) {
+        // Every SE equal: the side of the missing studies cannot be chosen from the data (R's meta and metafor stop here).
+        parts.push(statCard("Trim-and-fill", "not run: every study has the same standard error, so the side cannot be chosen"));
+      } else if (tf) {
         parts.push(statCard("Trim-and-fill k₀", tf.k0 + " imputed (" + tf.side + ")"));
         parts.push(statCard("Adjusted FE (filled)", fmt(tf.mu) + " [" + fmt(tf.ciLo) + ", " + fmt(tf.ciHi) + "]"));
       }
-      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"));
+      if (lfk) parts.push(statCard("LFK index", fmt(lfk.lfk, 2) + " (" + lfk.interpretation + ")"
+        + (lfk.tieRange ? " \u2014 note: some studies share an effect, and the index depends on the order of those rows (" + fmt(lfk.tieRange.min, 2) + " to " + fmt(lfk.tieRange.max, 2) + (lfk.tieRange.complete ? "" : " or wider: not every order was tried") + "), as in metasens" : "")));
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
+      // Tied effects with different SEs: the trim-and-fill result can depend on the order of those rows (as in
+      // metafor and meta). The numbers are kept; a note gives the range found.
+      const N = window.AlmTrimFillNotes;
+      const oc = tf && N ? N.orderCheck(studies.map(s => s.est), studies.map(s => s.v), (y, v) => {
+        const r = window.AlmTrimFill.trimAndFill(y, v, { method: "FE" }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (oc) {
+        const note = document.createElement("p");
+        note.id = "tf-order-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.orderText(oc);
+        statsWrap.appendChild(note);
+      }
+      // Distances from the trimmed mean equal within rounding: k0 can turn on the last bit. Numbers kept; a note
+      // gives the k0 that ranking them as equal would give.
+      const tc = tf && N && N.tieCheck ? N.tieCheck({ k0: tf.k0, est: tf.mu }, () => {
+        const r = window.AlmTrimFill.trimAndFill(studies.map(s => s.est), studies.map(s => s.v), { method: "FE", tieTol: N.TIE_TOL }); return { k0: r.k0, est: r.mu }; }) : null;
+      if (tc) {
+        const note = document.createElement("p");
+        note.id = "tf-ties-note"; note.className = "hint"; note.setAttribute("role", "note");
+        note.textContent = "Trim-and-fill. " + N.tieText(tc);
+        statsWrap.appendChild(note);
+      }
     }
     // Doi plot: |Z-score| (y, inverted so the apex is at top) vs effect size (x).
     function buildDoiSvg(lfk) {
@@ -516,19 +578,31 @@
     window._almLastLFK = function () { return _lastLFK; };
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       const state = readState();
       const parsed = parseStudies(state.data);
+      _fmtScale = parsed.studies.reduce((m, s) => Math.max(m, Math.abs(s.est) || 0, s.se || 0), 0) || 1;
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
       // Trim-and-fill (Duval-Tweedie L0, FE) — sensitivity analysis for funnel asymmetry.
-      const tf = (window.AlmTrimFill && parsed.studies.length >= 3)
-        ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
-        : null;
+      // A study with an SE so small or large that its inverse-variance weight is out of range makes the shared
+      // pool throw a RangeError; that used to abort render() after the data box was updated, leaving the PREVIOUS
+      // plot and statistics on screen with no message. The add-ons are skipped with a stated reason instead.
+      let tf = null, lfk = null;
+      try {
+        tf = (window.AlmTrimFill && parsed.studies.length >= 3)
+          ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
+          : null;
+      } catch (e) { tf = null; parsed.warnings.push("Trim-and-fill was not computed: " + e.message + "."); }
       // Doi plot / LFK index (Furuya-Kanamori) — verified vs metasens::lfkindex.
-      const lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
-        ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
-        : null;
-      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = tf; _lastLFK = lfk;
+      try {
+        lfk = (window.AlmDoiLFK && parsed.studies.length >= 3)
+          ? window.AlmDoiLFK.lfk(parsed.studies.map(s => s.est), parsed.studies.map(s => s.se))
+          : null;
+      } catch (e) { lfk = null; parsed.warnings.push("The Doi plot / LFK index was not computed: " + e.message + "."); }
+      _lastFE = fe; _lastEgg = egg; _lastStudies = parsed.studies; _lastTF = (tf && tf.sideUndetermined) ? null : tf; _lastLFK = lfk;
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(fe, undefined, {k:parsed.studies.length, egg:egg, warnings:parsed.warnings});
       renderWarnings(parsed.warnings);
       renderStats(parsed.studies, fe, egg, tf, lfk);
       const svg = parsed.studies.length ? buildSvg(state, parsed.studies, fe, egg, tf)
@@ -539,7 +613,7 @@
       // url-state write (after each render so the link is always shareable)
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
+          window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch (e) {}
     }
@@ -549,7 +623,20 @@
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") { writeState(parsed); return true; }
+        // Restore only text/number values for this page's own inputs (a select only to one of its options).
+        // A saved empty object, empty array, null data or object-valued data used to blank the inputs ("[object Object]") instead of
+        // falling back to the example, and the next render re-saved the blank state.
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const clean = {};
+          Object.keys(fields).forEach(function (k) {
+            const v = Object.prototype.hasOwnProperty.call(parsed, k) ? parsed[k] : undefined;
+            if (typeof v !== "string" && typeof v !== "number") return;
+            const el = document.getElementById(fields[k]);
+            if (el && el.tagName === "SELECT" && !Array.from(el.options).some(function (o) { return o.value === String(v); })) return;
+            clean[k] = String(v);
+          });
+          if (Object.keys(clean).length) { writeState(clean); return true; }
+        }
       } catch (e) {}
       return false;
     }
@@ -614,6 +701,15 @@
       img.onerror = function () { URL.revokeObjectURL(url); Toast.show("PNG render failed.", "error"); };
       img.src = url;
     }
+    async function onDownloadJournal(fmt) {
+      const r = currentSvg(); if (!r) return Toast.show("No studies parsed.", "warn");
+      const res = await buildExportReceipt(r);
+      const stamped = (res && window.AlmTruthCertExport) ? AlmTruthCertExport.stampSVG(r.svg, res) : r.svg;
+      try {
+        const blob = await window.alm.chartExportAuto.exportSvgText(stamped, fmt, "170");
+        downloadBlob(blob, "funnel-" + slugify(r.state.title, "plot") + (fmt === "tiff" ? ".tif" : ".eps"));
+      } catch (e) { Toast.show(fmt.toUpperCase() + " export failed.", "error"); }
+    }
     async function onDownloadJson() {
       const r = currentSvg();
       const state = r ? r.state : readState();
@@ -657,7 +753,7 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => [MaStudies.lineLabel(s.label), s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
       } catch (e) { Toast.show("Could not load shared: " + e.message, "warn"); }
@@ -688,6 +784,8 @@
       }
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
       document.getElementById("btn-png").addEventListener("click", onDownloadPng);
+      document.getElementById("btn-tiff").addEventListener("click", function () { onDownloadJournal("tiff"); });
+      document.getElementById("btn-eps").addEventListener("click", function () { onDownloadJournal("eps"); });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-reset").addEventListener("click", onReset);
       document.getElementById("btn-example").addEventListener("click", onExample);
@@ -836,8 +934,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Effect axis', range: [null, null], log: false },
-        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false },
+        { key: 'x', label: 'Effect axis', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Max SE (y-axis)', range: [null, null], log: false, off: ['min', 'log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;
@@ -857,6 +955,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -954,5 +1054,6 @@
   });
 })();
 </script>
+<script src="../shared/review-path.js" data-page="funnel-plot"></script>
 </body>
 </html>

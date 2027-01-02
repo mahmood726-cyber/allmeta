@@ -1,0 +1,5 @@
+library(RBesT)
+library(RBesT)
+m <- mixbeta(c(1, 0, 0))
+summary(m)
+mn2beta(0.3, 0)

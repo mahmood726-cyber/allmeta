@@ -549,7 +549,7 @@ window.getCriticalZ = getCriticalZ;
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:d8dca0e8d9 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       const tau2 = C > 0 ? Math.max(0, (Q - (n - 1)) / C) : 0;
 
       // Random effects weights
@@ -699,8 +699,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:0dd36c10c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumREW;
@@ -741,8 +741,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const effect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - effect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:2284f4e16e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumREW;
@@ -758,8 +758,8 @@ window.getCriticalZ = getCriticalZ;
         const sumW = weights.reduce((a, b) => a + b, 0);
         const fixedEffect = weights.reduce((s, w, j) => s + w * effects[j], 0) / sumW;
         const Q = weights.reduce((s, w, j) => s + w * Math.pow(effects[j] - fixedEffect, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (effects.length - 1)) / C);
+        const C = /* dl-scale:1bda1a24a6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (effects.length - 1)) / C));
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumREW = reWeights.reduce((a, b) => a + b, 0);
         results.push({ effect: reWeights.reduce((s, w, j) => s + w * effects[j], 0) / sumREW, tau2 });
@@ -817,7 +817,7 @@ window.getCriticalZ = getCriticalZ;
       if (sumW === 0) return 0;
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+      const C = /* dl-scale:44b8f95bb5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       const tau2 = Math.max(0, C > 0 ? (Q - (effects.length - 1)) / C : 0);
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
@@ -870,8 +870,8 @@ window.getCriticalZ = getCriticalZ;
       const sumW = weights.reduce((a, b) => a + b, 0);
       const fixedEffect = weights.reduce((s, w, i) => s + w * data.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(data.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (data.effects.length - 1)) / C);
+      const C = /* dl-scale:507bd9d337 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (data.effects.length - 1)) / C));
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * data.effects[i], 0) / sumREW;
@@ -1331,7 +1331,7 @@ class LRUCache {
           sumW += weights[i];
           sumW2 += weights[i] * weights[i];
         }
-        tau2 = Math.max(0, (Q - (n - 1)) / (sumW - sumW2 / sumW));
+        tau2 = Math.max(0, (function (dlScale) { return (weights).length < 2 || !(dlScale > 0) ? 0 : (Q - (n - 1)) / dlScale; })(/* dl-scale:c7ea07e486 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW)));
         for (let i = 0; i < n; i++) weights[i] = 1 / (ses[i] * ses[i] + tau2);
       }
 
@@ -2042,8 +2042,8 @@ S4,DrugC,35,1.02,0.16`;
       }
       const Q = sumWY2 - (sumWY * sumWY) / sumW;
       const df = studies.length - 1;
-      const C = sumW - sumW2 / sumW;
-      return Math.max(0, (Q - df) / C);
+      const C = /* dl-scale:8aa93299b0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
+      return Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
     }
   }
 
@@ -2466,8 +2466,8 @@ S4,DrugC,35,1.02,0.16`;
       const Q = sumWY2 - (sumWY * sumWY) / sumW;
       const df = studies.length - 1;
       const I2 = df > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
-      const C = sumW - sumW2 / sumW;
-      const tau2 = Math.max(0, (Q - df) / C);
+      const C = /* dl-scale:2ab747cc3e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(studies.map(function (s) { return 1 / (s.se * s.se); }), sumW);
+      const tau2 = Math.max(0, ((studies.map(function (s) { return 1 / (s.se * s.se); })).length < 2 || !(C > 0) ? 0 : (Q - df) / C));
 
       return { effect, Q, I2, tau2 };
     }
@@ -4413,8 +4413,8 @@ S4,DrugC,35,1.02,0.16`;
 
       // Heterogeneity
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (n - 1)) / C);
+      const C = /* dl-scale:3f358e913c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
       // Random effects
       const reWeights = ses.map(se => 1 / (se * se + tau2));
@@ -5011,8 +5011,8 @@ S4,DrugC,35,1.02,0.16`;
       const fixedEffect = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:9d116238d3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       const reWeights = this.variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
@@ -5591,11 +5591,12 @@ S4,DrugC,35,1.02,0.16`;
   function rmaHeterogeneity(y, v, tau2) {
     const w = v.map(vi => 1 / vi);
     const sw = w.reduce((a, b) => a + b, 0);
-    const sw2 = w.reduce((a, b) => a + b * b, 0);
+    let prefix = 0, cross = 0;
+    for (const wi of w) { cross += wi * prefix; prefix += wi; }
     const k = y.length;
     const mu = w.reduce((s, wi, i) => s + wi * y[i], 0) / sw;
     const Q = w.reduce((s, wi, i) => s + wi * (y[i] - mu) * (y[i] - mu), 0);
-    const s2 = (k - 1) * sw / (sw * sw - sw2);
+    const s2 = (k - 1) / (2 * (cross / sw));
     if (!(k > 1) || !Number.isFinite(s2) || !(s2 > 0)) return { Q, I2: 0, H2: 1 };
     const t2 = Math.max(0, tau2);
     return { Q, I2: 100 * t2 / (t2 + s2), H2: (t2 + s2) / s2 };
@@ -5648,7 +5649,7 @@ S4,DrugC,35,1.02,0.16`;
 
     // REML estimation via Fisher scoring (Viechtbauer 2005)
     estimate() {
-      // REML tau^2 from AllMeta's audited shared core (../shared/ma-core.js, loaded by index.html).
+      // REML tau^2 from Ahmadmeta's audited shared core (../shared/ma-core.js, loaded by index.html).
       // The former Fisher-scoring loop used the score 0.5*(Q - df - sum(w^2)/sum(w)), which is not
       // the REML score (dat.bcg: 0.223 against metafor's 0.313), and stopped on an absolute 1e-8 step.
       const core = globalThis.AlmMaCore;
@@ -5708,10 +5709,10 @@ S4,DrugC,35,1.02,0.16`;
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const yBar = weights.reduce((sum, w, i) => sum + w * this.y[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(this.y[i] - yBar, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:17331c192f */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
       if (C < 1e-10) return 0;
-      return Math.max(0, (Q - (this.n - 1)) / C);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
     }
 
     computeQ(effect) {
@@ -6676,13 +6677,9 @@ S4,DrugC,35,1.02,0.16`;
         });
       }
 
-      // Check for trend
-      const trend = this.detectTrend(results.map(r => r.effect));
-
       return {
         cumulative: results,
         orderBy,
-        trend,
         finalEstimate: results[results.length - 1]
       };
     }
@@ -6755,33 +6752,6 @@ S4,DrugC,35,1.02,0.16`;
       // REML estimate
       const reml = new REMLEstimator(effects, variances);
       return reml.estimate();
-    }
-
-    detectTrend(values) {
-      // Simple linear trend test
-      const n = values.length;
-      const x = Array.from({ length: n }, (_, i) => i);
-      const meanX = x.reduce((a, b) => a + b, 0) / n;
-      const meanY = values.reduce((a, b) => a + b, 0) / n;
-
-      let num = 0, den = 0;
-      for (let i = 0; i < n; i++) {
-        num += (x[i] - meanX) * (values[i] - meanY);
-        den += Math.pow(x[i] - meanX, 2);
-      }
-      const slope = num / den;
-
-      // Test significance (simplified)
-      const residuals = values.map((y, i) => y - (meanY + slope * (x[i] - meanX)));
-      const rss = residuals.reduce((s, r) => s + r * r, 0);
-      const slopeVar = rss / ((n - 2) * den);
-      const tStat = slope / Math.sqrt(slopeVar);
-
-      return {
-        slope,
-        direction: slope > 0 ? 'increasing' : slope < 0 ? 'decreasing' : 'stable',
-        significant: Math.abs(tStat) > 2
-      };
     }
   }
 
@@ -7236,7 +7206,7 @@ S4,DrugC,35,1.02,0.16`;
     directEstimates: new Map(),
     loopMetrics: { count: NaN, maxAbs: NaN, q: NaN, p: NaN },
     inconsistency: { q: NaN, df: NaN },
-    designByTreatment: { q: NaN, df: NaN },
+    designByTreatment: null,
     bootstrap: { iterations: 200, running: false },
     bootstrapResult: null,
     bootstrapKey: "",
@@ -7801,6 +7771,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const map = mapHeaders(headers);
       if (map.study === -1 || map.treatment === -1 || map.dose === -1 || map.effect === -1) throw new AnalysisError("Required columns: study, treatment, dose, effect.", ERROR_CODES.DATA_ERROR);
 
+      // A unit column is read, not ignored: doses in mg and g would be fitted as the same scale.
+      const unitCol = headers.findIndex(h => h === "unit" || h === "units" || h === "dose_unit" || h === "dose_units");
+      if (unitCol !== -1) {
+        const units = Array.from(new Set(rows.slice(1).map(r => String(r[unitCol] || "").trim().toLowerCase()).filter(Boolean)));
+        if (units.length > 1) throw new AnalysisError("The dose unit column holds more than one unit (" + units.join(", ") + "). Convert every dose to one unit and remove the column, or the doses would be fitted as if they were on the same scale.", ERROR_CODES.DATA_ERROR);
+      }
+
       const data = [];
       const uniqueTreatments = new Set();
       const uniqueStudies = new Set();
@@ -8239,16 +8216,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // X = the model's design). Estimators as in metafor::rma(mods = X, intercept = FALSE): DL, REML, PM, SJ, EB.
   function linearDesign(fit, dose, freeBaseline) {
     if (!fit) return null;
-    if (fit.model === "log_linear") return freeBaseline ? [1, Math.log(dose + fit.shift)] : [Math.log(dose + fit.shift)];
+    if (fit.model === "log_linear") return freeBaseline ? [1, logDoseTerm(dose, fit.shift)] : [logDoseTerm(dose, fit.shift)];
     if (fit.model === "rcs") return buildRcsBasis(dose, fit.knots, fit.includeIntercept);
     if (fit.model === "fp") {
-      const x = (dose + fit.shift) / (fit.doseScale || 1);
-      const row = [];
-      if (fit.includeIntercept) row.push(1);
-      const t1 = buildFpTerm(x, fit.powers[0]);
-      row.push(t1);
-      if (fit.powers.length > 1) row.push(fit.powers[1] === fit.powers[0] ? t1 * Math.log(x) : buildFpTerm(x, fit.powers[1]));
-      return row;
+      const terms = fpDoseTerms(dose, fit.shift, fit.doseScale, fit.powers);
+      return fit.includeIntercept ? [1, ...terms] : terms;
     }
     return null;
   }
@@ -9225,6 +9197,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return Math.pow(x, power);
   }
 
+  // Dose terms measured from dose 0: every curve is 0 there (or E0 with a free baseline), the value a placebo has.
+  // Without this the log-linear and fractional-polynomial curves had a value of their own at dose 0 (slope * log(shift)),
+  // so a drug differed from placebo at dose 0, and the log-linear slope changed with the dose unit (mg or g).
+  function logDoseTerm(dose, shift) {
+    return Math.log1p(dose / shift);
+  }
+
+  function fpDoseTerms(dose, shift, doseScale, powers) {
+    const at = d => {
+      const x = (d + shift) / (doseScale || 1);
+      const t1 = buildFpTerm(x, powers[0]);
+      return powers.length > 1 ? [t1, powers[1] === powers[0] ? t1 * Math.log(x) : buildFpTerm(x, powers[1])] : [t1];
+    };
+    const zero = at(0);
+    return at(dose).map((t, i) => t - zero[i]);
+  }
+
   function fitFracPoly(points, options) {
     const doses = points.map(p => p.dose);
     const values = points.map(p => p.value);
@@ -9232,9 +9221,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const minPosDose = Math.min(...doses.filter(d => d > 0));
     const maxDose = Math.max(...doses);
     const shift = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1);
-    // Work in units of the largest dose: a log term without an intercept depends on the dose unit (mg or mcg).
+    // Work in units of the largest dose, so that the powers are of numbers near 1.
     const doseScale = maxDose > 0 ? maxDose : 1;
-    const x = doses.map(d => (d + shift) / doseScale);
     const powers = [-2, -1, -0.5, 0, 0.5, 1, 2, 3];
     let best = null;
 
@@ -9250,18 +9238,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // With no more doses than parameters every choice of powers passes through the points, so the curve between
       // the doses is arbitrary (and changed with the dose unit).
       if (levels <= (isDouble ? 2 : 1) + (includeIntercept ? 1 : 0)) return;
-      const design = [];
-      for (let i = 0; i < x.length; i += 1) {
-        const row = [];
-        if (includeIntercept) row.push(1);
-        const term1 = buildFpTerm(x[i], p1);
-        row.push(term1);
-        if (isDouble) {
-          const term2 = p1 === p2 ? term1 * Math.log(x[i]) : buildFpTerm(x[i], p2);
-          row.push(term2);
-        }
-        design.push(row);
-      }
+      const design = doses.map(d => {
+        const terms = fpDoseTerms(d, shift, doseScale, isDouble ? [p1, p2] : [p1]);
+        return includeIntercept ? [1, ...terms] : terms;
+      });
       const result = weightedLeastSquares(design, values, weights);
       if (!result) return;
       const fit = {
@@ -9296,16 +9276,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function predictFP(fit, dose) {
-    const x = (dose + fit.shift) / (fit.doseScale || 1);
-    const terms = [];
-    if (fit.includeIntercept) terms.push(1);
-    const term1 = buildFpTerm(x, fit.powers[0]);
-    terms.push(term1);
-    if (fit.powers.length > 1) {
-      const p2 = fit.powers[1];
-      const term2 = p2 === fit.powers[0] ? term1 * Math.log(x) : buildFpTerm(x, p2);
-      terms.push(term2);
-    }
+    const terms = fpDoseTerms(dose, fit.shift, fit.doseScale, fit.powers);
+    if (fit.includeIntercept) terms.unshift(1);
     let pred = 0;
     for (let i = 0; i < fit.betas.length; i += 1) {
       pred += fit.betas[i] * terms[i];
@@ -9498,17 +9470,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ptrEff = allocator.writeF64Array(effects);
       const ptrW = allocator.writeF64Array(weights);
 
-      // Use Nelder-Mead optimization with grid search initialization
+      // Wide box so the cap never decides the fit: the old [-2, 3] x effect-range cap on emax and 5 x max dose on ED50 excluded the exact
+      // two-point solution (emax 1.21, ED50 4.64 against a cap of 0.59; R check, 31 Dec 2026).
+      const emaxCap = 50 * Math.max(effRange, Math.abs(minEffect), Math.abs(maxEffect));
       const bounds = options.freeBaseline
         ? [
             { min: minEffect - effRange, max: maxEffect + effRange }, // e0
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ]
         : [
             { min: 0, max: 0 }, // e0 fixed
-            { min: -effRange * 2, max: effRange * 3 }, // emax
-            { min: safeMinPos * 0.01, max: maxDose * 5 } // ed50
+            { min: -emaxCap, max: emaxCap }, // emax
+            { min: safeMinPos * 0.01, max: maxDose * 50 } // ed50
           ];
 
       const objective = (params) => {
@@ -9623,7 +9597,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function predictLogLinear(fit, dose) {
-    return fit.e0 + fit.slope * Math.log(dose + fit.shift);
+    return fit.e0 + fit.slope * logDoseTerm(dose, fit.shift);
   }
 
   /**
@@ -9799,7 +9773,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const minPosDose = Math.min(...doses.filter(d => d > 0));
     const maxDose = Math.max(...doses);
     const shift = Number.isFinite(minPosDose) ? minPosDose * 0.5 : Math.max(1, maxDose * 0.1);
-    const x = doses.map(d => Math.log(d + shift));
+    const x = doses.map(d => logDoseTerm(d, shift));
 
     const weightSum = weights.reduce((sum, w) => sum + w, 0) || 1;
     const meanX = x.reduce((sum, v, idx) => sum + v * weights[idx], 0) / weightSum;
@@ -9906,11 +9880,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const candidates = {};
     treatments.forEach(treatment => {
       const points = groups.get(treatment);
-      if (!points || points.length < 2) return;
+      // One arm is enough for a reference (dose 0 only, e.g. Placebo in a single study): it has no dose parameter, and
+      // without it the study it belongs to would add nothing to the other treatments' curves.
+      if (!points || !points.length || (points.length < 2 && points[0].dose !== 0)) return;
       const modelList = modelChoice === "auto"
         ? ["emax", "hill", "log_linear", "rcs", "fp"]
         : [modelChoice];
-      let fitList = modelList
+      let fitList = (points.length < 2 ? [] : modelList)
         .map(model => fitModel(points, model))
         .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
       // A reference arm (dose 0 only) has no curve to fit under any model, but its rows are the comparison every other
@@ -10153,87 +10129,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return { q, df };
   }
 
-  function computeDesignByTreatment(data, fits) {
-    const designAgg = new Map();
-    const byStudy = new Map();
-    data.forEach(row => {
-      if (!fits[row.treatment]) return;
-      if (!byStudy.has(row.study)) byStudy.set(row.study, []);
-      byStudy.get(row.study).push(row);
-    });
+  // The former figure summed each study's weighted residuals. The study offsets already force that sum to zero, so Q was 0
+  // and p was 1 on every data set, including a strongly inconsistent network. Nothing replaces it until a real
+  // design-by-treatment test is checked against R.
+  const DESIGN_TEST_REASON = "the study offsets cancel this statistic, so it was 0 with p = 1 on every data set";
 
-    byStudy.forEach(rows => {
-      const treatments = Array.from(new Set(rows.map(row => row.treatment))).sort();
-      const key = treatments.join("|");
-      let sum = 0;
-      let weightSum = 0;
-      rows.forEach(row => {
-        const pred = predictModel(fits[row.treatment], row.dose);
-        const resid = row.value - pred;
-        const weight = Number.isFinite(row.weight) ? row.weight : 1;
-        sum += weight * resid;
-        weightSum += weight;
-      });
-      if (!designAgg.has(key)) {
-        designAgg.set(key, { sum: 0, weight: 0, designs: [] });
-      }
-      const entry = designAgg.get(key);
-      entry.sum += sum;
-      entry.weight += weightSum;
-      if (!entry.designs) entry.designs = [];
-      entry.designs.push({ design: key, n: rows.length });
-    });
-
-    let q = 0;
-    let totalWeight = 0;
-    const designEffects = [];
-
-    designAgg.forEach(entry => {
-      if (!entry.weight) return;
-      const meanResid = entry.sum / entry.weight;
-      q += entry.weight * meanResid * meanResid;
-      totalWeight += entry.weight;
-      designEffects.push({ design: entry.designs?.[0]?.design || key, effect: meanResid, weight: entry.weight });
-    });
-
-    const df = Math.max(designAgg.size - 1, 0);
-
-    // Calculate p-value using chi-square distribution
-    let pValue = NaN;
-    if (df > 0 && q >= 0) {
-      pValue = AlmTail.pchisqUpper(q, df);
-    }
-
-    // Calculate consistency model fit statistics
-    const consistency = {
-      q: q,
-      df: df,
-      pValue: pValue,
-      isConsistent: pValue > 0.05, // Conservative threshold
-      totalWeight: totalWeight,
-      nDesigns: designAgg.size,
-      designEffects: designEffects
-    };
-
-    // Add interpretation
-    if (pValue < 0.001) {
-      consistency.interpretation = "Strong evidence of inconsistency (p < 0.001)";
-      consistency.severity = "high";
-    } else if (pValue < 0.01) {
-      consistency.interpretation = "Moderate evidence of inconsistency (p < 0.01)";
-      consistency.severity = "moderate";
-    } else if (pValue < 0.05) {
-      consistency.interpretation = "Marginal evidence of inconsistency (p < 0.05)";
-      consistency.severity = "low";
-    } else if (pValue >= 0.05) {
-      consistency.interpretation = "No significant inconsistency detected (p >= 0.05)";
-      consistency.severity = "none";
-    } else {
-      consistency.interpretation = "Unable to assess consistency";
-      consistency.severity = "unknown";
-    }
-
-    return consistency;
+  function computeDesignByTreatment() {
+    return { available: false, q: null, df: null, pValue: null, reason: `Not available: ${DESIGN_TEST_REASON}.` };
   }
 
   function buildCurves(fits, range, referenceFit) {
@@ -10269,7 +10171,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const stats = [];
     const minDose = range.minDose;
     const maxDose = range.maxDose === range.minDose ? range.minDose + 1 : range.maxDose;
-    const steps = 80;
+    // Composite Simpson on an even number of panels; the 80-panel trapezoid missed the exact log-linear integral by up to 4e-5 (R check, 31 Dec 2026).
+    const steps = 400;
     const bootstrap = state.bootstrapResult;
     const referenceCandidates = state.reference ? state.fitCandidates?.[state.reference] : null;
     const referenceAvgPredict = referenceFit
@@ -10305,15 +10208,21 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (referenceAvgPredict) prevValAvg -= referenceAvgPredict(minDose);
 
       for (let i = 1; i <= steps; i += 1) {
-        const dose = minDose + (maxDose - minDose) * (i / steps);
+        // Simpson's rule in u, with dose = minDose + (maxDose - minDose) u^4: the panels are narrow at the low end, where an
+        // Emax curve with a small ED50 rises within a fraction of one equal panel and a Hill curve with slope below 1 has an
+        // unbounded gradient (equal panels were off by up to 3e-4 of the area there). Weights 1,4,2,...,4,1 times 1/(3 steps),
+        // each times the Jacobian 4 (maxDose - minDose) u^3, which is 0 at u = 0 (so the first point adds nothing).
+        const u = i / steps;
+        const dose = minDose + (maxDose - minDose) * u * u * u * u;
         const delta = dose - prevDose;
         let val = predictModel(fit, dose);
         if (referenceFit) val -= predictModel(referenceFit, dose);
-        auc += (prevVal + val) * 0.5 * delta;
+        const wSimpson = (i === steps ? 1 : (i % 2 === 1 ? 4 : 2)) / steps / 3 * 4 * (maxDose - minDose) * u * u * u;
+        auc += val * wSimpson;
         prevVal = val;
         let valAvg = avgPredict(dose);
         if (referenceAvgPredict) valAvg -= referenceAvgPredict(dose);
-        aucAvg += (prevValAvg + valAvg) * 0.5 * delta;
+        aucAvg += valAvg * wSimpson;
         prevValAvg = valAvg;
         prevDose = dose;
       }
@@ -10848,9 +10757,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     dom.diagIncQ.textContent = formatNumber(state.inconsistency?.q);
     dom.diagIncDf.textContent = formatNumber(state.inconsistency?.df);
     dom.diagIncP.textContent = formatNumber(chiSquarePValue(state.inconsistency?.q, state.inconsistency?.df));
-    dom.diagDesignQ.textContent = formatNumber(state.designByTreatment?.q);
-    dom.diagDesignDf.textContent = formatNumber(state.designByTreatment?.df);
-    dom.diagDesignP.textContent = formatNumber(chiSquarePValue(state.designByTreatment?.q, state.designByTreatment?.df));
+    dom.diagDesignQ.textContent = "Not available";
+    dom.diagDesignDf.textContent = "-";
+    dom.diagDesignP.textContent = "Not available";
     dom.diagCovBeta.textContent = formatNumber(state.covariateBeta);
     dom.diagCovMean.textContent = formatNumber(state.covariateMean);
     dom.diagDensity.textContent = formatNumber(state.networkMetrics?.density);
@@ -10940,7 +10849,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (dom.diagRobustSe) {
       const robust = computeRobustSe(treatmentPoints, treatmentFit);
       if (Number.isFinite(robust.seCr2)) {
-        dom.diagRobustSe.textContent = `CR2 ${formatNumber(robust.seCr2)}`;
+        dom.diagRobustSe.textContent = `${formatNumber(robust.seCr2)} (study means, scaled; not CR2)`;
       } else {
         dom.diagRobustSe.textContent = formatNumber(robust.se);
       }
@@ -11028,6 +10937,25 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
   }
 
+
+  /**
+   * Apply zoom/pan transformation to canvas context
+   * @param {CanvasRenderingContext2D} ctx - Canvas context
+   * @param {string} chartId - Chart identifier
+   * @param {number} width - Canvas width
+   * @param {number} height - Canvas height
+   */
+  function applyChartTransform(ctx, chartId, width, height) {
+    const chartState = state.charts[chartId];
+    if (!chartState) return;
+
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    ctx.translate(centerX, centerY);
+    ctx.scale(chartState.zoom, chartState.zoom);
+    ctx.translate(-centerX + chartState.panX, -centerY + chartState.panY);
+  }
 
   // Update diagnostics plot based on selection
   function updateDiagnosticsPlot(stats) {
@@ -11577,7 +11505,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
     const noCurve = state.treatments.filter(t => !state.fits[t] && !notIdentified.includes(t));
     if (noCurve.length) {
-      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model.`);
+      const unusedRows = state.data.filter(row => noCurve.includes(row.treatment));
+      const unusedStudies = new Set(unusedRows.map(row => row.study)).size;
+      state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model. Its ${unusedRows.length} arm${unusedRows.length === 1 ? "" : "s"} in ${unusedStudies} stud${unusedStudies === 1 ? "y" : "ies"} take no part in the fit, so those studies add nothing to the other treatments' curves through that comparison. A model that anchors every curve at dose 0 (dosresmeta, MBNMAdose) does use such arms and can give a different slope, even of opposite sign when few studies remain.`);
     }
     if (state.useCovariate) {
       const missingCov = state.rawData.filter(row => !Number.isFinite(row.covariate)).length;
@@ -11615,7 +11545,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.directEstimates = computeDirectPairEstimates(state.data, state.treatments);
     state.loopMetrics = computeLoopInconsistency(state.treatments, state.directEstimates);
     state.inconsistency = computeInconsistency(state.data, state.fits);
-    state.designByTreatment = computeDesignByTreatment(state.data, state.fits);
+    state.designByTreatment = computeDesignByTreatment();
 
     const referenceFit = state.reference ? state.fits[state.reference] : null;
     state.relativeMode = Boolean(referenceFit);
@@ -11922,7 +11852,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function csvEscape(value) {
     if (value === null || value === undefined) return "";
-    const str = String(value);
+    let str = String(value);
+    // Text a spreadsheet would run as a formula gets a leading apostrophe; numbers stay numbers.
+    if (/^[=+@\t\r]/.test(str) || (str.charAt(0) === "-" && isNaN(Number(str)))) str = "'" + str;
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, "\"\"")}"`;
     }
@@ -12082,14 +12014,18 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function handleTooltip(event) {
     const rect = dom.doseChart.getBoundingClientRect();
+    // hoverPoints are kept in unzoomed chart coordinates; map them the way applyChartTransform draws them.
+    const { zoom, panX, panY } = state.charts.doseChart;
+    const toScreenX = px => rect.width / 2 + zoom * (px - rect.width / 2 + panX);
+    const toScreenY = py => rect.height / 2 + zoom * (py - rect.height / 2 + panY);
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     let nearest = null;
     let distance = 999;
 
     state.hoverPoints.forEach(point => {
-      const dx = point.x - x;
-      const dy = point.y - y;
+      const dx = toScreenX(point.x) - x;
+      const dy = toScreenY(point.y) - y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < distance) {
         distance = dist;
@@ -12099,7 +12035,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (nearest && distance < 12) {
       dom.doseTooltip.style.opacity = "1";
-      dom.doseTooltip.style.transform = `translate(${nearest.x + 12}px, ${nearest.y - 12}px)`;
+      dom.doseTooltip.style.transform = `translate(${toScreenX(nearest.x) + 12}px, ${toScreenY(nearest.y) - 12}px)`;
       const base = `${nearest.treatment} | dose ${formatNumber(nearest.dose)}`;
       if (state.relativeMode) {
         dom.doseTooltip.textContent = `${base} | rel ${formatNumber(nearest.value)} | abs ${formatNumber(nearest.effect)}`;
@@ -12252,6 +12188,19 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     runKenwardRoger: "the Kenward-Roger correction starts from the same wrong Satterthwaite fit",
     runBootstrapI2: "the bootstrap interval for I² has not been checked against R; use Q-profile",
     runRobustBayesian: "the robust Bayesian meta-analysis fails (Cannot read properties of undefined)",
+    // These gave one answer whatever the data were, because they read values that no fit on this page provides.
+    runCINeMA: "the CINeMA report read a pooled effect, an I² and an inconsistency p-value that no fit on this page provides, so every treatment of every network was rated Low (imprecision: some concerns, heterogeneity: no concerns, incoherence: some concerns)",
+    calcSampleSize: "the sample size took 0.2 as the outcome's standard deviation and, for a fit without heterogeneity, 0.05 as tau², whatever the data (effect 0.3: 16 per arm; R power.t.test with SD 1: 176 per arm), and this data format carries no standard deviation",
+    runVIF: "a variance inflation factor needs two or more covariates and this data format carries one, so it reported no severe multicollinearity for every dataset",
+    // These did nothing at all when clicked.
+    featureImportance: "nothing is implemented behind this control",
+    runMultivariate: "nothing is implemented behind this control",
+    exportSensitivity: "nothing is implemented behind this control; Leave-one-out, Cumulative and Influence each download their own report",
+    runSelectionSensitivity: "nothing is implemented behind this control",
+    runLOOCV: "nothing is implemented behind this control",
+    computeRMSE: "nothing is implemented behind this control",
+    exportTransitivity: "nothing is implemented behind this control",
+    runMultivariateOutcomes: "nothing is implemented behind this control",
   };
 
   function unvalidatedMessage(id) {
@@ -12290,10 +12239,28 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
   }
 
+  // Results of the buttons that read the loaded rows (P-curve, fail-safe N, Galbraith, meta-regression residuals,
+  // leave-one-out, cumulative, influence). New data removes them from the page and from the exports.
+  const PANEL_RESULT_LINES = ["sensitivityResult", "pcurveResult", "failsafeResult", "excessSigResult", "radialResult", "harbordResult", "mrDiagResult"];
+  const panelHints = {};
+  let panelData;
+  function forgetPanelResults() {
+    if (state.rawData === panelData) return;
+    panelData = state.rawData;
+    for (const id of PANEL_RESULT_LINES) {
+      const line = document.getElementById(id);
+      if (!line) continue;
+      if (panelHints[id] === undefined) panelHints[id] = line.textContent; // first load: the line still holds its hint
+      line.textContent = panelHints[id];
+    }
+    state.pcurveResult = state.failsafeResult = state.excessSigResult = state.radialResult = state.harbordResult = state.mrDiagResult = null;
+  }
+
   // The "Tau-squared Estimation" panel: the estimator chosen in #tau2Estimator applied to the loaded
   // data, = metafor::rma(yi, vi, method = <estimator>) tau² and I² (EB equals PM without moderators).
   // Refreshed on every data load and on every change of the estimator or the CI box.
   function refreshTau2Panel() {
+    forgetPanelResults();
     if (!dom.tau2Estimator || !dom.tau2Result) return;
     state.remlResult = null;
     state.sjResult = null;
@@ -12597,6 +12564,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // CINeMA certainty assessment
     if (dom.runCINeMA) {
       dom.runCINeMA.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runCINeMA")) return;
         if (!state.lastStats || state.lastStats.length === 0) {
           alert("Run analysis first to assess certainty of evidence.");
           return;
@@ -13837,6 +13805,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Power Analysis
     if (dom.calcSampleSize) {
       dom.calcSampleSize.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.powerResult, "calcSampleSize")) return;
         const power = parseFloat(dom.targetPower?.value) || 0.8;
         const effect = parseFloat(dom.expectedEffect?.value);
         if (!effect || isNaN(effect)) {
@@ -14171,7 +14140,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
         let report = "# Cumulative Meta-Analysis\n\n";
         report += `Ordered by: precision (most precise first)\n\n`;
-        report += `Trend: ${result.trend.direction}${result.trend.significant ? " (significant)" : ""}\n\n`;
+        const first = result.cumulative[0].effect.toFixed(4), last = result.finalEstimate.effect.toFixed(4);
+        const moved = `Estimate moved from ${first} (1 study) to ${last} (${result.cumulative.length} studies)`;
+        report += `${moved}\n\n`;
 
         report += "## Accumulation\n\n";
         report += "| Studies | Added | Effect | 95% CI | I² |\n";
@@ -14187,7 +14158,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         a.download = "cumulative_ma.md";
         a.click();
         URL.revokeObjectURL(url);
-        if (dom.sensitivityResultMain) dom.sensitivityResultMain.textContent = `Trend: ${result.trend.direction}`;
+        if (dom.sensitivityResultMain) dom.sensitivityResultMain.textContent = moved;
       });
     }
 
@@ -14409,25 +14380,6 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // =========================================================================
 
     /**
-     * Apply zoom/pan transformation to canvas context
-     * @param {CanvasRenderingContext2D} ctx - Canvas context
-     * @param {string} chartId - Chart identifier
-     * @param {number} width - Canvas width
-     * @param {number} height - Canvas height
-     */
-    function applyChartTransform(ctx, chartId, width, height) {
-      const chartState = state.charts[chartId];
-      if (!chartState) return;
-
-      const centerX = width / 2;
-      const centerY = height / 2;
-
-      ctx.translate(centerX, centerY);
-      ctx.scale(chartState.zoom, chartState.zoom);
-      ctx.translate(-centerX + chartState.panX, -centerY + chartState.panY);
-    }
-
-    /**
      * Reset chart zoom/pan to default
      * @param {string} chartId - Chart identifier
      */
@@ -14503,6 +14455,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
               break;
             case 'reset':
               resetChart(chartId);
+              controls.querySelector('[data-action="pan"]')?.classList.remove('active');
               break;
             case 'pan':
               togglePan(chartId, button);
@@ -14511,22 +14464,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         });
       });
 
-      // Add pan event listeners to canvas
+      // Add pan event listeners to canvas. The chart moves only during a drag that began on it.
+      let dragging = false;
       canvas.addEventListener('mousedown', (e) => {
-        if (!state.charts[chartId]?.isPanning) return;
+        if (!state.charts[chartId]?.isPanning || e.button !== 0) return;
+        dragging = true;
         state.charts[chartId].lastMouseX = e.clientX;
         state.charts[chartId].lastMouseY = e.clientY;
         canvas.style.cursor = 'grabbing';
       });
 
       canvas.addEventListener('mousemove', (e) => {
-        if (!state.charts[chartId]?.isPanning) return;
+        if (!(e.buttons & 1)) dragging = false; // released outside the chart
+        if (!dragging || !state.charts[chartId]?.isPanning) return;
 
         const dx = e.clientX - state.charts[chartId].lastMouseX;
         const dy = e.clientY - state.charts[chartId].lastMouseY;
 
-        state.charts[chartId].panX += dx;
-        state.charts[chartId].panY += dy;
+        // The pan is applied inside the zoom (applyChartTransform), so divide to follow the pointer.
+        state.charts[chartId].panX += dx / state.charts[chartId].zoom;
+        state.charts[chartId].panY += dy / state.charts[chartId].zoom;
 
         state.charts[chartId].lastMouseX = e.clientX;
         state.charts[chartId].lastMouseY = e.clientY;
@@ -14535,6 +14492,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
 
       canvas.addEventListener('mouseup', () => {
+        dragging = false;
         if (state.charts[chartId]?.isPanning) {
           canvas.style.cursor = '';
         }
@@ -15507,7 +15465,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           let csv = "study,effect,se,studentized,external,dffits,cooksD,hatValue,isOutlier,isInfluential\n";
 
           for (const d of state.outlierDiagnostics.diagnostics) {
-            csv += d.study + "," + d.effect + "," + d.se + "," +
+            csv += csvEscape(d.study) + "," + d.effect + "," + d.se + "," +
               d.studentized.toFixed(4) + "," + d.external.toFixed(4) + "," +
               d.dffits.toFixed(4) + "," + d.cooksD.toFixed(4) + "," +
               d.hatValue.toFixed(4) + "," + d.isOutlier + "," + d.isInfluential + "\n";
@@ -15595,7 +15553,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
             document.getElementById("pcurveResult").textContent = result.error;
             showNotification(result.error, "warn");
           } else {
-            const hint = `P-curve: ${result.conclusion} (n=${result.nSignificant}/${result.nTotal} sig)`;
+            const show = t => Number.isFinite(t.p) ? (t.p < 0.0001 ? "<0.0001" : t.p.toFixed(4)) : "no p below .025";
+            const hint = `P-curve: ${result.conclusion} (n=${result.nSignificant}/${result.nTotal} sig; right skew p ${show(result.tests.rightSkew)}, half curve ${show(result.tests.rightSkewHalf)}; flatter than 33% power p ${show(result.tests.flatness33)})`;
             document.getElementById("pcurveResult").textContent = hint;
             showNotification("P-curve analysis complete", "success");
           }
@@ -15950,6 +15909,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (document.getElementById("runVIF")) {
       document.getElementById("runVIF").addEventListener("click", () => {
         if (refuseArms("mrDiagResult")) return;
+        if (refuseUnvalidated(document.getElementById("mrDiagResult"), "runVIF")) return;
         try {
           if (!state.rawData || state.rawData.length < 5) {
             showNotification("Need at least 5 studies", "warn");
@@ -15992,14 +15952,27 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
           const effects = state.rawData.map(d => d.effect);
           const ses = state.rawData.map(d => d.se);
-          const covariates = [state.rawData.map(d => d.x1 || d.covariate || d.dose || 1)];
+          // the covariate column when every study has a value (0 is a value), otherwise the dose
+          const byCovariate = state.rawData.every(d => Number.isFinite(d.covariate));
+          const x = state.rawData.map(d => byCovariate ? d.covariate : d.dose);
+          const name = byCovariate ? "covariate" : "dose";
+          const lo = Math.min(...x), hi = Math.max(...x);
 
-          const diag = new MetaRegressionDiagnostics(effects, ses, covariates);
-          const result = diag.run();
+          // Studentized residuals do not depend on the units of x or of the effect. Scaled to 0-1 and to the smallest SE,
+          // the solver's fixed 1e-10 pivot limit cannot mistake small units for a constant, or a constant dose of 1000 for a slope.
+          const unit = Math.min(...ses);
+          const diag = new MetaRegressionDiagnostics(effects.map(v => v / unit), ses.map(v => v / unit), [x.map(v => (v - lo) / (hi - lo))]);
+          const result = hi > lo ? diag.run() : {};
+          if (!result.studentizedResiduals) {
+            state.mrDiagResult = null;
+            showRefusal(document.getElementById("mrDiagResult"), `Not run: the ${name} has the same value in every study, so there is no regression line to take residuals from.`);
+            return;
+          }
           state.mrDiagResult = result;
+          const alone = result.studentizedResiduals.filter(r => !Number.isFinite(r)).length;
 
           document.getElementById("mrDiagResult").textContent =
-            `${result.outliers.count} residual outliers detected`;
+            `${result.outliers.count} residual outliers detected (regression on ${name}${alone ? `; ${alone} not judged: the line passes through it whatever its effect` : ""})`;
           showNotification(result.outliers.interpretation, result.outliers.count > 0 ? "warn" : "success");
         } catch (e) {
           showNotification("Residual analysis failed: " + e.message, "error");
@@ -17677,94 +17650,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       return pValues;
     }
 
-    // PP-values: probability of observing p-value at least as extreme given true effect = 0
-    computePPValues(pValues) {
-      // Under null (no effect), p-values are uniform
-      // PP-value = p / alpha (proportion of p < alpha that would be smaller)
-      return pValues.map(item => item.p / this.alpha);
+    // Stouffer's method on pp-values: Z = sum qnorm(pp)/sqrt(k); a small p means the pp-values are smaller than uniform
+    stouffer(ppValues) {
+      if (!ppValues.length) return { z: NaN, p: NaN };
+      const bound = pp => Math.min(Math.max(pp, 2.2e-16), 1 - 2.2e-16);
+      const z = ppValues.reduce((sum, pp) => sum + normalQuantile(bound(pp)), 0) / Math.sqrt(ppValues.length);
+      return { z, p: AlmTail.pnormUpper(-z) };
     }
 
-    // Stouffer's test for right-skew (evidential value)
-    stoufferRightSkew(ppValues) {
-      if (ppValues.length < 2) return { z: NaN, p: NaN, significant: false };
-
-      // Test if pp-values are smaller than expected under uniform
-      const zScores = ppValues.map(pp => this.normalQuantile(pp));
-      const combinedZ = zScores.reduce((a, b) => a + b, 0) / Math.sqrt(ppValues.length);
-
-      // One-tailed test for right-skew (smaller pp-values = more extreme p-values)
-      const pValue = StatUtils.normalCDF(combinedZ);
-
-      return {
-        z: combinedZ,
-        p: pValue,
-        significant: pValue < 0.05,
-        interpretation: pValue < 0.05 ? 'Right-skewed: evidential value present' : 'Not right-skewed'
-      };
-    }
-
-    // Stouffer's test for flatness (no evidential value / p-hacking)
-    stoufferFlat(ppValues) {
-      if (ppValues.length < 2) return { z: NaN, p: NaN, significant: false };
-
-      // Test against uniform distribution (33% power)
-      const expected = 0.5; // Uniform mean
-      const observed = ppValues.reduce((a, b) => a + b, 0) / ppValues.length;
-      const se = Math.sqrt(1/12 / ppValues.length); // SE of uniform mean
-
-      const z = (observed - expected) / se;
-      const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
-
-      return {
-        z,
-        p: pValue,
-        observedMean: observed,
-        significant: pValue > 0.05, // NOT significant = flat
-        interpretation: pValue > 0.05 ? 'Flat: no evidential value' : 'Not flat'
-      };
-    }
-
-    normalQuantile(p) {
-      if (p <= 0) return -8;
-      if (p >= 1) return 8;
-      const a = [0, -3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1];
-      const b = [0, -5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
-      const q = p - 0.5;
-      if (Math.abs(q) <= 0.425) {
-        const r = 0.180625 - q * q;
-        return q * (((((a[5]*r + a[4])*r + a[3])*r + a[2])*r + a[1])*r + 1) / (((((b[5]*r + b[4])*r + b[3])*r + b[2])*r + b[1])*r + 1);
-      }
-      let r = q < 0 ? p : 1 - p;
-      r = Math.sqrt(-Math.log(r));
-      const c = [0, -7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968];
-      const d = [0, 7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
-      const x = (((((c[5]*r + c[4])*r + c[3])*r + c[2])*r + c[1])*r + c[0]) / ((((d[4]*r + d[3])*r + d[2])*r + d[1])*r + 1);
-      return q < 0 ? -x : x;
-    }
-
-    // Binomial test for proportion below 0.025
-    binomialHalfTest(pValues) {
-      const below025 = pValues.filter(item => item.p < 0.025).length;
-      const total = pValues.length;
-      const expected = 0.5; // Under uniform, 50% should be below median
-
-      // Binomial test
-      const observed = below025 / total;
-      const se = Math.sqrt(expected * (1 - expected) / total);
-      const z = (observed - expected) / se;
-
-      return {
-        below025,
-        total,
-        proportion: observed,
-        z,
-        p: AlmTail.pnormUpper(z), // One-tailed
-        significant: observed > 0.5 && AlmTail.pnormUpper(z) < 0.05,
-        interpretation: observed > 0.5 ? 'More p-values in lower half: evidential value' : 'Not right-skewed'
-      };
-    }
-
-    // Full p-curve analysis
+    // Full p-curve analysis: Simonsohn, Nelson & Simmons (2014, 2015), p-curve app 4; same formulas as p-curve/index.html
     run() {
       const significant = this.getSignificantPs();
 
@@ -17776,51 +17670,44 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         };
       }
 
-      const ppValues = this.computePPValues(significant);
-      const rightSkew = this.stoufferRightSkew(ppValues);
-      const flatness = this.stoufferFlat(ppValues);
-      const binomial = this.binomialHalfTest(significant);
+      const half = significant.filter(item => item.p < 0.025);
+      const n = significant.length;
+      const zOf = item => Math.abs(item.effect / item.se);
 
-      // Overall interpretation
-      let conclusion;
-      if (rightSkew.significant && !flatness.significant) {
-        conclusion = 'EVIDENTIAL VALUE: P-curve is right-skewed';
-      } else if (flatness.significant && !rightSkew.significant) {
-        conclusion = 'NO EVIDENTIAL VALUE: P-curve is flat or left-skewed';
-      } else {
-        conclusion = 'INCONCLUSIVE: Neither clearly right-skewed nor flat';
-      }
+      // Right skew: under no effect a significant p is uniform on (0, .05), and on (0, .025) for the half curve
+      const ppValues = significant.map(item => item.p / 0.05);
+      const rightSkew = this.stouffer(ppValues);
+      const rightSkewHalf = this.stouffer(half.map(item => item.p / 0.025));
+
+      // 33% power: ncp with two-sided power 1/3 at .05; pp = P(a less extreme significant z | that ncp)
+      const power = (x, ncp) => AlmTail.pnormUpper(x - ncp) + AlmTail.pnormUpper(x + ncp);
+      const c05 = -normalQuantile(0.025), c025 = -normalQuantile(0.0125);
+      let lo = 0, hi = 5;
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (power(c05, mid) < 1 / 3) lo = mid; else hi = mid; }
+      const ncp33 = (lo + hi) / 2;
+      const flatness = this.stouffer(significant.map(item => 1 - power(zOf(item), ncp33) / power(c05, ncp33)));
+      const flatnessHalf = this.stouffer(half.map(item => 1 - power(zOf(item), ncp33) / power(c025, ncp33)));
+
+      // Share of significant p-values below .025: exact binomial against 1/2 (upper tail) and against 33% power (lower tail)
+      const mass = q => { const d = [Math.pow(1 - q, n)]; for (let k = 1; k <= n; k++) d.push(d[k - 1] * (n - k + 1) / k * q / (1 - q)); return d; };
+      const sum = a => a.reduce((x, y) => x + y, 0);
+      const binomial = { below025: half.length, total: n, p: Math.min(1, sum(mass(0.5).slice(half.length))) };
+      const binomial33 = { p: Math.min(1, sum(mass(power(c025, ncp33) / power(c05, ncp33)).slice(0, half.length + 1))) };
+
+      // The app's rule: half curve p < .05, or half and full both p < .1; the same for flatter than 33% power
+      const evidential = rightSkewHalf.p < 0.05 || (rightSkewHalf.p < 0.1 && rightSkew.p < 0.1);
+      const inadequate = flatness.p < 0.05 || (flatnessHalf.p < 0.1 && binomial33.p < 0.1);
+      const conclusion = evidential ? 'EVIDENTIAL VALUE: P-curve is right-skewed'
+        : inadequate ? 'EVIDENTIAL VALUE INADEQUATE OR ABSENT: P-curve is flatter than 33% power would give'
+          : 'INCONCLUSIVE: neither right-skewed nor flatter than 33% power';
 
       return {
         nTotal: this.n,
-        nSignificant: significant.length,
-        pValues: significant.map(s => s.p),
+        nSignificant: n,
+        pValues: significant.map(item => item.p),
         ppValues,
-        tests: {
-          rightSkew,
-          flatness,
-          binomial
-        },
-        conclusion,
-        powerEstimate: this.estimatePower(ppValues)
-      };
-    }
-
-    // Estimate statistical power from p-curve
-    estimatePower(ppValues) {
-      if (ppValues.length < 3) return null;
-
-      // Simple power estimate based on mean pp-value
-      // Lower mean pp-value = higher power
-      const meanPP = ppValues.reduce((a, b) => a + b, 0) / ppValues.length;
-
-      // Approximate power (heuristic based on simulation studies)
-      const power = Math.max(0.05, Math.min(0.99, 1 - meanPP));
-
-      return {
-        estimated: power,
-        ci: [Math.max(0.05, power - 0.15), Math.min(0.99, power + 0.15)],
-        interpretation: power > 0.8 ? 'High power' : power > 0.5 ? 'Moderate power' : 'Low power'
+        tests: { rightSkew, rightSkewHalf, flatness33: flatness, flatness33Half: flatnessHalf, binomial, binomial33 },
+        conclusion
       };
     }
   }
@@ -18167,7 +18054,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - fixedEffect, 2), 0);
       const df = this.n - 1;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
+      const C = /* dl-scale:73b0e16f4e */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
 
       return { Q, df, C, fixedEffect };
     }
@@ -18411,8 +18298,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:7e5d2dcb78 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestNLL = Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, eta: 1 };
@@ -18576,6 +18463,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Studentized residuals
       return residuals.map((r, i) => {
+        if (1 - hatValues[i] < 1e-9) return NaN; // the line passes through this study: 0/0, NaN in R's rstandard
         const v = mse * (1 - hatValues[i]) / weights[i];
         return r / Math.sqrt(v);
       });
@@ -19009,8 +18897,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:524319d2a3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestLL = -Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, rho: 0, gamma0: 0, gamma1: 0 };
@@ -19070,8 +18958,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumW = weights.reduce((a, b) => a + b, 0);
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2Init = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:b7771770a5 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2Init = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       let bestLL = -Infinity;
       let bestParams = { mu: muInit, tau2: tau2Init, rho: 0, gamma0: 0 };
@@ -19441,7 +19329,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumW2 = weights.reduce((a, b) => a + b * b, 0);
       const yBar = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - yBar, 2), 0);
-      const C = sumW - sumW2 / sumW;
+      const C = /* dl-scale:9aff6b42bf */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
       return C > 0 ? Math.max(0, (Q - (this.n - 1)) / C) : 0;
     }
   }
@@ -19605,8 +19493,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const muInit = weights.reduce((s, w, i) => s + w * this.effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(this.effects[i] - muInit, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (this.n - 1)) / C);
+      const C = /* dl-scale:aee9e346ed */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (this.n - 1)) / C));
 
       const weightsRE = this.ses.map(se => 1 / (se * se + tau2));
       const sumWRE = weightsRE.reduce((a, b) => a + b, 0);
@@ -20877,8 +20765,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fixedEst = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
 
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEst, 2), 0);
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (n - 1)) / C);
+      const C = /* dl-scale:c023cf21bb */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
       const weightsRE = ses.map(se => 1 / (se * se + tau2));
       const sumWRE = weightsRE.reduce((a, b) => a + b, 0);
@@ -21501,33 +21389,29 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">2. Analysis Tabs</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li><strong>Summary:</strong> Pooled effects, heterogeneity (I², τ²)</li>
-          <li><strong>Forest Plot:</strong> Visual display of study effects</li>
-          <li><strong>Funnel Plot:</strong> Publication bias assessment</li>
-          <li><strong>Network:</strong> Treatment network visualization</li>
-          <li><strong>Dose-Response:</strong> Dose-response modeling</li>
-          <li><strong>Diagnostics:</strong> Influence analysis, leave-one-out</li>
+          <li><strong>Dose:</strong> Fitted dose-response curves</li>
+          <li><strong>Ranking:</strong> Target effect, SUCRA, P(best)</li>
+          <li><strong>Network:</strong> Treatment network</li>
+          <li><strong>Bias:</strong> Funnel and Baujat plots</li>
+          <li><strong>Diagnostics:</strong> Residual and Q-Q plots</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">3. Key Features</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li><strong>20+ Novel Methods:</strong> Methods from 2024-2025 literature</li>
-          <li><strong>Robust Analysis:</strong> t-distribution, ARFIS, bootstrap CI</li>
-          <li><strong>Publication Bias:</strong> Egger, PET-PEESE, trim-fill, z-curve</li>
-          <li><strong>Export:</strong> PNG (300 DPI), CSV, JSON formats</li>
+          <li><strong>Dose-response models:</strong> Emax, Hill, log-linear, spline, fractional polynomial</li>
+          <li><strong>One effect per study:</strong> P-curve, Orwin fail-safe N, leave-one-out, cumulative, influence</li>
+          <li><strong>Export:</strong> PNG, CSV, JSON, Word, LaTeX</li>
+          <li><strong>Switched off:</strong> Greyed-out buttons do not run on any data. The reason is beside each one</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">4. Tips</h3>
         <ul style="margin:5px 0; padding-left:20px;">
-          <li>Use HKSJ adjustment for small number of studies (k < 10)</li>
-          <li>Check prediction intervals for future study estimates</li>
-          <li>Review influence diagnostics to identify outliers</li>
-          <li>For robust methods, use bootstrap CI (1000+ iterations)</li>
+          <li>Hartung-Knapp and prediction intervals are not available here. With few studies, compute them in R</li>
+          <li>Set a bootstrap seed so that the intervals can be reproduced</li>
         </ul>
 
         <h3 style="color:#1e40af; margin:15px 0 10px;">5. Documentation</h3>
-        <p>Full methodology documented in source code header. All methods validated
-        against R packages (metafor, netmeta, dosresmeta) with <0.001 deviation.</p>
+        <p>See the README. Its "Validation status" section lists the only methods that were checked against R.</p>
       </div>
       <div style="margin-top:25px; display:flex; gap:10px; justify-content:flex-end;">
         <button id="quickstart-dismiss" style="
@@ -21693,8 +21577,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fixedEffect = weights.reduce((s, w, i) => s + w * effects[i], 0) / sumW;
       const Q = weights.reduce((s, w, i) => s + w * Math.pow(effects[i] - fixedEffect, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:d0eec1cf61 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumREW = reWeights.reduce((a, b) => a + b, 0);
       const reEffect = reWeights.reduce((s, w, i) => s + w * effects[i], 0) / sumREW;
@@ -22666,8 +22550,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = this._poolEffect(effects, variances);
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:7b27b02e27 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
 
     _calculateTotalQ(effects, variances) {
@@ -23679,8 +23563,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         // Random effects model
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (n - 1)) / C);
+        const C = /* dl-scale:9fde139789 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (n - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -24125,8 +24009,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:caed978870 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
 
     _estimateI2(effects, variances) {
@@ -24436,8 +24320,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
         const k = effects.length;
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (k - 1)) / C);
+        const C = /* dl-scale:a843d382fa */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -25971,8 +25855,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
         const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
         const k = effects.length;
-        const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-        const tau2 = Math.max(0, (Q - (k - 1)) / C);
+        const C = /* dl-scale:b1f02e4bb0 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+        const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
         const reWeights = variances.map(v => 1 / (v + tau2));
         const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26073,8 +25957,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:79d20511ab */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       const reWeights = variances.map(v => 1 / (v + tau2));
       const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26186,8 +26070,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = trainData.effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(trainData.effects[i] - pooled, 2), 0);
       const k = trainData.effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:0b2f35c3d6 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       const reWeights = trainData.variances.map(v => 1 / (v + tau2));
       const sumRW = reWeights.reduce((a, b) => a + b, 0);
@@ -26298,8 +26182,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = effects.reduce((sum, e, i) => sum + e * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(effects[i] - pooled, 2), 0);
       const k = effects.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      return Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:e22a47b9c1 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      return Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
     }
   }
 
@@ -26480,8 +26364,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooledEffect = studyEstimates.reduce((sum, s, i) => sum + s.effect * weights[i], 0) / sumW;
       const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(studyEstimates[i].effect - pooledEffect, 2), 0);
       const k = studyEstimates.length;
-      const C = sumW - weights.reduce((s, w) => s + w * w, 0) / sumW;
-      const tau2 = Math.max(0, (Q - (k - 1)) / C);
+      const C = /* dl-scale:96a29a2ee3 */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(weights, sumW);
+      const tau2 = Math.max(0, ((weights).length < 2 || !(C > 0) ? 0 : (Q - (k - 1)) / C));
 
       return {
         overallEffect: pooledEffect,

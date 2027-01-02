@@ -1,0 +1,8 @@
+{
+ "sequence": "random(?:i[sz]|ly|ness)|sequence|computer[- ]generated|table of random|coin|dice|shuffl|minimi[sz]ation|stratif|block",
+ "allocation": "conceal|opaque|sealed|envelope|central(?:ized|ised)?|telephone|web[- ]based|pharmacy|sequentially numbered|allocation|assign",
+ "performance": "blind|mask|open[- ]label|placebo|identical|knew|aware",
+ "detection": "blind|mask|assessor|outcome assess|adjudicat|investigator|rater|self[- ]report|objective|subjective|open[- ]label",
+ "attrition": "drop[- ]?out|dropped out|withdr[ae]w|lost to follow|loss to follow|attrition|missing data|intention[- ]to[- ]treat|\\bitt\\b|per[- ]protocol|completers?|completed|imputation|last observation|locf|follow[- ]up rate|discontinu|excluded",
+ "reporting": "protocol|registered|registry|pre-?specified|primary outcome|secondary outcome|all outcomes|registration|clinicaltrials|isrctn|statistical analysis plan|post[- ]hoc|selective"
+}

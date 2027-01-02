@@ -1,6 +1,6 @@
 // Lane audit9: local-ai claims checked against the repo and a real Chrome load (no Ollama:
 // status "Not detected", one ERR_CONNECTION_REFUSED on GET /api/tags, as designed).
-//  1. "allmeta apps can call it for ... GRADE justifications": no GRADE page includes
+//  1. "Ahmadmeta apps can call it for ... GRADE justifications": no GRADE page includes
 //     shared/localllm.js (only pico, effect-size-converter, rct-extractor do).
 //  2. The "Which apps use it?" table omits rct-extractor, the app that requests 2x2 counts.
 //  3. "This page's JavaScript calls .../api/generate": this page only calls GET /api/tags;

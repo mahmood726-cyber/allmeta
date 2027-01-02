@@ -11,7 +11,7 @@
  *                                     getStudies: () => currentStudies() });
  *
  * The signing key (HMAC-SHA-256) lives in localStorage "truthcert-hmac-key" and
- * is shared across every allmeta app, so one key signs all receipts and a
+ * is shared across every Ahmadmeta app, so one key signs all receipts and a
  * reviewer with that key can re-verify them offline. toTruthCert fails closed
  * without a key (placeholder signatures are a security bug — see lessons.md), so
  * the receipt button opens the key panel when no key is set.
@@ -49,17 +49,34 @@
 
   // ----- key settings modal ----------------------------------------------
 
-  function closeSettings() {
+  var _opener = null;   // element that had focus when the dialog opened; gets focus back on close
+  function closeSettings(keepFocus) {
     var o = document.getElementById(OVERLAY_ID);
     if (o) o.remove();
     document.removeEventListener("keydown", _esc);
+    var back = _opener;
+    _opener = null;
+    if (!keepFocus && back && typeof back.focus === "function" && document.contains(back)) back.focus();
   }
-  function _esc(e) { if (e.key === "Escape") closeSettings(); }
+  function _esc(e) {
+    if (e.key === "Escape") { closeSettings(); return; }
+    if (e.key !== "Tab") return;
+    var o = document.getElementById(OVERLAY_ID);
+    if (!o) return;
+    var f = o.querySelectorAll("input,button,select,textarea,a[href],[tabindex]:not([tabindex='-1'])");
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1], cur = document.activeElement;
+    if (!o.contains(cur)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  }
 
   function openSettings(opts) {
     opts = opts || {};
     if (typeof document === "undefined") return;
-    closeSettings();
+    var opener = document.getElementById(OVERLAY_ID) ? _opener : document.activeElement;
+    closeSettings(true);
+    _opener = opener;
 
     var overlay = document.createElement("div");
     overlay.id = OVERLAY_ID;
@@ -119,7 +136,7 @@
       input.value = "";
       toast("Signing key cleared.", "warn");
     });
-    close.addEventListener("click", closeSettings);
+    close.addEventListener("click", function () { closeSettings(); });
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSettings(); });
     document.addEventListener("keydown", _esc);
 

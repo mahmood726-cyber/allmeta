@@ -1,7 +1,8 @@
 (function () {
   const _STYLE = `.alm-export{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-export button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer}@media (prefers-color-scheme:dark){.alm-export button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}`;
   let _stylesInjected = false;
-  const DANGEROUS = /^[=+@\t\r]/;
+  // Text a spreadsheet would run as a formula; a leading "-" counts only when the cell is not a number.
+  const _dangerous = s => /^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s)));
   // getResults() is null until a model is fitted, and after a refused fit; JSON exports that null as it is.
   const NO_RESULT = { status: 'No results yet — run the analysis first, then export.' };
 
@@ -21,7 +22,7 @@
   }
   function _csvEscape(v) {
     let s = (v == null) ? '' : String(v);
-    if (DANGEROUS.test(s)) s = "'" + s;
+    if (_dangerous(s)) s = "'" + s;
     if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
@@ -50,7 +51,8 @@
   function _toMD(obj) {
     const rows = _flatKVs(obj);
     const keyW = Math.max(3, ...rows.map(r => String(r[0]).length));
-    const valW = Math.max(5, ...rows.map(r => String(r[1]).length));
+    // Cap the padded column width: one long cell (a per-study JSON array) must not pad every scalar row to its length.
+    const valW = Math.min(80, Math.max(5, ...rows.map(r => String(r[1]).length)));
     const pad = (s, n) => String(s).padEnd(n);
     const lines = [
       '| ' + pad('key', keyW) + ' | ' + pad('value', valW) + ' |',
@@ -71,7 +73,7 @@
     return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   }
   function _autoMeta(opts) {
-    const title = opts.title || _grab('h1') || document.title || 'allmeta analysis';
+    const title = opts.title || _grab('h1') || document.title || 'Ahmadmeta analysis';
     const desc = opts.description || _grab('header p') || _grab('main p') ||
       (document.querySelector('meta[name="description"]') || {}).content || '';
     let methods = opts.methods || _grab('.footer-note') || _grab('footer');
@@ -94,7 +96,7 @@
     const info = (typeof window !== 'undefined' && window.AlmBuildInfo) || null;
     const site = (info && info.url) || 'https://mahmood726-cyber.github.io/allmeta/';
     L.push((plain ? '' : '_') + 'Generated ' + today +
-      ' with allmeta — browser-only evidence synthesis (' + site + ').' + (plain ? '' : '_'));
+      ' with Ahmadmeta — browser-only evidence synthesis (' + site + ').' + (plain ? '' : '_'));
     L.push('');
     // Name the code that produced the numbers: the result's own stamp if it has one, else the page's build stamp.
     // An all-zero SHA is the unstamped copy in git (a local checkout), not a deployed commit, so it is not shown.

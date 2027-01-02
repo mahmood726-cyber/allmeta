@@ -1,3 +1,6 @@
+## SPDX-License-Identifier: GPL-3.0-or-later
+## Ported in part or in full from: estmeansd 1.0.1 (GPL (>= 3)).
+## Not covered by allmeta's MIT licence. Details: NOTICE.
 ## Base-R port of estmeansd 1.0.1's qe.mean.sd / bc.mean.sd / mln.mean.sd (and the metaBLUE 1.0.0 Luo/Wan formulas
 ## they call), written from the estmeansd 1.0.1 source as deparsed on pc2 (R 4.6.0, 9 Dec 2026). Same optimisers,
 ## starts, bounds and rules as estmeansd: optim(L-BFGS-B) per QE family, nlminb for the Weibull start, optimize()

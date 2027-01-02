@@ -55,12 +55,14 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
+  <script src="../shared/toast.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>GOSH Meta-Regression</h1>
     <p>For every non-trivial subset of studies, re-fit a univariable meta-regression on a single continuous moderator and scatter the moderator coefficient against the within-subset I². Reveals how robust the moderator effect is to subset choice.</p>
@@ -82,14 +84,16 @@
 0.28, 0.10, 50, Davis</textarea>
         <span class="hint">k ≤ 18 studies. Moderator: mean age, baseline risk, year, etc.</span>
       </label>
+      <p id="input-notes" class="hint" role="status" style="margin:0 0 .5rem"></p>
       <label>
         <span>Minimum subset size</span>
         <input id="min-k" type="number" step="1" min="3" value="4" aria-label="Min k">
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Compute</button>
+      <div id="analysis-stale" role="status" hidden style="margin-top:0.5rem;font-weight:600">Results out of date — press Compute</div>
       <div style="display:flex;gap:0.4rem;margin-top:0.4rem">
         <button type="button" id="btn-bus-load" style="flex:1" title="Load studies from the shared ma-studies-v1 bus (moderator preserved if present)">Load from bus</button>
-        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies (incl. moderator) to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies (incl. moderator) to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
       </div>
     </section>
     <section class="panel">
@@ -112,15 +116,30 @@
   </footer>
   <script>
     function parse(text) {
-      return text.trim().split(/\n/).map((l, i) => {
+      const NUMX = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/, bad = [];
+      const rows = text.trim().split(/\n/).map((l, i) => {
+        if (!l.trim() || l.trim()[0] === "#") return null;
         const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[0]), se = parseFloat(parts[1]), mod = parseFloat(parts[2]);
-        if (![te, se, mod].every(Number.isFinite) || se <= 0) return null;
+        let lead = 0; while (lead < parts.length && NUMX.test(parts[lead])) lead++;
+        if (lead > 4) {
+          bad.push({ line: i + 1, text: l.trim(), reason: "Ambiguous columns: possible thousands comma; write numbers without thousands separators." }); return null;
+        }
+        // The whole cell must be a number: parseFloat read "12%" as 12, "0.2 (0.1;0.3)" as 0.2, "1,234" as 1.
+        const te = NUMX.test(parts[0]) ? Number(parts[0]) : NaN, se = NUMX.test(parts[1]) ? Number(parts[1]) : NaN, mod = NUMX.test(parts[2]) ? Number(parts[2]) : NaN;
+        if (![te, se, mod].every(Number.isFinite) || se <= 0) { if (i > 0 || /\d/.test(l)) bad.push({ line: i + 1, text: l.trim() }); return null; }
         // The label is everything after the third comma, so a label may itself contain commas
         // ("Smith, 2010"); it used to be cut at its first comma.
         const label = l.split(",").slice(3).join(",").trim();
         return { te, se, mod, label: label || `S${i + 1}` };
       }).filter(Boolean);
+      rows.bad = bad;
+      // "1,234" for a moderator of 1234 splits into moderator 1 and label "234": both are valid, so only a notice can say so (no result changes).
+      rows.notes = [];
+      text.trim().split(/\n/).forEach((l, i) => {
+        const q = l.split(",").map(x => x.trim());
+        if (q.length >= 4 && /^\d{1,3}$/.test(q[2]) && /^\d{3}(\D.*)?$/.test(q[3])) rows.notes.push(`Line ${i + 1}: moderator ${q[2]} and label "${q.slice(3).join(", ")}". If ${q[2]},${q[3].slice(0, 3)} was one number (a thousands separator), write ${q[2]}${q[3].slice(0, 3)} with no comma: commas separate the fields here.`);
+      });
+      return rows;
     }
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
@@ -206,6 +225,7 @@
     };
 
     async function run() {
+      document.getElementById("analysis-stale").hidden = true;
       const rows = parse(document.getElementById("src").value);
       // Lane fix556: a refused or in-progress run has no analysed set to sign or send.
       _analysedRows = null;
@@ -218,6 +238,10 @@
         ["m-b", "m-sd", "m-sign"].forEach(i => { document.getElementById(i).textContent = "—"; });
         document.getElementById("plot").innerHTML = "";
       };
+      // A row that is not three plain numbers (effect, SE > 0, moderator) used to be dropped without a word, or read by its numeric prefix.
+      if (rows.bad && rows.bad.length) { clearSummary(); msg.textContent = `Not run: line ${rows.bad[0].line} ("${rows.bad[0].text}") is not an effect, an SE above 0 and a moderator as plain numbers${rows.bad.length > 1 ? ` (${rows.bad.length - 1} more line(s) too)` : ""}. Fix or delete it.`; return; }
+      const notesEl = document.getElementById("input-notes");
+      if (notesEl) notesEl.textContent = (rows.notes || []).slice(0, 3).join(" ");
       if (rows.length < 3) { clearSummary(); msg.textContent = "Need at least 3 studies."; return; }
       if (rows.length > 18) { clearSummary(); msg.textContent = `Cap: k ≤ 18 studies (your input has ${rows.length}).`; return; }
       const k = rows.length;
@@ -240,6 +264,7 @@
         }
       }
       if (results.length === 0) {
+        clearSummary();
         msg.textContent = "No subsets meet the minimum size (min k > number of studies).";
         btn.disabled = false;
         return;
@@ -307,6 +332,10 @@
 
     }
 
+    // Editing an input leaves the previous result on screen: say so until the next run (refused or not).
+    ["src", "min-k"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { document.getElementById("analysis-stale").hidden = false; });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     // What the TruthCert receipt signs and the bus "Save" stores (lane rcpt2): the studies this
     // page analyses, read by its own parse() ("effect, SE, moderator, label"). The shared

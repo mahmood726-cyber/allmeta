@@ -40,7 +40,7 @@ test('task walkthrough: example, own data, model change, core output, export (cl
  const [md]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Methods+Results (.md)'}).click()]);clicks++;
  const mdText=readFileSync(await md.path(),'utf8');expect(mdText).toContain('Results. The global design-by-treatment test gave Q = ');
  const [rs]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download R script (self-verifying)'}).click()]);clicks++;
- expect(rs.suggestedFilename()).toBe('nma-inconsistency-PM.R');expect(readFileSync(await rs.path(),'utf8')).toContain('allmeta check: %d/%d quantities match');
+ expect(rs.suggestedFilename()).toBe('nma-inconsistency-PM.R');expect(readFileSync(await rs.path(),'utf8')).toContain('Ahmadmeta check: %d/%d quantities match');
  await step('exported',{files:[md.suggestedFilename(),rs.suggestedFilename()]});
  const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
  const violations=axe.violations.map(v=>v.id+': '+v.nodes.length);

@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Ported in part or in full from: metamedian 1.2.2 (GPL (>= 3)); Hmisc (GPL (>= 2)).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* quantile-ma/pool-medians.js
  * Meta-analysis of medians, the page's version of the R package metamedian (McGrath et al. 2019, 2020, 2024;
  * Ozturk and Balakrishnan 2020):
@@ -112,7 +116,8 @@
     if (has(r.med) && has(r.q1) && has(r.q3)) return "C5";
     return null;
   };
-  api.cdStudy = function (r, where) {
+  // halfUp (not R): round a rank ending in .5 up instead of to the even number; only used for the note in analyse().
+  api.cdStudy = function (r, where, halfUp) {
     var sc = api.cdScenario(r), y, v, zl, zu;
     where = where || "Study";
     if (sc === "C1") {
@@ -123,7 +128,7 @@
     if (sc === "C1") { zl = qnorm(r.alpha1); zu = qnorm(1 - r.alpha2); v = Math.pow(r.medCiUb - r.medCiLb, 2) / Math.pow(zu - zl, 2); y = (r.medCiLb + r.medCiUb) / 2 - (zl + zu) * Math.sqrt(v) / 2; }
     else if (sc === "C3") { y = r.med; v = r.medVar; }
     else if (sc === "C4") { y = r.mean; v = has(r.n) ? r.sd * r.sd / r.n : NaN; }
-    else if (sc === "C5") { y = r.med; if (!has(r.n)) v = NaN; else { var rr = roundHalfEven(r.n * 0.25), ss = roundHalfEven(r.n * 0.75), sd = Math.sqrt(r.n * 0.25); zl = (rr - r.n * 0.5 - 0.5) / sd; zu = (ss - r.n * 0.5 - 0.5) / sd; v = Math.pow(r.q3 - r.q1, 2) / Math.pow(zu - zl, 2); } }
+    else if (sc === "C5") { y = r.med; if (!has(r.n)) v = NaN; else { var rnd = halfUp ? function (x) { return Math.floor(x + 0.5); } : roundHalfEven, rr = rnd(r.n * 0.25), ss = rnd(r.n * 0.75), sd = Math.sqrt(r.n * 0.25); zl = (rr - r.n * 0.5 - 0.5) / sd; zu = (ss - r.n * 0.5 - 0.5) / sd; v = Math.pow(r.q3 - r.q1, 2) / Math.pow(zu - zl, 2); } }
     else return null;
     return { scenario: sc, yi: y, vi: v };
   };
@@ -137,18 +142,18 @@
   }
   /* cd(..., method = "RE" | "FE", pooled.median.ci.level = level) from study records
    * {q1, med, q3, n, mean, sd, medVar, medCiLb, medCiUb, alpha1, alpha2}. */
-  api.cd = function (rows, method, level) {
+  api.cd = function (rows, method, level, halfUp) {
     if (method !== "RE" && method !== "FE") refuse("The model must be RE or FE.");
     if (!(level > 0 && level < 1)) refuse("The level must be between 0 and 1.");
     var k = rows.length, yi = [], vi = [], sc = [], i;
-    for (i = 0; i < k; i++) { var st = api.cdStudy(rows[i], "Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "")); if (!st) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + " has none of the forms this method takes: a confidence interval of the median with alpha.1 and alpha.2; a median with its variance; a mean and SD with n; or a median with both quartiles and n.");
+    for (i = 0; i < k; i++) { var st = api.cdStudy(rows[i], "Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : ""), halfUp); if (!st) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + " has none of the forms this method takes: a confidence interval of the median with alpha.1 and alpha.2; a median with its variance; a mean and SD with n; or a median with both quartiles and n.");
       if (!finite(st.vi) || !(st.vi > 0)) refuse("Row " + (i + 1) + (rows[i].label ? " (" + rows[i].label + ")" : "") + ": the variance of its estimate cannot be computed (" + (st.scenario === "C4" || st.scenario === "C5" ? "the sample size is missing or too small, the SD is zero, or the quartiles are equal" : "it is not positive") + ").");
       yi.push(st.yi); vi.push(st.vi); sc.push(st.scenario); }
     if (k < 2) refuse("The jackknife variance needs at least two studies (R returns NaN for one).");
     var w = vi.map(function (v) { return 1 / v; }), fe = wmeanR(yi, w), est, v2 = vi, tau = null;
     if (method === "FE") est = fe;
     else { var Qs = 0, A1 = 0, A2 = 0; for (i = 0; i < k; i++) { Qs += (yi[i] - fe) * (yi[i] - fe) / vi[i]; A1 += w[i]; A2 += w[i] * w[i]; }
-      tau = Math.max((Qs - (k - 1)) / (A1 - A2 / A1), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
+      tau = Math.max((function (dlScale) { return (w).length < 2 || !(dlScale > 0) ? 0 : (Qs - (k - 1)) / dlScale; })(/* dl-scale:4de469ae0c */ (function (weights, total) { var cross = 0, prefix = 0; for (var i = 0; i < weights.length; i++) { cross += weights[i] * (prefix / total); prefix += weights[i]; } return 2 * cross; })(w, A1)), 0); v2 = vi.map(function (v) { return v + tau; }); est = wmeanR(yi, v2.map(function (v) { return 1 / v; })); }
     var jv = jackknife(yi, v2, est), tq = qtUpper((1 - level) / 2, k - 1), se = Math.sqrt(jv);
     var lb = est - tq * se, ub = est + tq * se;
     if (![est, jv, se, lb, ub].every(finite) || (tau !== null && !finite(tau))) refuse("The confidence-distribution calculation exceeds the supported numerical range. Rescale the input units and try again.");
@@ -221,6 +226,17 @@
       r.est = c.est; r.lb = c.lb; r.ub = c.ub; r.se = c.se; r.variance = c.variance; r.tausq = c.tausq; r.yi = c.yi; r.vi = c.vi; r.scenario = c.scenario; r.df = c.df; r.cdModel = c.method; r.coverage = level;
       if (rows.some(function (x) { return has(x.med2) || has(x.mean2) || has(x.n2); })) r.notes.push("The confidence-distribution method is for one group; only the first group is used (R warns the same).");
       r.notes.push("Interval: estimate ± t (" + c.df + " degrees of freedom) × jackknife standard error.");
+      // Two things metamedian's cd() does without saying; the values above stay metamedian's.
+      // (1) C5 ranks round(n/4), round(3n/4): R rounds a half to the even number, so for n = 4m + 2 the two ranks
+      //     move in opposite directions and the standard error is IQR/sqrt(n) times (n/2)/(n/2 + 1) or (n/2)/(n/2 - 1).
+      var hs = []; r.halfRank = null;
+      rows.forEach(function (x, i) { if (c.scenario[i] === "C5" && has(x.n) && Math.abs(x.n * 0.25 - Math.floor(x.n * 0.25) - 0.5) < 1e-9) hs.push({ label: r.labels[i], n: x.n, se: Math.sqrt(c.vi[i]), seHalfUp: Math.sqrt(api.cdStudy(x, "", true).vi) }); });
+      if (hs.length) { var alt = null; try { alt = api.cd(rows, c.method, level, true); } catch (e) { alt = null; }
+        r.halfRank = { studies: hs, est: alt ? alt.est : null, lb: alt ? alt.lb : null, ub: alt ? alt.ub : null };
+        r.notes.push("Rounding of quartile ranks: " + hs.length + (hs.length === 1 ? " study has" : " studies have") + " a sample size of the form 4m + 2 (" + hs.map(function (h) { return h.label + ", n = " + h.n; }).join("; ") + "). The method takes the quartiles as the values of rank n/4 and 3n/4, and R's round() rounds a half to the even number, so the two ranks move in opposite directions and the standard error is not IQR/√n: " + hs.map(function (h) { return h.label + " " + sigN(h.se) + " (with halves rounded up " + sigN(h.seHalfUp) + ")"; }).join("; ") + ". The values shown are metamedian's." + (alt ? " With halves rounded up the pooled median would be " + sigN(alt.est) + " (" + sigN(alt.lb) + " to " + sigN(alt.ub) + ")." : "")); }
+      // (2) C4 (mean, SD) is tested before C5 (median, quartiles): a study that reports both is pooled by its mean.
+      r.meanOverMedian = []; rows.forEach(function (x, i) { if (c.scenario[i] === "C4" && has(x.med) && has(x.q1) && has(x.q3)) r.meanOverMedian.push(r.labels[i]); });
+      if (r.meanOverMedian.length) r.notes.push("Mean used although a median with quartiles is reported: " + r.meanOverMedian.join("; ") + ". As in metamedian, a study with a mean and SD enters by its mean and SD/√n even when its median and quartiles are also given. To pool its median, leave the mean and SD of that study empty.");
     } else if (method === "wald") {
       var s = api.survival(rows, opts.estimand || "median_g1", opts.tau || "REML", level);
       r.est = s.est; r.lb = s.lb; r.ub = s.ub; r.se = s.se; r.tau2 = s.tau2; r.Q = s.Q; r.I2 = s.I2; r.yi = s.yi; r.vi = s.vi; r.estimand = s.estimand; r.tau = s.method; r.log = s.log; r.coverage = level;
@@ -285,7 +301,7 @@
     return L.join("\n");
   };
   api.csv = function (r) {
-    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
+    var L = ["section,item,value,weight_or_variance,note"], q = function (s) { s = String(s); if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && isNaN(Number(s)))) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, v = function (x) { return x === null || x === undefined || x !== x ? "" : x; }, i;
     for (i = 0; i < r.k; i++) L.push(["study", q(r.labels[i]), v(r.yi[i]), v(r.wi ? r.wi[i] : r.vi ? r.vi[i] : null), q(r.source ? r.source[i] : r.scenario ? r.scenario[i] : "")].join(","));
     var row = function (item, x, note) { L.push(["result", q(item), v(x), "", q(note || "")].join(",")); };
     row("method", "", r.method + (r.cdModel ? " " + r.cdModel : "") + (r.estimand ? " " + r.estimand + " " + r.tau : "") + (r.interval ? " " + r.interval + " interval" : ""));

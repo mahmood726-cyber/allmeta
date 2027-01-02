@@ -56,10 +56,10 @@ test.describe('cerqual', () => {
     // serious dominates moderate (worst-anchor), single serious → Low.
     expect((await c(C('mod', 'mod', 'mod', 'ser'))).conf).toBe('Low');
 
-    // missing components default to "none".
+    // a component nobody assessed is never read as "no concerns".
     expect(await c({ method: 'mod' }))
-      .toEqual({ worst: 'mod', conf: 'Moderate' });
-    expect(await c({})).toEqual({ worst: 'none', conf: 'High' });
+      .toEqual({ worst: 'unrated', conf: 'Not yet rated' });
+    expect(await c({})).toEqual({ worst: 'unrated', conf: 'Not yet rated' });
   });
   // Lewin et al. 2018, Implement Sci 13(Suppl 1) papers 3-6: each component
   // is judged as "No or very minor concerns", "Minor concerns", "Moderate
@@ -70,6 +70,7 @@ test.describe('cerqual', () => {
       const opts = await page.locator('select[data-k="method"]').first()
         .locator('option').allTextContents();
       expect(opts.map(t => t.trim())).toEqual([
+        'Not assessed',
         'No or very minor concerns', 'Minor concerns',
         'Moderate concerns', 'Serious concerns']);
       const header = await page.textContent('header');

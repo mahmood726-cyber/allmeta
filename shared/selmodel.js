@@ -16,8 +16,13 @@
  * (μ, τ², δ₂…) by Nelder-Mead; SE from the inverse numerical Hessian; LRT vs the
  * unadjusted ML (δ all = 1).
  *
- * Experimental, not validated against metafor across the corpus.
- * The numerical optimiser and Hessian remain approximate.
+ * Checked against metafor::selmodel(type = "stepfun", steps = 0.025): the 12-study reference in
+ * hub/shared/tests/selmodel-parity.spec.mjs, and all 169 limit-ma corpus data sets against the pubbias-tests
+ * selection-model panel, itself validated against metafor 4.8-0 (hub/shared/tests/unit/b3-selmodel-panel.test.mjs):
+ * mu within 3e-4, LRT p within 7e-6, delta2 within 1e-3 on the 80 sets with studies on both sides of p = 0.025 (with every
+ * study on one side delta2 cannot be estimated: it runs to a bound or the likelihood is flat, and it differs in 10 sets).
+ * The SE of mu agrees within 1e-3 on those 80 sets and differs by more in 12 of the one-sided sets (tau2 there is not near 0;
+ * the cause is delta2 at a bound). tau2 agrees to 1e-5 relative everywhere. The numerical optimiser and Hessian remain approximate.
  *
  * Reference: Vevea JL, Hedges LV (1995), Psychometrika 60:419-435.
  */
@@ -110,7 +115,28 @@
   // Experimental ML fit; opts.method controls starting values only.
   // Fit. opts: { steps:[0.025], method:'ML' (τ² estimator for the unadjusted ref) }.
   // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2} }.
+  // Public fit: unit-free. The search below takes simplex steps, a tau^2 start floor (1e-6) and finite-difference steps that are
+  // absolute numbers, so on its own it gives a different answer when the same studies are entered in another unit (effects in
+  // hundredths: the search can end at tau^2 = 0 with a lower likelihood). The studies are therefore fitted in their own unit
+  // (effects and standard errors divided by the median standard error) and the results carried back: mu and its SE times the
+  // unit, tau^2 times its square; the weights, the likelihood-ratio statistic and its p-value have no unit.
+  // opts.standardise === false runs the search on the numbers as given (the behaviour before this change).
   function fit(yi, vi, opts) {
+    opts = opts || {};
+    if (opts.standardise === false) return _fitRaw(yi, vi, opts);
+    var ses = [], i;
+    for (i = 0; i < vi.length; i++) if (vi[i] > 0 && isFinite(vi[i])) ses.push(Math.sqrt(vi[i]));
+    ses.sort(function (a, b) { return a - b; });
+    var unit = ses.length ? ses[(ses.length - 1) >> 1] : 1;
+    if (!(unit > 0) || !isFinite(unit)) unit = 1;
+    var u2 = unit * unit;
+    var r = _fitRaw(yi.map(function (y) { return y / unit; }), vi.map(function (v) { return v / u2; }), opts);
+    r.mu *= unit; r.se *= unit; r.tau2 *= u2;
+    if (r.unadjusted) { r.unadjusted.mu *= unit; r.unadjusted.tau2 *= u2; }
+    r.unit = unit;
+    return r;
+  }
+  function _fitRaw(yi, vi, opts) {
     opts = opts || {};
     var steps = (opts.steps || [0.025]).slice().sort(function (a, b) { return a - b; });
     var nInt = steps.length + 1, nDelta = nInt - 1; // δ_2..δ_nInt estimated
@@ -132,14 +158,23 @@
     var u = unpack(opt.x);
 
     // SE(μ): numerical Hessian of negLL in NATURAL params (μ, τ², δ_2..) at the optimum.
-    var theta = [u.mu, u.tau2].concat(u.delta.slice(1));
+    // The finite-difference step (max(1e-4, |x| * 1e-3)) and the pivot test in _inv are absolute numbers,
+    // so the Hessian is taken on standardised effects (divided by the median SE) and the SE scaled back.
+    // On the entered scale the SE depended on the unit: 2% too small for SEs near 0.02, 43% too small for
+    // effects in units of 1e-6, NaN for units of 1e6. The likelihood differs from the entered-scale one by
+    // the constant k * log(sc), which no derivative sees.
+    var sv = vi.map(function (v) { return Math.sqrt(v); }).sort(function (a, b) { return a - b; });
+    var sc = sv.length ? sv[Math.floor(sv.length / 2)] : 1;
+    if (!(sc > 0) || !isFinite(sc)) sc = 1;
+    var yS = yi.map(function (y) { return y / sc; }), vS = vi.map(function (v) { return v / (sc * sc); });
+    var theta = [u.mu / sc, u.tau2 / (sc * sc)].concat(u.delta.slice(1));
     function nllNat(th) {
       var dl = [1]; for (var d = 0; d < nDelta; d++) dl.push(th[2 + d]);
-      return _negLL(yi, vi, steps, th[0], th[1], dl);
+      return _negLL(yS, vS, steps, th[0], th[1], dl);
     }
     var H = _hessian(nllNat, theta);
     var cov = _inv(H);
-    var se = (cov && cov[0][0] > 0) ? Math.sqrt(cov[0][0]) : NaN;
+    var se = (cov && cov[0][0] > 0) ? sc * Math.sqrt(cov[0][0]) : NaN;
 
     // LRT vs unadjusted (all δ = 1): 2(ll_sel - ll_unadj) ... metafor reports
     // LRT = 2*(logLik(sel) - logLik(unadj-under-same-μ,τ²-free)). Compute unadjusted ML ll.

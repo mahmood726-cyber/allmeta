@@ -68,9 +68,10 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>QUADAS-2 — diagnostic accuracy studies</h1>
     <p>Whiting PF et al. <em>Ann Intern Med</em> 2011;155:529-536. Four domains (Patient selection, Index test, Reference standard, Flow and timing), each judged for risk of bias and (for the first three) applicability concerns.</p>
@@ -81,10 +82,23 @@
       <div id="domains"></div>
       <button type="button" id="btn-eval" class="primary" style="width:100%; margin-top:0.5rem">Evaluate</button>
     </section>
+    <section class="panel" id="save-panel">
+      <h2>Save, export and restore</h2>
+      <p style="margin:0 0 0.6rem;font-size:0.85rem;color:var(--muted)">Assessments stay on this device: "Save in browser" uses this browser's local storage and the JSON file is written to your downloads. Nothing is uploaded.</p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center">
+        <button type="button" id="btn-save" class="secondary">Save in browser</button>
+        <button type="button" id="btn-load" class="secondary">Restore from browser</button>
+        <button type="button" id="btn-export" class="primary">Export JSON</button>
+        <label style="cursor:pointer;padding:0.35rem 0.85rem;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-weight:600;font-size:0.82rem">Import JSON
+          <input type="file" id="file-import" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="Import a QUADAS-2 assessment JSON file"></label>
+      </div>
+      <div id="io-status" role="status" aria-live="polite" style="margin-top:0.6rem;font-size:0.85rem"></div>
+    </section>
     <section class="panel">
       <h2>Summary</h2>
+      <p id="app-scope-note" style="margin:0 0 0.6rem;font-size:0.82rem;color:var(--muted)"><strong>Applicability covers domains 1&ndash;3 only</strong> (patient selection, index test, reference standard). Flow and timing (domain 4) is assessed for risk of bias only; it has no applicability concern in QUADAS-2.</p>
       <table class="summary-table" id="summary-tbl">
-        <thead><tr><th>Domain</th><th>Risk of bias</th><th>Applicability</th></tr></thead>
+        <thead><tr><th>Domain</th><th>Risk of bias</th><th>Applicability (domains 1&ndash;3 only)</th></tr></thead>
         <tbody></tbody>
       </table>
       <h2 style="margin-top:0.8rem">Traffic light</h2>
@@ -92,7 +106,7 @@
     </section>
   </main>
   <footer>
-    Default suggestion in every domain, once all its signalling questions are answered: all "Yes" &rarr; Low; any "No" answer &rarr; <strong>suggests High</strong>; otherwise Unclear (QUADAS-2 reserves Unclear for when too little is reported to judge). A domain with a question left blank stays Unclear until it is completed. QUADAS-2 treats a "No" as flagging potential bias for the reviewer to judge, so the reviewer can override the suggestion with the "Risk of bias judgment" selector in each domain. Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
+    Default suggestion in every domain, once all its signalling questions are answered: all "Yes" (or N/A for an unused threshold) &rarr; Low; any "No" answer &rarr; <strong>suggests High</strong>; otherwise Unclear (QUADAS-2 reserves Unclear for when too little is reported to judge). A domain with a question left blank stays Unclear until it is completed. QUADAS-2 treats a "No" as flagging potential bias for the reviewer to judge, so the reviewer can override the suggestion with the "Risk of bias judgment" selector in each domain and a short reason. Until a reason is entered, the suggestion remains in effect. Applicability is judged for D1–D3 only (not for Flow & Timing). Judgments are Low / High / Unclear. The tool supplies signaling questions; reviewers still decide the final judgment, informed by the auto-suggested default. <strong>Behaviourally verified:</strong> the per-domain auto-suggested risk-of-bias (D1–D4 signaling rules + incomplete→unclear) is pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/quadas-2-behavior.spec.mjs</code>).
   </footer>
   <script>
     const Y = "Y", N = "N", U = "U";  // Yes, No, Unclear
@@ -122,7 +136,7 @@
         ],
         appPrompt: "Are there concerns that the index test, its conduct, or interpretation differ from the review question?",
         suggestRoB: a => {
-          if (a["2.1"] === Y && a["2.2"] === Y) return "low";
+          if (a["2.1"] === Y && (a["2.2"] === Y || a["2.2"] === "NA")) return "low";
           if (a["2.1"] === N || a["2.2"] === N) return "high";
           return "unclear";
         },
@@ -181,7 +195,7 @@
           body.innerHTML += `<div class="q">
             <span class="prompt"><strong>${q.id}</strong> — ${q.prompt}</span>
             <span class="opts">
-              ${[Y, N, U].map(v => `<label><input type="radio" name="${d.id}-${q.id}" value="${v}" aria-label="${d.id} ${q.id}: ${ {Y:'Yes',N:'No',U:'Unclear'}[v] }"><span>${v}</span></label>`).join("")}
+              ${(q.id === "2.2" ? [Y, N, U, "NA"] : [Y, N, U]).map(v => `<label><input type="radio" name="${d.id}-${q.id}" value="${v}" aria-label="${d.id} ${q.id}: ${ {Y:'Yes',N:'No',U:'Unclear',NA:'Not applicable'}[v] }"><span>${v === "NA" ? "N/A" : v}</span></label>`).join("")}
             </span>
           </div>`;
         }
@@ -192,11 +206,12 @@
               <option value="">auto</option><option value="low">Low</option><option value="high">High</option><option value="unclear">Unclear</option>
             </select>
           </label>
+          <label>Reason for risk of bias override (required)<textarea data-domain="${d.id}" data-reason aria-label="${d.id} override reason"></textarea></label>
           ${d.applicability ? `<label>Applicability concern
             <select data-domain="${d.id}" data-judge="app">
               <option value="">—</option><option value="low">Low</option><option value="high">High</option><option value="unclear">Unclear</option>
             </select>
-          </label>` : `<div></div>`}
+          </label>` : `<div style="font-size:0.82rem;color:var(--muted)">Applicability is not assessed for this domain (domains 1&ndash;3 only).</div>`}
         </div>`;
         det.appendChild(body);
         host.appendChild(det);
@@ -215,10 +230,11 @@
         const manualApp = document.querySelector(`select[data-domain="${d.id}"][data-judge="app"]`)?.value;
         const allAns = d.questions.every(q => a[q.id] !== null);
         const suggested = allAns ? d.suggestRoB(a) : "unclear";
-        const rob = manualRob || suggested;
+        const reason = document.querySelector(`textarea[data-domain="${d.id}"][data-reason]`)?.value.trim() || "";
+        const rob = manualRob && reason ? manualRob : suggested;
         // "" (not rated) is distinct from "unclear" (reviewer considered and was uncertain).
         const app = d.applicability ? (manualApp || "") : null;
-        results[d.id] = { rob, app };
+        results[d.id] = { rob, app, suggested, manualRob, reason };
         // update badges
         const robBadge = document.querySelector(`#dom-${d.id} [data-kind="rob"]`);
         robBadge.textContent = "RoB: " + rob.charAt(0).toUpperCase() + rob.slice(1);
@@ -234,6 +250,10 @@
       drawTraffic(results);
     }
 
+    function escapeText(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    function overrideNote(r) {
+      return r.manualRob ? `Override: ${r.manualRob}; suggested: ${r.suggested}. ${r.reason ? "Reason: " + r.reason : "Reason required; suggestion retained."}` : "";
+    }
     function renderSummary(r) {
       const tbody = document.querySelector("#summary-tbl tbody");
       const __tbodyParts = [""];
@@ -242,7 +262,7 @@
         const app = r[d.id].app;
         __tbodyParts.push(`<tr>
           <td>${d.name}</td>
-          <td><span class="chip ${rob}">${rob}</span></td>
+          <td><span class="chip ${rob}">${rob}</span> ${escapeText(overrideNote(r[d.id]))}</td>
           <td>${app === null ? `<span style="color:var(--muted); font-size:0.78rem">N/A (not assessed for D4)</span>` : (app ? `<span class="chip ${app}">${app}</span>` : `<span style="color:var(--muted); font-size:0.78rem">Not rated</span>`)}</td>
         </tr>`);
       }
@@ -281,6 +301,10 @@
           __svgParts.push(`<text x="${xApp}" y="${cy + 5}" text-anchor="middle" font-size="15" fill="white" font-weight="700">${{ low: "+", high: "×", unclear: "?" }[appVal]}</text>`);
         }
       });
+      DOMAINS.forEach((d, i) => {
+        if (r[d.id].manualRob) __svgParts.push(`<text x="10" y="${180 + i * 16}" font-size="10" fill="currentColor">${d.id}: ${escapeText(overrideNote({ ...r[d.id], reason: r[d.id].reason ? "recorded in assessment" : "" }))}</text>`);
+      });
+      svg.setAttribute("viewBox", "0 0 600 260");
       let lx = padL; const ly = padT + 110;
       for (const [k, l] of [["low", "Low"], ["high", "High"], ["unclear", "Unclear"]]) {
         __svgParts.push(`<circle cx="${lx + 8}" cy="${ly}" r="7" fill="${colors[k]}" opacity="0.85"/>`);
@@ -305,7 +329,124 @@
       return out;
     };
 
+    // ---- Save / export / restore (local only; nothing is sent anywhere) ----
+    const FORMAT = "allmeta-quadas2-v1", LS_KEY = "allmeta-quadas2-v1";
+    const JV = ["", "low", "high", "unclear"];
+    function ioStatus(msg, bad) {
+      const el = document.getElementById("io-status");
+      el.textContent = msg;
+      el.setAttribute("role", bad ? "alert" : "status");
+      el.style.color = bad ? "var(--high)" : "var(--low)";
+    }
+    function readInputs() {
+      const out = {};
+      for (const d of DOMAINS) {
+        const answers = {};
+        for (const q of d.questions) {
+          const c = document.querySelector(`input[name="${d.id}-${q.id}"]:checked`);
+          answers[q.id] = c ? c.value : null;
+        }
+        const rob = document.querySelector(`select[data-domain="${d.id}"][data-judge="rob"]`).value;
+        const appEl = document.querySelector(`select[data-domain="${d.id}"][data-judge="app"]`);
+        out[d.id] = { answers, override_reason: document.querySelector(`textarea[data-domain="${d.id}"][data-reason]`)?.value.trim() || "", rob_judgement: rob, applicability_judgement: d.applicability ? appEl.value : null };
+      }
+      return out;
+    }
+    function buildExport() {
+      const dom = readInputs();
+      for (const d of DOMAINS) {
+        const allAns = d.questions.every(q => dom[d.id].answers[q.id] !== null);
+        dom[d.id].suggested_rob = allAns ? d.suggestRoB(dom[d.id].answers) : "unclear";
+        dom[d.id].final_rob = (dom[d.id].rob_judgement && dom[d.id].override_reason) ? dom[d.id].rob_judgement : dom[d.id].suggested_rob;
+      }
+      return { format: FORMAT, exported: new Date().toISOString(), domains: dom };
+    }
+    function parseImport(text) {
+      let d;
+      try { d = JSON.parse(text); } catch (e) { return { ok: false, error: "Not valid JSON: " + e.message }; }
+      if (!d || typeof d !== "object" || Array.isArray(d)) return { ok: false, error: "Not a QUADAS-2 assessment file (expected a JSON object)." };
+      if (d.format !== FORMAT) return { ok: false, error: "Not a QUADAS-2 assessment file (format must be \"" + FORMAT + "\")." };
+      if (!d.domains || typeof d.domains !== "object") return { ok: false, error: "File has no domains object." };
+      const res = {};
+      for (const dm of DOMAINS) {
+        const x = d.domains[dm.id];
+        if (!x || typeof x !== "object") return { ok: false, error: "Domain " + dm.id + " is missing." };
+        const a = x.answers;
+        if (!a || typeof a !== "object") return { ok: false, error: dm.id + ": answers missing." };
+        const answers = {};
+        for (const q of dm.questions) {
+          const v = a[q.id];
+          if (v !== null && v !== Y && v !== N && v !== U && !(q.id === "2.2" && v === "NA")) return { ok: false, error: dm.id + " " + q.id + ": answer must be Y, N, U or null (NA is also allowed for 2.2)." };
+          answers[q.id] = v === undefined ? null : v;
+        }
+        const rj = x.rob_judgement === undefined ? "" : x.rob_judgement;
+        if (!JV.includes(rj)) return { ok: false, error: dm.id + ": rob_judgement must be low, high, unclear or empty." };
+        let aj = "";
+        if (dm.applicability) {
+          aj = x.applicability_judgement === undefined || x.applicability_judgement === null ? "" : x.applicability_judgement;
+          if (!JV.includes(aj)) return { ok: false, error: dm.id + ": applicability_judgement must be low, high, unclear or empty." };
+        } else if (x.applicability_judgement) {
+          return { ok: false, error: dm.id + ": applicability is not assessed for this domain (domains 1-3 only)." };
+        }
+        if (x.override_reason != null && typeof x.override_reason !== "string") return { ok:false, error: dm.id + ": override reason must be text." };
+        res[dm.id] = { answers, rj, aj, reason: x.override_reason || "" };
+      }
+      return { ok: true, res };
+    }
+    function applyImport(text, source) {
+      const r = parseImport(text);
+      if (!r.ok) { ioStatus("Refused: " + r.error + " Nothing was changed.", true); return r; }
+      let nAns = 0, nJ = 0;
+      for (const dm of DOMAINS) {
+        const x = r.res[dm.id];
+        for (const q of dm.questions) {
+          document.querySelectorAll(`input[name="${dm.id}-${q.id}"]`).forEach(el => { el.checked = (el.value === x.answers[q.id]); });
+          if (x.answers[q.id] !== null) nAns++;
+        }
+        document.querySelector(`select[data-domain="${dm.id}"][data-judge="rob"]`).value = x.rj;
+        document.querySelector(`textarea[data-domain="${dm.id}"][data-reason]`).value = x.reason;
+        if (x.rj) nJ++;
+        if (dm.applicability) { document.querySelector(`select[data-domain="${dm.id}"][data-judge="app"]`).value = x.aj; if (x.aj) nJ++; }
+      }
+      evaluate();
+      const msg = "Restored " + nAns + " signalling-question answers and " + nJ + " reviewer judgement" + (nJ === 1 ? "" : "s") + " across " + DOMAINS.length + " domains from " + source + ".";
+      ioStatus(msg, false);
+      return { ok: true, answers: nAns, judgements: nJ, message: msg };
+    }
+    function doExport() {
+      const json = JSON.stringify(buildExport(), null, 2);
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = "quadas2-assessment.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      ioStatus("Exported to quadas2-assessment.json.", false);
+      return json;
+    }
+    document.getElementById("btn-export").addEventListener("click", doExport);
+    document.getElementById("file-import").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => applyImport(String(rd.result), "file " + f.name);
+      rd.onerror = () => ioStatus("Refused: the file could not be read. Nothing was changed.", true);
+      rd.readAsText(f); e.target.value = "";
+    });
+    document.getElementById("btn-save").addEventListener("click", () => {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(buildExport())); ioStatus("Saved in this browser only.", false); }
+      catch (e) { ioStatus("Could not save in this browser (storage unavailable or full): " + e.message, true); }
+    });
+    document.getElementById("btn-load").addEventListener("click", () => {
+      let raw = null;
+      try { raw = localStorage.getItem(LS_KEY); } catch (e) { ioStatus("Could not read browser storage: " + e.message, true); return; }
+      if (!raw) { ioStatus("Nothing saved in this browser yet.", true); return; }
+      applyImport(raw, "this browser");
+    });
+    window.__almQuadasExport = buildExport;
+    window.__almQuadasImport = text => applyImport(text, "pasted text");
+
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
+    document.getElementById("domains").addEventListener("input", evaluate);
     render();
     evaluate();
   </script>

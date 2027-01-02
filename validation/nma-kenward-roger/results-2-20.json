@@ -1,0 +1,144 @@
+{
+ "reps": 2000,
+ "seed": 2,
+ "res": [
+  {
+   "k": 20,
+   "arms": "2-arm",
+   "tau2": 0,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.95942,
+     "mcse": 0.00241,
+     "width": 0.4889
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.972,
+     "mcse": 0.00192,
+     "width": 0.5149
+    },
+    "Kenward-Roger": {
+     "coverage": 0.98783,
+     "mcse": 0.00125,
+     "width": 0.6303
+    }
+   }
+  },
+  {
+   "k": 20,
+   "arms": "2-arm",
+   "tau2": 0.05,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.91583,
+     "mcse": 0.00359,
+     "width": 0.6319
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.93542,
+     "mcse": 0.00308,
+     "width": 0.6825
+    },
+    "Kenward-Roger": {
+     "coverage": 0.96283,
+     "mcse": 0.00223,
+     "width": 0.7491
+    }
+   }
+  },
+  {
+   "k": 20,
+   "arms": "2-arm",
+   "tau2": 0.2,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.91983,
+     "mcse": 0.00355,
+     "width": 0.9253
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.93967,
+     "mcse": 0.00311,
+     "width": 0.998
+    },
+    "Kenward-Roger": {
+     "coverage": 0.95025,
+     "mcse": 0.00274,
+     "width": 1.0247
+    }
+   }
+  },
+  {
+   "k": 20,
+   "arms": "one third 3-arm",
+   "tau2": 0,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.9605,
+     "mcse": 0.00227,
+     "width": 0.3825
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.969,
+     "mcse": 0.00199,
+     "width": 0.3944
+    },
+    "Kenward-Roger": {
+     "coverage": 0.98517,
+     "mcse": 0.00135,
+     "width": 0.4644
+    }
+   }
+  },
+  {
+   "k": 20,
+   "arms": "one third 3-arm",
+   "tau2": 0.05,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.92667,
+     "mcse": 0.00325,
+     "width": 0.5088
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.93767,
+     "mcse": 0.003,
+     "width": 0.5355
+    },
+    "Kenward-Roger": {
+     "coverage": 0.95742,
+     "mcse": 0.00242,
+     "width": 0.5711
+    }
+   }
+  },
+  {
+   "k": 20,
+   "arms": "one third 3-arm",
+   "tau2": 0.2,
+   "refused": 0,
+   "methods": {
+    "netmeta DL normal (default)": {
+     "coverage": 0.92967,
+     "mcse": 0.00318,
+     "width": 0.7601
+    },
+    "netmeta REML t-dist": {
+     "coverage": 0.94308,
+     "mcse": 0.00288,
+     "width": 0.8025
+    },
+    "Kenward-Roger": {
+     "coverage": 0.94858,
+     "mcse": 0.0027,
+     "width": 0.8168
+    }
+   }
+  }
+ ]
+}

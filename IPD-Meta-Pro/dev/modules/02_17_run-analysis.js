@@ -52,7 +52,8 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  const treatmentHints = new Set([
 
- '1', 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
+ // '1' alone says nothing: with 2 as the other arm it is as often the control. 0 and 1 together are handled below.
+ 'true', 'treatment', 'intervention', 'active', 'experimental', 'exposed',
 
  'yes', 'drug', 'therapy'
 
@@ -124,7 +125,7 @@ function ipdResolveBinaryArmMapping(rows, treatmentVar) {
 
  return {
 
- error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis.'
+ error: 'Treatment coding in `' + treatmentVar + '` is ambiguous (`' + tokens.join('`, `') + '`). Map arms to recognizable treatment/control labels before running analysis (for example 0 = control, 1 = treatment).'
 
  };
 
@@ -1582,6 +1583,12 @@ function runBayesian() {
  noteEl.className = 'alert ' + noteClass;
 
  noteEl.innerHTML = noteText;
+ { // prior-unit caution (plain text, own element so the convergence note is untouched)
+ let cautionEl = document.getElementById('bayesPriorUnitCaution');
+ if (!cautionEl) { cautionEl = document.createElement('div'); cautionEl.id = 'bayesPriorUnitCaution'; cautionEl.className = 'alert alert-warning'; cautionEl.setAttribute('role', 'status'); noteEl.insertAdjacentElement('afterend', cautionEl); }
+ const cautionText = BayesianMCMC.priorScaleCaution(effects, variances, options);
+ cautionEl.textContent = cautionText; cautionEl.style.display = cautionText ? '' : 'none';
+ }
 
 
 
@@ -1819,14 +1826,40 @@ function runMetaRegression(moderatorArg) {
 
 
 
- document.querySelectorAll('.var-chip').forEach(chip => {
-
- chip.addEventListener('click', () => {
-
- chip.classList.toggle('selected');
-
+ // Moderators for the meta-regression: the numeric columns of the loaded data whose trial averages differ.
+ function updateModeratorChips() {
+ const box = document.getElementById('moderatorVars');
+ if (!box || !APP.data || !APP.data.length) return;
+ const cfg = ipdFormAnalysisConfig(), studyVar = cfg.studyVar || 'study_id';
+ const mapped = [cfg.studyVar, cfg.treatmentVar, cfg.timeVar, cfg.eventVar];
+ const names = Object.keys(APP.data[0]).filter(name => {
+ if (mapped.includes(name) || /^(patient|subject|participant|record|row)?[_ ]?id$/i.test(name)) return false;
+ const sums = {};
+ for (const row of APP.data) {
+ const v = row[name];
+ if (v === null || v === undefined || typeof v === 'boolean' || String(v).trim() === '') continue;
+ if (!Number.isFinite(Number(v))) return false;
+ const s = sums[row[studyVar]] || (sums[row[studyVar]] = { sum: 0, n: 0 });
+ s.sum += Number(v); s.n++;
+ }
+ const means = Object.values(sums).map(s => s.sum / s.n);
+ return means.length > 1 && Math.max(...means) > Math.min(...means);
  });
-
+ const before = (box.querySelector('.var-chip.selected') || { dataset: {} }).dataset.var;
+ const chosen = names.includes(before) ? before : names[0];
+ box.innerHTML = names.length ? names.map(name => '<span class="var-chip' + (name === chosen ? ' selected' : '') + '" data-var="' + escapeHTML(name) + '">' + escapeHTML(name) + '</span>').join('')
+ : '<span style="color: var(--text-muted); font-size: 0.8rem;">No numeric column whose trial averages differ</span>';
+ }
+ document.addEventListener('click', event => {
+ const chip = event.target.closest && event.target.closest('#moderatorVars .var-chip');
+ if (chip) { // one moderator at a time is fitted
+ document.querySelectorAll('#moderatorVars .var-chip').forEach(c => c.classList.toggle('selected', c === chip));
+ return;
+ }
+ const tab = event.target.closest && event.target.closest('.nav-tab[data-panel]');
+ if (!tab) return;
+ if (tab.dataset.panel === 'metareg') updateModeratorChips();
+ if (tab.dataset.panel === 'covariates') updateCovariatePanel();
  });
 
 
@@ -3807,7 +3840,25 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  if (!usable) return null;
 
- for (var d = 0; d < p; d++) XtWX[d][d] += 1e-8;
+ // Work on X'WX divided by its mean diagonal, so that the ridge and the solver's pivot checks are
+
+ // relative to the data. Absolute constants here made the fit depend on the unit of the outcome.
+
+ var wScale = 0;
+
+ for (var d0 = 0; d0 < p; d0++) wScale += XtWX[d0][d0] / p;
+
+ if (!(wScale > 0) || !Number.isFinite(wScale)) return null;
+
+ for (var r0 = 0; r0 < p; r0++) {
+
+ XtWy[r0] /= wScale;
+
+ for (var c0 = 0; c0 < p; c0++) XtWX[r0][c0] /= wScale;
+
+ }
+
+ for (var d = 0; d < p; d++) XtWX[d][d] += 1e-12;
 
  var beta;
 
@@ -3818,6 +3869,8 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
  beta = solveLinearSystem(XtWX.map(function(row) { return row.slice(); }), XtWy.slice());
 
  vcov = MatrixUtils.inverse(XtWX.map(function(row) { return row.slice(); }));
+
+ vcov = vcov.map(function(row) { return row.map(function(v) { return v / wScale; }); });
 
  } catch (e) {
 
@@ -3861,9 +3914,9 @@ function fitReferenceNetworkModel(pairwiseRows, treatments, reference) {
 
  effect: effect,
 
- se: Math.sqrt(Math.max(varAB, 1e-12)),
+ se: Math.sqrt(Math.max(varAB, 0)),
 
- variance: Math.max(varAB, 1e-12)
+ variance: Math.max(varAB, 0)
 
  };
 

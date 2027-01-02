@@ -97,7 +97,7 @@ for (m in methods) {
 }
 deeks <- lapply(list(ordinary=ordinary,zero=zero,k2=ordinary[1:2,]), function(d) {
   dd <- correct(d,"single")
-  n1 <- dd$TP+dd$FN; n0 <- dd$FP+dd$TN
+  n1 <- d$TP+d$FN; n0 <- d$FP+d$TN # patients studied: no continuity correction in ESS
   ess <- 4*n1*n0/(n1+n0); x <- 1/sqrt(ess); y <- log(dd$TP*dd$TN/(dd$FP*dd$FN))
   fit <- lm(y~x,weights=ess); tab <- summary(fit)$coefficients
   list(rows=rows_of(d),df=fit$df.residual,values=if (fit$df.residual<=0) NULL else

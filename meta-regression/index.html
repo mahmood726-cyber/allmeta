@@ -33,7 +33,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
     .layout { display:grid; grid-template-columns:minmax(320px,26rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:980px) { .layout { grid-template-columns:minmax(0,1fr); } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -66,8 +66,12 @@
     .footer-note { margin:0; color:var(--muted); font-size:0.78rem; text-align:right;
                    padding:0 clamp(1rem,3vw,3rem) 1.5rem; }
     .file-input-hidden { display:none; }
+      /* mobile: keep wide tables/controls inside the panel instead of widening the page */
+    @media (max-width:1000px){ .panel{overflow-x:auto} fieldset{min-width:0} select,input,textarea{max-width:100%} }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
   <script src="../hub/shared/csv-upload.js"></script>
   <script src="../hub/shared/axis-controls.js"></script>
   <script src="../hub/shared/results-export.js"></script>
@@ -78,6 +82,8 @@
   <script src="../shared/permutest.js"></script>
   <script src="../shared/location-scale.js"></script>
   <script src="../shared/build-info.js"></script>
+  <script src="../shared/rate-glmm.js"></script>
+  <script src="../shared/metareg-prediction.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -87,10 +93,11 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>Meta-Regression</h1>
     <p>Fit a random-effects meta-regression with one moderator. <abbr data-gloss="PM">Paule-Mandel</abbr> <abbr data-gloss="tau2">τ²</abbr> + <abbr data-gloss="HKSJ">Knapp-Hartung</abbr> t(k−2) CIs (with <code>max(1, …)</code> floor). <abbr data-gloss="R2">R²</abbr> and <abbr data-gloss="QE">Q_E</abbr> reported. Bubble plot with fitted regression line and CI band.</p>
@@ -135,21 +142,31 @@
         <div id="alm-axis-mount" style="margin-top:.5rem"></div>
         <label style="margin-top:.5rem;display:flex;gap:.4rem;align-items:flex-start">
           <input type="checkbox" id="f-scale" style="margin-top:.25rem">
-          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on eight datasets.</span>
+          <span class="lbl" style="font-weight:400">Location-scale model: also let residual heterogeneity vary with the moderator (log&thinsp;τ² = α₀ + α₁·x). ML fit; checked against <code>metafor::rma(scale=~x, link="log", method="ML")</code> on seven dataset-and-moderator combinations from five datasets (one moderator, maximum likelihood). <strong>Experimental.</strong> On the larger archive replay (1,742 configurations), 82,680 of 91,515 location-scale checks passed the archive&rsquo;s strict comparator; the remaining checks did not, so agreement with metafor is partial and is not claimed beyond that.</span>
         </label>
       </fieldset>
 
       <div id="stats-wrap"></div>
+      <fieldset id="alm-newstudy" style="margin-top:.5rem">
+        <legend>Prediction for a new study</legend>
+        <label>
+          <span class="lbl">Moderator value of the new study</span>
+          <input type="text" id="f-newx" inputmode="decimal" placeholder="empty = mean of the studies" aria-describedby="new-study">
+        </label>
+        <div id="new-study" role="status" style="margin-top:.4rem;font-size:.85rem"></div>
+        <button type="button" id="btn-new-r" disabled style="margin-top:.4rem">R script: prediction</button>
+      </fieldset>
       <div id="alm-export-mount" style="margin-top:.5rem"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
       <div class="actions">
         <div id="alm-plot-mount"></div>
+        <div id="alm-plot-mount-more" data-alm-noautosave></div>
         <button type="button" id="btn-json">Download JSON</button>
         <button type="button" id="btn-import">Import JSON</button>
         <button type="button" id="btn-example">Load example</button>
         <button type="button" id="btn-bus-load" title="Load studies from the shared MA bus">↓ Shared</button>
-        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
+        <button type="button" id="btn-bus-save" title="Push current studies to the shared MA bus">↑ Shared</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all Ahmadmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
         <button type="button" id="btn-rscript">Export R script</button>
         <button type="button" id="btn-validate-webr" title="Save to bus and open the WebR validator">Validate (R)</button>
         <button type="button" id="btn-reset" style="display:none">Reset</button>
@@ -176,7 +193,7 @@
     "use strict";
     const LS_KEY = "meta-regression-v1";
 
-    const fields = { data:"f-data", title:"f-title", modlabel:"f-modlabel", effectlabel:"f-effectlabel" };
+    const fields = { data:"f-data", title:"f-title", modlabel:"f-modlabel", effectlabel:"f-effectlabel", newx:"f-newx" };
     const EXAMPLE = "# label, logOR, SE, moderator (baseline LVEF %)\nTrial A, -0.28, 0.12, 32\nTrial B, -0.22, 0.09, 35\nTrial C, -0.15, 0.11, 42\nTrial D, -0.10, 0.13, 48\nTrial E, 0.04, 0.15, 55\nTrial F, -0.05, 0.14, 51\nTrial G, -0.32, 0.11, 29\nTrial H, -0.20, 0.10, 38";
 
     const warnEl = document.getElementById("warn-banner");
@@ -196,7 +213,7 @@
     }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
@@ -217,7 +234,7 @@
         // read it, with or without ';' in it (agy #782); a comma line with tab padding ("A,<TAB>0.1,...") still splits on commas.
         if (line.indexOf("\t") >= 0) {
           const t = splitOn(line, /\t/);
-          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text))) return Object.assign(t, { semi: false });
+          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text.replace(",", ".")))) return Object.assign(t, { semi: false, tab: true });
         }
         // A ';' line whose comma split already gives estimate, SE and moderator as numbers is a comma
         // line with ';' inside its label ("Smith; Jones, 0.1, 0.1, 1", as main reads it; Codex #782).
@@ -245,6 +262,15 @@
         out.push({ text: cur.trim(), quoted });
         return { fields: out, unbalanced: inQ, badQuote };
       }
+      // Decide ambiguous three-place comma numbers from the whole file, not one row.
+      const numberCells = lines.filter(l => l.trim() && !l.trim().startsWith("#")).flatMap(l => {
+        const s = splitFields(l.trim());
+        return s.fields.slice(-3).map(f => f.text);
+      });
+      const commaNumbers = numberCells.filter(v => /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(v));
+      const mixedDecimals = commaNumbers.some(v => !/^[+-]?\d+,\d{3}([eE][+-]?\d+)?$/.test(v)) ||
+        numberCells.some(v => decimal.test(v) && v.includes("."));
+      let commaNote = false;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
@@ -253,8 +279,13 @@
         // Only the documented header may be skipped, before any data record.
         const isHeader = firstRecord && parts.length === 4 &&
           parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
+        // Other column names in the first line (study, yi, sei, year) are named in the Notes and do not block; a missing-value
+        // word or a number in any of the three places means a study, not a heading.
+        const otherHeader = firstRecord && !isHeader && !split.unbalanced && !split.badQuote && parts.length === 4 &&
+          parts.slice(1).every(t => /^[a-z]/i.test(t) && !/^(na|n\/a|nan|nr|null|none|nil|missing|inf|infinity)$/i.test(t));
         firstRecord = false;
         if (isHeader) continue;
+        if (otherHeader) { notes.push("Line "+(i+1)+" was read as column names, not as a study"); continue; }
         if (split.unbalanced) { warnings.push("Line "+(i+1)+": unbalanced double quote"); continue; }
         if (split.badQuote) { warnings.push("Line "+(i+1)+": text after a closing double quote (e.g. \"0.1\"2); put the whole field inside the quotes"); continue; }
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
@@ -263,7 +294,7 @@
         // unquoted label) and is refused rather than shifted into estimate, SE and moderator.
         // A quoted number is still a number ("S1", "0.3", "0.1", "5", "2020" is refused as on main), and
         // on a ';' line a decimal-comma field counts (Codex #782).
-        const numeric = t => decimal.test(split.semi ? t.replace(",", ".") : t);
+        const numeric = t => decimal.test(split.semi || split.tab ? t.replace(",", ".") : t);
         if (split.fields.slice(0, -3).some((f, j) => j > 0 && numeric(f.text)) ||
             (parts.length > 4 && !split.fields[0].quoted && numeric(parts[0]))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a number before the estimate (decimal comma, extra column, or a comma in an unquoted label?). Use '.' for decimals, or put the label in double quotes."); continue;
@@ -273,7 +304,13 @@
         if (parts.slice(1, -3).some(t => /^(|na|n\/a|nan|nr|null|none|nil|missing|\.|-|\?)$/i.test(t))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a missing value before the estimate; a study needs label, estimate, SE and moderator."); continue;
         }
-        const values = parts.slice(-3).map(v => split.semi ? v.replace(",", ".") : v);
+        if ((split.semi || split.tab) && mixedDecimals && parts.slice(-3).some(v => /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(v))) {
+          warnings.push("Line "+(i+1)+": ambiguous thousands-shaped comma number; use a decimal point and no thousands separators."); continue;
+        }
+        const values = parts.slice(-3).map(v => split.semi || split.tab ? v.replace(",", ".") : v);
+        if (!commaNote && !mixedDecimals && (split.semi || split.tab) && parts.slice(-3).some(v => v.includes(","))) {
+          notes.push("Comma numbers were read as decimal comma (three decimal places), not thousands separators."); commaNote = true;
+        }
         const [est, se, x] = values.map(Number);
         if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
@@ -282,7 +319,14 @@
         const label = parts.slice(0, parts.length-3).join(split.semi ? "; " : ", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, x, v: se*se });
       }
-      return { studies, warnings };
+      return { studies, warnings, notes };
+    }
+    // One unreadable row blocks the analysis (as on the forest-plot, NMA and publication-bias pages): a fit on a quietly
+    // reduced set of studies reads as the user's data. The rows are listed so they can be fixed or removed.
+    function readStudies(text) {
+      const p = parseStudies(text);
+      if (!p.warnings.length) return { studies: p.studies, warnings: p.notes };
+      return { studies: [], warnings: ["Analysis blocked: correct or remove every unreadable row; no partial dataset has been analysed."].concat(p.warnings, p.notes) };
     }
 
     function fit(studies, tau2) {
@@ -479,7 +523,31 @@
     window._almTQuantile975 = function (df) { return tQuantile975(df); };
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Magnitude of the entered data, set by render(): a value below 1e-12 of it is numerical residue.
+    var _dataMag = 1;
+    // Fixed decimals, except: residue prints as an unsigned zero, and a genuinely non-zero value that
+    // would round to zero prints with 2 significant figures (never "-0.0000" for a real -2.9e-7).
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      if (Math.abs(x) >= 1e12) return x.toExponential(3); /* toFixed would print 3.781316793397812e+32 in full */
+      d = d == null ? 3 : d;
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      return (x === 0 || Math.abs(x) < 1e-12 * _dataMag) ? (0).toFixed(d) : x.toPrecision(2);
+    }
+    // A slope whose standard error is below 0.001 would print as 0.0000 at fixed decimals
+    // (a moderator in large units, such as a sample size or a cost). Such an estimate, its
+    // SE and its interval are printed with 4 significant digits; everything else is unchanged.
+    function fmtEst(x, d, se) {
+      var a = Math.abs(se);
+      if (!(typeof x === "number" && isFinite(x)) || !(a > 0 && a < 1e-3)) return fmt(x, d);
+      if (x === 0 || Math.abs(x) < 1e-12 * _dataMag) return "0";
+      var m = Math.abs(x);
+      return (m >= 1e-3 && m < 1e5) ? String(+x.toPrecision(4)) : x.toExponential(3);
+    }
+    // A p-value below 0.001 is shown as "< 0.001", never as 0.000: a p-value is not zero.
+    function pTxt(p) { return !isFinite(p) ? "--" : (p < 0.001 ? "< 0.001" : p.toFixed(3)); }
+    function pEq(p) { return isFinite(p) && p < 0.001 ? "p < 0.001" : "p = " + pTxt(p); }
     function niceTicks(lo,hi,n) {
       if (!(hi>lo)) return [lo];
       const r=hi-lo, s0=r/Math.max(1,n);
@@ -541,16 +609,21 @@
       function x(v) { return L + (v-xLo)/(xHi-xLo) * plotW; }
       function y(v) { return T + plotH - (v-yLo)/(yHi-yLo) * plotH; }
 
+      const plotName = escapeXml((state.title ? state.title + ". " : "") + "Bubble plot: " +
+        (state.effectlabel || "Effect") + " versus " + (state.modlabel || "Moderator") +
+        (fitted && fitted.fit ? ", with fitted regression line and 95% confidence band." : "."));
       const p = [];
       p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
+      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\" role=\"img\" aria-label=\""+plotName+"\">");
+      p.push("<title>"+plotName+"</title>");
       p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
       if (state.title) p.push("<text x=\""+(W/2)+"\" y=\"28\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#15181d\">"+escapeXml(state.title)+"</text>");
 
       // Frame
       p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
-      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped.
-      if (customDomain) {
+      // Custom limits may put marks outside the frame: clip them, keep axis labels unclipped. The confidence
+      // band is always clipped: with 3 or 4 studies it is far wider than the data and covered the whole drawing.
+      {
         p.push("<defs><clipPath id=\"metareg-plot-clip\"><rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\"/></clipPath></defs>");
         p.push("<g clip-path=\"url(#metareg-plot-clip)\">");
       }
@@ -588,6 +661,7 @@
         p.push("<polyline points=\""+linePts.join(" ")+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
       }
 
+      if (!customDomain) p.push("</g>");
       // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
       // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
       const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
@@ -629,7 +703,7 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastSkipped = 0, _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
@@ -643,13 +717,31 @@
 
     render = window.alm.analysisLifecycle(render, function (result) { return !!_lastFitted; }, "[id^=\"f-\"]");
 
+    // 95% prediction interval for a new study at a chosen moderator value, tau² not taken as known (shared/metareg-prediction.js).
+    let _newStudy = null;
+    window.__almNewStudy = function () { return _newStudy; };
+    function renderNewStudy(studies, raw) {
+      const box = document.getElementById("new-study"), btn = document.getElementById("btn-new-r"), t = String(raw || "").trim();
+      const say = function (msg) { box.textContent = msg; btn.disabled = !_newStudy; };
+      _newStudy = null;
+      if (studies.length < 4) return say("The prediction interval needs 4 studies.");
+      const x = studies.map(s => s.x), x0 = t === "" ? x.reduce((a, q) => a + q, 0) / x.length : (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN);
+      if (!isFinite(x0)) return say("Enter a number, or leave the box empty for the mean of the studies.");
+      try { _newStudy = window.AlmMetaregPrediction.interval(studies.map(s => s.est), studies.map(s => s.v), x, x0); } catch (e) { return say("No prediction interval: " + e.message + "."); }
+      say("In a new study with moderator value " + (t === "" ? fmt(x0, 2) + " (the mean of the studies)" : t) + ", the true effect is expected in the range " + fmt(_newStudy.lo, 3) + " to " + fmt(_newStudy.hi, 3) + " (95%). " +
+        "This carries the uncertainty in τ² and uses the normal distribution; the card “95% PI” above, like metafor's predict(), takes τ² as known and uses a t distribution, so the two can differ in either direction (with few studies this one is often the narrower)." +
+        (_newStudy.outside ? " This value is outside the range of the studies (" + Math.min.apply(null, x) + " to " + Math.max.apply(null, x) + "), so the prediction extends the line beyond the data." : ""));
+    }
+
     function render() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
+      _dataMag = parsed.studies.reduce(function (m, q) { return Math.max(m, Math.abs(q.est), Math.abs(q.se || 0)); }, 0) || 1;
       const fitted = fitPM(parsed.studies);
 
       // Populate last-computed cache for __almResults() (read by alm-init IIFE).
       _lastStudies = parsed.studies;
+      _lastSkipped = parsed.warnings.length;
       _lastFitted  = fitted;
 
       const extras = [];
@@ -666,15 +758,15 @@
         const pB1 = tTwoSidedP(Math.abs(tB1), hk.df);
         _lastSlopeTest = { t: tB1, p: pB1 };
         parts.push(statCard("β₀ (intercept)", fmt(f.b0,3) + " [" + fmt(f.b0 - tCrit*seB0, 3) + ", " + fmt(f.b0 + tCrit*seB0, 3) + "]"));
-        parts.push(statCard("β₁ (slope)", fmt(f.b1,4) + " [" + fmt(f.b1 - tCrit*seB1, 4) + ", " + fmt(f.b1 + tCrit*seB1, 4) + "]"));
-        parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", p = " + fmt(pB1,3)));
+        parts.push(statCard("β₁ (slope)", fmtEst(f.b1, 4, seB1) + " [" + fmtEst(f.b1 - tCrit*seB1, 4, seB1) + ", " + fmtEst(f.b1 + tCrit*seB1, 4, seB1) + "]"));
+        parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", " + pEq(pB1)));
         // Permutation test for the slope (robust when k is small). Exact enumeration
         // for k≤7; Monte-Carlo (2000, fixed seed) above. Matches metafor::permutest.
         const perm = (window.AlmPermTest && k >= 4)
           ? window.AlmPermTest.permTestSlope(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), parsed.studies.map(s => s.x), { exactMax: 7, nperm: 2000 })
           : null;
         _lastPerm = perm;
-        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), fmt(perm.p, 3)));
+        if (perm && isFinite(perm.p)) parts.push(statCard("β₁ permutation p" + (perm.exact ? " (exact)" : " (MC " + perm.nperm + ")"), pTxt(perm.p)));
         parts.push(statCard("τ² (PM)", fmt(fitted.tau2, 4)));
         parts.push(statCard("HKSJ q", fmt(hk.q, 3) + (hk.q === 1 ? " (floored)" : "")));
         // 95% prediction interval for a new study at the mean covariate x̄ (t_{k-2},
@@ -706,7 +798,7 @@
           const dfE = parsed.studies.length - 2;
           const pQE = chiSqUpper(qE, dfE);
           _lastQE = { qE, dfE, pQE };
-          parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
+          parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), " + pEq(pQE)));
         }
       } else {
         _lastHK = null; _lastSlopeTest = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
@@ -721,18 +813,22 @@
         _lastLocScale = ls;
         var z975 = 1.959963984540054;
         parts.push(statCard("LS β₀ (location)", fmt(ls.beta[0], 3) + " [" + fmt(ls.beta[0] - z975 * ls.betaSE[0], 3) + ", " + fmt(ls.beta[0] + z975 * ls.betaSE[0], 3) + "]"));
-        parts.push(statCard("LS β₁ (location slope)", fmt(ls.beta[1], 4) + " [" + fmt(ls.beta[1] - z975 * ls.betaSE[1], 4) + ", " + fmt(ls.beta[1] + z975 * ls.betaSE[1], 4) + "]"));
-        parts.push(statCard("LS α₀ (log τ² intercept)", fmt(ls.alpha[0], 3) + " (SE " + fmt(ls.alphaSE[0], 3) + ")"));
+        parts.push(statCard("LS β₁ (location slope)", fmtEst(ls.beta[1], 4, ls.betaSE[1]) + " [" + fmtEst(ls.beta[1] - z975 * ls.betaSE[1], 4, ls.betaSE[1]) + ", " + fmtEst(ls.beta[1] + z975 * ls.betaSE[1], 4, ls.betaSE[1]) + "]"));
+        // At the boundary (fitted τ² = 0 in some studies) log τ² has no finite value: α, its SE and the Wald test are not shown.
+        var lsEdge = ls.boundary === true, lsEdgeTxt = "no finite estimate (fitted τ² is 0 in " + ls.zeroTau2 + " of " + ls.k + " studies)";
+        parts.push(statCard("LS α₀ (log τ² intercept)", lsEdge ? lsEdgeTxt : fmt(ls.alpha[0], 3) + " (SE " + fmt(ls.alphaSE[0], 3) + ")"));
         var zA1 = ls.alpha[1] / ls.alphaSE[1], pA1 = 2 * (1 - _pnorm(Math.abs(zA1)));
-        parts.push(statCard("LS α₁ (log τ² slope)", fmt(ls.alpha[1], 4) + " (SE " + fmt(ls.alphaSE[1], 4) + ")"));
+        parts.push(statCard("LS α₁ (log τ² slope)", lsEdge ? lsEdgeTxt : fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " (SE " + fmtEst(ls.alphaSE[1], 4, ls.alphaSE[1]) + ")"));
+        if (lsEdge) extras.push("Location-scale model: the fitted τ² is 0 in " + ls.zeroTau2 + " of " + ls.k + " studies. With log τ² = α₀ + α₁·x a τ² of 0 has no finite α, so α₀, α₁, their standard errors and the Wald test are not shown (R stops at arbitrary large values there). The location coefficients, the τ² range and the likelihood-ratio test are still valid; the likelihood-ratio p-value is approximate at this boundary.");
         // Likelihood ratio first, Wald second: power and type I error of both in validation/location-scale-lrt/RESULTS.md.
         var lrt = window.AlmLocationScale.scaleTest(yi, vi, Xd, Zd, ls);
-        parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", p = " + fmt(chiSqUpper(lrt.LRT, 1), 3)));
-        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", fmt(pA1, 3)));
+        parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", " + pEq(chiSqUpper(lrt.LRT, 1))));
+        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", lsEdge ? "not available (τ² = 0 boundary)" : pTxt(pA1)));
         var tmin = Math.min.apply(null, ls.tau2), tmax = Math.max.apply(null, ls.tau2);
         parts.push(statCard("τ² range over x", fmt(tmin, 4) + " – " + fmt(tmax, 4)));
       }
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
+      renderNewStudy(parsed.studies, state.newx);
 
       if (!fitted && parsed.studies.length >= 3) {
         extras.push("Paule-Mandel could not obtain a finite fit; check the input scale and moderator variation.");
@@ -755,6 +851,28 @@
           window.alm.urlState.write(window.__almSnapshot(), { dropStaleOnOversize: true });
         }
       } catch(e) {}
+      if (window.__almMethodsPanel) window.__almMethodsPanel.refresh();
+    }
+
+    // Methods and results text (shared/methods-panel.js): describes only the single-moderator PM + HKSJ fit shown above.
+    function methodsSpec() {
+      const f = _lastFitted, hk = _lastHK, k = _lastStudies.length;
+      if (!f || !hk) return null;
+      const b = f.fit, tc = tQuantile975(hk.df), se1 = Math.sqrt(hk.varB1), t = _lastSlopeTest;
+      const pStr = (p) => (isFinite(p) && p < 0.001 ? "p < 0.001" : "p = " + pTxt(p));
+      const num = (x, d) => isFinite(x) ? fmt(x, d) : "NA";
+      let r = "In the random-effects meta-regression of " + k + " studies, the slope per one-unit increase in the moderator was " + num(b.b1, 4) +
+        " (95% CI " + num(b.b1 - tc * se1, 4) + " to " + num(b.b1 + tc * se1, 4) + "; t(" + hk.df + ") = " + num(t.t, 2) + ", " + pStr(t.p) + "), on the scale of the entered effects" +
+        "; residual tau-squared " + num(f.tau2, 4) + (_lastR2 !== null && _lastR2 !== undefined ? ", R-squared " + num(100 * _lastR2, 1) + "%" : "") +
+        (_lastQE ? "; residual heterogeneity Q_E = " + num(_lastQE.qE, 2) + " on " + _lastQE.dfE + " df (" + pStr(_lastQE.pQE) + ")" : "") + ".";
+      return { assumption: "rows are effect, standard error and moderator on the analysis scale; " + (_lastSkipped ? _lastSkipped + " input warning(s) (see Notes above, usually lines that could not be read) were raised, so check that every study you intended is in the " + k + "." : "no input lines were skipped."), k: k, measure: "GEN", model: "random", estimator: "PM", heterogeneity: false, coveredByExtra: ["heterogeneity", "confidence interval"], resultsText: r,
+        extraMethods: ["The effect sizes were regressed on one study-level moderator; the slope and intercept intervals and the slope test use the Hartung-Knapp-Sidik-Jonkman adjustment (variance multiplier not allowed to fall below 1, as in metafor test='adhoc') with a t distribution on k-2 degrees of freedom.",
+          "R-squared is the proportion of the Paule-Mandel tau-squared of the intercept-only model that the moderator explains, and the residual heterogeneity statistic Q_E is computed with inverse sampling variance weights (tau-squared fixed at 0) on k-2 degrees of freedom."] };
+    }
+    if (window.AlmMethodsPanel) {
+      const host = document.createElement("section"); host.id = "methods-panel"; host.className = "panel"; host.setAttribute("data-alm-noautosave", "");
+      const pv = document.querySelector(".preview-wrap"); (pv && pv.parentNode ? pv.parentNode : document.body).appendChild(host);
+      window.__almMethodsPanel = AlmMethodsPanel.mount({ container: host, page: "Meta-regression", filename: "meta-regression-methods-and-results", title: "Meta-regression: methods and results", getSpec: methodsSpec });
     }
 
     function rScript(studies, state) {
@@ -811,7 +929,7 @@
     function slugify(t,f) { const s=String(t||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); return s||f; }
     function currentSvg() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (parsed.studies.length < 3) return null;
       const fitted = fitPM(parsed.studies);
       return { state, studies: parsed.studies, fitted: fitted, svg: buildSvg(state, parsed.studies, fitted, window.__almAxis) };
@@ -861,14 +979,26 @@
     }
     function onExportR() {
       const state = readState();
-      const parsed = parseStudies(state.data);
+      const parsed = readStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies to export.", "warn");
       downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "metareg-validate.R");
     }
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try {
+          const p = JSON.parse(r.result);
+          // Only this page's own inputs are taken (text/number values, boolean scale). null, objects, arrays or a file from
+          // another page used to blank the data, print "[object Object]" in it, or untick the location-scale box.
+          const ok = p && typeof p === "object" && !Array.isArray(p);
+          const known = ok ? Object.keys(fields).filter(function (k) { return typeof p[k] === "string" || typeof p[k] === "number"; }) : [];
+          const hasScale = ok && typeof p.scale === "boolean";
+          if (!known.length && !hasScale) { Toast.show("This JSON is not a meta-regression export (no data, title, label or scale setting found); nothing was changed.", "warn"); return; }
+          const clean = {}; known.forEach(function (k) { clean[k] = String(p[k]); });
+          // an export made before the location-scale box existed has no scale: it was the ordinary model (P08-R2)
+          clean.scale = hasScale ? p.scale : false;
+          writeState(clean); render();
+        }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
       r.readAsText(file);
@@ -902,7 +1032,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
+          return [csvLabel(MaStudies.lineLabel(s.label)), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();
@@ -912,7 +1042,7 @@
     // writes), so the validator always opens with the analysis on screen and never
     // with whatever an earlier dataset or another app left on the bus.
     function busStudies() {
-      return parseStudies(document.getElementById("f-data").value).studies.map(s => ({
+      return readStudies(document.getElementById("f-data").value).studies.map(s => ({
         label: s.label, est: s.est, se: s.se,
         moderator: s.x == null ? null : s.x, group: null, year: null
       }));
@@ -923,12 +1053,12 @@
     // no tau2). Pure: no page state changes. [] -> the validator is not opened.
     window.__almValidatorStudies = function () {
       try {
-        const parsed = parseStudies(document.getElementById("f-data").value);
+        const parsed = readStudies(document.getElementById("f-data").value);
         return fitPM(parsed.studies) ? busStudies() : [];
       } catch (_) { return []; }
     };
     function onBusSave() {
-      const parsed = parseStudies(document.getElementById("f-data").value);
+      const parsed = readStudies(document.getElementById("f-data").value);
       if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
       const ok = MaStudies.write(busStudies());
@@ -939,6 +1069,12 @@
     function attach() {
       document.getElementById("btn-run").addEventListener("click", render);
       window.alm.plotExport({
+        target: "#alm-plot-mount-more", title: "More plots", idKey: "more", basename: "meta-regression",
+        plots: [
+        { id: "ml-bubble", name: "ML bubble plot with confidence band", getSvg: function () { return (function () { var e = document.querySelector("#plus-plot svg"); return e && e.getClientRects().length ? e : null; })(); } }
+        ]
+      });
+      window.alm.plotExport({
         target: "#alm-plot-mount", basename: "meta-regression",
         plots: [
           { id: "bubble", name: "Bubble plot", getSvg: function () { return document.querySelector("#svg-host svg"); } }
@@ -947,6 +1083,12 @@
       });
       for (const id of Object.values(fields)) { const el = document.getElementById(id); if (el) el.addEventListener("input", render); }
       document.getElementById("f-scale").addEventListener("change", render);
+      document.getElementById("btn-new-r").addEventListener("click", function () {
+        if (!_newStudy) return;
+        const st = _lastStudies, text = window.AlmMetaregPrediction.rScript(st.map(s => s.est), st.map(s => s.v), st.map(s => s.x), _newStudy);
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" })); a.download = "prediction-new-study.R";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
       document.getElementById("btn-json").addEventListener("click", onDownloadJson);
       document.getElementById("btn-rscript").addEventListener("click", onExportR);
       document.getElementById("btn-reset").addEventListener("click", onReset);
@@ -1063,6 +1205,12 @@
           out.pi_lb = pi.lo;
           out.pi_ub = pi.hi;
         }
+        var ns = window.__almNewStudy ? window.__almNewStudy() : null;
+        if (ns) {
+          out.new_x = ns.x0;
+          out.new_pi_lb = ns.lo;
+          out.new_pi_ub = ns.hi;
+        }
         out.tau2_pm      = fitted.tau2;
         out.hksj_q       = hk.q;
         out.hksj_q_df    = df;
@@ -1082,11 +1230,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       return {
         data:        ta ? ta.value : '',
         title:       ti ? ti.value : '',
         modlabel:    ml ? ml.value : '',
-        effectlabel: el ? el.value : 'Effect (logOR)'
+        effectlabel: el ? el.value : 'Effect (logOR)',
+        newx:        nx ? nx.value : '',
+        scale:       sc ? sc.checked : false
       };
     };
 
@@ -1098,10 +1250,15 @@
       var ti = document.getElementById('f-title');
       var ml = document.getElementById('f-modlabel');
       var el = document.getElementById('f-effectlabel');
+      var nx = document.getElementById('f-newx');
+      var sc = document.getElementById('f-scale');
       if (ta) ta.value = isEmpty ? '' : (snap.data        != null ? snap.data        : '');
       if (ti) ti.value = isEmpty ? '' : (snap.title       != null ? snap.title       : '');
       if (ml) ml.value = isEmpty ? '' : (snap.modlabel    != null ? snap.modlabel    : '');
       if (el) el.value = isEmpty ? 'Effect (logOR)' : (snap.effectlabel != null ? snap.effectlabel : 'Effect (logOR)');
+      // Links and drafts saved before these two keys existed omit them: new-study empty, location-scale off.
+      if (nx) nx.value = isEmpty ? '' : (snap.newx != null ? String(snap.newx) : '');
+      if (sc) sc.checked = !isEmpty && snap.scale === true;
       // Dispatch input on f-data to trigger the engine's render() listener.
       if (ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -1132,8 +1289,8 @@
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false },
-        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false },
+        { key: 'x', label: 'Covariate (x)', range: [null, null], log: false, off: ['log'] },
+        { key: 'y', label: 'Effect (y)',     range: [null, null], log: false, off: ['log'] },
       ],
       onChange: function (state) {
         window.__almAxis = state;
@@ -1152,6 +1309,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     }
+
+    window.alm.urlState.onNavigate && window.alm.urlState.onNavigate(function (s) { window.__almRestore(s); });  // Back/Forward
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
@@ -1256,7 +1415,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *):not(#alm-facpanel *):not(#alm-newstudy *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -1310,5 +1469,7 @@
 <link rel="stylesheet" href="multimodel-panel.css">
 <script src="multimodel.js"></script>
 <script src="multimodel-panel.js"></script>
+<script src="../shared/review-path.js" data-page="meta-regression"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Meta-regression" data-data="#f-data" data-rbutton="#btn-rscript" data-file="meta-regression-report"></script>
 </body>
 </html>

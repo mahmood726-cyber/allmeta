@@ -103,6 +103,7 @@ test('plant P13-R2 DL: overflowing squared weights cannot silently clamp tau2 to
 
 test('plant P13-R2 DL: unrepresentable positive denominator cannot silently clamp tau2 to zero', () => {
   const h = loadPreview();
-  assert.doesNotThrow(() => h.run('0, 1e-10, A\n0, 1, B\n0, 1, C', 'DL'));
+  // 1e-10 beside 1 is now computed correctly (dl-scale); this spread still makes the denominator underflow to 0.
+  assert.doesNotThrow(() => h.run('0, 1e150, A\n0, 1e150, B\n0, 1e-70, C', 'DL'));
   refused(h);
 });

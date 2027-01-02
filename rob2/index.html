@@ -76,10 +76,11 @@
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>RoB 2 — per-study</h1>
     <p>Cochrane Risk of Bias tool for randomized trials (RoB 2). Answer the signaling questions; the algorithm produces a per-domain and overall judgment. Judgments use the Sterne JAC et al. <em>BMJ</em> 2019;366:l4898 rules.</p>
@@ -93,13 +94,21 @@
     <section class="panel">
       <h2>Judgement</h2>
       <div class="summary-grid" id="summary" aria-live="polite"></div>
+      <p class="overall-note" id="overall-note" style="font-size:0.8rem;color:var(--muted);margin:0 0 1rem">A High domain sets the overall judgement even while other domains are unanswered, as in the published guidance (Sterne 2019): answering the rest cannot lower it. Otherwise the overall is shown as not judged until every domain is answered.</p>
       <h2 style="margin-top:1rem">Traffic light</h2>
       <svg id="traffic" viewBox="0 0 600 240" role="img" aria-label="Traffic-light plot of RoB 2 domain judgments"></svg>
+    </section>
+    <section class="panel" id="consistency-panel" aria-labelledby="cons-h">
+      <h2 id="cons-h">Check your own judgements</h2>
+      <p class="hint">Optional. Choose the judgement you reached yourself for each domain and overall; the page compares it with what your signalling answers lead to and says which answers decide the difference. Where you set a judgement, the table, the picture, "Send to traffic-light" and "Export JSON" use it and name the suggestion it replaces.</p>
+      <div id="manual-judgements"></div>
+      <div id="consistency-issues" role="status" aria-live="polite"></div>
     </section>
   </main>
   <footer>
     Domains per RoB 2 (Sterne 2019): D1 randomization, D2 deviations from intended intervention, D3 missing outcome data, D4 outcome measurement, D5 selection of reported result. Overall (deterministic part of the algorithm): <strong>Low</strong> if all domains low; <strong>High</strong> if any domain is High; otherwise <strong>Some concerns</strong>. Sterne 2019 notes that "some concerns" in multiple domains <em>may</em> warrant an upgrade to High — this is left to reviewer judgment and is <strong>not</strong> applied automatically here. Behaviourally pinned in <code>hub/shared/tests/rob2-behavior.spec.mjs</code>.
   </footer>
+  <script src="../hub/shared/appraisal-handoff.js"></script>
   <script>
     // RoB 2 per-domain algorithms, following the mapping tables of the RoB 2
     // full guidance (Higgins, Savovic, Page, Sterne 2019; Tables 4, 6, 10, 12, 14)
@@ -208,9 +217,11 @@
           { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple eligible analyses of the data, based on the results?" },
         ],
         judge: (g) => {
-          // Table 14
+          // Table 14: a Y/PY on EITHER 5.2 or 5.3 is High regardless of 5.1 and of the other question,
+          // so test each one on its own (unanswered counts as "not a Y/PY here") before requiring the rest.
+          const yes = id => { try { return yy(g(id)); } catch (e) { if (e === MISSING) return false; throw e; } };
+          if (yes("5.2") || yes("5.3")) return "high";
           const m = g("5.2"), an = g("5.3");
-          if (yy(m) || yy(an)) return "high";
           if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some";
           return "some";
         },
@@ -226,9 +237,12 @@
 
     function overall(domainVerdicts) {
       const values = Object.values(domainVerdicts);
+      // Any High domain makes the overall High, whatever the other domains are (RoB 2:
+      // Sterne 2019), so this is tested before "not judged": a domain still to be answered
+      // cannot lower an overall that is already High.
+      if (values.some(v => v === "high")) return "high";
       if (values.some(v => v === "ni")) return "ni";
       if (values.every(v => v === "low")) return "low";
-      if (values.some(v => v === "high")) return "high";
       // Any "Some concerns" → Some concerns overall. Sterne 2019 notes that
       // multiple some-concerns domains *may* warrant an upgrade to High, but this
       // is left to reviewer judgment — not a deterministic rule.
@@ -288,28 +302,40 @@
         badge.className = "verdict " + verdicts[d.id];
       }
       verdicts.overall = overall(verdicts);
-      renderSummary(verdicts);
-      renderTrafficLight(verdicts);
+      const own = ownJudgements();
+      const final = window.AppraisalHandoff ? window.AppraisalHandoff.withOwn(DOMAINS, verdicts, own, overall) : verdicts;
+      renderSummary(final, verdicts, own);
+      renderTrafficLight(final, verdicts);
     }
 
-    function renderSummary(v) {
+    // "Check your own judgements": what the reviewer set there is shown, sent and saved instead of the suggestion.
+    function ownJudgements() {
+      const own = {};
+      for (const id of DOMAINS.map(d => d.id).concat("overall")) {
+        const el = document.getElementById("man-" + id);
+        if (el && el.value) own[id] = el.value;
+      }
+      return own;
+    }
+    const NAMES = { low: "Low", some: "Some concerns", high: "High", ni: "Not judged" };
+
+    function renderSummary(v, suggested, own) {
       const host = document.getElementById("summary");
       host.innerHTML = "";
       const labels = { D1: "D1 Randomization", D2: "D2 Deviations", D3: "D3 Missing data", D4: "D4 Measurement", D5: "D5 Selection", overall: "Overall" };
-      const names = { low: "Low", some: "Some concerns", high: "High", ni: "Not judged" };
       for (const id of ["D1", "D2", "D3", "D4", "D5", "overall"]) {
         const lab = document.createElement("div");
         lab.className = "label";
-        lab.textContent = labels[id];
+        lab.textContent = labels[id] + (v[id] === suggested[id] ? "" : (own[id] ? " (your judgement; suggested: " : " (from your judgements; suggested: ") + NAMES[suggested[id]] + ")");
         const chip = document.createElement("div");
         chip.className = "chip " + v[id];
-        chip.textContent = names[v[id]] || "—";
+        chip.textContent = NAMES[v[id]] || "—";
         host.appendChild(lab);
         host.appendChild(chip);
       }
     }
 
-    function renderTrafficLight(v) {
+    function renderTrafficLight(v, suggested) {
       const svg = document.getElementById("traffic");
       const W = 600, H = 240;
       const domains = ["D1", "D2", "D3", "D4", "D5", "overall"];
@@ -335,6 +361,13 @@
         __svgParts.push(`<text x="${lx + 22}" y="${ly + 4}" font-size="11" fill="currentColor">${label}</text>`);
         lx += 115;
       }
+      // the picture is exported on its own, so it says itself where the reviewer departs from the suggestion
+      const differ = domains.filter(d => v[d] !== suggested[d]).map(d => (d === "overall" ? "Overall " : d + " ") + NAMES[v[d]] + " (" + NAMES[suggested[d]] + ")");
+      if (differ.length) {
+        const lines = ["Reviewer's own judgement, with the page's suggestion in brackets:"];
+        for (let i = 0; i < differ.length; i += 3) lines.push(differ.slice(i, i + 3).join("; ") + (i + 3 < differ.length ? ";" : ""));
+        lines.forEach((t, i) => __svgParts.push(`<text x="20" y="${ly + 32 + i * 16}" font-size="11" fill="currentColor">${t}</text>`));
+      }
       svg.innerHTML = __svgParts.join("");
 
     }
@@ -351,10 +384,30 @@
     };
 
     document.getElementById("btn-eval").addEventListener("click", evaluate);
+    // A changed answer or manual judgement updates the badges, table and plot at once (no stale judgement).
+    document.getElementById("domains").addEventListener("change", evaluate);
+    document.getElementById("manual-judgements").addEventListener("change", evaluate);
     render();
     // Initial empty evaluation so the plot area is live
     evaluate();
+    // Additive: local hand-off to rob-traffic-light + per-assessment JSON export/restore
+    // (hub/shared/appraisal-handoff.js). Reads the page's own verdicts; no judgement logic here.
+    if (window.AppraisalHandoff) window.AppraisalHandoff.mount({
+      tool: "rob2", domains: DOMAINS, labels: { low: "Low", some: "Some concerns", high: "High", ni: "Not judged" },
+      getAnswers: () => window.AppraisalHandoff.radioAnswers(DOMAINS),
+      setAnswers: a => window.AppraisalHandoff.setRadioAnswers(DOMAINS, a),
+      compute: a => window.__almRoB2(a), evaluate: evaluate, overall: overall,
+      getOwn: ownJudgements,
+      setOwn: own => {
+        for (const id of DOMAINS.map(d => d.id).concat("overall")) {
+          const el = document.getElementById("man-" + id);
+          if (el) { el.value = own[id] || ""; el.dispatchEvent(new Event("change", { bubbles: true })); }
+        }
+      }
+    });
   </script>
+<script src="../shared/rob2-check.js"></script>
+<script src="consistency-ui.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
 </body>

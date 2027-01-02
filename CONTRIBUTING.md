@@ -1,6 +1,6 @@
-# Contributing to allmeta
+# Contributing to Ahmadmeta
 
-Thanks for considering a contribution. allmeta is a browser-only
+Thanks for considering a contribution. Ahmadmeta is a browser-only
 research tool — every change ships to GitHub Pages within minutes of
 landing on `main` and gets seen by real researchers running real
 analyses. Please read this short guide before opening a PR.
@@ -140,7 +140,7 @@ also include the R reference output you compared against.
 
 ## What we will not accept
 
-- Server-side dependencies. allmeta is browser-only by design; data
+- Server-side dependencies. Ahmadmeta is browser-only by design; data
   privacy and offline capability are USPs.
 - Closed-source vendored libraries.
 - Methods without a citable peer-reviewed source.

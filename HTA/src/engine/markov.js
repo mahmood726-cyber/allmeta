@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Ported in part or in full from: dampack 1.0.x (GPL-3).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /**
  * Deterministic Markov Cohort Engine
  * Implements cohort-level Markov state-transition simulation
@@ -347,7 +351,7 @@ class MarkovEngine {
 
             // Update state distribution (except last cycle)
             if (cycle < cycles) {
-                const transMatrix = this.buildTransitionMatrix(transitions, stateIds, context);
+                const transMatrix = this.buildTransitionMatrix(transitions, stateIds, context, states);
                 distribution = this.applyTransitions(distribution, transMatrix, stateIds);
             }
         }
@@ -380,6 +384,7 @@ class MarkovEngine {
             currency: s.currency || guidanceDefaults.currency,
             starting_age: s.starting_age ?? 50,
             gdp_per_capita_omr: s.gdp_per_capita_omr,
+            wtp_base: s.wtp_base,
             wtp_thresholds: s.wtp_thresholds,
             wtp_multipliers: s.wtp_multipliers,
             // Background mortality settings
@@ -508,6 +513,13 @@ class MarkovEngine {
             }
         }
 
+        // STEP 1b: Numeric strategy overrides replace the base value BEFORE derived base parameters are
+        // evaluated, so a parameter defined as an expression of an overridden one (cost = 2 * a, a: 100 -> 300)
+        // follows the override instead of keeping its base-case value.
+        for (const [id, overrideExpr] of Object.entries(overrideExpressions)) {
+            if (typeof overrideExpr === 'number') context[id] = overrideExpr;
+        }
+
         // STEP 2: Resolve base expression parameters in dependency-aware order.
         if (Object.keys(baseExpressionMap).length) {
             this.evaluateExpressionMap(baseExpressionMap, context, 'base_parameters');
@@ -532,6 +544,10 @@ class MarkovEngine {
         // STEP 4: Resolve override expressions (supports interdependent overrides).
         if (Object.keys(overrideExpressionMap).length) {
             this.evaluateExpressionMap(overrideExpressionMap, context, 'override_parameters');
+            // Derived base parameters that depend on an expression override are re-evaluated now that it exists.
+            if (Object.keys(baseExpressionMap).length) {
+                this.evaluateExpressionMap(baseExpressionMap, context, 'base_parameters');
+            }
         }
 
         return context;
@@ -564,8 +580,11 @@ class MarkovEngine {
                 }
             }
 
-            // Get utility for this state
-            let utility = 1;
+            // Absorbing states default to zero utility regardless of their display label.
+            // Explicit numeric or expression utilities still take precedence.
+            const label = String(state.label || stateId).toLowerCase();
+            const appearsDead = /dead|death|\bdied\b|deceased/.test(label);
+            let utility = state.type === 'absorbing' ? 0 : 1;
             if (typeof state.utility === 'number') {
                 utility = state.utility;
             } else if (typeof state.utility === 'string') {
@@ -574,6 +593,10 @@ class MarkovEngine {
                 } catch (e) {
                     this.warnOnce(`state_utility.${stateId}`, `Failed to evaluate utility for ${stateId}: ${e.message}`);
                 }
+            } else if (state.type === 'absorbing') {
+                if (!appearsDead) this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for absorbing state ${stateId}. It is counted as death: utility 0 and no life-years. Give it a utility if patients in it are alive.`);
+            } else {
+                this.warnOnce(`state_utility.${stateId}:missing`, `No utility specified for ${stateId}. Defaulting to 1.`);
             }
 
             // Within-cycle correction. Rewards are evaluated at time points t = 0..N (N = totalCycles); each method
@@ -601,8 +624,6 @@ class MarkovEngine {
             if (typeof state.life_year_weight === 'number' && Number.isFinite(state.life_year_weight)) {
                 lyWeight = state.life_year_weight;
             } else {
-                const label = String(state.label || stateId).toLowerCase();
-                const appearsDead = label.includes('dead') || label.includes('death');
                 if (state.type === 'absorbing' && (appearsDead || utility <= 0)) {
                     lyWeight = 0;
                 }
@@ -620,7 +641,7 @@ class MarkovEngine {
      * Build transition probability matrix
      * Validates row sums and handles complement transitions
      */
-    buildTransitionMatrix(transitions, stateIds, context) {
+    buildTransitionMatrix(transitions, stateIds, context, states = {}) {
         const parser = this.getExpressionParser();
         const matrix = {};
 
@@ -664,7 +685,9 @@ class MarkovEngine {
             }
 
             if (trans.from in matrix && trans.to in matrix[trans.from]) {
-                matrix[trans.from][trans.to] = prob;
+                // Two transitions between the same states (two causes of death, say) add up, as the validator
+                // counts them; the second used to replace the first.
+                matrix[trans.from][trans.to] += prob;
             } else {
                 this.warnOnce(
                     `transition_reference.${transId}`,
@@ -674,6 +697,7 @@ class MarkovEngine {
         }
 
         // Handle complement transitions
+        const complementFrom = {};
         for (const [transId, trans] of Object.entries(transitions || {})) {
             const rawProbability = typeof trans.probability === 'string'
                 ? trans.probability.trim()
@@ -681,6 +705,14 @@ class MarkovEngine {
             if (typeof rawProbability === 'string' &&
                 (rawProbability.toLowerCase() === 'complement' || rawProbability.toUpperCase() === 'C')) {
                 if (trans.from in matrix && trans.to in matrix[trans.from]) {
+                    if (complementFrom[trans.from]) {
+                        this.warnOnce(
+                            `transition_complement.${trans.from}`,
+                            `State "${trans.from}" has more than one complement transition; the first (${complementFrom[trans.from]}) takes the remainder and ${transId} gets 0.`
+                        );
+                        continue;
+                    }
+                    complementFrom[trans.from] = transId;
                     // Calculate complement probability
                     let rowSum = 0;
                     for (const toId of stateIds) {
@@ -689,6 +721,16 @@ class MarkovEngine {
                         }
                     }
                     matrix[trans.from][trans.to] = Math.max(0, 1 - rowSum);
+                }
+            }
+        }
+
+        // Validate evaluated probabilities, including complements and cycle-dependent expressions.
+        for (const fromId of stateIds) {
+            if (states[fromId]?.type !== 'absorbing') continue;
+            for (const toId of stateIds) {
+                if (toId !== fromId && matrix[fromId][toId] > 0) {
+                    throw new Error(`Invalid transition from absorbing state "${fromId}" to "${toId}": probability must be 0`);
                 }
             }
         }
@@ -830,7 +872,7 @@ class MarkovEngine {
                 icer = 'Dominant';
             }
         } else {
-            if (incCosts > 0) {
+            if (incCosts >= 0) {
                 dominance = 'dominated';
                 icer = 'Dominated';
             } else {
@@ -932,7 +974,7 @@ class MarkovEngine {
                     }
                 } else {
                     // Southeast or Southwest quadrant
-                    if (incCosts > 0) {
+                    if (incCosts >= 0) {
                         dominance = 'dominated';
                     } else {
                         icer = incCosts / incQalys;

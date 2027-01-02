@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Part of this page's inline script is ported from R itself (GPL-2-or-later). See NOTICE. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
@@ -68,10 +70,15 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; Ahmadmeta</a>
   <header>
     <h1>p-curve &amp; p-uniform</h1>
     <p>Publication-bias-robust effect estimation from the distribution of statistically significant p-values. A right-skewed p-curve indicates evidential value; a flat or left-skewed curve is consistent with no true effect or selective reporting.</p>
@@ -124,12 +131,12 @@
         <div id="alm-undo-mount" style="display:inline-flex;gap:0.5rem;align-items:center;"></div>
       </div>
     </section>
-    <section class="panel">
+    <section class="panel" style="min-width:0">
       <h2>Evidential value tests (p-curve)</h2>
-      <table>
+      <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Evidential value tests table"><table>
         <thead><tr><th>Test</th><th>Statistic</th><th>p</th><th>Verdict</th></tr></thead>
         <tbody id="tests-body"></tbody>
-      </table>
+      </table></div>
       <h2 style="margin-top:0.5rem">p-uniform effect size</h2>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
@@ -204,7 +211,7 @@ Study 20 0.4031 0.01573</textarea>
         </table>
         <p id="pst-used" class="hint"></p>
         <div id="pst-notes-wrap" hidden><p class="hint" style="margin-bottom:0.2rem"><strong>Read with care:</strong></p><ul id="pst-notes" class="hint"></ul></div>
-        <p class="hint">The test of tau² = 0 halves the chi-square p-value because 0 is on the edge of the possible values, as <code>puni_star</code> does. The page finds the exact maximum of the likelihood and the exact profile limits; <code>puni_star</code> stops its searches at a tolerance of about 0.0001 and looks only within fixed ranges (effect &minus;2 to 2, tau 0 to 2, limits within 3 of the estimate), so it can differ in the fourth decimal and can return no limit, or a wrong test, for effects on other scales. The other estimators of <code>puni_star</code> (methods "P" and "LNP") and the hybrid method for replications are not on this page.</p>
+        <p class="hint">The test of tau² = 0 halves the chi-square p-value because 0 is on the edge of the possible values, as <code>puni_star</code> does. The page finds the exact maximum of the likelihood and the exact profile limits; <code>puni_star</code> stops its searches at a tolerance of about 0.0001 and looks only within fixed ranges (effect &minus;2 to 2, tau 0 to 2, limits within 3 of the estimate), so it can differ in the fourth decimal and can return no limit, or a wrong test, for effects on other scales. The other estimators of <code>puni_star</code> (methods "P" and "LNP") are not on this page. The hybrid method for replications has its own panel below.</p>
         <div class="pst-scroll" tabindex="0" role="region" aria-label="Studies used by p-uniform star">
           <table id="pst-study-table">
             <caption>Studies as used</caption>
@@ -214,6 +221,58 @@ Study 20 0.4031 0.01573</textarea>
         </div>
         <p class="hint" style="margin-bottom:0.2rem">R code for the same analysis:</p>
         <pre id="pst-rcall" tabindex="0" aria-label="R code for p-uniform star"></pre>
+      </div>
+    </section>
+    <section id="alm-hmp" class="panel" aria-labelledby="hmp-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-hmp .hmp-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-hmp button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-hmp button.primary { background:var(--accent); color:#fff; }
+        #alm-hmp button:focus-visible, #alm-hmp input:focus-visible, #alm-hmp textarea:focus-visible, #alm-hmp [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-hmp [hidden] { display:none !important; }
+        #alm-hmp table { font-size:0.85rem; margin-bottom:0.8rem; }
+        #alm-hmp caption { text-align:left; font-weight:600; padding:0.3rem 0; }
+        #alm-hmp tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; text-align:left; }
+        #alm-hmp pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; max-height:16rem; }
+        #alm-hmp .hmp-refused, #alm-hmp .hmp-warn { background:var(--warn-soft); border-left:4px solid var(--warn); padding:0.4rem 0.6rem; border-radius:4px; }
+        #alm-hmp .hmp-scroll { overflow-x:auto; }
+      </style>
+      <h2 id="hmp-title">Harmonic mean p-value (<code>harmonicmeanp</code>)</h2>
+      <p class="hint">Asks whether at least one of several studies has an effect, from their p-values alone. Separate from the p-curve above, with its own data.</p>
+      <p class="hmp-warn">A small combined p-value says only that at least one study has an effect. It does not say which one, how large the effect is, or that the studies agree. Two-sided p-values ignore direction: two studies with opposite effects can combine to a small p. If you have effects and standard errors, use a meta-analysis instead.</p>
+      <label for="hmp-data"><span>p-values, one per line, with an optional weight after each</span>
+        <textarea id="hmp-data" spellcheck="false" aria-describedby="hmp-data-hint">0.016
+0.067
+0.25
+0.405
+0.871
+0.004
+0.03
+0.11</textarea>
+        <span class="hint" id="hmp-data-hint">Enter every study, significant or not (made-up example shown). Weights are any positive numbers fixed before seeing the p-values; leave them out for equal weights.</span></label>
+      <div class="hmp-controls">
+        <label for="hmp-alpha"><span>Significance level</span>
+          <input id="hmp-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="hmp-run">Combine</button>
+        <button type="button" id="hmp-copy">Copy the p-values from the p-curve box</button>
+      </div>
+      <p id="hmp-status" role="status" aria-live="polite">Not calculated.</p>
+      <div id="hmp-out" hidden>
+        <p id="hmp-summary"></p>
+        <div class="hmp-scroll" tabindex="0" role="region" aria-label="Combined p-values, harmonic mean and comparisons">
+          <table id="hmp-table">
+            <caption>Combined p-value under each rule</caption>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Combined p</th><th scope="col" id="hmp-limit-head">Harmonic mean must be at most</th><th scope="col">When it is valid</th></tr></thead>
+            <tbody id="hmp-body"></tbody>
+          </table>
+        </div>
+        <ul id="hmp-notes" class="hint"></ul>
+        <p class="hint">Choose the rule before looking at the results. In our simulations of correlated studies, the harmonic mean rules for independent data stayed close to their level but not always at it (up to 5.8% at a 5% level), while Fisher reached about 25%. When many independent studies share a modest effect, Fisher finds it more often than the harmonic mean. When a single study carries the effect, Bonferroni does as well. The any-dependence row found effects less often than Bonferroni, which is also valid under any dependence, in every setting we simulated.</p>
+        <p class="hint" style="margin-bottom:0.2rem">R code for the harmonic mean and the Landau row:</p>
+        <pre id="hmp-rcall" tabindex="0" aria-label="R code for the harmonic mean p-value"></pre>
+        <p class="hint">Wilson 2019, <a href="https://doi.org/10.1073/pnas.1814092116">doi:10.1073/pnas.1814092116</a>, with its correction <a href="https://doi.org/10.1073/pnas.1914128116">doi:10.1073/pnas.1914128116</a>; bound under any dependence: Vovk &amp; Wang, <a href="https://arxiv.org/abs/1212.4966">arXiv:1212.4966</a>; Cauchy combination: Liu &amp; Xie, <a href="https://arxiv.org/abs/1808.09011">arXiv:1808.09011</a>. The exact row is our own calculation.</p>
       </div>
     </section>
     <section id="alm-hybrid" class="panel" aria-labelledby="hyb-title" style="grid-column:1/-1;min-width:0">
@@ -854,14 +913,20 @@ Replication 4, -0.05, 0.05, r</textarea>
     const NUM_RE = /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/;
     function readInput(text) {
       const tokens = String(text).split(/[ \t\r\n]+/).filter(t => t.length > 0);
-      const invalid = [], used = [];
+      const invalid = [], used = [], bounds = [];
       let excluded = 0;
-      for (const t of tokens) {
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
         if (!NUM_RE.test(t)) { invalid.push(t); continue; }
         const x = Number(t);
-        if (x > 0 && x < 0.05) used.push(x); else excluded++;
+        if (x > 0 && x < 0.05) {
+          used.push(x);
+          // "p < .001" (or "p > .01") is a bound, not an exact p-value: the number is still used, as before, but it is named.
+          const sign = i > 0 ? tokens[i - 1].match(/(<=|=<|<|>=|=>|>|[\u2264-\u2267])$/) : null;
+          if (sign) bounds.push(sign[1] + " " + t);
+        } else excluded++;
       }
-      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used };
+      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used, bounds };
     }
 
     function analyze(raw, testType, dfVal) {
@@ -906,9 +971,33 @@ Replication 4, -0.05, 0.05, r</textarea>
     var _lastResults = null;
     window._almLastPcurve = function () { return _lastResults; };
 
+    // The inputs the shown analysis (or refusal) was made from. The common df only counts for the t family.
+    function inputKey() {
+      const t = document.getElementById("test").value;
+      return [document.getElementById("src").value, t, t === "t" ? document.getElementById("df").value : ""].join("\u0001");
+    }
+    var _shownKey = null;
+    // Results must not stay on screen beside inputs they were not computed from: when the p-value box, the test
+    // family or the common df (t family) no longer match the analysis shown, the tables, the plot, the count line,
+    // the export object and any R verdict are removed, as the other panels of this page do.
+    function markStale() {
+      if (_shownKey === null || inputKey() === _shownKey) return;
+      _shownKey = null;
+      if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      const why = "Inputs changed: press Analyze.";
+      document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
+      document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">${why}</td></tr>`;
+      document.getElementById("plot").innerHTML = "";
+      const note = document.getElementById("input-note");
+      if (note) note.innerHTML = "";
+      _lastResults = null;
+    }
+
     function run() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
       if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      _shownKey = inputKey();
       const inp = readInput(document.getElementById("src").value);
       const raw = inp.used;
       const nSig = raw.length;
@@ -918,6 +1007,9 @@ Replication 4, -0.05, 0.05, r</textarea>
       if (inp.invalid.length) parts.push(`${inp.invalid.length} not read as numbers: ` +
         inp.invalid.slice(0, 5).map(t => `<code>${t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</code>`).join(", ") +
         (inp.invalid.length > 5 ? `, … (first 5 shown)` : ""));
+      const escT = (t) => t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      if (inp.bounds.length) parts.unshift(`<strong style="color:var(--warn)">Check: ${inp.bounds.length === 1 ? "this is a bound, not an exact p-value" : "these are bounds, not exact p-values"}: ` +
+        inp.bounds.map(t => `<code>${escT(t)}</code>`).join(", ") + `. Each was used as if the p-value equalled the bound; p-curve needs exact p-values (recompute them from the test statistics)</strong>`);
       if (note) note.innerHTML = parts.join("; ") + ".";
       const refuse = (why) => {
         document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
@@ -945,6 +1037,7 @@ Replication 4, -0.05, 0.05, r</textarea>
         n_tokens: inp.n_tokens,
         n_invalid: inp.invalid.length,
         n_numeric_excluded: inp.n_numeric_excluded,
+        p_bounds: inp.bounds,
       }, A, {
         // back-compatible names (schema v1)
         flat_ncp33: A.ncp33,
@@ -956,19 +1049,20 @@ Replication 4, -0.05, 0.05, r</textarea>
         p_values_used: raw,
       });
 
+      const fmtP = p => p < 0.001 ? "&lt; 0.001" : fmt(p, 3);   // a p-value is never exactly 0
       const chip = (ok, txt) => `<span class="chip ${ok ? "ok" : "bad"}">${txt}</span>`;
       const cell = (q, txt) => `<td data-q="${q}">${txt}</td>`;
       const rows = [];
-      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmt(A.fisher_p, 3))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
+      rows.push(`<tr><td><code>Right-skew (full, Fisher 2014)</code></td>${cell("fisher_chisq", "&#x3c7;&sup2; = " + fmt(A.fisher_chisq, 2))}${cell("fisher_p", fmtP(A.fisher_p))}<td>${chip(A.fisher_p < 0.05, A.fisher_p < 0.05 ? "evidential value" : "no evidential value")}</td></tr>`);
       const skewRow = (label, z, p, qz, qp) => Number.isFinite(z)
-        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
+        ? `<tr><td><code>${label}</code></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(p < 0.05, p < 0.05 ? "right-skewed" : "not right-skewed")}</td></tr>`
         : `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p &lt; .025</span></td></tr>`;
       rows.push(skewRow("Right-skew (full, Stouffer)", A.skew_full_z, A.skew_full_p, "skew_full_z", "skew_full_p"));
       rows.push(skewRow("Right-skew (half, p&lt;.025, Stouffer)", A.skew_half_z, A.skew_half_p, "skew_half_z", "skew_half_p"));
       const flatRow = (label, k, z, p, qz, qp) => {
         if (!Number.isFinite(z)) return `<tr><td><code>${label}</code></td><td>&mdash;</td><td>&mdash;</td><td><span class="chip bad">no p in range</span></td></tr>`;
         const txt = p < 0.05 ? "flatter than 33% power (inadequate)" : "not flatter than 33% power";
-        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmt(p, 3))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
+        return `<tr><td><code>${label}</code> <span class="hint" style="display:inline;color:var(--muted);font-size:0.72rem">k=${k}, ${A.flat_family}, ncp=${fmt(A.ncp33, 2)}</span></td>${cell(qz, "Z = " + fmt(z, 2))}${cell(qp, fmtP(p))}<td>${chip(!(p < 0.05), txt)}</td></tr>`;
       };
       rows.push(flatRow("Flatness (full, vs 33% power)", A.k, A.flat_full_z, A.flat_full_p, "flat_full_z", "flat_full_p"));
       rows.push(flatRow("Flatness (half, p&lt;.025, vs 33% power)", A.k_half, A.flat_half_z, A.flat_half_p, "flat_half_z", "flat_half_p"));
@@ -984,6 +1078,7 @@ Replication 4, -0.05, 0.05, r</textarea>
         <tr><td colspan="2" class="hint">&#948; is in z-units (not Cohen's d); a dash means puniform finds no root in its search interval.</td></tr>`;
 
       drawCurve(A);
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastResults);
     }
 
     function drawCurve(A) {
@@ -1037,6 +1132,7 @@ Replication 4, -0.05, 0.05, r</textarea>
     window.PCurveEngine = { readInput, analyze, puniformP, pnormR, qnormR, ptR, qtUpper, pntR, pchiUpper };
 
     document.getElementById("btn-run").addEventListener("click", run);
+    for (const id of ["src", "test", "df"]) for (const ev of ["input", "change"]) document.getElementById(id).addEventListener(ev, markStale);
     run();
   </script>
   <script>
@@ -1146,6 +1242,8 @@ Replication 4, -0.05, 0.05, r</textarea>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="puni-star.js"></script>
 <script src="puni-star-ui.js"></script>
+<script src="hmp.js"></script>
+<script src="hmp-ui.js"></script>
 <script src="hybrid-ui.js"></script>
 <script src="snapshot.js"></script>
 <script src="snapshot-ui.js"></script>
@@ -1165,5 +1263,6 @@ Replication 4, -0.05, 0.05, r</textarea>
 </script>
 <script src="../shared/webr-runner.js"></script>
 <script src="rcheck.js"></script>
+<script src="../hub/shared/chart-export-auto.js"></script>
 </body>
 </html>

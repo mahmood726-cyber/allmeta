@@ -1,4 +1,4 @@
-# allmeta roadmap — toward the best browser-only evidence-synthesis hub
+# Ahmadmeta roadmap — toward the best browser-only evidence-synthesis hub
 
 > Drafted 2026-05-24. Scope: post-v9-review (commit `5913df1`).
 > Baseline: 76 apps · 23 categories · 69 internal Tier-1 validated · pytest+Playwright green · service worker · CSP · WebR Studio · TruthCert receipts.
@@ -113,5 +113,5 @@
   CRO / TMF system.
 
 ## Cite as
-*allmeta — open browser-only tools for evidence synthesis.*
+*Ahmadmeta — open browser-only tools for evidence synthesis.*
 https://mahmood726-cyber.github.io/allmeta/

@@ -1,6 +1,6 @@
 # Scale-phase results — full obesity dose-response NMA
 
-Snapshot: AACT 2026-06-01 (CT.gov mirror). Worktree off allmeta; rapidmeta untouched.
+Snapshot: AACT 2026-06-01 (CT.gov mirror). Worktree off Ahmadmeta; rapidmeta untouched.
 Pipeline: `discovery.py` -> `extract_full.py` -> `fit_network.py` (all reproducible).
 
 ## The headline: large-scale analysis demonstrated
@@ -36,7 +36,7 @@ Refinements applied after the first scale run:
 | 6 | orforglipron | 2 | 12.4 pp | 0.197 | ~12-15% ✓ |
 | 7 | semaglutide-sc-daily | 1 | 11.6 pp | 0.075 | — |
 
-**POTH = 0.880** (n=7) — cross-checked EXACTLY against allmeta `shared/poth.js` (CRAN-verified).
+**POTH = 0.880** (n=7) — cross-checked EXACTLY against Ahmadmeta `shared/poth.js` (CRAN-verified).
 POTH ≫ 0.67 (published median) ⇒ hierarchy genuinely informative. **Every node's value now matches
 the published headline weight loss**, and oral semaglutide's Emax is honestly flagged
 "UNIDENTIFIED (still-rising)" rather than emitting a degenerate asymptote.
@@ -61,7 +61,7 @@ the published headline weight loss**, and oral semaglutide's Emax is honestly fl
    removes survodutide/danuglipron/cagrilintide (only 20-32 wk data) → 7 mature nodes. Full-timepoint
    run (9 nodes) retained as sensitivity.
 4. **6 trials dropped at extraction** (active-comparator-only labels / non-% outcome) — reported, not hidden.
-5. **Two-stage, not one-step Bayesian MBNMA.** allmeta keeps dose-response and network as separate
+5. **Two-stage, not one-step Bayesian MBNMA.** Ahmadmeta keeps dose-response and network as separate
    modules; this uses the defensible two-stage (Pedder 'split') approach. A one-step Bayesian MBNMA
    (mbnma R pkg) would propagate uncertainty better — the main remaining future-work item.
 

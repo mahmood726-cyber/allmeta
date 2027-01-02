@@ -36,7 +36,7 @@
     header p { margin:0; color:var(--muted); font-size:0.95rem; max-width:66ch; }
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
-    @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+    @media (max-width:980px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > *, fieldset { min-width:0; } }
     .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
@@ -87,16 +87,21 @@
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
   <script src="../hub/shared/tooltips.js"></script>
+  <script src="../shared/dta-columns.js"></script>
   <script src="../shared/dta-bivariate.js"></script>
   <script src="example-datasets.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <script src="../shared/methods-text.js"></script>
+  <script src="../shared/methods-panel.js"></script>
+  <script src="../shared/methods-panel-state.js"></script>
+  <script src="methods-panel.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
   <header>
     <h1>DTA SROC Explorer</h1>
     <p>Diagnostic test accuracy: enter 2×2 counts per study (<abbr data-gloss="TP">TP</abbr>, <abbr data-gloss="FP">FP</abbr>, <abbr data-gloss="FN">FN</abbr>, <abbr data-gloss="TN">TN</abbr>). Fits the bivariate random-effects model (Reitsma 2005) with the estimators of the R package mada, optionally with a study-level covariate, and plots each study, the summary point, the <abbr data-gloss="SROC">SROC</abbr> curve and the 95% confidence and prediction regions in <abbr data-gloss="ROC">ROC</abbr> space.</p>
@@ -161,7 +166,7 @@
             <option value="">No covariate</option>
             <option value="last">Last column is a study-level covariate</option>
           </select>
-          <span class="hint">A numeric covariate enters as it is; text values are treated as categories, with the alphabetically first category as reference (as in R).</span>
+          <span class="hint">A numeric covariate enters as it is; text values are treated as categories; the reference is the first category in character-code order (capital letters sort before lower-case ones, as R does in the C locale) and is named under the coefficient table.</span>
         </label>
       </fieldset>
 
@@ -218,6 +223,7 @@
 
     const fields = { data:"f-data", title:"f-title", method:"f-method", cc:"f-cc", cov:"f-cov" };
     let renderedHash = null;
+    let bestStart = false;  // set by the button in the notes; mada's single start otherwise
     const METHOD_LABEL = { reml:"REML", ml:"ML", mm:"method of moments", vc:"variance components", fixed:"fixed effect" };
     const EXAMPLE = "# Example: TP, FP, FN, TN per study\nStudy A, 85, 10, 15, 140\nStudy B, 62, 12, 18, 108\nStudy C, 110, 25, 40, 200\nStudy D, 55, 6, 8, 90\nStudy E, 130, 40, 30, 300\nStudy F, 92, 18, 25, 185\nStudy G, 74, 8, 12, 130";
     const EXAMPLE_TITLE = "Example SROC - diagnostic test";  // ASCII-safe for btoa/url-state
@@ -330,12 +336,14 @@
           method: b.method, mu_logit_se: r10(b.muLogitSe), mu_logit_fpr: r10(b.muLogitFPR),
           Psi: b.Psi.map(r => r.map(r10)), vcov: b.vcov.map(r => r.map(r10)),
           logLik: r10(b.logLik), AIC: r10(b.AIC), BIC: r10(b.BIC), converged: b.converged, negeigen: b.negeigen,
+          // df, AIC, BIC as mada prints them (5 parameters for every method); *_model count the parameters of the model (2 for fixed effect)
+          df: b.df, df_model: b.dfModel, AIC_model: r10(b.AICmodel), BIC_model: r10(b.BICmodel),
           sens: r6(b.sens), sens_ci: b.sensCI.map(r6), spec: r6(b.spec), spec_ci: b.specCI.map(r6),
           lr_pos: r6(b.lrPos), lr_pos_ci: b.lrPosCI.map(r6), lr_neg: r6(b.lrNeg), lr_neg_ci: b.lrNegCI.map(r6), dor: r6(b.dor),
           cor_random: r6(b.corRandom), auc: b.auc ? r6(b.auc.rg[0]) : null, pauc: b.auc ? r6(b.auc.rg[1]) : null,
           hsroc: b.hsroc ? Object.fromEntries(Object.entries(b.hsroc).map(([k, v]) => [k, r10(v)])) : null,
         } : null,
-        meta_regression: mr ? { method: mr.method, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
+        meta_regression: mr ? { method: mr.method, reference_category: a.design && a.design.kind === "categorical" ? a.design.reference : null, coefficients: mr.coefTable.map(c => ({ outcome: c.outcome, term: c.term,
           estimate: r10(c.estimate), se: r10(c.se), z: r6(c.z), p: r10(c.p), ci: c.ci.map(r10) })), logLik: r10(mr.logLik), AIC: r10(mr.AIC) } : null,
         errors: a.errors,
         warnings: a.warnings,
@@ -366,7 +374,12 @@
     // Rows: label, TP, FP, FN, TN [, covariate]. Labels may contain commas (all leading fields).
     function parseStudies(text, covMode) {
       const studies = [], warnings = [], numericTail = [], byLabel = new Map();
-      const lines = String(text || '').split(/\r?\n/);
+      // Read the TP/FP/FN/TN columns by heading (shared/dta-columns.js); a table typed TP, FN, FP, TN was read with FP and FN swapped.
+      const cols = window.AlmDtaColumns ? window.AlmDtaColumns.normalise(text, {covariate: covMode === 'last'}) : {text, notes: [], problems: []};
+      // The page's own examples are headerless by design; the 'no heading row' note is for a table the reader brought.
+      if ((typeof EXAMPLE !== "undefined" && text === EXAMPLE) || (window.DTA_EXAMPLES && Object.keys(window.DTA_EXAMPLES).some(k => window.DTA_EXAMPLES[k].data === text))) cols.notes = cols.notes.filter(n => !/^No heading row/.test(n));
+      if (cols.problems.length) return {studies: [], warnings: ['Analysis blocked: the column headings cannot be read safely as TP, FP, FN, TN.'].concat(cols.problems), notes: []};
+      const lines = String(cols.text || '').split(/\r?\n/);
       const nc = covMode === 'last' ? 5 : 4;
       let firstRecord = true;
       for (let i = 0; i < lines.length; i++) {
@@ -418,7 +431,7 @@
         byLabel.get(label).push(i + 1);
       }
       if (warnings.length) warnings.unshift('Analysis blocked: correct all study rows before fitting any model.');
-      const notes = [];
+      const notes = cols.notes.slice();
       if (!warnings.length) {
         const cols = 'TP, FP, FN, TN' + (covMode === 'last' ? ', covariate' : '');
         numericTail.slice(0, 3).forEach(t => notes.push(`Line ${t.line} (${t.label}): the label ends in a number, so this row has more columns than a label and ${nc} data columns. The last ${nc} columns were read as ${cols} = ${t.read}. If a count was typed with a thousands separator or a decimal comma, or the row has an extra column, correct it.`));
@@ -451,14 +464,14 @@
       if (v.every(x => Number.isFinite(Number(x)))) return { X: v.map(x => [1, Number(x)]), names: ["(Intercept)", "covariate"], kind: "numeric" };
       const lev = Array.from(new Set(v)).sort();
       if (lev.length < 2) return { error: "the covariate has a single category" };
-      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev };
+      return { X: v.map(x => [1].concat(lev.slice(1).map(l => (x === l ? 1 : 0)))), names: ["(Intercept)"].concat(lev.slice(1).map(l => "covariate = " + l)), kind: "categorical", levels: lev, reference: lev[0] };
     }
 
     // One analysis of the current state, shared by the display, the downloads and the results export.
     function analyse(state) {
       const B = window.AlmDTABivariate;
       const parsed = parseStudies(state.data, state.cov);
-      const opts = { method: state.method || "reml", correctionControl: state.cc || "all" };
+      const opts = { method: state.method || "reml", correctionControl: state.cc || "all", highestStart: typeof bestStart !== "undefined" && bestStart };
       const rows = parsed.studies.map(s => ({ tp: s.tp, fp: s.fp, fn: s.fn, tn: s.tn }));
       const errors = [];
       const studies = withPoints(parsed.studies, opts.correctionControl);
@@ -491,6 +504,16 @@
         try { out.bivar = B.fit(rows, opts); } catch (e) { errors.push("Bivariate model: " + e.message); }
         const b = out.bivar;
         if (b && b.negeigen) out.warnings.push("The " + METHOD_LABEL[b.method] + " estimate of the between-study covariance was not positive definite and was truncated (as mada does).");
+        // A second look from other starting values. The fit shown stays mada's; the note says when a higher likelihood exists.
+        if (b && b.startNote) out.warnings.push("Starting values: the fit shown is the " + b.startNote + ". This is not what mada::reitsma returns for these data, which stops at the lower value.");
+        if (b && (b.method === "ml" || b.method === "reml") && typeof B.startCheck === "function") {
+          try {
+            const sc = B.startCheck(rows, opts); out.startCheck = sc ? { higher: sc.higher, gap: sc.gap, logLik: sc.logLik, sens: sc.sens, spec: sc.spec, starts: sc.starts } : null;
+            if (sc && sc.higher) out.warnings.push("A search from " + sc.starts + " other starting values found a higher likelihood than the fit shown (log-likelihood " + sc.logLik.toFixed(3) + " against " + b.logLik.toFixed(3) +
+              "). At that point the pooled sensitivity is " + sc.sens.toFixed(3) + " and the specificity " + sc.spec.toFixed(3) + ", against " + b.sens.toFixed(3) + " and " + b.spec.toFixed(3) +
+              " shown. The page shows the fit that mada::reitsma returns, which stops at the first maximum it reaches. Treat the pooled values with caution: this usually means one study lies far from the others.");
+          } catch (e) { out.startCheck = null; }
+        }
         if (state.cov === "last") {
           const d = designFor(parsed.studies); out.design = d;
           if (d.error) errors.push("Meta-regression: " + d.error + ".");
@@ -502,7 +525,16 @@
     }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
-    function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
+    // Same rule as the other pages: numerical residue prints as an unsigned zero (the displayed quantities are
+    // on the logit scale, which is unit-free, so |x| < 1e-12); a genuinely non-zero value that would round to
+    // zero prints with 2 significant figures.
+    function fmt(x,d) {
+      if (!isFinite(x)) return "--";
+      d = d==null ? 3 : d;
+      var s = x.toFixed(d);
+      if (+s !== 0) return s;
+      return (x === 0 || Math.abs(x) < 1e-12) ? (0).toFixed(d) : x.toPrecision(2);
+    }
 
     function buildSvg(state, studies, fit, bivar) {
       const W=620, H=620, L=70, R=30, T=state.title?60:40, B=70;
@@ -605,7 +637,7 @@
 
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
-    function coefTableHtml(mr) {
+    function coefTableHtml(mr, design) {
       const f = (v, d) => fmt(v, d);
       const pv = p => p < 0.0001 ? "< 0.0001" : fmt(p, 4);
       let h = "<table class=\"coef\"><caption>Bivariate meta-regression (" + escapeXml(METHOD_LABEL[mr.method]) + "): coefficients on the logit scale</caption>";
@@ -613,7 +645,10 @@
       mr.coefTable.forEach(function (c) {
         h += "<tr><td>" + escapeXml(c.outcome) + "</td><td>" + escapeXml(c.term) + "</td><td>" + f(c.estimate, 3) + "</td><td>" + f(c.se, 3) + "</td><td>" + f(c.ci[0], 3) + " to " + f(c.ci[1], 3) + "</td><td>" + pv(c.p) + "</td></tr>";
       });
-      return h + "</tbody></table>";
+      h += "</tbody></table>";
+      // The intercept rows are the logits of one category: say which (the sort is by code unit, capitals first).
+      if (design && design.kind === "categorical") h += "<p class=\"hint\" id=\"metareg-reference\">Reference category: " + escapeXml(design.reference) + ". The (Intercept) rows are its logit sensitivity and logit FPR; each other row is the difference of that category from it.</p>";
+      return h;
     }
     function hsrocHtml(b) {
       const h = b.hsroc;
@@ -628,6 +663,8 @@
     render = window.alm.analysisLifecycle(render, function (result) { return !!_lastBivar && (document.getElementById("f-cov").value !== "last" || !!_lastMetareg); }, "[id^=\"f-\"]");
 
     function render() {
+      if (window.AlmPageMethods) window.AlmPageMethods.begin();
+
       const state = readState();
       const a = analyse(state);
       const studies = a.studies, b = a.bivar;
@@ -652,12 +689,18 @@
         parts.push(statCard("Moses α (intercept)", fmt(a.moses.A1, 3)));
         parts.push(statCard("Moses β (slope)", fmt(a.moses.B1, 3)));
       }
-      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (Math.abs(a.rho) > 0.6 ? " ⚠" : "")));
+      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (a.rho > 0.6 ? " ⚠" : "")));
       if (a.deeks) parts.push(statCard("Deeks' test p", fmt(a.deeks.p, 3) + (a.deeks.p < 0.10 ? " ⚠" : "")));
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
+      window.__almMethodsDtaSroc = a;
+      a.correction = studies.some(s => s.zero) && a.opts.correctionControl !== 'none'
+        ? (a.opts.correctionControl === 'all' ? 'A zero cell triggered addition of 0.5 to all cells of all studies.' : 'Studies with a zero cell received 0.5 in all four cells.')
+        : 'No continuity correction was applied.';
+      if (window.AlmPageMethods) window.AlmPageMethods.capture(a);
+
       let tables = "";
       if (b && b.hsroc) tables += hsrocHtml(b);
-      if (a.metareg) tables += coefTableHtml(a.metareg);
+      if (a.metareg) tables += coefTableHtml(a.metareg, a.design);
       statsWrap.innerHTML = studies.length ? "<div class=\"stats\">" + parts.join("") + "</div>" + tables : "";
       const fh = document.getElementById("fagan-host"), dh = document.getElementById("deeks-host");
       if (fh) fh.innerHTML = b ? faganSvg(b) : "";
@@ -667,18 +710,34 @@
         : "<p>Deeks test unavailable: slope inference could not be estimated (for example, when effective sample sizes are constant).</p>";
 
       const extras = a.errors.slice();
-      if (a.rho != null && Math.abs(a.rho) > 0.6) extras.push("Spearman |ρ| > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
+      if (a.rho != null && a.rho > 0.6) extras.push("Spearman ρ > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      if (a.rho != null && a.rho < -0.6) extras.push("Spearman ρ < −0.6 — not a threshold effect (Se and FPR would rise together). The studies differ in accuracy.");
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
       if (b && b.method === "fixed") extras.push("Fixed-effect model: no between-study variance, so no SROC curve and the prediction region equals the confidence region.");
+      if (b && b.srocUnidentified) extras.push(b.srocNote);
+      // mada gives every fit df = 5 (reitsma.default), so its AIC and BIC for the fixed-effect model count three
+      // covariance parameters that were not estimated. The card keeps R's figure; the note gives the 2-parameter values.
+      if (b && b.method === "fixed" && b.AIC != null && b.dfModel !== b.df) extras.push("The AIC card (" + fmt(b.AIC, 2) + ") is the figure R prints: mada counts " + b.df + " parameters for every method. The fixed-effect model has " + b.dfModel + " parameters (the two means, no between-study covariance); with that count AIC " + fmt(b.AICmodel, 2) + " and BIC " + fmt(b.BICmodel, 2) + " (R prints BIC " + fmt(b.BIC, 2) + "). Use these when comparing with the ML fit; with mada's count the fixed-effect model can never have the lower AIC.");
       if (b && b.converged === false) extras.push("The " + METHOD_LABEL[b.method] + " estimation did not converge within 100 iterations; interpret with caution.");
       extras.push(...a.warnings);
       if (studies.length < 4) extras.push("The bivariate model needs at least 4 studies with valid TP, FP, FN and TN counts (currently " + studies.length + ")." + (studies.length ? " Any displayed means and plots describe the entered studies; no bivariate fit is available." : ""));
       else if (studies.length && studies.length < 10) extras.push("k = " + studies.length + " — with fewer than about 10 studies the between-study covariance, and hence the prediction region, is imprecise.");
       const all = a.parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
-      else { warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + (w === a.sparseNote ? " <a href=\"../dta-glmm/\">Open the bivariate binomial model &rarr;</a>" : "") + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible"); }
+      else {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>" + all.map(w => "<li>" + escapeXml(w) + (w === a.sparseNote ? " <a href=\"../dta-glmm/\">Open the bivariate binomial model &rarr;</a>" : "") + "</li>").join("") + "</ul>"; warnEl.classList.add("is-visible");
+        // Offered only where it matters: a higher likelihood exists (or is already in use). Default stays mada's single start.
+        const higher = a && a.startCheck && a.startCheck.higher, inUse = b && b.startNote;
+        if (higher || inUse) {
+          const btn = document.createElement("button"); btn.type = "button"; btn.id = "start-switch";
+          btn.textContent = inUse ? "Back to the fit mada::reitsma returns" : "Show the highest-likelihood fit instead (best of 28 starts)";
+          btn.addEventListener("click", function () { bestStart = !bestStart; render(); });
+          warnEl.appendChild(btn);
+        }
+      }
 
       const svg = studies.length
         ? buildSvg(state, studies, a.moses ? { alpha: a.moses.A1, beta: a.moses.B1 } : null, b)
@@ -1013,5 +1072,6 @@
 <link rel="stylesheet" href="cutoffs-panel.css">
 <script src="cutoffs.js"></script>
 <script src="cutoffs-panel.js"></script>
+<script src="../shared/review-path.js" data-page="dta-sroc"></script>
 </body>
 </html>

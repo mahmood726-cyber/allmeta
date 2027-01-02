@@ -1,6 +1,6 @@
 # Governance
 
-allmeta is a browser-only suite of evidence-synthesis tools. This document
+Ahmadmeta is a browser-only suite of evidence-synthesis tools. This document
 describes how decisions are made and how methodology contributions are validated.
 
 ## Roles

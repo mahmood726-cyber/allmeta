@@ -1,11 +1,11 @@
-# `ma-studies-v1` — the allmeta cross-tool study bus
+# `ma-studies-v1` — the Ahmadmeta cross-tool study bus
 
 > Version: `ma-studies-v1` · Status: stable (used by 13 apps as of 2026-05-24).
 > Formalized 2026-05-24. The protocol existed before this document — it just
 > hadn't been written down.
 
 A single `localStorage` key (`ma-studies-v1`) carries an envelope of
-study-level effect rows between allmeta apps. This is the moat: extract once,
+study-level effect rows between Ahmadmeta apps. This is the moat: extract once,
 pool everywhere — without re-typing.
 
 ## Envelope
@@ -187,6 +187,6 @@ See `tests/fixtures/ma-studies-v1/`:
 
 ## Code & Data Availability
 
-The allmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
+The Ahmadmeta evidence-synthesis toolkit described here is openly archived on Zenodo and citable via its concept DOI, which always resolves to the latest released version:
 
-> Ahmad, Mahmood. *allmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880
+> Ahmad, Mahmood. *Ahmadmeta — open browser-only tools for evidence synthesis.* Zenodo. https://doi.org/10.5281/zenodo.20516880

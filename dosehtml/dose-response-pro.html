@@ -435,7 +435,10 @@ tbody tr:hover { background: var(--bg-primary); }
 .impact-badge.low { background: rgba(16, 185, 129, 0.2); color: var(--success); }
 
 @media (max-width: 1200px) {
-  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .grid, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .header { flex-wrap: wrap; }
+  .header > * { min-width: 0; max-width: 100%; }
+  .analysis-status { white-space: normal; }
   .stats-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -447,7 +450,7 @@ tbody tr:hover { background: var(--bg-primary); }
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
-<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
+<a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
 
 <div class="progress" id="progress">
   <div class="progress-text" id="progressText">Analyzing...</div>
@@ -1019,6 +1022,7 @@ function parseCSV(text) {
     return count === 0 ? normalized : `${normalized}__${count + 1}`;
   });
   const parsedRows = [];
+  let impossibleCountRows = 0;
   const stringFields = new Set(['author', 'type', 'id']);
 
   for (let i = 1; i < lines.length; i++) {
@@ -1042,6 +1046,11 @@ function parseCSV(text) {
     });
 
     if (!Number.isFinite(row.dose)) continue;
+    // Counts no study can report. With person-time (type "ir") cases may exceed the denominator.
+    if ((Number.isFinite(row.cases) && row.cases < 0) || (Number.isFinite(row.n) && row.n <= 0) ||
+        (Number.isFinite(row.cases) && Number.isFinite(row.n) && row.cases > row.n && String(row.type || '').toLowerCase() !== 'ir')) {
+      impossibleCountRows++;
+    }
     applyContinuityCorrection(row);
     parsedRows.push(row);
   }
@@ -1108,7 +1117,8 @@ function parseCSV(text) {
     doseMin,
     doseMax,
     commentRowsSkipped,
-    derivedRowsFromCounts
+    derivedRowsFromCounts,
+    impossibleCountRows
   };
 
   return data;
@@ -5422,6 +5432,9 @@ function updateDataInputSummary() {
   let notes = [];
   if (d.droppedRows > 0) {
     notes.push(`${d.droppedRows} row(s) were dropped during parsing (missing dose/effect data and no valid count-based fallback).`);
+  }
+  if (d.impossibleCountRows > 0) {
+    notes.push(`${d.impossibleCountRows} row(s) have impossible counts (cases below 0, more cases than n, or n of 0 or less). Check them against the source.`);
   }
   if (d.duplicateDosePairs > 0) {
     notes.push(`${d.duplicateDosePairs} duplicate study-dose pair(s) detected.`);

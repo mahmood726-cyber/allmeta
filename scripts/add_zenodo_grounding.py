@@ -20,9 +20,7 @@ DOI_URL = f"https://doi.org/{CONCEPT_DOI}"
 TARGETS = [
     "bucher/README.md",
     "dosehtml/PLOS_ONE_Manuscript_DoseResponsePro.txt",
-    "HTA/EDITORIAL_REVIEW_RESEARCH_SYNTHESIS_METHODS.md",
     "HTA/WORLD_CLASS_ENHANCEMENTS.md",
-    "IPD-Meta-Pro/RSM_EDITOR_DECISION_LETTER.md",
     "nma-dose-response-app/CHANGELOG.md",
     "nma-dose-response-app/README.md",
     "Pairwiseai/DOCUMENTATION.md",

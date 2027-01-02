@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Ported in part or in full from: CompQuadForm (GPL (>= 2)); metafor 4.8-0 (GPL (>= 2)).
+ * Not covered by Ahmadmeta's MIT licence. Details: NOTICE.
+ */
 /* heterogeneity/tau2-ci-panel.js -- confidence intervals for tau^2 (and tau, I^2, H) by four methods.
  *
  * The page's frozen output gives the tau^2 / I^2 interval by the Q-profile method only. This panel adds the other
@@ -238,9 +242,9 @@
     return { yi: yi, vi: vi, se: se, k: yi.length };
   }
   function typicalVar(vi) { // metafor x$vt (Higgins-Thompson s^2)
-    var sw = 0, sw2 = 0, k = vi.length;
-    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; sw += w; sw2 += w * w; }
-    return (k - 1) * sw / (sw * sw - sw2);
+    var sw = 0, cross = 0, k = vi.length;
+    for (var i = 0; i < k; i++) { var w = 1 / vi[i]; cross += w * sw; sw += w; }
+    return (k - 1) / (2 * (cross / sw));
   }
   function genQ(yi, vi, t2) {
     var sw = 0, swy = 0, k = yi.length, i;

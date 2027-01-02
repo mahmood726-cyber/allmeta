@@ -28,6 +28,7 @@ const ValidationCodes = {
     CLINICAL_IMPLAUSIBILITY: 'E011',
     TIME_HORIZON_INVALID: 'E012',
     DISCOUNT_RATE_INVALID: 'E013',
+    MODEL_NOT_AVAILABLE: 'E014',
 
     // Warnings (W0xx)
     PROB_NEAR_BOUNDARY: 'W001',
@@ -1091,10 +1092,24 @@ class SemanticValidator {
             }
         }
 
-        // Check model type
+        // Check model type. The project file format names these three, but no screen or button in the
+        // app runs them, so a project of that type is reported here rather than shown as a valid model.
         if (model && model.type) {
-            const supportedTypes = ['markov_cohort', 'partitioned_survival', 'decision_tree'];
-            if (!supportedTypes.includes(model.type)) {
+            const notRunnable = {
+                partitioned_survival: 'Partitioned survival',
+                decision_tree: 'Decision tree',
+                budget_impact: 'Budget impact'
+            };
+            const supportedTypes = ['markov_cohort'];
+            if (Object.hasOwn(notRunnable, model.type)) {
+                this.addIssue(
+                    Severity.ERROR,
+                    ValidationCodes.MODEL_NOT_AVAILABLE,
+                    'model.type',
+                    `${notRunnable[model.type]} models cannot be run in this build`,
+                    'Use a Markov cohort model (model.type: markov_cohort)'
+                );
+            } else if (!supportedTypes.includes(model.type)) {
                 this.addIssue(
                     Severity.INFO,
                     ValidationCodes.BEST_PRACTICE,
