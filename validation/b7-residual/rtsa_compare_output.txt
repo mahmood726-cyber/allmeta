@@ -1,0 +1,43 @@
+Warning message:
+package 'gsDesign' was built under R version 4.6.2 
+R version 4.6.0 (2026-04-24 ucrt) | gsDesign 4.0.0 
+
+== RTSA's own bounds (looks where RTSA places a boundary; 20 = no effective boundary) vs the page under each definition ==
+ look   t_RTSA      RTSA         3         4         5
+    2 0.027561 20.000000 11.805954 13.450058 13.450058
+    3 0.059423 20.000000  8.040253  9.119964  9.119964
+    5 0.090648 20.000000  6.509806  7.352512  7.352515
+    9 0.119086 20.000000  5.679994  6.390074  6.395091
+   11 0.136849  5.945962  5.305875  5.949994  5.954218
+   13 0.161383  5.455669  4.886993  5.461240  5.464390
+   14 0.345866  3.637097  3.332835  3.636352  3.636352
+   15 1.000376  1.960787  1.963124  1.960789  1.960789
+columns: 3 = RTSA fractions + total-two-sided spending (page default convention); 4 = RTSA fractions + per-side spending at RTSA's bounded looks only; 5 = same with all 15 RTSA timings as looks
+scenario 3: max |page - RTSA| over the 4 looks with a real boundary = 6.40e-01 (last interim look 3.332835 vs 3.637097, final look 1.963124 vs 1.960787)
+scenario 4: max |page - RTSA| over the 4 looks with a real boundary = 5.57e-03 (last interim look 3.636352 vs 3.637097, final look 1.960789 vs 1.960787)
+scenario 5: max |page - RTSA| over the 4 looks with a real boundary = 8.72e-03 (last interim look 3.636352 vs 3.637097, final look 1.960789 vs 1.960787)
+
+== The two definitional switches, 2 x 2 at the last interim look (14 trials) ==
+information fraction (page: sum of inverse variances / RIS = 0.2802 ; RTSA: patients / adjusted RIS = 0.3459)
+  page fractions, total-two-sided spending   : 3.702965   <- the page as shipped
+  page fractions, per-side spending          : 4.076219
+  RTSA fractions, total-two-sided spending   : 3.332835
+  RTSA fractions, per-side spending          : 3.636352   <- RTSA reports 3.637097
+
+== Information fraction rebuilt from the data (cumulative patients / RTSA's adjusted required patients) ==
+max |cumN/HARIS - RTSA timing| over the 14 looks: 5.00e-16 
+cumN/HARIS(look 14) = 0.345866 RTSA 0.345866 
+
+== Which boundary satisfies the spending function? exact crossing probabilities (gsProbability, theta = 0) of the bounds actually used ==
+  page, per-side, RTSA looks                     final cum one-side crossing 0.025000051 | per-side target 0.025000000 (diff 5.1e-08) | total-two-sided target 0.025000000
+  RTSA's reported bounds, same looks             final cum one-side crossing 0.025000001 | per-side target 0.025000000 (diff 7.0e-10) | total-two-sided target 0.025000000
+  per-look check page, per-side, RTSA looks               max |cum crossing - per-side spend| = 5.09e-08 (abs probability); at the looks with a real boundary: 1.54e-41 3.76e-20 5.02e-18 -4.86e-15 7.08e-14 -2.30e-13 -1.77e-10 5.09e-08
+  per-look check RTSA reported bounds                     max |cum crossing - per-side spend| = 3.99e-07 (abs probability); at the looks with a real boundary: 4.34e-12 7.43e-10 -3.99e-07 7.00e-10
+  page, total-two-sided, RTSA looks              final cum one-side crossing 0.025000048 | per-side target 0.025000000 (diff 4.8e-08) | total-two-sided target 0.025000000
+
+== Inference at the last look: z, pooled effect and TSA-adjusted CI ==
+page cumulative z -3.905737 (RTSA z_random -3.905737) ; pooled OR 0.468730 (RTSA 0.468730) ; se(log OR) 0.194004
+  CI = exp(mu +/- boundary*se) with page_total_fractions_own   boundary 3.702965 -> OR 0.228523 to 0.961425
+  CI = exp(mu +/- boundary*se) with RTSA_bound                 boundary 3.637097 -> OR 0.231462 to 0.949218
+RTSA TSA-adjusted CI 0.231462 to 0.949218
+max |page formula with RTSA bound - RTSA CI| = 1.17e-15

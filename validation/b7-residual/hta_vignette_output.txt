@@ -1,0 +1,131 @@
+Warning message:
+package 'heemod' was built under R version 4.6.2 
+R version 4.6.0 (2026-04-24 ucrt) | heemod 1.1.1 
+
+=== DMHEE vignette model (20 cycles, costs 6%, life-years undiscounted), page vs heemod ===
+
+=== Hip-replacement vignette model, page vs heemod ===
+
+=== Within-cycle method with NO discounting (isolates the cycle correction from the discounting convention) ===
+
+=== markov_simple and Well-Sick-Dead, trapezoid via user function (d = 1/1.035) vs page ===
+No named model -> generating names.
+No named model -> generating names.
+No named model -> generating names.
+
+--- all comparisons where the page setting is paired with the heemod setting that the page documents as equivalent, or the user-function ---
+             model        page                                       heemod                               quantity        page_value      heemod_value               diff
+             DMHEE         end                    end, discount(first=TRUE)                             mono costs 44663.45356369668 44663.45356369666  1.45519152284e-11
+             DMHEE         end                    end, discount(first=TRUE)                        mono life-years     7.99120664584     7.99120664584  3.55271367880e-15
+             DMHEE         end                    end, discount(first=TRUE)                             comb costs 50601.65133120374 50601.65133120373  7.27595761418e-12
+             DMHEE         end                    end, discount(first=TRUE)                        comb life-years     8.93738889164     8.93738889164  0.00000000000e+00
+             DMHEE       start             beginning, discount(first=FALSE)                             mono costs 49592.37605279670 49592.37605279669  1.45519152284e-11
+             DMHEE       start             beginning, discount(first=FALSE)                        mono life-years     8.95944308959     8.95944308959  3.55271367880e-15
+             DMHEE       start             beginning, discount(first=FALSE)                             comb costs 55756.04054149176 55756.04054149175  7.27595761418e-12
+             DMHEE       start             beginning, discount(first=FALSE)                        comb life-years     9.89618158519     9.89618158519  0.00000000000e+00
+             DMHEE trapezoidal user function (page convention), first=FALSE                             mono costs 47127.91480824669 47127.91480824667  2.18278728426e-11
+             DMHEE trapezoidal user function (page convention), first=FALSE                        mono life-years     8.47532486772     8.47532486772  3.55271367880e-15
+             DMHEE trapezoidal user function (page convention), first=FALSE                             comb costs 53178.84593634775 53178.84593634775  0.00000000000e+00
+             DMHEE trapezoidal user function (page convention), first=FALSE                        comb life-years     9.41678523842     9.41678523842  0.00000000000e+00
+             DMHEE         end                    end, discount(first=TRUE) ICER comb vs mono (cost per life-year)  6275.95560353181  6275.95560353179  1.63709046319e-11
+             DMHEE trapezoidal              user function (page convention)                      ICER comb vs mono  6427.17560549542  6427.17560549542  9.09494701773e-13
+               Hip       start             beginning, discount(first=FALSE)                         standard costs   512.43266652435   512.43266652435  0.00000000000e+00
+               Hip       start             beginning, discount(first=FALSE)                         standard QALYs    14.65283010648    14.65283010648  0.00000000000e+00
+               Hip       start             beginning, discount(first=FALSE)                              np1 costs   610.31124551432   610.31124551432  0.00000000000e+00
+               Hip       start             beginning, discount(first=FALSE)                              np1 QALYs    14.69734106068    14.69734106068  0.00000000000e+00
+               Hip         end                    end, discount(first=TRUE)                         standard costs   118.43465834364   118.43465834364  0.00000000000e+00
+               Hip         end                    end, discount(first=TRUE)                         standard QALYs    14.65318961483    14.65318961483  0.00000000000e+00
+               Hip         end                    end, discount(first=TRUE)                              np1 costs    31.31181775758    31.31181775758  0.00000000000e+00
+               Hip         end                    end, discount(first=TRUE)                              np1 QALYs    14.69770985731    14.69770985731 -1.77635683940e-15
+               Hip trapezoidal user function (page convention), first=FALSE                         standard costs   315.43366243400   315.43366243400  0.00000000000e+00
+               Hip trapezoidal user function (page convention), first=FALSE                         standard QALYs    14.65300986065    14.65300986065 -1.77635683940e-15
+               Hip trapezoidal user function (page convention), first=FALSE                              np1 costs   320.81153163595   320.81153163595  0.00000000000e+00
+               Hip trapezoidal user function (page convention), first=FALSE                              np1 QALYs    14.69752545899    14.69752545899 -1.77635683940e-15
+               Hip       start             beginning, discount(first=FALSE)                   ICER np1 vs standard  2198.97732463613  2198.97732463613  0.00000000000e+00
+               Hip trapezoidal              user function (page convention)                   ICER np1 vs standard   120.80864690754   120.80864690754  0.00000000000e+00
+ DMHEE no discount         end                                          end                             mono costs 63745.21263736598 63745.21263736596  2.91038304567e-11
+ DMHEE no discount         end                                          end                        mono life-years     7.99120664584     7.99120664584  3.55271367880e-15
+ DMHEE no discount         end                                          end                             comb costs 72575.10994828925 72575.10994828925  0.00000000000e+00
+ DMHEE no discount         end                                          end                        comb life-years     8.93738889164     8.93738889164  0.00000000000e+00
+ DMHEE no discount       start                                    beginning                             mono costs 68442.21482482685 68442.21482482682  2.91038304567e-11
+ DMHEE no discount       start                                    beginning                        mono life-years     8.95944308959     8.95944308959  3.55271367880e-15
+ DMHEE no discount       start                                    beginning                             comb costs 77204.05993041737 77204.05993041737  0.00000000000e+00
+ DMHEE no discount       start                                    beginning                        comb life-years     9.89618158519     9.89618158519  0.00000000000e+00
+ DMHEE no discount trapezoidal                                   life-table                             mono costs 66093.71373109642 66093.71373109639  2.91038304567e-11
+ DMHEE no discount trapezoidal                                   life-table                        mono life-years     8.47532486772     8.47532486772  3.55271367880e-15
+ DMHEE no discount trapezoidal                                   life-table                             comb costs 74889.58493935331 74889.58493935330  1.45519152284e-11
+ DMHEE no discount trapezoidal                                   life-table                        comb life-years     9.41678523842     9.41678523842  0.00000000000e+00
+     markov_simple trapezoidal user function (page convention), first=FALSE                                  costs  5395.17627279330  5395.17627279330  0.00000000000e+00
+     markov_simple trapezoidal user function (page convention), first=FALSE                                  QALYs     4.31614101823     4.31614101823  0.00000000000e+00
+    Well-Sick-Dead trapezoidal user function (page convention), first=FALSE                         standard costs 15232.76397120296 15232.76397120296 -1.81898940355e-12
+    Well-Sick-Dead trapezoidal user function (page convention), first=FALSE                              new QALYs     7.54812284489     7.54812284489 -8.88178419700e-16
+    Well-Sick-Dead trapezoidal user function (page convention), first=FALSE                                   ICER  5056.06104377026  5056.06104377025  6.36646291241e-12
+
+Equivalent-convention pairs: 45 comparisons, 45 agree within relative 1e-09, max |diff| 2.910e-11, max relative 2.609e-15
+
+--- same DMHEE model with the lamivudine timing NOT translated (page cost_lami = L for cycle<=2 at every setting): a definition difference for time-varying state values ---
+                            model        page   quantity    page_value  heemod_value           diff
+ DMHEE unmapped lamivudine timing       start comb costs 57586.5990748 55756.0405415 1830.558533310
+ DMHEE unmapped lamivudine timing trapezoidal comb costs 54094.1252030 53178.8459363  915.279266655
+
+--- page 'trapezoidal' against heemod's built-in life-table method (different discounting convention): disagreement, by design ---
+ model          quantity      page_value    heemod_value             diff
+ DMHEE        mono costs 47127.914808247 48467.818415158 -1.339903607e+03
+ DMHEE   mono life-years     8.475324868     8.475324868  3.552713679e-15
+ DMHEE        comb costs 53178.845936348 54696.895476284 -1.518049540e+03
+ DMHEE   comb life-years     9.416785238     9.416785238  0.000000000e+00
+ DMHEE ICER comb vs mono  6427.175605495  6616.398581384 -1.892229759e+02
+   Hip    standard costs   315.433662434   318.986702184 -3.553039750e+00
+   Hip    standard QALYs    14.653009861    14.762908783 -1.098989221e-01
+   Hip         np1 costs   320.811531636   321.750886169 -9.393545327e-01
+   Hip         np1 QALYs    14.697525459    14.807758283 -1.102328239e-01
+
+--- full matrix: number of agreeing quantities per (page setting x heemod setting) ---
+                                                                                                     combo agree
+                                                DMHEE | page end | heemod beginning, discount(first=FALSE)   0/4
+                                                 DMHEE | page end | heemod beginning, discount(first=TRUE)   0/4
+                                                      DMHEE | page end | heemod end, discount(first=FALSE)   2/4
+                                                       DMHEE | page end | heemod end, discount(first=TRUE)   5/5
+                                               DMHEE | page end | heemod life-table, discount(first=FALSE)   0/4
+                                                DMHEE | page end | heemod life-table, discount(first=TRUE)   0/4
+                                              DMHEE | page start | heemod beginning, discount(first=FALSE)   4/4
+                                               DMHEE | page start | heemod beginning, discount(first=TRUE)   2/4
+                                                    DMHEE | page start | heemod end, discount(first=FALSE)   0/4
+                                                     DMHEE | page start | heemod end, discount(first=TRUE)   0/4
+                                             DMHEE | page start | heemod life-table, discount(first=FALSE)   0/4
+                                              DMHEE | page start | heemod life-table, discount(first=TRUE)   0/4
+                                        DMHEE | page trapezoidal | heemod beginning, discount(first=FALSE)   0/4
+                                         DMHEE | page trapezoidal | heemod beginning, discount(first=TRUE)   0/4
+                                              DMHEE | page trapezoidal | heemod end, discount(first=FALSE)   0/4
+                                               DMHEE | page trapezoidal | heemod end, discount(first=TRUE)   0/4
+                                       DMHEE | page trapezoidal | heemod life-table, discount(first=FALSE)   2/5
+                                        DMHEE | page trapezoidal | heemod life-table, discount(first=TRUE)   2/4
+                                         DMHEE | page trapezoidal | heemod user function (page convention)   1/1
+                            DMHEE | page trapezoidal | heemod user function (page convention), first=FALSE   4/4
+                                                                 DMHEE no discount | page end | heemod end   4/4
+                                                         DMHEE no discount | page start | heemod beginning   4/4
+                                                  DMHEE no discount | page trapezoidal | heemod life-table   4/4
+                   DMHEE unmapped lamivudine timing | page start | heemod beginning, discount(first=FALSE)   0/1
+ DMHEE unmapped lamivudine timing | page trapezoidal | heemod user function (page convention), first=FALSE   0/1
+                                                  Hip | page end | heemod beginning, discount(first=FALSE)   0/4
+                                                   Hip | page end | heemod beginning, discount(first=TRUE)   0/4
+                                                        Hip | page end | heemod end, discount(first=FALSE)   0/4
+                                                         Hip | page end | heemod end, discount(first=TRUE)   4/4
+                                                 Hip | page end | heemod life-table, discount(first=FALSE)   0/4
+                                                  Hip | page end | heemod life-table, discount(first=TRUE)   0/4
+                                                Hip | page start | heemod beginning, discount(first=FALSE)   5/5
+                                                 Hip | page start | heemod beginning, discount(first=TRUE)   0/4
+                                                      Hip | page start | heemod end, discount(first=FALSE)   0/4
+                                                       Hip | page start | heemod end, discount(first=TRUE)   0/4
+                                               Hip | page start | heemod life-table, discount(first=FALSE)   0/4
+                                                Hip | page start | heemod life-table, discount(first=TRUE)   0/4
+                                          Hip | page trapezoidal | heemod beginning, discount(first=FALSE)   0/4
+                                           Hip | page trapezoidal | heemod beginning, discount(first=TRUE)   0/4
+                                                Hip | page trapezoidal | heemod end, discount(first=FALSE)   0/4
+                                                 Hip | page trapezoidal | heemod end, discount(first=TRUE)   0/4
+                                         Hip | page trapezoidal | heemod life-table, discount(first=FALSE)   0/4
+                                          Hip | page trapezoidal | heemod life-table, discount(first=TRUE)   0/4
+                                           Hip | page trapezoidal | heemod user function (page convention)   1/1
+                              Hip | page trapezoidal | heemod user function (page convention), first=FALSE   4/4
+                    markov_simple | page trapezoidal | heemod user function (page convention), first=FALSE   2/2
+                   Well-Sick-Dead | page trapezoidal | heemod user function (page convention), first=FALSE   3/3
