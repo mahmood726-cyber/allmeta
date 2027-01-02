@@ -42,18 +42,26 @@ assert.ok(!doc.includes("<b>T</b>") && doc.includes("&lt;b&gt;T&lt;/b&gt;") && !
 console.log("editorial_report_page ok");
 
 // The CSV writers inside the two report files: text that starts a formula is guarded, numbers stay numbers.
-function writer(html, name) { const m = html.match(new RegExp("function " + name + "\\(x\\)\\{.*\\}")); assert.ok(m, name + " in the file"); return new Function(m[0] + ";return " + name)(); }
+function writer(html, name) { const m = html.match(new RegExp("function " + name + "\\(x\\)\\s*\\{.*\\}")); assert.ok(m, name + " in the file"); return new Function(m[0] + ";return " + name)(); }
 [writer(r.html, "csvCell"), writer(doc, "cell")].forEach((cell) => {
   ["-1.20", "-0.05", "+3", "-1e-5", "0.3"].forEach((v) => assert.strictEqual(cell(v), v));
   ["=E", "+cmd", "-cmd", "@x", "-1+2"].forEach((v) => assert.strictEqual(cell(v), "'" + v));
 });
 // data that hold a closing script tag come back unchanged, so the stored hash still matches
 const odd = "study,md,se\nA</script>,-1,0.3\nB,-2,0.4\nC,0.5,0.3";
-[make(odd, "MD").html, Pg.buildDocument({ title: "T", sections: [], data: odd })].forEach((d) =>
-  assert.strictEqual(JSON.parse(d.match(/id="ahm-raw">([^<]*)</)[1]), odd));
+assert.strictEqual(JSON.parse(make(odd, "MD").html.match(/id="ahm-raw">([^<]*)</)[1]).text, odd);
+assert.strictEqual(JSON.parse(Pg.buildDocument({ title: "T", sections: [], data: odd }).match(/id="ahm-raw">([^<]*)</)[1]), odd);
 // a proportion has no "no effect" value: no reference line, and the axis is not stretched to 50%
 const pr = make("study,events,total\nA,3,100\nB,5,120\nC,2,90", "PLO");
 assert.strictEqual(E.payload({ fx: pr.fx, an: pr.an, A }).scale, "logit");
 assert.strictEqual(E.payload({ fx: pr.fx, an: pr.an, A }).nullT, null);
 assert.strictEqual(P.nullT, 0);
 console.log("editorial_report writers ok");
+
+// models: the page's own analysis is first, every model has leave-one-out and cumulative results from A.analyse
+assert.ok(P.models.length >= 5 && P.models[0].pooled.est === r.an.shown.est);
+P.models.forEach((m) => { assert.strictEqual(m.loo.length, 13); assert.strictEqual(m.cum[0], null); assert.ok(m.cum[12].est > 0); });
+const dl = A.analyse(r.fx, { method: "DL", knha: false });
+assert.strictEqual(P.models.find((m) => m.key === "DL-z").pooled.est, dl.shown.est);
+assert.strictEqual(P.baujat.length, 13); assert.strictEqual(P.galbraith.pts.length, 13);
+console.log("editorial_report models ok");
