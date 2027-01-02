@@ -158,10 +158,10 @@ AND
       if (t === "all" || t === "all fields") return target === "embase" ? `'${term}'` : q(term);
       if (t === "pt" || t === "publication type") {
         if (target === "central") return `(${q(term)}):pt`;
-        const key = term.toLowerCase();
-        if (key.includes("randomized controlled trial")) return "'randomized controlled trial'/de";
-        if (key.includes("meta-analysis")) return "'meta analysis'/de";
-        if (key.includes("systematic review")) return "'systematic review'/de";
+        const key = term.trim().replace(/\s+/g, " ").toLowerCase();
+        if (key === "randomized controlled trial") return "'randomized controlled trial'/de";
+        if (key === "meta-analysis") return "'meta analysis'/de";
+        if (key === "systematic review") return "'systematic review'/de";
         // Any other publication type (Editorial, Letter, Comment, Case Reports ...) has no mapping here; as free
         // text it matches the word in titles and abstracts, which changes what NOT "Editorial"[pt] removes. Say so.
         warn(`Unmapped publication type: "${term}"[pt] became the free-text word '${term}':ti,ab in Embase, which is not a publication-type filter. Use Emtree's publication-type terms or a hand-made filter.`);
