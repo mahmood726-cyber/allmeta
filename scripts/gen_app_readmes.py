@@ -69,6 +69,10 @@ MARK_END = "<!-- ALM-AUTO-README-END -->"
 
 def _render_auto_section(app_key: str, entry: dict, citations: list, hero: dict | None) -> str:
     """Build the auto-generated section for one app."""
+    # Page-specific inputs for workflows that do not support the generic feature claims.
+    overrides = json.loads((ROOT / "scripts" / "app_readme_overrides.json").read_text(encoding="utf-8"))
+    if app_key in overrides:
+        return MARK_BEGIN + "\n\n" + overrides[app_key].rstrip() + "\n\n" + MARK_END
     parts: list[str] = [MARK_BEGIN, ""]
 
     # 1. When to use — derived from catalog kind + category.

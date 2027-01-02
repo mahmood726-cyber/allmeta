@@ -30,12 +30,13 @@
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 78ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(340px, 30rem) 1fr; align-items: start; }
-    @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+    /* a long trial name stays inside its panel: WebKit sometimes ignores the wrap below on the first paint */
+    @media (max-width: 1050px) { main { grid-template-columns: minmax(0, 1fr); } .panel { min-width: 0; overflow-x: auto; } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     .trial-bar { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.8rem; }
-    .trial-bar select, .trial-bar input { padding: 0.3rem 0.5rem; border: 1px solid var(--border);
+    .trial-bar select, .trial-bar input { max-width: 100%; box-sizing: border-box; padding: 0.3rem 0.5rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.4rem 0.85rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
@@ -63,6 +64,7 @@
     .reason textarea { display: block; width: 100%; margin-top: 0.15rem; padding: 0.25rem 0.4rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 5px; font: inherit; font-size: 0.8rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 1rem; }
     th, td { padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--border); text-align: left; }
+    td, #pool-excluded, .note { overflow-wrap: anywhere; }
     th { color: var(--muted); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
     .tl { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 50%; vertical-align: middle; }
     .tl-no { background: var(--green); } .tl-some { background: var(--amber); }
@@ -82,6 +84,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>

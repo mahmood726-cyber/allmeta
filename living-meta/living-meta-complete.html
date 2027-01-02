@@ -3092,7 +3092,7 @@ window.LMA = window.LMA || {};
     }
 
     container.innerHTML = projects.map(p => `
-      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${p.id}/search'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
+      <article class="card p-6 hover:shadow-lg transition cursor-pointer" onclick="window.location.hash='#/project/${encodeURIComponent(p.id)}/search'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" tabindex="0" role="button" aria-label="Open project ${LMA.escapeHtml(p.name)}">
         <h3 class="font-semibold text-gray-900 mb-2">${LMA.escapeHtml(p.name)}</h3>
         <p class="text-sm text-gray-500 mb-4">${LMA.escapeHtml(p.description || 'No description')}</p>
         <p class="text-xs text-gray-400">Created ${LMA.formatRelativeTime(p.createdAt)}</p>

@@ -51,7 +51,7 @@ def test_k_below_3_still_warns(build):
                                           (0.02, 'Effect decreases (less benefit) with higher age'),
                                           (0, 'Effect decreases (less benefit) with higher age')])
 def test_regression_that_ran_keeps_its_interpretation(build, slope, expect):
-    got = _run(build, {'mode': 'stub', 'stub': {'available': True, 'slope': slope, 'p_value': 0.3},
+    got = _run(build, {'mode': 'stub', 'stub': {'available': True, 'slope': slope, 'p_value': 0.01},
                        'cases': [{'trials': _trials(6), 'covariate': 'age', 'outcome': 'cv_death_or_hfh'}]})
     assert got[0]['interpretation'] == expect
 

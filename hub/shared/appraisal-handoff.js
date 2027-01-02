@@ -86,6 +86,7 @@
       overall: cell("overall"),
       savedAt: new Date().toISOString()
     };
+    if (tool === "robins-i" || tool === "robins-e") entry.adapted = true;
     var store = readStore();
     opts = opts || {};
     var there = store.entries.filter(function (e) { return sameKey(e, entry); })[0], replaced = false;
@@ -113,6 +114,7 @@
 
   function exportAssessment(tool, study, answers, verdicts, labels, own) {
     var out = { schema: ASSESSMENT_SCHEMA, tool: tool, study: cleanLabel(study), exportedAt: new Date().toISOString(), answers: answers, judgements: {} };
+    if (tool === "robins-i" || tool === "robins-e") out.adapted = true;
     Object.keys(verdicts).forEach(function (k) { out.judgements[k] = labels[verdicts[k]] || verdicts[k]; });
     if (own && Object.keys(own).length) {
       out.ownJudgements = {};

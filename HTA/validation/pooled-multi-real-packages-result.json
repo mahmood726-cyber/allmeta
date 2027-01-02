@@ -1,0 +1,728 @@
+{
+  "R": "R version 4.6.0 (2026-04-24 ucrt)",
+  "fixture": "hub/shared/tests/unit/hta-pooled-multi-r-validation.json",
+  "packages": {
+    "jsonlite": "2.0.0",
+    "dampack": "1.0.2.1000",
+    "BCEA": "2.4.83",
+    "voi": "1.0.3",
+    "hesim": "0.5.8",
+    "flexsurv": "2.4.0"
+  },
+  "conventions": ["Synthetic test inputs, not clinical estimates.", "First frontier strategy and D/ED increments are null; stable input order breaks identical cost/effect ties.", "Negative incremental costs refer to comparator-relative savings: cost-sorted frontier increments cannot be negative.", "Invalid baseline pEvent+dBg > 1 is rejected; endpoint pEvent=1 uses dBg=0.", "Absent draw keys use typed values; explicit null is invalid. Strategy indices are 1-based.", "Frontier itself is WTP-independent; changing frontier with WTP is interpreted as changing optimal frontier strategy.", "BCEA bcea$ceac is pairwise; multi.ce$p_best_overall is the all-strategy CEAC. bcea$evi is multistrategy EVPI.", "Covariance tolerance is 3*sqrt((Sigma_ij^2+Sigma_ii*Sigma_jj)/(S-1)); draws rounded before evaluation."],
+  "counts": {
+    "PASS": 117,
+    "FAIL": 0,
+    "SKIP": 1
+  },
+  "results": [
+    {
+      "check": "heemod",
+      "package": "heemod",
+      "status": "SKIP",
+      "reason": "Application Control blocks its DLL; no load attempted"
+    },
+    {
+      "check": "fixture coverage",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 1",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 2",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 3",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 4",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 5",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 6",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 7",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 8",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 9",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 10",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 11",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 12",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 13",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 14",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 15",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 16",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 17",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 18",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 19",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 20",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 21",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 22",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 23",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 24",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 25",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 26",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 27",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 28",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 29",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 30",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 31",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 32",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 33",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 34",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 35",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "frontier 36",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 1 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 2 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 3 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 4 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 5 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 6 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 7 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 8 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 9 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 10 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 11 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 12 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 13 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 14 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 15 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 16 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 17 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 18 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 19 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 20 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 21 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 22 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 23 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 24 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 25 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 26 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 27 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 28 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 29 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 30 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 31 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 32 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 33 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 34 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "det 35 frontier",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 shape and means",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 empirical covariance",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 frontier of means",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 BCEA construction",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 CEAC",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 EVPI evi",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 CEAF",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 CEAF strategy",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 hesim construction",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 CEAC",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 1 EVPI",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 shape and means",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 empirical covariance",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 frontier of means",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 BCEA construction",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 CEAC",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 EVPI evi",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 CEAF",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 CEAF strategy",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 hesim construction",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 CEAC",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 2 EVPI",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 shape and means",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 empirical covariance",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 frontier of means",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 BCEA construction",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 CEAC",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 EVPI evi",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 CEAF",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 CEAF strategy",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 hesim construction",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 CEAC",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 3 EVPI",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 shape and means",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 empirical covariance",
+      "package": "reference",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 frontier of means",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 BCEA construction",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 CEAC",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 EVPI evi",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 CEAF",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 CEAF strategy",
+      "package": "BCEA",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 hesim construction",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 CEAC",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "psa 4 EVPI",
+      "package": "hesim",
+      "status": "PASS",
+      "reason": ""
+    },
+    {
+      "check": "negative control: corrupted fixture cost is detected",
+      "package": "dampack",
+      "status": "PASS",
+      "reason": ""
+    }
+  ]
+}

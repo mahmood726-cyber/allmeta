@@ -87,13 +87,14 @@ test.describe('prisma-screen', () => {
     expect(c.excludedScreen).toBe(3);
     expect(c.excludedFull).toBe(1);
     expect(c.maybe).toBe(1);
-    expect(c.included).toBe(3);
+    expect(c.included).toBe(1);                  // the full-text include only
+    expect(c.pendingRetrieval).toBe(2);          // title/abstract includes still wait for full text
     expect(c.sought).toBe(4);                    // 8 - 3 - 1(maybe)
-    expect(c.assessed).toBe(4);                  // 4 - 0 notRetrieved
+    expect(c.assessed).toBe(2);                  // 4 - 0 notRetrieved - 2 awaiting full text
 
     // "not retrieved" reason regex bumps notRetrieved and lowers assessed.
     const c2 = await C([
-      { tag1: 'include' }, { tag1: 'include' }, { tag1: 'include' },
+      { tag1: 'include', stage: 'full_text' }, { tag1: 'include', stage: 'full_text' }, { tag1: 'include', stage: 'full_text' },
       { tag1: 'exclude', stage: 'full_text', reason: 'full text not obtainable' },
     ]);
     expect(c2.notRetrieved, 'reason matched not-retrieved').toBe(1);

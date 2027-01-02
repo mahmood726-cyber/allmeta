@@ -340,7 +340,7 @@ test('ma-pooled bus: re-loading an outcome refreshes its numbers but preserves G
   expect(r.count, 'Mortality is not duplicated on re-load').toBe(1);
   expect(r.studies, 'k refreshed to the new pool').toBe('6');
   expect(parseFloat(r.effect), 'effect refreshed to the new pool').toBeCloseTo(0.80, 3);
-  expect(r.certainty, 'user-set GRADE certainty is preserved across re-load').toBe('high');
+  expect(r.certainty, 'a changed pool flags the user-set GRADE certainty for re-rating instead of silently keeping it').toBe('rerate');
 
   expect(errors, 'no console errors').toEqual([]);
 });

@@ -57,6 +57,7 @@
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -142,6 +143,13 @@
       var s2 = joined(F[3], F[4]);
       return F[2] != null && isFinite(num(F[2].v)) && s2 > 0;
     }
+    function similarNames(names) {
+      // Treatment names that differ only in capitals or spaces ("Placebo" / "placebo ") are one treatment typed twice: fitted apart, they split the network. Found by the 1 Jan 2027 sweep.
+      var by = Object.create(null), out = [];
+      names.forEach(function (n) { var k = String(n).replace(/\s+/g, " ").trim().toLowerCase(); (by[k] = by[k] || []); if (by[k].indexOf(n) < 0) by[k].push(n); });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) out.push(by[k].map(function (x) { return "\u201c" + x + "\u201d"; }).join(" / ")); });
+      return out;
+    }
     function parse(text) {
       var rows = [], order = [], seen = Object.create(null), errs = [];
       var perStudy = Object.create(null), studies = [];
@@ -164,6 +172,7 @@
       // which this engine does not model (see the scope note), so the network is refused rather than mis-fitted.
       var multi = studies.filter(function (s) { return perStudy[s] > 1; })
         .map(function (s) { return s + " (" + perStudy[s] + " contrasts)"; });
+      var sim = similarNames(order); if (sim.length) { errs.push("Treatment names that differ only in capitals or spaces: " + sim.join("; ") + ". They would be fitted as different treatments. Use one spelling for each treatment."); rows = []; }
       return { rows: rows, treatments: order, errs: errs, multi: multi };
     }
 

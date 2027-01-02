@@ -30,7 +30,9 @@
       ln = ln.trim(); if (!ln || ln[0] === "#") return;
       var first = !seen; seen = true;
       var tk = ln.split(/[,\s]+/).filter(Boolean);
-      if (tk.length === 2 && tk.every(function (x) { return NUM.test(x); })) { rows.push(tk.map(parseFloat)); return; }
+      if (tk.length === 2 && !/%$/.test(tk[0]) && tk.every(function (x) { return NUM.test(x); })) {
+        rows.push([parseFloat(tk[0]), parseFloat(tk[1]), /%$/.test(tk[1])]); return;
+      }
       if (first && !/\d/.test(ln) && !/^(na|n\/a|nan|-+|\.+)([,\s]+(na|n\/a|nan|-+|\.+))*$/i.test(ln)) return;   // a heading ("time, survival")
       skipped.push({ line: idx + 1, text: ln });
     });
@@ -40,7 +42,7 @@
     var out = [];
     rows.forEach(function (c) {
       // S(0) = 1 is the one row a percent list may still write as a proportion.
-      var s = percent && !(c[0] === 0 && c[1] === 1) ? c[1] / 100 : c[1];
+      var s = c[2] || (percent && !(c[0] === 0 && c[1] === 1)) ? c[1] / 100 : c[1];
       if (c[0] >= 0 && s >= 0 && s <= 1.0001) out.push({ t: c[0], s: Math.min(1, s) });
     });
     out.sort(function (a, b) { return a.t - b.t; });

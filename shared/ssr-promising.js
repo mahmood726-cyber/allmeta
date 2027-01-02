@@ -308,17 +308,49 @@
     var chw = opts.ssrMethod !== "promising";
     var mean1 = theta * s1;
     var pEarly = 1 - normalCDF(zEff[0] - mean1);
-    var lo = Math.min(mean1, 0) - 9, hi = zEff[0], h = (hi - lo) / n, acc = 0;
-    for (var i = 0; i <= n; i++) {
-      var z1 = lo + i * h, B1 = z1 * s1;
-      var s = opts.isSSR === false ? 1 : ssrFactor(z1, t1, cK, opts);
-      var pf;
+    var lo = Math.min(mean1, 0) - 9, hi = zEff[0];
+    function f(z1) {
+      var B1 = z1 * s1, s = opts.isSSR === false ? 1 : ssrFactor(z1, t1, cK, opts), pf;
       if (chw) pf = 1 - normalCDF((cK - B1 - theta * Math.sqrt(s) * dt2) / sd2);
       else pf = 1 - normalCDF((cK * Math.sqrt(t1 + s * dt2) - B1 - theta * s * dt2) / (Math.sqrt(s) * sd2));
-      var f = Math.exp(-0.5 * (z1 - mean1) * (z1 - mean1)) / Math.sqrt(2 * Math.PI) * pf;
-      acc += f * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2);
+      return Math.exp(-0.5 * (z1 - mean1) * (z1 - mean1)) / Math.sqrt(2 * Math.PI) * pf;
     }
-    return pEarly + acc * h / 3;
+    // The integrand JUMPS where the interim statistic enters or leaves the promising zone (conditional power equal to
+    // the lower or the upper limit) and at z = 0 (no increase for z <= 0). One Simpson rule across a jump is only
+    // first-order accurate: with 4000 panels the result was off by up to 4e-4, although it is shown to 5 decimals.
+    // So the range is cut at those points and each piece is integrated on its own. The zone edges are found by
+    // bisection on the same conditional power ssrFactor() uses, to the last bit, so that each piece ends on the
+    // last value of its own side.
+    var pieces = [[lo, hi]];
+    function cut(left, right) {   // left: last point of the lower piece, right: first point of the upper piece
+      for (var j = 0; j < pieces.length; j++) {
+        var a = pieces[j][0], b = pieces[j][1];
+        if (left > a && right < b) { pieces.splice(j, 1, [a, left], [right, b]); return; }
+      }
+    }
+    if (opts.isSSR !== false) {
+      var cpAt = function (z) { return 1 - normalCDF((cK - z / s1) / Math.sqrt(dt2)); };
+      var edge = function (c) {   // cp is increasing in z: the two neighbouring numbers with cp < c and cp >= c
+        if (!(cpAt(lo) < c) || !(cpAt(hi) >= c)) return null;
+        var a = lo, b = hi;
+        for (var it = 0; it < 200; it++) { var m = (a + b) / 2; if (m <= a || m >= b) break; if (cpAt(m) < c) a = m; else b = m; }
+        return [a, b];
+      };
+      var cpLow = opts.ssrCPLow != null ? opts.ssrCPLow : 0.36, cpHigh = opts.ssrCPHigh != null ? opts.ssrCPHigh : 0.80;
+      var e1 = edge(cpLow), e2 = edge(cpHigh);
+      if (e1) cut(e1[0], e1[1]);
+      if (e2) cut(e2[0], e2[1]);
+      cut(0, 5e-324);
+    }
+    var total = 0;
+    for (var p = 0; p < pieces.length; p++) {
+      var a0 = pieces[p][0], b0 = pieces[p][1];
+      if (!(b0 > a0)) continue;
+      var np = Math.max(200, 2 * Math.ceil(n * (b0 - a0) / (hi - lo) / 2)), h = (b0 - a0) / np, acc = 0;
+      for (var i = 0; i <= np; i++) acc += f(i === np ? b0 : a0 + i * h) * (i === 0 || i === np ? 1 : i % 2 ? 4 : 2);
+      total += acc * h / 3;
+    }
+    return pEarly + total;
   }
 
   var api = { simulateScenarios: simulateScenarios, exactTwoLook: exactTwoLook, ssrFactor: ssrFactor,
