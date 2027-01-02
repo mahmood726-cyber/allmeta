@@ -1,0 +1,189 @@
+# R 4.6.0 metafor 5.2.1 lme4 2.0.1 BiasedUrn 2.0.12 
+set,model,without,b,se,tau2,seconds,message
+hine1989,UM.FS,0,0.5816110795,0.2805979700,0.0000000000,3.75,
+hine1989,UM.FS,1,0.5684094391,0.2880307855,0.0000000000,0.34,
+hine1989,UM.FS,2,0.6770006606,0.3055360932,0.0000000000,0.38,
+hine1989,UM.FS,3,0.6093606760,0.3101819826,0.0000000000,0.47,
+hine1989,UM.FS,4,0.6502543874,0.3176668741,0.0000000000,0.36,
+hine1989,UM.FS,5,0.5285835834,0.3066110712,0.0000000000,0.45,
+hine1989,UM.FS,6,0.4467005656,0.3209209848,0.0000000000,0.3,
+egger2001,UM.FS,0,-0.8133817787,0.2190936317,0.2776791827,4.43,Model failed to converge with max|grad| = 0.0121613 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::troub
+egger2001,UM.FS,1,-0.8174481462,0.2239817463,0.2871756795,2.78,
+egger2001,UM.FS,2,-0.8020072015,0.2379301724,0.3043358883,6.85,Model failed to converge with max|grad| = 0.00794481 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,3,-0.7948810063,0.2266174618,0.2871420501,3.58,
+egger2001,UM.FS,4,-0.8319679094,0.2247626908,0.2878471816,4.58,Model failed to converge with max|grad| = 0.00428831 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,5,-0.9009283697,0.2299227352,0.2727164769,3.41,Model failed to converge with max|grad| = 0.00752553 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,6,-0.7288793022,0.2149944304,0.2378418484,4.87,Model failed to converge with max|grad| = 0.0036367 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::troub
+egger2001,UM.FS,7,-0.8034746994,0.2227871051,0.2833481721,5.33,Model failed to converge with max|grad| = 0.00355247 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,8,-0.7997672765,0.2182226599,0.2753277213,3.11,
+egger2001,UM.FS,9,-0.8385034345,0.2353059960,0.3115677484,3.82,
+egger2001,UM.FS,10,-0.7521804800,0.2170613408,0.2545268660,3.27,Model failed to converge with max|grad| = 0.00216004 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,11,-0.7206832293,0.2178360034,0.2334755119,4.9,Model failed to converge with max|grad| = 0.00821297 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,12,-0.8230760154,0.2325513195,0.3042267125,4.25,Model failed to converge with max|grad| = 0.00238054 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::trou
+egger2001,UM.FS,13,-0.8277800031,0.2327988225,0.3055564071,4.42,Model failed to converge with max|grad| = 0.0021727 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::troub
+egger2001,UM.FS,14,-0.9062158125,0.2363050010,0.3034125774,3.97,Model failed to converge with max|grad| = 0.0075041 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::troub
+egger2001,UM.FS,15,-0.7441481991,0.2268783245,0.2566451483,5.16,Model failed to converge with max|grad| = 0.010947 (tol = 0.002  component 1)   See ?lme4::convergence and ?lme4::troubl
+egger2001,UM.FS,16,-0.9234535570,0.2119696662,0.1716617975,3.72,
+li2007,UM.FS,0,-0.5799416427,0.1465204015,0.1744804855,5.84,
+li2007,UM.FS,1,-0.5783120918,0.1480753124,0.1767899510,5.1,
+li2007,UM.FS,2,-0.5548422007,0.1490700704,0.1720476242,6.34,
+li2007,UM.FS,3,-0.5556945164,0.1474036053,0.1697880878,5.5,
+li2007,UM.FS,4,-0.5906472940,0.1486098127,0.1797390250,7.35,
+li2007,UM.FS,5,-0.5689322745,0.1473876979,0.1735241486,7.59,
+li2007,UM.FS,6,-0.5166627926,0.1402029181,0.1452129664,4.62,
+li2007,UM.FS,7,-0.5844259076,0.1535361985,0.1874396466,9.7,
+li2007,UM.FS,8,-0.6303848101,0.1529099954,0.1826044904,8.68,
+li2007,UM.FS,9,-0.5841982210,0.1498507529,0.1811462855,5.58,
+li2007,UM.FS,10,-0.6345025506,0.1632429080,0.2053400320,6.69,
+li2007,UM.FS,11,-0.5452909442,0.1476817792,0.1661225334,4.27,
+li2007,UM.FS,12,-0.5766832056,0.1514881854,0.1822294505,5.28,
+li2007,UM.FS,13,-0.5028543216,0.1393633251,0.1380367173,9.28,
+li2007,UM.FS,14,-0.6495719611,0.1491056491,0.1457016205,8.75,
+li2007,UM.FS,15,-0.6003014458,0.1510460717,0.1847613918,6.62,
+li2007,UM.FS,16,-0.5969386251,0.1481795226,0.1792021454,6.55,
+li2007,UM.FS,17,-0.5452196508,0.1487740881,0.1677827272,4.41,
+li2007,UM.FS,18,-0.6517595528,0.1537031063,0.1633566933,3.21,
+li2007,UM.FS,19,-0.5231349845,0.1419995212,0.1500158937,5.98,
+li2007,UM.FS,20,-0.5709172552,0.1462147459,0.1722095066,5.81,
+li2007,UM.FS,21,-0.6222059272,0.1646407200,0.2111379587,5.5,
+li2007,UM.FS,22,-0.5725531497,0.1479430978,0.1754580048,4.65,
+nissen2007_mi,UM.FS,0,0.3553500106,0.1663718732,0.0000000000,4.06,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,1,0.3409746386,0.1671835443,0.0000000000,3.42,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,2,3.606147163e-01,1.677746499e-01,4.138025375e-17,3.63,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,3,0.3752293037,0.1670508494,0.0000000000,3.3,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,4,0.3758407961,0.1669381459,0.0000000000,3.37,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,5,0.3481250020,0.1667769465,0.0000000000,3.1,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,6,0.3711101909,0.1670262783,0.0000000000,3.22,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,7,0.3436955701,0.1668703397,0.0000000000,3.21,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,8,0.3274020268,0.1701852705,0.0000000000,3.26,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,9,0.3438325901,0.1668707276,0.0000000000,3.22,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,10,0.3483937845,0.1667676295,0.0000000000,3.63,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,11,0.3715567682,0.1670285663,0.0000000000,3.13,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,12,0.3469700637,0.1669192710,0.0000000000,2.77,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,13,0.3485656421,0.1680274154,0.0000000000,2.76,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,14,0.3406696864,0.1671946071,0.0000000000,2.82,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,15,0.3615118898,0.1677441001,0.0000000000,2.74,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,16,0.3683189524,0.1673493275,0.0000000000,3.15,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,17,0.3778325843,0.1681632108,0.0000000000,2.65,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,18,3.407118479e-01,1.671906990e-01,6.944444444e-17,2.89,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,19,0.3365870971,0.1685253392,0.0000000000,3.11,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,20,0.3553500106,0.1663718732,0.0000000000,3.64,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,21,0.3718433451,0.1670246732,0.0000000000,3.5,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,22,0.3718126000,0.1670256518,0.0000000000,3.55,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,23,0.3436126509,0.1668683700,0.0000000000,3.91,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,24,0.3440163718,0.1668626607,0.0000000000,4.02,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,25,0.3970031765,0.1675029723,0.0000000000,4.22,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,26,0.3835151765,0.1693155968,0.0000000000,3.68,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,27,0.3440946747,0.1668670664,0.0000000000,3.97,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,28,0.3435503285,0.1668725149,0.0000000000,4.05,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,29,0.3439342467,0.1668674323,0.0000000000,3.82,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,30,0.3437047313,0.1668708972,0.0000000000,3.44,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,31,0.3553500106,0.1663718732,0.0000000000,3.5,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,32,0.3502360774,0.1666913289,0.0000000000,3.67,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,33,0.3553500106,0.1663718732,0.0000000000,3.43,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,34,0.3788645482,0.1681622957,0.0000000000,4.05,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,35,0.3440568413,0.1668683607,0.0000000000,4.04,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,36,0.3434010924,0.1668736197,0.0000000000,3.93,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,37,0.3482293284,0.1667735932,0.0000000000,3.53,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,38,0.3553500106,0.1663718732,0.0000000000,3.69,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,39,0.3511589747,0.1666448782,0.0000000000,3.79,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,40,0.3503252040,0.1666867303,0.0000000000,4.14,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,41,0.3257961438,0.1814451239,0.0000000000,3.75,glm.fit: fitted probabilities numerically 0 or 1 occurred
+nissen2007_mi,UM.FS,42,0.4218977688,0.2262575884,0.0000000000,3.83,glm.fit: fitted probabilities numerically 0 or 1 occurred
+hine1989,CM.AL,0,0.5501175329,0.2732625204,0.0000000000,0.29,
+hine1989,CM.AL,1,0.5370238961,0.2803333311,0.0000000000,0.37,
+hine1989,CM.AL,2,0.6444421302,0.2985986327,0.0000000000,0.31,
+hine1989,CM.AL,3,0.5752857335,0.3018442734,0.0000000000,0.3,
+hine1989,CM.AL,4,0.6158153196,0.3096351326,0.0000000000,0.26,
+hine1989,CM.AL,5,0.4988376335,0.2982028893,0.0000000000,0.25,
+hine1989,CM.AL,6,0.4214034446,0.3119579480,0.0000000000,0.3,
+egger2001,CM.AL,0,-0.7518081382,0.2167007253,0.2563139153,0.31,
+egger2001,CM.AL,1,-0.7543834453,0.2211531391,0.2645733603,0.33,
+egger2001,CM.AL,2,-0.7466332365,0.2372989413,0.2856520645,0.47,
+egger2001,CM.AL,3,-0.7272805721,0.2220185111,0.2583049413,0.37,
+egger2001,CM.AL,4,-0.7686337449,0.2224251174,0.2663455024,0.35,
+egger2001,CM.AL,5,-0.8355006329,0.2289872294,0.2576325449,0.3,
+egger2001,CM.AL,6,-0.6643989095,0.2095497499,0.2104132700,0.32,
+egger2001,CM.AL,7,-0.7416409462,0.2198253537,0.2605353628,0.42,
+egger2001,CM.AL,8,-0.7374897006,0.2150081835,0.2525172677,0.33,
+egger2001,CM.AL,9,-0.7800936920,0.2343741588,0.2928939662,0.36,
+egger2001,CM.AL,10,-0.6941784665,0.2138488372,0.2328608643,0.4,
+egger2001,CM.AL,11,-0.6552540711,0.2125773128,0.2050179539,0.45,
+egger2001,CM.AL,12,-0.7799860917,0.2335961683,0.2914591523,0.43,
+egger2001,CM.AL,13,-0.7637313843,0.2304631599,0.2825172449,0.39,
+egger2001,CM.AL,14,-0.8447498607,0.2352397534,0.2902287121,0.42,
+egger2001,CM.AL,15,-0.6809314327,0.2234780243,0.2293173540,0.33,
+egger2001,CM.AL,16,-0.8495895267,0.2112153618,0.1622554959,0.38,
+li2007,CM.AL,0,-0.5357387519,0.1629889034,0.1545426069,0.41,
+li2007,CM.AL,1,-0.5337497180,0.1643579644,0.1563345551,0.41,
+li2007,CM.AL,2,-0.5127243445,0.1673371050,0.1516830673,0.31,
+li2007,CM.AL,3,-0.5099294644,0.1632816084,0.1476308844,0.39,
+li2007,CM.AL,4,-0.5434036584,0.1655352261,0.1587025038,0.41,
+li2007,CM.AL,5,-0.5247883296,0.1632376035,0.1531134090,0.28,
+li2007,CM.AL,6,-0.4728776409,0.1566955908,0.1253856936,0.37,
+li2007,CM.AL,7,-0.5415167853,0.1710907497,0.1669796960,0.29,
+li2007,CM.AL,8,-0.5850777185,0.1717761925,0.1650183200,0.37,
+li2007,CM.AL,9,-0.5406278417,0.1667830649,0.1607649111,0.34,
+li2007,CM.AL,10,-0.5931662019,0.1758867269,0.1871201428,0.44,
+li2007,CM.AL,11,-0.5008783302,0.1667768333,0.1448936652,0.4,
+li2007,CM.AL,12,-0.5312655063,0.1682728046,0.1603678076,0.38,
+li2007,CM.AL,13,-0.4594437300,0.1622391885,0.1189268458,0.37,
+li2007,CM.AL,14,-0.6019407458,0.1656796383,0.1307700749,0.41,
+li2007,CM.AL,15,-0.5554390026,0.1689991997,0.1647038836,0.28,
+li2007,CM.AL,16,-0.5513638212,0.1663797779,0.1592668723,0.31,
+li2007,CM.AL,17,-0.4981693345,0.1688768414,0.1443025090,0.42,
+li2007,CM.AL,18,-0.6057286695,0.1677365814,0.1475511953,0.35,
+li2007,CM.AL,19,-0.4811283112,0.1598961835,0.1310494397,0.35,
+li2007,CM.AL,20,-0.5265630146,0.1617104767,0.1518382490,0.29,
+li2007,CM.AL,21,-0.5804526553,0.1784352137,0.1925861358,0.29,
+li2007,CM.AL,22,-0.5272877433,0.1636272045,0.1542049857,0.31,
+nissen2007_mi,CM.AL,0,0.3510471686,0.1653153489,0.0000000000,0.22,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,1,0.336822488,0.166117782,0.000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,2,0.3562012557,0.1666980097,0.0000000000,0.27,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,3,0.3706484529,0.1659809212,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,4,0.3712595774,0.1658697984,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,5,0.3438962015,0.1657155216,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,6,0.3666048566,0.1659612184,0.0000000000,0.3,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,7,0.3395215766,0.1658084971,0.0000000000,0.32,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,8,0.3237577010,0.1691845764,0.0000000000,0.3,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,9,0.3396505824,0.1658074168,0.0000000000,0.26,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,10,0.3441611626,0.1657061688,0.0000000000,0.29,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,11,0.3670223854,0.1659583808,0.0000000000,0.29,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,12,0.3427497795,0.1658561948,0.0000000000,0.24,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,13,0.3443007636,0.1669495888,0.0000000000,0.25,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,14,0.3365190240,0.1661283367,0.0000000000,0.22,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,15,0.3570882026,0.1666677965,0.0000000000,0.32,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,16,0.3638275556,0.1662781616,0.0000000000,0.31,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,17,0.3732626480,0.1670927104,0.0000000000,0.23,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,18,0.3365713538,0.1661265365,0.0000000000,0.21,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,19,0.3325419394,0.1674625401,0.0000000000,0.24,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,20,0.3510471686,0.1653153489,0.0000000000,0.23,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,21,0.3673114665,0.1659557961,0.0000000000,0.26,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,22,0.3672780296,0.1659561210,0.0000000000,0.24,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,23,0.3394504388,0.1658090495,0.0000000000,0.25,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,24,0.3398585573,0.1658054624,0.0000000000,0.2,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,25,0.3921298273,0.1664225808,0.0000000000,0.39,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,26,0.3789785997,0.1682570978,0.0000000000,0.31,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,27,0.3399143047,0.1658048938,0.0000000000,0.31,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,28,0.3393736128,0.1658096116,0.0000000000,0.23,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,29,0.3397608632,0.1658064132,0.0000000000,0.32,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,30,0.3395280167,0.1658084455,0.0000000000,0.27,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,31,0.3510471686,0.1653153489,0.0000000000,0.3,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,32,0.3459812598,0.1656304792,0.0000000000,0.3,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,33,0.3510471686,0.1653153489,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,34,0.3742288463,0.1670807535,0.0000000000,0.26,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,35,0.3398731492,0.1658053154,0.0000000000,0.27,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,36,0.3392257174,0.1658105926,0.0000000000,0.25,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,37,0.3439980992,0.1657119749,0.0000000000,0.27,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,38,0.3510471686,0.1653153489,0.0000000000,0.23,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,39,0.3468961838,0.1655849060,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,40,0.3460711508,0.1656262243,0.0000000000,0.28,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,41,0.3213997752,0.1801643090,0.0000000000,0.27,Some yi/vi values are NA.
+nissen2007_mi,CM.AL,42,0.4182911469,0.2253006134,0.0000000000,0.25,Some yi/vi values are NA.
+hine1989,CM.EL,0,5.783738298e-01,2.798989322e-01,6.977369524e-05,169.7,
+hine1989,CM.EL,1,NA,NA,NA,0.7,ERROR error in evaluating the argument 'obj' in selecting a method for function 'unname': $ operator is invalid for atom
+hine1989,CM.EL,2,6.738491764e-01,3.048157286e-01,1.339950822e-05,139.9,
+hine1989,CM.EL,3,6.058469229e-01,6.525792773e-07,1.404597104e-04,295.05,Standard errors of fixed effects appear to be unusually small. Treat results with caution.
+hine1989,CM.EL,4,NA,NA,NA,117.92,ERROR Cannot fit ML model. Optimizer (nlminb) did not achieve convergence (convergence = 1).
+hine1989,CM.EL,5,NA,NA,NA,1.02,ERROR error in evaluating the argument 'obj' in selecting a method for function 'unname': $ operator is invalid for atom
+hine1989,CM.EL,6,NA,NA,NA,125.81,ERROR Cannot fit ML model. Optimizer (nlminb) did not achieve convergence (convergence = 1).
