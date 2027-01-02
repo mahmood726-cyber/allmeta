@@ -117,7 +117,9 @@
         var parts = raw.split(/[,;\s]+/).filter(function (x) { return x !== ''; }), up = parts.map(function (x) { return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(x) ? Number(x) / 100 : NaN; });
         if (up.some(function (u) { return !isFinite(u); })) return { errors: ['The uptake must be numbers (percentages) separated by commas.'] };
         var dr = String($('pm-bia-dr').value).trim() === '' ? 0 : num('pm-bia-dr');
-        return { eligible: num('pm-pop'), mode: $('pm-bia-mode').value, uptake: up, years: num('pm-bia-years'), discountRate: dr };
+        var blank = function (id) { return String($(id).value).trim() === ''; }, usd = blank('pm-bia-usd') ? 0 : num('pm-bia-usd') / 100, esd = blank('pm-bia-esd') ? 0 : num('pm-bia-esd'), thr = blank('pm-bia-thr') ? null : num('pm-bia-thr');
+        if (!isFinite(usd) || !isFinite(esd) || (thr !== null && !isFinite(thr))) return { errors: ['The uncertainty of the uptake, of the number of eligible patients and the budget limit must be numbers (or left empty).'] };
+        return { eligible: num('pm-pop'), mode: $('pm-bia-mode').value, uptake: up, years: num('pm-bia-years'), discountRate: dr, unc: { uptakeSe: usd, uptakeCorrelation: $('pm-bia-ucorr').value, eligibleSe: esd }, threshold: thr };
     }
 
     function showBudget(bia) {
@@ -130,7 +132,24 @@
         var low = bia.rows.length && bia.uptakeTyped.some(function (u) { return u > 0; }) && bia.uptakeTyped.every(function (u) { return u <= 0.01; });
         put('pm-bia-note', (low ? 'CHECK THE UPTAKE: every value typed is 1% or less. It is typed as a percentage: for one fifth type 20, not 0.2. ' : '') + 'Net budget impact over ' + bia.years + ' year(s): ' + fmt(bia.total, 0) + (bia.discountRate > 0 ? ', discounted at ' + fmt(bia.discountRate * 100, 1) + '% a year (the first year is not discounted): ' + fmt(bia.totalDiscounted, 0) : ', not discounted') + '. '
             + (bia.mode === 'new' ? 'Eligible patients are NEW patients starting treatment in each year (' + fmt(bia.eligible, 0) + ' a year); the budget of each year adds up everyone who started in that or an earlier year, each at their own year since starting.' : 'Eligible patients are ONE group of ' + fmt(bia.eligible, 0) + ' who all start in year 1 and are followed; no one starts later.')
-            + ' Uptake is the share of the people starting in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Patients are rounded to whole patients. Costs come from the model\'s state counts (deaths and progression are in them). Only the point estimate of the model is used, not the probabilistic analysis. Year 1 is the first-year budget in the hand-off.');
+            + ' Uptake is the share of the people starting in a year who start on the new treatment; they stay on it, and patients already on the comparator do not switch. Patients are rounded to whole patients. Costs come from the model\'s state counts (deaths and progression are in them). The table above is the point estimate of the model; the part below it redraws the model inputs, the uptake and the number of eligible patients together. Year 1 is the first-year budget in the hand-off.');
+        showBudgetPsa(bia);
+        box.style.display = 'block';
+    }
+
+    function showBudgetPsa(bia) {
+        var box = $('pm-bia-psa'), rows = $('pm-bia-psa-rows'); rows.textContent = ''; box.style.display = 'none';
+        var q = bia && bia.psa; if (!q || q.errors.length) return;
+        var sm = q.summary, add = function (label, o, neg) { var tr = document.createElement('tr'); [label, fmt(o.mean, 0), fmt(o.q025, 0), fmt(o.q50, 0), fmt(o.q975, 0), neg === null ? '' : fmt(neg * 100, 1) + '%'].forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); rows.appendChild(tr); };
+        sm.years.forEach(function (y, i) { add('Year ' + (i + 1), y, y.probNegative); });
+        add('Total over ' + bia.years + ' year(s)', sm.total, null); if (bia.discountRate > 0) add('Total, discounted', sm.totalDiscounted, null);
+        var fixedSd = q.unc.uptakeSe === 0 && q.unc.eligibleSe === 0;
+        put('pm-bia-psa-note', q.n + ' draws, seed ' + q.seed + (q.n < num('pm-iter') ? ' (the budget is limited to the first ' + q.n + ' draws of the run, so the page stays responsive)' : '') + '. Each draw changes the model inputs that have a standard error in the model card (the pooled effect by its ' + (q.kind === 'prediction' ? 'prediction' : 'confidence') + ' interval, the risks, utilities and costs), the uptake of every year (' + (q.unc.uptakeSe > 0 ? 'a Beta distribution centred on the value typed, standard deviation ' + fmt(q.unc.uptakeSe * 100, 1) + ' percentage points, ' + (q.unc.uptakeCorrelation === 'shared' ? 'all years together' : 'each year on its own') + '; a year typed as 0% or 100% stays fixed' : 'kept as typed') + ') and the number of eligible patients (' + (q.unc.eligibleSe > 0 ? 'a Gamma distribution centred on the number typed, standard deviation ' + fmt(q.unc.eligibleSe, 0) + ', rounded to whole patients' : 'kept as typed') + '), and the whole budget is calculated again. Percentiles are of the draws and carry Monte Carlo error.'
+            + (sm.pExceed !== null ? ' Share of draws in which the total net impact is above the limit typed (' + fmt(sm.threshold, 0) + '): ' + fmt(sm.pExceed * 100, 1) + '%.' : '')
+            + ' The year with the largest net impact is year ' + sm.peakYearMode + ' in most draws (undiscounted).'
+            + (fixedSd ? ' The uptake and the number of eligible patients are fixed, so the range comes from the model inputs only.' : '')
+            + (q.capped ? ' In ' + q.capped + ' draw(s) the effect was so harmful that the progression risk was held at the most possible.' : '')
+            + ' The uncertainty typed here is yours: it is not estimated from data. Nothing is left out or replaced; a draw that cannot be calculated stops the analysis.');
         box.style.display = 'block';
     }
 
@@ -220,6 +239,8 @@
             bia = bud.errors ? bud : PooledBudget.run(spec, bud);
             bia.uptakeTyped = bud.uptake;
             if (bia.errors && bia.errors.length) { msg.textContent = 'Budget impact: ' + bia.errors.join(' '); showBudget(null); return; }
+            bia.psa = PooledBudget.psa(spec, bud, bud.unc, Math.min(n, PooledBudget.MAX_PSA_DRAWS), SEED, kind, { threshold: bud.threshold });
+            if (bia.psa.errors.length) { msg.textContent = 'Budget impact (with uncertainty): ' + bia.psa.errors.join(' '); showBudget(null); return; }
             PooledBudget.applyToHandoff(h, bia);
         }
         showBudget(bia);
@@ -240,6 +261,7 @@
         flags = flags.concat(NiceReferenceCase.flags(rc));
         if (bia && !(bia.errors && bia.errors.length)) flags.push('budget_impact_cohort_timing');
         if (evppi && evppi.errors.length === 0) flags.push('evppi_pooled_effect_estimated');
+        if (bia && bia.psa && !(bia.psa.errors && bia.psa.errors.length)) flags.push('budget_impact_probabilistic', (bia.psa.unc.uptakeSe > 0 || bia.psa.unc.eligibleSe > 0) ? 'budget_uptake_and_population_uncertainty_typed_by_user' : 'budget_uptake_and_population_fixed_as_typed');
         h.nice_reference_case_flags = flags;
         $('pm-handoff').value = JSON.stringify(h, null, 2);
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (e) { /* storage full or off: the box still holds it */ }
