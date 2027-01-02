@@ -368,8 +368,9 @@
     // is a date: a zero-padded month ("03/2015"), "since/until/till/dated" before it, or the end of a
     // range opened by such a date ("between 03/2015 and 12/2019"). A dose or pressure ("5/325 mg",
     // "150/90 mmHg") is left out too. Each of these is named in a warning (optional array `warn`).
-    // The first two pairs become the two NMA arms.
-    function extractEvents(text, warn) {
+    // Record extraction puts an explicit comparison first for the two NMA arms; otherwise it warns.
+    function extractEvents(text, warn, preferArms) {
+      var positions = [];
       var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1, lastDateBetween = false;
       warn = warn || [];
       while ((m = re.exec(text)) !== null) {
@@ -396,7 +397,27 @@
           if (e <= n && n > 0) warn.push(pair + " " + unit[1] + " is a dose or measurement, so it was left out of the event counts.");
           continue;
         }
-        if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
+        // sites, and people enrolled, are not outcome events; '45/150 of participants' had the outcome unless one of these verbs follows
+        if (/^\s*(?:(?:(?:trial|study|clinical)\s+)?(?:sites?|centers?|centres?)\b|(?:of\s+(?:the\s+)?)?(?:participants|patients)\s+(?:were\s+|was\s+)?(?:enrolled|recruited|randomi[sz]ed|screened)\b)/i.test(text.slice(re.lastIndex))) continue;
+        if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) {
+          var prev = out[out.length - 1], pos = positions[positions.length - 1];
+          var between = pos ? text.slice(pos.end, m.index) : "";
+          // Repeated narrative counts are not another arm. Keep equal explicit arms and clause boundaries.
+          if (prev && prev.events === e && prev.total === n && !/[.;!?,]/.test(between) && !/\b(?:vs\.?|versus|and)\b/i.test(between)) {
+            positions[positions.length - 1] = { start: m.index, end: re.lastIndex };
+          } else {
+            out.push({ events: e, total: n });
+            positions.push({ start: m.index, end: re.lastIndex });
+          }
+        }
+      }
+      if (preferArms) {
+        var pairAt = -1;
+        for (var i = 1; i < positions.length; i++) {
+          if (/^\s*(?:vs\.?|versus)\s*$/i.test(text.slice(positions[i - 1].end, positions[i].start))) { pairAt = i - 1; break; }
+        }
+        if (pairAt >= 0) out = out.slice(pairAt, pairAt + 2).concat(out.slice(0, pairAt), out.slice(pairAt + 2));
+        else if (out.length) warn.push("The arms could not be identified from an explicit comparison; check the event counts and arm order before using them.");
       }
       return out.slice(0, 8);
     }
@@ -473,13 +494,15 @@
     }
 
     function extractRecord(r) {
-      var text = recordText(r), evWarn = [];
+      var text = recordText(r), evWarn = [], events = extractEvents(text, evWarn, true), effects = extractEffects(text);
+      // Only a two-group outcome needs event counts: a hazard ratio or a mean difference is not missing anything.
+      if (!events.length && effects.some(function (x) { return /^(?:OR|RR|RD)$/.test(x.measure); })) evWarn.push("No event counts extracted. Check the source and enter event counts manually if needed.");
       return {
         id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
         design: extractDesign(text), pico: extractPICO(text),
-        sampleSizes: extractSampleSizes(text), events: extractEvents(text, evWarn), eventWarnings: evWarn,
+        sampleSizes: extractSampleSizes(text), events: events, eventWarnings: evWarn,
         demographics: extractDemographics(text, r),
-        effects: extractEffects(text), followup: extractFollowup(text), rob: extractRoB(text),
+        effects: effects, followup: extractFollowup(text), rob: extractRoB(text),
         // the chosen primary effect for meta-analysis (auto unless overridden)
         chosen: null, manual: null
       };
@@ -536,7 +559,7 @@
     // A binary record with >=2 event pairs (events/total) becomes a 2-arm
     // comparison study: arm1 = the intervention, arm2 = the comparator, labelled
     // from PICO so the same treatment name lines up across records in the NMA.
-    // This is HEURISTIC (the regex grabs e/N pairs in text order) and meant to
+    // This is HEURISTIC (explicit comparisons first, otherwise text order) and meant to
     // be reviewed/relabelled in the NMA app — matching this tool's "first pass"
     // contract. HR/MD/SMD records are skipped (no 2x2 to build arms from).
     function toComparisonStudy(ex) {
