@@ -36,7 +36,13 @@ test('reversed rows keep their direction, and direct against indirect is netspli
 });
 
 test('a comparison with no indirect route is not tested', async () => {
-  assert.equal((await split([0.5, 0.2], [0.2, 0.3], ['A', 'A'], ['B', 'C'])).length, 0);
+  const rows = await split([0.5, 0.2], [0.2, 0.3], ['A', 'A'], ['B', 'C']);
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.indirect, null);
+    assert.equal(row.pValue, null);
+    assert.equal(row.inconsistent, false);
+  }
 });
 
 // netmeta 3.4-0, decomp.design(), "Between designs" (common effect).

@@ -428,6 +428,15 @@
         download(z, "analysis-bundle.zip", "application/zip"); st.textContent = "Bundle written. Keep it with your paper; anyone can check it under \"Check a reproducibility bundle\" on this page.";
       }, function (e) { st.textContent = "Could not write the bundle: " + e.message; });
     });
+    var ed = el("button", null, "Download interactive report (.html)"); ed.id = "editorial-dl"; ed.type = "button"; row.appendChild(ed);
+    ed.addEventListener("click", function () {
+      if (!window.AlmEditorialReport) { st.textContent = "The report writer did not load."; return; }
+      var mp = $("methods"), done = function (h) {
+        var html = window.AlmEditorialReport.build({ title: "Meta-analysis report", fx: fx, an: an, A: A, findings: findings, interpretation: A.interpret(fx, an), methods: mp ? mp.textContent : "", script: script, text: text, measureName: A.shortName(fx), buildInfo: window.AlmBuildInfo || null, when: new Date().toISOString().slice(0, 10), rcheck: null, dataHash: h });
+        download(html, "analysis-report.html", "text/html;charset=utf-8"); st.textContent = "Report written. It is one file that works offline and holds your data, results and R script; it makes no network request. Put it with your paper's data (for example on Zenodo) rather than relying on a journal to host it.";
+      };
+      if (window.crypto && crypto.subtle && window.TextEncoder) crypto.subtle.digest("SHA-256", new TextEncoder().encode(text.replace(/\r\n?/g, "\n"))).then(function (b) { done(Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("")); }, function () { done(undefined); }); else done(undefined);
+    });
     cp.addEventListener("click", function () { copy(script, cp); });
     chk.addEventListener("click", function () {
       if (!window.AlmWebR || typeof window.AlmWebR.runR !== "function") { st.textContent = "The R runner did not load; download the script and run it in R."; return; }
