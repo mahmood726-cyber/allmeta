@@ -975,7 +975,7 @@
   function methodsText(fx, an, ctx) {
     ctx = ctx || {}; var meas = { OR: "odds ratios", RR: "risk ratios", RD: "risk differences", SMD: "standardised mean differences (Hedges' g)", MD: "mean differences", ZCOR: "Fisher's z-transformed correlations", PLO: "logit-transformed proportions" }[fx.measure] || "the supplied effect sizes and standard errors";
     var t = "We pooled " + countText(fx.studies) + " using a random-effects model (" + an.method + " estimator for the between-study variance) on " + (fx.scale === "log" ? "the log scale, " : "") + meas + ". " +
-      (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom. " : "") +
+      (an.knha ? "Confidence intervals use the Hartung-Knapp adjustment with a t distribution on k-1 degrees of freedom and a variance factor of at least 1. " : "") +
       (an.pi ? "The 95% prediction interval uses t(k-1) with the variance tau-squared plus the squared standard error of the pooled effect (Cochrane Handbook v6.5). " : "") +
       "Heterogeneity is reported as tau-squared and I-squared. ";
     if (fx.type === "binary" && fx.studies.some(function (s) { return s.zero; })) t += "Studies with a zero cell received a continuity correction of 0.5 in all cells (metafor default, add = 1/2, only for those studies). ";

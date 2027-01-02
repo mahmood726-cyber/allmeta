@@ -25,7 +25,7 @@ test('300 slips re-run in metafor from the raw numbers: same estimate, limits an
   let used=0,refused=0;
   for(const c of cases()){const t=A.parseTable(X[c.name].text),d=A.detect(t),k=t.rows.length; t.rows[c.slip[0]-1][c.slip[1]]=c.slip[2];
     const fx=A.toEffects(t,d,{measure:c.measure}); if(fx.studies.length<k){refused++; assert.ok(Number.isNaN(ref[c.id][0]),c.id+' refused by the page, accepted by metafor'); continue;}
-    const an=A.analyse(fx,{}),R=ref[c.id]; used++; assert.equal(R.length,3,c.id);
+    const an=A.analyse(fx,{knhaFloor:false}) /* r-out.tsv holds metafor's plain test = "knha" */,R=ref[c.id]; used++; assert.equal(R.length,3,c.id);
     [an.mu,an.lo,an.hi].forEach((v,i)=>assert.ok(Math.abs(v-R[i])<=1e-6*Math.max(1,Math.abs(R[i])),`${c.id} ${v} ${R[i]}`));
     assert.equal(Math.sign(an.lo)===Math.sign(an.hi),Math.sign(R[1])===Math.sign(R[2]));}
   assert.equal(used+refused,300); assert.ok(used>250,String(used));
