@@ -167,9 +167,11 @@
         document.getElementById("interp").textContent = ""; return;
       }
       var ratio = document.getElementById("scale").value === "exp";
+      // A value that rounds to zero must not print as "-0.000" (a minus sign on nothing).
+      var nz = function (t) { return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t; };
       var tx = function (v) { return ratio ? Math.exp(v) : v; };
       // exp() can overflow a finite analysis-scale value to Infinity: show a dash, never "Infinity".
-      var f = function (v) { return (v == null || !isFinite(v) || !isFinite(tx(v))) ? "—" : tx(v).toFixed(3); };
+      var f = function (v) { return (v == null || !isFinite(v) || !isFinite(tx(v))) ? "—" : nz(tx(v).toFixed(3)); };
       // Only estimates and limits are exponentiated; SEs (and tau^2, phi) stay on the analysis scale.
       document.querySelector("thead th:nth-child(3)").textContent = ratio ? "SE (analysis scale)" : "SE";
       // The engines throw on inputs outside their numerical range (e.g. SEs whose squares underflow to 0):
@@ -213,7 +215,7 @@
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
       if (reDetails && det) {
         // Numbers only (no user text) go into this markup.
-        var g = function (v, d) { return (v == null || !isFinite(v)) ? "—" : v.toFixed(d); };
+        var g = function (v, d) { return (v == null || !isFinite(v)) ? "—" : nz(v.toFixed(d)); };
         det.innerHTML = "<table aria-label='Random-effects details'><thead><tr><th colspan='2'>Random-effects details ("
           + reMethod + ", " + RE.TEST_NAME[reTest] + " interval)</th></tr></thead><tbody>"
           + "<tr><td>τ² (τ)</td><td>" + g(rx.tau2, 4) + " (" + g(Math.sqrt(rx.tau2), 4) + ")</td></tr>"

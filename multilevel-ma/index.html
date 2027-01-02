@@ -267,7 +267,7 @@
     }
     // Variances are on the squared scale: a value that four decimals would print as 0.0000 is written in scientific form.
     function fmtVar(x) { return Number.isFinite(x) && x > 0 && x < 0.00005 ? x.toExponential(2) : fmt(x, 4); }
-    function fmt(x, d) { d = d === undefined ? _effectDp : d; return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+    function fmt(x, d) { d = d === undefined ? _effectDp : d; return Number.isFinite(x) ? x.toFixed(d).replace(/^-(0(\.0*)?)$/, '$1') : '—'; }
 
     // Three-level random-effects model:
     // y_ij = mu + u_i + v_ij + e_ij
