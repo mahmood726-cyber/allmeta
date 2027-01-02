@@ -2535,6 +2535,25 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
                                     <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Willingness to pay per QALY</th><th>EVPI per patient</th><th>EVPPI of the pooled effect per patient</th><th>Share of the EVPI</th><th>Block estimator (cross-check)</th></tr></thead><tbody id="pm-evppi-rows"></tbody></table></div>
                                     <p id="pm-evppi-note" style="font-size:13px;color:var(--text-muted);"></p></div>
                             </div>
+                            <div class="card" id="pm-sa-card" style="margin-bottom:16px;"><style>#pm-sa-card .sa-adopt{background:rgba(46,125,50,.18);}#pm-sa-card .sa-keep{background:rgba(198,40,40,.18);}</style><h4>Sensitivity analysis: one-way, tornado, thresholds and two-way</h4>
+                                <p style="font-size:13px;color:var(--text-muted);">Change one input at a time (or two together) over a range you choose, everything else staying as typed, and see the net monetary benefit of the new treatment against the comparator at one willingness to pay. Positive: adopt the new treatment; negative: keep the comparator. The ranges below start as placeholders (the pooled ratio's own interval, and plus or minus 20% of each typed value); they are not estimates. Change them to ranges you can defend.</p>
+                                <p id="pm-sa-off" style="display:none;font-size:13px;color:var(--text-muted);">Sensitivity analysis is available for the Markov model. Choose the Markov model type to use it.</p>
+                                <div id="pm-sa-body">
+                                    <div class="info-grid" style="margin-bottom:8px;"><div class="info-item"><label for="sa-wtp">Willingness to pay per QALY</label><input type="number" id="sa-wtp" value="30000" min="0" step="1000" style="width:110px;"></div>
+                                        <div class="info-item"><label for="sa-n">Values per input (3 to 101)</label><input type="number" id="sa-n" value="11" min="3" max="101" step="2" style="width:80px;"></div></div>
+                                    <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Vary</th><th>Input</th><th>Typed value</th><th>Low</th><th>High</th></tr></thead><tbody id="pm-sa-ranges"></tbody></table></div>
+                                    <p style="margin:8px 0;"><button type="button" class="btn btn-primary" id="sa-run">Run one-way analysis</button> <span id="pm-sa-msg" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                    <div id="pm-sa-out" style="display:none;">
+                                        <div style="overflow-x:auto;"><table class="data-table"><caption style="text-align:left;font-size:13px;color:var(--text-muted);">Tornado: inputs ranked by how far the net monetary benefit difference moves over the range</caption><thead><tr><th>Input</th><th>Range</th><th>Difference at low</th><th>Difference at high</th><th>Swing</th><th>Decision changes in range</th></tr></thead><tbody id="pm-sa-tornado"></tbody></table></div>
+                                        <ul id="pm-sa-thresholds" style="margin:8px 0 0 18px;"></ul>
+                                        <h5 style="margin:12px 0 6px;">Two inputs together</h5>
+                                        <div class="info-grid"><div class="info-item"><label for="sa-x">Rows</label><select id="sa-x"></select></div><div class="info-item"><label for="sa-y">Columns</label><select id="sa-y"></select></div>
+                                            <div class="info-item"><label for="sa-g">Values per input (3 to 25)</label><input type="number" id="sa-g" value="9" min="3" max="25" style="width:70px;"></div></div>
+                                        <p style="margin:8px 0;"><button type="button" class="btn" id="sa-run2">Run two-way analysis</button> <span id="pm-sa-msg2" role="status" style="font-size:13px;color:var(--danger,#b00020);"></span></p>
+                                        <div id="pm-sa-two-box" style="display:none;overflow-x:auto;"><table class="data-table" id="pm-sa-two"></table></div>
+                                        <p id="pm-sa-note" style="font-size:13px;color:var(--text-muted);"></p>
+                                    </div>
+                                </div></div>
                             <div class="card" style="margin-bottom:16px;"><h4>Against the NICE reference case</h4>
                                 <p style="font-size:13px;color:var(--text-muted);">How this model's settings compare with the NICE reference case. It reports; it blocks nothing and does not decide for you. It cannot check whether the comparators and population match the NICE scope, whether every relevant comparator is included, effects on carers, or whether costs are NHS prices.</p>
                                 <ul id="pm-refcase" style="margin:8px 0 0 18px;"></ul></div>
@@ -4817,6 +4836,7 @@ Drug C, 0.55, 0.36, 0.84, 20000, 2000</textarea>
     <script src="src/engine/pooledBudget.js"></script>
     <script src="src/engine/pooledEvppi.js"></script>
     <script src="src/engine/pooledMulti.js"></script>
+    <script src="src/engine/pooledSensitivity.js"></script>
     <script src="src/engine/pooledSurvival.js"></script>
     <script src="src/engine/niceReferenceCase.js"></script>
     <script src="src/engine/calibration.js"></script>
