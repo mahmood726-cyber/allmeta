@@ -543,7 +543,7 @@ test('input the page cannot read is refused with line numbers and leaves no resu
     await expect(page.locator('#body tr')).toHaveCount(0);
     await expect(page.locator('#model-body tr')).toHaveCount(0);
     await expect(page.locator('#loo-plot > *')).toHaveCount(0);
-    await expect(page.locator('#analysis-status')).toBeHidden();
+    await expect(page.locator('#analysis-status')).toHaveText('No influence analysis computed; check the input notes.');
   };
   await refused('0,25; 0,08; Smith\n0,18; 0,10; Jones\n0,40; 0,15; Khan', "line 1: use commas between fields and '.' as the decimal point");
   await refused('0.25\t0.08\tSmith\n0.18\t0.10\tJones\n0.40\t0.15\tKhan', 'line 1: needs at least effect and SE');
@@ -650,7 +650,7 @@ test('stale results are marked, cleared and restored: edit, Clear all, Undo', as
   await page.locator('#src').press('End');
   await page.locator('#src').pressSequentially('\n0.5, 0.2, Late');
   await expect(page.locator('#analysis-stale')).toBeVisible();
-  await expect(page.locator('#analysis-status')).toBeHidden();
+  await expect(page.locator('#analysis-status')).toHaveText('');
   // The optional panels never show numbers for an input that was not run.
   await expect(page.locator('#par-idx-note')).toHaveText('Run the analysis first.');
   await expect(page.locator('#par-infl-table tr')).toHaveCount(0);

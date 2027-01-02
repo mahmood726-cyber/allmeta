@@ -144,7 +144,7 @@
 
       <section class="panel">
         <h2>Results</h2>
-        <div class="stats" id="stats"></div>
+        <div class="stats" id="stats" role="status"></div>
       </section>
 
       <section class="panel">
@@ -166,7 +166,7 @@
 
     <section aria-label="Results">
       <div class="panel" style="margin-bottom:0.75rem;">
-        <div id="msg" class="hint">Enter a query and press <strong>Search</strong>. Click any row to expand its abstract.</div>
+        <div id="msg" aria-live="polite" class="hint">Enter a query and press <strong>Search</strong>. Click any row to expand its abstract.</div>
       </div>
       <div class="table-scroll">
         <table id="results"><thead><tr><th>Source</th><th>Year</th><th>Title / abstract</th><th>DOI / ID</th></tr></thead><tbody></tbody></table>

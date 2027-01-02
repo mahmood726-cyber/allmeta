@@ -44,7 +44,7 @@ test('U2: garbage input is refused with line numbers and old results are cleared
   await expect(page.locator('#body tr')).toHaveCount(0);
   await expect(page.locator('#loo-plot > *')).toHaveCount(0);
   await expect(page.locator('#model-body tr')).toHaveCount(0);
-  await expect(page.locator('#analysis-status')).toBeHidden();
+  await expect(page.locator('#analysis-status')).toHaveText('No influence analysis computed; check the input notes.');
   expect(await page.evaluate(() => window._almLastInfluence())).toBeNull();
 });
 

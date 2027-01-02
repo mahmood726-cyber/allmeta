@@ -65,6 +65,7 @@
     <h1>MCID &amp; Non-inferiority margin</h1>
     <p>Estimate the minimum clinically important difference (MCID) via distribution- and anchor-based methods, then derive a non-inferiority margin as a fraction of the MCID or of the active-comparator effect.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
   <main>
     <section class="panel">
       <h2>Inputs</h2>
@@ -128,6 +129,7 @@
     function kept(v) { return Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Number(v.toPrecision(5)); }
 
     function run() {
+      try {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       const sd = num("d-sd");
       const sem = num("d-sem");
@@ -194,6 +196,14 @@
       _lastMcid = { _schema: "mcid-results-v1", n_thresholds: rows.length,
         thresholds: rows.map(r => ({ method: r.m, value: kept(r.v) })) };
       if (window.AlmPageMethods) window.AlmPageMethods.capture(_lastMcid, undefined, {rows:rows.map(r => ({method:r.m,value:r.v,display:show(r.v)}))});
+      } finally {
+        const result = document.getElementById("tbody");
+        const row = result.querySelector && result.querySelector("tr");
+        const table = result.closest && result.closest("table"), heads = table ? Array.from(table.querySelectorAll("thead th"), h => h.textContent.trim()) : [];
+        // each value is read out after its column heading: a bare row of numbers means nothing when heard
+        const summary = row ? Array.from(row.querySelectorAll("th, td"), (cell, i) => { const t = cell.textContent.trim(); return t && i && heads[i] ? heads[i] + " " + t : t; }).filter(Boolean).join("; ") : String(result.textContent || "").trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary.replace(/[.]+$/, "") + "." : "No result computed.";
+      }
     }
     var _lastMcid = null;
     window.__almLastMcid = function () { return _lastMcid; };

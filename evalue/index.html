@@ -73,6 +73,7 @@
     <h1>E-value</h1>
     <p>How strong would an unmeasured confounder have to be — with <em>both</em> the exposure and the outcome — to fully explain away an observed association? The E-value answers exactly that (VanderWeele &amp; Ding 2017), for the point estimate and for the confidence limit nearest the null. Larger E-value = more robust to unmeasured confounding.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
   <main>
     <section class="panel">
       <h2>Observed effect</h2>
@@ -255,6 +256,7 @@
     }
 
     function run() {
+      try {
       var measure = document.getElementById("measure").value;
       var point = num("point"), lo = num("lo"), hi = num("hi");
       var rare = document.getElementById("rare").checked;
@@ -313,6 +315,10 @@
         + "</strong>-fold each, above and beyond the measured covariates. For the interval: " + ciTxt;
 
       drawPlot(r, measure);
+      } finally {
+        const result = window.__almLastEValue();
+        document.getElementById("analysis-status").textContent = result ? "E-value for the point estimate: " + fmt(result.point) + "; confidence limit E-value: " + (result.ci == null ? "not available" : fmt(result.ci)) + "." : document.getElementById("refusal-status").textContent;
+      }
     }
 
     function drawPlot(r, measure) {

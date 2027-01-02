@@ -78,6 +78,7 @@
     <h1>Fragility index — meta-analysis</h1>
     <p>How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches <code>metafor</code> DL; the greedy search follows <code>fragility::frag.ma</code> (its FI and FQ were reproduced on the validated inputs; the modification path can differ after floating-point near-ties). It gives a count of greedy changes, not a guaranteed minimum.</p>
   </header>
+  <p id="analysis-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
   <main>
     <section class="panel">
       <h2>2×2 studies</h2>
@@ -177,6 +178,7 @@
     var _rstate = null; // inputs + displayed numbers for the R check (r-check.js)
     window.__almFragilityRState = function () { return _rstate; };
     function run() {
+      try {
       if (window.AlmPageMethods) window.AlmPageMethods.begin();
       _rstate = null;
       document.getElementById("btn-export").disabled = true;
@@ -238,6 +240,13 @@
           : (r.pooled && r.pooled.est != null)
             ? "<li>(none — result is not significant or cannot be flipped)</li>"
             : "<li>(none: no fragility index was computed)</li>";
+      }
+      } finally {
+        const result = document.getElementById("tbody");
+        const rows = result.querySelectorAll ? Array.from(result.querySelectorAll("tr")) : [];
+        const said = rows.length > 1 ? rows.filter(r => /^(Pooled|Fragility index)/.test(r.textContent.trim())) : rows;
+        const summary = said.length ? said.map(r => Array.from(r.querySelectorAll("th, td"), c => c.textContent.trim()).join(": ")).join("; ") : String(result.textContent || "").trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary.replace(/[.]+$/, "") + "." : "No result computed.";
       }
     }
 

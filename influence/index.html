@@ -148,7 +148,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="input-error" class="input-error" role="alert" hidden></div>
       <div id="input-warn" class="input-error" role="status" aria-live="polite" hidden></div>
-      <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
+      <div id="analysis-status" data-live-summary role="status" aria-live="polite"></div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
       <div id="alm-csv-mount"></div>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
@@ -531,6 +531,7 @@
       }
 
       function run() {
+        document.getElementById("analysis-status").textContent = "No influence analysis computed; check the input notes.";
         const parsed = parse(document.getElementById("src").value);
         const rows = parsed.rows;
         if (parsed.errors.length || rows.length < 3) {
@@ -633,6 +634,7 @@
         drawLOO(diag, full);
         drawInfluence(diag);
         body.innerHTML = __bodyParts.join("");
+        document.getElementById("analysis-status").textContent = "Influence results for " + k + " studies; pooled estimate " + fmt4(full.mu) + " (95% CI " + fmt4(full.ciLo) + " to " + fmt4(full.ciHi) + ").";
         updateExclusion();
         if (_par) _par.update();
         if (_res) _res.update();

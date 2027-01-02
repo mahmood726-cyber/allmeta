@@ -134,7 +134,7 @@
           <span id="input-scale-help" class="hint">For ratio measures, enter natural-log effects: <code>log(RR)</code>, <code>log(OR)</code> or <code>log(HR)</code>, with the SE of that log effect. Pooled estimates and intervals remain on the analysis scale.</span>
         </label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
-      <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
+      <div id="analysis-status" data-live-summary role="status" aria-live="polite"></div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
       <div id="alm-csv-mount"></div>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
@@ -765,6 +765,7 @@
         statsWrap.innerHTML="";looTable.innerHTML="";
         extras.push("Analysis blocked: "+(error.message||String(error)));
       }
+      document.getElementById("analysis-status").textContent = info ? "Heterogeneity results for " + parsed.studies.length + " studies; I² " + info.sum.I2.toFixed(1) + "%." : "No fitted analysis; check the input notes.";
       _lastInfo=info;_lastStudies=parsed.studies;
       if (window.AlmPageMethods) window.AlmPageMethods.capture(info, undefined, { inputNotes: parsed.warnings.concat(parsed.notes || []), methodsDecimals: _effectDp });
       _lastState=JSON.stringify(state);

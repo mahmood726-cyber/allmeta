@@ -638,7 +638,7 @@ test('keyboard only: the model controls are in tab order; Load example and Run a
   await page.locator('#btn-run').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#analysis-status')).toBeVisible();
-  await expect(page.locator('#analysis-status')).toHaveText('Analysis updated');
+  await expect(page.locator('#analysis-status')).toHaveText(/^Diagnostic accuracy results for \d+ studies; /);
 });
 
 test('no page errors or uncaught exceptions while every control is used', async ({ page }) => {

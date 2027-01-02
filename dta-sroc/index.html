@@ -37,7 +37,7 @@
     .layout { display:grid; grid-template-columns:minmax(320px,28rem) 1fr;
               gap:1.5rem; padding:1.5rem clamp(1rem,3vw,3rem); align-items:start; }
     @media (max-width:980px) { .layout { grid-template-columns:minmax(0,1fr); } .layout > *, fieldset { min-width:0; } }
-    .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
+    .panel { min-width:0; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
     .panel h2 { margin:0 0 0.75rem; font-size:0.9rem; font-weight:600;
                 text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
     fieldset { border:1px solid var(--border); border-radius:8px; padding:0.75rem 1rem 1rem; margin:0 0 1rem; }
@@ -76,6 +76,11 @@
     table.coef th, table.coef td { border-bottom:1px solid var(--border); padding:0.2rem 0.4rem; text-align:left; }
     table.coef th[scope="row"] { font-weight:500; color:var(--muted); }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
+      #alm-axis-mount { min-width:0;overflow-x:auto; }
+    /* A 24 px target for the axis and plot-export tick boxes without moving anything below it: the frozen pictures of the Plus section depend on its
+       sub-pixel position. */
+    @media (max-width:720px) { :is(#alm-axis-mount, #alm-plot-mount) label:has(input[type="checkbox"]) { display:block; min-height:0; min-width:auto; position:relative; }
+      :is(#alm-axis-mount, #alm-plot-mount) label:has(input[type="checkbox"])::after { content:""; position:absolute; inset:-2px 0; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.2 shared UX modules:
@@ -120,7 +125,7 @@
           <span class="lbl">CSV: <code>label, <abbr data-gloss="TP">TP</abbr>, <abbr data-gloss="FP">FP</abbr>, <abbr data-gloss="FN">FN</abbr>, <abbr data-gloss="TN">TN</abbr></code></span>
           <textarea id="f-data" spellcheck="false" aria-label="Study data"></textarea></label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
-      <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
+      <div id="analysis-status" data-live-summary role="status" aria-live="polite"></div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
       <div id="alm-csv-mount" style="margin-bottom:0.75rem;"></div>
           <span class="hint"><abbr data-gloss="TP">TP</abbr> = true positives, <abbr data-gloss="FP">FP</abbr> = false positives, <abbr data-gloss="FN">FN</abbr> = false negatives, <abbr data-gloss="TN">TN</abbr> = true negatives. With a covariate, add it as a last column.</span>
@@ -669,7 +674,7 @@
       const a = analyse(state);
       const studies = a.studies, b = a.bivar;
       _validResultState = b && (state.cov !== 'last' || a.metareg) ? JSON.stringify(state) : null;
-      document.getElementById('analysis-status').textContent = 'Analysis updated';
+      document.getElementById('analysis-status').textContent = b ? "Diagnostic accuracy results for " + studies.length + " studies; sensitivity " + fmt(b.sens, 3) + ", specificity " + fmt(b.spec, 3) + "." : "No bivariate fit available; " + studies.length + " studies read. Check the input notes.";
       const parts = [];
       parts.push(statCard("k", String(studies.length)));
       if (b) {
