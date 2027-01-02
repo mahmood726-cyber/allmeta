@@ -50,8 +50,8 @@ out$gosh <- lapply(inp$gosh, function(c) {
 
 ## z-curve package (EM) on the significant z; and the independent formula for the page's statistic
 out$zcurve <- lapply(inp$zcurve, function(c) {
-  z <- abs(vec(c$yi) / vec(c$sei)); zs <- z[z > 1.96]
-  mop <- mean(pnorm(-(1.96 - zs)) + pnorm(-1.96 - zs))   # P(|Z| > 1.96) at ncp = observed z
+  z <- abs(vec(c$yi) / vec(c$sei)); crit <- qnorm(.975); zs <- z[z > crit]   # the page now cuts at qnorm(.975) (exact), not 1.96
+  mop <- mean(pnorm(-(crit - zs)) + pnorm(-crit - zs))   # P(|Z| > 1.96) at ncp = observed z
   r <- list(nSignificant = length(zs), mop_formula = mop, ncp_true = c$ncp)
   f <- try(zcurve(z = z, method = "EM", bootstrap = 0), silent = TRUE)
   if (!inherits(f, "try-error")) {
