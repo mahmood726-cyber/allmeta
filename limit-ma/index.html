@@ -920,6 +920,7 @@
     // ---- module init ----
     window.alm.csvUpload({
       target: '#alm-csv-mount',
+      handlesEmptyPaste: true, // the page's own refusal names the empty paste and clears its stale fit (p12-csv-import.test.mjs)
       columns: [
         { name: 'yi',    required: true,  type: 'float',  example: '0.55' },
         { name: 'sei',   required: true,  type: 'float',  example: '0.08' },
