@@ -296,7 +296,7 @@ test('CSV upload that cannot be read keeps the studies on the page and says why 
   for (const [name, text, message] of [
     ['semicolon.csv', 'label;estimate;SE\nA;-0.2;0.1\nB;-0.3;0.12\n', 'no row has both an estimate and an SE'],
     ['tabs.csv', 'label\testimate\tSE\nA\t-0.2\t0.1\nB\t-0.3\t0.12\n', 'no row has both an estimate and an SE'],
-    ['decimal-comma.csv', 'label;estimate;SE\nA;-0,2;0,1\nB;-0,3;0,12\n', 'CSV rejected: row 1 has more cells than the header'],
+    ['decimal-comma.csv', 'label;estimate;SE\nA;-0,2;0,1\nB;-0,3;0,12\n', 'the header row is separated by semicolons, not commas'],
     ['variances.csv', 'study,yi,vi\nA,-0.2,0.01\nB,-0.3,0.0144\n', 'CSV rejected: header "vi" is not the "SE" column'],
     ['empty.csv', '', 'empty CSV'],
   ]) {

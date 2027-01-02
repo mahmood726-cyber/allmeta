@@ -37,6 +37,9 @@
     var anchor = null;
     for (var i = 0; i < IDS.length && !anchor; i++) anchor = document.getElementById(IDS[i]);
     if (!anchor) return false;
+    // One badge per panel. A page may call attach() again on the same panel (for example after every completed check);
+    // the badge already there follows the status line by itself, so a second one would only repeat it.
+    for (var c = anchor.parentNode.firstChild; c; c = c.nextSibling) if (c.className === "alm-parity-badge") return true;
     var badge = document.createElement("div");
     badge.className = "alm-parity-badge"; badge.setAttribute("role", "status"); badge.setAttribute("aria-live", "polite");
     badge.style.cssText = "display:inline-block;margin:.4rem 0;padding:.2rem .6rem;border-radius:999px;border:1px solid;font:600 .85rem/1.4 system-ui,sans-serif";

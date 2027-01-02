@@ -1,0 +1,91 @@
+INFO R version 4.6.0 (2026-04-24 ucrt) 
+INFO package jsonlite 2.0.0 
+INFO package voi 1.0.3 
+INFO package mgcv 1.9.4 
+INFO package splines 4.6.0 
+INFO input MD5 d14ea1c65b5d37219f7eee10dc336068 
+PASS markov_hr_confidence schema and n=4000 
+PASS markov_hr_confidence wtp 0 block vs voi SO 
+PASS markov_hr_confidence wtp 0 EVPI vs voi 
+PASS markov_hr_confidence wtp 0 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 0 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_confidence wtp 10000 block vs voi SO 
+PASS markov_hr_confidence wtp 10000 EVPI vs voi 
+PASS markov_hr_confidence wtp 10000 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 10000 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_confidence wtp 20000 block vs voi SO 
+PASS markov_hr_confidence wtp 20000 EVPI vs voi 
+PASS markov_hr_confidence wtp 20000 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 20000 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_confidence wtp 30000 block vs voi SO 
+PASS markov_hr_confidence wtp 30000 EVPI vs voi 
+PASS markov_hr_confidence wtp 30000 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 30000 EVPI=0.850941928819789 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_confidence wtp 50000 block vs voi SO 
+PASS markov_hr_confidence wtp 50000 EVPI vs voi 
+PASS markov_hr_confidence wtp 50000 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 50000 EVPI=351.862521482361 reg=50.4657326512921 SO=55.1506764153295 voiGAM=62.0594866270962 voiSO=55.1506764153295 relativeDiff=0.186816788309397 eligible=TRUE within5pct=FALSE
+PASS markov_hr_confidence wtp 100000 block vs voi SO 
+PASS markov_hr_confidence wtp 100000 EVPI vs voi 
+PASS markov_hr_confidence wtp 100000 ns vs RCS fitted 
+INFO markov_hr_confidence wtp 100000 EVPI=3119.79005129561 reg=2578.25997762129 SO=2566.22456211954 voiGAM=2576.93703177372 voiSO=2566.22456211954 relativeDiff=0.00051337919058897 eligible=TRUE within5pct=TRUE
+PASS markov_hr_hartung_knapp_prediction schema and n=4000 
+PASS markov_hr_hartung_knapp_prediction wtp 0 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 0 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 0 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 0 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_hartung_knapp_prediction wtp 10000 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 10000 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 10000 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 10000 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_hartung_knapp_prediction wtp 20000 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 20000 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 20000 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 20000 EVPI=0.640756458348175 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_hr_hartung_knapp_prediction wtp 30000 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 30000 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 30000 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 30000 EVPI=32.4733664837325 reg=1.38514109347171 SO=0 voiGAM=2.71622163137443 voiSO=0 relativeDiff=0.490048574287064 eligible=TRUE within5pct=FALSE
+PASS markov_hr_hartung_knapp_prediction wtp 50000 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 50000 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 50000 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 50000 EVPI=852.671410605881 reg=590.668221123642 SO=606.336025679561 voiGAM=572.936073640918 voiSO=606.336025679561 relativeDiff=0.0309496090376006 eligible=TRUE within5pct=TRUE
+PASS markov_hr_hartung_knapp_prediction wtp 100000 block vs voi SO 
+PASS markov_hr_hartung_knapp_prediction wtp 100000 EVPI vs voi 
+PASS markov_hr_hartung_knapp_prediction wtp 100000 ns vs RCS fitted 
+INFO markov_hr_hartung_knapp_prediction wtp 100000 EVPI=8619.72845571912 reg=8271.38980836369 SO=8318.63065677566 voiGAM=8387.957757463 voiSO=8318.63065677566 relativeDiff=0.0138970596264156 eligible=TRUE within5pct=TRUE
+PASS markov_or_wide_effect_small_other_uncertainty schema and n=4000 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 0 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 0 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 0 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 0 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_or_wide_effect_small_other_uncertainty wtp 10000 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 10000 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 10000 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 10000 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_or_wide_effect_small_other_uncertainty wtp 20000 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 20000 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 20000 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 20000 EVPI=0 reg=0 SO=0 voiGAM=0 voiSO=0 relativeDiff=NA eligible=FALSE within5pct=not-applicable
+PASS markov_or_wide_effect_small_other_uncertainty wtp 30000 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 30000 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 30000 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 30000 EVPI=0 reg=0.221931784517655 SO=0 voiGAM=0.248088323722667 voiSO=0 relativeDiff=0.10543236703978 eligible=TRUE within5pct=FALSE
+PASS markov_or_wide_effect_small_other_uncertainty wtp 50000 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 50000 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 50000 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 50000 EVPI=1697.36612353698 reg=1658.67260785409 SO=1652.53461696768 voiGAM=1658.01029544679 voiSO=1652.53461696768 relativeDiff=0.000399462180132721 eligible=TRUE within5pct=TRUE
+PASS markov_or_wide_effect_small_other_uncertainty wtp 100000 block vs voi SO 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 100000 EVPI vs voi 
+PASS markov_or_wide_effect_small_other_uncertainty wtp 100000 ns vs RCS fitted 
+INFO markov_or_wide_effect_small_other_uncertainty wtp 100000 EVPI=3511.94207006467 reg=3504.94612622587 SO=3495.57945397089 voiGAM=3504.40511723333 voiSO=3495.57945397089 relativeDiff=0.000154379694823203 eligible=TRUE within5pct=TRUE
+INFO GAM eligible=8 maxRelativeDifference=0.490048574287064 within5pct=FALSE
+INFO GOLD nested exact=0.503724784653449 estimate=0.513079200772141 relativeError=0.0185704900844365
+PASS gold nested within 3 percent 
+INFO GOLD regression exact=0.503724784653449 estimate=0.512659089328609 relativeError=0.0177364802117219
+PASS gold regression within 3 percent 
+INFO GOLD block exact=0.503724784653449 estimate=0.512473022658128 relativeError=0.017367098604642
+PASS gold block within 3 percent 
+INFO NEGATIVE CONTROL tampered expected EVPI by +1; comparator verdict FAIL (expected) 
+PASS negative control detects tampered expected value 
+PASS 61 FAIL 0 SKIP 0

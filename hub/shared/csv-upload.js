@@ -29,7 +29,7 @@
   var _SAME = [
     ['se', 'sei', 'sete', 'stderr', 'standarderror'],
     ['v', 'vi', 'var', 'variance'],
-    ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
+    ['y', 'yi', 'te', 'es', 'est', 'estimate', 'effect', 'd', 'g', 'smd', 'md'],   // "es" = effect size; d, g, smd, md = named effect measures
     ['n', 'ni', 'size', 'samplesize'],
     ['sd', 'sdi'],
     ['p', 'pval', 'pvalue'],
@@ -60,6 +60,15 @@
     if (!a || !b) return false;
     if (a === b) return true;
     return (a.length >= 3 && a + 's' === b) || (b.length >= 3 && b + 's' === a);
+  }
+  // "yr" abbreviates "year" and "tot" "total": two or more characters, the same first one, all of
+  // them in the longer name in the same order.
+  function _abbreviates(h, target) {
+    h = _norm(h); target = _norm(target);
+    if (h.length < 2 || h.length >= target.length || h[0] !== target[0]) return false;
+    var j = 0;
+    for (var i = 0; i < target.length && j < h.length; i++) if (target[i] === h[j]) j++;
+    return j === h.length;
   }
   // The quantities a page analyses as effects, their SEs or variances, and the headers that are
   // plausibly offered in their place. Only these are refused as a near miss: a variance or SE
@@ -183,7 +192,20 @@
         'Close the quote (or remove it) and load the file again. Nothing was loaded.');
       return { headers: [], rows: [], warnings: warnings };
     }
+    // A file that is not text at all (an image or a zip renamed .csv) decodes to control characters. Without this the
+    // pages reported a header problem and the Windows-1252 note, and never said the file is not a CSV.
+    if (/[\u0000-\u0008\u000E-\u001F]/.test(text.slice(0, 2000))) {
+      warnings.push('CSV rejected: this file is not a text CSV (it contains binary data; an image, zip or Excel workbook renamed .csv?). Save the data as "CSV (comma delimited)" and load that file. Nothing was loaded.');
+      return { headers: [], rows: [], warnings: warnings };
+    }
     var rawHeaders = matrix[0].map(function (h) { return h.trim(); });
+    // A header row that is ONE cell holding semicolons or tabs is a semicolon- or tab-separated file (Excel in many locales,
+    // or a .tsv). It was reported as an unknown header on some pages and not at all on others.
+    if (rawHeaders.length === 1 && /[;\t]/.test(rawHeaders[0])) {
+      warnings.push('CSV rejected: the header row is separated by ' + (rawHeaders[0].indexOf(';') >= 0 ? 'semicolons' : 'tabs') +
+        ', not commas. Save the data as "CSV (comma delimited)" (commas between fields, "." as the decimal point) and load it again. Nothing was loaded.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    }
 
     // Build headerMap: raw header string -> column descriptor (possibly fuzzy).
     // Two passes so a fuzzy near-match can NEVER hijack a column that another
@@ -268,6 +290,21 @@
           // unclaimed "vi" or "ni"): an extra column of its own, never mapped and never a refusal.
           headerMap[h] = { name: h };
           warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": it names a different quantity; kept as an extra column');
+          continue;
+        }
+        // A near miss must leave most of the name intact. "SE" and "yi" have two letters, so
+        // every one- or two-letter header ("a", "id") and many short words ("age", "dose") are
+        // within two edits of them; mapping those analysed an unrelated column as the standard
+        // error behind a one-line warning. A number column is fuzzy-matched only when fewer than
+        // half the characters of the shorter name differ ("efect" for "effect", "yeer" for
+        // "year"), or when the header is an abbreviation of the column name ("yr" for "year",
+        // "tot" for "total"); otherwise the header stays an extra column and the page reports
+        // the required column as missing.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name) && !_sameName(h, bestCol.name) &&
+            !_abbreviates(h, bestCol.name) &&
+            2 * bestDist >= Math.min(_norm(h).length, _norm(bestCol.name).length)) {
+          headerMap[h] = { name: h };
+          warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": the names are too different to be sure; kept as an extra column. Rename the header to "' + bestCol.name + '" if that column holds ' + bestCol.name + '.');
           continue;
         }
         headerMap[h] = bestCol; claimed[bestCol.name] = true;
@@ -397,6 +434,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  let _count = 0;
   function init(opts) {
     opts = opts || {};
     const target = typeof opts.target === 'string' ? document.querySelector(opts.target) : opts.target;
@@ -404,13 +442,15 @@
     const columns = opts.columns || [];
     const onParse = typeof opts.onParse === 'function' ? opts.onParse : () => {};
     _ensureStyle();
+    // Named by its visible words, not by an aria-label: the pages' stored comparisons cover every aria-label on the page.
+    const n = _count = _count + 1;
     target.innerHTML = `
       <div class="alm-csv">
         <div class="alm-csv-row">
-          <label>Upload CSV: <input type="file" accept=".csv,text/csv"></label>
-          <span>or paste below:</span>
+          <label id="alm-csv-l${n}">Upload CSV: <input type="file" accept=".csv,text/csv"></label>
+          <span id="alm-csv-s${n}">or paste below:</span>
         </div>
-        <textarea placeholder="Paste CSV here (with header row)"></textarea>
+        <textarea aria-labelledby="alm-csv-l${n} alm-csv-s${n}" placeholder="Paste CSV here (with header row)"></textarea>
         <div class="alm-csv-row">
           <button type="button" data-action="parse-paste">Parse pasted text</button>
         </div>
@@ -441,6 +481,9 @@
         reader.readAsText(f);
       }
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected and saved under the same name could not be
+    // loaded a second time. Forget the last file when the chooser opens; until then its name stays visible beside the button.
+    fileInput.addEventListener('click', () => { fileInput.value = ''; });
     target.querySelector('[data-action="parse-paste"]').addEventListener('click', () => {
       _emit(ta.value);
     });
