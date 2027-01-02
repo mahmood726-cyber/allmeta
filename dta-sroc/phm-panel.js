@@ -26,6 +26,8 @@
  *   - Log-likelihood. R's value for the heterogeneity model is on the scale of z/w and for the homogeneity model on
  *     the scale of z, so their AICs cannot be compared. Both are also given here on the scale of z (logLikZ).
  *   - plot.phm() draws its confidence band at 95% whatever level is asked for; here the band uses the chosen level.
+ * Kept as R with a note: the interval for tau^2 is R's Wald interval, which can reach below 0 (four of mada's six example
+ *   datasets). The table shows it; tau2LowerCut (0 in that case) and a note under the table say how to read it.
  */
 (function (root) {
   'use strict';
@@ -241,7 +243,9 @@
     const kap = qnorm(1 - (1 - level) / 2), k = q.k, npar = hetero ? 2 : 1, se = Math.sqrt(f.varTheta);
     const out = Object.assign({}, f, { se, lower: f.theta - kap * se, upper: f.theta + kap * se, npar, AIC: -2 * f.logLik + 2 * npar, BIC: -2 * f.logLik + Math.log(k) * npar,
       AICz: -2 * f.logLikZ + 2 * npar, BICz: -2 * f.logLikZ + Math.log(k) * npar, chisqDf: k - npar });
-    if (hetero) { const st = Math.sqrt(f.varTau2); out.seTau2 = st; out.tau2Lower = f.tau2 - kap * st; out.tau2Upper = f.tau2 + kap * st; }
+    if (hetero) { const st = Math.sqrt(f.varTau2); out.seTau2 = st; out.tau2Lower = f.tau2 - kap * st; out.tau2Upper = f.tau2 + kap * st;
+      // R: a Wald interval, which can reach below 0. Kept as R prints it; a variance cannot be negative, so the cut limit is given beside it.
+      out.tau2LowerCut = Math.max(0, out.tau2Lower); out.tau2Cut = out.tau2Lower < 0; }
     out.chisqP = out.chisqDf > 0 ? pchisqUpper(f.chisq, out.chisqDf) : null;
     const a = q.fprRange[0], b = q.fprRange[1], pauc = (t) => (b > a ? 1 / (t + 1) * (Math.pow(b, t + 1) - Math.pow(a, t + 1)) / (b - a) : NaN);
     out.AUC = 1 / (f.theta + 1); out.pAUC = pauc(f.theta);
@@ -335,7 +339,45 @@
     const out = { rows, k, level: o.level, method: o.method, correction: o.correction, control: o.control, correctedStudies: cc.correctedStudies, warnings: cc.warnings.slice(),
       sensTest: propTest(cells.map((c) => c.TP), cells.map((c) => c.TP + c.FN)), specTest: propTest(cells.map((c) => c.TN), cells.map((c) => c.FP + c.TN)), cor: r, corCI: null };
     if (k > 3 && Math.abs(r) < 1) { const zr = Math.atanh(r), h = kap * Math.sqrt(1 / (k - 3)); out.corCI = [Math.tanh(zr - h), Math.tanh(zr + h)]; }
+    out.intervalNotes = intervalNotes(rows, cells, o);
     return out;
+  }
+  // Where mada 0.5.12's binomCI() prints an interval that is not the method's own. The rows keep R's numbers (the
+  // reference compares them); each note gives the standard interval beside R's.
+  //   modified Jeffreys (Brown, Cai and DasGupta 2001): 0 events -> 0 to 1 - (alpha/2)^(1/n); n events ->
+  //     (alpha/2)^(1/n) to 1. R has the two special values on the wrong sides, so its lower limit is above its upper.
+  //   arcsine: R squares the sine of an angle below 0 or above pi/2, so the limit turns back into (0, 1); the
+  //     standard interval stops at 0 and 1.
+  //   logit: not defined for 0 or n events (R prints 0 and NaN, or NaN twice).
+  function binomCIStandard(x, n, level, method) {
+    const alpha = 1 - level, kap = qnorm(1 - alpha / 2), R = binomCI(x, n, level, method);
+    if (method === 'modified jeffreys' && (x === 0 || x === n)) return x === 0 ? [0, 1 - Math.pow(alpha / 2, 1 / n)] : [Math.pow(alpha / 2, 1 / n), 1];
+    if (method === 'arcsine') {
+      const a = Math.asin(Math.sqrt((x + 0.375) / (n + 0.75))), h = 0.5 * kap / Math.sqrt(n);
+      if (a - h < 0 || a + h > Math.PI / 2) return [a - h < 0 ? 0 : R[0], a + h > Math.PI / 2 ? 1 : R[1]];
+    }
+    if (method === 'logit' && (x === 0 || x === n)) return [NaN, NaN];
+    return null;   // R's interval is the standard one
+  }
+  function intervalNotes(rows, cells, o) {
+    const notes = [];
+    rows.forEach((row, i) => {
+      const c = cells[i];
+      for (const [what, x, n, ci] of [['sensitivity', c.TP, c.TP + c.FN, row.sensCI], ['specificity', c.TN, c.FP + c.TN, row.specCI], ['false positive rate', c.FP, c.FP + c.TN, row.fprCI]]) {
+        const std = binomCIStandard(x, n, o.level, o.method);
+        if (std) notes.push({ index: i, study: row.label, quantity: what, x, n, method: o.method, r: ci.slice(), standard: std });
+      }
+    });
+    return notes;
+  }
+  function intervalNoteText(notes) {
+    if (!notes || !notes.length) return '';
+    const f = (v) => (Number.isFinite(v) ? v.toFixed(3) : 'NaN'), m = notes[0].method;
+    const why = m === 'modified jeffreys' ? 'For 0 or n events mada 0.5.12 has the two special values of the modified Jeffreys interval on the wrong sides, so the interval R prints does not contain the estimate.'
+      : m === 'arcsine' ? 'Where the arcsine interval reaches below 0 or above 1, mada 0.5.12 lets the limit turn back instead of stopping at 0 or 1.'
+      : 'The logit interval is not defined for 0 or n events; R prints 0 and NaN for 0 events and NaN twice for n of n events.';
+    return why + ' The values shown are R\'s. ' + (m === 'logit' ? 'Affected: ' : 'Standard interval: ') +
+      notes.map((t) => t.study + ', ' + t.quantity + ' ' + t.x + '/' + t.n + (m === 'logit' ? '' : ': ' + f(t.standard[0]) + ' to ' + f(t.standard[1])) + ' (R: ' + f(t.r[0]) + ' to ' + f(t.r[1]) + ')').join('; ') + '.';
   }
 
   // ---- R script and CSV -------------------------------------------------------------------------------------
@@ -357,22 +399,31 @@
     const n = (v) => (v === null || v === undefined || !Number.isFinite(v) ? 'NA' : String(v)), m = c.model, q = (s) => { s = String(s); return '"' + (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && isNaN(Number(s))) ? "'" : '') + s.replace(/"/g, '""') + '"'; };
     const rows = [['section', 'item', 'estimate', 'ci_lower', 'ci_upper', 'se', 'note']];
     rows.push(['model', 'theta', n(m.theta), n(m.lower), n(m.upper), n(m.se), q('Wald interval; sensitivity = FPR^theta')]);
-    if (m.hetero) rows.push(['model', 'tau2', n(m.tau2), n(m.tau2Lower), n(m.tau2Upper), n(m.seTau2), q(m.boundary ? 'the likelihood is highest at 0' : '')]);
+    if (m.hetero) rows.push(['model', 'tau2', n(m.tau2), n(m.tau2Lower), n(m.tau2Upper), n(m.seTau2), q([m.boundary ? 'the likelihood is highest at 0' : '', m.tau2Cut ? 'Wald interval as R prints it: it reaches below 0; a variance cannot be negative, read the lower limit 0' : ''].filter(Boolean).join('; '))]);
     rows.push(['model', 'AUC', n(m.AUC), n(m.AUClower), n(m.AUCupper), '', q(m.cut ? 'lower limit of theta cut at 0; R prints ' + m.madaAUCci[0] : '')]);
     rows.push(['model', 'partial AUC (FPR ' + m.fprRange[0] + ' to ' + m.fprRange[1] + ')', n(m.pAUC), n(m.pAUClower), n(m.pAUCupper), '', '']);
     rows.push(['model', 'logLik (as R)', n(m.logLik), '', '', '', q(m.npar + ' parameters; AIC ' + m.AIC + '; BIC ' + m.BIC)]);
     rows.push(['model', 'logLik (scale of z)', n(m.logLikZ), '', '', '', q('AIC ' + m.AICz + '; BIC ' + m.BICz)]);
     rows.push(['model', 'goodness of fit chi-square', n(m.chisq), '', '', '', q(m.chisqDf > 0 ? 'df ' + m.chisqDf + '; p ' + m.chisqP : 'no degrees of freedom left: no test')]);
     if (m.mada && !m.mada.reachedMax) rows.push(['mada_stopping_point', 'theta', n(m.mada.theta), n(m.mada.lower), n(m.mada.upper), n(m.mada.se), q('after ' + m.mada.iterations + ' steps')]);
-    for (const r of c.descr.rows) for (const [key, name] of [['sens', 'sensitivity'], ['spec', 'specificity'], ['fpr', 'false positive rate'], ['posLR', 'positive likelihood ratio'], ['negLR', 'negative likelihood ratio'], ['DOR', 'diagnostic odds ratio']])
-      rows.push(['study', q(r.label + ': ' + name), n(r[key]), n(r[key + 'CI'][0]), n(r[key + 'CI'][1]), '', key === 'sens' || key === 'spec' || key === 'fpr' ? c.descr.method : 'log-normal']);
+    // Where mada's interval is not the method's own (intervalNotes) the row keeps R's limits, as the panel does, and
+    // its note column gives the standard interval; the full sentence follows as a line of its own.
+    const notes = c.descr.intervalNotes || [];
+    const rowNote = (i, name) => {
+      const t = notes.find((x) => x.index === i && x.quantity === name);
+      if (!t) return c.descr.method;
+      return q(c.descr.method + '; the limits in this row are R\'s (mada 0.5.12); ' + (t.method === 'logit' ? 'the logit interval is not defined for 0 or n events' : 'standard interval ' + n(t.standard[0]) + ' to ' + n(t.standard[1])));
+    };
+    c.descr.rows.forEach((r, i) => { for (const [key, name] of [['sens', 'sensitivity'], ['spec', 'specificity'], ['fpr', 'false positive rate'], ['posLR', 'positive likelihood ratio'], ['negLR', 'negative likelihood ratio'], ['DOR', 'diagnostic odds ratio']])
+      rows.push(['study', q(r.label + ': ' + name), n(r[key]), n(r[key + 'CI'][0]), n(r[key + 'CI'][1]), '', key === 'sens' || key === 'spec' || key === 'fpr' ? rowNote(i, name) : 'log-normal']); });
+    if (notes.length) rows.push(['note', 'study intervals', '', '', '', '', q(intervalNoteText(notes))]);
     for (const [name, t] of [['equality of sensitivities', c.descr.sensTest], ['equality of specificities', c.descr.specTest]]) if (t) rows.push(['test', name, n(t.statistic), '', '', '', q('df ' + t.df + '; p ' + t.p)]);
     rows.push(['test', 'correlation of sensitivity and false positive rate', n(c.descr.cor), c.descr.corCI ? n(c.descr.corCI[0]) : 'NA', c.descr.corCI ? n(c.descr.corCI[1]) : 'NA', '', '']);
     rows.push(['setting', 'level', m.level, '', '', '', q('correction ' + m.correction + ' (' + m.control + '); ' + (m.hetero ? 'heterogeneity' : 'homogeneity') + ' model')]);
     return rows.map((r) => r.join(',')).join('\n') + '\n';
   }
 
-  const api = { CONTROLS, CI_METHODS, FOREST, corrected, phm, sroc, madad, binomCI, propTest, rScript, toCSV, _qnorm: qnorm, _pbeta: pbeta, _qbeta: qbeta, _pchisqUpper: pchisqUpper, _qchisqLower: qchisqLower };
+  const api = { CONTROLS, CI_METHODS, FOREST, corrected, phm, sroc, madad, binomCI, binomCIStandard, intervalNoteText, propTest, rScript, toCSV, _qnorm: qnorm, _pbeta: pbeta, _qbeta: qbeta, _pchisqUpper: pchisqUpper, _qchisqLower: qchisqLower };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmDtaPhm = api;
 
@@ -469,6 +520,7 @@
       const m = c.model, d = c.descr, pct = (100 * m.level).toFixed(1).replace(/\.0$/, '');
       let h = '';
       for (const w of m.warnings) h += '<p class="dtaphm-warn">' + esc(w) + '</p>';
+      if (d.intervalNotes && d.intervalNotes.length) h += '<p id="dtaphm-interval-note" class="dtaphm-warn">' + esc(intervalNoteText(d.intervalNotes)) + '</p>';
       h += '<table id="dtaphm-table"><caption>Lehmann model, ' + m.k + ' studies, ' + (m.hetero ? 'with heterogeneity' : 'homogeneity') + (m.correctedStudies ? '; ' + m.correction + ' added to every cell of ' + m.correctedStudies + ' stud' + (m.correctedStudies === 1 ? 'y' : 'ies') : '; no continuity correction applied') + '</caption>' +
         '<thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">' + pct + '% CI</th><th scope="col">SE</th></tr></thead><tbody>' +
         '<tr data-row="theta"><th scope="row">θ (sensitivity = FPR<sup>θ</sup>)</th><td data-value="' + m.theta + '">' + fmt(m.theta, 4) + '</td><td>' + fmt(m.lower, 4) + ' to ' + fmt(m.upper, 4) + '</td><td>' + fmt(m.se, 4) + '</td></tr>' +
@@ -479,6 +531,7 @@
       h += '<p id="dtaphm-fit">Goodness of fit: χ² = ' + fmt(m.chisq, 3) + (m.chisqDf > 0 ? ' on ' + m.chisqDf + ' degrees of freedom, p = ' + fp(m.chisqP) : '; with ' + m.k + ' studies and ' + m.npar + ' parameter' + (m.npar === 1 ? '' : 's') + ' no degrees of freedom are left, so there is no test') +
         '. Log-likelihood as R reports it: ' + fmt(m.logLik, 3) + ' (AIC ' + fmt(m.AIC, 1) + ', BIC ' + fmt(m.BIC, 1) + '); on the scale of log sensitivity, where the two models can be compared: ' + fmt(m.logLikZ, 3) + ' (AIC ' + fmt(m.AICz, 1) + ', BIC ' + fmt(m.BICz, 1) + ').</p>';
       if (m.hetero && m.boundary) h += '<p id="dtaphm-trunc">τ² is 0: the likelihood is highest with no between-study variance, so θ is the same as in the homogeneity model.</p>';
+      if (m.hetero && m.tau2Cut) h += '<p id="dtaphm-tau2cut" class="dtaphm-warn">The interval for τ² reaches below 0 (' + fmt(m.tau2Lower, 4) + '). A variance cannot be negative: this is the Wald interval (estimate ± z × SE) that R prints, and it is not reliable for a variance this close to 0. Read it as ' + fmt(m.tau2LowerCut, 4).replace(/^0\.0000$/, '0') + ' to ' + fmt(m.tau2Upper, 4) + '; it does not show that τ² differs from 0.</p>';
       if (m.cut) h += '<p id="dtaphm-cut" class="dtaphm-warn">The Wald interval for θ reaches below 0, which the model does not allow. The AUC limits use 0 instead (AUC = 1); R prints an upper AUC limit of ' + fmt(m.madaAUCci[0]) + '.</p>';
       h += '<div class="dtaphm-plots"><figure><svg id="dtaphm-roc" viewBox="0 0 520 480" width="520" height="480" role="img" aria-labelledby="dtaphm-roc-t dtaphm-roc-d"><title id="dtaphm-roc-t">Crosshair plot with the Lehmann summary ROC curve</title>' +
         '<desc id="dtaphm-roc-d">' + m.k + ' studies with ' + pct + '% confidence intervals for sensitivity and false positive rate; fitted curve sensitivity = FPR^' + fmt(m.theta) + '.</desc></svg>' +

@@ -58,6 +58,11 @@ Tests: `hub/shared/tests/unit/dta-cutoffs-r.test.mjs` (13, about two minutes) an
 2. **The unit of the cutoff.** Multiplying every cutoff by 1000 or 0.0001 gives the same model. The page returns
    it (1e-6). `lmer` at default settings does not: all 64 such fits carry a warning (scales, non-convergence) and
    the coefficients differ by up to 56% from the fit in the original unit.
+   A constant added to every cutoff also leaves the model unchanged when every random slope has its random
+   intercept (all models but CS, DS, CIDS). Cutoffs whose mean is more than 20 standard deviations from 0 are
+   centred internally for those models; before that, simA + 100000 with model CICS ended at a REML criterion of
+   132.97 instead of 125.58. None of the 13 reference data sets is centred, so their numbers are unchanged
+   (`hub/shared/tests/unit/dtapkg-diagmeta-cutoff-offset.test.mjs`).
 3. **Standard error of the optimal cutoff, normal distribution, equal spread.** diagmeta's closed form for this
    case does not equal the derivative of the optimal cutoff: in 176 of 180 fits it is more than 1% off, with the
    ratio of standard errors between 0.41 and 40 in ordinary units (median 1.22). Example: Schneider 2017, model
@@ -73,6 +78,15 @@ Tests: `hub/shared/tests/unit/dta-cutoffs-r.test.mjs` (13, about two minutes) an
 6. **`diagstats()` has its own `level` argument** (default 0.95) and does not take the level of the fit, so
    `diagmeta(level = 0.8)` followed by `diagstats(fit)` prints 95% intervals. The page uses the chosen level and the
    R code it writes passes `level` on.
+
+7. **What the intervals are (kept as R, stated on the page).** The intervals of sensitivity, specificity and the
+   curve are R's: standard error of the fitted mean line plus a within-study term, the number of studies divided by
+   the summed weights of all study-cutoff rows (`diagmeta.R`, `var.nondiseased <- k / sum(w0.iv)`). They contain no
+   between-study variance. The two numbers R prints beside the AUC are the areas under the pointwise bands. The
+   increment is added to every count of every row. The panel says each of these under the results, gives the
+   within-study term with the number of rows in place of the number of studies, the interval for a new study at the
+   optimal cutoff, and a delta-method interval for the exact AUC (Schneider 2017, CICS: band areas 0.667 to 0.794,
+   interval 0.711 to 0.756). Test: `hub/shared/tests/unit/dtapkg-diagmeta-interval-notes.test.mjs`.
 
 diagmeta is GPL (>= 2); the page code is written from the published model and the documented behaviour, and the R
 script only records numbers.

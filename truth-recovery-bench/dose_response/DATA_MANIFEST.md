@@ -20,9 +20,13 @@ fraction) is known exactly and coverage can be measured.
 The real-data correctness cross-check described in `READINESS.md` would use a public
 dose–response dataset shipped with the R reference implementation:
 
-- **`dosresmeta::coffee_cohort` / Bonjour-type coffee–CHD cohort data** — the worked
-  example distributed with the `dosresmeta` package (Crippa & Orsini, *J Stat Softw*
-  2016). Used to anchor the two-stage GL-GLS slope against `dosresmeta` output.
+- **`dosresmeta::alcohol_esoph`** (alcohol intake and oesophageal cancer; 14 case-control
+  studies, 63 rows) — one of the 21 data sets distributed with the `dosresmeta` package
+  (Crippa & Orsini, *J Stat Softw* 2016). To be used to anchor the two-stage GL-GLS slope
+  against `dosresmeta` output. A case-control-only set is named on purpose: for
+  cumulative-incidence studies `dosresmeta` 2.2.0 reconstructs the covariance from an
+  odds-ratio equation, so a set with such studies (for example `alcohol_cvd`) would anchor
+  to that choice as well.
 
 This dataset is *not* bundled here because the cross-check has not yet been run on
 the build host (R is installed; the `dosresmeta` package is not). The simulation

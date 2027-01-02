@@ -109,6 +109,8 @@
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
         spec = norm(spec);
+        var nn = draw ? PM().firstNonNumber([draw]) : null;   // a present draw value that is not a number is refused here too, by name
+        if (nn) return { errors: ['The draw has a value that is not a number for "' + nn.key + '"; it is not replaced by the typed value.'], reason: 'nonnumber', nonNumber: nn };
         var pt = point(spec, draw), eng = engine || makeEngine();
         if (!isNum(pt.hr) || pt.hr <= 0) return { errors: ['The hazard ratio is not a usable number; check the inputs.'] };
         // the engine reads a missing or NaN cost as 0 (`x || 0`), so a value that is not a number must be stopped here, not passed on
@@ -176,8 +178,17 @@
     function psa(spec, n, seed, wtps, kind) {
         var errs = validate(spec);
         if (errs.length) return { errors: errs };
+        return psaDraws(norm(spec), sample(norm(spec), n, seed, kind), wtps);
+    }
+
+    /** The run on ready-made draws. A draw value that is not a number refuses the whole run, naming the input. */
+    function psaDraws(spec, draws, wtps) {
+        var errs = validate(spec);
+        if (errs.length) return { errors: errs };
         spec = norm(spec);
-        var eng = makeEngine(), draws = sample(spec, n, seed, kind), dC = [], dQ = [], bad = 0, i, r;
+        var nn = PM().firstNonNumber(draws);
+        if (nn) return { errors: [PM().nonNumberMessage(nn, draws.length)], skipped: 0, nonNumber: nn };
+        var eng = makeEngine(), dC = [], dQ = [], bad = 0, i, r;
         for (i = 0; i < draws.length; i++) {
             r = run(spec, draws[i], [], eng);
             if (r.errors && r.errors.length) { bad++; continue; }
@@ -212,7 +223,7 @@
         return h;
     }
 
-    var api = { validate: validate, run: run, sample: sample, psa: psa, handoff: handoff, pfsAboveOs: pfsAboveOs, stateSummary: stateSummary, weights: weights, firstYearCost: firstYearCost, project: project, CYCLES: CYCLES, COUNTING: COUNTING, MAX_HORIZON: MAX_HORIZON };
+    var api = { validate: validate, run: run, sample: sample, psa: psa, psaDraws: psaDraws, handoff: handoff, pfsAboveOs: pfsAboveOs, stateSummary: stateSummary, weights: weights, firstYearCost: firstYearCost, project: project, CYCLES: CYCLES, COUNTING: COUNTING, MAX_HORIZON: MAX_HORIZON };
     if (typeof window !== 'undefined') window.PooledSurvival = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.PooledSurvival = api;

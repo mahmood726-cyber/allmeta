@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../../../../extract/index.html', import.meta.url), 'utf8');
 const header = JSON.parse(src.match(/function exportCSV\(\) \{\s*var header = (\[[^\]]*\])/)[1]);
-const guard = src.match(/rd\.onload = function \(\) \{ try \{ if \(restoreExport\(String\(rd\.result\)\)\) return; if \((\/.*?\/i)\.test\(/);
+const guard = src.match(/rd\.onload = function \(\) \{ try \{ [^\n]*?if \(restoreExport\([^\n]*?\)\) return; if \((\/.*?\/i)\.test\(/);
 
 test('the guard exists and recognises the header Extract itself exports', () => {
   assert.ok(guard, 'guard missing in onFile');

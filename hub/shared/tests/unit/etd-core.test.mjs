@@ -234,7 +234,7 @@ test('pooled results: ratios become rows, other scales and an unnamed ratio beco
   const P=(o)=>({pointEstimate:0.7834567,ciLo:0.6512345,ciHi:0.9423456,scale:'ratio',measure:'RR',k:7,label:'Death',...o});
   const a=E.fromPooled([P(),P({measure:undefined,label:'X'}),P({scale:'linear',measure:'MD',pointEstimate:-1.23456,ciLo:-2,ciHi:-0.5,label:'Pain',k:1}),P({pointEstimate:null})],[]);
   assert.deepEqual(a.outcomes,[{outcome:'Death',kind:'',effectType:'RR',effect:'0.7835',ciLo:'0.6512',ciHi:'0.9423',baseline:''}]);
-  assert.equal(a.left,1); assert.match(a.texts[0],/^X: ratio, type not stated, 0\.7835/); assert.match(a.texts[1],/^Pain: MD -1\.235 \(95% CI -2 to -0\.5\), 1 study\./);
+  assert.equal(a.left,1); assert.match(a.texts[0],/^X: ratio, type not stated, 0\.7835/); assert.match(a.texts[1],/^Pain: MD -1\.235 \(CI -2 to -0\.5; level not passed on\), 1 study\./);
   a.outcomes[0].kind='harm'; a.outcomes[0].baseline='100';
   const b=E.fromPooled([P({pointEstimate:0.8}),P({measure:'OR'})],a.outcomes);
   assert.equal(b.updated,1); assert.equal(b.added,1); assert.equal(b.outcomes.length,2); assert.equal(b.outcomes[0].effect,'0.8'); assert.equal(b.outcomes[0].kind,'harm'); assert.equal(b.outcomes[0].baseline,'100');
@@ -380,4 +380,14 @@ test('a rare event keeps enough decimals to show its absolute effect',()=>{
   // ordinary sizes are unchanged: one decimal
   const b=E.absolute('RR','0.80','0.70','0.90','100'); assert.equal(b.diff,-20); assert.equal(b.diffLo,-30); assert.equal(b.dp,1);
   assert.equal(E.absolute('OR','0.9','0.8','0.99','7.5').diff,-0.7);
+});
+
+test('inputs: exponent-form ratios are read, a percent probability is not shown as 5500%, MAGIC follow-up tells two "Death" rows apart', () => {
+  const a=E.absolute('RR','1.2e-1','1.0e-1','1.5e-1','100'); assert.ok(a && a.diff<0);
+  const b=E.absolute('RR','0.5','3e-1','8e-1','5e-2'); assert.ok(b && b.diff<0 && b.baseline===0.05);
+  assert.equal(E.absolute('RR','5e','0.3','0.8','10'),null);
+  const txt=E.fromHta({source:'hta',prob_ce_30k:55,prob_ce_25k:0.55,icer_per_qaly:20000}); const all=JSON.stringify(txt); assert.doesNotMatch(all,/5500/); assert.match(all,/55% at 30,000/); assert.match(all,/55% at 25,000/);
+  const mk=(fu)=>({outcome:'Death',timeFrame:fu,importanceLevel:'LEVEL_9',qualityOfEvidenceLevel:'LOW',relativeEffectType:'RR',relativeEffect:0.8,relativeEffectConfidenceLow:0.7,relativeEffectConfidenceHigh:0.9,comparatorEffect:10,comparatorEffectType:'HUNDRED'});
+  const p=E.fromMagicapp({sections:[{picos:[{outcomes:{dichotomousOutcomes:[mk('30 days'),mk('1 year'),Object.assign(mk('10-years'),{outcome:'Death at 10-years'})]}}]}]}).picos[0];
+  assert.deepEqual(p.rows.map(r=>r.outcome),['Death (30 days)','Death (1 year)','Death at 10-years']);
 });
