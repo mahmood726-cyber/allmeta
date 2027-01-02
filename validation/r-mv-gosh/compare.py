@@ -61,7 +61,8 @@ for i, (p, r) in enumerate(zip(P['zcurve'], R['zcurve'])):
     add('z-curve', i, 'nSignificant', float(p['nSignificant']), float(r['nSignificant']), 0)
     add('z-curve', i, 'mean observed power of significant z (independent formula)', p['meanObservedPower'], r['mop_formula'])
     if 'ERR' in r:
-        add('z-curve', i, 'page replication rate vs zcurve ERR', p['expectedReplicationRate'], r['ERR'], info='different estimand: page = mean power at the observed z of the significant studies (selection-naive); zcurve ERR deconvolves the selected z distribution')
+        if p.get('expectedReplicationRate') is not None:  # main no longer returns this field (repair cf150bf); nothing to compare then
+            add('z-curve', i, 'page replication rate vs zcurve ERR', p['expectedReplicationRate'], r['ERR'], info='different estimand: page = mean power at the observed z of the significant studies (selection-naive); zcurve ERR deconvolves the selected z distribution')
         add('z-curve', i, 'page expectedDiscoveryRate vs zcurve EDR', p['edr_meta'], r['EDR'], info='different estimand: page EDR = power at the mean significant z; zcurve EDR = mean power of all studies incl. unpublished')
     else: rows.append(('z-curve', i, 'zcurve package output', r.get('zcurve_note', '?'), None, None, 'FAIL', None))
 
