@@ -121,7 +121,7 @@
     function svgBox(W, H, label) { return mk("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label }); }
     function axisX(svg, X, lo, hi, y, label, W) {
       svg.appendChild(mk("line", { x1: X(lo), x2: X(hi), y1: y, y2: y, stroke: "currentColor" }));
-      ticks(lo, hi).forEach(function (q) { svg.appendChild(mk("line", { x1: X(q[0]), x2: X(q[0]), y1: y, y2: y + 4, stroke: "currentColor" })); svg.appendChild(mk("text", { x: X(q[0]), y: y + 17, "text-anchor": "middle", "font-size": 11 }, q[1])); });
+      var lastX = -1e9; ticks(lo, hi).forEach(function (q) { if (X(q[0]) - lastX < 34) return; lastX = X(q[0]); svg.appendChild(mk("line", { x1: X(q[0]), x2: X(q[0]), y1: y, y2: y + 4, stroke: "currentColor" })); svg.appendChild(mk("text", { x: X(q[0]), y: y + 17, "text-anchor": "middle", "font-size": 11 }, q[1])); });
       if (label) svg.appendChild(mk("text", { x: (X(lo) + X(hi)) / 2, y: y + 34, "text-anchor": "middle", "font-size": 12 }, label));
     }
     function range(vals) { var lo = Infinity, hi = -Infinity; vals.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; }); var p = (hi - lo) * .06 || .5; return [lo - p, hi + p]; }
@@ -172,7 +172,7 @@
       var svg = svgBox(W, H, label);
       svg.appendChild(mk("text", { x: 4, y: 18, "font-weight": 700, "font-size": 12 }, head)); svg.appendChild(mk("text", { x: L + PW + 10, y: 18, "font-weight": 700, "font-size": 12 }, D.measure + " (95% CI)"));
       svg.appendChild(mk("rect", { x: X(t(m.pooled.lo)), y: top - 6, width: X(t(m.pooled.hi)) - X(t(m.pooled.lo)), height: k * rh + 8, fill: "var(--tint)" })); svg.appendChild(mk("line", { x1: X(t(m.pooled.est)), x2: X(t(m.pooled.est)), y1: top - 6, y2: top + k * rh + 2, stroke: "var(--red)" }));
-      if (D.nullT !== null) svg.appendChild(mk("line", { class: "nl", x1: X(D.nullT), x2: X(D.nullT), y1: top - 6, y2: top + k * rh + 2 }));
+      if (D.nullT !== null && D.nullT >= lo && D.nullT <= hi) svg.appendChild(mk("line", { class: "nl", x1: X(D.nullT), x2: X(D.nullT), y1: top - 6, y2: top + k * rh + 2 }));
       rows.forEach(function (r, n) {
         var y = top + n * rh + rh / 2, g = mk("g", { class: r.idx === undefined ? "row2" : cls(r.idx), tabindex: r.idx === undefined ? -1 : 0, role: r.idx === undefined ? "img" : "button", "aria-label": r.label + (r.a ? ": " + r.a.estS : "") });
         g.appendChild(mk("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: "transparent" })); g.appendChild(mk("text", { x: 4, y: y + 4, "font-size": 12 }, r.label.length > 30 ? r.label.slice(0, 29) + "\u2026" : r.label));
@@ -185,6 +185,10 @@
     function loo(host) {
       var m = M(); if (!m.loo) { host.appendChild(note("Fewer than 3 studies: leave-one-out is not shown.")); return; }
       trace(host, order().map(function (i) { return { label: "Without " + D.studies[i].label, a: m.loo[i], idx: i }; }), "Leave-one-out plot", "Study left out", "Pooled result each time one study is left out (as metafor's leave1out). The grey band and red line are the result with all studies. The numbers are computed by the analysis page when the report is made, for the model chosen above.");
+    }
+    function compare(host) {
+      var rows = D.models.map(function (m) { return { label: m.label.replace(" (the analysis on the page)", "").replace(" (default for this view)", ""), a: m.pooled }; });
+      trace(host, rows, "Pooled result under each model", "Model", "Robustness to the choice of model: the pooled result and its 95% CI under each estimator the report offers (the line and grey band are the model chosen above). If the conclusion changes with the estimator, say so in the paper; a 2020 review of meta-analysis graphics notes that such diagnostic displays are under-reported.");
     }
     function cumul(host) {
       var m = M(); if (!m.cum) { host.appendChild(note("Fewer than 2 studies: no cumulative plot.")); return; }
@@ -234,7 +238,7 @@
         Array.prototype.forEach.call(w.querySelectorAll("tbody tr[data-i]"), function (tr) { tr.addEventListener("click", function () { var i = +tr.getAttribute("data-i"); st.sel = st.sel === i ? -1 : i; draw(); }); });
       }
     }
-    var TABS = { forest: forest, funnel: funnel, loo: loo, cumul: cumul, baujat: baujat, galbraith: galbraith, data: dataTab };
+    var TABS = { forest: forest, compare: compare, funnel: funnel, loo: loo, cumul: cumul, baujat: baujat, galbraith: galbraith, data: dataTab };
     function live() {
       var m = M(), p = m.pooled, el = $("ahm-live");
       $("ahm-pool").textContent = p.str; $("ahm-pool-sub").textContent = "Pooled " + D.measure + ", all " + D.k + " studies; " + m.label;
@@ -285,7 +289,7 @@
     var o = [];
     var opts = P.models.map(function (m, i) { return '<option value="' + i + '">' + esc(m.label) + '</option>'; }).join("");
     o.push('<h2>Explore the analysis</h2><div class="ctl sans"><label>Model <select id="ahm-model">' + opts + '</select></label><span id="ahm-order-wrap"><label>Order <select id="ahm-order"><option value="entered">As entered</option><option value="effect">By effect</option><option value="weight">By weight</option><option value="precision">By precision</option></select></label></span><span id="ahm-pi-wrap"><label><input type="checkbox" id="ahm-pi" checked> Prediction interval</label> <label><input type="checkbox" id="ahm-thick"> Emphasise precise studies</label></span><span id="ahm-filter-wrap" hidden><label>Filter rows <input type="search" id="ahm-filter"></label></span></div>');
-    o.push('<div class="tools sans" role="group" aria-label="Plots"><button type="button" data-tab="forest" aria-pressed="true">Forest</button><button type="button" data-tab="funnel" aria-pressed="false">Funnel</button><button type="button" data-tab="loo" aria-pressed="false">Leave-one-out</button><button type="button" data-tab="cumul" aria-pressed="false">Cumulative</button><button type="button" data-tab="baujat" aria-pressed="false">Baujat</button><button type="button" data-tab="galbraith" aria-pressed="false">Galbraith</button><button type="button" data-tab="data" aria-pressed="false">Inspect the data</button></div>');
+    o.push('<div class="tools sans" role="group" aria-label="Plots"><button type="button" data-tab="forest" aria-pressed="true">Forest</button><button type="button" data-tab="funnel" aria-pressed="false">Funnel</button><button type="button" data-tab="loo" aria-pressed="false">Leave-one-out</button><button type="button" data-tab="compare" aria-pressed="false">Models compared</button><button type="button" data-tab="cumul" aria-pressed="false">Cumulative</button><button type="button" data-tab="baujat" aria-pressed="false">Baujat</button><button type="button" data-tab="galbraith" aria-pressed="false">Galbraith</button><button type="button" data-tab="data" aria-pressed="false">Inspect the data</button></div>');
     o.push('<div class="stats sans" id="ahm-stats"></div>');
     o.push('<figure><div id="ahm-plot">' + (fallback) + '</div><figcaption id="ahm-cap"></figcaption><div class="tools sans" id="ahm-figtools"><button type="button" id="ahm-dl-svg">Save figure (.svg)</button><button type="button" id="ahm-dl-png">Save figure (.png)</button></div></figure>');
     o.push('<div class="live" id="ahm-live" role="status"></div>');
