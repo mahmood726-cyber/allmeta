@@ -132,7 +132,6 @@ header p { font: 400 1.08rem/1.5 var(--ed-serif) !important; color: var(--ed-dec
 .panel h2 { font: 700 .72rem/1.3 var(--ed-sans) !important; letter-spacing: .1em !important; color: var(--ed-red) !important; }
 .panel h3 { font: 700 1.2rem/1.25 var(--ed-serif); }
 .step { background: none !important; color: var(--ed-red) !important; border: 0; width: auto !important; height: auto !important; margin-right: .3rem; font: 700 .72rem var(--ed-sans) !important; line-height: 1.3 !important; }
-.step::after { content: "."; }
 .big { font: 700 clamp(1.5rem, 3.4vw, 2.15rem)/1.15 var(--ed-serif) !important; letter-spacing: -.01em; margin: .2rem 0 .3rem; }
 .hint { color: var(--ed-muted); }
 .msg { border-radius: 0; font-family: var(--ed-sans); }
