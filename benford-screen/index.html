@@ -139,6 +139,8 @@
       function skip(m) { skipped.push(m); return " "; }
       s = s.replace(/(?<![\p{L}\d_])[\p{L}_][\p{L}_\-]*\d[\p{L}\d_.\-]*/gu, skip)
         .replace(/\d[\d.]*(?:[eE][+\-]?\d+)?[\-\u2010-\u2015]\d[\d.\-\u2010-\u2015]*/g, skip)   // also with an en dash, as in PDFs
+        .replace(/(?<![\p{L}\d_.])-?\d[\d.]*[eE][+\-]?(?![+\-]?[\p{L}\d_.])/gu, skip)   // "2e+": an exponent with no digits; named whole, before the next rule would name only "2e"
+        .replace(/(?<![\p{L}\d_.])-?\d[\d.]*(?![\d.])(?!(?:[eE][+\-]?\d+)(?![\p{L}\d_]))[\p{L}_][\p{L}\d_]*/gu, skip)   // "12abc": digits with letters after them are a label, not a value
         .replace(/\d+\/\d+\/\d+/g, skip)
         .replace(/\d+\.\d+\.[\d.]+/g, skip);
       var out = [];
