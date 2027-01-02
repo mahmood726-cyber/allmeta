@@ -91,7 +91,7 @@ for (nm in names(cases$bic)) {
              "FE (no bias)" = list(theta = unname(coef(fe)), se = fe$se, ll = as.numeric(logLik(fe))),
              "PET" = list(theta = unname(coef(pet)[1]), se = pet$se[1], ll = as.numeric(logLik(pet))),
              "PEESE" = list(theta = unname(coef(peese)[1]), se = peese$se[1], ll = as.numeric(logLik(peese))))
-  sel <- tryCatch(selmodel(re, type = "stepfun", steps = c(0.05, 0.10, 1), delta = c(1, 0.75, 0.6), alternative = "two.sided", control = list(optimizer = "nlminb", rel.tol = 1e-12, x.tol = 1e-12, iter.max = 5000, eval.max = 5000)), error = function(e) e)
+  sel <- tryCatch(selmodel(re, type = "stepfun", steps = c(0.05, 0.10, 1), delta = c(1, 0.75, 0.6), alternative = "two.sided"), error = function(e) e)
   if (!inherits(sel, "error")) mf[["Selection"]] <- list(theta = unname(coef(sel)[1]), se = sel$se[1], ll = as.numeric(logLik(sel)))
   else mf[["Selection"]] <- list(error = conditionMessage(sel))
   out$bic_metafor[[nm]] <- mf

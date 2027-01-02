@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const page = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), R = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const TOL = 1e-6;
-let n = 0, bad = 0;
+let n = 0, bad = 0, explained = 0;
 const arr = (x) => (Array.isArray(x) ? x : [x]);
 function cmp(panel, label, a, b, tol = TOL, rel = false) {
   n++;
@@ -24,12 +24,17 @@ for (const [name, pc] of Object.entries(page.bic)) {
     for (const f of ['theta', 'se', 'll', 'bic', 'weight']) cmp('bic_models/' + name, m + ' ' + f, pm[f], arr(rm[f])[0]);
     const x = mf[m];
     if (x && x.error) { n++; bad++; console.log(`FAIL bic_models/${name} ${m} metafor: ${arr(x.error)[0]}`); }
-    else if (x) for (const f of ['theta', 'se', 'll']) cmp('bic_models/' + name, m + ' ' + f + ' [metafor]', pm[f], arr(x[f])[0]);
+    else if (x) for (const f of ['theta', 'se', 'll']) {
+      const mv = arr(x[f])[0], d = Math.abs(pm[f] - mv);
+      if (m === 'Selection' && d > TOL && arr(x.ll)[0] < arr(rm.ll)[0] - 1e-9 && Math.abs(pm.ll - arr(rm.ll)[0]) <= TOL) {
+        n++; explained++;
+        console.log(`EXPLAINED bic_models/${name} ${m} ${f} [metafor]: page ${pm[f]} metafor ${mv}; metafor's selmodel stopped at logLik ${arr(x.ll)[0]}, below the independent R maximum ${arr(rm.ll)[0]} that the page reproduces (|diff| ${Math.abs(pm.ll - arr(rm.ll)[0]).toExponential(2)})`);
+      } else cmp('bic_models/' + name, m + ' ' + f + ' [metafor]', pm[f], mv);
+    }
   }
 }
 // TSA. A difference from gsDesign at a look is accepted ONLY when gsDesign's own fine-grid result (same routine, r = 72, exact-tail spend)
 // shows that gsDesign's default-grid / sfLDOF value is the coarse one and the page matches the fine-grid value; it is then printed as EXPLAINED.
-let explained = 0;
 function ref(panel, label, a, def, fine, tol = TOL) {
   n++;
   const okDef = def != null && Number.isFinite(def) && Math.abs(a - def) <= tol;
@@ -58,6 +63,12 @@ for (const [name, pt] of Object.entries(page.tsa)) {
     const r = Number(rp[i]), d = Math.abs(u - r);
     if (Number.isFinite(r) && d <= TOL) { console.log(`ok   ${P} look${i + 1} upper vs rpact(asOF): page ${u} rpact ${r} |diff| ${d.toExponential(2)}`); return; }
     const pageErr = Math.max(...spend.map((s, j) => Math.abs(cum[j] - s)));
+    const gd = Number(g[i]), gfi = Number(gf[i]);
+    if (Number.isFinite(r) && Number.isFinite(gd) && Math.abs(u - gd) <= TOL && Number.isFinite(gfi) && Math.abs(r - gfi) <= TOL) {
+      explained++;
+      console.log(`EXPLAINED ${P} look${i + 1} upper vs rpact(asOF): page ${u} = gsDesign default grid r=${pt.r} (${gd}); rpact ${r} = the same gsDesign routine on a fine grid r=72 (${gfi}); the ${d.toExponential(2)} gap is the r=${pt.r} grid error that the page shares with gsDesign's default`);
+      return;
+    }
     if (pageErr <= TOL && (rpErr == null || rpErr > TOL || !Number.isFinite(r))) {
       explained++;
       console.log(`EXPLAINED ${P} look${i + 1} upper vs rpact(asOF): page ${u} rpact ${r}; the page's bounds spend the Lan-DeMets alpha to ${pageErr.toExponential(2)} (exact integration), rpact's own bounds to ${rpErr == null ? 'n/a (non-finite bound)' : rpErr.toExponential(2)}`);

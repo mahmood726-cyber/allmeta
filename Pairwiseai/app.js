@@ -15115,10 +15115,12 @@ function findDetectableEffect(e, t, n, a = .8, s = .05) {
     }
     var sdMin = Infinity;
     for (c = 1; c < K; c++) sdMin = Math.min(sdMin, Math.sqrt((timing[c] - timing[c - 1]) / timing[c]));
-    var r = Math.max(opts.r || 18, K > 1 ? Math.ceil(R_CLOSE_STEP / sdMin) : 0);
-    if (r > R_CLOSE_MAX) throw new Error("two of the looks are too close in information for an accurate boundary; merge them into one look");
     var sfu = opts.sfu || { family: "obf" }, cum = spendVector(sfu, alpha, timing), spend = diffs(cum);
+    // A look that spends almost nothing (its bound is 7 or more) rests on the far tail of the Jennison-Turnbull grid, where the
+    // default r = 18 is coarse (bounds off by 1e-5; gsDesign() itself cannot size such designs). Those designs start from r = 72.
     var tiny = K > 2 && spend.slice(0, K - 1).some(function (p) { return p > 0 && p < TINY_SPEND; });
+    var r = Math.max(opts.r || (tiny ? 72 : 18), K > 1 ? Math.ceil(R_CLOSE_STEP / sdMin) : 0);
+    if (r > R_CLOSE_MAX) throw new Error("two of the looks are too close in information for an accurate boundary; merge them into one look");
     if (r > 18 || tiny) r = settledGrid(timing, spend, tol, r);
     var none = timing.map(function () { return -EXTREMEZ; }), res = gsBound1(0, timing, none, spend, tol, r);
     if (res.error) throw new Error("the efficacy boundaries did not converge");
