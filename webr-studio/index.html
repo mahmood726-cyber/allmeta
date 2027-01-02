@@ -292,7 +292,9 @@ d <- .allmeta.data
 res <- netmeta(TE = te, seTE = se, treat1 = A, treat2 = B, studlab = study, data = d,
                reference.group = d$A[1], sm = "SMD", common = FALSE, random = TRUE)  # reference = first treatment of the first row
 print(res)
-cat("\\nP-scores (frequentist analogue of SUCRA; Rucker & Schwarzer 2015):\\n"); print(netrank(res, small.values = "good"))`,
+cat("\\nP-scores (frequentist analogue of SUCRA; Rucker & Schwarzer 2015):\\n")
+cat("Direction used: small.values = \\"good\\", so a lower effect counts as better and a higher P-score means a better-ranked treatment. If a higher effect is better for your outcome, change it to small.values = \\"bad\\".\\n")
+print(netrank(res, small.values = "good"))`,
         parse: parseContrasts,
         packages: ["meta", "netmeta"],
       },

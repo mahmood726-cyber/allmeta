@@ -46,3 +46,9 @@ test('an effect of 0 written without a space is not taken for a decimal comma', 
   assert.equal(note('netmeta', 'A,B,0,0.12,S1'), '');
   assert.match(note('rma', '0,25,0,08'), /decimal commas/);
 });
+
+test('the netmeta recipe says which direction the P-scores assume', () => {
+  const code = run(`TEMPLATES["netmeta"].code()`);
+  assert.match(code, /Direction used: small\.values = \\"good\\"/);
+  assert.match(code, /small\.values = \\"bad\\"/);
+});
