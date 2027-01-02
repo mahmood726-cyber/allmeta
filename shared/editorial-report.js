@@ -88,8 +88,9 @@
   function clientMain() {
     "use strict";
     var D = JSON.parse(document.getElementById("ahm-data").textContent), R = JSON.parse(document.getElementById("ahm-raw").textContent);
+    if (typeof R === "string") R = { text: R, table: null };
     var NS = "http://www.w3.org/2000/svg", st = { thick: false, model: 0, order: "entered", sel: -1, tab: "forest", pi: true, filter: "" };
-    function $(i) { return document.getElementById(i); }
+    function $(i) { return document.getElementById(i) || document.createElement("span"); }
     function mk(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
     function t(v) { return D.scale === "log" ? Math.log(v) : D.scale === "fisher" ? Math.atanh(v) : D.scale === "logit" ? Math.log(v / (1 - v)) : v; }
@@ -268,12 +269,12 @@
       var img = new Image(); img.onload = function () { var cv = document.createElement("canvas"); cv.width = vb.width * sc; cv.height = vb.height * sc; var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0); cv.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "figure-" + st.tab + ".png"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }); };
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(x);
     });
-    $("ahm-dl-data").addEventListener("click", function () { dl("data-as-entered.txt", R.text); });
+    if (!D.embedded) $("ahm-dl-data").addEventListener("click", function () { dl("data-as-entered.txt", R.text); });
     $("ahm-dl-csv").addEventListener("click", function () { var m = M(), l = [["study", "row", "effect", "ci_low", "ci_high", "weight_percent", "pooled_without_it"].join(",")]; D.studies.forEach(function (s, i) { l.push([s.label, s.row, s.estS, s.ciS.split(" to ")[0], s.ciS.split(" to ")[1], m.wS[i], m.loo && m.loo[i] ? m.loo[i].estS : ""].map(csvCell).join(",")); }); dl("study-results.csv", l.join("\n") + "\n", "text/csv;charset=utf-8"); });
     $("ahm-dl-json").addEventListener("click", function () { dl("results.json", JSON.stringify({ app: D.app, models: D.models, studies: D.studies }, null, 1), "application/json"); });
-    $("ahm-dl-r").addEventListener("click", function () { dl("analysis.R", $("ahm-rscript").textContent); });
-    $("ahm-print").addEventListener("click", function () { print(); });
-    if (window.crypto && crypto.subtle) crypto.subtle.digest("SHA-256", new TextEncoder().encode(R.text)).then(function (h) { var s = Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); $("ahm-hash").textContent = s; $("ahm-hash-ok").textContent = s === $("ahm-hash-want").textContent ? "matches the value stored when the report was made" : "DOES NOT match the value stored when the report was made"; });
+    if (!D.embedded) $("ahm-dl-r").addEventListener("click", function () { dl("analysis.R", $("ahm-rscript").textContent); });
+    if (!D.embedded) $("ahm-print").addEventListener("click", function () { print(); });
+    if (!D.embedded && window.crypto && crypto.subtle) crypto.subtle.digest("SHA-256", new TextEncoder().encode(R.text)).then(function (h) { var s = Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); $("ahm-hash").textContent = s; $("ahm-hash-ok").textContent = s === $("ahm-hash-want").textContent ? "matches the value stored when the report was made" : "DOES NOT match the value stored when the report was made"; });
     document.documentElement.className = "js"; draw();
   }
 
@@ -282,6 +283,18 @@
   function sha256Hex(text) {
     // Only used by Node tests (the browser passes ctx.dataHash computed with crypto.subtle).
     try { return require("crypto").createHash("sha256").update(text, "utf8").digest("hex"); } catch (e) { return ""; }
+  }
+
+  function explorerHtml(P, fallback) {
+    var o = [];
+    var opts = P.models.map(function (m, i) { return '<option value="' + i + '">' + esc(m.label) + '</option>'; }).join("");
+    o.push('<h2>Explore the analysis</h2><div class="ctl sans"><label>Model <select id="ahm-model">' + opts + '</select></label><span id="ahm-order-wrap"><label>Order <select id="ahm-order"><option value="entered">As entered</option><option value="effect">By effect</option><option value="weight">By weight</option><option value="precision">By precision</option></select></label></span><span id="ahm-pi-wrap"><label><input type="checkbox" id="ahm-pi" checked> Prediction interval</label> <label><input type="checkbox" id="ahm-thick"> Emphasise precise studies</label></span><span id="ahm-filter-wrap" hidden><label>Filter rows <input type="search" id="ahm-filter"></label></span></div>');
+    o.push('<div class="tools sans" role="group" aria-label="Plots"><button type="button" data-tab="forest" aria-pressed="true">Forest</button><button type="button" data-tab="funnel" aria-pressed="false">Funnel</button><button type="button" data-tab="loo" aria-pressed="false">Leave-one-out</button><button type="button" data-tab="compare" aria-pressed="false">Models compared</button><button type="button" data-tab="cumul" aria-pressed="false">Cumulative</button><button type="button" data-tab="baujat" aria-pressed="false">Baujat</button><button type="button" data-tab="galbraith" aria-pressed="false">Galbraith</button><button type="button" data-tab="data" aria-pressed="false">Inspect the data</button></div>');
+    o.push('<div class="stats sans" id="ahm-stats"></div>');
+    o.push('<figure><div id="ahm-plot">' + (fallback) + '</div><figcaption id="ahm-cap"></figcaption><div class="tools sans" id="ahm-figtools"><button type="button" id="ahm-dl-svg">Save figure (.svg)</button><button type="button" id="ahm-dl-png">Save figure (.png)</button></div></figure>');
+    o.push('<div class="live" id="ahm-live" role="status"></div>');
+    o.push('<div class="tip" id="ahm-tip" role="presentation"></div>');
+    return o.join("\n");
   }
 
   function build(c) {
@@ -298,12 +311,7 @@
     o.push('<p class="meta">' + (c.when ? esc(c.when) + ' &middot; ' : '') + 'Made in the reader\'s browser by Ahmadmeta, Analyse my data' + (bi.version ? ', version ' + esc(bi.version) : '') + '. The data stayed on the computer that made this file. This file makes no network request, and the data, the results and the R script are inside it.</p>');
     o.push('<div class="big" aria-live="polite"><span id="ahm-pool">' + esc(P.pooled.str) + '</span><small id="ahm-pool-sub">Pooled ' + esc(P.measure) + ', all ' + P.k + ' studies</small></div>');
     (c.interpretation || []).forEach(function (t) { o.push('<p>' + esc(t) + '</p>'); });
-    var opts = P.models.map(function (m, i) { return '<option value="' + i + '">' + esc(m.label) + '</option>'; }).join("");
-    o.push('<h2>Explore the analysis</h2><div class="ctl sans"><label>Model <select id="ahm-model">' + opts + '</select></label><span id="ahm-order-wrap"><label>Order <select id="ahm-order"><option value="entered">As entered</option><option value="effect">By effect</option><option value="weight">By weight</option><option value="precision">By precision</option></select></label></span><span id="ahm-pi-wrap"><label><input type="checkbox" id="ahm-pi" checked> Prediction interval</label> <label><input type="checkbox" id="ahm-thick"> Emphasise precise studies</label></span><span id="ahm-filter-wrap" hidden><label>Filter rows <input type="search" id="ahm-filter"></label></span></div>');
-    o.push('<div class="tools sans" role="group" aria-label="Plots"><button type="button" data-tab="forest" aria-pressed="true">Forest</button><button type="button" data-tab="funnel" aria-pressed="false">Funnel</button><button type="button" data-tab="loo" aria-pressed="false">Leave-one-out</button><button type="button" data-tab="compare" aria-pressed="false">Models compared</button><button type="button" data-tab="cumul" aria-pressed="false">Cumulative</button><button type="button" data-tab="baujat" aria-pressed="false">Baujat</button><button type="button" data-tab="galbraith" aria-pressed="false">Galbraith</button><button type="button" data-tab="data" aria-pressed="false">Inspect the data</button></div>');
-    o.push('<div class="stats sans" id="ahm-stats"></div>');
-    o.push('<figure><div id="ahm-plot">' + (Rep && Rep.forestSvg ? Rep.forestSvg(fx, an) : '') + '</div><figcaption id="ahm-cap"></figcaption><div class="tools sans" id="ahm-figtools"><button type="button" id="ahm-dl-svg">Save figure (.svg)</button><button type="button" id="ahm-dl-png">Save figure (.png)</button></div></figure>');
-    o.push('<div class="live" id="ahm-live" role="status"></div>');
+    o.push(explorerHtml(P, Rep && Rep.forestSvg ? Rep.forestSvg(fx, an) : ''));
     o.push('<h2>Studies</h2><div class="tw"><table><thead><tr><th>Study</th><th>Effect</th><th>95% CI</th><th>Weight %</th></tr></thead><tbody>');
     P.studies.forEach(function (s) { o.push('<tr><td>' + esc(s.label) + '</td><td>' + esc(s.estS) + '</td><td>' + esc(s.ciS) + '</td><td>' + esc(s.wS) + '</td></tr>'); });
     o.push('<tr><td><b>Pooled</b></td><td><b>' + esc(P.pooled.estS) + '</b></td><td><b>' + esc(P.pooled.ciS) + '</b></td><td>100</td></tr></tbody></table></div>');
@@ -322,14 +330,13 @@
     o.push('<h2>Provenance</h2><p class="note">Made by Ahmadmeta' + (bi.version ? ' ' + esc(bi.version) : '') + (bi.sha && !/^0+$/.test(bi.sha) ? ', commit ' + esc(bi.sha) : '') + (bi.url ? ' (' + esc(bi.url) + ')' : '') + '. Every number in this file was produced by the same functions the analysis page uses; the script inside only draws them and switches between the stored leave-one-out results.</p>');
     o.push('<p class="note">SHA-256 of the data as entered:<br><span class="stamp" id="ahm-hash">' + esc(hash) + '</span><br><span class="stamp">Stored when made: <span id="ahm-hash-want">' + esc(hash) + '</span></span> <span class="stamp" id="ahm-hash-ok"></span></p>');
     o.push('<p class="note">Automatic checks and wording are rule-based aids. They do not assess risk of bias, whether studies are comparable, or whether the pooled number answers your question.</p>');
-    o.push('<div class="tip" id="ahm-tip" role="presentation"></div>');
     o.push('<script type="application/json" id="ahm-data">' + jsonSafe(P) + '</script>');
     var tbl = null; try { var pt = A.parseTable(raw); if (pt && pt.headers && pt.rows) tbl = { headers: pt.headers.map(String), rows: pt.rows.slice(0, 2000).map(function (r) { return [].slice.call(r).map(function (x) { return String(x === undefined || x === null ? "" : x); }); }) }; } catch (e) { tbl = null; }
     o.push('<script type="application/json" id="ahm-raw">' + jsonSafe({ text: raw, table: tbl }) + '</script>');
     o.push('<script>' + SCRIPT + '</script></main></body></html>');
     return o.join("\n");
   }
-  var api = { build: build, payload: payload, CSS: CSS, esc: esc, jsonSafe: jsonSafe };
+  var api = { build: build, payload: payload, explorerHtml: explorerHtml, SCRIPT: SCRIPT, CSS: CSS, esc: esc, jsonSafe: jsonSafe };
   global.AlmEditorialReport = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
