@@ -520,6 +520,31 @@
         try { localStorage.setItem('hta-handoff-v1', JSON.stringify({ _schema: 'hta-handoff-v1', _savedAt: new Date().toISOString(), handoff: h })); } catch (x) { /* storage off */ }
     }
 
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function plain(el) { var c = el.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.stat-term-tooltip'), function (e) { e.remove(); }); return c.textContent; }
+    // One self-contained HTML file from the latest run only: the hand-off numbers, the results block and CEAC as drawn, the
+    // reference-case card, the inputs as typed and the R check script. Nothing is recomputed here, so it cannot differ from the page.
+    function reportHtml() {
+        var h = last.handoff, rows = Object.keys(h).map(function (k) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + esc(JSON.stringify(h[k])) + '</td></tr>'; }).join('');
+        var inputs = Array.prototype.map.call(document.querySelectorAll('#section-pooled-model input, #section-pooled-model select, #section-pooled-model textarea'), function (el) {
+            if (!el.id || el.id === 'pm-handoff' || el.type === 'button') return '';
+            for (var up = el; up && up.id !== 'section-pooled-model'; up = up.parentElement) if (up.style.display === 'none') return '';   // inputs of the model types not in use
+            var v = el.type === 'checkbox' ? String(el.checked) : el.value;
+            var lab = document.querySelector('label[for="' + el.id + '"]'), name = (lab && plain(lab).trim().replace(/\s+/g, ' ')) || el.getAttribute('aria-label');
+            return '<tr><th scope="row">' + esc(name ? name + ' (' + el.id + ')' : el.id) + '</th><td>' + esc(v) + '</td></tr>';
+        }).join('');
+        var ref = Array.prototype.map.call($('pm-refcase').children, function (li) { return '<li>' + esc(plain(li)) + '</li>'; }).join('');
+        var res = $('pm-results').cloneNode(true); Array.prototype.forEach.call(res.querySelectorAll('button, input, textarea, select, .alm-xbar, .stat-term-tooltip'), function (e) { e.remove(); });
+        // these cards are instructions without their controls, or are printed in their own section of the report
+        [['pm-sa-card', 'pm-sa-out'], ['pm-sg-card', 'pm-sg-out'], ['pm-refcase'], ['pm-handoff-budget']].forEach(function (c) { var n = res.querySelector('#' + c[0]), out = c[1] && res.querySelector('#' + c[1]); if (n && !(out && out.style.display !== 'none')) (n.closest('.card') || n).remove(); });
+        return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Evidence to model report</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top;overflow-wrap:break-word}table.kv{table-layout:fixed}table.kv th{width:36%}pre{background:#f4f4f4;padding:10px;overflow:auto}</style></head><body>' +
+            '<h1>Evidence to model report</h1><p>Model type: ' + esc(last.type) + '. Made ' + esc(new Date().toISOString()) + ' from one run of this page. Every figure below is the one the page showed; nothing was recomputed for the report.</p>' +
+            '<h2>Hand-off figures</h2><table class="kv">' + rows + '</table>' +
+            '<h2>Results as shown</h2>' + res.innerHTML +
+            '<h2>NICE reference case card</h2><ul>' + ref + '</ul>' +
+            '<h2>Inputs as typed</h2><table class="kv">' + inputs + '</table>' +
+            '<h2>R check script</h2><pre>' + esc(rScript()) + '</pre></body></html>';
+    }
     function download(name, text, type) {
         var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
     }
@@ -585,6 +610,7 @@
         }); });
         $('pm-copy').addEventListener('click', function () { var box = $('pm-handoff'); box.select(); var done = function (ok) { put('pm-copied', ok ? 'Copied.' : 'Select the text and copy it.'); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(function () { done(true); }, function () { done(false); }); else done(false); });
         $('pm-download').addEventListener('click', function () { if (last) download('hta-handoff.json', $('pm-handoff').value, 'application/json'); });
+        if ($('pm-report')) $('pm-report').addEventListener('click', function () { if (last) download('hta-report.html', reportHtml(), 'text/html'); });
         $('pm-rscript').addEventListener('click', function () { if (last) download('pooled-model-check.R', rScript(), 'text/plain'); });
         var note = function () { try { var r = num('pm-ratio'), lo = num('pm-lo'), hi = num('pm-hi'), k = num('pm-k'); if (r > 0 && lo > 0 && hi > lo) put('pm-se-note', 'Implied standard error on the log scale: ' + PooledModel.seFromInterval(lo, hi, k, $('pm-ci').value, 0.95).toFixed(4) + ' (from the interval, ' + ($('pm-ci').value === 'hk' ? 't with ' + (k - 1) + ' degrees of freedom' : 'normal') + ').'); else put('pm-se-note', ''); } catch (e) { put('pm-se-note', ''); } };
         ['pm-ratio', 'pm-lo', 'pm-hi', 'pm-k', 'pm-ci'].forEach(function (id) { $(id).addEventListener('input', note); $(id).addEventListener('change', note); });
