@@ -16,7 +16,7 @@
   'use strict';
   const B0_MAX = 18;
   function lgam(x) { if (x < 8) { let s = 0; while (x < 8) { s += Math.log(x); x += 1; } return lgam(x) - s; } return (x - 0.5) * Math.log(x) - x + 0.5 * Math.log(2 * Math.PI) + 1 / (12 * x) - 1 / (360 * x ** 3) + 1 / (1260 * x ** 5) - 1 / (1680 * x ** 7); }
-  function zq(p) { let lo = -10, hi = 10; const erf = (x) => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); }; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (0.5 * (1 + erf(m / Math.SQRT2)) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+  function zq(p) { let lo = -10, hi = 10; const erf = (x) => { const a = Math.abs(x); if (a < 2.5) { let s = a, t = a; for (let n = 1; n < 300; n++) { t *= -a * a / n; const d = t / (2 * n + 1); s += d; if (Math.abs(d) < 1e-17 * Math.abs(s)) break; } return Math.sign(x) * 1.1283791670955126 * s; } let f = 0; for (let k = 80; k >= 1; k--) f = (k / 2) / (a + f); return Math.sign(x) * (1 - Math.exp(-a * a) / (1.7724538509055159 * (a + f))); }; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (0.5 * (1 + erf(m / Math.SQRT2)) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
   function check(studies) {
     if (!Array.isArray(studies) || studies.length < 2) throw new RangeError('bbRandomisation: need at least 2 studies');
     for (const s of studies) for (const k of ['nT', 'nC', 'yT', 'yC']) if (!Number.isInteger(s[k]) || s[k] < 0) throw new RangeError('bbRandomisation: nT, nC, yT, yC must be non-negative integers');

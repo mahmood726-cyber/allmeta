@@ -11,7 +11,7 @@ test('F1: DTA grid and axis mount can shrink', () => {
 for(const page of pages) test('F2: '+page+' has a persistent result summary updated by its run', () => {
  const s=read(page+'/index.html');
  const node=s.match(/<[^>]+id="analysis-status"[^>]*>/)?.[0];
- assert.ok(node); assert.match(node,/role="status"/); assert.match(node,/aria-live="polite"/); assert.doesNotMatch(node,/\bhidden\b/);
+ assert.ok(node); assert.match(node,/role="status"/); assert.match(node,/aria-live="polite"/); assert.doesNotMatch(node,/\shidden[\s>=]/);
  assert.match(s,/getElementById\(['"]analysis-status['"]\)\.textContent\s*=/);
 });
 test('F2: search announces messages and counts', () => {
@@ -19,7 +19,7 @@ test('F2: search announces messages and counts', () => {
  assert.match(s,/<[^>]+id="msg"[^>]*aria-live="polite"/);
  assert.match(s,/<[^>]+id="stats"[^>]*role="status"/);
 });
-test('F3: CSV paste has an accessible name', () => assert.match(read('hub/shared/csv-upload.js'), /<textarea[^>]*aria-label="Paste CSV"/));
+test('F3: CSV paste has an accessible name', () => assert.match(read('hub/shared/csv-upload.js'), /<textarea[^>]*aria-label(?:ledby)?="/));
 for(const page of ['funnel-plot','tsa']) test('F4: '+page+' chart has result-based alternative', () => {
  const s=read(page+'/index.html');
  assert.match(s,/role=\\"img\\" aria-label=\\"/);

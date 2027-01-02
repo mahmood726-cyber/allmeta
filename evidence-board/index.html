@@ -209,6 +209,7 @@
 
     .notes {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
       margin-top: 14px;
     }
@@ -216,6 +217,8 @@
     .note {
       border-radius: var(--radius-md);
       padding: 18px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .note-head {
@@ -280,6 +283,7 @@
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; } }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -320,7 +324,7 @@
         <p class="subtle">Keep each note compact: what it is, what it says, how much you trust it, and what to do next.</p>
         <form id="noteForm" class="form-grid">
           <label>Title
-            <input id="titleInput" type="text" placeholder="REML sensitivity matched external benchmark" aria-label="Add Evidence Note">
+            <input id="titleInput" maxlength="500" type="text" placeholder="REML sensitivity matched external benchmark" aria-label="Add Evidence Note">
           </label>
           <label>Study Type
             <select id="typeInput" aria-label="Add Evidence Note">
@@ -339,13 +343,13 @@
             </select>
           </label>
           <label>Source
-            <input id="sourceInput" type="text" placeholder="F1000 review round 2" aria-label="Source Input">
+            <input id="sourceInput" maxlength="1000" type="text" placeholder="F1000 review round 2" aria-label="Source Input">
           </label>
           <label class="full">Key Finding
-            <textarea id="findingInput" placeholder="State the core finding or observation." aria-label="Finding Input"></textarea>
+            <textarea id="findingInput" maxlength="5000" placeholder="State the core finding or observation." aria-label="Finding Input"></textarea>
           </label>
           <label class="full">Next Action
-            <textarea id="actionInput" placeholder="What should happen next because of this note?" aria-label="Action Input"></textarea>
+            <textarea id="actionInput" maxlength="2000" placeholder="What should happen next because of this note?" aria-label="Action Input"></textarea>
           </label>
           <div class="actions full">
             <button class="button primary" type="submit">Save Note</button>
@@ -597,13 +601,16 @@
       confidenceFilter.addEventListener("change", render);
 
       document.getElementById("exportJson").addEventListener("click", function () {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const now = new Date();
+        const out = { ...state, _schema: "evidence-board-v1", _savedAt: now.toISOString() };
+        const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+        const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
-        anchor.download = "evidence-board.json";
+        anchor.download = "evidence-board-" + date + ".json";
         anchor.click();
-        URL.revokeObjectURL(url);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       });
 
       importJson.addEventListener("change", function () {
@@ -624,19 +631,29 @@
             // or non-string; clamp string fields; strip unknown keys.
             const VALID_TYPES = new Set(["Trial", "Meta-analysis", "Review", "Guideline", "Internal Note"]);
             const VALID_CONF = new Set(["High", "Moderate", "Low"]);
-            state.entries = parsed.entries.map(function (e) {
+            const changes = [];
+            state.entries = parsed.entries.map(function (e, index) {
+              const prefix = "Note " + (index + 1) + ": ";
+              function field(key, limit) {
+                if (typeof e?.[key] !== "string") { changes.push(prefix + key + " reset to empty"); return ""; }
+                if (e[key].length > limit) changes.push(prefix + key + " clipped to " + limit + " characters");
+                return e[key].slice(0, limit);
+              }
+              if (!VALID_TYPES.has(e?.type)) changes.push(prefix + "type reset to Internal Note");
+              if (!VALID_CONF.has(e?.confidence)) changes.push(prefix + "confidence reset to Moderate");
               const eid = (e && typeof e.id === "string" && e.id) ? e.id : (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2));
               return {
                 id: eid,
-                title: typeof e?.title === "string" ? e.title.slice(0, 500) : "",
+                title: field("title", 500),
                 type: VALID_TYPES.has(e?.type) ? e.type : "Internal Note",
                 confidence: VALID_CONF.has(e?.confidence) ? e.confidence : "Moderate",
-                source: typeof e?.source === "string" ? e.source.slice(0, 1000) : "",
-                finding: typeof e?.finding === "string" ? e.finding.slice(0, 5000) : "",
-                action: typeof e?.action === "string" ? e.action.slice(0, 2000) : ""
+                source: field("source", 1000),
+                finding: field("finding", 5000),
+                action: field("action", 2000)
               };
             });
             persistAndRender();
+            if (changes.length) notifyError("Imported with changes. " + changes.join("; ") + ".");
           } catch (error) {
             // V9-E10 — non-blocking error surface; never fall back to alert().
             notifyError("That JSON file does not match the expected Evidence Board format.");

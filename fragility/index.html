@@ -70,6 +70,7 @@
   <script src="../shared/methods-panel.js"></script>
   <script src="../shared/methods-panel-state.js"></script>
   <script src="methods-panel.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← Ahmadmeta</a>
@@ -77,7 +78,7 @@
     <h1>Fragility index — meta-analysis</h1>
     <p>How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches <code>metafor</code> DL; the greedy search follows <code>fragility::frag.ma</code> (its FI and FQ were reproduced on the validated inputs; the modification path can differ after floating-point near-ties). It gives a count of greedy changes, not a guaranteed minimum.</p>
   </header>
-  <p id="analysis-status" role="status" aria-live="polite"></p>
+  <p id="analysis-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></p>
   <main>
     <section class="panel">
       <h2>2×2 studies</h2>
@@ -227,7 +228,7 @@
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
         + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
         + (p.errs.length ? "<tr><th>Skipped lines</th><td>" + p.errs.join(", ") + "</td></tr>" : "");
-      if (r.modifications && r.modifications.length) {
+      if (r.modifications && r.modifications.length && r.status !== "computation-limit") {
         modsEl.innerHTML = r.modifications.map(function (m) {
           var lbl = p.labels[m.study - 1] || ("Study " + m.study);
           return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
@@ -242,9 +243,10 @@
       }
       } finally {
         const result = document.getElementById("tbody");
-        const row = result.querySelector("tr");
-        const summary = row ? Array.from(row.querySelectorAll("th, td"), cell => cell.textContent.trim()).join(": ") : result.textContent.trim();
-        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary + "." : "No result computed.";
+        const rows = result.querySelectorAll ? Array.from(result.querySelectorAll("tr")) : [];
+        const said = rows.length > 1 ? rows.filter(r => /^(Pooled|Fragility index)/.test(r.textContent.trim())) : rows;
+        const summary = said.length ? said.map(r => Array.from(r.querySelectorAll("th, td"), c => c.textContent.trim()).join(": ")).join("; ") : String(result.textContent || "").trim();
+        document.getElementById("analysis-status").textContent = summary ? "Result: " + summary.replace(/[.]+$/, "") + "." : "No result computed.";
       }
     }
 

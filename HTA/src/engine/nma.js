@@ -175,6 +175,7 @@ class NetworkMetaAnalysis {
      * Reference: Lu & Ades (2006), Dias et al. (2013) NICE TSD 2
      */
     calculateContrasts(data, outcomeType) {
+        this.excludedStudies = [];
         const contrasts = [];
         const studyContrasts = new Map(); // Group contrasts by study for covariance
 
@@ -182,6 +183,17 @@ class NetworkMetaAnalysis {
             const studyArms = data.filter(d => d.study === study);
 
             if (studyArms.length < 2) continue;
+
+            // A study with no event in any arm (or an event in every patient of every arm) says nothing about an odds
+            // ratio. With the 0.5 increment its "effect" would be the ratio of the arm sizes alone, log((n2 + 0.5)/(n1 + 0.5)),
+            // with weight 1/4: enough to move a sparse network by a third of a standard error. It is left out, as
+            // meta::pairwise() and netmeta do by default (allstudies = FALSE), and named in excludedStudies.
+            if (outcomeType === 'binary' &&
+                (studyArms.every(a => a.events === 0) || studyArms.every(a => a.events === a.n))) {
+                this.excludedStudies.push({ study, reason: studyArms.every(a => a.events === 0)
+                    ? 'no events in any arm' : 'events in every patient of every arm' });
+                continue;
+            }
 
             // Use first arm as baseline for multi-arm studies
             const baseline = studyArms[0];
@@ -244,7 +256,12 @@ class NetworkMetaAnalysis {
                 } else if (outcomeType === 'hr') {
                     // Hazard ratio (log scale)
                     effect = Math.log(arm.hr);
-                    variance = arm.seLogHR ? arm.seLogHR ** 2 : (arm.variance || 0.1);
+                    variance = arm.seLogHR ? arm.seLogHR ** 2 : arm.variance;
+                    // A missing standard error used to be replaced by a variance of 0.1
+                    if (!Number.isFinite(effect)) throw new Error(`Study ${study}, ${arm.treatment}: the hazard ratio must be a positive number`);
+                    if (!(variance > 0 && Number.isFinite(variance)) || arm.seLogHR < 0) {
+                        throw new Error(`Study ${study}, ${arm.treatment}: a positive standard error of the log hazard ratio (or its variance) is needed`);
+                    }
                 }
 
                 const contrast = {
@@ -471,6 +488,17 @@ class NetworkMetaAnalysis {
     }
 
     /**
+     * Why the network is not connected. A study left out because it carries no information (no events in
+     * any arm, or events in everyone) may have been the only link to a treatment: say so, by name.
+     */
+    notConnectedMessage(tail) {
+        const left = this.excludedStudies || [];
+        return 'Network is not fully connected' + (left.length
+            ? ' once the studies that carry no information are left out (' + left.map(x => x.study + ': ' + x.reason).join('; ') + ').'
+            : '.') + ' ' + tail;
+    }
+
+    /**
      * Check if network is connected (DFS)
      */
     checkConnectivity(adjMatrix) {
@@ -498,7 +526,7 @@ class NetworkMetaAnalysis {
      */
     async run(progressCallback = null) {
         if (!this.network.isConnected) {
-            throw new Error('Network is not fully connected. Cannot perform NMA.');
+            throw new Error(this.notConnectedMessage('Cannot perform NMA.'));
         }
 
         const startTime = performance.now();
@@ -1000,6 +1028,7 @@ class NetworkMetaAnalysis {
      * Frequentist NMA using graph-theoretical approach (Rücker method)
      */
     runFrequentistNMA() {
+        if (this.network && !this.network.isConnected) throw new Error(this.notConnectedMessage('Cannot perform NMA.'));
         const X = this.network.designMatrix;
         const y = this.contrasts.map(c => c.effect);
         const V = this.contrasts.map(c => c.variance);
@@ -1120,6 +1149,7 @@ class NetworkMetaAnalysis {
             requestedModel: this.options.model,
             fittedTauSquared: 0,
             heterogeneityEstimateUsedInFit: false,
+            excludedStudies: (this.excludedStudies || []).slice(),
             varCov: varD  // Variance-covariance matrix for P-score calculation
         };
     }
@@ -1296,6 +1326,16 @@ class NetworkMetaAnalysis {
     }
 
     /**
+     * Ranking direction, read the same way by SUCRA and P-scores: options.rankingDirection 'higher' (default) or
+     * 'lower'. An unrecognised one is refused.
+     */
+    lowerIsBetter() {
+        const dir = this.options.rankingDirection === undefined || this.options.rankingDirection === null ? 'higher' : String(this.options.rankingDirection).trim().toLowerCase();
+        if (dir !== 'higher' && dir !== 'lower') throw new Error('rankingDirection must be "higher" or "lower"');
+        return dir === 'lower';
+    }
+
+    /**
      * Calculate SUCRA (Surface Under the Cumulative RAnking curve) scores
      */
     calculateSUCRA() {
@@ -1306,10 +1346,7 @@ class NetworkMetaAnalysis {
 
         const nTreatments = this.treatments.length;
         const nSamples = this.results.samples.d[0].length;
-        // The direction was ignored here ("higher is better" always). An unrecognised one is refused.
-        const dir = this.options.rankingDirection === undefined || this.options.rankingDirection === null ? 'higher' : String(this.options.rankingDirection).trim().toLowerCase();
-        if (dir !== 'higher' && dir !== 'lower') throw new Error('rankingDirection must be "higher" or "lower"');
-        const lowerBetter = dir === 'lower';
+        const lowerBetter = this.lowerIsBetter();
 
         // For each sample, rank all treatments
         const rankCounts = Array(nTreatments).fill(null).map(() =>
@@ -1357,9 +1394,11 @@ class NetworkMetaAnalysis {
 
     /**
      * Calculate P-scores for frequentist NMA (Rücker & Schwarzer 2015)
-     * Uses proper variance-covariance structure for indirect comparisons
+     * Uses proper variance-covariance structure for indirect comparisons.
+     * options.rankingDirection sets which end is best, as in calculateSUCRA().
      */
     calculatePScores() {
+        const sign = this.lowerIsBetter() ? -1 : 1;
         const nTreatments = this.treatments.length;
         const nParams = nTreatments - 1;
         const effects = [0, ...this.results.effects.map(e => e.mean)];
@@ -1395,7 +1434,7 @@ class NetworkMetaAnalysis {
 
             for (let j = 0; j < nTreatments; j++) {
                 if (i !== j) {
-                    const diff = effects[i] - effects[j];
+                    const diff = sign * (effects[i] - effects[j]);
 
                     // Var(θ_i - θ_j) = Var(θ_i) + Var(θ_j) - 2*Cov(θ_i, θ_j)
                     // Reference: Rücker & Schwarzer (2015), Biometrical Journal
@@ -1504,126 +1543,142 @@ class NetworkMetaAnalysis {
     }
 
     /**
-     * Check consistency using node-splitting
+     * Check consistency: node-splitting by back-calculation, and the global design-by-treatment test.
+     *
+     * Node-splitting (Koenig et al. 2013; Dias et al. 2010; netmeta::netsplit): for a comparison with direct
+     * evidence, the network estimate is the precision-weighted mean of the direct and the indirect one, so
+     *   1/Var(indirect) = 1/Var(network) - 1/Var(direct)
+     *   indirect        = Var(indirect) * (network/Var(network) - direct/Var(direct))
+     * and, the two being independent, Var(direct - indirect) = Var(direct) + Var(indirect). Every pair of arms of a
+     * multi-arm study is direct evidence. "A vs B" is the effect of B against A, whichever arm a study lists first.
+     * A comparison without indirect evidence cannot be tested: indirect, difference and pValue are null.
+     *
+     * Global test (Higgins et al. 2012; netmeta decomp.design): the residual sum of squares of the consistency model
+     * minus that of the model with separate effects for each design (set of treatments compared).
+     *
+     * The network is refitted here by generalised least squares: using the fitted model's tau squared (zero for a common-effect fit).
+     *
+     * Until 2026-12-26 "indirect" was the network estimate, direct effects ignored the order of a study's arms, and
+     * the global test assumed a correlation of 0.5 between comparisons sharing a treatment.
      */
     async checkConsistency() {
-        // Identify comparisons with both direct and indirect evidence
-        const directComparisons = new Map();
+        const tau2 = this.results.model === 'random' || (this.results.method === 'bayesian' && this.options.model !== 'fixed') ? (this.results.tauSquared || 0) : 0;
+        const nParams = this.treatments.length - 1;
 
-        for (const contrast of this.contrasts) {
-            const key = [contrast.treatment1, contrast.treatment2].sort().join('|');
-            if (!directComparisons.has(key)) {
-                directComparisons.set(key, []);
-            }
-            directComparisons.get(key).push(contrast);
+        // One block per study: its contrasts, their covariance (random effects of a multi-arm study correlate 0.5)
+        const byStudy = new Map();
+        for (const c of this.contrasts) {
+            if (!byStudy.has(c.study)) byStudy.set(c.study, []);
+            byStudy.get(c.study).push(c);
         }
+        const blocks = [...byStudy.entries()].map(([study, list]) => {
+            const multi = this.contrastCovariances && this.contrastCovariances.get(study);
+            const S = list.map((c, a) => list.map((_, b) => (a === b ? c.variance + tau2
+                : (multi ? multi.covarianceMatrix[a][b] : 0) + tau2 / 2)));
+            const design = [...new Set(list.flatMap(c => [c.treatment1, c.treatment2]))].sort();
+            // 1/S for a two-arm study, as in the main fit: invertMatrix refuses a variance below 1e-10
+            const W = S.length === 1 ? [[1 / S[0][0]]] : this.invertMatrix(S);
+            return { list, S, W, y: list.map(c => c.effect), design };
+        });
 
-        const results = [];
-
-        // Back-calculation (Dias et al. 2010), as netmeta::netsplit(method = "Back-calculation") for two-arm studies.
-        // tau2 is part of the direct variance only where the fitted model used it.
-        const tau2 = this.results.model === 'random' ? (this.results.tauSquared ?? 0) : 0;
-
-        // For each comparison with direct evidence
-        for (const [key, contrasts] of directComparisons) {
-            const [t1, t2] = key.split('|');
-
-            // Direct evidence
-            // Every contrast as t2 against t1: a row entered the other way round has the opposite sign
-            const directVar = 1 / contrasts.reduce((s, c) => s + 1 / (c.variance + tau2), 0);
-            const directEffect = directVar * contrasts.reduce((s, c) => s + (c.treatment1 === t1 ? c.effect : -c.effect) / (c.variance + tau2), 0);
-
-            // Indirect evidence: what the network estimate holds beyond the direct one
-            // Get NMA estimate for this comparison
-            const idx1 = this.treatments.indexOf(t1);
-            const idx2 = this.treatments.indexOf(t2);
-
-            let nmaEffect;
-            if (idx1 === 0) {
-                nmaEffect = this.results.effects.find(e => e.treatment === t2)?.mean ?? 0;
-            } else if (idx2 === 0) {
-                nmaEffect = -(this.results.effects.find(e => e.treatment === t1)?.mean ?? 0);
-            } else {
-                const d1 = this.results.effects.find(e => e.treatment === t1)?.mean ?? 0;
-                const d2 = this.results.effects.find(e => e.treatment === t2)?.mean ?? 0;
-                nmaEffect = d2 - d1;
+        // Generalised least squares of a set of blocks on basic parameters against treatments[0] of `trts`
+        const gls = (set, trts) => {
+            const p = trts.length - 1;
+            const A = Array.from({ length: p }, () => new Array(p).fill(0));
+            const h = new Array(p).fill(0);
+            let yWy = 0;
+            for (const { list, W, y } of set) {
+                const X = list.map(c => trts.slice(1).map(t => (t === c.treatment2 ? 1 : 0) - (t === c.treatment1 ? 1 : 0)));
+                for (let k = 0; k < y.length; k++) for (let m = 0; m < y.length; m++) {
+                    yWy += y[k] * W[k][m] * y[m];
+                    for (let i = 0; i < p; i++) {
+                        h[i] += X[k][i] * W[k][m] * y[m];
+                        for (let j = 0; j < p; j++) A[i][j] += X[k][i] * W[k][m] * X[m][j];
+                    }
+                }
             }
+            const V = this.invertMatrix(A);
+            const d = V.map(row => row.reduce((s, v, j) => s + v * h[j], 0));
+            return { d, V, rss: yWy - d.reduce((s, v, j) => s + v * h[j], 0) };
+        };
+        const net = gls(blocks, this.treatments);
 
-            // Compute NMA variance from variance-covariance matrix if available
-            // Var(d_ij) = Var(d_i) + Var(d_j) - 2*Cov(d_i, d_j) for non-reference comparisons
-            let nmaVar;
-            if (this.results.varCov && idx1 !== 0 && idx2 !== 0) {
-                // Use proper covariance structure from NMA
-                const varI = this.results.varCov[idx1 - 1][idx1 - 1];
-                const varJ = this.results.varCov[idx2 - 1][idx2 - 1];
-                const covIJ = this.results.varCov[idx1 - 1][idx2 - 1];
-                nmaVar = varI + varJ - 2 * covIJ;
-            } else if (this.results.varCov && (idx1 === 0 || idx2 === 0)) {
-                // Comparison to reference: variance is directly from varCov
-                const idx = idx1 === 0 ? idx2 - 1 : idx1 - 1;
-                nmaVar = this.results.varCov[idx][idx];
-            } else {
-                // Fallback: use SE from effects (assumes independence)
-                const nmaSE1 = idx1 === 0 ? 0 : (this.results.effects.find(e => e.treatment === t1)?.se || 0.1);
-                const nmaSE2 = idx2 === 0 ? 0 : (this.results.effects.find(e => e.treatment === t2)?.se || 0.1);
-                nmaVar = nmaSE1 ** 2 + nmaSE2 ** 2;
-            }
-
-            // 1/Var(NMA) = 1/Var(direct) + 1/Var(indirect). No information left over: no indirect route, nothing to test.
-            const indirectPrecision = 1 / nmaVar - 1 / directVar;
-            if (!(indirectPrecision > 1e-8 / directVar)) continue;
-            const indirectVar = 1 / indirectPrecision;
-            const indirectEffect = indirectVar * (nmaEffect / nmaVar - directEffect / directVar);
-
-            // Direct and indirect evidence are independent, so their variances add
-            const diff = directEffect - indirectEffect;
-            const varDiff = directVar + indirectVar;
-            const seDiff = Math.sqrt(varDiff);
-            const z = diff / seDiff;
-            const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
-
-            results.push({
-                comparison: `${t1} vs ${t2}`,
-                direct: { effect: directEffect, se: Math.sqrt(directVar) },
-                indirect: { effect: indirectEffect, se: Math.sqrt(indirectVar) },
-                difference: diff,
-                seDifference: seDiff,
-                z: z,
-                pValue: pValue,
-                inconsistent: pValue < 0.05
+        // Direct evidence: every pair of arms of every study, oriented to the alphabetical order of the pair
+        const direct = new Map();
+        const addDirect = (t1, t2, effect, variance) => {
+            if (t1 === t2) return; // two arms of one study with the same treatment
+            const swap = t1 > t2;
+            const key = JSON.stringify(swap ? [t2, t1] : [t1, t2]);
+            if (!direct.has(key)) direct.set(key, { w: 0, wy: 0 });
+            const e = direct.get(key);
+            e.w += 1 / variance;
+            e.wy += (swap ? -effect : effect) / variance;
+        };
+        for (const { list, S } of blocks) {
+            list.forEach((c, a) => {
+                addDirect(c.treatment1, c.treatment2, c.effect, S[a][a]);
+                for (let b = a + 1; b < list.length; b++) {
+                    addDirect(c.treatment2, list[b].treatment2, list[b].effect - c.effect, S[a][a] + S[b][b] - 2 * S[a][b]);
+                }
             });
         }
 
-        // Global test (design-by-treatment, Higgins et al. 2012), as netmeta::decomp.design "Between designs": the network's Q
-        // minus the Q inside each comparison. Calculated for two-arm studies under the fixed-effect fit only; otherwise
-        // no p-value is given. (A sum of the z above, with an assumed correlation, rejected consistent data far too often.)
-        const twoArm = new Set(this.contrasts.map(c => c.study)).size === this.contrasts.length;
-        const df = directComparisons.size - (this.treatments.length - 1);
-        if (!twoArm || this.results.model === 'random' || !Number.isFinite(this.results.Q) || results.length === 0 || df < 1) {
-            return {
-                nodeSplitting: results,
-                globalTest: { method: 'not calculated', df: Math.max(0, df) }
+        const results = [];
+        for (const [key, e] of direct) {
+            const [t1, t2] = JSON.parse(key);
+            const directEffect = e.wy / e.w;
+            const directVar = 1 / e.w;
+
+            const c = this.treatments.slice(1).map(t => (t === t2 ? 1 : 0) - (t === t1 ? 1 : 0));
+            const nmaEffect = c.reduce((s, v, i) => s + v * net.d[i], 0);
+            const nmaVar = c.reduce((s, v, i) => s + v * c.reduce((r, u, j) => r + net.V[i][j] * u, 0), 0);
+
+            const row = {
+                comparison: `${t1} vs ${t2}`,
+                direct: { effect: directEffect, se: Math.sqrt(directVar) },
+                indirect: null, difference: null, seDifference: null, z: null, pValue: null, inconsistent: false
             };
+            // Share of the network precision that is not direct; zero (up to rounding) without indirect evidence
+            const indirectPrecision = 1 / nmaVar - e.w;
+            if (indirectPrecision * nmaVar > 1e-8) {
+                const indirectVar = 1 / indirectPrecision;
+                const indirectEffect = indirectVar * (nmaEffect / nmaVar - directEffect * e.w);
+                row.indirect = { effect: indirectEffect, se: Math.sqrt(indirectVar) };
+                row.difference = directEffect - indirectEffect;
+                row.seDifference = Math.sqrt(directVar + indirectVar);
+                row.z = row.difference / row.seDifference;
+                row.pValue = 2 * AlmTail.pnormUpper(Math.abs(row.z));
+                row.inconsistent = row.pValue < 0.05;
+            }
+            results.push(row);
         }
-        let within = 0;
-        for (const [key, contrasts] of directComparisons) {
-            const t1 = key.split('|')[0];
-            const y = contrasts.map(c => c.treatment1 === t1 ? c.effect : -c.effect);
-            const w = contrasts.map(c => 1 / c.variance);
-            const mean = y.reduce((s, v, i) => s + w[i] * v, 0) / w.reduce((s, v) => s + v, 0);
-            within += y.reduce((s, v, i) => s + w[i] * (v - mean) ** 2, 0);
+
+        // Global design-by-treatment test
+        const designs = new Map();
+        for (const b of blocks) {
+            const key = JSON.stringify(b.design);
+            if (!designs.has(key)) designs.set(key, []);
+            designs.get(key).push(b);
         }
-        const globalQ = Math.max(0, this.results.Q - within);
-        const globalP = AlmTail.pchisqUpper(globalQ, df);
+        let withinRss = 0, designParams = 0;
+        for (const set of designs.values()) {
+            withinRss += gls(set, set[0].design).rss;
+            designParams += set[0].design.length - 1;
+        }
+        const df = designParams - nParams;
+        const Q = df > 0 ? Math.max(0, net.rss - withinRss) : 0;
+        const pValue = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
         return {
             nodeSplitting: results,
             globalTest: {
-                Q: globalQ,
+                Q,
                 df,
-                pValue: globalP,
-                hasInconsistency: globalP < 0.05,
-                method: 'design-by-treatment'
+                pValue,
+                hasInconsistency: pValue < 0.05,
+                method: df > 0 ? 'design-by-treatment' : 'none',
+                note: df > 0 ? 'Design-by-treatment interaction test (Higgins et al. 2012)'
+                    : 'No closed loop of different designs: inconsistency cannot be tested'
             }
         };
     }

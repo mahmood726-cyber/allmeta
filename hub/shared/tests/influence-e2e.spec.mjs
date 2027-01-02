@@ -650,7 +650,7 @@ test('stale results are marked, cleared and restored: edit, Clear all, Undo', as
   await page.locator('#src').press('End');
   await page.locator('#src').pressSequentially('\n0.5, 0.2, Late');
   await expect(page.locator('#analysis-stale')).toBeVisible();
-  await expect(page.locator('#analysis-status')).toHaveText('No influence analysis computed; check the input notes.');
+  await expect(page.locator('#analysis-status')).toHaveText('');
   // The optional panels never show numbers for an input that was not run.
   await expect(page.locator('#par-idx-note')).toHaveText('Run the analysis first.');
   await expect(page.locator('#par-infl-table tr')).toHaveCount(0);

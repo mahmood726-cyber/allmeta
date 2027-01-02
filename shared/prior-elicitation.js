@@ -98,10 +98,25 @@
     var b = 0; for (j = 1; j <= n; j++) if (fv[j] < fv[b]) b = j;
     return { x: S[b], f: fv[b] };
   }
-  function minimise(f, starts, step) {
-    var best = null;
-    starts.forEach(function (s) { var r = nelderMead(f, s, step, 1e-30, 4000); for (var k = 0; k < 6; k++) r = nelderMead(f, r.x, step.map(function (v) { return v * 0.3; }), 1e-30, 4000); if (!best || r.f < best.f) best = r; });
+  /* `extra` starts are tried once each and refined only when they beat the best so far. They are the fits through two
+     neighbouring elicited points: with three or more values that no family fits well, the squared error has several
+     local minima (one smooth fit, and steep fits that pass through a neighbouring pair), and the usual starts can stop
+     in one that is not the smallest. Without them a family could be reported with several times its true minimum. */
+  function minimise(f, starts, step, extra) {
+    var best = null, small = step.map(function (v) { return v * 0.3; });
+    starts.forEach(function (s) { var r = nelderMead(f, s, step, 1e-30, 4000); for (var k = 0; k < 6; k++) r = nelderMead(f, r.x, small, 1e-30, 4000); if (!best || r.f < best.f) best = r; });
+    (extra || []).forEach(function (s) {
+      if (!s.every(isFinite)) return;
+      var r = nelderMead(f, s, small, 1e-30, 4000);
+      if (r.f < best.f - 1e-12) { for (var k = 0; k < 6; k++) r = nelderMead(f, r.x, small, 1e-30, 4000); if (r.f < best.f) best = r; }
+    });
     return best;
+  }
+  /* location a and scale b of the line x = a + b z through each neighbouring pair of points (none with two values) */
+  function pairLines(zs, xs) {
+    var out = [];
+    if (xs.length > 2) for (var j = 0; j + 1 < xs.length; j++) { var b = (xs[j + 1] - xs[j]) / (zs[j + 1] - zs[j]); if (b > 0 && isFinite(b)) out.push([xs[j] - b * zs[j], b]); }
+    return out;
   }
 
   /* ---------- families ---------- */
@@ -128,12 +143,14 @@
       var cd = fam === "normal" ? function (x, th) { return cdfOf.normal(x, th); } : function (x, th) { return cdfOf.t(x, th, df); }, qf = fam === "normal" ? qnorm : function (p) { return qtStd(p, df); };
       var l = lsLine(ps.map(qf), xs), s0 = Math.max(Math.abs(l[1]), 1e-8);
       var objn = function (u) { var th = [u[0], Math.exp(u[1])]; return sum2(xs.map(function (x, i) { return cd(x, th) - ps[i]; })); };
-      var rn = minimise(objn, [[l[0], Math.log(s0)], [xs[Math.floor(m / 2)], Math.log(s0 * 1.5)], [l[0], Math.log(s0 * 0.5)]], [Math.max(Math.abs(s0), 1e-8) * 0.3, 0.3]);
+      var rn = minimise(objn, [[l[0], Math.log(s0)], [xs[Math.floor(m / 2)], Math.log(s0 * 1.5)], [l[0], Math.log(s0 * 0.5)]], [Math.max(Math.abs(s0), 1e-8) * 0.3, 0.3],
+        pairLines(ps.map(qf), xs).map(function (q) { return [q[0], Math.log(q[1])]; }));
       return { theta: [rn.x[0], Math.exp(rn.x[1])], ssq: rn.f };
     }
     if (xs.some(function (x) { return !(x > 0) && fam !== "beta"; })) return null;
-    var obj, starts, step;
+    var obj, starts, step, extra = [], zn = ps.map(qnorm);
     if (fam === "gamma") {
+      extra = pairLines(zn, xs).filter(function (q) { return q[0] > 0; }).map(function (q) { return [2 * Math.log(q[0] / q[1]), Math.log(q[0] / (q[1] * q[1]))]; });
       obj = function (u) { var th = [Math.exp(u[0]), Math.exp(u[1])]; return sum2(xs.map(function (x, i) { return cdfOf.gamma(x, th) - ps[i]; })); };
       var med = xs[Math.floor(m / 2)], sdg = Math.max((xs[m - 1] - xs[0]) / 3, 1e-8);
       starts = [[1, 0], [Math.log(Math.max(1e-3, (med / sdg) * (med / sdg))), Math.log(Math.max(1e-6, med / (sdg * sdg)))], [3, Math.log(3 / med)], [0, -Math.log(med)], [Math.log(20), Math.log(20 / med)]];
@@ -143,6 +160,7 @@
       obj = function (u) { var th = [u[0], Math.exp(u[1])]; return sum2(lx.map(function (z, i) { return (fam === "lognormal" ? pnorm((z - th[0]) / th[1]) : ptStd((z - th[0]) / th[1], df2)) - ps[i]; })); };
       var l3 = lsLine(ps.map(fam === "lognormal" ? qnorm : function (p) { return qtStd(p, df2); }), lx);
       starts = [[l3[0], Math.log(Math.max(Math.abs(l3[1]), 1e-6))], [lx[Math.floor(m / 2)], Math.log(0.5)], [lx[Math.floor(m / 2)], 0]];
+      extra = pairLines(ps.map(fam === "lognormal" ? qnorm : function (p) { return qtStd(p, df2); }), lx).map(function (q) { return [q[0], Math.log(q[1])]; });
       step = [0.3, 0.3];
     } else if (fam === "beta") {
       if (xs.some(function (x) { return !(x > 0 && x < 1); })) return null;
@@ -150,8 +168,9 @@
       var mu = xs[Math.floor(m / 2)], s0 = Math.max(0.02, (xs[m - 1] - xs[0]) / 4), nu = Math.max(1, mu * (1 - mu) / (s0 * s0) - 1);
       starts = [[Math.log(mu * nu), Math.log((1 - mu) * nu)], [0, 0], [Math.log(2 * mu * 10), Math.log(2 * (1 - mu) * 10)], [Math.log(mu * 200), Math.log((1 - mu) * 200)]];
       step = [0.5, 0.5];
+      extra = pairLines(zn, xs).filter(function (q) { return q[0] > 0 && q[0] < 1 && q[0] * (1 - q[0]) > q[1] * q[1]; }).map(function (q) { var n2 = q[0] * (1 - q[0]) / (q[1] * q[1]) - 1; return [Math.log(q[0] * n2), Math.log((1 - q[0]) * n2)]; });
     } else throw new Error("unknown family " + fam);
-    var r = minimise(obj, starts, step), th3;
+    var r = minimise(obj, starts, step, extra), th3;
     if (fam === "gamma" || fam === "beta") th3 = [Math.exp(r.x[0]), Math.exp(r.x[1])]; else th3 = [r.x[0], Math.exp(r.x[1])];
     return { theta: th3, ssq: r.f };
   }

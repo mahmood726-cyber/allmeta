@@ -93,6 +93,7 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -233,7 +234,7 @@
         // read it, with or without ';' in it (agy #782); a comma line with tab padding ("A,<TAB>0.1,...") still splits on commas.
         if (line.indexOf("\t") >= 0) {
           const t = splitOn(line, /\t/);
-          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text))) return Object.assign(t, { semi: false });
+          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text.replace(",", ".")))) return Object.assign(t, { semi: false, tab: true });
         }
         // A ';' line whose comma split already gives estimate, SE and moderator as numbers is a comma
         // line with ';' inside its label ("Smith; Jones, 0.1, 0.1, 1", as main reads it; Codex #782).
@@ -261,6 +262,15 @@
         out.push({ text: cur.trim(), quoted });
         return { fields: out, unbalanced: inQ, badQuote };
       }
+      // Decide ambiguous three-place comma numbers from the whole file, not one row.
+      const numberCells = lines.filter(l => l.trim() && !l.trim().startsWith("#")).flatMap(l => {
+        const s = splitFields(l.trim());
+        return s.fields.slice(-3).map(f => f.text);
+      });
+      const commaNumbers = numberCells.filter(v => /^[+-]?\d+,\d+([eE][+-]?\d+)?$/.test(v));
+      const mixedDecimals = commaNumbers.some(v => !/^[+-]?\d+,\d{3}([eE][+-]?\d+)?$/.test(v)) ||
+        numberCells.some(v => decimal.test(v) && v.includes("."));
+      let commaNote = false;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
@@ -284,7 +294,7 @@
         // unquoted label) and is refused rather than shifted into estimate, SE and moderator.
         // A quoted number is still a number ("S1", "0.3", "0.1", "5", "2020" is refused as on main), and
         // on a ';' line a decimal-comma field counts (Codex #782).
-        const numeric = t => decimal.test(split.semi ? t.replace(",", ".") : t);
+        const numeric = t => decimal.test(split.semi || split.tab ? t.replace(",", ".") : t);
         if (split.fields.slice(0, -3).some((f, j) => j > 0 && numeric(f.text)) ||
             (parts.length > 4 && !split.fields[0].quoted && numeric(parts[0]))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a number before the estimate (decimal comma, extra column, or a comma in an unquoted label?). Use '.' for decimals, or put the label in double quotes."); continue;
@@ -294,7 +304,13 @@
         if (parts.slice(1, -3).some(t => /^(|na|n\/a|nan|nr|null|none|nil|missing|\.|-|\?)$/i.test(t))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a missing value before the estimate; a study needs label, estimate, SE and moderator."); continue;
         }
-        const values = parts.slice(-3).map(v => split.semi ? v.replace(",", ".") : v);
+        if ((split.semi || split.tab) && mixedDecimals && parts.slice(-3).some(v => /^[+-]?[1-9]\d{0,2}(,\d{3})+$/.test(v))) {
+          warnings.push("Line "+(i+1)+": ambiguous thousands-shaped comma number; use a decimal point and no thousands separators."); continue;
+        }
+        const values = parts.slice(-3).map(v => split.semi || split.tab ? v.replace(",", ".") : v);
+        if (!commaNote && !mixedDecimals && (split.semi || split.tab) && parts.slice(-3).some(v => v.includes(","))) {
+          notes.push("Comma numbers were read as decimal comma (three decimal places), not thousands separators."); commaNote = true;
+        }
         const [est, se, x] = values.map(Number);
         if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
@@ -798,13 +814,23 @@
         var z975 = 1.959963984540054;
         parts.push(statCard("LS β₀ (location)", fmt(ls.beta[0], 3) + " [" + fmt(ls.beta[0] - z975 * ls.betaSE[0], 3) + ", " + fmt(ls.beta[0] + z975 * ls.betaSE[0], 3) + "]"));
         parts.push(statCard("LS β₁ (location slope)", fmtEst(ls.beta[1], 4, ls.betaSE[1]) + " [" + fmtEst(ls.beta[1] - z975 * ls.betaSE[1], 4, ls.betaSE[1]) + ", " + fmtEst(ls.beta[1] + z975 * ls.betaSE[1], 4, ls.betaSE[1]) + "]"));
-        parts.push(statCard("LS α₀ (log τ² intercept)", fmt(ls.alpha[0], 3) + " (SE " + fmt(ls.alphaSE[0], 3) + ")"));
+        // At the boundary (fitted τ² = 0 in some studies) log τ² has no finite value: α, its SE and the Wald test are not shown.
+        var lsEdge = ls.boundary === true, lsEdgeTxt = "no finite estimate (fitted τ² is 0 in " + ls.zeroTau2 + " of " + ls.k + " studies)";
+        parts.push(statCard("LS α₀ (log τ² intercept)", lsEdge ? lsEdgeTxt : fmt(ls.alpha[0], 3) + " (SE " + fmt(ls.alphaSE[0], 3) + ")"));
         var zA1 = ls.alpha[1] / ls.alphaSE[1], pA1 = 2 * (1 - _pnorm(Math.abs(zA1)));
-        parts.push(statCard("LS α₁ (log τ² slope)", fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " (SE " + fmtEst(ls.alphaSE[1], 4, ls.alphaSE[1]) + ")"));
+        parts.push(statCard("LS α₁ (log τ² slope)", lsEdge ? lsEdgeTxt : fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " (SE " + fmtEst(ls.alphaSE[1], 4, ls.alphaSE[1]) + ")"));
+        if (lsEdge) extras.push("Location-scale model: the fitted τ² is 0 in " + ls.zeroTau2 + " of " + ls.k + " studies. With log τ² = α₀ + α₁·x a τ² of 0 has no finite α, so α₀, α₁, their standard errors and the Wald test are not shown (R stops at arbitrary large values there). The location coefficients, the τ² range and the likelihood-ratio test are still valid; the likelihood-ratio p-value is approximate at this boundary.");
+        // Interior maximum on a direction that stays flat out to τ² = 0: say that the SE and the Wald p do not measure precision.
+        var lsOpen = !lsEdge && ls.alphaOpen && ls.alphaOpen[1] ? ls.alphaOpen[1] : null;
+        if (lsOpen && (lsOpen.lower || lsOpen.upper)) {
+          var lsSide = lsOpen.lower && lsOpen.upper ? "either direction" : (lsOpen.lower ? "minus infinity" : "plus infinity");
+          var lsDrop = lsOpen.lower && lsOpen.upper ? Math.max(lsOpen.dropLower, lsOpen.dropUpper) : (lsOpen.lower ? lsOpen.dropLower : lsOpen.dropUpper);
+          extras.push("Location-scale model: α₁ = " + fmtEst(ls.alpha[1], 4, ls.alphaSE[1]) + " is a maximum of the likelihood, but the likelihood is almost flat from there to " + lsSide + ": moving α₁ all the way (with α₀ re-fitted) lowers 2·logLik by only " + fmt(Math.max(0, lsDrop), 3) + ", less than the 3.84 of a 95% interval. The data therefore cannot tell this α₁ from a τ² of 0 at one end of x; the 95% profile-likelihood interval has no limit on that side, and the standard error and the Wald p-value shown do not measure precision. Read the likelihood-ratio test and the τ² range instead.");
+        }
         // Likelihood ratio first, Wald second: power and type I error of both in validation/location-scale-lrt/RESULTS.md.
         var lrt = window.AlmLocationScale.scaleTest(yi, vi, Xd, Zd, ls);
         parts.push(statCard("Does τ² change with x? (likelihood ratio)", lrt.LRT === null ? "not available: the fit did not converge" : "χ²(1) = " + fmt(lrt.LRT, 2) + ", " + pEq(chiSqUpper(lrt.LRT, 1))));
-        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", pTxt(pA1)));
+        parts.push(statCard("Wald p for α₁ (secondary, misses real change more often)", lsEdge ? "not available (τ² = 0 boundary)" : pTxt(pA1)));
         var tmin = Math.min.apply(null, ls.tau2), tmax = Math.max.apply(null, ls.tau2);
         parts.push(statCard("τ² range over x", fmt(tmin, 4) + " – " + fmt(tmax, 4)));
       }
@@ -1451,5 +1477,6 @@
 <script src="multimodel.js"></script>
 <script src="multimodel-panel.js"></script>
 <script src="../shared/review-path.js" data-page="meta-regression"></script>
+<script src="../shared/editorial-report.js"></script><script src="../shared/editorial-report-page.js" data-title="Meta-regression" data-data="#f-data" data-rbutton="#btn-rscript" data-file="meta-regression-report"></script>
 </body>
 </html>

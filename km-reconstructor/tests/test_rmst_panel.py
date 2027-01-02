@@ -70,6 +70,19 @@ def test_follows_the_arms_and_fails_closed(pg):
     assert pg.problems == []
 
 
+def test_reading_tolerance_bound(pg):
+    """Needs both arms stored (the test above leaves them stored). The bound brackets the point difference and refuses bad input."""
+    assert "Enter how closely" in pg.inner_text("#rmst-env-out")
+    pg.fill("#rmst-tolt", "0.5")
+    pg.fill("#rmst-tols", "0.01")
+    out = pg.inner_text("#rmst-env-out")
+    assert "Reading-tolerance bound" in out and "not a confidence interval" in out
+    pg.fill("#rmst-tols", "abc")
+    assert "numbers of 0 or more" in pg.inner_text("#rmst-env-out")
+    pg.fill("#rmst-tols", "0.01")
+    assert pg.problems == []
+
+
 def test_no_sideways_scroll_on_a_phone(pg):
     pg.set_viewport_size({"width": 390, "height": 844})
     box = pg.evaluate("() => { const b = document.getElementById('rmst-panel').getBoundingClientRect(); return [b.left, b.right, innerWidth]; }")

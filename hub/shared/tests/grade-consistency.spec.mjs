@@ -13,9 +13,9 @@ test("consistency panel: suggestions with numbers, prompt not override, persiste
   await panel.locator("[data-aux='i2']").fill("82");
   const check = page.locator("#wizard-check-0");
   await expect(check.locator("li[data-domain='inc']").first()).toContainText("82");
-  // user judgement left at "not serious" -> prompt, grade untouched
+  // domain not yet judged -> prompt, grade untouched
   await expect(check.locator("li.prompt[data-domain='inc']")).toHaveCount(1);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("grade-sof-v1")).outcomes[0].grade.inc)).toBe(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("grade-sof-v1")).outcomes[0].grade.inc)).toBeNull();
   // choose -1: prompt disappears
   await panel.locator("input[data-grade='inc'][value='1']").check();
   await expect(check.locator("li.prompt[data-domain='inc']")).toHaveCount(0);

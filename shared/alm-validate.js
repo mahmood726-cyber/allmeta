@@ -111,7 +111,7 @@
     } else {
       node('p', 'Live ' + (adapter.paper.referenceRuntime || 'reference-software') + ' comparison is unavailable in this browser.', controls);
       live = node('a', runtime + ' reference and re-execution', controls);
-      live.href = adapter.paper.repoUrl; live.style.opacity = '0.75';
+      live.href = adapter.paper.repoUrl;
     }
     const corpusButton = node('button', 'Replay published corpus (stored references)', controls); corpusButton.type = 'button';
     const status = node('p', 'Ready. Corpus replay uses stored references; no reference software is executed.', el);

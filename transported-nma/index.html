@@ -53,6 +53,7 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/multiplicative-nma.js"></script>
   <script src="../shared/transported-nma-v1.js"></script>
+  <link rel="stylesheet" href="../shared/editorial.css">
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to Ahmadmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← Ahmadmeta</a>
@@ -310,7 +311,7 @@
         var dc = s.delta > 0.005 ? "up" : (s.delta < -0.005 ? "down" : "");
         rh += "<tr><td>" + esc(s.treatment) + "</td><td>" + fmt(s.source) + "</td><td>" + fmt(s.target) + '</td><td class="' + dc + '">' + (fmt(s.delta) === "-0.000" || s.delta >= 0 ? "+" + fmt(Math.abs(s.delta)) : fmt(s.delta)) + "</td></tr>";
       });
-      rh += "</tbody></table><p class=\"hint\">P-score 1 = best, 0 = worst, for the chosen direction. Δ = target − source; a large Δ means the ranking is population-sensitive.</p>";
+      rh += "</tbody></table><p class=\"hint\">P-score 1 = best, 0 = worst, with " + ($("f-higher").checked ? "higher effects better" : "lower effects better") + " (the \u201chigher effect = better\u201d box). Δ = target − source; a large Δ means the ranking is population-sensitive.</p>";
       $("ranks").innerHTML = rh; $("rank-panel").hidden = false;
 
       // transported league vs reference

@@ -1,0 +1,54 @@
+name: HTA pooled model against real R packages
+# Scope: runs HTA/validation/pooled-model-real-packages.R with heemod, dampack, BCEA and voi installed (heemod does not
+# load on pc2: Application Control blocks mvnfast.dll). No Cochrane data, no keys, no GitHub writes.
+on:
+  pull_request:
+    paths:
+      - 'HTA/src/engine/pooledModel.js'
+      - 'HTA/validation/pooled-model-*'
+      - 'hub/shared/tests/unit/hta-pooled-model-r-validation.*'
+      - '.github/workflows/hta-pooled-model-real-r.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  real-packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::heemod
+            any::dampack
+            any::BCEA
+            any::voi
+            any::mgcv
+            any::jsonlite
+      - name: The page agrees with the base-R reference file
+        run: node --test hub/shared/tests/unit/hta-pooled-model-r-validation.test.mjs
+      - name: Real-package checks (the script exits 1 on any FAIL)
+        shell: bash   # adds pipefail: without it tee's success hides a failing script
+        run: Rscript --vanilla HTA/validation/pooled-model-real-packages.R | tee pooled-model-real-packages-ci-output.txt
+      - name: A SKIP is not a pass   # the check lines only; the closing count line also says SKIP
+        run: |
+          if grep -q " SKIP  max diff" pooled-model-real-packages-ci-output.txt; then echo "::error::a real-package check was skipped"; grep " SKIP  max diff" pooled-model-real-packages-ci-output.txt; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pooled-model-real-packages-output
+          path: pooled-model-real-packages-ci-output.txt

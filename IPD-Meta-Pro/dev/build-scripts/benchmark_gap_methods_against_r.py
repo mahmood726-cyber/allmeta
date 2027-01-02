@@ -493,16 +493,37 @@ for (ds_name in names(inp$piecewise)) {
     n1 <- sum(s$treatment == 1)
     n0 <- sum(s$treatment == 0)
     if (n1 < 5 || n0 < 5) next
-    t_obs <- pmin(s$time_months, tau)
-    pt1 <- sum(t_obs[s$treatment == 1])
-    pt0 <- sum(t_obs[s$treatment == 0])
+    # piecewise-exponential (Poisson) model within the study: 8 equal intervals up to tau, a baseline rate per
+    # interval, treatment coefficient = log hazard ratio (as the page since 2027-01; before, both sides used the
+    # crude ratio of the two overall rates with 0.5 added, which is not a piecewise model)
+    m_int <- 8
+    w_int <- tau / m_int
+    agg <- NULL
+    for (j in 1:m_int) for (a in 0:1) {
+      x <- s[s$treatment == a, ]
+      pt <- sum(pmax(0, pmin(pmin(x$time_months, tau), j * w_int) - (j - 1) * w_int))
+      ev <- sum(x$event == 1 & x$time_months <= tau & x$time_months > (j - 1) * w_int & x$time_months <= j * w_int)
+      agg <- rbind(agg, data.frame(interval = j, treatment = a, ev = ev, pt = pt))
+    }
+    pt1 <- sum(agg$pt[agg$treatment == 1])
+    pt0 <- sum(agg$pt[agg$treatment == 0])
     if (!(pt1 > 0 && pt0 > 0)) next
-    ev1 <- sum(s$event[s$treatment == 1] == 1 & s$time_months[s$treatment == 1] <= tau)
-    ev0 <- sum(s$event[s$treatment == 0] == 1 & s$time_months[s$treatment == 0] <= tau)
-    e1 <- ev1 + 0.5
-    e0 <- ev0 + 0.5
-    yi <- log(e1 / pt1) - log(e0 / pt0)
-    vi <- 1 / e1 + 1 / e0
+    ev1 <- sum(agg$ev[agg$treatment == 1])
+    ev0 <- sum(agg$ev[agg$treatment == 0])
+    if (ev1 + ev0 == 0) next
+    if (ev1 > 0 && ev0 > 0) {
+      keep <- sapply(1:m_int, function(j) sum(agg$ev[agg$interval == j]) > 0 && all(agg$pt[agg$interval == j] > 0))
+      g <- agg[agg$interval %in% which(keep), ]
+      f <- glm(ev ~ treatment + factor(interval) + offset(log(pt)), family = poisson, data = g,
+               control = glm.control(epsilon = 1e-14, maxit = 200))
+      yi <- unname(coef(f)["treatment"])
+      vi <- unname(diag(vcov(f))["treatment"])
+    } else {
+      e1 <- ev1 + 0.5
+      e0 <- ev0 + 0.5
+      yi <- log(e1 / pt1) - log(e0 / pt0)
+      vi <- 1 / e1 + 1 / e0
+    }
     if (!is.finite(yi) || !is.finite(vi) || vi <= 0) next
     rec[[length(rec) + 1]] <- list(study = sid, yi = yi, vi = vi)
   }

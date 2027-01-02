@@ -4,7 +4,7 @@
   window.alm = window.alm || {};
   window.alm.analysisLifecycle = function (run, succeeded, inputs, state) {
     const updated = document.getElementById('analysis-status');
-    const persistent = updated.hasAttribute('data-live-summary');
+    const persistent = typeof updated.hasAttribute === 'function' && updated.hasAttribute('data-live-summary');
     const setHidden = hidden => {
       updated.hidden = persistent ? false : hidden;
       if (persistent && hidden) updated.textContent = '';
