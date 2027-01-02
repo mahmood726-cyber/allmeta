@@ -1,0 +1,19 @@
+R 4.6.0 | xml2 1.5.2 
+ comparison          outcome    study   e1    n1   e2    n2   m1  sd1   cn1
+  SK vs tPA 30-day mortality  GUSTO-1 1135 13780 1021 13746 <NA> <NA>  <NA>
+  SK vs tPA 30-day mortality  GISSI-2  887 10372  862 10396 <NA> <NA>  <NA>
+  SK vs tPA 30-day mortality   ISIS-3 1455 13773 1418 13746 <NA> <NA>  <NA>
+  SK vs tPA   Bleeding score  GUSTO-1 <NA>  <NA> <NA>  <NA>  2.3  1.1 13780
+  SK vs tPA   Bleeding score  GISSI-2 <NA>  <NA> <NA>  <NA>  2.5  1.2 10372
+ TNK vs tPA 30-day mortality ASSENT-2  749  8461  753  8488 <NA> <NA>  <NA>
+   m2  sd2   cn2
+ <NA> <NA>  <NA>
+ <NA> <NA>  <NA>
+ <NA> <NA>  <NA>
+  2.0  1.0 13746
+  2.1  1.0 10396
+ <NA> <NA>  <NA>
+
+rows in file: comparison 1 = 5 (page preview: 5), comparison 2 = 1 (page: 1); total 6 (page status: 'Parsed: 2 comparisons, 6 study rows')
+binary rows of comparison 1 pushed by the page (3 studies, events/totals) equal the file's: TRUE 
+rows NOT pushed (first outcome only): GUSTO-1, GISSI-2 = 2 continuous rows of the same comparison

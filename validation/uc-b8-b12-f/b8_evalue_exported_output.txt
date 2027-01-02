@@ -1,0 +1,62 @@
+=== HR_common.R
+R 4.6.0; EValue 4.1.4; measure HR
+E-value (point estimate)                       R 1.878685513      page 1.878685513      |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1.361220631      page 1.361220631      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 0.7812446116     page 0.7812446116     |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 0.6618651189     page 0.6618651189     |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 0.9295812926     page 0.9295812926     |diff| 0.0e+00  ok
+MATCH 5/5
+=== HR_rare.R
+R 4.6.0; EValue 4.1.4; measure HR
+E-value (point estimate)                       R 2.211032225      page 2.211032225      |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1.462475296      page 1.462475296      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 0.7              page 0.7              |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 0.55             page 0.55             |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 0.9              page 0.9              |diff| 0.0e+00  ok
+MATCH 5/5
+=== OR_common.R
+R 4.6.0; EValue 4.1.4; measure OR
+E-value (point estimate)                       R 2.0186631        page 2.0186631        |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1.418794593      page 1.418794593      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 1.341640786      page 1.341640786      |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 1.095445115      page 1.095445115      |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 1.61245155       page 1.61245155       |diff| 0.0e+00  ok
+MATCH 5/5
+=== OR_rare.R
+R 4.6.0; EValue 4.1.4; measure OR
+E-value (point estimate)                       R 3                page 3                |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1.689897949      page 1.689897949      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 1.8              page 1.8              |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 1.2              page 1.2              |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 2.6              page 2.6              |diff| 0.0e+00  ok
+MATCH 5/5
+=== RR_ciincl1.R
+R 4.6.0; EValue 4.1.4; measure RR
+E-value (point estimate)                       R 1.9244998        page 1.9244998        |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1                page 1                |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 1.3              page 1.3              |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 0.8              page 0.8              |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 2.1              page 2.1              |diff| 0.0e+00  ok
+MATCH 5/5
+=== RR_paper.R
+R 4.6.0; EValue 4.1.4; measure RR
+E-value (point estimate)                       R 3.414213562      page 3.414213562      |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 2.366025404      page 2.366025404      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 2                page 2                |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 1.5              page 1.5              |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 2.7              page 2.7              |diff| 0.0e+00  ok
+MATCH 5/5
+=== RR_pointonly.R
+R 4.6.0; EValue 4.1.4; measure RR
+E-value (point estimate)                       R 3.414213562      page 3.414213562      |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R NA               page NA               |diff| -        ok
+Approx. risk ratio used                        R 2                page 2                |diff| 0.0e+00  ok
+MATCH 3/3
+=== RR_protective.R
+R 4.6.0; EValue 4.1.4; measure RR
+E-value (point estimate)                       R 2.72075922       page 2.72075922       |diff| 0.0e+00  ok
+E-value (CI limit nearest null)                R 1.462475296      page 1.462475296      |diff| 0.0e+00  ok
+Approx. risk ratio used                        R 0.6              page 0.6              |diff| 0.0e+00  ok
+Approx. risk ratio, CI lower                   R 0.4              page 0.4              |diff| 0.0e+00  ok
+Approx. risk ratio, CI upper                   R 0.9              page 0.9              |diff| 0.0e+00  ok
+MATCH 5/5

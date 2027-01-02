@@ -1,0 +1,58 @@
+R 4.6.0 | metafor 5.2.1 | metaBLUE 1.0.0 | jsonlite
+arm1 conv.fivenum dist=norm mean/sd (informational, Wan-type): 5.35325 3.797913 
+arm2 conv.fivenum dist=norm mean/sd (informational, Wan-type): 4.836083 3.780951 
+  arm                    quantity
+ arm1         Wan mean (Wan 2014)
+ arm1           Wan SD (Wan 2014)
+ arm1         Luo mean (Luo 2018)
+ arm1       skewness T (Shi 2023)
+ arm1     skewness critical value
+ arm1 log-normal mean (Shi 2020b)
+ arm1               log-normal SD
+ arm1 log-normal-scale skewness T
+ arm2         Wan mean (Wan 2014)
+ arm2           Wan SD (Wan 2014)
+ arm2         Luo mean (Luo 2018)
+ arm2       skewness T (Shi 2023)
+ arm2     skewness critical value
+ arm2 log-normal mean (Shi 2020b)
+ arm2               log-normal SD
+ arm2 log-normal-scale skewness T
+                                          R_source            page
+ independent R closed form (q1+m+q3)/3, no package 5.3333333333333
+                                 metaBLUE::Wan.std 3.7979126743041
+                                metaBLUE::Luo.mean 5.3532500000000
+                             metafor::conv.fivenum 0.2000000000000
+                             metafor::conv.fivenum 0.3404468622483
+                             metafor::conv.fivenum 6.4041625955623
+                             metafor::conv.fivenum 5.1312384018371
+                             metafor::conv.fivenum 0.0416198786842
+ independent R closed form (q1+m+q3)/3, no package 4.8333333333333
+                                 metaBLUE::Wan.std 3.7809514965811
+                                metaBLUE::Luo.mean 4.8360833333333
+                             metafor::conv.fivenum 0.0212765957447
+                             metafor::conv.fivenum 0.6060924715296
+                             metafor::conv.fivenum 5.9193240668077
+                             metafor::conv.fivenum 4.8047076795545
+                             metafor::conv.fivenum 0.2333733626573
+               R           absdiff
+ 5.3333333333333 0.00000000000e+00
+ 3.7979126743041 0.00000000000e+00
+ 5.3532500000000 8.88178419700e-16
+ 0.2000000000000 0.00000000000e+00
+ 0.3404468622483 0.00000000000e+00
+ 6.4041625955623 8.88178419700e-16
+ 5.1312384018371 2.66453525910e-15
+ 0.0416198786842 6.93889390391e-18
+ 4.8333333333333 0.00000000000e+00
+ 3.7809514965811 0.00000000000e+00
+ 4.8360833333333 0.00000000000e+00
+ 0.0212765957447 0.00000000000e+00
+ 0.6060924715296 0.00000000000e+00
+ 5.9193240668077 0.00000000000e+00
+ 4.8047076795545 2.66453525910e-15
+ 0.2333733626573 0.00000000000e+00
+
+max |diff| over all rows: 2.66e-15 
+max |diff| metaBLUE rows: 8.88e-16 
+max |diff| conv.fivenum rows: 2.66e-15 

@@ -1,0 +1,24 @@
+R 4.6.0; metafor 5.2.1
+rows shown (same scales, same order; 1 = yes)  R 1                page 1                |diff| 0.0e+00  ok
+SMD (Hedges' g) point                          R 0.1349568973     page 0.1349568973     |diff| 0.0e+00  ok
+SMD (Hedges' g) SE                             R 0.2689590574     page 0.2689590574     |diff| 0.0e+00  ok
+SMD (Hedges' g) CI lower                       R -0.3921931686    page -0.3921931686    |diff| 1.1e-16  ok
+SMD (Hedges' g) CI upper                       R 0.6621069631     page 0.6621069631     |diff| 1.1e-16  ok
+SMD (Cohen's d, recovered) point               R 0.1363072182     page 0.1363072182     |diff| 2.7e-15  ok
+SMD (Cohen's d, recovered) SE                  R 0.2716501467     page 0.2716501467     |diff| 5.3e-15  ok
+SMD (Cohen's d, recovered) CI lower            R -0.3961172857    page -0.3961172857    |diff| 7.7e-15  ok
+SMD (Cohen's d, recovered) CI upper            R 0.6687317222     page 0.6687317222     |diff| 1.3e-14  ok
+OR (logit approximation) point                 R 1.277346315      page 1.277346315      |diff| 0.0e+00  ok
+OR (logit approximation) SE                    R 0.4878377673     page 0.4878377673     |diff| 0.0e+00  ok
+OR (logit approximation) CI lower              R 0.4909761534     page 0.4909761534     |diff| 1.1e-16  ok
+OR (logit approximation) CI upper              R 3.323203371      page 3.323203371      |diff| 8.9e-16  ok
+EValue 4.1.4
+E-value (point)                                R 1.515046853      page 1.515046853      |diff| 0.0e+00  ok
+E-value (CI bound nearest null)                R 1                page 1                |diff| 0.0e+00  ok
+E-value widget: approx RR                      R 1.130670451      page 1.130670451      |diff| 0.0e+00  ok
+study data: yi (g)                             R 0.1349568973     page 0.1349568973     |diff| 2.6e-15  ok
+study data: vi (g)                             R 0.07233897456    page 0.07233897456    |diff| 0.0e+00  ok
+study data: sei (g)                            R 0.2689590574     page 0.2689590574     |diff| 0.0e+00  ok
+study data: ci.lb (g)                          R -0.3921931686    page -0.3921931686    |diff| 2.6e-15  ok
+study data: ci.ub (g)                          R 0.6621069631     page 0.6621069631     |diff| 2.6e-15  ok
+MATCH 21/21
