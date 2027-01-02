@@ -1,0 +1,69 @@
+name: Pairwise Pro BIC model averaging and TSA boundaries against R
+
+on:
+  pull_request:
+    paths:
+      - 'Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html'
+      - 'Pairwiseai/app.js'
+      - 'Pairwiseai/tests/**'
+      - 'shared/gsdesign.js'
+      - '.github/workflows/pairwise-bic-tsa-r.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  live-r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          packages: |
+            any::jsonlite
+            any::metafor
+            any::gsDesign
+            any::rpact
+            any::numDeriv
+            any::rappdirs
+      - name: Unit tests (fail before the fix, pass after)
+        run: |
+          node --test Pairwiseai/tests/tsa_bic_fixes.test.cjs
+          python3 -m pip install --quiet pytest
+          python3 -m pytest -q Pairwiseai/tests/test_robma_worker.py
+      - name: Page results (bundle) on the synthetic cases
+        run: node Pairwiseai/tests/page_bic_tsa.cjs "$RUNNER_TEMP/page.json" bundle
+      - name: Page results (app.js) on the synthetic cases
+        run: node Pairwiseai/tests/page_bic_tsa.cjs "$RUNNER_TEMP/page_app.json" app
+      - name: R results
+        run: Rscript Pairwiseai/tests/r_bic_tsa.R "$RUNNER_TEMP/page.json" Pairwiseai/tests/bic_tsa_cases.json "$RUNNER_TEMP/r.json"
+      - name: Compare bundle with R (every comparison is printed; any difference fails)
+        run: node Pairwiseai/tests/compare_bic_tsa.cjs "$RUNNER_TEMP/page.json" "$RUNNER_TEMP/r.json"
+      - name: Compare app.js with R
+        run: |
+          Rscript Pairwiseai/tests/r_bic_tsa.R "$RUNNER_TEMP/page_app.json" Pairwiseai/tests/bic_tsa_cases.json "$RUNNER_TEMP/r_app.json"
+          node Pairwiseai/tests/compare_bic_tsa.cjs "$RUNNER_TEMP/page_app.json" "$RUNNER_TEMP/r_app.json"
+      - name: The page before the fix (base commit) is caught by the same comparison
+        run: |
+          git show "${{ github.event.pull_request.base.sha }}:Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html" > "$RUNNER_TEMP/old_bundle.html"
+          PAIRWISE_BUNDLE="$RUNNER_TEMP/old_bundle.html" node Pairwiseai/tests/page_bic_tsa.cjs "$RUNNER_TEMP/page_old.json" bundle
+          Rscript Pairwiseai/tests/r_bic_tsa.R "$RUNNER_TEMP/page_old.json" Pairwiseai/tests/bic_tsa_cases.json "$RUNNER_TEMP/r_old.json"
+          if node Pairwiseai/tests/compare_bic_tsa.cjs "$RUNNER_TEMP/page_old.json" "$RUNNER_TEMP/r_old.json" > "$RUNNER_TEMP/old.txt"; then
+            echo "the old page passed the comparison: the comparison cannot see the faults"; exit 1
+          fi
+          grep -E "^FAIL" "$RUNNER_TEMP/old.txt" | head -60; tail -1 "$RUNNER_TEMP/old.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pairwise-bic-tsa-json
+          path: ${{ runner.temp }}/*.json

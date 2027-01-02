@@ -586,6 +586,38 @@
   }
 
   /**
+   * Efficacy (upper) boundaries of a spending-function design for looks that need NOT end at information fraction 1
+   * (a trial-sequential analysis stops short of the required information size). For a spending function that depends on
+   * the information fraction alone (Lan-DeMets and the others here) the bound at look k depends only on the looks up to
+   * k, so this is the bound gsDesign(test.type = 1 or 2, timing = c(t1..tk, 1)) gives at its first k looks.
+   * opts: { timing (increasing, in (0, 1]), alpha (ONE-sided level; half the total for a two-sided test), sfu: { family, param }, tol }
+   * Returns { timing, bound, spend (per look), cumSpend, r }.
+   */
+  function efficacyBounds(opts) {
+    opts = opts || {};
+    var timing = opts.timing, alpha = opts.alpha != null ? opts.alpha : 0.025, tol = opts.tol != null ? opts.tol : 1e-6;
+    var K = timing ? timing.length : 0;
+    if (!(alpha > 0 && alpha < 0.5)) throw new Error("alpha must be in (0, 0.5)");
+    if (!K) throw new Error("timing must hold at least one look");
+    for (var c = 0; c < K; c++) {
+      if (!(timing[c] > (c ? timing[c - 1] : 0))) throw new Error("timing must be increasing and > 0");
+      if (timing[c] > 1 + 1e-12) throw new Error("timing must not exceed 1");
+    }
+    var sdMin = Infinity;
+    for (c = 1; c < K; c++) sdMin = Math.min(sdMin, Math.sqrt((timing[c] - timing[c - 1]) / timing[c]));
+    var sfu = opts.sfu || { family: "obf" }, cum = spendVector(sfu, alpha, timing), spend = diffs(cum);
+    // A look that spends almost nothing (its bound is 7 or more) rests on the far tail of the Jennison-Turnbull grid, where the
+    // default r = 18 is coarse (bounds off by 1e-5; gsDesign() itself cannot size such designs). Those designs start from r = 72.
+    var tiny = K > 2 && spend.slice(0, K - 1).some(function (p) { return p > 0 && p < TINY_SPEND; });
+    var r = Math.max(opts.r || (tiny ? 72 : 18), K > 1 ? Math.ceil(R_CLOSE_STEP / sdMin) : 0);
+    if (r > R_CLOSE_MAX) throw new Error("two of the looks are too close in information for an accurate boundary; merge them into one look");
+    if (r > 18 || tiny) r = settledGrid(timing, spend, tol, r);
+    var none = timing.map(function () { return -EXTREMEZ; }), res = gsBound1(0, timing, none, spend, tol, r);
+    if (res.error) throw new Error("the efficacy boundaries did not converge");
+    return { timing: timing.slice(), bound: res.b, spend: spend, cumSpend: cum, r: r };
+  }
+
+  /**
    * Page-level wrapper (kept for the gsdesign page and earlier callers).
    * opts: { alpha (one-sided; total two-sided if twoSided), infoFracs, spend, param,
    *         twoSided, futility:'none'|'betaspend', futSpend, futParam, beta,
@@ -823,6 +855,7 @@
   var api = {
     design: design,
     boundaries: boundaries,
+    efficacyBounds: efficacyBounds,
     gsprob: gsprob,
     gsBound: gsBound,
     gsBound1: gsBound1,
